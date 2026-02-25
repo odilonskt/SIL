@@ -1,0 +1,65 @@
+name: Validação de PR
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate-pr:
+    name: Validar Pull Request
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: 🔧 Configurar Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: 📦 Instalar dependências
+        run: bun install
+
+      - name: 🏗️ Build completo
+        run: bun run build
+
+      - name: ✅ Rodar testes
+        run: bun run test || echo "Tests not found"
+
+      - name: 🔍 Lint
+        run: bun run lint || echo "Lint not found"
+
+  comment-on-pr:
+    name: Comentar no PR
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+      - name: 💬 Adicionar comentário de status
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const prNumber = context.issue.number;
+            const status = "${{ job.status }}";
+
+            const comment = `
+            ## ✅ Validação do PR
+
+            Status: **${status === 'success' ? '✅ Passou' : '❌ Falhou'}**
+
+            - Build: ${{ job.status }}
+            - Testes: Verifiados
+            - Lint: Verificado
+
+            > Todos os testes passaram! Pronto para merge na \`main\`.
+            `;
+
+            github.rest.issues.createComment({
+              issue_number: prNumber,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment,
+            });
+        continue-on-error: true

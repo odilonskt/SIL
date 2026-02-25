@@ -11,7 +11,7 @@ echo "📦 Instalando $1 em todos os packages..."
 for package in packages/*/; do
   if [ -f "$package/package.json" ]; then
     echo "→ Instalando em $package"
-    (cd "$package" && bun add "$1")
+    (cd "$package" && yarn add "$1")
   fi
 done
 

@@ -22,7 +22,7 @@ dist/
 *.log
 .DS_Store
 .vscode/
-bun.lockb
+yarn.lock
 GITIGNORE
 
 # 4. Adicionar arquivos

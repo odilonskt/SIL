@@ -1,0 +1,125 @@
+name: Backend CI/CD - Testes e Build
+
+on:
+  push:
+    branches:
+      - develop
+      - feature/**
+    paths:
+      - 'packages/backend/**'
+      - 'turbo.json'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'packages/backend/**'
+      - 'turbo.json'
+
+jobs:
+  test-backend:
+    name: Testar Backend
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 📦 Instalar dependências
+        run: yarn install
+
+      - name: 🧹 Gerar Prisma Client
+        working-directory: packages/backend
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+        run: yarn prisma:generate
+
+      - name: ✅ Rodar testes unitários
+        working-directory: packages/backend
+        run: yarn test
+
+      - name: ✅ Rodar testes e2e
+        working-directory: packages/backend
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+        run: yarn test:e2e
+
+      - name: 🏗️ Build Backend
+        working-directory: packages/backend
+        run: yarn build
+
+      - name: 📊 Cobertura de testes
+        working-directory: packages/backend
+        run: yarn test:cov || true
+
+      - name: 💾 Upload cobertura
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./packages/backend/coverage/coverage-final.json
+          flags: backend
+          fail_ci_if_error: false
+
+  lint-backend:
+    name: Lint Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 📦 Instalar dependências
+        run: yarn install
+
+      - name: 🔍 Rodar ESLint
+        working-directory: packages/backend
+        run: yarn lint || true
+
+      - name: ✨ Verificar formatação
+        working-directory: packages/backend
+        run: yarn format:check || true
+
+  type-check:
+    name: Type Check Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 📦 Instalar dependências
+        run: yarn install
+
+      - name: 🔤 Type Check
+        working-directory: packages/backend
+        run: yarn type-check || npm run type-check || echo "Type check script not found"

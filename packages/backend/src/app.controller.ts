@@ -6,7 +6,7 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
-  getProcessedData() {
-    return this.appService.getProcessedData();
+  getHello(): string {
+    return this.appService.getHello();
   }
 }

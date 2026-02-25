@@ -1,5 +1,5 @@
-import bcrypt from "bcrypt";
-import { User } from "../ types";
+import bcrypt from 'bcryptjs';
+import { User } from '../ types';
 
 const users: User[] = [];
 
@@ -13,7 +13,7 @@ export async function createUser(userData: {
 
   const existingUser = users.find((user) => user.email === userData.email);
   if (existingUser) {
-    throw new Error("Usuário já existe");
+    throw new Error('Usuário já existe');
   }
 
   // Hash da senha
@@ -32,10 +32,7 @@ export async function createUser(userData: {
   return newUser;
 }
 
-export async function verifyUser(
-  email: string,
-  password: string
-): Promise<User | null> {
+export async function verifyUser(email: string, password: string): Promise<User | null> {
   const user = users.find((u) => u.email === email) as any;
   if (!user || !user.password) {
     return null;

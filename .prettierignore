@@ -1,0 +1,13 @@
+dist
+build
+node_modules
+.next
+*.min.js
+*.min.css
+coverage
+.turbo
+.git
+.env*
+!.env.example
+package-lock.json
+yarn.lock

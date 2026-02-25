@@ -9,12 +9,12 @@ echo "📦 Adicionando: $PKG"
 
 if [ "$TARGET" = "backend" ] || [ "$TARGET" = "both" ]; then
   echo "→ Backend"
-  cd packages/backend && bun add "$PKG"
+  cd packages/backend && yarn add "$PKG"
 fi
 
 if [ "$TARGET" = "frontend" ] || [ "$TARGET" = "both" ]; then
   echo "→ Frontend"
-  cd packages/frontend && bun add "$PKG"
+  cd packages/frontend && yarn add "$PKG"
 fi
 
 echo "✅ Concluído!"
