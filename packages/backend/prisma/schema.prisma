@@ -1,86 +1,66 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-
-
 model User {
-  id        String      @id @default(uuid())
+  id        String         @id @default(uuid())
   name      String
-  email     String      @unique
+  email     String         @unique
   password  String
-  role      Role        @default(USER)
-
- profile   UserProfile?
-
+  role      Role           @default(USER)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  logs      AuditLog[]
   feedbacks Feedback[]
   likes     FeedbackLike[]
   sessions  Session[]
-  logs      AuditLog[]
-
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  profile   UserProfile?
 }
 
 model Product {
-  id          String      @id @default(uuid())
+  id          String           @id @default(uuid())
   name        String
   description String
-
   categoryId  String
-  category    Category   @relation(fields: [categoryId], references: [id])
-
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   feedbacks   Feedback[]
+  category    Category         @relation(fields: [categoryId], references: [id])
   views       ProductViewLog[]
-
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
 }
 
 model Category {
   id        String    @id @default(uuid())
   name      String    @unique
-  products  Product[]
   createdAt DateTime  @default(now())
+  products  Product[]
 }
 
 model Feedback {
-  id        String   @id @default(uuid())
+  id        String         @id @default(uuid())
   rating    Int
   comment   String
-
   userId    String
   productId String
-
-  user      User     @relation(fields: [userId], references: [id])
-  product   Product  @relation(fields: [productId], references: [id])
-
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  product   Product        @relation(fields: [productId], references: [id])
+  user      User           @relation(fields: [userId], references: [id])
   likes     FeedbackLike[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
 
 model FeedbackLike {
   id         String   @id @default(uuid())
   userId     String
   feedbackId String
-
-  user       User     @relation(fields: [userId], references: [id])
-  feedback   Feedback @relation(fields: [feedbackId], references: [id])
-
   createdAt  DateTime @default(now())
+  feedback   Feedback @relation(fields: [feedbackId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
 
   @@unique([userId, feedbackId])
 }
@@ -90,22 +70,18 @@ model ProductViewLog {
   productId String
   ip        String?
   userAgent String?
-
-  product   Product  @relation(fields: [productId], references: [id])
-
   createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id])
 }
 
 model AuditLog {
-  id        String    @id @default(uuid())
+  id        String   @id @default(uuid())
   action    String
   entity    String
   entityId  String?
   userId    String?
-
-  user      User?    @relation(fields: [userId], references: [id])
-
   createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
 }
 
 model Session {
@@ -113,26 +89,20 @@ model Session {
   userId    String
   token     String   @unique
   expiresAt DateTime
-
-  user      User     @relation(fields: [userId], references: [id])
-
   createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
 }
-
 
 model UserProfile {
   id        String   @id @default(uuid())
   userId    String   @unique
-
-  imageUrl  String?  // foto de perfil
-  bio       String?  // opcional (descrição do usuário)
-  phone     String?  // opcional
-  website   String?  // opcional
-
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  imageUrl  String?
+  bio       String?
+  phone     String?
+  website   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum Role {

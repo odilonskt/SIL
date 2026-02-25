@@ -9,7 +9,7 @@
     "lib": ["ES2022", "DOM"],
     "module": "ESNext",
 
-    "moduleResolution": "Bundler",
+    "moduleResolution": "node",
     "noEmit": true,
 
     "paths": {

@@ -1,0 +1,8 @@
+{
+  "packages/backend/src/**/*.ts": ["eslint --fix --max-warnings 0", "prettier --write"],
+  "packages/backend/test/**/*.ts": ["eslint --fix", "prettier --write"],
+  "packages/frontend/src/**/*.{ts,tsx}": ["eslint --fix --max-warnings 0", "prettier --write"],
+  "packages/frontend/src/**/*.css": ["prettier --write"],
+  "*.json": ["prettier --write"],
+  "*.md": ["prettier --write"]
+}

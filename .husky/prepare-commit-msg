@@ -1,0 +1,18 @@
+#!/bin/sh
+# husky
+
+. "$(dirname "$0")/_/husky.sh"
+
+# Se houver uma branch name com issue number, adicionar ao commit message
+BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
+BRANCH_ISSUE=$(echo $BRANCH_NAME | grep -oE 'feature|bugfix|hotfix|release|support' | head -1)
+
+# Extrair número de issue se existir (ex: feature/PROJ-123-minha-feature)
+ISSUE=$(echo $BRANCH_NAME | grep -oE '[A-Z]+-[0-9]+' | head -1)
+
+if [ -n "$ISSUE" ]; then
+    COMMIT_MSG=$(cat "$1")
+    if ! echo "$COMMIT_MSG" | grep -q "$ISSUE"; then
+        echo "$ISSUE: $COMMIT_MSG" > "$1"
+    fi
+fi

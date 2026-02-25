@@ -1,35 +1,36 @@
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import * as cookieParser from 'cookie-parser';
-import { join } from 'path';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create(AppModule);
+  const configService = app.get(ConfigService);
 
-  // Adicionar o ValidationPipe globalmente
+  // Middleware
+  app.use(cookieParser());
+
+  // Global pipes
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true, // Remove propriedades não definidas no DTO
-      forbidNonWhitelisted: true, // Lança erro se houver propriedades não definidas
-      transform: true, // Transforma os tipos automaticamente
+      whitelist: true,
+      transform: true,
+      forbidNonWhitelisted: true,
     }),
   );
 
-  // Servir arquivos estáticos
-  app.useStaticAssets(join(__dirname, '..', 'uploads'), {
-    prefix: '/uploads',
-  });
-
   // CORS
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: configService.get('FRONTEND_URL') || 'http://localhost:3000',
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
   });
-  app.use(cookieParser());
 
-  await app.listen(process.env.PORT ?? 3001);
+  const port = configService.get('PORT') || 3001; // ← Porta 3001
+  await app.listen(port);
+  console.log(`🚀 Servidor rodando em: http://localhost:${port}`);
 }
 
 bootstrap();
