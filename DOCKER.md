@@ -18,6 +18,7 @@ O projeto usa Docker Compose para orquestrar:
 - **Backend (NestJS)**: API REST na porta `3001`
 - **Frontend (Next.js)**: Aplicação web na porta `3000`
 - **PostgreSQL**: Banco de dados na porta `5432`
+- **Redis**: Fila de automações (BullMQ) e rate limiting na porta `6379`
 
 ### Arquitetura
 
@@ -251,6 +252,33 @@ kill -9 <PID>
 
 # Ou usar porta diferente
 docker-compose -p feedback-alt up -d
+```
+
+### Erro: "Port 5432 is already allocated" (Postgres local já rodando)
+
+Comum em máquinas que já têm um PostgreSQL nativo instalado (o `docker-compose.yml` mapeia `5432:5432`).
+
+```bash
+# Verificar o que já está usando a porta
+netstat -ano | findstr :5432   # Windows
+lsof -i :5432                  # macOS/Linux
+```
+
+Sem mexer no Postgres nativo, suba só o container em outra porta do host:
+
+```bash
+docker run -d --name feedback-postgres \
+  -e POSTGRES_USER=admin -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=monorepo_db \
+  -p 5433:5432 postgres:15-alpine
+
+docker run -d --name feedback-redis -p 6379:6379 redis:7-alpine
+```
+
+E aponte `packages/backend/.env.local` pro novo endereço:
+
+```env
+DATABASE_URL="postgresql://admin:secret@localhost:5433/monorepo_db"
+REDIS_URL="redis://localhost:6379"
 ```
 
 ### Erro: "Cannot connect to Docker daemon"
