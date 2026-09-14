@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -14,8 +15,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
 import { ProductsService } from './products.service';
 
@@ -26,9 +31,11 @@ export class ProductsController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  async create(@Req() req: any, @Body() createProductDto: CreateProductDto) {
-    const userId = req.user.sub;
-    return await this.productsService.create(userId, createProductDto);
+  async create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() createProductDto: CreateProductDto,
+  ) {
+    return await this.productsService.create(user.userId, createProductDto);
   }
 
   @Public()
@@ -65,18 +72,37 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard)
   async update(
     @Param('id') id: string,
-    @Req() req: any,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() updateProductDto: UpdateProductDto,
   ) {
-    const userId = req.user.sub;
-    return await this.productsService.update(id, userId, updateProductDto);
+    return await this.productsService.update(id, user.userId, updateProductDto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
-  async remove(@Param('id') id: string, @Req() req: any) {
-    const userId = req.user.sub;
-    return await this.productsService.remove(id, userId);
+  async remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return await this.productsService.remove(id, user.userId);
+  }
+
+  @Patch(':id/approve')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  async approve(@Param('id') id: string) {
+    return await this.productsService.approve(id);
+  }
+
+  @Patch(':id/reject')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  async reject(@Param('id') id: string) {
+    return await this.productsService.reject(id);
+  }
+
+  @Patch(':id/archive')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  async archive(@Param('id') id: string) {
+    return await this.productsService.archive(id);
   }
 }

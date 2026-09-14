@@ -16,7 +16,7 @@ export class ProductsService {
       where: { id: userId },
     });
 
-    if (user.role !== 'ADMIN') {
+    if (!user || user.role !== 'ADMIN') {
       throw new ForbiddenException(
         'Apenas administradores podem criar produtos',
       );
@@ -25,6 +25,9 @@ export class ProductsService {
     return this.prisma.product.create({
       data: {
         ...createProductDto,
+        // Cadastro direto por admin já entra aprovado (RN04); um fluxo de
+        // sugestão de produto por usuário comum entraria como PENDING.
+        status: 'APPROVED',
       },
       include: {
         category: true,
@@ -48,7 +51,7 @@ export class ProductsService {
   async findAll(page = 1, limit = 10, categoryId?: string, search?: string) {
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = { status: 'APPROVED' };
 
     if (categoryId) {
       where.categoryId = categoryId;
@@ -132,7 +135,7 @@ export class ProductsService {
       },
     });
 
-    if (!product) {
+    if (!product || product.status !== 'APPROVED') {
       throw new NotFoundException('Produto não encontrado');
     }
 
@@ -145,7 +148,7 @@ export class ProductsService {
       where: { id: userId },
     });
 
-    if (user.role !== 'ADMIN') {
+    if (!user || user.role !== 'ADMIN') {
       throw new ForbiddenException(
         'Apenas administradores podem atualizar produtos',
       );
@@ -173,7 +176,7 @@ export class ProductsService {
       where: { id: userId },
     });
 
-    if (user.role !== 'ADMIN') {
+    if (!user || user.role !== 'ADMIN') {
       throw new ForbiddenException(
         'Apenas administradores podem remover produtos',
       );
@@ -184,12 +187,41 @@ export class ProductsService {
     });
   }
 
+  async approve(id: string) {
+    await this.assertExists(id);
+    return this.prisma.product.update({
+      where: { id },
+      data: { status: 'APPROVED' },
+    });
+  }
+
+  async reject(id: string) {
+    await this.assertExists(id);
+    return this.prisma.product.update({
+      where: { id },
+      data: { status: 'REJECTED' },
+    });
+  }
+
+  async archive(id: string) {
+    await this.assertExists(id);
+    return this.prisma.product.update({
+      where: { id },
+      data: { status: 'ARCHIVED' },
+    });
+  }
+
   async getStats() {
-    const totalProducts = await this.prisma.product.count();
+    const approvedWhere = { status: 'APPROVED' as const };
+
+    const totalProducts = await this.prisma.product.count({
+      where: approvedWhere,
+    });
     const totalViews = await this.prisma.productViewLog.count();
     const totalFeedbacks = await this.prisma.feedback.count();
 
     const topProducts = await this.prisma.product.findMany({
+      where: approvedWhere,
       take: 5,
       orderBy: {
         feedbacks: {
@@ -213,5 +245,16 @@ export class ProductsService {
       totalFeedbacks,
       topProducts,
     };
+  }
+
+  private async assertExists(id: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!product) {
+      throw new NotFoundException('Produto não encontrado');
+    }
   }
 }
