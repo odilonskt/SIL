@@ -12,7 +12,7 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
       clientSecret: configService.get('META_APP_SECRET') || 'not-configured',
       callbackURL:
         configService.get('META_CALLBACK_URL') ||
-        'http://localhost:3001/auth/meta/callback',
+        'http://localhost:3001/api/v1/auth/meta/callback',
       profileFields: ['id', 'displayName', 'emails'],
       scope: ['email'],
     });

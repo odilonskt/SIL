@@ -12,6 +12,9 @@ async function bootstrap() {
   // Middleware
   app.use(cookieParser());
 
+  // Prefixo global da API (deixa /docs fora, para o Swagger ficar em /docs)
+  app.setGlobalPrefix('api/v1', { exclude: ['docs'] });
+
   // Global pipes
   app.useGlobalPipes(
     new ValidationPipe({
@@ -40,7 +43,7 @@ async function bootstrap() {
       .addCookieAuth('access_token', {
         type: 'apiKey',
         in: 'cookie',
-        description: 'JWT emitido em /auth/login ou /auth/register',
+        description: 'JWT emitido em /api/v1/auth/login ou /api/v1/auth/register',
       })
       .build();
     const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);

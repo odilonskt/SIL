@@ -19,7 +19,7 @@ export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
         configService.get('MICROSOFT_CLIENT_SECRET') || 'not-configured',
       callbackURL:
         configService.get('MICROSOFT_CALLBACK_URL') ||
-        'http://localhost:3001/auth/microsoft/callback',
+        'http://localhost:3001/api/v1/auth/microsoft/callback',
       scope: ['user.read'],
     });
   }
