@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../shared/prisma/prisma.module';
+import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { DiscordPublisher } from './publishers/discord.publisher';
 import { InstagramPublisher } from './publishers/instagram.publisher';
@@ -13,7 +14,7 @@ import { SocialConnectionsController } from './social-connections.controller';
 import { SocialConnectionsService } from './social-connections.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, PlanAccessModule],
   controllers: [SocialConnectionsController, SalesPostsController],
   providers: [
     SocialConnectionsService,
@@ -26,5 +27,6 @@ import { SocialConnectionsService } from './social-connections.service';
     InstagramPublisher,
     SaasFeedPublisher,
   ],
+  exports: [PublisherRegistryService],
 })
 export class AutomationModule {}
