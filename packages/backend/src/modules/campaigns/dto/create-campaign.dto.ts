@@ -1,6 +1,7 @@
 import {
   ArrayNotEmpty,
   IsArray,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -10,6 +11,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { CampaignApprovalMode } from '../../../../generated/prisma/client';
 
 export class CreateCampaignDto {
   @IsString()
@@ -30,6 +32,10 @@ export class CreateCampaignDto {
   @ArrayNotEmpty()
   @IsUUID('4', { each: true })
   productIds: string[];
+
+  @IsOptional()
+  @IsEnum(CampaignApprovalMode)
+  approvalMode?: CampaignApprovalMode;
 
   @IsOptional()
   @IsPositive()
@@ -59,6 +65,10 @@ export class UpdateCampaignDto {
   @IsInt()
   @Min(5)
   intervalMinutes?: number;
+
+  @IsOptional()
+  @IsEnum(CampaignApprovalMode)
+  approvalMode?: CampaignApprovalMode;
 
   @IsOptional()
   @IsPositive()

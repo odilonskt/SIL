@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -37,5 +37,17 @@ export class SalesPostsController {
   @Get(':id')
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.findOne(user.userId, id);
+  }
+
+  @UseGuards(PlanFeatureGuard)
+  @Patch(':id/approve')
+  approve(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.approve(user.userId, id);
+  }
+
+  @UseGuards(PlanFeatureGuard)
+  @Patch(':id/reject')
+  reject(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.reject(user.userId, id);
   }
 }

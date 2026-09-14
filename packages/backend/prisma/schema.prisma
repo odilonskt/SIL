@@ -256,6 +256,7 @@ model Campaign {
   userId             String
   name               String
   status             CampaignStatus @default(DRAFT)
+  approvalMode       CampaignApprovalMode @default(AUTOMATIC)
   templateId         String
   connectionId       String
   intervalMinutes    Int
@@ -419,6 +420,7 @@ enum SalesPostStatus {
   SCHEDULED
   SENT
   FAILED
+  CANCELED
 }
 
 enum CampaignStatus {
@@ -427,4 +429,10 @@ enum CampaignStatus {
   PAUSED
   FAILED
   COMPLETED
+}
+
+enum CampaignApprovalMode {
+  AUTOMATIC
+  SEMI_AUTOMATIC
+  MANUAL
 }

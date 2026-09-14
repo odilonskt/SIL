@@ -47,6 +47,7 @@ export class CampaignsService {
         templateId: dto.templateId,
         connectionId: dto.connectionId,
         intervalMinutes: dto.intervalMinutes,
+        approvalMode: dto.approvalMode,
         minPrice: dto.minPrice,
         maxPrice: dto.maxPrice,
         minDiscountPercent: dto.minDiscountPercent,
@@ -89,7 +90,11 @@ export class CampaignsService {
       data: { status: 'ACTIVE' },
     });
 
-    await this.campaignQueue.upsertRepeatable(id, campaign.intervalMinutes);
+    // Modo MANUAL: a campanha fica ACTIVE mas nunca é agendada — só roda
+    // quando o usuário chamar run-once explicitamente.
+    if (campaign.approvalMode !== 'MANUAL') {
+      await this.campaignQueue.upsertRepeatable(id, campaign.intervalMinutes);
+    }
 
     return updated;
   }
@@ -130,6 +135,33 @@ export class CampaignsService {
       productName: product.name,
       productDescription: product.description,
     });
+
+    // Modo SEMI_AUTOMATIC: gera o rascunho e para aí — só publica quando o
+    // usuário aprovar explicitamente via SalesPostsService.approve().
+    if (campaign.approvalMode === 'SEMI_AUTOMATIC') {
+      const draft = await this.prisma.salesPost.create({
+        data: {
+          userId,
+          message,
+          status: 'DRAFT',
+          targets: {
+            create: [{ connectionId: campaign.connectionId, status: 'DRAFT' }],
+          },
+        },
+        select: { id: true, message: true, status: true },
+      });
+
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'AUTOMATION_STARTED',
+          entity: 'Campaign',
+          entityId: id,
+          userId,
+        },
+      });
+
+      return { salesPost: draft, product: { id: product.id, name: product.name } };
+    }
 
     const publisher = this.publisherRegistry.resolve(
       campaign.connection.platform,

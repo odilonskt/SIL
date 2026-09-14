@@ -26,6 +26,11 @@ interface DispatchConnection {
   credential: string;
 }
 
+interface DispatchContent {
+  message: string;
+  imageUrl?: string;
+}
+
 @Injectable()
 export class SalesPostsService {
   constructor(
@@ -88,6 +93,64 @@ export class SalesPostsService {
     return salesPost;
   }
 
+  async approve(userId: string, id: string) {
+    const salesPost = await this.getOwnedDraft(userId, id);
+
+    const connections = await this.prisma.socialConnection.findMany({
+      where: {
+        id: { in: salesPost.targets.map((target) => target.connectionId) },
+      },
+      select: { id: true, platform: true, credential: true },
+    });
+
+    await this.dispatch(
+      salesPost.id,
+      connections,
+      { message: salesPost.message, imageUrl: salesPost.imageUrl ?? undefined },
+    );
+
+    return this.findOne(userId, id);
+  }
+
+  async reject(userId: string, id: string) {
+    await this.getOwnedDraft(userId, id);
+
+    await this.prisma.salesPostTarget.updateMany({
+      where: { salesPostId: id },
+      data: { status: 'CANCELED' },
+    });
+
+    return this.prisma.salesPost.update({
+      where: { id },
+      data: { status: 'CANCELED' },
+      select: POST_SUMMARY_SELECT,
+    });
+  }
+
+  private async getOwnedDraft(userId: string, id: string) {
+    const salesPost = await this.prisma.salesPost.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        message: true,
+        imageUrl: true,
+        status: true,
+        targets: { select: { connectionId: true } },
+      },
+    });
+
+    if (!salesPost) {
+      throw new NotFoundException('Post não encontrado');
+    }
+    if (salesPost.status !== 'DRAFT') {
+      throw new NotFoundException(
+        'Este post já foi aprovado, rejeitado ou enviado',
+      );
+    }
+
+    return salesPost;
+  }
+
   getPublicFeed() {
     return this.prisma.salesPost.findMany({
       where: {
@@ -113,14 +176,14 @@ export class SalesPostsService {
   private async dispatch(
     salesPostId: string,
     connections: DispatchConnection[],
-    dto: CreateSalesPostDto,
+    content: DispatchContent,
   ) {
     const results = await Promise.all(
       connections.map(async (connection) => {
         const publisher = this.publisherRegistry.resolve(connection.platform);
         const result = await publisher.publish(connection.credential, {
-          message: dto.message,
-          imageUrl: dto.imageUrl,
+          message: content.message,
+          imageUrl: content.imageUrl,
         });
         return { connectionId: connection.id, result };
       }),
