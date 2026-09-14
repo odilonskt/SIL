@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { OAuthProfile } from './strategies/oauth-profile.interface';
 
 @Injectable()
 export class AuthService {
@@ -27,7 +28,7 @@ export class AuthService {
       include: { profile: true },
     });
 
-    if (!user) {
+    if (!user || !user.password) {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
@@ -65,6 +66,66 @@ export class AuthService {
           create: {},
         },
       },
+      include: { profile: true },
+    });
+
+    const token = this.generateToken(user);
+    return {
+      user: this.sanitizeUser(user),
+      access_token: token,
+    };
+  }
+
+  async oauthLogin(profile: OAuthProfile) {
+    if (!profile.email) {
+      throw new UnauthorizedException(
+        'Não foi possível obter o e-mail da conta do provedor',
+      );
+    }
+
+    const existingAccount = await this.prisma.oAuthAccount.findUnique({
+      where: {
+        provider_providerAccountId: {
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+        },
+      },
+      select: { userId: true },
+    });
+
+    let userId = existingAccount?.userId;
+
+    if (!userId) {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: profile.email },
+        select: { id: true },
+      });
+
+      userId = existingUser
+        ? existingUser.id
+        : (
+            await this.prisma.user.create({
+              data: {
+                email: profile.email,
+                name: profile.name ?? profile.email,
+                role: 'USER',
+                profile: { create: {} },
+              },
+              select: { id: true },
+            })
+          ).id;
+
+      await this.prisma.oAuthAccount.create({
+        data: {
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+          userId,
+        },
+      });
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
       include: { profile: true },
     });
 

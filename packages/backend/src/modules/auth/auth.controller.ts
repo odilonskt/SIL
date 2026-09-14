@@ -6,31 +6,35 @@ import {
   HttpStatus,
   Post,
   Put,
+  Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { ConfigService } from '@nestjs/config';
+import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { FacebookAuthGuard } from './guards/facebook-auth.guard';
+import { GoogleAuthGuard } from './guards/google-auth.guard';
+import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
+import { OAuthProfile } from './strategies/oauth-profile.interface';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Public()
   @Post('register')
   async register(@Body() registerDto: RegisterDto, @Res() res: Response) {
     const result = await this.authService.register(registerDto);
-
-    res.cookie('access_token', result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    this.setAuthCookie(res, result.access_token);
 
     return res.status(HttpStatus.CREATED).json({
       message: 'Usuário registrado com sucesso',
@@ -43,18 +47,54 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDto: LoginDto, @Res() res: Response) {
     const result = await this.authService.login(loginDto);
-
-    res.cookie('access_token', result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    this.setAuthCookie(res, result.access_token);
 
     return res.json({
       message: 'Login realizado com sucesso',
       user: result.user,
     });
+  }
+
+  @Public()
+  @UseGuards(GoogleAuthGuard)
+  @Get('google')
+  async googleAuth() {
+    // Redireciona para o consentimento do Google via GoogleAuthGuard
+  }
+
+  @Public()
+  @UseGuards(GoogleAuthGuard)
+  @Get('google/callback')
+  async googleAuthCallback(@Req() req: Request, @Res() res: Response) {
+    return this.handleOAuthCallback(req, res);
+  }
+
+  @Public()
+  @UseGuards(MicrosoftAuthGuard)
+  @Get('microsoft')
+  async microsoftAuth() {
+    // Redireciona para o consentimento da Microsoft via MicrosoftAuthGuard
+  }
+
+  @Public()
+  @UseGuards(MicrosoftAuthGuard)
+  @Get('microsoft/callback')
+  async microsoftAuthCallback(@Req() req: Request, @Res() res: Response) {
+    return this.handleOAuthCallback(req, res);
+  }
+
+  @Public()
+  @UseGuards(FacebookAuthGuard)
+  @Get('meta')
+  async metaAuth() {
+    // Redireciona para o consentimento da Meta via FacebookAuthGuard
+  }
+
+  @Public()
+  @UseGuards(FacebookAuthGuard)
+  @Get('meta/callback')
+  async metaAuthCallback(@Req() req: Request, @Res() res: Response) {
+    return this.handleOAuthCallback(req, res);
   }
 
   @Post('logout')
@@ -75,5 +115,25 @@ export class AuthController {
     @Body() updateProfileDto: UpdateProfileDto,
   ) {
     return await this.authService.updateProfile(user.userId, updateProfileDto);
+  }
+
+  private setAuthCookie(res: Response, accessToken: string) {
+    res.cookie('access_token', accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+  }
+
+  private async handleOAuthCallback(req: Request, res: Response) {
+    const result = await this.authService.oauthLogin(
+      req.user as OAuthProfile,
+    );
+    this.setAuthCookie(res, result.access_token);
+
+    const frontendUrl =
+      this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
+    return res.redirect(`${frontendUrl}/dashboard`);
   }
 }

@@ -8,30 +8,37 @@ datasource db {
 }
 
 model User {
-  id        String         @id @default(uuid())
-  name      String
-  email     String         @unique
-  password  String
-  role      Role           @default(USER)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-  logs      AuditLog[]
-  feedbacks Feedback[]
-  likes     FeedbackLike[]
-  sessions  Session[]
-  profile   UserProfile?
+  id             String          @id @default(uuid())
+  name           String
+  email          String          @unique
+  password       String?
+  role           Role            @default(USER)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  logs           AuditLog[]
+  feedbacks      Feedback[]
+  likes          FeedbackLike[]
+  sessions       Session[]
+  profile        UserProfile?
+  affiliateLinks AffiliateLink[]
+  subscription   Subscription?
+  payments       Payment[]
+  supportTickets SupportTicket[]
+  saasFeedbacks  SaasFeedback[]
+  oauthAccounts  OAuthAccount[]
 }
 
 model Product {
-  id          String           @id @default(uuid())
-  name        String
-  description String
-  categoryId  String
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  feedbacks   Feedback[]
-  category    Category         @relation(fields: [categoryId], references: [id])
-  views       ProductViewLog[]
+  id             String           @id @default(uuid())
+  name           String
+  description    String
+  categoryId     String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  feedbacks      Feedback[]
+  category       Category         @relation(fields: [categoryId], references: [id])
+  views          ProductViewLog[]
+  affiliateLinks AffiliateLink[]
 }
 
 model Category {
@@ -105,7 +112,110 @@ model UserProfile {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model AffiliateLink {
+  id           String      @id @default(uuid())
+  marketplace  Marketplace
+  input        String
+  generatedUrl String
+  userId       String
+  productId    String?
+  createdAt    DateTime    @default(now())
+  user         User        @relation(fields: [userId], references: [id])
+  product      Product?    @relation(fields: [productId], references: [id])
+}
+
+model Subscription {
+  id        String             @id @default(uuid())
+  userId    String             @unique
+  status    SubscriptionStatus @default(INACTIVE)
+  plan      String
+  startedAt DateTime?
+  expiresAt DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  user      User               @relation(fields: [userId], references: [id])
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  userId            String
+  provider          String
+  externalReference String        @unique
+  amount            Float
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id])
+}
+
+model SupportTicket {
+  id        String              @id @default(uuid())
+  userId    String
+  subject   String
+  message   String
+  status    SupportTicketStatus @default(OPEN)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id])
+}
+
+model SaasFeedback {
+  id        String   @id @default(uuid())
+  message   String
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid())
+  provider          OAuthProvider
+  providerAccountId String
+  userId            String
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id])
+
+  @@unique([provider, providerAccountId])
+}
+
 enum Role {
   USER
   ADMIN
+}
+
+enum Marketplace {
+  MERCADO_LIVRE
+  AMAZON
+  ALIEXPRESS
+  SHOPEE
+  MAGAZINE_LUIZA
+  AMERICANAS
+  CASAS_BAHIA
+  EBAY
+  ETSY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+  INACTIVE
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum OAuthProvider {
+  GOOGLE
+  MICROSOFT
+  META
 }
