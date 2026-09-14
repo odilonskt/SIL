@@ -4,13 +4,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcryptjs';
 
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
+import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 
 @Injectable()
 export class AuthService {
@@ -32,9 +32,17 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
-    const passwordMatch = await bcrypt.compare(password, user.password);
+    const passwordMatch = await verifyPassword(user.password, password);
     if (!passwordMatch) {
       throw new UnauthorizedException('Credenciais inválidas');
+    }
+
+    if (isLegacyHash(user.password)) {
+      const upgradedHash = await hashPassword(password);
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { password: upgradedHash },
+      });
     }
 
     const token = this.generateToken(user);
@@ -55,7 +63,7 @@ export class AuthService {
       throw new ConflictException('Usuário já existe');
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await hashPassword(password);
     const user = await this.prisma.user.create({
       data: {
         email,
