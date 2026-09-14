@@ -1,0 +1,31 @@
+import { Injectable } from '@nestjs/common';
+import { SocialPlatform } from '../../../../generated/prisma/client';
+import { DiscordPublisher } from './discord.publisher';
+import { InstagramPublisher } from './instagram.publisher';
+import { SaasFeedPublisher } from './saas-feed.publisher';
+import { SocialPublisher } from './social-publisher.interface';
+import { TelegramPublisher } from './telegram.publisher';
+import { WhatsAppPublisher } from './whatsapp.publisher';
+
+@Injectable()
+export class PublisherRegistryService {
+  constructor(
+    private readonly telegram: TelegramPublisher,
+    private readonly discord: DiscordPublisher,
+    private readonly whatsapp: WhatsAppPublisher,
+    private readonly instagram: InstagramPublisher,
+    private readonly saasFeed: SaasFeedPublisher,
+  ) {}
+
+  resolve(platform: SocialPlatform): SocialPublisher {
+    const publishers: Record<SocialPlatform, SocialPublisher> = {
+      TELEGRAM: this.telegram,
+      DISCORD: this.discord,
+      WHATSAPP: this.whatsapp,
+      INSTAGRAM: this.instagram,
+      SAAS_FEED: this.saasFeed,
+    };
+
+    return publishers[platform];
+  }
+}
