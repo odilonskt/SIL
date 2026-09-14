@@ -1,0 +1,105 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Request } from 'express';
+import { PrismaService } from '../../shared/prisma/prisma.service';
+import { hashApiKey } from '../utils/hash-api-key';
+
+export interface ApiKeyRequest extends Request {
+  apiKeyId?: string;
+  apiKeyUserId?: string;
+}
+
+@Injectable()
+export class ApiKeyGuard implements CanActivate {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<ApiKeyRequest>();
+
+    // Nunca aceitar a chave via query string, só via header.
+    if (request.query.api_key || request.query.apiKey) {
+      throw new UnauthorizedException(
+        'Chave de API não pode ser enviada via query string, use o header X-API-Key',
+      );
+    }
+
+    const rawKey = request.header('X-API-Key');
+    if (!rawKey) {
+      throw new UnauthorizedException('Header X-API-Key ausente');
+    }
+
+    const keyHash = hashApiKey(rawKey);
+    const apiKey = await this.prisma.apiKey.findUnique({
+      where: { keyHash },
+      select: {
+        id: true,
+        userId: true,
+        revokedAt: true,
+        expiresAt: true,
+        user: {
+          select: {
+            subscription: {
+              select: {
+                status: true,
+                plan: { select: { apiEnabled: true, maxApiRequestsPerMonth: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Mesma mensagem para "não existe" e "revogada/expirada": não vazar qual caso é.
+    const invalidKeyError = new UnauthorizedException('Chave de API inválida');
+
+    if (!apiKey || apiKey.revokedAt) {
+      throw invalidKeyError;
+    }
+    if (apiKey.expiresAt && apiKey.expiresAt.getTime() < Date.now()) {
+      throw invalidKeyError;
+    }
+
+    const subscription = apiKey.user.subscription;
+    if (
+      !subscription ||
+      subscription.status !== 'ACTIVE' ||
+      !subscription.plan.apiEnabled
+    ) {
+      throw new ForbiddenException(
+        'O plano atual da conta não inclui acesso à API',
+      );
+    }
+
+    const monthlyLimit = subscription.plan.maxApiRequestsPerMonth;
+    if (monthlyLimit !== null) {
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      startOfMonth.setHours(0, 0, 0, 0);
+
+      const usedThisMonth = await this.prisma.apiKeyRequestLog.count({
+        where: { apiKeyId: apiKey.id, createdAt: { gte: startOfMonth } },
+      });
+
+      if (usedThisMonth >= monthlyLimit) {
+        throw new ForbiddenException(
+          'Limite mensal de requisições da API do plano atual foi atingido',
+        );
+      }
+    }
+
+    await this.prisma.apiKey.update({
+      where: { id: apiKey.id },
+      data: { lastUsedAt: new Date(), requestsCount: { increment: 1 } },
+    });
+
+    request.apiKeyId = apiKey.id;
+    request.apiKeyUserId = apiKey.userId;
+
+    return true;
+  }
+}
