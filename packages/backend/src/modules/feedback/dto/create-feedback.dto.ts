@@ -14,5 +14,6 @@ export class CreateFeedbackDto {
   comment?: string;
 
   @IsString()
+  @IsOptional()
   categoryId?: string;
 }

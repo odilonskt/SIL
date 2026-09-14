@@ -3,24 +3,24 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
+
+// Nunca inclui o hash de senha na resposta — só os campos públicos do autor.
+const SAFE_USER_SELECT = {
+  id: true,
+  name: true,
+  role: true,
+  profile: true,
+} as const;
 
 @Injectable()
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, createProductDto: CreateProductDto) {
-    // Verificar se o usuário é admin
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user || user.role !== 'ADMIN') {
-      throw new ForbiddenException(
-        'Apenas administradores podem criar produtos',
-      );
-    }
+    await this.assertAdmin(userId, 'criar produtos');
 
     return this.prisma.product.create({
       data: {
@@ -33,9 +33,7 @@ export class ProductsService {
         category: true,
         feedbacks: {
           include: {
-            user: {
-              include: { profile: true },
-            },
+            user: { select: SAFE_USER_SELECT },
           },
         },
         _count: {
@@ -51,7 +49,7 @@ export class ProductsService {
   async findAll(page = 1, limit = 10, categoryId?: string, search?: string) {
     const skip = (page - 1) * limit;
 
-    const where: any = { status: 'APPROVED' };
+    const where: Prisma.ProductWhereInput = { status: 'APPROVED' };
 
     if (categoryId) {
       where.categoryId = categoryId;
@@ -114,9 +112,7 @@ export class ProductsService {
         category: true,
         feedbacks: {
           include: {
-            user: {
-              include: { profile: true },
-            },
+            user: { select: SAFE_USER_SELECT },
             likes: true,
             _count: {
               select: { likes: true },
@@ -143,16 +139,7 @@ export class ProductsService {
   }
 
   async update(id: string, userId: string, updateProductDto: UpdateProductDto) {
-    // Verificar se o usuário é admin
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user || user.role !== 'ADMIN') {
-      throw new ForbiddenException(
-        'Apenas administradores podem atualizar produtos',
-      );
-    }
+    await this.assertAdmin(userId, 'atualizar produtos');
 
     return this.prisma.product.update({
       where: { id },
@@ -161,9 +148,7 @@ export class ProductsService {
         category: true,
         feedbacks: {
           include: {
-            user: {
-              include: { profile: true },
-            },
+            user: { select: SAFE_USER_SELECT },
           },
         },
       },
@@ -171,16 +156,7 @@ export class ProductsService {
   }
 
   async remove(id: string, userId: string) {
-    // Verificar se o usuário é admin
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user || user.role !== 'ADMIN') {
-      throw new ForbiddenException(
-        'Apenas administradores podem remover produtos',
-      );
-    }
+    await this.assertAdmin(userId, 'remover produtos');
 
     return this.prisma.product.delete({
       where: { id },
@@ -279,6 +255,17 @@ export class ProductsService {
     });
 
     return product;
+  }
+
+  private async assertAdmin(userId: string, action: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (!user || user.role !== 'ADMIN') {
+      throw new ForbiddenException(`Apenas administradores podem ${action}`);
+    }
   }
 
   private async assertExists(id: string) {

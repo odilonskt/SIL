@@ -23,7 +23,15 @@ export class AnalyticsService {
       this.prisma.user.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
-        include: { profile: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          profile: true,
+        },
       }),
       this.prisma.product.findMany({
         take: 5,
@@ -60,10 +68,7 @@ export class AnalyticsService {
         categories: totalCategories,
       },
       recent: {
-        users: recentUsers.map((user) => {
-          const { password, ...userWithoutPassword } = user;
-          return userWithoutPassword;
-        }),
+        users: recentUsers,
         products: recentProducts,
       },
       topProducts,
@@ -117,7 +122,16 @@ export class AnalyticsService {
     const [user, feedbacks, likes, totalProducts] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        include: { profile: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+          profile: true,
+        },
       }),
       this.prisma.feedback.findMany({
         where: { userId },
@@ -138,7 +152,7 @@ export class AnalyticsService {
             include: {
               product: true,
               user: {
-                include: { profile: true },
+                select: { id: true, name: true, role: true, profile: true },
               },
             },
           },
@@ -162,10 +176,7 @@ export class AnalyticsService {
     });
 
     return {
-      user: {
-        ...user,
-        password: undefined,
-      },
+      user,
       stats: {
         totalFeedbacks: feedbacks.length,
         totalLikes: likes.length,

@@ -7,26 +7,34 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
 import { UpdateFeedbackDto } from './dto/update-feedback.dto';
 
+// Nunca inclui o hash de senha na resposta — só os campos públicos do autor.
+const SAFE_USER_SELECT = {
+  id: true,
+  name: true,
+  role: true,
+  profile: true,
+} as const;
+
 @Injectable()
 export class FeedbackService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, createFeedbackDto: CreateFeedbackDto) {
-    // Verificar se o produto existe
     const product = await this.prisma.product.findUnique({
       where: { id: createFeedbackDto.productId },
+      select: { id: true },
     });
 
     if (!product) {
       throw new NotFoundException('Produto não encontrado');
     }
 
-    // Verificar se o usuário já deu feedback para este produto
     const existingFeedback = await this.prisma.feedback.findFirst({
       where: {
         userId,
         productId: createFeedbackDto.productId,
       },
+      select: { id: true },
     });
 
     if (existingFeedback) {
@@ -35,13 +43,13 @@ export class FeedbackService {
 
     return this.prisma.feedback.create({
       data: {
-        ...createFeedbackDto,
+        rating: createFeedbackDto.rating,
+        comment: createFeedbackDto.comment,
+        productId: createFeedbackDto.productId,
         userId,
-      } as any,
+      },
       include: {
-        user: {
-          include: { profile: true },
-        },
+        user: { select: SAFE_USER_SELECT },
         product: true,
         likes: true,
         _count: {
@@ -54,7 +62,7 @@ export class FeedbackService {
   async findAll(page = 1, limit = 10, productId?: string, userId?: string) {
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: { productId?: string; userId?: string } = {};
 
     if (productId) {
       where.productId = productId;
@@ -70,9 +78,7 @@ export class FeedbackService {
         skip,
         take: limit,
         include: {
-          user: {
-            include: { profile: true },
-          },
+          user: { select: SAFE_USER_SELECT },
           product: true,
           likes: true,
           _count: {
@@ -101,15 +107,11 @@ export class FeedbackService {
     const feedback = await this.prisma.feedback.findUnique({
       where: { id },
       include: {
-        user: {
-          include: { profile: true },
-        },
+        user: { select: SAFE_USER_SELECT },
         product: true,
         likes: {
           include: {
-            user: {
-              include: { profile: true },
-            },
+            user: { select: SAFE_USER_SELECT },
           },
         },
         _count: {
@@ -130,9 +132,9 @@ export class FeedbackService {
     userId: string,
     updateFeedbackDto: UpdateFeedbackDto,
   ) {
-    // Verificar se o feedback existe e pertence ao usuário
     const feedback = await this.prisma.feedback.findUnique({
       where: { id },
+      select: { userId: true },
     });
 
     if (!feedback) {
@@ -147,9 +149,7 @@ export class FeedbackService {
       where: { id },
       data: updateFeedbackDto,
       include: {
-        user: {
-          include: { profile: true },
-        },
+        user: { select: SAFE_USER_SELECT },
         product: true,
         likes: true,
       },
@@ -157,21 +157,21 @@ export class FeedbackService {
   }
 
   async remove(id: string, userId: string) {
-    // Verificar se o feedback existe e pertence ao usuário
     const feedback = await this.prisma.feedback.findUnique({
       where: { id },
+      select: { userId: true },
     });
 
     if (!feedback) {
       throw new NotFoundException('Feedback não encontrado');
     }
 
-    // Permitir que admin também delete
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: { role: true },
     });
 
-    if (feedback.userId !== userId && user.role !== 'ADMIN') {
+    if (feedback.userId !== userId && user?.role !== 'ADMIN') {
       throw new ForbiddenException('Você não pode remover este feedback');
     }
 
@@ -181,16 +181,15 @@ export class FeedbackService {
   }
 
   async likeFeedback(feedbackId: string, userId: string) {
-    // Verificar se o feedback existe
     const feedback = await this.prisma.feedback.findUnique({
       where: { id: feedbackId },
+      select: { id: true },
     });
 
     if (!feedback) {
       throw new NotFoundException('Feedback não encontrado');
     }
 
-    // Verificar se já curtiu
     const existingLike = await this.prisma.feedbackLike.findUnique({
       where: {
         userId_feedbackId: {
@@ -201,7 +200,6 @@ export class FeedbackService {
     });
 
     if (existingLike) {
-      // Remover like
       await this.prisma.feedbackLike.delete({
         where: {
           userId_feedbackId: {
@@ -212,7 +210,6 @@ export class FeedbackService {
       });
       return { liked: false };
     } else {
-      // Adicionar like
       await this.prisma.feedbackLike.create({
         data: {
           userId,
@@ -238,9 +235,7 @@ export class FeedbackService {
         createdAt: 'desc',
       },
       include: {
-        user: {
-          include: { profile: true },
-        },
+        user: { select: SAFE_USER_SELECT },
         product: true,
         _count: {
           select: { likes: true },
