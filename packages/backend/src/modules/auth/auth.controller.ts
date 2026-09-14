@@ -2,8 +2,10 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
+  Ip,
   Post,
   Put,
   Req,
@@ -36,8 +38,16 @@ export class AuthController {
   @Public()
   @UseGuards(ThrottlerGuard)
   @Post('register')
-  async register(@Body() registerDto: RegisterDto, @Res() res: Response) {
-    const result = await this.authService.register(registerDto);
+  async register(
+    @Body() registerDto: RegisterDto,
+    @Res() res: Response,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    const result = await this.authService.register(registerDto, {
+      ip,
+      userAgent,
+    });
     this.setAuthCookie(res, result.access_token);
 
     return res.status(HttpStatus.CREATED).json({
@@ -50,8 +60,13 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() loginDto: LoginDto, @Res() res: Response) {
-    const result = await this.authService.login(loginDto);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Res() res: Response,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    const result = await this.authService.login(loginDto, { ip, userAgent });
     this.setAuthCookie(res, result.access_token);
 
     return res.json({
@@ -134,6 +149,7 @@ export class AuthController {
   private async handleOAuthCallback(req: Request, res: Response) {
     const result = await this.authService.oauthLogin(
       req.user as OAuthProfile,
+      { ip: req.ip, userAgent: req.headers['user-agent'] },
     );
     this.setAuthCookie(res, result.access_token);
 

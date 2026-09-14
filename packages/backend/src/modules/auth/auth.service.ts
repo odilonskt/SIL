@@ -12,6 +12,11 @@ import { RegisterDto } from './dto/register.dto';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 
+export interface RequestMeta {
+  ip?: string;
+  userAgent?: string;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -20,7 +25,7 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
 
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto, meta: RequestMeta = {}) {
     const { email, password } = loginDto;
 
     const user = await this.prisma.user.findUnique({
@@ -45,6 +50,8 @@ export class AuthService {
       });
     }
 
+    await this.logAuthEvent('LOGIN', user.id, meta);
+
     const token = this.generateToken(user);
     return {
       user: this.sanitizeUser(user),
@@ -52,7 +59,7 @@ export class AuthService {
     };
   }
 
-  async register(registerDto: RegisterDto) {
+  async register(registerDto: RegisterDto, meta: RequestMeta = {}) {
     const { email, password, name } = registerDto;
 
     const existingUser = await this.prisma.user.findUnique({
@@ -77,6 +84,8 @@ export class AuthService {
       include: { profile: true },
     });
 
+    await this.logAuthEvent('USER_CREATED', user.id, meta);
+
     const token = this.generateToken(user);
     return {
       user: this.sanitizeUser(user),
@@ -84,7 +93,7 @@ export class AuthService {
     };
   }
 
-  async oauthLogin(profile: OAuthProfile) {
+  async oauthLogin(profile: OAuthProfile, meta: RequestMeta = {}) {
     if (!profile.email) {
       throw new UnauthorizedException(
         'Não foi possível obter o e-mail da conta do provedor',
@@ -102,6 +111,7 @@ export class AuthService {
     });
 
     let userId = existingAccount?.userId;
+    let isNewUser = false;
 
     if (!userId) {
       const existingUser = await this.prisma.user.findUnique({
@@ -109,19 +119,22 @@ export class AuthService {
         select: { id: true },
       });
 
-      userId = existingUser
-        ? existingUser.id
-        : (
-            await this.prisma.user.create({
-              data: {
-                email: profile.email,
-                name: profile.name ?? profile.email,
-                role: 'USER',
-                profile: { create: {} },
-              },
-              select: { id: true },
-            })
-          ).id;
+      if (existingUser) {
+        userId = existingUser.id;
+      } else {
+        userId = (
+          await this.prisma.user.create({
+            data: {
+              email: profile.email,
+              name: profile.name ?? profile.email,
+              role: 'USER',
+              profile: { create: {} },
+            },
+            select: { id: true },
+          })
+        ).id;
+        isNewUser = true;
+      }
 
       await this.prisma.oAuthAccount.create({
         data: {
@@ -136,6 +149,12 @@ export class AuthService {
       where: { id: userId },
       include: { profile: true },
     });
+
+    await this.logAuthEvent(
+      isNewUser ? 'USER_CREATED' : 'LOGIN',
+      userId,
+      meta,
+    );
 
     const token = this.generateToken(user);
     return {
@@ -210,5 +229,22 @@ export class AuthService {
   private sanitizeUser(user: any) {
     const { password, ...userWithoutPassword } = user;
     return userWithoutPassword;
+  }
+
+  private async logAuthEvent(
+    action: 'LOGIN' | 'USER_CREATED',
+    userId: string,
+    meta: RequestMeta,
+  ) {
+    await this.prisma.auditLog.create({
+      data: {
+        action,
+        entity: 'User',
+        entityId: userId,
+        userId,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      },
+    });
   }
 }
