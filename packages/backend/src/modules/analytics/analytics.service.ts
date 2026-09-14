@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 @Injectable()
@@ -175,6 +175,82 @@ export class AnalyticsService {
       },
       recentFeedbacks: feedbacks.slice(0, 5),
       recentLikes: likes.slice(0, 5).map((like) => like.feedback),
+    };
+  }
+
+  async getAffiliateLinkAnalytics(userId: string) {
+    const links = await this.prisma.affiliateLink.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        marketplace: true,
+        createdAt: true,
+        product: { select: { id: true, name: true } },
+        _count: { select: { clicks: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const ranked = links
+      .map((link) => ({
+        id: link.id,
+        marketplace: link.marketplace,
+        product: link.product,
+        clicks: link._count.clicks,
+        createdAt: link.createdAt,
+      }))
+      .sort((a, b) => b.clicks - a.clicks);
+
+    return {
+      totalLinks: links.length,
+      totalClicks: ranked.reduce((sum, link) => sum + link.clicks, 0),
+      links: ranked,
+    };
+  }
+
+  async getCampaignAnalytics(userId: string, campaignId: string) {
+    const campaign = await this.prisma.campaign.findFirst({
+      where: { id: campaignId, userId },
+      select: { id: true, name: true },
+    });
+    if (!campaign) {
+      throw new NotFoundException('Campanha não encontrada');
+    }
+
+    const posts = await this.prisma.salesPost.findMany({
+      where: { campaignId },
+      select: { status: true, affiliateLinkId: true },
+    });
+
+    const publications = posts.filter((post) => post.status === 'SENT').length;
+    const failedPublications = posts.filter(
+      (post) => post.status === 'FAILED',
+    ).length;
+
+    const linkIds = posts
+      .map((post) => post.affiliateLinkId)
+      .filter((linkId): linkId is string => linkId !== null);
+
+    const clicks = linkIds.length
+      ? await this.prisma.affiliateLinkClick.count({
+          where: { affiliateLinkId: { in: linkIds } },
+        })
+      : 0;
+
+    return {
+      campaign,
+      publications,
+      failedPublications,
+      clicks,
+      ctr:
+        publications > 0
+          ? Number((clicks / publications).toFixed(2))
+          : null,
+      // Conversões/receita estimada não são exibidas: exigiriam um retorno
+      // confiável do marketplace (postback ou API de vendas), que ainda
+      // não existe — melhor omitir do que fabricar um número.
+      conversions: null,
+      estimatedRevenue: null,
     };
   }
 }

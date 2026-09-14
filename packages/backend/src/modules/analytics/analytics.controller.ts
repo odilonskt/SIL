@@ -1,6 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AnalyticsService } from './analytics.service';
 
 @ApiTags('analytics')
@@ -12,5 +14,18 @@ export class AnalyticsController {
   @Get('dashboard')
   async getDashboardStats() {
     return this.analyticsService.getDashboardStats();
+  }
+
+  @Get('affiliate-links')
+  getAffiliateLinkAnalytics(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getAffiliateLinkAnalytics(user.userId);
+  }
+
+  @Get('campaigns/:id')
+  getCampaignAnalytics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.analyticsService.getCampaignAnalytics(user.userId, id);
   }
 }

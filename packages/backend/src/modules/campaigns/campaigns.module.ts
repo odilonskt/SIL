@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AffiliateLinksModule } from '../affiliate-links/affiliate-links.module';
 import { AutomationModule } from '../automation/automation.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
@@ -14,6 +15,7 @@ import { CampaignRunProcessor } from './queue/campaign-run.processor';
     PrismaModule,
     PlanAccessModule,
     AutomationModule,
+    AffiliateLinksModule,
     BullModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

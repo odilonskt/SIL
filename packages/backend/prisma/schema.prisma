@@ -138,6 +138,19 @@ model AffiliateLink {
   user         User        @relation(fields: [userId], references: [id])
   product      Product?    @relation(fields: [productId], references: [id])
   salesPosts   SalesPost[]
+  clicks       AffiliateLinkClick[]
+}
+
+model AffiliateLinkClick {
+  id              String        @id @default(uuid())
+  affiliateLinkId String
+  ip              String?
+  userAgent       String?
+  createdAt       DateTime      @default(now())
+  affiliateLink   AffiliateLink @relation(fields: [affiliateLinkId], references: [id])
+
+  @@index([affiliateLinkId])
+  @@index([createdAt])
 }
 
 model Subscription {
@@ -270,6 +283,7 @@ model Campaign {
   template           ContentTemplate  @relation(fields: [templateId], references: [id])
   connection         SocialConnection @relation(fields: [connectionId], references: [id])
   products           CampaignProduct[]
+  posts              SalesPost[]
 }
 
 model CampaignProduct {
@@ -324,6 +338,7 @@ model SalesPost {
   id             String          @id @default(uuid())
   userId         String
   affiliateLinkId String?
+  campaignId     String?
   message        String
   imageUrl       String?
   status         SalesPostStatus @default(DRAFT)
@@ -331,7 +346,10 @@ model SalesPost {
   createdAt      DateTime        @default(now())
   user           User            @relation(fields: [userId], references: [id])
   affiliateLink  AffiliateLink?  @relation(fields: [affiliateLinkId], references: [id])
+  campaign       Campaign?       @relation(fields: [campaignId], references: [id])
   targets        SalesPostTarget[]
+
+  @@index([campaignId])
 }
 
 model SalesPostTarget {

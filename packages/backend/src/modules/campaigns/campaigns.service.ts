@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { renderTemplate } from '../content/utils/render-template';
+import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -14,7 +15,7 @@ import { discountPercent, scoreOffer } from './utils/score-offer';
 const CAMPAIGN_DETAIL_INCLUDE = {
   template: true,
   connection: true,
-  products: { include: { product: true } },
+  products: { include: { product: { include: { affiliateLinks: true } } } },
 } as const;
 
 @Injectable()
@@ -24,6 +25,7 @@ export class CampaignsService {
     private readonly planAccess: PlanAccessService,
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly campaignQueue: CampaignQueueService,
+    private readonly affiliateLinksService: AffiliateLinksService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -131,9 +133,19 @@ export class CampaignsService {
 
     const product = await this.selectBestOffer(campaign);
 
+    // Reaproveita um link de afiliado já gerado pelo usuário pra esse
+    // produto (se existir) — nunca inventamos marketplace/tag na hora.
+    const existingLink = product.affiliateLinks.find(
+      (link) => link.userId === userId,
+    );
+    const trackedLink = existingLink
+      ? this.affiliateLinksService.shortUrlFor(existingLink.id)
+      : '';
+
     const message = renderTemplate(campaign.template.body, {
       productName: product.name,
       productDescription: product.description,
+      link: trackedLink,
     });
 
     // Modo SEMI_AUTOMATIC: gera o rascunho e para aí — só publica quando o
@@ -144,6 +156,8 @@ export class CampaignsService {
           userId,
           message,
           status: 'DRAFT',
+          campaignId: id,
+          affiliateLinkId: existingLink?.id,
           targets: {
             create: [{ connectionId: campaign.connectionId, status: 'DRAFT' }],
           },
@@ -175,6 +189,8 @@ export class CampaignsService {
         userId,
         message,
         status: result.success ? 'SENT' : 'FAILED',
+        campaignId: id,
+        affiliateLinkId: existingLink?.id,
         targets: {
           create: [
             {

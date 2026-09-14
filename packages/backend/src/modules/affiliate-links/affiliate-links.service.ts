@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
@@ -17,6 +18,7 @@ export class AffiliateLinksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly providerRegistry: MarketplaceProviderRegistry,
+    private readonly configService: ConfigService,
   ) {}
 
   async create(userId: string, dto: CreateAffiliateLinkDto) {
@@ -59,14 +61,52 @@ export class AffiliateLinksService {
       },
     });
 
-    return affiliateLink;
+    return this.withShortUrl(affiliateLink);
   }
 
-  findAll(userId: string) {
-    return this.prisma.affiliateLink.findMany({
+  async findAll(userId: string) {
+    const links = await this.prisma.affiliateLink.findMany({
       where: { userId },
       select: LINK_SELECT,
       orderBy: { createdAt: 'desc' },
     });
+
+    return links.map((link) => this.withShortUrl(link));
+  }
+
+  // Rastreia o clique antes de mandar o visitante pro marketplace — sem
+  // isso, "cliques"/CTR na analytics seria um número inventado.
+  async registerClickAndGetTarget(
+    id: string,
+    ip?: string,
+    userAgent?: string,
+  ): Promise<string> {
+    const link = await this.prisma.affiliateLink.findUnique({
+      where: { id },
+      select: { generatedUrl: true },
+    });
+
+    if (!link) {
+      throw new NotFoundException('Link não encontrado');
+    }
+
+    await this.prisma.affiliateLinkClick.create({
+      data: { affiliateLinkId: id, ip, userAgent },
+    });
+
+    return link.generatedUrl;
+  }
+
+  shortUrlFor(affiliateLinkId: string): string {
+    const baseUrl =
+      this.configService.get<string>('API_BASE_URL') ||
+      'http://localhost:3001';
+    return `${baseUrl}/api/v1/r/${affiliateLinkId}`;
+  }
+
+  private withShortUrl<T extends { id: string }>(
+    link: T,
+  ): T & { shortUrl: string } {
+    return { ...link, shortUrl: this.shortUrlFor(link.id) };
   }
 }
