@@ -247,6 +247,40 @@ export class ProductsService {
     };
   }
 
+  async findRandomApproved(categoryId?: string) {
+    const where = {
+      status: 'APPROVED' as const,
+      ...(categoryId ? { categoryId } : {}),
+    };
+
+    const total = await this.prisma.product.count({ where });
+    if (total === 0) {
+      throw new NotFoundException(
+        'Nenhum produto aprovado encontrado para os filtros informados',
+      );
+    }
+
+    const skip = Math.floor(Math.random() * total);
+    const [product] = await this.prisma.product.findMany({
+      where,
+      skip,
+      take: 1,
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        createdAt: true,
+        category: { select: { name: true } },
+        affiliateLinks: {
+          select: { generatedUrl: true, marketplace: true },
+          take: 1,
+        },
+      },
+    });
+
+    return product;
+  }
+
   private async assertExists(id: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },

@@ -34,6 +34,11 @@ import { validateEnv } from './config/env.schema';
             ttl: 60000,
             limit: 5,
           },
+          {
+            name: 'api-key',
+            ttl: 60000,
+            limit: 60,
+          },
         ],
         // Redis compartilhado entre instâncias: sem isso, o limite por IP
         // reseta a zero a cada deploy/restart e não é o mesmo entre réplicas.
