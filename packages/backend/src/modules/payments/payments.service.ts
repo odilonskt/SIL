@@ -1,0 +1,175 @@
+import {
+  BadRequestException,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../shared/prisma/prisma.service';
+import { verifyMercadoPagoSignature } from './utils/verify-mercadopago-signature';
+
+interface MercadoPagoWebhookParams {
+  dataId: string;
+  xSignature: string;
+  xRequestId: string;
+}
+
+interface MercadoPagoPayment {
+  id: number;
+  status: string;
+  transaction_amount: number;
+  external_reference?: string | null;
+}
+
+const PROVIDER = 'mercadopago';
+
+@Injectable()
+export class PaymentsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
+    const secret = this.configService.get<string>(
+      'MERCADOPAGO_WEBHOOK_SECRET',
+    );
+    if (!secret) {
+      throw new ServiceUnavailableException(
+        'Webhook do Mercado Pago não configurado (falta MERCADOPAGO_WEBHOOK_SECRET)',
+      );
+    }
+
+    const isValid = verifyMercadoPagoSignature({
+      xSignature: params.xSignature,
+      xRequestId: params.xRequestId,
+      dataId: params.dataId,
+      secret,
+    });
+
+    if (!isValid) {
+      throw new UnauthorizedException('Assinatura do webhook inválida');
+    }
+
+    // Idempotência: notificação já processada não é reprocessada.
+    const alreadyProcessed = await this.prisma.webhookEvent.findUnique({
+      where: {
+        provider_externalEventId: {
+          provider: PROVIDER,
+          externalEventId: params.dataId,
+        },
+      },
+    });
+    if (alreadyProcessed) {
+      return { received: true, duplicate: true };
+    }
+
+    // Nunca confiamos no corpo do webhook para saber o status — ele só
+    // diz QUAL pagamento consultar. A verdade vem da API do Mercado Pago.
+    const payment = await this.fetchRealPayment(params.dataId);
+
+    if (payment.status === 'approved') {
+      await this.activateSubscriptionFromPayment(payment);
+    }
+
+    await this.prisma.webhookEvent.create({
+      data: { provider: PROVIDER, externalEventId: params.dataId },
+    });
+
+    return { received: true, duplicate: false };
+  }
+
+  private async fetchRealPayment(
+    paymentId: string,
+  ): Promise<MercadoPagoPayment> {
+    const accessToken = this.configService.get<string>(
+      'MERCADOPAGO_ACCESS_TOKEN',
+    );
+    if (!accessToken) {
+      throw new ServiceUnavailableException(
+        'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível confirmar o pagamento com o Mercado Pago',
+      );
+    }
+
+    const response = await fetch(
+      `https://api.mercadopago.com/v1/payments/${paymentId}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+
+    if (!response.ok) {
+      throw new BadRequestException(
+        'Não foi possível consultar o pagamento na API do Mercado Pago',
+      );
+    }
+
+    return response.json() as Promise<MercadoPagoPayment>;
+  }
+
+  private async activateSubscriptionFromPayment(payment: MercadoPagoPayment) {
+    const reference = this.parseExternalReference(payment.external_reference);
+    if (!reference) {
+      return;
+    }
+
+    const plan = await this.prisma.plan.findUnique({
+      where: { id: reference.planId },
+    });
+    if (!plan) {
+      return;
+    }
+
+    const startedAt = new Date();
+    const expiresAt = new Date(startedAt);
+    expiresAt.setDate(
+      expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30),
+    );
+
+    await this.prisma.subscription.upsert({
+      where: { userId: reference.userId },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      create: {
+        userId: reference.userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+      },
+    });
+
+    await this.prisma.payment.upsert({
+      where: { externalReference: String(payment.id) },
+      update: { status: 'CONFIRMED' },
+      create: {
+        userId: reference.userId,
+        provider: PROVIDER,
+        externalReference: String(payment.id),
+        amount: payment.transaction_amount,
+        status: 'CONFIRMED',
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'PAYMENT_CONFIRMED',
+        entity: 'Subscription',
+        entityId: reference.userId,
+        userId: reference.userId,
+      },
+    });
+  }
+
+  // Convenção própria: ao criar a preferência de pagamento (fora do escopo
+  // deste passo), external_reference deve ser "<userId>:<planId>".
+  private parseExternalReference(
+    reference?: string | null,
+  ): { userId: string; planId: string } | null {
+    if (!reference) {
+      return null;
+    }
+    const [userId, planId] = reference.split(':');
+    if (!userId || !planId) {
+      return null;
+    }
+    return { userId, planId };
+  }
+}

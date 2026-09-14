@@ -13,6 +13,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { ContentModule } from './modules/content/content.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { MarketplaceModule } from './modules/marketplace/marketplace.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
 import { validateEnv } from './config/env.schema';
 
@@ -40,6 +41,7 @@ import { validateEnv } from './config/env.schema';
     AffiliateLinksModule,
     ContentModule,
     CampaignsModule,
+    PaymentsModule,
   ],
   providers: [
     {
