@@ -8,6 +8,7 @@ import { PublisherRegistryService } from '../automation/publishers/publisher-reg
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
+import { CampaignQueueService } from './queue/campaign-queue.service';
 
 const CAMPAIGN_DETAIL_INCLUDE = {
   template: true,
@@ -21,6 +22,7 @@ export class CampaignsService {
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
     private readonly publisherRegistry: PublisherRegistryService,
+    private readonly campaignQueue: CampaignQueueService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -77,17 +79,33 @@ export class CampaignsService {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertRunnable(userId, campaign);
 
-    return this.prisma.campaign.update({
+    const updated = await this.prisma.campaign.update({
       where: { id },
       data: { status: 'ACTIVE' },
     });
+
+    await this.campaignQueue.upsertRepeatable(id, campaign.intervalMinutes);
+
+    return updated;
   }
 
   async pause(userId: string, id: string) {
     await this.getOwnedWithDetails(userId, id);
-    return this.prisma.campaign.update({
+
+    const updated = await this.prisma.campaign.update({
       where: { id },
       data: { status: 'PAUSED' },
+    });
+
+    await this.campaignQueue.removeRepeatable(id);
+
+    return updated;
+  }
+
+  findCampaignOwner(campaignId: string) {
+    return this.prisma.campaign.findUnique({
+      where: { id: campaignId },
+      select: { userId: true },
     });
   }
 

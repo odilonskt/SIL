@@ -4,11 +4,17 @@
   "description": "Sistema de feedback com frontend e backend integrados",
   "packageManager": "yarn@1.22.22",
   "private": true,
-  "workspaces": [
-    "packages/backend",
-    "packages/frontend",
-    "packages/*"
-  ],
+  "workspaces": {
+    "packages": [
+      "packages/backend",
+      "packages/frontend",
+      "packages/*"
+    ],
+    "nohoist": [
+      "**/@nestjs/**",
+      "**/@nestjs/**/**"
+    ]
+  },
   "dependencies": {
     "@eslint/js": "^9.39.2",
     "@typescript-eslint/eslint-plugin": "^8.50.0",
