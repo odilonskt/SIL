@@ -9,6 +9,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CampaignQueueService } from './queue/campaign-queue.service';
+import { discountPercent, scoreOffer } from './utils/score-offer';
 
 const CAMPAIGN_DETAIL_INCLUDE = {
   template: true,
@@ -46,6 +47,10 @@ export class CampaignsService {
         templateId: dto.templateId,
         connectionId: dto.connectionId,
         intervalMinutes: dto.intervalMinutes,
+        minPrice: dto.minPrice,
+        maxPrice: dto.maxPrice,
+        minDiscountPercent: dto.minDiscountPercent,
+        minRating: dto.minRating,
         products: {
           create: dto.productIds.map((productId) => ({ productId })),
         },
@@ -119,12 +124,7 @@ export class CampaignsService {
     }
     await this.assertRunnable(userId, campaign);
 
-    const approvedProducts = campaign.products
-      .map((campaignProduct) => campaignProduct.product)
-      .filter((product) => product.status === 'APPROVED');
-
-    const product =
-      approvedProducts[Math.floor(Math.random() * approvedProducts.length)];
+    const product = await this.selectBestOffer(campaign);
 
     const message = renderTemplate(campaign.template.body, {
       productName: product.name,
@@ -200,6 +200,91 @@ export class CampaignsService {
         'A campanha não tem nenhum produto aprovado para divulgar',
       );
     }
+  }
+
+  private async selectBestOffer(
+    campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>,
+  ) {
+    const priceFiltered = campaign.products
+      .map((campaignProduct) => campaignProduct.product)
+      .filter((product) => product.status === 'APPROVED')
+      .filter((product) => {
+        if (
+          campaign.minPrice !== null &&
+          (product.price ?? 0) < campaign.minPrice
+        ) {
+          return false;
+        }
+        if (
+          campaign.maxPrice !== null &&
+          (product.price ?? Infinity) > campaign.maxPrice
+        ) {
+          return false;
+        }
+        if (
+          campaign.minDiscountPercent !== null &&
+          discountPercent({
+            price: product.price,
+            originalPrice: product.originalPrice,
+            avgRating: null,
+            reviewCount: 0,
+          }) < campaign.minDiscountPercent
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+    if (priceFiltered.length === 0) {
+      throw new NotFoundException(
+        'Nenhum produto aprovado atende aos filtros de preço/desconto da campanha no momento',
+      );
+    }
+
+    const ratings = await this.prisma.feedback.groupBy({
+      by: ['productId'],
+      where: { productId: { in: priceFiltered.map((product) => product.id) } },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+    const ratingByProduct = new Map(
+      ratings.map((entry) => [
+        entry.productId,
+        { avgRating: entry._avg.rating, reviewCount: entry._count.rating },
+      ]),
+    );
+
+    const scored: { product: (typeof priceFiltered)[number]; score: number }[] =
+      [];
+
+    for (const product of priceFiltered) {
+      const ratingInfo = ratingByProduct.get(product.id);
+      const avgRating = ratingInfo?.avgRating ?? null;
+      const reviewCount = ratingInfo?.reviewCount ?? 0;
+
+      if (campaign.minRating !== null && (avgRating ?? 0) < campaign.minRating) {
+        continue;
+      }
+
+      scored.push({
+        product,
+        score: scoreOffer({
+          price: product.price,
+          originalPrice: product.originalPrice,
+          avgRating,
+          reviewCount,
+        }),
+      });
+    }
+
+    if (scored.length === 0) {
+      throw new NotFoundException(
+        'Nenhum produto aprovado atende ao filtro de nota mínima da campanha no momento',
+      );
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].product;
   }
 
   private async getOwnedWithDetails(userId: string, id: string) {

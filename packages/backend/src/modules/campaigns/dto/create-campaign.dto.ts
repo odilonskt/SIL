@@ -4,8 +4,10 @@ import {
   IsInt,
   IsNotEmpty,
   IsOptional,
+  IsPositive,
   IsString,
   IsUUID,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -28,6 +30,24 @@ export class CreateCampaignDto {
   @ArrayNotEmpty()
   @IsUUID('4', { each: true })
   productIds: string[];
+
+  @IsOptional()
+  @IsPositive()
+  minPrice?: number;
+
+  @IsOptional()
+  @IsPositive()
+  maxPrice?: number;
+
+  @IsOptional()
+  @Min(0)
+  @Max(100)
+  minDiscountPercent?: number;
+
+  @IsOptional()
+  @Min(0)
+  @Max(5)
+  minRating?: number;
 }
 
 export class UpdateCampaignDto {
@@ -39,4 +59,22 @@ export class UpdateCampaignDto {
   @IsInt()
   @Min(5)
   intervalMinutes?: number;
+
+  @IsOptional()
+  @IsPositive()
+  minPrice?: number;
+
+  @IsOptional()
+  @IsPositive()
+  maxPrice?: number;
+
+  @IsOptional()
+  @Min(0)
+  @Max(100)
+  minDiscountPercent?: number;
+
+  @IsOptional()
+  @Min(0)
+  @Max(5)
+  minRating?: number;
 }

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsPositive, IsString, IsUUID } from 'class-validator';
 
 export class CreateProductDto {
   @IsString()
@@ -12,6 +12,14 @@ export class CreateProductDto {
   @IsString()
   @IsUUID()
   categoryId: string;
+
+  @IsOptional()
+  @IsPositive()
+  price?: number;
+
+  @IsOptional()
+  @IsPositive()
+  originalPrice?: number;
 }
 
 export class UpdateProductDto {
@@ -27,4 +35,12 @@ export class UpdateProductDto {
   @IsString()
   @IsUUID()
   categoryId?: string;
+
+  @IsOptional()
+  @IsPositive()
+  price?: number;
+
+  @IsOptional()
+  @IsPositive()
+  originalPrice?: number;
 }
