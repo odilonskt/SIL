@@ -8,12 +8,11 @@ import { OAuthDoneCallback, OAuthProfile } from './oauth-profile.interface';
 export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
   constructor(configService: ConfigService) {
     super({
-      clientID: configService.get('META_APP_ID', 'not-configured'),
-      clientSecret: configService.get('META_APP_SECRET', 'not-configured'),
-      callbackURL: configService.get(
-        'META_CALLBACK_URL',
+      clientID: configService.get('META_APP_ID') || 'not-configured',
+      clientSecret: configService.get('META_APP_SECRET') || 'not-configured',
+      callbackURL:
+        configService.get('META_CALLBACK_URL') ||
         'http://localhost:3001/auth/meta/callback',
-      ),
       profileFields: ['id', 'displayName', 'emails'],
       scope: ['email'],
     });

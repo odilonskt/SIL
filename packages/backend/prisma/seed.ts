@@ -1,0 +1,110 @@
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import {
+  BillingCycle,
+  PlanTier,
+  PrismaClient,
+} from '../generated/prisma/client';
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
+
+interface PlanSeed {
+  tier: PlanTier;
+  billingCycle: BillingCycle;
+  name: string;
+  priceInCents: number;
+  maxAffiliateLinksPerMonth: number | null;
+  apiEnabled: boolean;
+  maxApiRequestsPerMonth: number | null;
+  maxTeamMembers: number;
+}
+
+const plans: PlanSeed[] = [
+  {
+    tier: 'STARTER',
+    billingCycle: 'MONTHLY',
+    name: 'Iniciante',
+    priceInCents: 1990,
+    maxAffiliateLinksPerMonth: 100,
+    apiEnabled: false,
+    maxApiRequestsPerMonth: null,
+    maxTeamMembers: 1,
+  },
+  {
+    tier: 'STARTER',
+    billingCycle: 'YEARLY',
+    name: 'Iniciante',
+    priceInCents: 19900,
+    maxAffiliateLinksPerMonth: 100,
+    apiEnabled: false,
+    maxApiRequestsPerMonth: null,
+    maxTeamMembers: 1,
+  },
+  {
+    tier: 'PRO',
+    billingCycle: 'MONTHLY',
+    name: 'Profissional',
+    priceInCents: 4990,
+    maxAffiliateLinksPerMonth: null,
+    apiEnabled: true,
+    maxApiRequestsPerMonth: 5000,
+    maxTeamMembers: 1,
+  },
+  {
+    tier: 'PRO',
+    billingCycle: 'YEARLY',
+    name: 'Profissional',
+    priceInCents: 49900,
+    maxAffiliateLinksPerMonth: null,
+    apiEnabled: true,
+    maxApiRequestsPerMonth: 5000,
+    maxTeamMembers: 1,
+  },
+  {
+    tier: 'BUSINESS',
+    billingCycle: 'MONTHLY',
+    name: 'Agência',
+    priceInCents: 12990,
+    maxAffiliateLinksPerMonth: null,
+    apiEnabled: true,
+    maxApiRequestsPerMonth: 50000,
+    maxTeamMembers: 5,
+  },
+  {
+    tier: 'BUSINESS',
+    billingCycle: 'YEARLY',
+    name: 'Agência',
+    priceInCents: 129900,
+    maxAffiliateLinksPerMonth: null,
+    apiEnabled: true,
+    maxApiRequestsPerMonth: 50000,
+    maxTeamMembers: 5,
+  },
+];
+
+async function main() {
+  for (const plan of plans) {
+    await prisma.plan.upsert({
+      where: {
+        tier_billingCycle: {
+          tier: plan.tier,
+          billingCycle: plan.billingCycle,
+        },
+      },
+      update: plan,
+      create: plan,
+    });
+  }
+}
+
+main()
+  .then(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (error) => {
+    console.error(error);
+    await prisma.$disconnect();
+    process.exit(1);
+  });

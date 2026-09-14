@@ -7,11 +7,13 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { ProductsModule } from './modules/products/products.module';
+import { validateEnv } from './config/env.schema';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
     }),
     AuthModule,
     ProductsModule,

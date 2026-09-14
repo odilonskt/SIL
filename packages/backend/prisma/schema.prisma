@@ -127,13 +127,31 @@ model AffiliateLink {
 model Subscription {
   id        String             @id @default(uuid())
   userId    String             @unique
+  planId    String
   status    SubscriptionStatus @default(INACTIVE)
-  plan      String
   startedAt DateTime?
   expiresAt DateTime?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
   user      User               @relation(fields: [userId], references: [id])
+  plan      Plan               @relation(fields: [planId], references: [id])
+}
+
+model Plan {
+  id                        String       @id @default(uuid())
+  tier                      PlanTier
+  billingCycle              BillingCycle
+  name                      String
+  priceInCents              Int
+  maxAffiliateLinksPerMonth Int?
+  apiEnabled                Boolean      @default(false)
+  maxApiRequestsPerMonth    Int?
+  maxTeamMembers            Int          @default(1)
+  isActive                  Boolean      @default(true)
+  createdAt                 DateTime     @default(now())
+  subscriptions             Subscription[]
+
+  @@unique([tier, billingCycle])
 }
 
 model Payment {
@@ -192,6 +210,7 @@ enum Marketplace {
   CASAS_BAHIA
   EBAY
   ETSY
+  TIKTOK_SHOP
 }
 
 enum SubscriptionStatus {
@@ -199,6 +218,17 @@ enum SubscriptionStatus {
   CANCELED
   EXPIRED
   INACTIVE
+}
+
+enum PlanTier {
+  STARTER
+  PRO
+  BUSINESS
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
 }
 
 enum PaymentStatus {

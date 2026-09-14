@@ -14,15 +14,12 @@ interface MicrosoftProfile {
 export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
   constructor(configService: ConfigService) {
     super({
-      clientID: configService.get('MICROSOFT_CLIENT_ID', 'not-configured'),
-      clientSecret: configService.get(
-        'MICROSOFT_CLIENT_SECRET',
-        'not-configured',
-      ),
-      callbackURL: configService.get(
-        'MICROSOFT_CALLBACK_URL',
+      clientID: configService.get('MICROSOFT_CLIENT_ID') || 'not-configured',
+      clientSecret:
+        configService.get('MICROSOFT_CLIENT_SECRET') || 'not-configured',
+      callbackURL:
+        configService.get('MICROSOFT_CALLBACK_URL') ||
         'http://localhost:3001/auth/microsoft/callback',
-      ),
       scope: ['user.read'],
     });
   }
