@@ -1,5 +1,6 @@
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
@@ -23,13 +24,32 @@ import { validateEnv } from './config/env.schema';
       isGlobal: true,
       validate: validateEnv,
     }),
-    ThrottlerModule.forRoot([
-      {
-        name: 'default',
-        ttl: 60000,
-        limit: 5,
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        throttlers: [
+          {
+            name: 'default',
+            ttl: 60000,
+            limit: 5,
+          },
+        ],
+        // Redis compartilhado entre instâncias: sem isso, o limite por IP
+        // reseta a zero a cada deploy/restart e não é o mesmo entre réplicas.
+        // maxRetriesPerRequest baixo + enableOfflineQueue desligado: se o
+        // Redis cair, a requisição falha rápido em vez de ficar pendurada
+        // esperando reconexão pra sempre.
+        storage: new ThrottlerStorageRedisService(
+          configService.get<string>('REDIS_URL') || 'redis://localhost:6379',
+          {
+            maxRetriesPerRequest: 1,
+            connectTimeout: 2000,
+            enableOfflineQueue: false,
+          },
+        ),
+      }),
+    }),
     AuthModule,
     ProductsModule,
     CategoriesModule,
