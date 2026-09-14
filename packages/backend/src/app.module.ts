@@ -6,9 +6,11 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
+import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
 import { AutomationModule } from './modules/automation/automation.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
+import { MarketplaceModule } from './modules/marketplace/marketplace.module';
 import { ProductsModule } from './modules/products/products.module';
 import { validateEnv } from './config/env.schema';
 
@@ -32,6 +34,8 @@ import { validateEnv } from './config/env.schema';
     AnalyticsModule,
     AutomationModule,
     ApiKeysModule,
+    MarketplaceModule,
+    AffiliateLinksModule,
   ],
   providers: [
     {

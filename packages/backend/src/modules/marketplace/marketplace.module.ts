@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../shared/prisma/prisma.module';
+import { MarketplaceTagsController } from './marketplace-tags.controller';
+import { MarketplaceTagsService } from './marketplace-tags.service';
+import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
+import { AmazonProvider } from './providers/amazon.provider';
+import { MercadoLivreProvider } from './providers/mercado-livre.provider';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [MarketplaceTagsController],
+  providers: [
+    MarketplaceTagsService,
+    MarketplaceProviderRegistry,
+    MercadoLivreProvider,
+    AmazonProvider,
+  ],
+  exports: [MarketplaceProviderRegistry],
+})
+export class MarketplaceModule {}
