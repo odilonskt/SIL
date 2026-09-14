@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -6,6 +7,7 @@ import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostsService } from './sales-posts.service';
 
+@ApiTags('automation')
 @Controller('automation/posts')
 export class SalesPostsController {
   constructor(private readonly service: SalesPostsService) {}

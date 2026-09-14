@@ -8,6 +8,7 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import {
@@ -17,6 +18,7 @@ import {
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SocialConnectionsService } from './social-connections.service';
 
+@ApiTags('automation')
 @UseGuards(PlanFeatureGuard)
 @Controller('automation/connections')
 export class SocialConnectionsController {
