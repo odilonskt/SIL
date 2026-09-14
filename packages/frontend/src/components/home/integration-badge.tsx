@@ -16,12 +16,14 @@ export function IntegrationBadge({
   return (
     <div
       className={cn(
-        "flex items-center gap-2.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground shadow-sm",
+        "flex w-40 flex-col items-center gap-3 rounded-xl border border-border bg-card px-4 py-5 text-center shadow-sm transition-colors hover:border-primary/40",
         className,
       )}
     >
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{label}</span>
+      <Icon className="h-8 w-8 text-foreground" aria-hidden="true" />
+      <span className="text-sm font-medium text-card-foreground">
+        {label}
+      </span>
     </div>
   );
 }

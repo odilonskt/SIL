@@ -38,7 +38,11 @@ const channels = [
 
 export function IntegrationsSection() {
   return (
-    <section aria-labelledby="integrations-heading" className="py-16 sm:py-24">
+    <section
+      id="integracoes"
+      aria-labelledby="integrations-heading"
+      className="scroll-mt-20 py-16 sm:py-24"
+    >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2
