@@ -1,0 +1,92 @@
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../shared/prisma/prisma.service';
+import { UpdateUserDto } from './dto/update-user.dto';
+
+const USER_SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  isActive: true,
+  createdAt: true,
+} as const;
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(page = 1, limit = 20, search?: string) {
+    const skip = (page - 1) * limit;
+    const where = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { email: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        select: USER_SUMMARY_SELECT,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      users,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async update(adminUserId: string, targetUserId: string, dto: UpdateUserDto) {
+    // Evita que um admin se auto-rebaixe/desative por aqui e fique trancado
+    // fora do painel — mudanças na própria conta passam por /auth.
+    if (targetUserId === adminUserId) {
+      throw new ForbiddenException(
+        'Você não pode alterar sua própria conta por aqui',
+      );
+    }
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true },
+    });
+    if (!target) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: targetUserId },
+      data: dto,
+      select: USER_SUMMARY_SELECT,
+    });
+
+    if (dto.role !== undefined) {
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'USER_ROLE_CHANGED',
+          entity: 'User',
+          entityId: targetUserId,
+          userId: adminUserId,
+        },
+      });
+    }
+    if (dto.isActive !== undefined) {
+      await this.prisma.auditLog.create({
+        data: {
+          action: dto.isActive ? 'USER_ACTIVATED' : 'USER_DEACTIVATED',
+          entity: 'User',
+          entityId: targetUserId,
+          userId: adminUserId,
+        },
+      });
+    }
+
+    return updated;
+  }
+}

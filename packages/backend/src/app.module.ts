@@ -19,6 +19,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
 import { SupportModule } from './modules/support/support.module';
+import { UsersModule } from './modules/users/users.module';
 import { validateEnv } from './config/env.schema';
 
 @Module({
@@ -73,6 +74,7 @@ import { validateEnv } from './config/env.schema';
     HealthModule,
     SupportModule,
     NotificationsModule,
+    UsersModule,
   ],
   providers: [
     {
