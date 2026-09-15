@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   Card,
   CardContent,
@@ -23,18 +24,20 @@ interface HealthReport {
   };
 }
 
-const SERVICE_LABELS: Record<keyof HealthReport["services"], string> = {
-  api: "API",
-  database: "Banco de dados",
-  redis: "Fila / rate limit (Redis)",
-};
-
 const POLL_INTERVAL_MS = 30_000;
 
 export default function StatusPage() {
+  const t = useTranslations("Status");
+  const format = useFormatter();
   const [report, setReport] = useState<HealthReport | null>(null);
   const [error, setError] = useState(false);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+
+  const serviceLabels: Record<keyof HealthReport["services"], string> = {
+    api: t("services.api"),
+    database: t("services.database"),
+    redis: t("services.redis"),
+  };
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -69,14 +72,16 @@ export default function StatusPage() {
     <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
       <div className="text-center">
         <h1 className="text-balance text-3xl font-bold tracking-tight">
-          Status da plataforma
+          {t("heading")}
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Atualiza a cada 30 segundos. Você também pode consultar direto em{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5 text-sm">
-            /api/v1/status
-          </code>
-          .
+          {t.rich("description", {
+            endpoint: () => (
+              <code className="rounded bg-muted px-1.5 py-0.5 text-sm">
+                /api/v1/status
+              </code>
+            ),
+          })}
         </p>
       </div>
 
@@ -86,11 +91,9 @@ export default function StatusPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-destructive">
                 <XCircle className="h-5 w-5" aria-hidden="true" />
-                Não foi possível consultar o status
+                {t("errorTitle")}
               </CardTitle>
-              <CardDescription>
-                A própria API não respondeu. Tente novamente em instantes.
-              </CardDescription>
+              <CardDescription>{t("errorDescription")}</CardDescription>
             </CardHeader>
           </Card>
         ) : (
@@ -111,13 +114,13 @@ export default function StatusPage() {
                 ) : (
                   <XCircle className="h-5 w-5" aria-hidden="true" />
                 )}
-                {overallOk
-                  ? "Todos os sistemas operando normalmente"
-                  : "Alguns serviços estão com problema"}
+                {overallOk ? t("allOk") : t("someDown")}
               </CardTitle>
               {checkedAt && (
                 <CardDescription>
-                  Última checagem: {checkedAt.toLocaleTimeString("pt-BR")}
+                  {t("lastChecked", {
+                    time: format.dateTime(checkedAt, { timeStyle: "medium" }),
+                  })}
                 </CardDescription>
               )}
             </CardHeader>
@@ -125,7 +128,7 @@ export default function StatusPage() {
               <CardContent>
                 <ul className="divide-y divide-border">
                   {(
-                    Object.keys(SERVICE_LABELS) as Array<
+                    Object.keys(serviceLabels) as Array<
                       keyof HealthReport["services"]
                     >
                   ).map((key) => {
@@ -137,7 +140,7 @@ export default function StatusPage() {
                         className="flex items-center justify-between py-3"
                       >
                         <span className="text-sm font-medium">
-                          {SERVICE_LABELS[key]}
+                          {serviceLabels[key]}
                         </span>
                         <span
                           className={
@@ -153,7 +156,7 @@ export default function StatusPage() {
                           ) : (
                             <XCircle className="h-4 w-4" aria-hidden="true" />
                           )}
-                          {isUp ? "Operacional" : "Fora do ar"}
+                          {isUp ? t("operational") : t("down")}
                         </span>
                       </li>
                     );
@@ -167,7 +170,7 @@ export default function StatusPage() {
 
       <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-        Atualização automática a cada 30s
+        {t("autoRefresh")}
       </div>
     </main>
   );

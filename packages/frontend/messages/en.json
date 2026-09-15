@@ -1,0 +1,64 @@
+{
+  "Nav": {
+    "brand": "Feedback Pro",
+    "howItWorks": "How it works",
+    "integrations": "Marketplaces & channels",
+    "login": "Log in",
+    "register": "Sign up",
+    "languageLabel": "Language"
+  },
+  "Hero": {
+    "eyebrow": "Affiliate links, automation and analytics in one dashboard",
+    "titleStart": "Promote affiliate products",
+    "titleHighlight": "with zero manual work",
+    "description": "Generate official links for the top marketplaces, build campaigns with real offer filters, and publish automatically to your channels — with real click metrics, not estimates.",
+    "ctaPrimary": "Get started",
+    "ctaSecondary": "I already have an account"
+  },
+  "HowItWorks": {
+    "heading": "How it works",
+    "subheading": "From the product URL to the click metric, in four steps.",
+    "stepLabel": "Step {number}",
+    "steps": {
+      "generateLink": {
+        "title": "Generate the official link",
+        "description": "Paste the product URL (or name) and we build the right affiliate link for each marketplace, using that store's official program."
+      },
+      "buildCampaign": {
+        "title": "Build a campaign with real filters",
+        "description": "Pick products, set a minimum discount and rating — the campaign picks the best offer based on real data, not guesswork."
+      },
+      "publish": {
+        "title": "Publish automatically",
+        "description": "Activate the campaign and it runs on its own at the interval you set, posting to Telegram, Discord, WhatsApp or Instagram."
+      },
+      "trackClicks": {
+        "title": "Track real clicks",
+        "description": "Every link is tracked — CTR and clicks come from real data. No estimating conversions we can't confirm."
+      }
+    }
+  },
+  "Integrations": {
+    "heading": "One place for every marketplace and channel",
+    "subheading": "Generate the right link for each store and auto-publish where your audience already is.",
+    "marketplacesLabel": "Supported marketplaces",
+    "channelsLabel": "Auto-publish to"
+  },
+  "Status": {
+    "heading": "Platform status",
+    "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
+    "errorTitle": "Couldn't check status",
+    "errorDescription": "The API itself didn't respond. Try again shortly.",
+    "allOk": "All systems operating normally",
+    "someDown": "Some services are having issues",
+    "lastChecked": "Last checked: {time}",
+    "operational": "Operational",
+    "down": "Down",
+    "autoRefresh": "Auto-refreshes every 30s",
+    "services": {
+      "api": "API",
+      "database": "Database",
+      "redis": "Queue / rate limit (Redis)"
+    }
+  }
+}

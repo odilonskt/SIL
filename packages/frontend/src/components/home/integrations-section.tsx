@@ -1,4 +1,5 @@
 import { Store } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import {
   SiAliexpress,
   SiDiscord,
@@ -36,7 +37,9 @@ const channels = [
   { icon: SiInstagram, label: "Instagram" },
 ];
 
-export function IntegrationsSection() {
+export async function IntegrationsSection() {
+  const t = await getTranslations("Integrations");
+
   return (
     <section
       id="integracoes"
@@ -49,18 +52,15 @@ export function IntegrationsSection() {
             id="integrations-heading"
             className="text-balance text-2xl font-bold tracking-tight sm:text-3xl"
           >
-            Um só lugar pra todos os marketplaces e canais
+            {t("heading")}
           </h2>
-          <p className="mt-3 text-muted-foreground">
-            Gere o link certo pra cada loja e divulgue automaticamente onde o
-            seu público já está.
-          </p>
+          <p className="mt-3 text-muted-foreground">{t("subheading")}</p>
         </div>
 
         <div className="mt-10 space-y-10">
           <div>
             <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Marketplaces suportados
+              {t("marketplacesLabel")}
             </h3>
             <div className="marquee-fade">
               <Marquee pauseOnHover className="[--duration:40s]">
@@ -77,7 +77,7 @@ export function IntegrationsSection() {
 
           <div>
             <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Divulgue automaticamente em
+              {t("channelsLabel")}
             </h3>
             <div className="marquee-fade">
               <Marquee reverse pauseOnHover className="[--duration:30s]">

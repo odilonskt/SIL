@@ -1,0 +1,64 @@
+{
+  "Nav": {
+    "brand": "Feedback Pro",
+    "howItWorks": "Cómo funciona",
+    "integrations": "Marketplaces y canales",
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "languageLabel": "Idioma"
+  },
+  "Hero": {
+    "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
+    "titleStart": "Promociona productos de afiliado",
+    "titleHighlight": "sin esfuerzo manual",
+    "description": "Genera enlaces oficiales de los principales marketplaces, arma campañas con filtros reales de oferta y publica automáticamente en tus canales — con métricas de clic reales, no estimaciones.",
+    "ctaPrimary": "Empezar ahora",
+    "ctaSecondary": "Ya tengo una cuenta"
+  },
+  "HowItWorks": {
+    "heading": "Cómo funciona",
+    "subheading": "Desde la URL del producto hasta la métrica de clic, en cuatro pasos.",
+    "stepLabel": "Paso {number}",
+    "steps": {
+      "generateLink": {
+        "title": "Genera el enlace oficial",
+        "description": "Pega la URL del producto (o el nombre) y armamos el enlace de afiliado correcto para cada marketplace, usando el programa oficial de cada tienda."
+      },
+      "buildCampaign": {
+        "title": "Arma una campaña con filtros reales",
+        "description": "Elige productos, define un descuento y una calificación mínima — la campaña elige la mejor oferta con datos reales, no suposiciones."
+      },
+      "publish": {
+        "title": "Publica automáticamente",
+        "description": "Activa la campaña y se ejecuta sola en el intervalo que definas, publicando en Telegram, Discord, WhatsApp o Instagram."
+      },
+      "trackClicks": {
+        "title": "Sigue clics reales",
+        "description": "Cada enlace se rastrea — el CTR y los clics provienen de datos reales. Sin estimar conversiones que no podemos confirmar."
+      }
+    }
+  },
+  "Integrations": {
+    "heading": "Un solo lugar para todos los marketplaces y canales",
+    "subheading": "Genera el enlace correcto para cada tienda y publica automáticamente donde ya está tu audiencia.",
+    "marketplacesLabel": "Marketplaces compatibles",
+    "channelsLabel": "Publica automáticamente en"
+  },
+  "Status": {
+    "heading": "Estado de la plataforma",
+    "description": "Se actualiza cada 30 segundos. También puedes consultarlo directamente en {endpoint}.",
+    "errorTitle": "No se pudo consultar el estado",
+    "errorDescription": "La propia API no respondió. Inténtalo de nuevo en un momento.",
+    "allOk": "Todos los sistemas funcionan con normalidad",
+    "someDown": "Algunos servicios tienen problemas",
+    "lastChecked": "Última comprobación: {time}",
+    "operational": "Operativo",
+    "down": "Fuera de servicio",
+    "autoRefresh": "Se actualiza automáticamente cada 30s",
+    "services": {
+      "api": "API",
+      "database": "Base de datos",
+      "redis": "Cola / límite de tasa (Redis)"
+    }
+  }
+}
