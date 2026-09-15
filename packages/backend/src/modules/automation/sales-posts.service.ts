@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from '../../../generated/prisma/client';
+import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
@@ -36,6 +37,7 @@ export class SalesPostsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly publisherRegistry: PublisherRegistryService,
+    private readonly credentialCrypto: CredentialCryptoService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
@@ -181,7 +183,8 @@ export class SalesPostsService {
     const results = await Promise.all(
       connections.map(async (connection) => {
         const publisher = this.publisherRegistry.resolve(connection.platform);
-        const result = await publisher.publish(connection.credential, {
+        const credential = this.credentialCrypto.decrypt(connection.credential);
+        const result = await publisher.publish(credential, {
           message: content.message,
           imageUrl: content.imageUrl,
         });

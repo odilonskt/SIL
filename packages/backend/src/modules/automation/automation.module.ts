@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
@@ -14,7 +15,7 @@ import { SocialConnectionsController } from './social-connections.controller';
 import { SocialConnectionsService } from './social-connections.service';
 
 @Module({
-  imports: [PrismaModule, PlanAccessModule],
+  imports: [PrismaModule, PlanAccessModule, CryptoModule],
   controllers: [SocialConnectionsController, SalesPostsController],
   providers: [
     SocialConnectionsService,

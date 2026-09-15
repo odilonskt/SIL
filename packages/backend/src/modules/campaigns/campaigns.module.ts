@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AffiliateLinksModule } from '../affiliate-links/affiliate-links.module';
 import { AutomationModule } from '../automation/automation.module';
+import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { CampaignsController } from './campaigns.controller';
@@ -16,6 +17,7 @@ import { CampaignRunProcessor } from './queue/campaign-run.processor';
     PlanAccessModule,
     AutomationModule,
     AffiliateLinksModule,
+    CryptoModule,
     BullModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

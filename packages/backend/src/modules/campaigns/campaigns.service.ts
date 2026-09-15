@@ -6,6 +6,7 @@ import {
 import { renderTemplate } from '../content/utils/render-template';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
+import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
@@ -26,6 +27,7 @@ export class CampaignsService {
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly campaignQueue: CampaignQueueService,
     private readonly affiliateLinksService: AffiliateLinksService,
+    private readonly credentialCrypto: CredentialCryptoService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -180,7 +182,8 @@ export class CampaignsService {
     const publisher = this.publisherRegistry.resolve(
       campaign.connection.platform,
     );
-    const result = await publisher.publish(campaign.connection.credential, {
+    const credential = this.credentialCrypto.decrypt(campaign.connection.credential);
+    const result = await publisher.publish(credential, {
       message,
     });
 

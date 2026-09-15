@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   CreateSocialConnectionDto,
@@ -15,7 +16,10 @@ const CONNECTION_SUMMARY_SELECT = {
 
 @Injectable()
 export class SocialConnectionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly credentialCrypto: CredentialCryptoService,
+  ) {}
 
   create(userId: string, dto: CreateSocialConnectionDto) {
     return this.prisma.socialConnection.create({
@@ -23,7 +27,7 @@ export class SocialConnectionsService {
         userId,
         platform: dto.platform,
         label: dto.label,
-        credential: dto.credential,
+        credential: this.credentialCrypto.encrypt(dto.credential),
       },
       select: CONNECTION_SUMMARY_SELECT,
     });
@@ -46,7 +50,13 @@ export class SocialConnectionsService {
 
     return this.prisma.socialConnection.update({
       where: { id },
-      data: dto,
+      data: {
+        ...dto,
+        credential:
+          dto.credential !== undefined
+            ? this.credentialCrypto.encrypt(dto.credential)
+            : undefined,
+      },
       select: CONNECTION_SUMMARY_SELECT,
     });
   }

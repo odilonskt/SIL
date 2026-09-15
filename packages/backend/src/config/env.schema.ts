@@ -30,6 +30,8 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+
+  CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
