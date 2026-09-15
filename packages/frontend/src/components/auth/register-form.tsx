@@ -9,16 +9,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 const registerSchema = z
@@ -50,7 +55,23 @@ const passwordRequirements = [
   { id: "lowercase", label: "Pelo menos uma letra minúscula" },
   { id: "number", label: "Pelo menos um número" },
   { id: "special", label: "Pelo menos um caractere especial" },
-];
+] as const;
+
+function checkPasswordStrength(password: string): number {
+  let score = 0;
+  if (password.length >= 8) score += 20;
+  if (/[A-Z]/.test(password)) score += 20;
+  if (/[a-z]/.test(password)) score += 20;
+  if (/\d/.test(password)) score += 20;
+  if (/[!@#$%^&*]/.test(password)) score += 20;
+  return score;
+}
+
+function getPasswordStrengthColor(score: number): string {
+  if (score < 40) return "bg-destructive";
+  if (score < 80) return "bg-amber-500";
+  return "bg-emerald-500";
+}
 
 export function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
@@ -62,6 +83,7 @@ export function RegisterForm() {
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     formState: { errors },
@@ -78,16 +100,6 @@ export function RegisterForm() {
 
   const password = watch("password");
 
-  const checkPasswordStrength = (password: string) => {
-    let score = 0;
-    if (password.length >= 8) score += 20;
-    if (/[A-Z]/.test(password)) score += 20;
-    if (/[a-z]/.test(password)) score += 20;
-    if (/\d/.test(password)) score += 20;
-    if (/[!@#$%^&*]/.test(password)) score += 20;
-    return score;
-  };
-
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
     setError("");
@@ -100,30 +112,27 @@ export function RegisterForm() {
       });
 
       router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Erro ao cadastrar");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao cadastrar"));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getPasswordStrengthColor = (score: number) => {
-    if (score < 40) return "bg-red-500";
-    if (score < 80) return "bg-yellow-500";
-    return "bg-green-500";
-  };
-
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
-      <Card className="w-full max-w-2xl shadow-2xl border-0 overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
+    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggleButton />
+      </div>
+
+      <Card className="w-full max-w-2xl overflow-hidden border shadow-2xl">
+        <div className="h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
 
         <div className="md:flex">
-          {/* Lado Esquerdo - Ilustração */}
-          <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-primary to-secondary p-10 text-white">
+          <div className="hidden bg-gradient-to-br from-primary to-secondary p-10 text-primary-foreground md:flex md:w-1/2">
             <div className="flex flex-col justify-center">
               <div className="mb-8">
-                <h2 className="text-3xl font-bold mb-4">
+                <h2 className="mb-4 text-3xl font-bold">
                   Junte-se à nossa comunidade
                 </h2>
                 <p className="text-primary-foreground/80">
@@ -138,9 +147,9 @@ export function RegisterForm() {
                   "Análises detalhadas de produtos",
                   "Comunidade ativa",
                   "Segurança garantida",
-                ].map((feature, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <div className="h-6 w-6 rounded-full bg-white/20 flex items-center justify-center">
+                ].map((feature) => (
+                  <div key={feature} className="flex items-center gap-3">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/20">
                       <Check className="h-3 w-3" />
                     </div>
                     <span>{feature}</span>
@@ -150,13 +159,12 @@ export function RegisterForm() {
             </div>
           </div>
 
-          {/* Lado Direito - Formulário */}
-          <div className="md:w-1/2 p-8">
+          <div className="p-8 md:w-1/2">
             <CardHeader className="space-y-1 p-0 pb-6">
-              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              <CardTitle className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-2xl font-bold text-transparent">
                 Criar conta
               </CardTitle>
-              <CardDescription className="text-gray-500">
+              <CardDescription>
                 Preencha os dados abaixo para começar
               </CardDescription>
             </CardHeader>
@@ -168,83 +176,76 @@ export function RegisterForm() {
                 </Alert>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
                 <div className="grid gap-4">
                   <div>
-                    <Label
-                      htmlFor="name"
-                      className="mb-2 block text-sm font-medium"
-                    >
+                    <Label htmlFor="name" className="mb-2 block text-sm font-medium">
                       Nome completo
                     </Label>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         id="name"
                         placeholder="Seu nome"
-                        className="pl-10 h-12"
+                        className="h-12 pl-10"
+                        autoComplete="name"
                         {...register("name")}
                         disabled={isLoading}
                       />
                     </div>
                     {errors.name && (
-                      <p className="mt-1 text-sm text-red-600">
+                      <p className="mt-1 text-sm text-destructive">
                         {errors.name.message}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label
-                      htmlFor="email"
-                      className="mb-2 block text-sm font-medium"
-                    >
+                    <Label htmlFor="email" className="mb-2 block text-sm font-medium">
                       Email
                     </Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         id="email"
                         type="email"
                         placeholder="seu@email.com"
-                        className="pl-10 h-12"
+                        className="h-12 pl-10"
+                        autoComplete="email"
                         {...register("email")}
                         disabled={isLoading}
                       />
                     </div>
                     {errors.email && (
-                      <p className="mt-1 text-sm text-red-600">
+                      <p className="mt-1 text-sm text-destructive">
                         {errors.email.message}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label
-                      htmlFor="password"
-                      className="mb-2 block text-sm font-medium"
-                    >
+                    <Label htmlFor="password" className="mb-2 block text-sm font-medium">
                       Senha
                     </Label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         id="password"
                         type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="pl-10 pr-10 h-12"
-                        {...register("password")}
-                        onChange={(e) =>
-                          setPasswordScore(
-                            checkPasswordStrength(e.target.value)
-                          )
-                        }
+                        className="h-12 pl-10 pr-10"
+                        autoComplete="new-password"
+                        {...register("password", {
+                          onChange: (e) =>
+                            setPasswordScore(checkPasswordStrength(e.target.value)),
+                        })}
                         disabled={isLoading}
                       />
                       <button
                         type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowPassword((v) => !v)}
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -254,20 +255,20 @@ export function RegisterForm() {
                       </button>
                     </div>
 
-                    {/* Barra de força da senha */}
                     <div className="mt-2">
-                      <div className="flex justify-between mb-1">
-                        <span className="text-xs text-gray-500">
+                      <div className="mb-1 flex justify-between">
+                        <span className="text-xs text-muted-foreground">
                           Força da senha
                         </span>
-                        <span className="text-xs font-medium">
-                          {passwordScore}%
-                        </span>
+                        <span className="text-xs font-medium">{passwordScore}%</span>
                       </div>
-                      <Progress value={passwordScore} className="h-2" />
+                      <Progress
+                        value={passwordScore}
+                        className="h-2"
+                        indicatorClassName={getPasswordStrengthColor(passwordScore)}
+                      />
                     </div>
 
-                    {/* Requisitos da senha */}
                     {password && (
                       <div className="mt-3 space-y-2">
                         {passwordRequirements.map((req) => {
@@ -290,19 +291,18 @@ export function RegisterForm() {
                               break;
                           }
                           return (
-                            <div
-                              key={req.id}
-                              className="flex items-center gap-2"
-                            >
+                            <div key={req.id} className="flex items-center gap-2">
                               <div
-                                className={`h-2 w-2 rounded-full ${
-                                  isValid ? "bg-green-500" : "bg-gray-300"
-                                }`}
+                                className={cn(
+                                  "h-2 w-2 rounded-full",
+                                  isValid ? "bg-emerald-500" : "bg-muted-foreground/40",
+                                )}
                               />
                               <span
-                                className={`text-xs ${
-                                  isValid ? "text-green-600" : "text-gray-500"
-                                }`}
+                                className={cn(
+                                  "text-xs",
+                                  isValid ? "text-emerald-600" : "text-muted-foreground",
+                                )}
                               >
                                 {req.label}
                               </span>
@@ -313,7 +313,7 @@ export function RegisterForm() {
                     )}
 
                     {errors.password && (
-                      <p className="mt-1 text-sm text-red-600">
+                      <p className="mt-1 text-sm text-destructive">
                         {errors.password.message}
                       </p>
                     )}
@@ -327,21 +327,23 @@ export function RegisterForm() {
                       Confirmar senha
                     </Label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         id="confirmPassword"
                         type={showConfirmPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="pl-10 pr-10 h-12"
+                        className="h-12 pl-10 pr-10"
+                        autoComplete="new-password"
                         {...register("confirmPassword")}
                         disabled={isLoading}
                       />
                       <button
                         type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                        onClick={() =>
-                          setShowConfirmPassword(!showConfirmPassword)
+                        aria-label={
+                          showConfirmPassword ? "Ocultar senha" : "Mostrar senha"
                         }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -351,7 +353,7 @@ export function RegisterForm() {
                       </button>
                     </div>
                     {errors.confirmPassword && (
-                      <p className="mt-1 text-sm text-red-600">
+                      <p className="mt-1 text-sm text-destructive">
                         {errors.confirmPassword.message}
                       </p>
                     )}
@@ -359,45 +361,44 @@ export function RegisterForm() {
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="terms"
-                    {...register("terms")}
-                    disabled={isLoading}
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  <Controller
+                    name="terms"
+                    control={control}
+                    render={({ field }) => (
+                      <Checkbox
+                        id="terms"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={isLoading}
+                      />
+                    )}
                   />
                   <Label
                     htmlFor="terms"
                     className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                   >
                     Eu concordo com os{" "}
-                    <Link
-                      href="/terms"
-                      className="text-primary hover:underline"
-                    >
+                    <Link href="/terms" className="text-primary hover:underline">
                       termos e condições
                     </Link>{" "}
                     e a{" "}
-                    <Link
-                      href="/privacy"
-                      className="text-primary hover:underline"
-                    >
+                    <Link href="/privacy" className="text-primary hover:underline">
                       política de privacidade
                     </Link>
                   </Label>
                 </div>
                 {errors.terms && (
-                  <p className="text-sm text-red-600">{errors.terms.message}</p>
+                  <p className="text-sm text-destructive">{errors.terms.message}</p>
                 )}
 
                 <Button
                   type="submit"
-                  className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-all duration-300"
+                  className="h-12 w-full text-lg font-semibold"
                   disabled={isLoading}
                 >
                   {isLoading ? (
                     <div className="flex items-center gap-2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                       Criando conta...
                     </div>
                   ) : (
@@ -408,8 +409,21 @@ export function RegisterForm() {
                   )}
                 </Button>
 
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-border" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2 text-muted-foreground">
+                      Ou continue com
+                    </span>
+                  </div>
+                </div>
+
+                <OAuthButtons disabled={isLoading} />
+
                 <div className="text-center">
-                  <p className="text-gray-600">
+                  <p className="text-muted-foreground">
                     Já tem uma conta?{" "}
                     <Link
                       href="/login"
