@@ -8,18 +8,26 @@ export class AnalyticsService {
   async getDashboardStats() {
     const [
       totalUsers,
+      totalActiveUsers,
       totalProducts,
       totalFeedbacks,
       totalCategories,
+      totalLikes,
+      totalViews,
+      avgRating,
       recentUsers,
       recentProducts,
       topProducts,
       feedbackByDate,
     ] = await Promise.all([
       this.prisma.user.count(),
+      this.prisma.user.count({ where: { isActive: true } }),
       this.prisma.product.count(),
       this.prisma.feedback.count(),
       this.prisma.category.count(),
+      this.prisma.feedbackLike.count(),
+      this.prisma.productViewLog.count(),
+      this.prisma.feedback.aggregate({ _avg: { rating: true } }),
       this.prisma.user.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
@@ -63,9 +71,13 @@ export class AnalyticsService {
     return {
       totals: {
         users: totalUsers,
+        activeUsers: totalActiveUsers,
         products: totalProducts,
         feedbacks: totalFeedbacks,
         categories: totalCategories,
+        likes: totalLikes,
+        views: totalViews,
+        averageRating: avgRating._avg.rating,
       },
       recent: {
         users: recentUsers,

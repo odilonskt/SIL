@@ -1,42 +1,72 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import api from "@/lib/api";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const data = {
-  daily: {
-    labels: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"],
-    values: [65, 78, 92, 81, 56, 120, 95],
-    total: "587 feedbacks",
-    change: "+12%",
-    isPositive: true,
-  },
-  weekly: {
-    labels: ["Sem 1", "Sem 2", "Sem 3", "Sem 4"],
-    values: [320, 450, 380, 520],
-    total: "1,670 feedbacks",
-    change: "+8%",
-    isPositive: true,
-  },
-  monthly: {
-    labels: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"],
-    values: [1200, 1350, 980, 1450, 1100, 1670],
-    total: "7,750 feedbacks",
-    change: "+15%",
-    isPositive: true,
-  },
-};
+interface FeedbackTrendPoint {
+  date: string;
+  count: number;
+}
+
+interface DashboardStatsResponse {
+  feedbackTrend: FeedbackTrendPoint[];
+}
+
+const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+function sum(points: FeedbackTrendPoint[]): number {
+  return points.reduce((total, point) => total + point.count, 0);
+}
+
+function periodChange(current: number, previous: number): string | null {
+  if (previous === 0) return current > 0 ? "novo" : null;
+  const pct = Math.round(((current - previous) / previous) * 100);
+  return `${pct >= 0 ? "+" : ""}${pct}%`;
+}
 
 export function FeedbackChart() {
-  const [timeRange, setTimeRange] = useState<"daily" | "weekly" | "monthly">(
-    "weekly"
-  );
-  const currentData = data[timeRange];
+  const [timeRange, setTimeRange] = useState<"daily" | "weekly">("weekly");
+  const [trend, setTrend] = useState<FeedbackTrendPoint[] | null>(null);
 
-  const maxValue = Math.max(...currentData.values);
-  const minValue = Math.min(...currentData.values);
+  useEffect(() => {
+    api
+      .get<DashboardStatsResponse>("/analytics/dashboard")
+      .then((response) => setTrend(response.data.feedbackTrend))
+      .catch(() => {
+        // Sem dado real disponível — o card fica em estado de carregamento.
+      });
+  }, []);
+
+  const view = useMemo(() => {
+    if (!trend || trend.length < 14) return null;
+
+    if (timeRange === "daily") {
+      const current = trend.slice(-7);
+      const previous = trend.slice(-14, -7);
+      return {
+        labels: current.map((p) => WEEKDAY_LABELS[new Date(p.date).getDay()]),
+        values: current.map((p) => p.count),
+        total: sum(current),
+        change: periodChange(sum(current), sum(previous)),
+      };
+    }
+
+    // Semanal: últimos 28 dias agrupados em 4 blocos de 7.
+    const last28 = trend.slice(-28);
+    const weeks = [0, 1, 2, 3].map((i) => last28.slice(i * 7, i * 7 + 7));
+    return {
+      labels: ["Sem 1", "Sem 2", "Sem 3", "Sem 4"],
+      values: weeks.map(sum),
+      total: sum(last28),
+      change: null,
+    };
+  }, [trend, timeRange]);
+
+  const maxValue = view ? Math.max(...view.values, 1) : 1;
+  const minValue = view ? Math.min(...view.values) : 0;
 
   return (
     <Card className="border-0 shadow-sm">
@@ -66,88 +96,80 @@ export function FeedbackChart() {
             >
               Semanal
             </Button>
-            <Button
-              variant={timeRange === "monthly" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setTimeRange("monthly")}
-              className="text-xs"
-            >
-              Mensal
-            </Button>
           </div>
         </div>
       </CardHeader>
 
       <CardContent>
-        <div className="flex items-end justify-between mb-8">
-          <div>
-            <div className="text-3xl font-bold">{currentData.total}</div>
-            <div
-              className={`flex items-center gap-1 mt-1 text-sm ${
-                currentData.isPositive ? "text-green-600" : "text-red-600"
-              }`}
-            >
-              {currentData.isPositive ? (
-                <TrendingUp className="h-4 w-4" />
-              ) : (
-                <TrendingDown className="h-4 w-4" />
-              )}
-              <span>{currentData.change} em relação ao período anterior</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Gráfico de barras */}
-        <div className="relative">
-          <div className="flex items-end justify-between h-48">
-            {currentData.values.map((value, index) => {
-              const percentage =
-                ((value - minValue) / (maxValue - minValue)) * 100;
-              const height = 40 + percentage * 0.6;
-
-              return (
-                <div
-                  key={index}
-                  className="flex flex-col items-center flex-1 mx-1"
-                >
-                  <div className="text-xs text-gray-500 mb-2">
-                    {currentData.labels[index]}
-                  </div>
-                  <div
-                    className="w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg hover:opacity-90 transition-opacity cursor-pointer group relative"
-                    style={{ height: `${height}%`, minHeight: "20px" }}
-                  >
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                      {value} feedbacks
-                    </div>
-                  </div>
+        {!view ? (
+          <div className="h-64 animate-pulse rounded-lg bg-muted" />
+        ) : (
+          <>
+            <div className="flex items-end justify-between mb-8">
+              <div>
+                <div className="text-3xl font-bold">
+                  {view.total} feedback{view.total === 1 ? "" : "s"}
                 </div>
-              );
-            })}
-          </div>
+                {view.change && (
+                  <div
+                    className={`flex items-center gap-1 mt-1 text-sm ${
+                      view.change.startsWith("-")
+                        ? "text-red-600"
+                        : "text-green-600"
+                    }`}
+                  >
+                    {view.change.startsWith("-") ? (
+                      <TrendingDown className="h-4 w-4" />
+                    ) : (
+                      <TrendingUp className="h-4 w-4" />
+                    )}
+                    <span>{view.change} em relação ao período anterior</span>
+                  </div>
+                )}
+              </div>
+            </div>
 
-          {/* Linha de grade */}
-          <div className="absolute top-0 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-          <div className="absolute top-1/4 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-          <div className="absolute top-1/2 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-          <div className="absolute top-3/4 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-        </div>
+            <div className="relative">
+              <div className="flex items-end justify-between h-48">
+                {view.values.map((value, index) => {
+                  const range = maxValue - minValue;
+                  const percentage = range > 0 ? ((value - minValue) / range) * 100 : 0;
+                  const height = 20 + percentage * 0.8;
 
-        {/* Legenda */}
-        <div className="flex flex-wrap items-center justify-center gap-6 mt-8 pt-6 border-t">
-          <div className="flex items-center gap-2">
-            <div className="h-3 w-3 rounded-full bg-blue-500" />
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              Feedbacks recebidos
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3 w-3 rounded-full bg-green-500" />
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              Meta do período
-            </span>
-          </div>
-        </div>
+                  return (
+                    <div key={index} className="flex flex-col items-center flex-1 mx-1">
+                      <div className="text-xs text-gray-500 mb-2">
+                        {view.labels[index]}
+                      </div>
+                      <div
+                        className="w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg hover:opacity-90 transition-opacity cursor-pointer group relative"
+                        style={{ height: `${height}%`, minHeight: "4px" }}
+                      >
+                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                          {value} feedbacks
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="absolute top-0 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
+              <div className="absolute top-1/4 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
+              <div className="absolute top-1/2 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
+              <div className="absolute top-3/4 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-6 mt-8 pt-6 border-t">
+              <div className="flex items-center gap-2">
+                <div className="h-3 w-3 rounded-full bg-blue-500" />
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  Feedbacks recebidos
+                </span>
+              </div>
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );
