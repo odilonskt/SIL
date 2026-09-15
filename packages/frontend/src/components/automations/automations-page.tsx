@@ -1,0 +1,184 @@
+"use client";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AutomationWizard } from "./automation-wizard";
+import {
+  APPROVAL_MODE_LABEL,
+  PLATFORM_LABEL,
+  STATUS_LABEL,
+  type Campaign,
+  type CampaignStatus,
+} from "./types";
+
+const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destructive" | "outline"> = {
+  DRAFT: "secondary",
+  ACTIVE: "default",
+  PAUSED: "outline",
+  FAILED: "destructive",
+  COMPLETED: "outline",
+};
+
+export function AutomationsPage() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+
+  const loadCampaigns = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const response = await api.get<Campaign[]>("/campaigns");
+      setCampaigns(response.data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao carregar automações"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) loadCampaigns();
+  }, [user, loadCampaigns]);
+
+  const runAction = async (campaign: Campaign, action: "activate" | "pause" | "run-once") => {
+    setActionError(null);
+    setPendingAction(`${campaign.id}:${action}`);
+    try {
+      const method = action === "run-once" ? "post" : "patch";
+      const path = action === "run-once" ? `/campaigns/${campaign.id}/run-once` : `/campaigns/${campaign.id}/${action}`;
+      await api[method](path);
+      await loadCampaigns();
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, "Erro ao executar a ação"));
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  if (isAuthLoading) {
+    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+  }
+
+  if (!user) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-muted-foreground">
+          Você precisa estar logado para configurar automações.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Automações</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Configure a divulgação automática de links de afiliado no Telegram e WhatsApp
+          </p>
+        </div>
+        <Button onClick={() => setIsWizardOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" />
+          Nova automação
+        </Button>
+      </div>
+
+      {error && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {actionError && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{actionError}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="mt-6">
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : campaigns.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Nenhuma automação configurada ainda.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {campaigns.map((campaign) => (
+              <li key={campaign.id}>
+                <Card>
+                  <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{campaign.name}</span>
+                        <Badge variant={STATUS_VARIANT[campaign.status]}>
+                          {STATUS_LABEL[campaign.status]}
+                        </Badge>
+                        <Badge variant="outline">{PLATFORM_LABEL[campaign.connection.platform]}</Badge>
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {campaign.products.length} produto(s) · a cada {campaign.intervalMinutes} min ·{" "}
+                        {APPROVAL_MODE_LABEL[campaign.approvalMode]}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {campaign.status === "ACTIVE" ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={pendingAction === `${campaign.id}:pause`}
+                          onClick={() => runAction(campaign, "pause")}
+                        >
+                          Pausar
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={pendingAction === `${campaign.id}:activate`}
+                          onClick={() => runAction(campaign, "activate")}
+                        >
+                          Ativar
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={pendingAction === `${campaign.id}:run-once`}
+                        onClick={() => runAction(campaign, "run-once")}
+                      >
+                        Publicar agora
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <AutomationWizard
+        open={isWizardOpen}
+        onOpenChange={setIsWizardOpen}
+        onCreated={loadCampaigns}
+      />
+    </div>
+  );
+}

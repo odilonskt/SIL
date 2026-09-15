@@ -16,6 +16,7 @@ import {
   Search,
   Star,
   Users,
+  Workflow,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +27,7 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "Produtos", href: "/products", icon: Package },
   { name: "Links de Afiliado", href: "/affiliate-links", icon: Link2 },
+  { name: "Automações", href: "/automations", icon: Workflow },
   { name: "Feedback", href: "/feedback", icon: Star },
   { name: "Usuários", href: "/users", icon: Users },
   { name: "Relatórios", href: "/reports", icon: BarChart3 },

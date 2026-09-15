@@ -1,0 +1,148 @@
+"use client";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import type { ContentTemplate, ProductOption } from "./types";
+
+const KNOWN_PLACEHOLDERS = ["productName", "productDescription", "link"] as const;
+
+const templateSchema = z.object({
+  name: z.string().min(1, "Nome obrigatório"),
+  body: z.string().min(1, "Escreva o texto do template"),
+});
+
+type TemplateFormData = z.infer<typeof templateSchema>;
+
+function renderPreview(body: string, product: ProductOption | undefined): string {
+  const facts: Record<string, string> = {
+    productName: product?.name ?? "Nome do produto",
+    productDescription: product?.description ?? "Descrição do produto",
+    link: "https://exemplo.com/r/abc123",
+  };
+  return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key: string) =>
+    key in facts ? facts[key] : match,
+  );
+}
+
+interface TemplateFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  previewProduct: ProductOption | undefined;
+  onCreated: (template: ContentTemplate) => void;
+}
+
+export function TemplateFormDialog({
+  open,
+  onOpenChange,
+  previewProduct,
+  onCreated,
+}: TemplateFormDialogProps) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<TemplateFormData>({
+    resolver: zodResolver(templateSchema),
+    defaultValues: { name: "", body: "" },
+  });
+
+  const body = watch("body");
+
+  const onSubmit = async (data: TemplateFormData) => {
+    setIsSaving(true);
+    setError("");
+    try {
+      const response = await api.post<ContentTemplate>("/content-templates", data);
+      onCreated(response.data);
+      onOpenChange(false);
+      reset({ name: "", body: "" });
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao criar o template"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Novo template de conteúdo</DialogTitle>
+        </DialogHeader>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div>
+            <Label htmlFor="templateName" className="mb-2 block text-sm font-medium">
+              Nome
+            </Label>
+            <Input id="templateName" {...register("name")} disabled={isSaving} />
+            {errors.name && (
+              <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>
+            )}
+          </div>
+
+          <div>
+            <Label htmlFor="templateBody" className="mb-2 block text-sm font-medium">
+              Texto
+            </Label>
+            <textarea
+              id="templateBody"
+              rows={4}
+              placeholder={"🔥 {{productName}} com condição especial!\n\n{{productDescription}}\n\nConfira: {{link}}"}
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              {...register("body")}
+              disabled={isSaving}
+            />
+            {errors.body && (
+              <p className="mt-1 text-sm text-destructive">{errors.body.message}</p>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Placeholders disponíveis: {KNOWN_PLACEHOLDERS.map((p) => `{{${p}}}`).join(", ")}
+            </p>
+          </div>
+
+          {body && (
+            <div>
+              <Label className="mb-2 block text-sm font-medium">Pré-visualização</Label>
+              <div className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-3 text-sm">
+                {renderPreview(body, previewProduct)}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? "Salvando..." : "Salvar template"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

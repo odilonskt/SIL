@@ -1,0 +1,64 @@
+export type SocialPlatform = "TELEGRAM" | "WHATSAPP";
+
+export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
+  TELEGRAM: "Telegram",
+  WHATSAPP: "WhatsApp",
+};
+
+export interface SocialConnection {
+  id: string;
+  platform: SocialPlatform;
+  label: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ContentTemplate {
+  id: string;
+  name: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CampaignStatus = "DRAFT" | "ACTIVE" | "PAUSED" | "FAILED" | "COMPLETED";
+export type CampaignApprovalMode = "AUTOMATIC" | "SEMI_AUTOMATIC" | "MANUAL";
+
+export const APPROVAL_MODE_LABEL: Record<CampaignApprovalMode, string> = {
+  AUTOMATIC: "Automático",
+  SEMI_AUTOMATIC: "Semi-automático (requer aprovação)",
+  MANUAL: "Manual (só via \"publicar agora\")",
+};
+
+export const STATUS_LABEL: Record<CampaignStatus, string> = {
+  DRAFT: "Rascunho",
+  ACTIVE: "Ativa",
+  PAUSED: "Pausada",
+  FAILED: "Falhou",
+  COMPLETED: "Concluída",
+};
+
+export interface Campaign {
+  id: string;
+  name: string;
+  status: CampaignStatus;
+  approvalMode: CampaignApprovalMode;
+  templateId: string;
+  connectionId: string;
+  intervalMinutes: number;
+  minPrice: number | null;
+  maxPrice: number | null;
+  minDiscountPercent: number | null;
+  minRating: number | null;
+  createdAt: string;
+  updatedAt: string;
+  template: ContentTemplate;
+  connection: SocialConnection;
+  products: { product: { id: string; name: string } }[];
+}
+
+export interface ProductOption {
+  id: string;
+  name: string;
+  description: string;
+}

@@ -1,0 +1,226 @@
+"use client";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+import { PLATFORM_LABEL, type SocialConnection, type SocialPlatform } from "./types";
+
+const connectionSchema = z.object({
+  platform: z.enum(["TELEGRAM", "WHATSAPP"], { error: "Selecione uma plataforma" }),
+  label: z.string().min(1, "Dê um nome pra essa conexão"),
+  botToken: z.string().optional(),
+  chatId: z.string().optional(),
+  phoneNumberId: z.string().optional(),
+  accessToken: z.string().optional(),
+  to: z.string().optional(),
+});
+
+type ConnectionFormData = z.infer<typeof connectionSchema>;
+
+interface ConnectionFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: (connection: SocialConnection) => void;
+}
+
+export function ConnectionFormDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: ConnectionFormDialogProps) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<ConnectionFormData>({
+    resolver: zodResolver(connectionSchema),
+    defaultValues: { platform: "TELEGRAM", label: "" },
+  });
+
+  const platform = watch("platform");
+
+  const onSubmit = async (data: ConnectionFormData) => {
+    let credential: Record<string, string>;
+    if (data.platform === "TELEGRAM") {
+      if (!data.botToken || !data.chatId) {
+        setError("Informe o token do bot e o chat ID");
+        return;
+      }
+      credential = { botToken: data.botToken, chatId: data.chatId };
+    } else {
+      if (!data.phoneNumberId || !data.accessToken || !data.to) {
+        setError("Informe o Phone Number ID, o Access Token e o número de destino");
+        return;
+      }
+      credential = { phoneNumberId: data.phoneNumberId, accessToken: data.accessToken, to: data.to };
+    }
+
+    setIsSaving(true);
+    setError("");
+    try {
+      const response = await api.post<SocialConnection>("/automation/connections", {
+        platform: data.platform,
+        label: data.label,
+        credential: JSON.stringify(credential),
+      });
+      onCreated(response.data);
+      onOpenChange(false);
+      reset({ platform: "TELEGRAM", label: "" });
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao conectar o canal"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Conectar canal</DialogTitle>
+        </DialogHeader>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div>
+            <Label className="mb-2 block text-sm font-medium">Plataforma</Label>
+            <Controller
+              name="platform"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(v) => field.onChange(v as SocialPlatform)}
+                  disabled={isSaving}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TELEGRAM">{PLATFORM_LABEL.TELEGRAM}</SelectItem>
+                    <SelectItem value="WHATSAPP">{PLATFORM_LABEL.WHATSAPP}</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="label" className="mb-2 block text-sm font-medium">
+              Nome da conexão
+            </Label>
+            <Input
+              id="label"
+              placeholder="Ex.: Canal de ofertas"
+              {...register("label")}
+              disabled={isSaving}
+            />
+            {errors.label && (
+              <p className="mt-1 text-sm text-destructive">{errors.label.message}</p>
+            )}
+          </div>
+
+          {platform === "TELEGRAM" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Crie um bot com{" "}
+                <a
+                  href="https://core.telegram.org/bots#how-do-i-create-a-bot"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  @BotFather
+                </a>
+                , copie o token, adicione o bot ao canal/grupo como admin e pegue o chat ID.
+              </p>
+              <div>
+                <Label htmlFor="botToken" className="mb-2 block text-sm font-medium">
+                  Token do bot
+                </Label>
+                <Input id="botToken" {...register("botToken")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="chatId" className="mb-2 block text-sm font-medium">
+                  Chat ID
+                </Label>
+                <Input id="chatId" placeholder="-100123456789" {...register("chatId")} disabled={isSaving} />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Use a{" "}
+                <a
+                  href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  WhatsApp Cloud API oficial
+                </a>{" "}
+                (Meta Business). Não há suporte a automação via WhatsApp Web.
+              </p>
+              <div>
+                <Label htmlFor="phoneNumberId" className="mb-2 block text-sm font-medium">
+                  Phone Number ID
+                </Label>
+                <Input id="phoneNumberId" {...register("phoneNumberId")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="accessToken" className="mb-2 block text-sm font-medium">
+                  Access Token
+                </Label>
+                <Input id="accessToken" {...register("accessToken")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="to" className="mb-2 block text-sm font-medium">
+                  Número de destino (com DDI)
+                </Label>
+                <Input id="to" placeholder="5511999999999" {...register("to")} disabled={isSaving} />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? "Conectando..." : "Conectar"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
