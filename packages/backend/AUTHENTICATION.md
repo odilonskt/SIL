@@ -21,7 +21,8 @@ O sistema de autenticação é baseado em **JWT (JSON Web Token)** com cookies H
 - ✅ Login com email e senha
 - ✅ JWT com expiração de 7 dias
 - ✅ Cookies HttpOnly (seguro contra XSS)
-- ✅ Logout com limpeza de cookies
+- ✅ Logout com limpeza de cookies e revogação da sessão no servidor
+- ✅ Sessões revogáveis (tabela `Session`): logout, troca de senha, redefinição de senha e alteração de papel/desativação de conta por um admin invalidam o token na hora, sem esperar a expiração de 7 dias
 - ✅ Perfil do usuário
 - ✅ Atualização de perfil
 - ✅ Hash de senha com bcrypt

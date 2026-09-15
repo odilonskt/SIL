@@ -66,6 +66,13 @@ export class UsersService {
       select: USER_SUMMARY_SELECT,
     });
 
+    if (dto.role !== undefined || dto.isActive === false) {
+      // O papel e o status ativo vêm gravados no próprio JWT — sem revogar
+      // as sessões existentes, uma conta rebaixada ou desativada continuaria
+      // com acesso total até o token expirar sozinho (até 7 dias).
+      await this.prisma.session.deleteMany({ where: { userId: targetUserId } });
+    }
+
     if (dto.role !== undefined) {
       await this.prisma.auditLog.create({
         data: {

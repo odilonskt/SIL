@@ -109,13 +109,16 @@ export class AuthController {
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,
     @Body() changePasswordDto: ChangePasswordDto,
+    @Req() req: Request,
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
-    return this.authService.changePassword(user.userId, changePasswordDto, {
-      ip,
-      userAgent,
-    });
+    return this.authService.changePassword(
+      user.userId,
+      changePasswordDto,
+      { ip, userAgent },
+      req.cookies?.access_token,
+    );
   }
 
   @Public()
@@ -162,8 +165,8 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(@Res() res: Response) {
-    const result = await this.authService.logout(res);
+  async logout(@Req() req: Request, @Res() res: Response) {
+    const result = await this.authService.logout(res, req.cookies?.access_token);
     return res.json(result);
   }
 

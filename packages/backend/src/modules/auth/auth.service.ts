@@ -25,6 +25,7 @@ export interface RequestMeta {
 }
 
 const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -64,7 +65,7 @@ export class AuthService {
 
     await this.logAuthEvent('LOGIN', user.id, meta);
 
-    const token = this.generateToken(user);
+    const token = await this.issueSession(user);
     return {
       user: this.sanitizeUser(user),
       access_token: token,
@@ -98,7 +99,7 @@ export class AuthService {
 
     await this.logAuthEvent('USER_CREATED', user.id, meta);
 
-    const token = this.generateToken(user);
+    const token = await this.issueSession(user);
     return {
       user: this.sanitizeUser(user),
       access_token: token,
@@ -168,21 +169,43 @@ export class AuthService {
       meta,
     );
 
-    const token = this.generateToken(user);
+    const token = await this.issueSession(user);
     return {
       user: this.sanitizeUser(user),
       access_token: token,
     };
   }
 
-  async logout(res: any) {
+  async logout(res: any, currentToken?: string) {
     res.clearCookie('access_token', {
       httpOnly: true,
       secure: this.configService.get('NODE_ENV') === 'production',
       sameSite: 'strict',
     });
 
+    if (currentToken) {
+      await this.prisma.session.deleteMany({
+        where: { token: this.hashToken(currentToken) },
+      });
+    }
+
     return { message: 'Logout realizado com sucesso' };
+  }
+
+  // Uma sessão só é válida se, além de a assinatura/expiração do JWT
+  // baterem, existir uma linha correspondente em Session — é essa linha
+  // que permite revogar um token já emitido (logout, troca de senha,
+  // desativação de conta) antes da expiração natural dele.
+  async isSessionActive(rawToken: string): Promise<boolean> {
+    const session = await this.prisma.session.findFirst({
+      where: { token: this.hashToken(rawToken), expiresAt: { gt: new Date() } },
+      select: { id: true },
+    });
+    return !!session;
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   async validateUser(userId: string) {
@@ -287,6 +310,7 @@ export class AuthService {
       this.prisma.passwordResetToken.deleteMany({
         where: { userId: resetToken.userId, id: { not: resetToken.id } },
       }),
+      this.prisma.session.deleteMany({ where: { userId: resetToken.userId } }),
     ]);
 
     await this.logAuthEvent('PASSWORD_RESET_COMPLETED', resetToken.userId, meta);
@@ -302,6 +326,7 @@ export class AuthService {
     userId: string,
     dto: ChangePasswordDto,
     meta: RequestMeta = {},
+    currentToken?: string,
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -324,23 +349,41 @@ export class AuthService {
       where: { id: userId },
       data: { password: hashedPassword },
     });
+    // Derruba qualquer outra sessão ativa (ex.: um token vazado) sem
+    // deslogar quem acabou de trocar a senha nesta mesma sessão.
+    await this.prisma.session.deleteMany({
+      where: {
+        userId,
+        ...(currentToken ? { token: { not: this.hashToken(currentToken) } } : {}),
+      },
+    });
 
     await this.logAuthEvent('PASSWORD_CHANGED', userId, meta);
 
     return { message: 'Senha alterada com sucesso' };
   }
 
-  private generateToken(user: any) {
+  private async issueSession(user: any): Promise<string> {
     const payload = {
       email: user.email,
       sub: user.id,
       role: user.role,
       name: user.name,
     };
-    return this.jwtService.sign(payload, {
+    const token = this.jwtService.sign(payload, {
       expiresIn: '7d',
       secret: this.configService.get('JWT_SECRET'),
     });
+
+    await this.prisma.session.create({
+      data: {
+        userId: user.id,
+        token: this.hashToken(token),
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+      },
+    });
+
+    return token;
   }
 
   private sanitizeUser(user: any) {
