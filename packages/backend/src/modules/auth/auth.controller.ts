@@ -19,6 +19,7 @@ import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -27,6 +28,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { FacebookAuthGuard } from './guards/facebook-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
+import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 
 @ApiTags('auth')
@@ -99,6 +101,21 @@ export class AuthController {
     @Headers('user-agent') userAgent: string,
   ) {
     return this.authService.resetPassword(resetPasswordDto, { ip, userAgent });
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() changePasswordDto: ChangePasswordDto,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    return this.authService.changePassword(user.userId, changePasswordDto, {
+      ip,
+      userAgent,
+    });
   }
 
   @Public()

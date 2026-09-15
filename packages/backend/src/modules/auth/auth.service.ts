@@ -11,6 +11,7 @@ import { createHash, randomBytes } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -297,6 +298,38 @@ export class AuthService {
     return createHash('sha256').update(token).digest('hex');
   }
 
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    meta: RequestMeta = {},
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, password: true },
+    });
+
+    if (!user || !user.password) {
+      throw new BadRequestException(
+        'Esta conta não tem senha definida (login via provedor OAuth)',
+      );
+    }
+
+    const passwordMatch = await verifyPassword(user.password, dto.currentPassword);
+    if (!passwordMatch) {
+      throw new UnauthorizedException('Senha atual incorreta');
+    }
+
+    const hashedPassword = await hashPassword(dto.newPassword);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
+
+    await this.logAuthEvent('PASSWORD_CHANGED', userId, meta);
+
+    return { message: 'Senha alterada com sucesso' };
+  }
+
   private generateToken(user: any) {
     const payload = {
       email: user.email,
@@ -320,7 +353,8 @@ export class AuthService {
       | 'LOGIN'
       | 'USER_CREATED'
       | 'PASSWORD_RESET_REQUESTED'
-      | 'PASSWORD_RESET_COMPLETED',
+      | 'PASSWORD_RESET_COMPLETED'
+      | 'PASSWORD_CHANGED',
     userId: string,
     meta: RequestMeta,
   ) {
