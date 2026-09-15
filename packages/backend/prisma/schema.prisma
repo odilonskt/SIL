@@ -33,6 +33,7 @@ model User {
   marketplaceTags MarketplaceTag[]
   contentTemplates ContentTemplate[]
   campaigns      Campaign[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Product {
@@ -113,6 +114,18 @@ model Session {
   expiresAt DateTime
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model UserProfile {

@@ -1,14 +1,20 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { createHash, randomBytes } from 'crypto';
 
 import { ConfigService } from '@nestjs/config';
+import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 
@@ -17,12 +23,17 @@ export interface RequestMeta {
   userAgent?: string;
 }
 
+const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private configService: ConfigService,
+    private mailService: MailService,
   ) {}
 
   async login(loginDto: LoginDto, meta: RequestMeta = {}) {
@@ -213,6 +224,79 @@ export class AuthService {
     return profile;
   }
 
+  async forgotPassword(dto: ForgotPasswordDto, meta: RequestMeta = {}) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      select: { id: true, email: true, isActive: true },
+    });
+
+    // Sempre retorna a mesma mensagem genérica, exista ou não o usuário,
+    // pra não permitir enumerar e-mails cadastrados.
+    if (user && user.isActive) {
+      const rawToken = randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
+
+      await this.prisma.$transaction([
+        this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+        this.prisma.passwordResetToken.create({
+          data: { userId: user.id, tokenHash: this.hashResetToken(rawToken), expiresAt },
+        }),
+      ]);
+
+      const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+      try {
+        await this.mailService.sendPasswordResetEmail(
+          user.email,
+          `${frontendUrl}/reset-password?token=${rawToken}`,
+        );
+      } catch (err) {
+        // Não deixa uma falha transitória no envio derrubar a resposta genérica
+        // (evitaria vazar, por diferença de status HTTP, se o e-mail existe).
+        this.logger.error(`Falha ao enviar e-mail de redefinição de senha: ${err}`);
+      }
+      await this.logAuthEvent('PASSWORD_RESET_REQUESTED', user.id, meta);
+    }
+
+    return {
+      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto, meta: RequestMeta = {}) {
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash: this.hashResetToken(dto.token) },
+      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    });
+
+    if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
+      throw new BadRequestException('Token inválido ou expirado');
+    }
+
+    const hashedPassword = await hashPassword(dto.password);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: resetToken.userId },
+        data: { password: hashedPassword },
+      }),
+      this.prisma.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.passwordResetToken.deleteMany({
+        where: { userId: resetToken.userId, id: { not: resetToken.id } },
+      }),
+    ]);
+
+    await this.logAuthEvent('PASSWORD_RESET_COMPLETED', resetToken.userId, meta);
+
+    return { message: 'Senha redefinida com sucesso.' };
+  }
+
+  private hashResetToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
   private generateToken(user: any) {
     const payload = {
       email: user.email,
@@ -232,7 +316,11 @@ export class AuthService {
   }
 
   private async logAuthEvent(
-    action: 'LOGIN' | 'USER_CREATED',
+    action:
+      | 'LOGIN'
+      | 'USER_CREATED'
+      | 'PASSWORD_RESET_REQUESTED'
+      | 'PASSWORD_RESET_COMPLETED',
     userId: string,
     meta: RequestMeta,
   ) {
