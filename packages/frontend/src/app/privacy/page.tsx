@@ -1,3 +1,17 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { AlertTriangle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -84,7 +98,21 @@ const sections: { title: string; paragraphs: string[] }[] = [
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="text-balance text-3xl font-bold tracking-tight">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/">Início</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Política de Privacidade</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <h1 className="mt-4 text-balance text-3xl font-bold tracking-tight">
         Política de Privacidade
       </h1>
 
@@ -97,25 +125,27 @@ export default function PrivacyPage() {
         </p>
       </div>
 
-      <div className="mt-10 space-y-8">
+      <Accordion type="multiple" defaultValue={[sections[0].title]} className="mt-10">
         {sections.map((section) => (
-          <section key={section.title}>
-            <h2 className="text-lg font-semibold tracking-tight">
+          <AccordionItem key={section.title} value={section.title}>
+            <AccordionTrigger className="text-left text-base font-semibold">
               {section.title}
-            </h2>
-            <div className="mt-2 space-y-3">
-              {section.paragraphs.map((paragraph, index) => (
-                <p
-                  key={index}
-                  className="text-sm leading-relaxed text-muted-foreground"
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </section>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-3">
+                {section.paragraphs.map((paragraph, index) => (
+                  <p
+                    key={index}
+                    className="text-sm leading-relaxed text-muted-foreground"
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
         ))}
-      </div>
+      </Accordion>
 
       <div className="mt-12 border-t border-border pt-6 text-sm">
         <Link href="/register" className="font-medium text-primary hover:underline">
