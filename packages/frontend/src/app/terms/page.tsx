@@ -12,6 +12,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { TermsAdminNotice } from "@/components/legal/terms-admin-notice";
 import { AlertTriangle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -124,6 +125,8 @@ export default function TermsPage() {
           juridicamente vinculante até essa revisão.
         </p>
       </div>
+
+      <TermsAdminNotice />
 
       <Accordion type="multiple" defaultValue={[sections[0].title]} className="mt-10">
         {sections.map((section) => (

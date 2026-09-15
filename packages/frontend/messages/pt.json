@@ -59,6 +59,15 @@
       "api": "API",
       "database": "Banco de dados",
       "redis": "Fila / rate limit (Redis)"
+    },
+    "subscribe": {
+      "heading": "Receba avisos por e-mail",
+      "description": "Avisamos você por e-mail sempre que houver uma atualização no status do serviço.",
+      "emailPlaceholder": "seu@email.com",
+      "submit": "Inscrever-se",
+      "submitting": "Enviando...",
+      "success": "Inscrição confirmada! Verifique seu e-mail.",
+      "error": "Não foi possível concluir a inscrição. Tente novamente."
     }
   }
 }

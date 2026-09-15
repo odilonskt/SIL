@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,6 +13,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { getApiErrorMessage } from "@/lib/errors";
 import api from "@/lib/api";
 
 type ServiceStatus = "up" | "down";
@@ -172,6 +178,135 @@ export default function StatusPage() {
         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
         {t("autoRefresh")}
       </div>
+
+      <StatusSubscribeForm />
+      <StatusAdminNotify />
     </main>
+  );
+}
+
+function StatusSubscribeForm() {
+  const t = useTranslations("Status.subscribe");
+  const [email, setEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [result, setResult] = useState<"success" | "error" | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setResult(null);
+    try {
+      await api.post("/status/subscribe", { email });
+      setResult("success");
+      setEmail("");
+    } catch {
+      setResult("error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Card className="mt-8">
+      <CardHeader>
+        <CardTitle className="text-base">{t("heading")}</CardTitle>
+        <CardDescription>{t("description")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
+          <Label htmlFor="statusSubscribeEmail" className="sr-only">
+            {t("emailPlaceholder")}
+          </Label>
+          <Input
+            id="statusSubscribeEmail"
+            type="email"
+            required
+            placeholder={t("emailPlaceholder")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isSubmitting}
+            className="flex-1"
+          />
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? t("submitting") : t("submit")}
+          </Button>
+        </form>
+        {result === "success" && (
+          <Alert className="mt-3">
+            <AlertDescription>{t("success")}</AlertDescription>
+          </Alert>
+        )}
+        {result === "error" && (
+          <Alert variant="destructive" className="mt-3">
+            <AlertDescription>{t("error")}</AlertDescription>
+          </Alert>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatusAdminNotify() {
+  const { user } = useAuth();
+  const [message, setMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState("");
+
+  if (user?.role !== "ADMIN") {
+    return null;
+  }
+
+  const handleNotify = async () => {
+    if (!message.trim()) return;
+    setIsSending(true);
+    setError("");
+    setResult("");
+    try {
+      const response = await api.post<{ notified: number }>("/status/notify", {
+        message,
+      });
+      setResult(`Aviso enviado para ${response.data.notified} inscrito(s).`);
+      setMessage("");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao enviar o aviso"));
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <Card className="mt-6 border-dashed">
+      <CardHeader>
+        <CardTitle className="text-base">Painel do admin — notificar inscritos</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Label htmlFor="statusNotifyMessage" className="sr-only">
+          Mensagem
+        </Label>
+        <textarea
+          id="statusNotifyMessage"
+          rows={3}
+          placeholder="Ex.: Estamos investigando uma instabilidade na API..."
+          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          disabled={isSending}
+        />
+        <Button size="sm" onClick={handleNotify} disabled={isSending || !message.trim()}>
+          {isSending ? "Enviando..." : "Enviar aviso"}
+        </Button>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {result && (
+          <Alert>
+            <AlertDescription>{result}</AlertDescription>
+          </Alert>
+        )}
+      </CardContent>
+    </Card>
   );
 }

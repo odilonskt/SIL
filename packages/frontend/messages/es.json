@@ -59,6 +59,15 @@
       "api": "API",
       "database": "Base de datos",
       "redis": "Cola / límite de tasa (Redis)"
+    },
+    "subscribe": {
+      "heading": "Recibe avisos por correo",
+      "description": "Te avisamos por correo cada vez que haya una actualización en el estado del servicio.",
+      "emailPlaceholder": "tu@correo.com",
+      "submit": "Suscribirse",
+      "submitting": "Enviando...",
+      "success": "¡Suscripción confirmada! Revisa tu correo.",
+      "error": "No se pudo completar la suscripción. Inténtalo de nuevo."
     }
   }
 }

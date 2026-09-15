@@ -13,6 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { AdminTicketsSection } from "./admin-tickets-section";
 
 const ticketSchema = z.object({
   subject: z.string().min(1, "Assunto obrigatório").max(150, "Assunto muito longo"),
@@ -209,6 +210,8 @@ export function HelpForm() {
           )}
         </CardContent>
       </Card>
+
+      {user.role === "ADMIN" && <AdminTicketsSection />}
     </div>
   );
 }

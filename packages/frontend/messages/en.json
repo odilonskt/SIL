@@ -59,6 +59,15 @@
       "api": "API",
       "database": "Database",
       "redis": "Queue / rate limit (Redis)"
+    },
+    "subscribe": {
+      "heading": "Get email alerts",
+      "description": "We'll email you whenever there's an update to the service status.",
+      "emailPlaceholder": "you@email.com",
+      "submit": "Subscribe",
+      "submitting": "Sending...",
+      "success": "Subscription confirmed! Check your email.",
+      "error": "Couldn't complete the subscription. Try again."
     }
   }
 }

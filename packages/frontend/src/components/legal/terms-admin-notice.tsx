@@ -1,0 +1,91 @@
+"use client";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { useCallback, useEffect, useState } from "react";
+
+interface TermsVersion {
+  version: number;
+  updatedAt: string;
+}
+
+export function TermsAdminNotice() {
+  const { user } = useAuth();
+  const [terms, setTerms] = useState<TermsVersion | null>(null);
+  const [isNotifying, setIsNotifying] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const loadTerms = useCallback(async () => {
+    try {
+      const response = await api.get<TermsVersion>("/legal/terms");
+      setTerms(response.data);
+    } catch {
+      // Seção só aparece pra admin; se falhar, simplesmente não mostra a versão.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user?.role === "ADMIN") {
+      loadTerms();
+    }
+  }, [user, loadTerms]);
+
+  if (user?.role !== "ADMIN") {
+    return null;
+  }
+
+  const handleNotify = async () => {
+    if (
+      !window.confirm(
+        "Isso envia um e-mail para todos os usuários avisando que os Termos mudaram. Confirmar?",
+      )
+    ) {
+      return;
+    }
+
+    setIsNotifying(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await api.post<{ version: number }>("/legal/terms/notify");
+      setMessage(`Usuários notificados. Nova versão: ${response.data.version}.`);
+      await loadTerms();
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao notificar os usuários"));
+    } finally {
+      setIsNotifying(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 rounded-lg border border-border bg-muted/40 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm">
+          <p className="font-medium">Painel do admin</p>
+          <p className="text-muted-foreground">
+            {terms
+              ? `Versão atual: ${terms.version} (atualizada em ${new Date(terms.updatedAt).toLocaleDateString("pt-BR")})`
+              : "Carregando versão atual..."}
+          </p>
+        </div>
+        <Button size="sm" onClick={handleNotify} disabled={isNotifying}>
+          {isNotifying ? "Enviando..." : "Notificar usuários sobre atualização"}
+        </Button>
+      </div>
+      {error && (
+        <Alert variant="destructive" className="mt-3">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {message && (
+        <Alert className="mt-3">
+          <AlertDescription>{message}</AlertDescription>
+        </Alert>
+      )}
+    </div>
+  );
+}
