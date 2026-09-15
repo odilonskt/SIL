@@ -21,8 +21,13 @@ export class HealthController {
     private readonly subscriptionService: StatusSubscriptionService,
   ) {}
 
+  // @SkipThrottle() sozinho (equivale a {default:true}) só pula o throttler
+  // "default" — o ThrottlerGuard global confere TODOS os throttlers
+  // cadastrados (inclusive "api-key") em toda rota, então sem listar
+  // "api-key" aqui também o health check ficava sujeito a ele e quebrava
+  // (em vez de só limitar) se o Redis estivesse fora do ar.
   @Public()
-  @SkipThrottle()
+  @SkipThrottle({ default: true, 'api-key': true })
   @Get()
   async check(@Res({ passthrough: true }) res: Response) {
     const report = await this.service.check();

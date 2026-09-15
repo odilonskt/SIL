@@ -121,6 +121,7 @@
     "clean": "rm -rf .next",
     "test": "jest",
     "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
     "type-check": "tsc --noEmit",
     "format:check": "prettier --check .",
     "format": "prettier --write .",

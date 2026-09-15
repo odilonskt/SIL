@@ -41,12 +41,25 @@ import { validateEnv } from './config/env.schema';
             // tinha rate limiting nenhum. 120/min por IP é folgado o
             // bastante pra uso normal do SPA, mas barra scraping/brute
             // force/DoS automatizado. Rotas sensíveis (auth) sobrescrevem
-            // isso pra um limite bem mais apertado via @Throttle.
+            // isso pra um limite bem mais apertado via @Throttle. Nota: o
+            // throttler 'api-key' abaixo também é conferido em toda rota
+            // por padrão (não só onde é usado de propósito), então o teto
+            // efetivo real da maioria das rotas é o menor dos dois (60/min,
+            // ver comentário abaixo) — não 120/min isoladamente.
             name: 'default',
             ttl: 60000,
             limit: 120,
           },
           {
+            // Usado hoje só pelo endpoint de API pública (limite por chave,
+            // não por IP, via ApiKeyThrottlerGuard). Atenção: por ser um
+            // throttler nomeado registrado aqui, o ThrottlerGuard global
+            // confere ele em TODA rota, não só nessa - qualquer rota que
+            // precise ficar isenta de rate limiting (webhooks, health check)
+            // precisa de @SkipThrottle({ default: true, 'api-key': true }),
+            // nunca só {default: true}, senão continua limitada por este
+            // aqui também (e o teto efetivo real do resto da API acaba
+            // sendo 60/min por IP, o menor dos dois, não 120/min).
             name: 'api-key',
             ttl: 60000,
             limit: 60,

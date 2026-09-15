@@ -46,7 +46,11 @@ export class PaymentsController {
   // throttlar por IP aqui poderia derrubar webhooks legítimos por causa do
   // tráfego de outra loja. A segurança dessa rota já vem da verificação de
   // assinatura em PaymentsService, não de rate limiting.
-  @SkipThrottle({ default: true })
+  // @SkipThrottle({default:true}) sozinho só pula o throttler "default" — o
+  // ThrottlerGuard global confere TODOS os throttlers cadastrados (inclusive
+  // "api-key") em toda rota, então sem listar "api-key" aqui também essa
+  // rota continuaria limitada por ele (e falhando se o Redis cair).
+  @SkipThrottle({ default: true, 'api-key': true })
   @Public()
   @Post('webhooks/mercadopago')
   @HttpCode(HttpStatus.OK)
