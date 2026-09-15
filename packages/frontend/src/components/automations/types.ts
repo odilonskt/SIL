@@ -1,4 +1,10 @@
-export type SocialPlatform = "TELEGRAM" | "DISCORD" | "WHATSAPP" | "INSTAGRAM" | "X";
+export type SocialPlatform =
+  | "TELEGRAM"
+  | "DISCORD"
+  | "WHATSAPP"
+  | "INSTAGRAM"
+  | "X"
+  | "TIKTOK_SHOP";
 
 export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   TELEGRAM: "Telegram",
@@ -6,6 +12,7 @@ export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   WHATSAPP: "WhatsApp",
   INSTAGRAM: "Instagram (Meta)",
   X: "X (Twitter)",
+  TIKTOK_SHOP: "TikTok Shop",
 };
 
 export interface SocialConnection {

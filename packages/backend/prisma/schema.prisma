@@ -505,6 +505,7 @@ enum SocialPlatform {
   INSTAGRAM
   SAAS_FEED
   X
+  TIKTOK_SHOP
 }
 
 enum SalesPostStatus {

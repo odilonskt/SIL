@@ -9,6 +9,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { ConnectionFormDialog } from "./connection-form-dialog";
+import { TikTokShopPanel } from "./tiktok-shop-panel";
 import { PLATFORM_LABEL, type SocialConnection } from "./types";
 
 interface ConnectionsSectionProps {
@@ -20,6 +21,19 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [error, setError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [isConnectingTikTok, setIsConnectingTikTok] = useState(false);
+
+  const handleConnectTikTokShop = async () => {
+    setIsConnectingTikTok(true);
+    setError("");
+    try {
+      const response = await api.get<{ authorizeUrl: string }>("/automation/tiktok/connect");
+      window.location.href = response.data.authorizeUrl;
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao iniciar a conexão com o TikTok Shop"));
+      setIsConnectingTikTok(false);
+    }
+  };
 
   const handleToggleActive = async (connection: SocialConnection) => {
     setPendingId(connection.id);
@@ -53,10 +67,20 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-lg">Canais conectados</CardTitle>
-        <Button variant="outline" size="sm" onClick={() => setIsFormOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Conectar canal
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isConnectingTikTok}
+            onClick={handleConnectTikTokShop}
+          >
+            {isConnectingTikTok ? "Redirecionando..." : "Conectar TikTok Shop"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setIsFormOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Conectar canal
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {error && (
@@ -104,6 +128,12 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
             ))}
           </ul>
         )}
+
+        {connections
+          .filter((connection) => connection.platform === "TIKTOK_SHOP")
+          .map((connection) => (
+            <TikTokShopPanel key={connection.id} connection={connection} />
+          ))}
       </CardContent>
 
       <ConnectionFormDialog

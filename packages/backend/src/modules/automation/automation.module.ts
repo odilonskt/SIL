@@ -8,16 +8,19 @@ import { InstagramPublisher } from './publishers/instagram.publisher';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { SaasFeedPublisher } from './publishers/saas-feed.publisher';
 import { TelegramPublisher } from './publishers/telegram.publisher';
+import { TikTokShopPublisher } from './publishers/tiktok-shop.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
 import { SalesPostsService } from './sales-posts.service';
 import { SocialConnectionsController } from './social-connections.controller';
 import { SocialConnectionsService } from './social-connections.service';
+import { TikTokShopController } from './tiktok-shop/tiktok-shop.controller';
+import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
 
 @Module({
   imports: [PrismaModule, PlanAccessModule, CryptoModule],
-  controllers: [SocialConnectionsController, SalesPostsController],
+  controllers: [SocialConnectionsController, SalesPostsController, TikTokShopController],
   providers: [
     SocialConnectionsService,
     SalesPostsService,
@@ -29,6 +32,8 @@ import { SocialConnectionsService } from './social-connections.service';
     InstagramPublisher,
     SaasFeedPublisher,
     XPublisher,
+    TikTokShopPublisher,
+    TikTokShopService,
   ],
   exports: [PublisherRegistryService],
 })

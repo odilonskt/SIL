@@ -1,6 +1,7 @@
 import { Header } from "@/components/Header/page";
 import { AutomationsPage } from "@/components/automations/automations-page";
 import { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Automações | FeedBack Pro",
@@ -12,7 +13,9 @@ export default function AutomationsRoutePage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8">
-        <AutomationsPage />
+        <Suspense>
+          <AutomationsPage />
+        </Suspense>
       </main>
     </div>
   );

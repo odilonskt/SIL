@@ -43,6 +43,9 @@ const envSchema = z.object({
 
   SHOPEE_AFFILIATE_APP_ID: z.string().optional(),
   SHOPEE_AFFILIATE_SECRET: z.string().optional(),
+
+  TIKTOK_SHOP_APP_KEY: z.string().optional(),
+  TIKTOK_SHOP_APP_SECRET: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

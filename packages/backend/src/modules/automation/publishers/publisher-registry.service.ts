@@ -5,6 +5,7 @@ import { InstagramPublisher } from './instagram.publisher';
 import { SaasFeedPublisher } from './saas-feed.publisher';
 import { SocialPublisher } from './social-publisher.interface';
 import { TelegramPublisher } from './telegram.publisher';
+import { TikTokShopPublisher } from './tiktok-shop.publisher';
 import { WhatsAppPublisher } from './whatsapp.publisher';
 import { XPublisher } from './x.publisher';
 
@@ -17,6 +18,7 @@ export class PublisherRegistryService {
     private readonly instagram: InstagramPublisher,
     private readonly saasFeed: SaasFeedPublisher,
     private readonly x: XPublisher,
+    private readonly tiktokShop: TikTokShopPublisher,
   ) {}
 
   resolve(platform: SocialPlatform): SocialPublisher {
@@ -27,6 +29,7 @@ export class PublisherRegistryService {
       INSTAGRAM: this.instagram,
       SAAS_FEED: this.saasFeed,
       X: this.x,
+      TIKTOK_SHOP: this.tiktokShop,
     };
 
     return publishers[platform];

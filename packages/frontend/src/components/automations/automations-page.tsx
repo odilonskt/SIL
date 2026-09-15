@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { Pencil, Plus } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AutomationWizard } from "./automation-wizard";
 import { CampaignEditDialog } from "./campaign-edit-dialog";
@@ -33,8 +34,20 @@ const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destruct
   COMPLETED: "outline",
 };
 
+const TIKTOK_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
+  connected: { text: "TikTok Shop conectado com sucesso.", destructive: false },
+  error: { text: "Erro ao conectar o TikTok Shop. Tente novamente.", destructive: true },
+  invalid_state: {
+    text: "A conexão com o TikTok Shop expirou ou é inválida. Tente novamente.",
+    destructive: true,
+  },
+};
+
 export function AutomationsPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tiktokStatus = searchParams.get("tiktok");
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,6 +58,9 @@ export function AutomationsPage() {
   const [templates, setTemplates] = useState<ContentTemplate[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
+  const [tiktokMessage, setTiktokMessage] = useState<{ text: string; destructive: boolean } | null>(
+    null,
+  );
 
   const loadCampaigns = useCallback(async () => {
     setIsLoading(true);
@@ -87,6 +103,15 @@ export function AutomationsPage() {
       .then((r) => setProducts(r.data.products))
       .catch(() => {});
   }, [user, loadCampaigns, loadConnections, loadTemplates]);
+
+  useEffect(() => {
+    if (!tiktokStatus) return;
+    setTiktokMessage(TIKTOK_STATUS_MESSAGE[tiktokStatus] ?? null);
+    if (tiktokStatus === "connected") loadConnections();
+    // Limpa o parâmetro da URL pra não reexibir o aviso num refresh, mas o
+    // texto já foi salvo em state acima, então continua visível.
+    router.replace("/automations");
+  }, [tiktokStatus, loadConnections, router]);
 
   const runAction = async (campaign: Campaign, action: "activate" | "pause" | "run-once") => {
     setActionError(null);
@@ -131,6 +156,12 @@ export function AutomationsPage() {
           Nova automação
         </Button>
       </div>
+
+      {tiktokMessage && (
+        <Alert variant={tiktokMessage.destructive ? "destructive" : "default"} className="mt-4">
+          <AlertDescription>{tiktokMessage.text}</AlertDescription>
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="destructive" className="mt-4">
