@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import type { ContentTemplate, ProductOption } from "./types";
@@ -43,6 +43,7 @@ interface TemplateFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   previewProduct: ProductOption | undefined;
+  template?: ContentTemplate | null;
   onCreated: (template: ContentTemplate) => void;
 }
 
@@ -50,6 +51,7 @@ export function TemplateFormDialog({
   open,
   onOpenChange,
   previewProduct,
+  template,
   onCreated,
 }: TemplateFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
@@ -66,18 +68,26 @@ export function TemplateFormDialog({
     defaultValues: { name: "", body: "" },
   });
 
+  useEffect(() => {
+    if (open) {
+      setError("");
+      reset({ name: template?.name ?? "", body: template?.body ?? "" });
+    }
+  }, [open, template, reset]);
+
   const body = watch("body");
 
   const onSubmit = async (data: TemplateFormData) => {
     setIsSaving(true);
     setError("");
     try {
-      const response = await api.post<ContentTemplate>("/content-templates", data);
+      const response = template
+        ? await api.put<ContentTemplate>(`/content-templates/${template.id}`, data)
+        : await api.post<ContentTemplate>("/content-templates", data);
       onCreated(response.data);
       onOpenChange(false);
-      reset({ name: "", body: "" });
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao criar o template"));
+      setError(getApiErrorMessage(err, "Erro ao salvar o template"));
     } finally {
       setIsSaving(false);
     }
@@ -87,7 +97,7 @@ export function TemplateFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Novo template de conteúdo</DialogTitle>
+          <DialogTitle>{template ? "Editar template" : "Novo template de conteúdo"}</DialogTitle>
         </DialogHeader>
 
         {error && (
@@ -138,7 +148,7 @@ export function TemplateFormDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Salvar template"}
+              {isSaving ? "Salvando..." : template ? "Salvar alterações" : "Salvar template"}
             </Button>
           </DialogFooter>
         </form>

@@ -10,12 +10,17 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AutomationWizard } from "./automation-wizard";
+import { ConnectionsSection } from "./connections-section";
+import { TemplatesSection } from "./templates-section";
 import {
   APPROVAL_MODE_LABEL,
   PLATFORM_LABEL,
   STATUS_LABEL,
   type Campaign,
   type CampaignStatus,
+  type ContentTemplate,
+  type ProductOption,
+  type SocialConnection,
 } from "./types";
 
 const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -34,6 +39,9 @@ export function AutomationsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [connections, setConnections] = useState<SocialConnection[]>([]);
+  const [templates, setTemplates] = useState<ContentTemplate[]>([]);
+  const [products, setProducts] = useState<ProductOption[]>([]);
 
   const loadCampaigns = useCallback(async () => {
     setIsLoading(true);
@@ -48,9 +56,34 @@ export function AutomationsPage() {
     }
   }, []);
 
+  const loadConnections = useCallback(async () => {
+    try {
+      const response = await api.get<SocialConnection[]>("/automation/connections");
+      setConnections(response.data);
+    } catch {
+      // Seção de canais fica vazia — não é crítico pro resto da página.
+    }
+  }, []);
+
+  const loadTemplates = useCallback(async () => {
+    try {
+      const response = await api.get<ContentTemplate[]>("/content-templates");
+      setTemplates(response.data);
+    } catch {
+      // Seção de templates fica vazia — não é crítico pro resto da página.
+    }
+  }, []);
+
   useEffect(() => {
-    if (user) loadCampaigns();
-  }, [user, loadCampaigns]);
+    if (!user) return;
+    loadCampaigns();
+    loadConnections();
+    loadTemplates();
+    api
+      .get<{ products: ProductOption[] }>("/products", { params: { limit: 1 } })
+      .then((r) => setProducts(r.data.products))
+      .catch(() => {});
+  }, [user, loadCampaigns, loadConnections, loadTemplates]);
 
   const runAction = async (campaign: Campaign, action: "activate" | "pause" | "run-once") => {
     setActionError(null);
@@ -174,9 +207,26 @@ export function AutomationsPage() {
         )}
       </div>
 
+      <div className="mt-8 space-y-6">
+        <ConnectionsSection connections={connections} onChanged={loadConnections} />
+        <TemplatesSection
+          templates={templates}
+          previewProduct={products[0]}
+          onChanged={loadTemplates}
+        />
+      </div>
+
       <AutomationWizard
         open={isWizardOpen}
-        onOpenChange={setIsWizardOpen}
+        onOpenChange={(next) => {
+          setIsWizardOpen(next);
+          if (!next) {
+            // O wizard permite conectar canal/criar template sem terminar a
+            // automação — atualiza as seções mesmo que ele só seja fechado.
+            loadConnections();
+            loadTemplates();
+          }
+        }}
         onCreated={loadCampaigns}
       />
     </div>

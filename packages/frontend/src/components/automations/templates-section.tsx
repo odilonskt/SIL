@@ -1,0 +1,105 @@
+"use client";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import { TemplateFormDialog } from "./template-form-dialog";
+import type { ContentTemplate, ProductOption } from "./types";
+
+interface TemplatesSectionProps {
+  templates: ContentTemplate[];
+  previewProduct: ProductOption | undefined;
+  onChanged: () => void;
+}
+
+export function TemplatesSection({ templates, previewProduct, onChanged }: TemplatesSectionProps) {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<ContentTemplate | null>(null);
+  const [error, setError] = useState("");
+
+  const handleRemove = async (template: ContentTemplate) => {
+    if (!window.confirm(`Excluir o template "${template.name}"? Campanhas que usam esse template vão parar de funcionar.`)) {
+      return;
+    }
+    setError("");
+    try {
+      await api.delete(`/content-templates/${template.id}`);
+      onChanged();
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao excluir o template"));
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-lg">Templates de conteúdo</CardTitle>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setEditingTemplate(null);
+            setIsFormOpen(true);
+          }}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Novo template
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {templates.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum template criado ainda.</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border">
+            {templates.map((template) => (
+              <li key={template.id} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <span className="font-medium">{template.name}</span>
+                  <p className="line-clamp-2 text-sm text-muted-foreground">{template.body}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEditingTemplate(template);
+                      setIsFormOpen(true);
+                    }}
+                  >
+                    Editar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => handleRemove(template)}
+                  >
+                    Excluir
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+
+      <TemplateFormDialog
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        previewProduct={previewProduct}
+        template={editingTemplate}
+        onCreated={() => onChanged()}
+      />
+    </Card>
+  );
+}
