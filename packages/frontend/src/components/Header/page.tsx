@@ -95,7 +95,7 @@ export function Header() {
             </Link>
 
             {/* Navegação Desktop */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav aria-label="Principal" className="hidden md:flex items-center gap-1">
               {navigation.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href;
@@ -127,6 +127,7 @@ export function Header() {
               <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
               <Input
                 name="search"
+                aria-label="Buscar produtos, feedbacks..."
                 placeholder="Buscar produtos, feedbacks..."
                 className="pl-10 w-64 lg:w-80"
               />
@@ -137,6 +138,7 @@ export function Header() {
               variant="ghost"
               size="icon"
               className="relative"
+              aria-label="Notificações"
               onClick={handleNotificationClick}
             >
               <Bell className="h-5 w-5" />
@@ -184,6 +186,8 @@ export function Header() {
               variant="ghost"
               size="icon"
               className="md:hidden"
+              aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? (
@@ -204,6 +208,7 @@ export function Header() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   name="search"
+                  aria-label="Buscar"
                   placeholder="Buscar..."
                   className="pl-10 w-full"
                 />

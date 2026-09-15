@@ -79,10 +79,11 @@ export function FeedbackChart() {
             <CardTitle>Feedback ao Longo do Tempo</CardTitle>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div role="group" aria-label="Selecionar período" className="flex items-center gap-2">
             <Button
               variant={timeRange === "daily" ? "default" : "outline"}
               size="sm"
+              aria-pressed={timeRange === "daily"}
               onClick={() => setTimeRange("daily")}
               className="text-xs"
             >
@@ -91,6 +92,7 @@ export function FeedbackChart() {
             <Button
               variant={timeRange === "weekly" ? "default" : "outline"}
               size="sm"
+              aria-pressed={timeRange === "weekly"}
               onClick={() => setTimeRange("weekly")}
               className="text-xs"
             >

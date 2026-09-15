@@ -96,11 +96,11 @@ export function RecentActivity() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-6">
+        <ul className="space-y-6">
           {activities.map((activity) => {
             const Icon = activity.icon;
             return (
-              <div
+              <li
                 key={activity.id}
                 className="flex items-start gap-3 group hover:bg-accent p-2 rounded-lg transition-colors"
               >
@@ -135,12 +135,15 @@ export function RecentActivity() {
                   </p>
                   <p className="text-xs text-muted-foreground mt-2">{activity.time}</p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
-        <button className="w-full mt-6 text-center text-sm font-medium text-primary hover:text-primary/80 hover:underline">
+        <button
+          type="button"
+          className="w-full mt-6 text-center text-sm font-medium text-primary hover:text-primary/80 hover:underline"
+        >
           Ver todas as atividades
         </button>
       </CardContent>
