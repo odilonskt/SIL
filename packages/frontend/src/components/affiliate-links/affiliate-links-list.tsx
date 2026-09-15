@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Copy, MousePointerClick, Plus } from "lucide-react";
+import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AffiliateLinkFormDialog } from "./affiliate-link-form-dialog";
 import { MarketplaceTagsCard } from "./marketplace-tags-card";
@@ -30,6 +30,8 @@ export function AffiliateLinksList() {
   const [error, setError] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [isLoadingTags, setIsLoadingTags] = useState(true);
 
   const loadTags = useCallback(async () => {
     try {
@@ -37,6 +39,8 @@ export function AffiliateLinksList() {
       setTags(response.data);
     } catch {
       // Fica vazio — o form de link vai orientar a configurar o ID de afiliado.
+    } finally {
+      setIsLoadingTags(false);
     }
   }, []);
 
@@ -74,10 +78,13 @@ export function AffiliateLinksList() {
   const handleCopy = async (link: AffiliateLink) => {
     try {
       await navigator.clipboard.writeText(link.shortUrl);
+      setCopyError(null);
       setCopiedId(link.id);
       setTimeout(() => setCopiedId((current) => (current === link.id ? null : current)), 2000);
     } catch {
-      // Sem permissão de clipboard — usuário pode selecionar o texto manualmente.
+      setCopiedId(null);
+      setCopyError(link.id);
+      setTimeout(() => setCopyError((current) => (current === link.id ? null : current)), 3000);
     }
   };
 
@@ -109,6 +116,16 @@ export function AffiliateLinksList() {
           Gerar link
         </Button>
       </div>
+
+      {!isLoadingTags && tags.length === 0 && (
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>
+            Você ainda não configurou nenhum ID de afiliado. Configure abaixo antes de
+            gerar links.
+          </p>
+        </div>
+      )}
 
       {analytics && (
         <div className="mt-6 grid grid-cols-2 gap-4">
@@ -168,6 +185,11 @@ export function AffiliateLinksList() {
                       </div>
                       <p className="mt-1 truncate text-sm text-muted-foreground">{link.input}</p>
                       <p className="mt-1 truncate text-sm font-medium">{link.shortUrl}</p>
+                      {copyError === link.id && (
+                        <p className="mt-1 text-xs text-destructive">
+                          Não foi possível copiar automaticamente — selecione o link acima.
+                        </p>
+                      )}
                     </div>
                     <Button
                       variant="outline"
