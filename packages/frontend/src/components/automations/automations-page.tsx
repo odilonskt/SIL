@@ -11,6 +11,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AutomationWizard } from "./automation-wizard";
 import { ConnectionsSection } from "./connections-section";
+import { PendingPostsSection } from "./pending-posts-section";
 import { TemplatesSection } from "./templates-section";
 import {
   APPROVAL_MODE_LABEL,
@@ -139,6 +140,10 @@ export function AutomationsPage() {
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
+
+      <div className="mt-6">
+        <PendingPostsSection />
+      </div>
 
       <div className="mt-6">
         {isLoading ? (

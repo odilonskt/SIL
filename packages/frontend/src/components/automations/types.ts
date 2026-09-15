@@ -62,3 +62,21 @@ export interface ProductOption {
   name: string;
   description: string;
 }
+
+export type SalesPostStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
+
+export interface SalesPostTargetSummary {
+  status: SalesPostStatus;
+  sentAt: string | null;
+  errorMessage: string | null;
+  connection: { platform: SocialPlatform; label: string };
+}
+
+export interface SalesPost {
+  id: string;
+  message: string;
+  imageUrl: string | null;
+  status: SalesPostStatus;
+  createdAt: string;
+  targets: SalesPostTargetSummary[];
+}
