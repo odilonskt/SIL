@@ -1,15 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { MailService } from '../shared/mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
+import { RespondTicketDto } from './dto/respond-ticket.dto';
 
 const TICKET_SELECT = {
   id: true,
   subject: true,
   message: true,
   status: true,
+  adminReply: true,
+  respondedAt: true,
   createdAt: true,
   updatedAt: true,
+} as const;
+
+const ADMIN_TICKET_SELECT = {
+  ...TICKET_SELECT,
+  user: { select: { id: true, name: true, email: true } },
 } as const;
 
 @Injectable()
@@ -17,6 +26,7 @@ export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly mailService: MailService,
   ) {}
 
   async create(userId: string, dto: CreateSupportTicketDto) {
@@ -26,7 +36,7 @@ export class SupportService {
         subject: dto.subject,
         message: dto.message,
       },
-      select: TICKET_SELECT,
+      select: { ...TICKET_SELECT, user: { select: { email: true } } },
     });
 
     await this.prisma.auditLog.create({
@@ -44,7 +54,13 @@ export class SupportService {
       message: `Recebemos seu chamado "${ticket.subject}". Nossa equipe vai analisar em breve.`,
     });
 
-    return ticket;
+    await this.mailService.sendSupportTicketCreatedEmail(
+      ticket.user.email,
+      ticket.subject,
+    );
+
+    const { user: _user, ...rest } = ticket;
+    return rest;
   }
 
   findAll(userId: string) {
@@ -53,5 +69,58 @@ export class SupportService {
       select: TICKET_SELECT,
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  findAllForAdmin(status?: 'OPEN' | 'IN_PROGRESS' | 'CLOSED') {
+    return this.prisma.supportTicket.findMany({
+      where: status ? { status } : {},
+      select: ADMIN_TICKET_SELECT,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async respond(adminUserId: string, ticketId: string, dto: RespondTicketDto) {
+    const ticket = await this.prisma.supportTicket.findUnique({
+      where: { id: ticketId },
+      select: { id: true, subject: true, user: { select: { email: true } } },
+    });
+    if (!ticket) {
+      throw new NotFoundException('Chamado não encontrado');
+    }
+
+    const updated = await this.prisma.supportTicket.update({
+      where: { id: ticketId },
+      data: {
+        status: dto.status,
+        ...(dto.reply ? { adminReply: dto.reply, respondedAt: new Date() } : {}),
+      },
+      select: ADMIN_TICKET_SELECT,
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'SUPPORT_TICKET_UPDATED',
+        entity: 'SupportTicket',
+        entityId: ticketId,
+        userId: adminUserId,
+      },
+    });
+
+    await this.notificationsService.create(updated.user.id, {
+      type: 'SUPPORT_TICKET_UPDATED',
+      title: 'Chamado atualizado',
+      message: dto.reply
+        ? `Seu chamado "${ticket.subject}" recebeu uma resposta.`
+        : `Seu chamado "${ticket.subject}" mudou de status.`,
+    });
+
+    await this.mailService.sendSupportTicketUpdatedEmail(
+      ticket.user.email,
+      ticket.subject,
+      dto.status,
+      dto.reply,
+    );
+
+    return updated;
   }
 }

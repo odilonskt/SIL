@@ -330,7 +330,7 @@ export class AuthService {
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, password: true },
+      select: { id: true, email: true, password: true },
     });
 
     if (!user || !user.password) {
@@ -359,6 +359,7 @@ export class AuthService {
     });
 
     await this.logAuthEvent('PASSWORD_CHANGED', userId, meta);
+    await this.mailService.sendPasswordChangedEmail(user.email);
 
     return { message: 'Senha alterada com sucesso' };
   }

@@ -1,8 +1,11 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
+import { RespondTicketDto } from './dto/respond-ticket.dto';
 import { SupportService } from './support.service';
 
 @ApiTags('support')
@@ -21,5 +24,23 @@ export class SupportController {
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.service.findAll(user.userId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Get('admin')
+  findAllForAdmin(@Query('status') status?: 'OPEN' | 'IN_PROGRESS' | 'CLOSED') {
+    return this.service.findAllForAdmin(status);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Patch('admin/:id')
+  respond(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RespondTicketDto,
+  ) {
+    return this.service.respond(admin.userId, id, dto);
   }
 }

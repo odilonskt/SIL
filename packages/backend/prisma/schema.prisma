@@ -233,14 +233,30 @@ model WebhookEvent {
 }
 
 model SupportTicket {
-  id        String              @id @default(uuid())
-  userId    String
-  subject   String
-  message   String
-  status    SupportTicketStatus @default(OPEN)
-  createdAt DateTime            @default(now())
-  updatedAt DateTime            @updatedAt
-  user      User                @relation(fields: [userId], references: [id])
+  id          String              @id @default(uuid())
+  userId      String
+  subject     String
+  message     String
+  status      SupportTicketStatus @default(OPEN)
+  adminReply  String?
+  respondedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  user        User                @relation(fields: [userId], references: [id])
+}
+
+model LegalDocument {
+  id        String            @id @default(uuid())
+  type      LegalDocumentType @unique
+  version   Int               @default(1)
+  updatedAt DateTime          @updatedAt
+}
+
+model StatusSubscriber {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  unsubscribeToken String   @unique
+  createdAt        DateTime @default(now())
 }
 
 model SaasFeedback {
@@ -451,6 +467,11 @@ enum SupportTicketStatus {
   OPEN
   IN_PROGRESS
   CLOSED
+}
+
+enum LegalDocumentType {
+  TERMS
+  PRIVACY
 }
 
 enum OAuthProvider {

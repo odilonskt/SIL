@@ -51,4 +51,73 @@ export class MailService implements OnModuleInit {
     `;
     await this.sendMail(to, 'Redefinição de senha', html);
   }
+
+  async sendPasswordChangedEmail(to: string): Promise<void> {
+    const html = `
+      <p>A senha da sua conta foi alterada agora.</p>
+      <p>Todas as outras sessões ativas foram desconectadas por segurança.</p>
+      <p>Se não foi você, entre em contato com o suporte imediatamente e redefina sua senha.</p>
+    `;
+    await this.sendMail(to, 'Sua senha foi alterada', html);
+  }
+
+  async sendSupportTicketCreatedEmail(to: string, subject: string): Promise<void> {
+    const html = `
+      <p>Recebemos seu chamado: <strong>${this.escape(subject)}</strong></p>
+      <p>Nossa equipe vai analisar e responder em breve. Você pode acompanhar o status em qualquer momento na página de Ajuda.</p>
+    `;
+    await this.sendMail(to, 'Chamado recebido', html);
+  }
+
+  async sendSupportTicketUpdatedEmail(
+    to: string,
+    subject: string,
+    status: string,
+    reply?: string,
+  ): Promise<void> {
+    const html = `
+      <p>Seu chamado <strong>${this.escape(subject)}</strong> foi atualizado.</p>
+      <p>Status: <strong>${this.escape(status)}</strong></p>
+      ${reply ? `<p>Resposta da equipe:</p><p>${this.escape(reply)}</p>` : ''}
+    `;
+    await this.sendMail(to, 'Atualização no seu chamado', html);
+  }
+
+  async sendTermsUpdatedEmail(to: string, termsUrl: string): Promise<void> {
+    const html = `
+      <p>Nossos Termos de Uso foram atualizados.</p>
+      <p><a href="${termsUrl}">Clique aqui para ler a versão atual</a></p>
+    `;
+    await this.sendMail(to, 'Atualização nos nossos Termos de Uso', html);
+  }
+
+  async sendStatusSubscriptionConfirmedEmail(
+    to: string,
+    unsubscribeUrl: string,
+  ): Promise<void> {
+    const html = `
+      <p>Você vai receber um e-mail sempre que houver uma atualização no status do serviço.</p>
+      <p><a href="${unsubscribeUrl}">Cancelar inscrição</a></p>
+    `;
+    await this.sendMail(to, 'Inscrição confirmada — status do serviço', html);
+  }
+
+  async sendStatusUpdateEmail(
+    to: string,
+    message: string,
+    unsubscribeUrl: string,
+  ): Promise<void> {
+    const html = `
+      <p>${this.escape(message)}</p>
+      <p><a href="${unsubscribeUrl}">Cancelar inscrição desses avisos</a></p>
+    `;
+    await this.sendMail(to, 'Atualização de status do serviço', html);
+  }
+
+  private escape(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
 }
