@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Link2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { LanguageSwitcher } from "@/components/home/language-switcher";
@@ -22,7 +22,7 @@ export async function SiteHeader() {
           className="flex items-center gap-2 rounded-md font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Link2 className="h-4 w-4" aria-hidden="true" />
+            <JellyfishIcon className="h-4 w-4" />
           </span>
           <span>{t("brand")}</span>
         </Link>
