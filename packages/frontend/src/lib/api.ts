@@ -10,6 +10,21 @@ export function getOAuthUrl(provider: OAuthProvider): string {
   return `${API_BASE_URL}/api/v1/auth/${provider}`;
 }
 
+/**
+ * Um 401 em /auth/me é o sinal normal de "visitante sem sessão" — todo mount
+ * do AuthProvider chama essa rota, inclusive em páginas públicas (home,
+ * /login, /register, /terms...). Redirecionar nesse caso expulsaria
+ * qualquer visitante anônimo dessas páginas na hora. Só um 401 de qualquer
+ * outra rota indica uma sessão que era válida e expirou de fato.
+ */
+export function shouldRedirectToLogin(error: {
+  response?: { status?: number };
+  config?: { url?: string };
+}): boolean {
+  const isAuthCheck = error.config?.url?.includes("/auth/me") ?? false;
+  return error.response?.status === 401 && !isAuthCheck;
+}
+
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api/v1`,
   withCredentials: true,
@@ -18,11 +33,8 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Handle unauthorized - redirect to login
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
+    if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
+      window.location.href = "/login";
     }
     return Promise.reject(error);
   }

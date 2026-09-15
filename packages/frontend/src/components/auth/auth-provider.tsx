@@ -49,20 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkAuth = async () => {
     try {
-      const token = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("access_token="))
-        ?.split("=")[1];
-
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-
+      // O cookie access_token é httpOnly (por segurança contra XSS) — nunca
+      // aparece em document.cookie, então não dá pra pré-checar a
+      // "existência" dele no JS antes de chamar a API. O jeito certo é
+      // sempre tentar /auth/me: o navegador anexa o cookie httpOnly
+      // automaticamente na requisição, e um 401 já significa "sem sessão".
       const response = await api.get("/auth/me");
       setUser(response.data);
-    } catch (error) {
-      console.error("Auth check failed:", error);
+    } catch {
+      // 401 é o caminho normal pra um visitante sem sessão — não é um erro
+      // de verdade, não precisa logar.
       setUser(null);
     } finally {
       setIsLoading(false);
