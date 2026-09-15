@@ -34,3 +34,19 @@ export interface DashboardReport {
   totals: DashboardTotals;
   topProducts: TopProduct[];
 }
+
+export type CampaignStatus = "DRAFT" | "ACTIVE" | "PAUSED" | "FAILED" | "COMPLETED";
+
+export interface CampaignReportEntry {
+  id: string;
+  name: string;
+  status: CampaignStatus;
+  publications: number;
+  failedPublications: number;
+  clicks: number;
+  ctr: number | null;
+}
+
+export interface CampaignsOverviewReport {
+  campaigns: CampaignReportEntry[];
+}

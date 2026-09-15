@@ -231,6 +231,71 @@ export class AnalyticsService {
     };
   }
 
+  async getCampaignsOverview(userId: string) {
+    const campaigns = await this.prisma.campaign.findMany({
+      where: { userId },
+      select: { id: true, name: true, status: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (campaigns.length === 0) {
+      return { campaigns: [] };
+    }
+
+    const campaignIds = campaigns.map((campaign) => campaign.id);
+    const posts = await this.prisma.salesPost.findMany({
+      where: { campaignId: { in: campaignIds } },
+      select: { campaignId: true, status: true, affiliateLinkId: true },
+    });
+
+    const linkIds = [
+      ...new Set(
+        posts
+          .map((post) => post.affiliateLinkId)
+          .filter((linkId): linkId is string => linkId !== null),
+      ),
+    ];
+
+    const clicksByLink = linkIds.length
+      ? await this.prisma.affiliateLinkClick.groupBy({
+          by: ['affiliateLinkId'],
+          where: { affiliateLinkId: { in: linkIds } },
+          _count: { _all: true },
+        })
+      : [];
+    const clicksByLinkId = new Map(
+      clicksByLink.map((entry) => [entry.affiliateLinkId, entry._count._all]),
+    );
+
+    return {
+      campaigns: campaigns.map((campaign) => {
+        const campaignPosts = posts.filter(
+          (post) => post.campaignId === campaign.id,
+        );
+        const publications = campaignPosts.filter(
+          (post) => post.status === 'SENT',
+        ).length;
+        const failedPublications = campaignPosts.filter(
+          (post) => post.status === 'FAILED',
+        ).length;
+        const clicks = campaignPosts.reduce((sum, post) => {
+          if (!post.affiliateLinkId) return sum;
+          return sum + (clicksByLinkId.get(post.affiliateLinkId) ?? 0);
+        }, 0);
+
+        return {
+          id: campaign.id,
+          name: campaign.name,
+          status: campaign.status,
+          publications,
+          failedPublications,
+          clicks,
+          ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
+        };
+      }),
+    };
+  }
+
   async getCampaignAnalytics(userId: string, campaignId: string) {
     const campaign = await this.prisma.campaign.findFirst({
       where: { id: campaignId, userId },

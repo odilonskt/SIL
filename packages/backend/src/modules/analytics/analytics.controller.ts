@@ -21,6 +21,11 @@ export class AnalyticsController {
     return this.analyticsService.getAffiliateLinkAnalytics(user.userId);
   }
 
+  @Get('campaigns')
+  getCampaignsOverview(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getCampaignsOverview(user.userId);
+  }
+
   @Get('campaigns/:id')
   getCampaignAnalytics(
     @CurrentUser() user: AuthenticatedUser,

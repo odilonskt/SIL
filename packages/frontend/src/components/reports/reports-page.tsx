@@ -3,6 +3,7 @@
 import { useAuth } from "@/components/auth/auth-provider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BusinessOverviewReport } from "./business-overview-report";
+import { CampaignsReport } from "./campaigns-report";
 import { MyAffiliateLinksReport } from "./my-affiliate-links-report";
 
 export function ReportsPage() {
@@ -32,10 +33,14 @@ export function ReportsPage() {
       <Tabs defaultValue="mine" className="mt-6">
         <TabsList>
           <TabsTrigger value="mine">Minha visão</TabsTrigger>
+          <TabsTrigger value="campaigns">Automações</TabsTrigger>
           {isAdmin && <TabsTrigger value="overview">Visão geral</TabsTrigger>}
         </TabsList>
         <TabsContent value="mine">
           <MyAffiliateLinksReport />
+        </TabsContent>
+        <TabsContent value="campaigns">
+          <CampaignsReport />
         </TabsContent>
         {isAdmin && (
           <TabsContent value="overview">
