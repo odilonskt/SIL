@@ -67,8 +67,8 @@ export function AvatarDropdown() {
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   user.role === "ADMIN"
-                    ? "bg-red-100 text-red-800"
-                    : "bg-blue-100 text-blue-800"
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-secondary text-secondary-foreground"
                 }`}
               >
                 {user.role}

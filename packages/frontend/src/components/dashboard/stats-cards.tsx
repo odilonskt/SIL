@@ -105,7 +105,7 @@ export function StatsCards() {
                 className="overflow-hidden border-0 shadow-sm hover:shadow-md transition-shadow duration-300"
               >
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-500">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
                   <div className={`p-2 rounded-lg ${stat.bgColor}`}>

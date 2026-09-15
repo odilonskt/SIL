@@ -73,8 +73,8 @@ export function FeedbackChart() {
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20">
-              <BarChart3 className="h-5 w-5 text-blue-600" />
+            <div className="p-2 rounded-lg bg-primary/10">
+              <BarChart3 className="h-5 w-5 text-primary" />
             </div>
             <CardTitle>Feedback ao Longo do Tempo</CardTitle>
           </div>
@@ -138,14 +138,14 @@ export function FeedbackChart() {
 
                   return (
                     <div key={index} className="flex flex-col items-center flex-1 mx-1">
-                      <div className="text-xs text-gray-500 mb-2">
+                      <div className="text-xs text-muted-foreground mb-2">
                         {view.labels[index]}
                       </div>
                       <div
-                        className="w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg hover:opacity-90 transition-opacity cursor-pointer group relative"
+                        className="w-full bg-gradient-to-t from-primary to-primary/60 rounded-t-lg hover:opacity-90 transition-opacity cursor-pointer group relative"
                         style={{ height: `${height}%`, minHeight: "4px" }}
                       >
-                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-foreground text-background text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                           {value} feedbacks
                         </div>
                       </div>
@@ -154,16 +154,16 @@ export function FeedbackChart() {
                 })}
               </div>
 
-              <div className="absolute top-0 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-              <div className="absolute top-1/4 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-              <div className="absolute top-1/2 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
-              <div className="absolute top-3/4 left-0 right-0 h-px bg-gray-200 dark:bg-gray-800" />
+              <div className="absolute top-0 left-0 right-0 h-px bg-border" />
+              <div className="absolute top-1/4 left-0 right-0 h-px bg-border" />
+              <div className="absolute top-1/2 left-0 right-0 h-px bg-border" />
+              <div className="absolute top-3/4 left-0 right-0 h-px bg-border" />
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 mt-8 pt-6 border-t">
+            <div className="flex flex-wrap items-center justify-center gap-6 mt-8 pt-6 border-t border-border">
               <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full bg-blue-500" />
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="h-3 w-3 rounded-full bg-primary" />
+                <span className="text-sm text-muted-foreground">
                   Feedbacks recebidos
                 </span>
               </div>

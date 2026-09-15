@@ -75,10 +75,10 @@ export function Header() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full border-b border-border transition-all duration-300 ${
         scrolled
-          ? "bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b shadow-lg"
-          : "bg-white dark:bg-gray-900 border-b dark:border-gray-800"
+          ? "bg-background/95 backdrop-blur-md shadow-lg"
+          : "bg-background"
       }`}
     >
       <div className="container mx-auto px-4">
@@ -86,10 +86,10 @@ export function Header() {
           {/* Logo e Navegação Desktop */}
           <div className="flex items-center gap-8">
             <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center">
-                <Star className="h-5 w-5 text-white" />
+              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
+                <Star className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                 FeedBack Pro
               </span>
             </Link>
@@ -105,8 +105,8 @@ export function Header() {
                     href={item.href}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
                       isActive
-                        ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-semibold"
-                        : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-muted-foreground hover:text-primary hover:bg-accent"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -124,11 +124,11 @@ export function Header() {
               onSubmit={handleSearch}
               className="hidden md:flex items-center relative"
             >
-              <Search className="absolute left-3 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
               <Input
                 name="search"
                 placeholder="Buscar produtos, feedbacks..."
-                className="pl-10 w-64 lg:w-80 border-gray-300 dark:border-gray-700 focus:border-blue-500 transition-colors"
+                className="pl-10 w-64 lg:w-80"
               />
             </form>
 
@@ -141,7 +141,10 @@ export function Header() {
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-red-500">
+                <Badge
+                  variant="destructive"
+                  className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+                >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </Badge>
               )}
@@ -150,10 +153,10 @@ export function Header() {
             {/* Avatar e Auth */}
             {isLoading ? (
               <div className="flex items-center gap-2">
-                <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse" />
+                <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
                 <div className="hidden lg:flex flex-col">
-                  <div className="h-4 w-24 bg-gray-200 dark:bg-gray-700 animate-pulse rounded" />
-                  <div className="h-3 w-16 bg-gray-200 dark:bg-gray-700 animate-pulse rounded mt-1" />
+                  <div className="h-4 w-24 bg-muted animate-pulse rounded" />
+                  <div className="h-3 w-16 bg-muted animate-pulse rounded mt-1" />
                 </div>
               </div>
             ) : user ? (
@@ -169,7 +172,7 @@ export function Header() {
                 </Button>
                 <Button
                   onClick={() => router.push("/register")}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:opacity-90 transition-opacity"
+                  className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-opacity"
                 >
                   Cadastrar
                 </Button>
@@ -194,11 +197,11 @@ export function Header() {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t dark:border-gray-800 py-4 animate-in slide-in-from-top duration-200">
+          <div className="md:hidden border-t border-border py-4 animate-in slide-in-from-top duration-200">
             <div className="flex flex-col gap-2">
               {/* Mobile Search */}
               <form onSubmit={handleSearch} className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   name="search"
                   placeholder="Buscar..."
@@ -216,8 +219,8 @@ export function Header() {
                     href={item.href}
                     className={`flex items-center gap-3 px-4 py-3 rounded-lg ${
                       isActive
-                        ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-semibold"
-                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-muted-foreground hover:bg-accent"
                     }`}
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
@@ -229,7 +232,7 @@ export function Header() {
 
               {/* Mobile Auth */}
               {!user && (
-                <div className="flex flex-col gap-2 mt-4 pt-4 border-t dark:border-gray-800">
+                <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-border">
                   <Button
                     variant="outline"
                     onClick={() => {
@@ -245,7 +248,7 @@ export function Header() {
                       router.push("/register");
                       setIsMobileMenuOpen(false);
                     }}
-                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600"
+                    className="w-full bg-gradient-to-r from-primary to-secondary"
                   >
                     Cadastrar
                   </Button>

@@ -102,7 +102,7 @@ export function RecentActivity() {
             return (
               <div
                 key={activity.id}
-                className="flex items-start gap-3 group hover:bg-gray-50 dark:hover:bg-gray-800 p-2 rounded-lg transition-colors"
+                className="flex items-start gap-3 group hover:bg-accent p-2 rounded-lg transition-colors"
               >
                 <div className="relative">
                   <Avatar className="h-10 w-10">
@@ -115,7 +115,7 @@ export function RecentActivity() {
                     </AvatarFallback>
                   </Avatar>
                   <div
-                    className={`absolute -bottom-1 -right-1 p-1 rounded-full ${activity.bgColor} border-2 border-white dark:border-gray-900`}
+                    className={`absolute -bottom-1 -right-1 p-1 rounded-full ${activity.bgColor} border-2 border-background`}
                   >
                     <Icon className={`h-3 w-3 ${activity.color}`} />
                   </div>
@@ -130,17 +130,17 @@ export function RecentActivity() {
                       {activity.action}
                     </Badge>
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     {activity.description}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2">{activity.time}</p>
+                  <p className="text-xs text-muted-foreground mt-2">{activity.time}</p>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <button className="w-full mt-6 text-center text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:underline">
+        <button className="w-full mt-6 text-center text-sm font-medium text-primary hover:text-primary/80 hover:underline">
           Ver todas as atividades
         </button>
       </CardContent>
