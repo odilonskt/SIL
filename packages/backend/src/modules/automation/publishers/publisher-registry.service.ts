@@ -6,6 +6,7 @@ import { SaasFeedPublisher } from './saas-feed.publisher';
 import { SocialPublisher } from './social-publisher.interface';
 import { TelegramPublisher } from './telegram.publisher';
 import { WhatsAppPublisher } from './whatsapp.publisher';
+import { XPublisher } from './x.publisher';
 
 @Injectable()
 export class PublisherRegistryService {
@@ -15,6 +16,7 @@ export class PublisherRegistryService {
     private readonly whatsapp: WhatsAppPublisher,
     private readonly instagram: InstagramPublisher,
     private readonly saasFeed: SaasFeedPublisher,
+    private readonly x: XPublisher,
   ) {}
 
   resolve(platform: SocialPlatform): SocialPublisher {
@@ -24,6 +26,7 @@ export class PublisherRegistryService {
       WHATSAPP: this.whatsapp,
       INSTAGRAM: this.instagram,
       SAAS_FEED: this.saasFeed,
+      X: this.x,
     };
 
     return publishers[platform];

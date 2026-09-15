@@ -465,6 +465,7 @@ enum SocialPlatform {
   WHATSAPP
   INSTAGRAM
   SAAS_FEED
+  X
 }
 
 enum SalesPostStatus {

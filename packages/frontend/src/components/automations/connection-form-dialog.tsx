@@ -27,13 +27,17 @@ import * as z from "zod";
 import { PLATFORM_LABEL, type SocialConnection, type SocialPlatform } from "./types";
 
 const connectionSchema = z.object({
-  platform: z.enum(["TELEGRAM", "WHATSAPP"], { error: "Selecione uma plataforma" }),
+  platform: z.enum(["TELEGRAM", "WHATSAPP", "X"], { error: "Selecione uma plataforma" }),
   label: z.string().min(1, "Dê um nome pra essa conexão"),
   botToken: z.string().optional(),
   chatId: z.string().optional(),
   phoneNumberId: z.string().optional(),
   accessToken: z.string().optional(),
   to: z.string().optional(),
+  xConsumerKey: z.string().optional(),
+  xConsumerSecret: z.string().optional(),
+  xAccessToken: z.string().optional(),
+  xAccessTokenSecret: z.string().optional(),
 });
 
 type ConnectionFormData = z.infer<typeof connectionSchema>;
@@ -74,12 +78,28 @@ export function ConnectionFormDialog({
         return;
       }
       credential = { botToken: data.botToken, chatId: data.chatId };
-    } else {
+    } else if (data.platform === "WHATSAPP") {
       if (!data.phoneNumberId || !data.accessToken || !data.to) {
         setError("Informe o Phone Number ID, o Access Token e o número de destino");
         return;
       }
       credential = { phoneNumberId: data.phoneNumberId, accessToken: data.accessToken, to: data.to };
+    } else {
+      if (
+        !data.xConsumerKey ||
+        !data.xConsumerSecret ||
+        !data.xAccessToken ||
+        !data.xAccessTokenSecret
+      ) {
+        setError("Informe a Consumer Key, o Consumer Secret, o Access Token e o Access Token Secret");
+        return;
+      }
+      credential = {
+        consumerKey: data.xConsumerKey,
+        consumerSecret: data.xConsumerSecret,
+        accessToken: data.xAccessToken,
+        accessTokenSecret: data.xAccessTokenSecret,
+      };
     }
 
     setIsSaving(true);
@@ -131,6 +151,7 @@ export function ConnectionFormDialog({
                   <SelectContent>
                     <SelectItem value="TELEGRAM">{PLATFORM_LABEL.TELEGRAM}</SelectItem>
                     <SelectItem value="WHATSAPP">{PLATFORM_LABEL.WHATSAPP}</SelectItem>
+                    <SelectItem value="X">{PLATFORM_LABEL.X}</SelectItem>
                   </SelectContent>
                 </Select>
               )}
@@ -179,7 +200,7 @@ export function ConnectionFormDialog({
                 <Input id="chatId" placeholder="-100123456789" {...register("chatId")} disabled={isSaving} />
               </div>
             </div>
-          ) : (
+          ) : platform === "WHATSAPP" ? (
             <div className="space-y-4 rounded-lg border border-border p-3">
               <p className="text-xs text-muted-foreground">
                 Use a{" "}
@@ -210,6 +231,50 @@ export function ConnectionFormDialog({
                   Número de destino (com DDI)
                 </Label>
                 <Input id="to" placeholder="5511999999999" {...register("to")} disabled={isSaving} />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Crie um app no{" "}
+                <a
+                  href="https://developer.twitter.com/en/portal/dashboard"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  X Developer Portal
+                </a>{" "}
+                com permissão de leitura e escrita, gere as chaves de consumidor e o access
+                token do usuário que vai postar.
+              </p>
+              <div>
+                <Label htmlFor="xConsumerKey" className="mb-2 block text-sm font-medium">
+                  Consumer Key (API Key)
+                </Label>
+                <Input id="xConsumerKey" {...register("xConsumerKey")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="xConsumerSecret" className="mb-2 block text-sm font-medium">
+                  Consumer Secret (API Key Secret)
+                </Label>
+                <Input id="xConsumerSecret" {...register("xConsumerSecret")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="xAccessToken" className="mb-2 block text-sm font-medium">
+                  Access Token
+                </Label>
+                <Input id="xAccessToken" {...register("xAccessToken")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="xAccessTokenSecret" className="mb-2 block text-sm font-medium">
+                  Access Token Secret
+                </Label>
+                <Input
+                  id="xAccessTokenSecret"
+                  {...register("xAccessTokenSecret")}
+                  disabled={isSaving}
+                />
               </div>
             </div>
           )}

@@ -9,6 +9,7 @@ import { PublisherRegistryService } from './publishers/publisher-registry.servic
 import { SaasFeedPublisher } from './publishers/saas-feed.publisher';
 import { TelegramPublisher } from './publishers/telegram.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
+import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
 import { SalesPostsService } from './sales-posts.service';
 import { SocialConnectionsController } from './social-connections.controller';
@@ -27,6 +28,7 @@ import { SocialConnectionsService } from './social-connections.service';
     WhatsAppPublisher,
     InstagramPublisher,
     SaasFeedPublisher,
+    XPublisher,
   ],
   exports: [PublisherRegistryService],
 })

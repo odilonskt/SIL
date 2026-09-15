@@ -1,8 +1,9 @@
-export type SocialPlatform = "TELEGRAM" | "WHATSAPP";
+export type SocialPlatform = "TELEGRAM" | "WHATSAPP" | "X";
 
 export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   TELEGRAM: "Telegram",
   WHATSAPP: "WhatsApp",
+  X: "X (Twitter)",
 };
 
 export interface SocialConnection {
