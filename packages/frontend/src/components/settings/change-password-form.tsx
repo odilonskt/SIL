@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -91,6 +93,19 @@ export function ChangePasswordForm() {
       <p className="mt-1 text-sm text-muted-foreground">
         Gerencie as configurações da sua conta
       </p>
+
+      <Link
+        href="/settings/credentials"
+        className="mt-6 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-accent"
+      >
+        <span>
+          <span className="block font-medium">Credenciais</span>
+          <span className="text-muted-foreground">
+            Chaves de API e IDs de afiliado por marketplace
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      </Link>
 
       <Card className="mt-6">
         <CardHeader>
