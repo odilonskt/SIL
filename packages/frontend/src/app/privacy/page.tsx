@@ -1,0 +1,127 @@
+import { AlertTriangle } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Política de Privacidade | FeedBack Pro",
+  description: "Como a plataforma FeedBack Pro trata seus dados pessoais",
+};
+
+const sections: { title: string; paragraphs: string[] }[] = [
+  {
+    title: "1. Introdução",
+    paragraphs: [
+      "Esta política descreve como a FeedBack Pro coleta, usa e protege os dados pessoais tratados na plataforma, em linha com a Lei Geral de Proteção de Dados (LGPD).",
+    ],
+  },
+  {
+    title: "2. Quais dados coletamos",
+    paragraphs: [
+      "Dados de cadastro: nome, e-mail e senha (armazenada apenas como hash, nunca em texto puro). Se você entrar por Google, Microsoft ou Meta, recebemos o e-mail e nome associados à conta do provedor.",
+      "Dados de uso: produtos importados, campanhas, links de afiliado gerados, cliques e métricas de uso do próprio serviço. Cookies de navegação — os não essenciais só são usados mediante seu consentimento.",
+    ],
+  },
+  {
+    title: "3. Finalidade do tratamento",
+    paragraphs: [
+      "Usamos esses dados para: autenticar sua conta e manter sua sessão; operar as funcionalidades que você utiliza (produtos, campanhas, automações, analytics); dar suporte; e comunicar avisos relacionados à sua conta.",
+    ],
+  },
+  {
+    title: "4. Base legal",
+    paragraphs: [
+      "Tratamos dados com base na execução do contrato de uso da plataforma, no consentimento (para cookies não essenciais) e no legítimo interesse em manter a segurança do serviço e prevenir fraude.",
+    ],
+  },
+  {
+    title: "5. Compartilhamento com terceiros",
+    paragraphs: [
+      "Compartilhamos dados apenas com provedores necessários à operação do serviço (ex.: processador de pagamentos, provedor de e-mail) e com marketplaces/canais que você mesmo autorizar a integrar, sempre por APIs oficiais. Não vendemos dados pessoais a terceiros.",
+    ],
+  },
+  {
+    title: "6. Cookies",
+    paragraphs: [
+      "Usamos cookies essenciais para manter você autenticado. Cookies não essenciais (ex.: preferências, analytics) só são ativados com seu consentimento, ajustável a qualquer momento.",
+    ],
+  },
+  {
+    title: "7. Retenção",
+    paragraphs: [
+      "Mantemos seus dados pelo tempo necessário para prestar o serviço e cumprir obrigações legais. Ao encerrar sua conta, dados que não precisem ser retidos por obrigação legal são removidos.",
+    ],
+  },
+  {
+    title: "8. Segurança",
+    paragraphs: [
+      "Adotamos medidas técnicas para proteger seus dados, como hashing de senhas e conexões via HTTPS. Nenhum sistema é 100% imune a incidentes; se algo relevante ocorrer, comunicaremos conforme exigido por lei.",
+    ],
+  },
+  {
+    title: "9. Seus direitos (LGPD)",
+    paragraphs: [
+      "Você pode solicitar acesso, correção, eliminação ou portabilidade dos seus dados, além de revogar consentimentos e se opor a determinados tratamentos, conforme o art. 18 da LGPD.",
+    ],
+  },
+  {
+    title: "10. Como exercer seus direitos",
+    paragraphs: [
+      "Entre em contato pelo canal abaixo. Podemos pedir informações para confirmar sua identidade antes de atender à solicitação.",
+    ],
+  },
+  {
+    title: "11. Alterações",
+    paragraphs: [
+      "Podemos atualizar esta política periodicamente. Mudanças relevantes serão comunicadas pelos canais habituais da plataforma.",
+    ],
+  },
+  {
+    title: "12. Contato",
+    paragraphs: ["Dúvidas sobre privacidade: [e-mail de contato a definir]."],
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <h1 className="text-balance text-3xl font-bold tracking-tight">
+        Política de Privacidade
+      </h1>
+
+      <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p>
+          Este é um modelo genérico de Política de Privacidade, ainda
+          pendente de revisão jurídica. Não deve ser tratado como versão
+          final ou juridicamente vinculante até essa revisão.
+        </p>
+      </div>
+
+      <div className="mt-10 space-y-8">
+        {sections.map((section) => (
+          <section key={section.title}>
+            <h2 className="text-lg font-semibold tracking-tight">
+              {section.title}
+            </h2>
+            <div className="mt-2 space-y-3">
+              {section.paragraphs.map((paragraph, index) => (
+                <p
+                  key={index}
+                  className="text-sm leading-relaxed text-muted-foreground"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="mt-12 border-t border-border pt-6 text-sm">
+        <Link href="/register" className="font-medium text-primary hover:underline">
+          Voltar para o cadastro
+        </Link>
+      </div>
+    </main>
+  );
+}
