@@ -37,6 +37,12 @@ const envSchema = z.object({
   EBAY_CLIENT_SECRET: z.string().optional(),
 
   ETSY_API_KEY: z.string().optional(),
+
+  ALIEXPRESS_APP_KEY: z.string().optional(),
+  ALIEXPRESS_APP_SECRET: z.string().optional(),
+
+  SHOPEE_AFFILIATE_APP_ID: z.string().optional(),
+  SHOPEE_AFFILIATE_SECRET: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

@@ -20,13 +20,21 @@ export interface Product {
   _count: { feedbacks: number; views: number };
 }
 
-export type PreviewMarketplace = "MERCADO_LIVRE" | "AMAZON" | "EBAY" | "ETSY";
+export type PreviewMarketplace =
+  | "MERCADO_LIVRE"
+  | "AMAZON"
+  | "EBAY"
+  | "ETSY"
+  | "ALIEXPRESS"
+  | "SHOPEE";
 
 export const PREVIEW_MARKETPLACE_LABEL: Record<PreviewMarketplace, string> = {
   MERCADO_LIVRE: "Mercado Livre",
   AMAZON: "Amazon",
   EBAY: "eBay",
   ETSY: "Etsy",
+  ALIEXPRESS: "AliExpress",
+  SHOPEE: "Shopee",
 };
 
 /**

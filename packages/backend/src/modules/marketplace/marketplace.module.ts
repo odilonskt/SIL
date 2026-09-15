@@ -4,10 +4,12 @@ import { MarketplacePreviewController } from './marketplace-preview.controller';
 import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
+import { AliExpressProvider } from './providers/aliexpress.provider';
 import { AmazonProvider } from './providers/amazon.provider';
 import { EbayProvider } from './providers/ebay.provider';
 import { EtsyProvider } from './providers/etsy.provider';
 import { MercadoLivreProvider } from './providers/mercado-livre.provider';
+import { ShopeeProvider } from './providers/shopee.provider';
 
 @Module({
   imports: [PrismaModule],
@@ -19,6 +21,8 @@ import { MercadoLivreProvider } from './providers/mercado-livre.provider';
     AmazonProvider,
     EbayProvider,
     EtsyProvider,
+    AliExpressProvider,
+    ShopeeProvider,
   ],
   exports: [MarketplaceProviderRegistry],
 })

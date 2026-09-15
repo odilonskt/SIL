@@ -33,11 +33,15 @@ import {
   type ProductPreview,
 } from "./types";
 
+// AMAZON fica de fora: validateProductUrl dela sempre falha (Product
+// Advertising API exige uma conta Associates aprovada que não temos), então
+// oferecer a opção no seletor só levaria a um erro garantido.
 const PREVIEW_MARKETPLACES: PreviewMarketplace[] = [
   "MERCADO_LIVRE",
-  "AMAZON",
   "EBAY",
   "ETSY",
+  "ALIEXPRESS",
+  "SHOPEE",
 ];
 
 const positiveNumberString = z

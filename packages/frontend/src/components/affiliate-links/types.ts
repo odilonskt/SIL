@@ -10,10 +10,21 @@ export type Marketplace =
   | "ETSY"
   | "TIKTOK_SHOP";
 
-export type SupportedMarketplace = "MERCADO_LIVRE" | "AMAZON";
+export type SupportedMarketplace = "MERCADO_LIVRE" | "AMAZON" | "ALIEXPRESS" | "SHOPEE";
 
-/** Únicos marketplaces com integração real implementada no backend hoje. */
-export const SUPPORTED_MARKETPLACES: SupportedMarketplace[] = ["MERCADO_LIVRE", "AMAZON"];
+/**
+ * Únicos marketplaces cuja geração de link de afiliado (não só consulta de
+ * produto) está realmente implementada no backend hoje — eBay e Etsy têm
+ * integração pra dados de produto, mas a geração de link deles depende de
+ * uma rede de afiliados externa ainda não configurada, então ficam de fora
+ * desta lista até isso existir.
+ */
+export const SUPPORTED_MARKETPLACES: SupportedMarketplace[] = [
+  "MERCADO_LIVRE",
+  "AMAZON",
+  "ALIEXPRESS",
+  "SHOPEE",
+];
 
 export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
   MERCADO_LIVRE: "Mercado Livre",

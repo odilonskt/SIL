@@ -1,11 +1,23 @@
 import { Injectable, NotImplementedException } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
 import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
+import { AliExpressProvider } from './providers/aliexpress.provider';
 import { AmazonProvider } from './providers/amazon.provider';
 import { EbayProvider } from './providers/ebay.provider';
 import { EtsyProvider } from './providers/etsy.provider';
 import { MercadoLivreProvider } from './providers/mercado-livre.provider';
+import { ShopeeProvider } from './providers/shopee.provider';
 
+// MAGAZINE_LUIZA, AMERICANAS e CASAS_BAHIA não têm API de afiliados própria
+// e pesquisável: os programas de afiliados deles rodam via redes terceiras
+// (Awin/Lomadee/Rakuten/Afilio) sem endpoint público de geração de link ou
+// consulta de produto por URL, ou (Magalu) só via um dashboard web próprio
+// sem API documentada. TIKTOK_SHOP tem uma Affiliate API oficial, mas só
+// cobre produtos já cadastrados no programa de afiliados por cada
+// vendedor via OAuth de criador — um fluxo bem diferente do "cole a URL do
+// produto" dos outros adapters, que precisa de uma decisão de produto
+// própria antes de implementar. Nenhum desses vira scraping como
+// substituto — ficam honestamente não implementados.
 @Injectable()
 export class MarketplaceProviderRegistry {
   constructor(
@@ -13,6 +25,8 @@ export class MarketplaceProviderRegistry {
     private readonly amazon: AmazonProvider,
     private readonly ebay: EbayProvider,
     private readonly etsy: EtsyProvider,
+    private readonly aliexpress: AliExpressProvider,
+    private readonly shopee: ShopeeProvider,
   ) {}
 
   resolve(marketplace: Marketplace): MarketplaceProvider {
@@ -25,10 +39,11 @@ export class MarketplaceProviderRegistry {
         return this.ebay;
       case 'ETSY':
         return this.etsy;
+      case 'ALIEXPRESS':
+        return this.aliexpress;
+      case 'SHOPEE':
+        return this.shopee;
       default:
-        // Os demais marketplaces do enum ainda não têm integração oficial
-        // implementada — não inventamos um adapter nem recorremos a
-        // scraping como substituto.
         throw new NotImplementedException(
           `Integração com ${marketplace} ainda não está disponível`,
         );
