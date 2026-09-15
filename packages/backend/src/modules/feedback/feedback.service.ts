@@ -218,46 +218,6 @@ export class FeedbackService {
     });
   }
 
-  async likeFeedback(feedbackId: string, userId: string) {
-    const feedback = await this.prisma.feedback.findUnique({
-      where: { id: feedbackId },
-      select: { id: true },
-    });
-
-    if (!feedback) {
-      throw new NotFoundException('Feedback não encontrado');
-    }
-
-    const existingLike = await this.prisma.feedbackLike.findUnique({
-      where: {
-        userId_feedbackId: {
-          userId,
-          feedbackId,
-        },
-      },
-    });
-
-    if (existingLike) {
-      await this.prisma.feedbackLike.delete({
-        where: {
-          userId_feedbackId: {
-            userId,
-            feedbackId,
-          },
-        },
-      });
-      return { liked: false };
-    } else {
-      await this.prisma.feedbackLike.create({
-        data: {
-          userId,
-          feedbackId,
-        },
-      });
-      return { liked: true };
-    }
-  }
-
   async getStats() {
     const totalFeedbacks = await this.prisma.feedback.count();
     const totalLikes = await this.prisma.feedbackLike.count();

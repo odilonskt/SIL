@@ -1,18 +1,156 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProductsService } from './products.service';
+import { PrismaService } from '../shared/prisma/prisma.service';
+
+interface PrismaMock {
+  product: {
+    create: jest.Mock;
+    findMany: jest.Mock;
+    findUnique: jest.Mock;
+    update: jest.Mock;
+    delete: jest.Mock;
+    count: jest.Mock;
+  };
+  productViewLog: { create: jest.Mock; count: jest.Mock };
+  feedback: { count: jest.Mock };
+  user: { findUnique: jest.Mock };
+}
 
 describe('ProductsService', () => {
   let service: ProductsService;
+  let prisma: PrismaMock;
 
   beforeEach(async () => {
+    prisma = {
+      product: {
+        create: jest.fn(),
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        count: jest.fn(),
+      },
+      productViewLog: { create: jest.fn(), count: jest.fn() },
+      feedback: { count: jest.fn() },
+      user: { findUnique: jest.fn() },
+    };
+
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ProductsService],
+      providers: [ProductsService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<ProductsService>(ProductsService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  describe('create/update/remove (admin-only)', () => {
+    it('rejeita create quando o usuário não é admin', async () => {
+      prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
+
+      await expect(
+        service.create('user-1', {
+          name: 'x',
+          description: 'x',
+          categoryId: 'cat-1',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.product.create).not.toHaveBeenCalled();
+    });
+
+    it('permite create quando o usuário é admin', async () => {
+      prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' });
+      prisma.product.create.mockResolvedValue({ id: 'prod-1' });
+
+      await service.create('admin-1', {
+        name: 'x',
+        description: 'x',
+        categoryId: 'cat-1',
+      });
+
+      expect(prisma.product.create).toHaveBeenCalled();
+    });
+
+    it('rejeita remove quando o usuário não é admin', async () => {
+      prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
+
+      await expect(service.remove('prod-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.product.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findOne', () => {
+    it('lança NotFoundException quando o produto não existe', async () => {
+      prisma.product.findUnique.mockResolvedValue(null);
+
+      await expect(service.findOne('missing-id')).rejects.toThrow(NotFoundException);
+    });
+
+    it('lança NotFoundException pra um produto que existe mas não está aprovado (evita enumerar PENDING/REJECTED)', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+      await expect(service.findOne('prod-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('retorna o produto quando está aprovado', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', status: 'APPROVED' });
+
+      await expect(service.findOne('prod-1')).resolves.toEqual({
+        id: 'prod-1',
+        status: 'APPROVED',
+      });
+    });
+
+    it('só registra um ProductViewLog quando ip ou userAgent são informados', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', status: 'APPROVED' });
+
+      await service.findOne('prod-1');
+      expect(prisma.productViewLog.create).not.toHaveBeenCalled();
+
+      await service.findOne('prod-1', '127.0.0.1');
+      expect(prisma.productViewLog.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findRandomApproved', () => {
+    it('lança NotFoundException quando não há produtos aprovados pro filtro', async () => {
+      prisma.product.count.mockResolvedValue(0);
+
+      await expect(service.findRandomApproved()).rejects.toThrow(NotFoundException);
+      expect(prisma.product.findMany).not.toHaveBeenCalled();
+    });
+
+    it('sempre filtra por status APPROVED', async () => {
+      prisma.product.count.mockResolvedValue(1);
+      prisma.product.findMany.mockResolvedValue([{ id: 'prod-1' }]);
+
+      await service.findRandomApproved('cat-1');
+
+      expect(prisma.product.count).toHaveBeenCalledWith({
+        where: { status: 'APPROVED', categoryId: 'cat-1' },
+      });
+    });
+  });
+
+  describe('approve/reject/archive', () => {
+    it('lança NotFoundException quando o produto não existe', async () => {
+      prisma.product.findUnique.mockResolvedValue(null);
+
+      await expect(service.approve('missing-id')).rejects.toThrow(NotFoundException);
+      expect(prisma.product.update).not.toHaveBeenCalled();
+    });
+
+    it('atualiza o status pra APPROVED', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1' });
+      prisma.product.update.mockResolvedValue({ id: 'prod-1', status: 'APPROVED' });
+
+      await service.approve('prod-1');
+
+      expect(prisma.product.update).toHaveBeenCalledWith({
+        where: { id: 'prod-1' },
+        data: { status: 'APPROVED' },
+      });
+    });
   });
 });
