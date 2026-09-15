@@ -86,12 +86,26 @@ export class CampaignsService {
   }
 
   async update(userId: string, id: string, dto: UpdateCampaignDto) {
-    await this.getOwnedWithDetails(userId, id);
-    return this.prisma.campaign.update({
+    const current = await this.getOwnedWithDetails(userId, id);
+    const updated = await this.prisma.campaign.update({
       where: { id },
       data: dto,
       include: CAMPAIGN_DETAIL_INCLUDE,
     });
+
+    // Uma campanha ACTIVE já tem um scheduler rodando no BullMQ com o
+    // intervalo/modo antigo — sem ressincronizar aqui, editar o intervalo ou
+    // trocar pra/de MANUAL de uma campanha ativa não teria efeito nenhum até
+    // pausar e reativar manualmente.
+    if (current.status === 'ACTIVE') {
+      if (updated.approvalMode === 'MANUAL') {
+        await this.campaignQueue.removeRepeatable(id);
+      } else {
+        await this.campaignQueue.upsertRepeatable(id, updated.intervalMinutes);
+      }
+    }
+
+    return updated;
   }
 
   async activate(userId: string, id: string) {

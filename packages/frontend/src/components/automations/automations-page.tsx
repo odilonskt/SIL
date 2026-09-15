@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AutomationWizard } from "./automation-wizard";
+import { CampaignEditDialog } from "./campaign-edit-dialog";
 import { ConnectionsSection } from "./connections-section";
 import { PendingPostsSection } from "./pending-posts-section";
 import { TemplatesSection } from "./templates-section";
@@ -43,6 +44,7 @@ export function AutomationsPage() {
   const [connections, setConnections] = useState<SocialConnection[]>([]);
   const [templates, setTemplates] = useState<ContentTemplate[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
+  const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
 
   const loadCampaigns = useCallback(async () => {
     setIsLoading(true);
@@ -203,6 +205,14 @@ export function AutomationsPage() {
                       >
                         Publicar agora
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label="Editar automação"
+                        onClick={() => setEditingCampaign(campaign)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -233,6 +243,14 @@ export function AutomationsPage() {
           }
         }}
         onCreated={loadCampaigns}
+      />
+
+      <CampaignEditDialog
+        campaign={editingCampaign}
+        onOpenChange={(open) => {
+          if (!open) setEditingCampaign(null);
+        }}
+        onSaved={loadCampaigns}
       />
     </div>
   );
