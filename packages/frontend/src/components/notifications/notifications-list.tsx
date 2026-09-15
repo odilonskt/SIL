@@ -1,0 +1,160 @@
+"use client";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import api from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useState } from "react";
+
+interface Notification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export function NotificationsList() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isMarkingAll, setIsMarkingAll] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await api.get<Notification[]>("/notifications");
+      setNotifications(response.data);
+    } catch {
+      // Mantém a lista como estava; a página segue utilizável.
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      load();
+    }
+  }, [user, load]);
+
+  const markAsRead = async (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)),
+    );
+    try {
+      await api.patch(`/notifications/${id}/read`);
+    } catch {
+      load();
+    }
+  };
+
+  const markAllAsRead = async () => {
+    setIsMarkingAll(true);
+    try {
+      await api.post("/notifications/read-all");
+      await load();
+    } finally {
+      setIsMarkingAll(false);
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
+
+  if (isAuthLoading) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="h-64 animate-pulse rounded-lg bg-muted" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-2xl py-16 text-center">
+        <p className="text-muted-foreground">
+          Você precisa estar logado para ver suas notificações.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Notificações</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Avisos sobre a sua conta e suas solicitações
+          </p>
+        </div>
+        {unreadCount > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={markAllAsRead}
+            disabled={isMarkingAll}
+          >
+            {isMarkingAll ? "Marcando..." : "Marcar todas como lidas"}
+          </Button>
+        )}
+      </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="text-lg">
+            {unreadCount > 0 ? `${unreadCount} não lida(s)` : "Tudo em dia"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="h-24 animate-pulse rounded-lg bg-muted" />
+          ) : notifications.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma notificação ainda.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {notifications.map((notification) => (
+                <li
+                  key={notification.id}
+                  className={cn(
+                    "flex items-start justify-between gap-3 py-3",
+                    !notification.readAt && "font-medium",
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span>{notification.title}</span>
+                      {!notification.readAt && (
+                        <Badge className="h-1.5 w-1.5 rounded-full p-0" />
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-sm font-normal text-muted-foreground">
+                      {notification.message}
+                    </p>
+                    <p className="mt-1 text-xs font-normal text-muted-foreground">
+                      {new Date(notification.createdAt).toLocaleString("pt-BR")}
+                    </p>
+                  </div>
+                  {!notification.readAt && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={() => markAsRead(notification.id)}
+                    >
+                      Marcar como lida
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

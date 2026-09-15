@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
 
@@ -13,7 +14,10 @@ const TICKET_SELECT = {
 
 @Injectable()
 export class SupportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async create(userId: string, dto: CreateSupportTicketDto) {
     const ticket = await this.prisma.supportTicket.create({
@@ -32,6 +36,12 @@ export class SupportService {
         entityId: ticket.id,
         userId,
       },
+    });
+
+    await this.notificationsService.create(userId, {
+      type: 'SUPPORT_TICKET_CREATED',
+      title: 'Chamado aberto',
+      message: `Recebemos seu chamado "${ticket.subject}". Nossa equipe vai analisar em breve.`,
     });
 
     return ticket;

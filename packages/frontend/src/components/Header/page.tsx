@@ -5,6 +5,7 @@ import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import api from "@/lib/api";
 import {
   BarChart3,
   Bell,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
@@ -31,7 +32,7 @@ const navigation = [
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [notifications, setNotifications] = useState(3);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -44,8 +45,22 @@ export function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const loadUnreadCount = useCallback(async () => {
+    try {
+      const response = await api.get<{ count: number }>("/notifications/unread-count");
+      setUnreadCount(response.data.count);
+    } catch {
+      // Sem contagem em caso de falha — não é crítico pro resto do header.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadUnreadCount();
+    }
+  }, [user, loadUnreadCount]);
+
   const handleNotificationClick = () => {
-    setNotifications(0);
     router.push("/notifications");
   };
 
@@ -125,9 +140,9 @@ export function Header() {
               onClick={handleNotificationClick}
             >
               <Bell className="h-5 w-5" />
-              {notifications > 0 && (
+              {unreadCount > 0 && (
                 <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-red-500">
-                  {notifications}
+                  {unreadCount > 9 ? "9+" : unreadCount}
                 </Badge>
               )}
             </Button>

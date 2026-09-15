@@ -15,6 +15,7 @@ import { ContentModule } from './modules/content/content.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { HealthModule } from './modules/health/health.module';
 import { MarketplaceModule } from './modules/marketplace/marketplace.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
 import { SupportModule } from './modules/support/support.module';
@@ -71,6 +72,7 @@ import { validateEnv } from './config/env.schema';
     PaymentsModule,
     HealthModule,
     SupportModule,
+    NotificationsModule,
   ],
   providers: [
     {
