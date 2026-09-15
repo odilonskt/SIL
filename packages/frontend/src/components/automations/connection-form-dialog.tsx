@@ -27,13 +27,18 @@ import * as z from "zod";
 import { PLATFORM_LABEL, type SocialConnection, type SocialPlatform } from "./types";
 
 const connectionSchema = z.object({
-  platform: z.enum(["TELEGRAM", "WHATSAPP", "X"], { error: "Selecione uma plataforma" }),
+  platform: z.enum(["TELEGRAM", "DISCORD", "WHATSAPP", "INSTAGRAM", "X"], {
+    error: "Selecione uma plataforma",
+  }),
   label: z.string().min(1, "Dê um nome pra essa conexão"),
   botToken: z.string().optional(),
   chatId: z.string().optional(),
+  webhookUrl: z.string().optional(),
   phoneNumberId: z.string().optional(),
   accessToken: z.string().optional(),
   to: z.string().optional(),
+  igUserId: z.string().optional(),
+  igAccessToken: z.string().optional(),
   xConsumerKey: z.string().optional(),
   xConsumerSecret: z.string().optional(),
   xAccessToken: z.string().optional(),
@@ -84,6 +89,18 @@ export function ConnectionFormDialog({
         return;
       }
       credential = { phoneNumberId: data.phoneNumberId, accessToken: data.accessToken, to: data.to };
+    } else if (data.platform === "DISCORD") {
+      if (!data.webhookUrl) {
+        setError("Informe a URL do webhook do Discord");
+        return;
+      }
+      credential = { webhookUrl: data.webhookUrl };
+    } else if (data.platform === "INSTAGRAM") {
+      if (!data.igUserId || !data.igAccessToken) {
+        setError("Informe o ID da conta do Instagram e o Access Token");
+        return;
+      }
+      credential = { igUserId: data.igUserId, accessToken: data.igAccessToken };
     } else {
       if (
         !data.xConsumerKey ||
@@ -150,7 +167,9 @@ export function ConnectionFormDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="TELEGRAM">{PLATFORM_LABEL.TELEGRAM}</SelectItem>
+                    <SelectItem value="DISCORD">{PLATFORM_LABEL.DISCORD}</SelectItem>
                     <SelectItem value="WHATSAPP">{PLATFORM_LABEL.WHATSAPP}</SelectItem>
+                    <SelectItem value="INSTAGRAM">{PLATFORM_LABEL.INSTAGRAM}</SelectItem>
                     <SelectItem value="X">{PLATFORM_LABEL.X}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -231,6 +250,52 @@ export function ConnectionFormDialog({
                   Número de destino (com DDI)
                 </Label>
                 <Input id="to" placeholder="5511999999999" {...register("to")} disabled={isSaving} />
+              </div>
+            </div>
+          ) : platform === "DISCORD" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                No servidor do Discord: Configurações → Integrações → Webhooks → Novo Webhook,
+                escolha o canal e copie a URL do webhook.
+              </p>
+              <div>
+                <Label htmlFor="webhookUrl" className="mb-2 block text-sm font-medium">
+                  URL do webhook
+                </Label>
+                <Input
+                  id="webhookUrl"
+                  placeholder="https://discord.com/api/webhooks/..."
+                  {...register("webhookUrl")}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+          ) : platform === "INSTAGRAM" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Requer uma conta Instagram Business/Creator conectada a uma Página do Facebook.
+                Gere um Access Token de longa duração no{" "}
+                <a
+                  href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Meta for Developers
+                </a>{" "}
+                com as permissões de publicação de conteúdo.
+              </p>
+              <div>
+                <Label htmlFor="igUserId" className="mb-2 block text-sm font-medium">
+                  ID da conta do Instagram
+                </Label>
+                <Input id="igUserId" {...register("igUserId")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="igAccessToken" className="mb-2 block text-sm font-medium">
+                  Access Token
+                </Label>
+                <Input id="igAccessToken" {...register("igAccessToken")} disabled={isSaving} />
               </div>
             </div>
           ) : (
