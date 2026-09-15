@@ -6,14 +6,21 @@ import {
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 
+const CATEGORY_SELECT = {
+  id: true,
+  name: true,
+  createdAt: true,
+  _count: { select: { products: true } },
+} as const;
+
 @Injectable()
 export class CategoriesService {
   constructor(private prisma: PrismaService) {}
 
   async create(createCategoryDto: CreateCategoryDto) {
-    // Verificar se categoria já existe
     const existingCategory = await this.prisma.category.findUnique({
       where: { name: createCategoryDto.name },
+      select: { id: true },
     });
 
     if (existingCategory) {
@@ -22,66 +29,21 @@ export class CategoriesService {
 
     return this.prisma.category.create({
       data: createCategoryDto,
-      include: {
-        products: {
-          include: {
-            _count: {
-              select: {
-                feedbacks: true,
-                views: true,
-              },
-            },
-          },
-        },
-      },
+      select: CATEGORY_SELECT,
     });
   }
 
-  async findAll() {
+  findAll() {
     return this.prisma.category.findMany({
-      include: {
-        _count: {
-          select: {
-            products: true,
-          },
-        },
-        products: {
-          take: 3,
-          include: {
-            _count: {
-              select: {
-                feedbacks: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      select: CATEGORY_SELECT,
+      orderBy: { createdAt: 'desc' },
     });
   }
 
   async findOne(id: string) {
     const category = await this.prisma.category.findUnique({
       where: { id },
-      include: {
-        products: {
-          include: {
-            _count: {
-              select: {
-                feedbacks: true,
-                views: true,
-              },
-            },
-          },
-        },
-        _count: {
-          select: {
-            products: true,
-          },
-        },
-      },
+      select: CATEGORY_SELECT,
     });
 
     if (!category) {
@@ -92,18 +54,41 @@ export class CategoriesService {
   }
 
   async update(id: string, updateCategoryDto: CreateCategoryDto) {
+    await this.assertExists(id);
+
     return this.prisma.category.update({
       where: { id },
       data: updateCategoryDto,
-      include: {
-        products: true,
-      },
+      select: CATEGORY_SELECT,
     });
   }
 
   async remove(id: string) {
-    return this.prisma.category.delete({
+    const category = await this.prisma.category.findUnique({
       where: { id },
+      select: { id: true, _count: { select: { products: true } } },
     });
+
+    if (!category) {
+      throw new NotFoundException('Categoria não encontrada');
+    }
+    if (category._count.products > 0) {
+      throw new ConflictException(
+        'Não é possível remover uma categoria com produtos vinculados',
+      );
+    }
+
+    await this.prisma.category.delete({ where: { id } });
+    return { message: 'Categoria removida com sucesso' };
+  }
+
+  private async assertExists(id: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!category) {
+      throw new NotFoundException('Categoria não encontrada');
+    }
   }
 }

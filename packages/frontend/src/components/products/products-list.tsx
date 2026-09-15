@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { ChevronDown, Eye, MessageSquare, Plus } from "lucide-react";
+import { ChevronDown, Eye, MessageSquare, Plus, Tags } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { CategoriesManagerDialog } from "./categories-manager-dialog";
 import { ProductFormDialog } from "./product-form-dialog";
 import type { Category, Product, ProductStats, ProductStatus, ProductsListResponse } from "./types";
 
@@ -65,6 +66,7 @@ export function ProductsList() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isCategoriesDialogOpen, setIsCategoriesDialogOpen] = useState(false);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -74,21 +76,25 @@ export function ProductsList() {
     return () => clearTimeout(timeout);
   }, [search]);
 
+  const loadCategories = useCallback(async () => {
+    try {
+      const response = await api.get<Category[]>("/categories");
+      setCategories(response.data);
+    } catch {
+      // Filtro/form de categoria fica vazio — não é crítico pra listagem em si.
+    }
+  }, []);
+
   useEffect(() => {
     if (!user) return;
-    api
-      .get<Category[]>("/categories")
-      .then((response) => setCategories(response.data))
-      .catch(() => {
-        // Filtro/form de categoria fica vazio — não é crítico pra listagem em si.
-      });
+    loadCategories();
     api
       .get<ProductStats>("/products/stats")
       .then((response) => setStats(response.data))
       .catch(() => {
         // Sem dado real disponível — a tira de estatísticas simplesmente não aparece.
       });
-  }, [user]);
+  }, [user, loadCategories]);
 
   const loadProducts = useCallback(async () => {
     setIsLoadingProducts(true);
@@ -160,15 +166,21 @@ export function ProductsList() {
           </p>
         </div>
         {isAdmin && (
-          <Button
-            onClick={() => {
-              setEditingProduct(null);
-              setIsFormOpen(true);
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Novo produto
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setIsCategoriesDialogOpen(true)}>
+              <Tags className="mr-2 h-4 w-4" />
+              Categorias
+            </Button>
+            <Button
+              onClick={() => {
+                setEditingProduct(null);
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Novo produto
+            </Button>
+          </div>
         )}
       </div>
 
@@ -367,13 +379,20 @@ export function ProductsList() {
       )}
 
       {isAdmin && (
-        <ProductFormDialog
-          open={isFormOpen}
-          onOpenChange={setIsFormOpen}
-          categories={categories}
-          product={editingProduct}
-          onSaved={loadProducts}
-        />
+        <>
+          <ProductFormDialog
+            open={isFormOpen}
+            onOpenChange={setIsFormOpen}
+            categories={categories}
+            product={editingProduct}
+            onSaved={loadProducts}
+          />
+          <CategoriesManagerDialog
+            open={isCategoriesDialogOpen}
+            onOpenChange={setIsCategoriesDialogOpen}
+            onChanged={loadCategories}
+          />
+        </>
       )}
     </div>
   );
