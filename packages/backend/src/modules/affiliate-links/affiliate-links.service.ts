@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
 
@@ -19,9 +20,12 @@ export class AffiliateLinksService {
     private readonly prisma: PrismaService,
     private readonly providerRegistry: MarketplaceProviderRegistry,
     private readonly configService: ConfigService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async create(userId: string, dto: CreateAffiliateLinkDto) {
+    await this.planAccess.assertCanGenerateAffiliateLink(userId);
+
     const tag = await this.prisma.marketplaceTag.findUnique({
       where: {
         userId_marketplace: { userId, marketplace: dto.marketplace },
