@@ -1,0 +1,198 @@
+"use client";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { Copy, MousePointerClick, Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AffiliateLinkFormDialog } from "./affiliate-link-form-dialog";
+import { MarketplaceTagsCard } from "./marketplace-tags-card";
+import {
+  MARKETPLACE_LABEL,
+  type AffiliateLink,
+  type AffiliateLinkAnalytics,
+  type MarketplaceTag,
+  type ProductOption,
+} from "./types";
+
+export function AffiliateLinksList() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+
+  const [tags, setTags] = useState<MarketplaceTag[]>([]);
+  const [products, setProducts] = useState<ProductOption[]>([]);
+  const [links, setLinks] = useState<AffiliateLink[]>([]);
+  const [analytics, setAnalytics] = useState<AffiliateLinkAnalytics | null>(null);
+  const [isLoadingLinks, setIsLoadingLinks] = useState(true);
+  const [error, setError] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const loadTags = useCallback(async () => {
+    try {
+      const response = await api.get<MarketplaceTag[]>("/marketplace-tags");
+      setTags(response.data);
+    } catch {
+      // Fica vazio — o form de link vai orientar a configurar o ID de afiliado.
+    }
+  }, []);
+
+  const loadLinks = useCallback(async () => {
+    setIsLoadingLinks(true);
+    setError("");
+    try {
+      const [linksResponse, analyticsResponse] = await Promise.all([
+        api.get<AffiliateLink[]>("/affiliate-links"),
+        api.get<AffiliateLinkAnalytics>("/analytics/affiliate-links"),
+      ]);
+      setLinks(linksResponse.data);
+      setAnalytics(analyticsResponse.data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao carregar os links de afiliado"));
+    } finally {
+      setIsLoadingLinks(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadTags();
+    loadLinks();
+    api
+      .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
+      .then((response) => setProducts(response.data.products))
+      .catch(() => {
+        // Select de produto fica vazio — link ainda pode ser gerado sem vincular a um produto.
+      });
+  }, [user, loadTags, loadLinks]);
+
+  const clicksById = new Map(analytics?.links.map((entry) => [entry.id, entry.clicks]) ?? []);
+
+  const handleCopy = async (link: AffiliateLink) => {
+    try {
+      await navigator.clipboard.writeText(link.shortUrl);
+      setCopiedId(link.id);
+      setTimeout(() => setCopiedId((current) => (current === link.id ? null : current)), 2000);
+    } catch {
+      // Sem permissão de clipboard — usuário pode selecionar o texto manualmente.
+    }
+  };
+
+  if (isAuthLoading) {
+    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+  }
+
+  if (!user) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-muted-foreground">
+          Você precisa estar logado para ver seus links de afiliado.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Links de Afiliado</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Gere e acompanhe seus links de afiliado por marketplace
+          </p>
+        </div>
+        <Button onClick={() => setIsFormOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" />
+          Gerar link
+        </Button>
+      </div>
+
+      {analytics && (
+        <div className="mt-6 grid grid-cols-2 gap-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Links gerados
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-2xl font-bold">{analytics.totalLinks}</CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Cliques totais
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-2xl font-bold">{analytics.totalClicks}</CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className="mt-6">
+        <MarketplaceTagsCard tags={tags} onSaved={loadTags} />
+      </div>
+
+      {error && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="mt-6">
+        {isLoadingLinks ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : links.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Você ainda não gerou nenhum link de afiliado.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {links.map((link) => (
+              <li key={link.id}>
+                <Card>
+                  <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline">{MARKETPLACE_LABEL[link.marketplace]}</Badge>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
+                          {clicksById.get(link.id) ?? 0} cliques
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">{link.input}</p>
+                      <p className="mt-1 truncate text-sm font-medium">{link.shortUrl}</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={() => handleCopy(link)}
+                    >
+                      <Copy className="mr-2 h-3.5 w-3.5" />
+                      {copiedId === link.id ? "Copiado!" : "Copiar"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <AffiliateLinkFormDialog
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        tags={tags}
+        products={products}
+        onCreated={loadLinks}
+      />
+    </div>
+  );
+}

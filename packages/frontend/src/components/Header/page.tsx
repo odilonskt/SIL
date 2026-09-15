@@ -10,6 +10,7 @@ import {
   BarChart3,
   Bell,
   Home,
+  Link2,
   Menu,
   Package,
   Search,
@@ -24,6 +25,7 @@ import { useCallback, useEffect, useState } from "react";
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "Produtos", href: "/products", icon: Package },
+  { name: "Links de Afiliado", href: "/affiliate-links", icon: Link2 },
   { name: "Feedback", href: "/feedback", icon: Star },
   { name: "Usuários", href: "/users", icon: Users },
   { name: "Relatórios", href: "/reports", icon: BarChart3 },
