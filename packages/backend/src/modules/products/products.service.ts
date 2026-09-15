@@ -7,12 +7,15 @@ import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
 
-// Nunca inclui o hash de senha na resposta — só os campos públicos do autor.
+// Só os campos do autor de um feedback que a UI realmente usa (nome +
+// avatar) — nunca o hash de senha, e nunca o resto do UserProfile
+// (telefone, bio, site). GET /products/:id é @Public() (sem login), então
+// qualquer over-fetch aqui vaza dado pessoal pra qualquer um na internet,
+// não só pra usuários autenticados.
 const SAFE_USER_SELECT = {
   id: true,
   name: true,
-  role: true,
-  profile: true,
+  profile: { select: { imageUrl: true } },
 } as const;
 
 @Injectable()

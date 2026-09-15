@@ -162,8 +162,10 @@ export class AnalyticsService {
           feedback: {
             include: {
               product: true,
+              // Autor do feedback curtido é um terceiro, não o dono destes
+              // analytics — nunca o profile completo dele (telefone/bio/site).
               user: {
-                select: { id: true, name: true, role: true, profile: true },
+                select: { id: true, name: true },
               },
             },
           },
