@@ -122,7 +122,13 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
     setError("");
     setActivationWarning("");
     reset();
-    api.get<SocialConnection[]>("/automation/connections").then((r) => setConnections(r.data)).catch(() => {});
+    // TikTok Shop não posta mensagem em canal (só gera link de produto via
+    // OAuth de criador — ver TikTokShopPanel), então nunca deveria ser
+    // selecionável aqui: uma campanha usando essa conexão sempre falharia.
+    api
+      .get<SocialConnection[]>("/automation/connections")
+      .then((r) => setConnections(r.data.filter((c) => c.platform !== "TIKTOK_SHOP")))
+      .catch(() => {});
     api.get<ContentTemplate[]>("/content-templates").then((r) => setTemplates(r.data)).catch(() => {});
     api
       .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
