@@ -13,10 +13,41 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/errors";
 import api from "@/lib/api";
+
+type IncidentSeverity = "INFO" | "MINOR" | "MAJOR";
+
+interface StatusIncident {
+  id: string;
+  title: string;
+  message: string;
+  severity: IncidentSeverity;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+const SEVERITY_LABEL: Record<IncidentSeverity, string> = {
+  INFO: "Informativo",
+  MINOR: "Instabilidade menor",
+  MAJOR: "Incidente grave",
+};
+
+const SEVERITY_VARIANT: Record<IncidentSeverity, "default" | "secondary" | "destructive"> = {
+  INFO: "secondary",
+  MINOR: "default",
+  MAJOR: "destructive",
+};
 
 type ServiceStatus = "up" | "down";
 
@@ -179,9 +210,65 @@ export default function StatusPage() {
         {t("autoRefresh")}
       </div>
 
+      <StatusIncidentHistory />
       <StatusSubscribeForm />
-      <StatusAdminNotify />
+      <StatusAdminIncidents />
     </main>
+  );
+}
+
+function StatusIncidentHistory() {
+  const [incidents, setIncidents] = useState<StatusIncident[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await api.get<StatusIncident[]>("/status/incidents");
+      setIncidents(response.data);
+    } catch {
+      // Sem histórico em caso de falha — a checagem em tempo real acima continua valendo.
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (isLoading || incidents.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card className="mt-8">
+      <CardHeader>
+        <CardTitle className="text-base">Histórico de incidentes</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="divide-y divide-border">
+          {incidents.map((incident) => (
+            <li key={incident.id} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{incident.title}</span>
+                <div className="flex items-center gap-2">
+                  <Badge variant={SEVERITY_VARIANT[incident.severity]}>
+                    {SEVERITY_LABEL[incident.severity]}
+                  </Badge>
+                  <Badge variant={incident.resolvedAt ? "outline" : "secondary"}>
+                    {incident.resolvedAt ? "Resolvido" : "Em aberto"}
+                  </Badge>
+                </div>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{incident.message}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {new Date(incident.createdAt).toLocaleString("pt-BR")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -246,56 +333,145 @@ function StatusSubscribeForm() {
   );
 }
 
-function StatusAdminNotify() {
+function StatusAdminIncidents() {
   const { user } = useAuth();
+  const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+  const [severity, setSeverity] = useState<IncidentSeverity>("MINOR");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState("");
+  const [openIncidents, setOpenIncidents] = useState<StatusIncident[]>([]);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
+
+  const loadOpen = useCallback(async () => {
+    try {
+      const response = await api.get<StatusIncident[]>("/status/incidents");
+      setOpenIncidents(response.data.filter((i) => !i.resolvedAt));
+    } catch {
+      // Lista fica vazia; o formulário de publicar incidente continua funcionando.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user?.role === "ADMIN") loadOpen();
+  }, [user, loadOpen]);
 
   if (user?.role !== "ADMIN") {
     return null;
   }
 
-  const handleNotify = async () => {
-    if (!message.trim()) return;
+  const handlePublish = async () => {
+    if (!title.trim() || !message.trim()) return;
     setIsSending(true);
     setError("");
     setResult("");
     try {
-      const response = await api.post<{ notified: number }>("/status/notify", {
-        message,
-      });
-      setResult(`Aviso enviado para ${response.data.notified} inscrito(s).`);
+      await api.post("/status/incidents", { title, message, severity });
+      setResult("Incidente publicado e inscritos notificados por e-mail.");
+      setTitle("");
       setMessage("");
+      setSeverity("MINOR");
+      await loadOpen();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao enviar o aviso"));
+      setError(getApiErrorMessage(err, "Erro ao publicar o incidente"));
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleResolve = async (id: string) => {
+    setResolvingId(id);
+    try {
+      await api.patch(`/status/incidents/${id}/resolve`);
+      await loadOpen();
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao marcar o incidente como resolvido"));
+    } finally {
+      setResolvingId(null);
     }
   };
 
   return (
     <Card className="mt-6 border-dashed">
       <CardHeader>
-        <CardTitle className="text-base">Painel do admin — notificar inscritos</CardTitle>
+        <CardTitle className="text-base">Painel do admin — incidentes</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <Label htmlFor="statusNotifyMessage" className="sr-only">
-          Mensagem
-        </Label>
-        <textarea
-          id="statusNotifyMessage"
-          rows={3}
-          placeholder="Ex.: Estamos investigando uma instabilidade na API..."
-          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          disabled={isSending}
-        />
-        <Button size="sm" onClick={handleNotify} disabled={isSending || !message.trim()}>
-          {isSending ? "Enviando..." : "Enviar aviso"}
-        </Button>
+      <CardContent className="space-y-4">
+        {openIncidents.length > 0 && (
+          <ul className="space-y-2">
+            {openIncidents.map((incident) => (
+              <li
+                key={incident.id}
+                className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm"
+              >
+                <span>{incident.title}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={resolvingId === incident.id}
+                  onClick={() => handleResolve(incident.id)}
+                >
+                  {resolvingId === incident.id ? "..." : "Marcar resolvido"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor="incidentTitle" className="mb-1 block text-xs">
+              Título
+            </Label>
+            <Input
+              id="incidentTitle"
+              placeholder="Ex.: Instabilidade na API"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={isSending}
+            />
+          </div>
+          <div>
+            <Label htmlFor="incidentSeverity" className="mb-1 block text-xs">
+              Severidade
+            </Label>
+            <Select value={severity} onValueChange={(v) => setSeverity(v as IncidentSeverity)}>
+              <SelectTrigger id="incidentSeverity">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(SEVERITY_LABEL) as IncidentSeverity[]).map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {SEVERITY_LABEL[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="incidentMessage" className="mb-1 block text-xs">
+              Mensagem
+            </Label>
+            <textarea
+              id="incidentMessage"
+              rows={3}
+              placeholder="Ex.: Estamos investigando uma instabilidade na API..."
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              disabled={isSending}
+            />
+          </div>
+          <Button
+            size="sm"
+            onClick={handlePublish}
+            disabled={isSending || !title.trim() || !message.trim()}
+          >
+            {isSending ? "Publicando..." : "Publicar incidente"}
+          </Button>
+        </div>
+
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
