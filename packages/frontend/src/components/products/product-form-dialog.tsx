@@ -21,10 +21,24 @@ import {
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
-import type { Category, Product } from "./types";
+import {
+  PREVIEW_MARKETPLACE_LABEL,
+  type Category,
+  type PreviewMarketplace,
+  type Product,
+  type ProductPreview,
+} from "./types";
+
+const PREVIEW_MARKETPLACES: PreviewMarketplace[] = [
+  "MERCADO_LIVRE",
+  "AMAZON",
+  "EBAY",
+  "ETSY",
+];
 
 const positiveNumberString = z
   .string()
@@ -40,6 +54,7 @@ const productSchema = z.object({
   categoryId: z.string().min(1, "Selecione uma categoria"),
   price: positiveNumberString,
   originalPrice: positiveNumberString,
+  imageUrl: z.string().url("URL inválida").optional().or(z.literal("")),
 });
 
 type ProductFormData = z.infer<typeof productSchema>;
@@ -61,30 +76,76 @@ export function ProductFormDialog({
 }: ProductFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const [scanMarketplace, setScanMarketplace] = useState<PreviewMarketplace>("MERCADO_LIVRE");
+  const [scanUrl, setScanUrl] = useState("");
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanError, setScanError] = useState("");
 
   const {
     register,
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
-    defaultValues: { name: "", description: "", categoryId: "", price: "", originalPrice: "" },
+    defaultValues: {
+      name: "",
+      description: "",
+      categoryId: "",
+      price: "",
+      originalPrice: "",
+      imageUrl: "",
+    },
   });
 
   useEffect(() => {
     if (open) {
       setError("");
+      setScanError("");
+      setScanUrl("");
       reset({
         name: product?.name ?? "",
         description: product?.description ?? "",
         categoryId: product?.categoryId ?? "",
         price: product?.price != null ? String(product.price) : "",
         originalPrice: product?.originalPrice != null ? String(product.originalPrice) : "",
+        imageUrl: product?.imageUrl ?? "",
       });
     }
   }, [open, product, reset]);
+
+  const handleScan = async () => {
+    if (!scanUrl) return;
+    setIsScanning(true);
+    setScanError("");
+    try {
+      const response = await api.post<ProductPreview>("/marketplace/preview", {
+        marketplace: scanMarketplace,
+        productUrl: scanUrl,
+      });
+      const data = response.data;
+      setValue("name", data.title, { shouldValidate: true });
+      if (data.description) {
+        setValue("description", data.description, { shouldValidate: true });
+      }
+      if (data.price !== undefined) {
+        setValue("price", String(data.price), { shouldValidate: true });
+      }
+      if (data.originalPrice !== undefined) {
+        setValue("originalPrice", String(data.originalPrice), { shouldValidate: true });
+      }
+      if (data.imageUrl) {
+        setValue("imageUrl", data.imageUrl, { shouldValidate: true });
+      }
+    } catch (err) {
+      setScanError(getApiErrorMessage(err, "Não foi possível buscar os dados do produto"));
+    } finally {
+      setIsScanning(false);
+    }
+  };
 
   const onSubmit = async (data: ProductFormData) => {
     setIsSaving(true);
@@ -96,6 +157,7 @@ export function ProductFormDialog({
       categoryId: data.categoryId,
       price: data.price ? Number(data.price) : undefined,
       originalPrice: data.originalPrice ? Number(data.originalPrice) : undefined,
+      imageUrl: data.imageUrl || undefined,
     };
 
     try {
@@ -125,6 +187,51 @@ export function ProductFormDialog({
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
+
+        <div className="space-y-2 rounded-lg border border-border p-3">
+          <Label className="block text-sm font-medium">
+            Preencher a partir de uma URL de produto
+          </Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Select
+              value={scanMarketplace}
+              onValueChange={(v) => setScanMarketplace(v as PreviewMarketplace)}
+              disabled={isScanning || isSaving}
+            >
+              <SelectTrigger className="sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PREVIEW_MARKETPLACES.map((mp) => (
+                  <SelectItem key={mp} value={mp}>
+                    {PREVIEW_MARKETPLACE_LABEL[mp]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              placeholder="https://..."
+              value={scanUrl}
+              onChange={(e) => setScanUrl(e.target.value)}
+              disabled={isScanning || isSaving}
+              className="flex-1"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isScanning || isSaving || !scanUrl}
+              onClick={handleScan}
+            >
+              <Search className="mr-2 h-4 w-4" />
+              {isScanning ? "Buscando..." : "Buscar"}
+            </Button>
+          </div>
+          {scanError && <p className="text-sm text-destructive">{scanError}</p>}
+          <p className="text-xs text-muted-foreground">
+            Busca dados reais na API oficial do marketplace (nunca inventa preço, desconto ou
+            descrição). Amazon, AliExpress, Shopee e outros ainda não têm integração disponível.
+          </p>
+        </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div>
@@ -215,6 +322,32 @@ export function ProductFormDialog({
                 </p>
               )}
             </div>
+          </div>
+
+          <div>
+            <Label htmlFor="imageUrl" className="mb-2 block text-sm font-medium">
+              URL da imagem (opcional)
+            </Label>
+            <div className="flex items-center gap-3">
+              {watch("imageUrl") && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={watch("imageUrl")}
+                  alt=""
+                  className="h-12 w-12 shrink-0 rounded-md object-cover"
+                />
+              )}
+              <Input
+                id="imageUrl"
+                placeholder="https://..."
+                className="flex-1"
+                {...register("imageUrl")}
+                disabled={isSaving}
+              />
+            </div>
+            {errors.imageUrl && (
+              <p className="mt-1 text-sm text-destructive">{errors.imageUrl.message}</p>
+            )}
           </div>
 
           <DialogFooter>

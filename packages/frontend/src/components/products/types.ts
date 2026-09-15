@@ -14,9 +14,34 @@ export interface Product {
   status: ProductStatus;
   price: number | null;
   originalPrice: number | null;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
   _count: { feedbacks: number; views: number };
+}
+
+export type PreviewMarketplace = "MERCADO_LIVRE" | "AMAZON" | "EBAY" | "ETSY";
+
+export const PREVIEW_MARKETPLACE_LABEL: Record<PreviewMarketplace, string> = {
+  MERCADO_LIVRE: "Mercado Livre",
+  AMAZON: "Amazon",
+  EBAY: "eBay",
+  ETSY: "Etsy",
+};
+
+/**
+ * Dados reais do produto trazidos da API oficial do marketplace (nunca
+ * inventados) — todos os campos são opcionais porque cada marketplace
+ * retorna um subconjunto diferente.
+ */
+export interface ProductPreview {
+  title: string;
+  price?: number;
+  originalPrice?: number;
+  currency?: string;
+  imageUrl?: string;
+  availability?: string;
+  description?: string;
 }
 
 export interface ProductsListResponse {

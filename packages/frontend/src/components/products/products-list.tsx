@@ -265,7 +265,16 @@ export function ProductsList() {
               <li key={product.id}>
                 <Card>
                   <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-1 gap-3">
+                      {product.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={product.imageUrl}
+                          alt=""
+                          className="h-12 w-12 shrink-0 rounded-md object-cover"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{product.name}</span>
                         {isAdmin && (
@@ -290,6 +299,7 @@ export function ProductsList() {
                           <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                           {product._count.feedbacks}
                         </span>
+                      </div>
                       </div>
                     </div>
 

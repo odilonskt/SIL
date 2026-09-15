@@ -5,6 +5,8 @@ import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { AmazonProvider } from './providers/amazon.provider';
+import { EbayProvider } from './providers/ebay.provider';
+import { EtsyProvider } from './providers/etsy.provider';
 import { MercadoLivreProvider } from './providers/mercado-livre.provider';
 
 @Module({
@@ -15,6 +17,8 @@ import { MercadoLivreProvider } from './providers/mercado-livre.provider';
     MarketplaceProviderRegistry,
     MercadoLivreProvider,
     AmazonProvider,
+    EbayProvider,
+    EtsyProvider,
   ],
   exports: [MarketplaceProviderRegistry],
 })

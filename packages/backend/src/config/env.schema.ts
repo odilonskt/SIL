@@ -32,6 +32,11 @@ const envSchema = z.object({
   MAIL_FROM: z.string().optional(),
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+
+  EBAY_CLIENT_ID: z.string().optional(),
+  EBAY_CLIENT_SECRET: z.string().optional(),
+
+  ETSY_API_KEY: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
