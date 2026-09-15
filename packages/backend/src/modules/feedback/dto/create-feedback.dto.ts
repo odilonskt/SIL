@@ -1,7 +1,7 @@
-import { IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsString, IsUUID, Max, Min } from 'class-validator';
 
 export class CreateFeedbackDto {
-  @IsString()
+  @IsUUID()
   productId: string;
 
   @IsNumber()
@@ -9,11 +9,8 @@ export class CreateFeedbackDto {
   @Max(5)
   rating: number;
 
+  // Obrigatório: a coluna Feedback.comment é NOT NULL no banco.
   @IsString()
-  @IsOptional()
-  comment?: string;
-
-  @IsString()
-  @IsOptional()
-  categoryId?: string;
+  @IsNotEmpty()
+  comment: string;
 }

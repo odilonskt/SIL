@@ -6,10 +6,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
+import { FindFeedbackQueryDto } from './dto/find-feedback-query.dto';
 import { UpdateFeedbackDto } from './dto/update-feedback.dto';
 import { FeedbackService } from './feedback.service';
 
@@ -21,14 +24,22 @@ export class FeedbackController {
   @Post()
   create(
     @Body() createFeedbackDto: CreateFeedbackDto,
-    @CurrentUser() user: any,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.feedbackService.create(user.userId, createFeedbackDto);
   }
 
   @Get()
-  findAll() {
-    return this.feedbackService.findAll();
+  findAll(
+    @Query() query: FindFeedbackQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.feedbackService.findAll(
+      query.page,
+      query.limit,
+      query.productId,
+      query.mine ? user.userId : undefined,
+    );
   }
 
   @Get(':id')
@@ -40,13 +51,13 @@ export class FeedbackController {
   update(
     @Param('id') id: string,
     @Body() updateFeedbackDto: UpdateFeedbackDto,
-    @CurrentUser() user: any,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.feedbackService.update(id, user.userId, updateFeedbackDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @CurrentUser() user: any) {
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.feedbackService.remove(id, user.userId);
   }
 }
