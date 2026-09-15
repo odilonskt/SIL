@@ -10,9 +10,11 @@ export interface AffiliateLinkResult {
 export interface ProductData {
   title: string;
   price?: number;
+  originalPrice?: number;
   currency?: string;
   imageUrl?: string;
   availability?: string;
+  description?: string;
 }
 
 export interface MarketplaceProvider {

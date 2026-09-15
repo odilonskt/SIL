@@ -21,10 +21,28 @@ import {
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
-import { MARKETPLACE_LABEL, SUPPORTED_MARKETPLACES, type MarketplaceTag, type ProductOption } from "./types";
+import {
+  MARKETPLACE_LABEL,
+  SUPPORTED_MARKETPLACES,
+  type MarketplaceTag,
+  type ProductOption,
+  type ProductPreview,
+} from "./types";
+
+function formatCurrency(value: number, currency?: string): string {
+  try {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: currency || "BRL",
+    }).format(value);
+  } catch {
+    return value.toFixed(2);
+  }
+}
 
 const linkSchema = z.object({
   marketplace: z.enum(["MERCADO_LIVRE", "AMAZON"], {
@@ -53,6 +71,9 @@ export function AffiliateLinkFormDialog({
 }: AffiliateLinkFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState<ProductPreview | null>(null);
+  const [isFetchingPreview, setIsFetchingPreview] = useState(false);
+  const [previewError, setPreviewError] = useState("");
 
   const configuredMarketplaces = SUPPORTED_MARKETPLACES.filter((mp) =>
     tags.some((tag) => tag.marketplace === mp),
@@ -63,6 +84,7 @@ export function AffiliateLinkFormDialog({
     control,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<LinkFormData>({
     resolver: zodResolver(linkSchema),
@@ -72,10 +94,32 @@ export function AffiliateLinkFormDialog({
   useEffect(() => {
     if (open) {
       setError("");
+      setPreview(null);
+      setPreviewError("");
       reset({ marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE", productUrl: "", productId: "" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, reset]);
+
+  const marketplace = watch("marketplace");
+  const productUrl = watch("productUrl");
+
+  const handleFetchPreview = async () => {
+    setIsFetchingPreview(true);
+    setPreviewError("");
+    setPreview(null);
+    try {
+      const response = await api.post<ProductPreview>("/marketplace/preview", {
+        marketplace,
+        productUrl,
+      });
+      setPreview(response.data);
+    } catch (err) {
+      setPreviewError(getApiErrorMessage(err, "Não foi possível buscar os dados do produto"));
+    } finally {
+      setIsFetchingPreview(false);
+    }
+  };
 
   const onSubmit = async (data: LinkFormData) => {
     setIsSaving(true);
@@ -147,14 +191,64 @@ export function AffiliateLinkFormDialog({
                 <Label htmlFor="productUrl" className="mb-2 block text-sm font-medium">
                   URL do produto
                 </Label>
-                <Input
-                  id="productUrl"
-                  placeholder="https://..."
-                  {...register("productUrl")}
-                  disabled={isSaving}
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="productUrl"
+                    placeholder="https://..."
+                    className="flex-1"
+                    {...register("productUrl")}
+                    disabled={isSaving}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSaving || isFetchingPreview || !productUrl}
+                    onClick={handleFetchPreview}
+                  >
+                    <Search className="mr-2 h-4 w-4" />
+                    {isFetchingPreview ? "Buscando..." : "Buscar dados"}
+                  </Button>
+                </div>
                 {errors.productUrl && (
                   <p className="mt-1 text-sm text-destructive">{errors.productUrl.message}</p>
+                )}
+
+                {previewError && (
+                  <p className="mt-2 text-sm text-destructive">{previewError}</p>
+                )}
+
+                {preview && (
+                  <div className="mt-3 flex gap-3 rounded-lg border border-border p-3">
+                    {preview.imageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={preview.imageUrl}
+                        alt={preview.title}
+                        className="h-16 w-16 shrink-0 rounded-md object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-medium">{preview.title}</p>
+                      {preview.price !== undefined && (
+                        <p className="mt-1 text-sm">
+                          <span className="font-semibold text-foreground">
+                            {formatCurrency(preview.price, preview.currency)}
+                          </span>
+                          {preview.originalPrice !== undefined &&
+                            preview.originalPrice > preview.price && (
+                              <span className="ml-2 text-xs text-muted-foreground line-through">
+                                {formatCurrency(preview.originalPrice, preview.currency)}
+                              </span>
+                            )}
+                        </p>
+                      )}
+                      {preview.description && (
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          {preview.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
 

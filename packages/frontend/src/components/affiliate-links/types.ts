@@ -63,3 +63,19 @@ export interface ProductOption {
   id: string;
   name: string;
 }
+
+/**
+ * Dados reais do produto trazidos da API oficial do marketplace (nunca
+ * inventados) — todos os campos são opcionais porque cada marketplace
+ * retorna um subconjunto diferente, e a própria API pode simplesmente não
+ * ter um dado específico pro produto consultado.
+ */
+export interface ProductPreview {
+  title: string;
+  price?: number;
+  originalPrice?: number;
+  currency?: string;
+  imageUrl?: string;
+  availability?: string;
+  description?: string;
+}

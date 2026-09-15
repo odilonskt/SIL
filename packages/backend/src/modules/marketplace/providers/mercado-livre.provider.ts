@@ -9,9 +9,15 @@ import {
 interface MercadoLivreItem {
   title: string;
   price: number;
+  original_price: number | null;
   currency_id: string;
   thumbnail: string;
   status: string;
+}
+
+interface MercadoLivreDescription {
+  plain_text?: string;
+  text?: string;
 }
 
 @Injectable()
@@ -52,13 +58,37 @@ export class MercadoLivreProvider implements MarketplaceProvider {
     }
 
     const item = (await response.json()) as MercadoLivreItem;
+
+    // Descrição vem de um endpoint separado na API do ML — busca best-effort:
+    // se falhar ou vier vazio, o resto do preview continua funcionando normal.
+    const description = await this.fetchDescription(itemId);
+
     return {
       title: item.title,
       price: item.price,
+      // original_price só vem preenchido quando o produto está com desconto
+      // ativo — nunca calculamos/inventamos esse valor, só repassamos o que
+      // a API oficial informa.
+      originalPrice: item.original_price ?? undefined,
       currency: item.currency_id,
       imageUrl: item.thumbnail,
       availability: item.status,
+      description,
     };
+  }
+
+  private async fetchDescription(itemId: string): Promise<string | undefined> {
+    try {
+      const response = await fetch(
+        `https://api.mercadolibre.com/items/${itemId}/description`,
+      );
+      if (!response.ok) return undefined;
+
+      const data = (await response.json()) as MercadoLivreDescription;
+      return data.plain_text || data.text || undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   private parseUrl(rawUrl: string): URL {
