@@ -2,7 +2,7 @@ import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis'
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
@@ -34,9 +34,16 @@ import { validateEnv } from './config/env.schema';
       useFactory: (configService: ConfigService) => ({
         throttlers: [
           {
+            // Teto geral por IP pra toda a API — antes só as 5 rotas de
+            // auth (login/registro/etc.) tinham qualquer limite; o resto
+            // (produtos, feedback, campanhas, links de afiliado...) não
+            // tinha rate limiting nenhum. 120/min por IP é folgado o
+            // bastante pra uso normal do SPA, mas barra scraping/brute
+            // force/DoS automatizado. Rotas sensíveis (auth) sobrescrevem
+            // isso pra um limite bem mais apertado via @Throttle.
             name: 'default',
             ttl: 60000,
-            limit: 5,
+            limit: 120,
           },
           {
             name: 'api-key',
@@ -80,6 +87,12 @@ import { validateEnv } from './config/env.schema';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    // Rate limiting por IP em toda a API (Redis-backed, ver ThrottlerModule
+    // acima) — roda além do JwtAuthGuard, não no lugar dele.
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
   ],
 })

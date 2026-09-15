@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -10,6 +11,16 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
 
   // Middleware
+  app.use(
+    helmet({
+      // A API não serve HTML/scripts pro navegador (é consumida via
+      // fetch/axios pelo frontend Next.js, que roda em outra origem e tem
+      // sua própria CSP) — desliga a CSP padrão do Helmet pra não quebrar o
+      // Swagger UI em /docs, mas mantém todos os outros headers (HSTS,
+      // X-Content-Type-Options, X-Frame-Options, etc.).
+      contentSecurityPolicy: false,
+    }),
+  );
   app.use(cookieParser());
 
   // Prefixo global da API (deixa /docs fora, para o Swagger ficar em /docs)

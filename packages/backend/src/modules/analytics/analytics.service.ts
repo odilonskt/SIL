@@ -38,7 +38,6 @@ export class AnalyticsService {
           role: true,
           isActive: true,
           createdAt: true,
-          profile: true,
         },
       }),
       this.prisma.product.findMany({

@@ -10,6 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -40,6 +41,12 @@ export class PaymentsController {
     return this.service.createCheckout(user.userId, dto.planId);
   }
 
+  // Sem limite por IP: notificações do Mercado Pago saem de um pool de IPs
+  // compartilhado entre todos os lojistas que usam a plataforma deles, então
+  // throttlar por IP aqui poderia derrubar webhooks legítimos por causa do
+  // tráfego de outra loja. A segurança dessa rota já vem da verificação de
+  // assinatura em PaymentsService, não de rate limiting.
+  @SkipThrottle({ default: true })
   @Public()
   @Post('webhooks/mercadopago')
   @HttpCode(HttpStatus.OK)
