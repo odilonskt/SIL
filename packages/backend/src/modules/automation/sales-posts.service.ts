@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { SocialPlatform } from '../../../generated/prisma/client';
+import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
@@ -17,6 +17,22 @@ const POST_SUMMARY_SELECT = {
       sentAt: true,
       errorMessage: true,
       connection: { select: { platform: true, label: true } },
+    },
+  },
+} as const;
+
+const ADMIN_LOG_SELECT = {
+  id: true,
+  status: true,
+  sentAt: true,
+  errorMessage: true,
+  salesPost: { select: { id: true, message: true, createdAt: true } },
+  connection: {
+    select: {
+      id: true,
+      platform: true,
+      label: true,
+      user: { select: { id: true, name: true, email: true } },
     },
   },
 } as const;
@@ -79,6 +95,23 @@ export class SalesPostsService {
       where: { userId },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Visão de admin: log de publicações de todos os bots/canais da
+   * plataforma, de todos os usuários — sucesso/falha por plataforma,
+   * pra análise/auditoria cross-user (não fica restrito a um dono só).
+   */
+  findAllLogsForAdmin(platform?: SocialPlatform, status?: SalesPostStatus) {
+    return this.prisma.salesPostTarget.findMany({
+      where: {
+        ...(platform ? { connection: { platform } } : {}),
+        ...(status ? { status } : {}),
+      },
+      select: ADMIN_LOG_SELECT,
+      orderBy: { id: 'desc' },
+      take: 200,
     });
   }
 

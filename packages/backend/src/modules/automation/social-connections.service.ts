@@ -14,6 +14,11 @@ const CONNECTION_SUMMARY_SELECT = {
   createdAt: true,
 } as const;
 
+const ADMIN_CONNECTION_SELECT = {
+  ...CONNECTION_SUMMARY_SELECT,
+  user: { select: { id: true, name: true, email: true } },
+} as const;
+
 @Injectable()
 export class SocialConnectionsService {
   constructor(
@@ -37,6 +42,14 @@ export class SocialConnectionsService {
     return this.prisma.socialConnection.findMany({
       where: { userId },
       select: CONNECTION_SUMMARY_SELECT,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** Visão de admin: todos os bots/canais cadastrados na plataforma, de todos os usuários. */
+  findAllForAdmin() {
+    return this.prisma.socialConnection.findMany({
+      select: ADMIN_CONNECTION_SELECT,
       orderBy: { createdAt: 'desc' },
     });
   }

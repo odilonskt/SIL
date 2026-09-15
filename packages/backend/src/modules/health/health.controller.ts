@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
@@ -7,6 +7,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { CreateIncidentDto } from './dto/create-incident.dto';
 import { NotifyStatusDto } from './dto/notify-status.dto';
 import { SubscribeStatusDto } from './dto/subscribe-status.dto';
 import { HealthService } from './health.service';
@@ -53,5 +54,36 @@ export class HealthController {
     @Body() dto: NotifyStatusDto,
   ) {
     return this.subscriptionService.notifySubscribers(admin.userId, dto.message);
+  }
+
+  @Public()
+  @Get('incidents')
+  listIncidents() {
+    return this.subscriptionService.listIncidents();
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Post('incidents')
+  createIncident(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Body() dto: CreateIncidentDto,
+  ) {
+    return this.subscriptionService.createIncident(
+      admin.userId,
+      dto.title,
+      dto.message,
+      dto.severity,
+    );
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Patch('incidents/:id/resolve')
+  resolveIncident(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.subscriptionService.resolveIncident(admin.userId, id);
   }
 }

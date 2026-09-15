@@ -42,12 +42,52 @@ export class StatusSubscriptionService {
     return { message: 'Inscrição cancelada' };
   }
 
-  async notifySubscribers(adminUserId: string, message: string) {
+  listIncidents() {
+    return this.prisma.statusIncident.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+  }
+
+  async createIncident(
+    adminUserId: string,
+    title: string,
+    message: string,
+    severity?: 'INFO' | 'MINOR' | 'MAJOR',
+  ) {
+    const incident = await this.prisma.statusIncident.create({
+      data: { title, message, severity },
+    });
+
+    await this.notifySubscribers(adminUserId, `${title}: ${message}`, incident.id);
+
+    return incident;
+  }
+
+  async resolveIncident(adminUserId: string, id: string) {
+    const incident = await this.prisma.statusIncident.update({
+      where: { id },
+      data: { resolvedAt: new Date() },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'STATUS_INCIDENT_RESOLVED',
+        entity: 'StatusIncident',
+        entityId: id,
+        userId: adminUserId,
+      },
+    });
+
+    return incident;
+  }
+
+  async notifySubscribers(adminUserId: string, message: string, incidentId?: string) {
     await this.prisma.auditLog.create({
       data: {
         action: 'STATUS_UPDATE_NOTIFIED',
         entity: 'StatusSubscriber',
-        entityId: 'broadcast',
+        entityId: incidentId ?? 'broadcast',
         userId: adminUserId,
       },
     });
