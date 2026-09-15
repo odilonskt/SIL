@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -21,7 +22,25 @@ interface MercadoPagoPayment {
   external_reference?: string | null;
 }
 
+interface MercadoPagoPreference {
+  id: string;
+  init_point: string;
+  sandbox_init_point: string;
+}
+
 const PROVIDER = 'mercadopago';
+
+const PLAN_SELECT = {
+  id: true,
+  tier: true,
+  billingCycle: true,
+  name: true,
+  priceInCents: true,
+  maxAffiliateLinksPerMonth: true,
+  apiEnabled: true,
+  maxApiRequestsPerMonth: true,
+  maxTeamMembers: true,
+} as const;
 
 @Injectable()
 export class PaymentsService {
@@ -77,6 +96,114 @@ export class PaymentsService {
     });
 
     return { received: true, duplicate: false };
+  }
+
+  async listPlans() {
+    return this.prisma.plan.findMany({
+      where: { isActive: true },
+      select: PLAN_SELECT,
+      orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
+    });
+  }
+
+  async getMySubscription(userId: string) {
+    const [subscription, payments] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: {
+          status: true,
+          startedAt: true,
+          expiresAt: true,
+          plan: { select: PLAN_SELECT },
+        },
+      }),
+      this.prisma.payment.findMany({
+        where: { userId },
+        select: {
+          id: true,
+          provider: true,
+          amount: true,
+          status: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    ]);
+
+    return { subscription, payments };
+  }
+
+  async createCheckout(userId: string, planId: string) {
+    const plan = await this.prisma.plan.findUnique({
+      where: { id: planId },
+      select: { id: true, isActive: true, name: true, priceInCents: true },
+    });
+    if (!plan || !plan.isActive) {
+      throw new NotFoundException('Plano não encontrado');
+    }
+
+    const accessToken = this.configService.get<string>(
+      'MERCADOPAGO_ACCESS_TOKEN',
+    );
+    if (!accessToken) {
+      throw new ServiceUnavailableException(
+        'MERCADOPAGO_ACCESS_TOKEN não configurado — checkout indisponível',
+      );
+    }
+
+    const frontendUrl =
+      this.configService.get<string>('FRONTEND_URL') ??
+      'http://localhost:3000';
+    const apiBaseUrl =
+      this.configService.get<string>('API_BASE_URL') ??
+      'http://localhost:3001';
+
+    const preference = await this.createPreference(accessToken, {
+      items: [
+        {
+          title: plan.name,
+          quantity: 1,
+          unit_price: plan.priceInCents / 100,
+          currency_id: 'BRL',
+        },
+      ],
+      external_reference: `${userId}:${plan.id}`,
+      back_urls: {
+        success: `${frontendUrl}/settings/billing?status=success`,
+        failure: `${frontendUrl}/settings/billing?status=failure`,
+        pending: `${frontendUrl}/settings/billing?status=pending`,
+      },
+      auto_return: 'approved',
+      notification_url: `${apiBaseUrl}/api/v1/payments/webhooks/mercadopago`,
+    });
+
+    return { checkoutUrl: preference.init_point };
+  }
+
+  private async createPreference(
+    accessToken: string,
+    body: Record<string, unknown>,
+  ): Promise<MercadoPagoPreference> {
+    const response = await fetch(
+      'https://api.mercadopago.com/checkout/preferences',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      },
+    );
+
+    if (!response.ok) {
+      throw new BadRequestException(
+        'Não foi possível criar o checkout no Mercado Pago',
+      );
+    }
+
+    return response.json() as Promise<MercadoPagoPreference>;
   }
 
   private async fetchRealPayment(

@@ -107,6 +107,19 @@ export function ChangePasswordForm() {
         <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </Link>
 
+      <Link
+        href="/settings/billing"
+        className="mt-3 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-accent"
+      >
+        <span>
+          <span className="block font-medium">Assinatura e pagamentos</span>
+          <span className="text-muted-foreground">
+            Seu plano atual, upgrade e histórico de pagamentos
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      </Link>
+
       <Card className="mt-6">
         <CardHeader>
           <CardTitle className="text-lg">Alterar senha</CardTitle>

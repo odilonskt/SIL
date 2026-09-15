@@ -1,0 +1,261 @@
+"use client";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import {
+  BILLING_CYCLE_LABEL,
+  PAYMENT_STATUS_LABEL,
+  PLAN_TIER_LABEL,
+  SUBSCRIPTION_STATUS_LABEL,
+  type MySubscriptionResponse,
+  type Plan,
+} from "./types";
+
+function formatCentsToBRL(cents: number): string {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
+    cents / 100,
+  );
+}
+
+function formatAmountToBRL(amount: number): string {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
+}
+
+const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
+  success: { text: "Pagamento aprovado! Seu plano deve atualizar em instantes.", destructive: false },
+  pending: { text: "Pagamento pendente de confirmação.", destructive: false },
+  failure: { text: "O pagamento não foi concluído.", destructive: true },
+};
+
+export function BillingPage() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const searchParams = useSearchParams();
+  const checkoutStatus = searchParams.get("status");
+
+  const [data, setData] = useState<MySubscriptionResponse | null>(null);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [checkingOutPlanId, setCheckingOutPlanId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [subscriptionRes, plansRes] = await Promise.all([
+        api.get<MySubscriptionResponse>("/payments/me"),
+        api.get<Plan[]>("/payments/plans"),
+      ]);
+      setData(subscriptionRes.data);
+      setPlans(plansRes.data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao carregar sua assinatura"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) load();
+  }, [user, load]);
+
+  const handleSubscribe = async (planId: string) => {
+    setCheckingOutPlanId(planId);
+    setError("");
+    try {
+      const response = await api.post<{ checkoutUrl: string }>("/payments/checkout", {
+        planId,
+      });
+      window.location.href = response.data.checkoutUrl;
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao iniciar o checkout"));
+      setCheckingOutPlanId(null);
+    }
+  };
+
+  if (isAuthLoading) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <div className="h-64 animate-pulse rounded-lg bg-muted" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl py-16 text-center">
+        <p className="text-muted-foreground">
+          Você precisa estar logado para ver sua assinatura.
+        </p>
+      </div>
+    );
+  }
+
+  const currentPlanId = data?.subscription?.plan.id;
+  const statusMessage = checkoutStatus ? CHECKOUT_STATUS_MESSAGE[checkoutStatus] : null;
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/settings">Configurações</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Assinatura e pagamentos</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <h1 className="mt-4 text-2xl font-bold tracking-tight">Assinatura e pagamentos</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Seu plano atual, upgrade e histórico de pagamentos
+      </p>
+
+      {statusMessage && (
+        <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>
+          <AlertDescription>{statusMessage.text}</AlertDescription>
+        </Alert>
+      )}
+
+      {error && (
+        <Alert className="mt-6" variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {isLoading ? (
+        <div className="mt-6 h-40 animate-pulse rounded-lg bg-muted" />
+      ) : (
+        <div className="mt-6 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Plano atual</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data?.subscription ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{data.subscription.plan.name}</span>
+                      <Badge variant={data.subscription.status === "ACTIVE" ? "default" : "outline"}>
+                        {SUBSCRIPTION_STATUS_LABEL[data.subscription.status]}
+                      </Badge>
+                    </div>
+                    {data.subscription.expiresAt && (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Válido até{" "}
+                        {new Date(data.subscription.expiresAt).toLocaleDateString("pt-BR")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Você ainda não tem uma assinatura ativa. Escolha um plano abaixo.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Planos disponíveis</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {plans.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum plano disponível no momento.</p>
+              ) : (
+                <ul className="grid gap-4 sm:grid-cols-2">
+                  {plans.map((plan) => (
+                    <li key={plan.id} className="rounded-lg border border-border p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">{PLAN_TIER_LABEL[plan.tier]}</span>
+                        <Badge variant="secondary">{BILLING_CYCLE_LABEL[plan.billingCycle]}</Badge>
+                      </div>
+                      <p className="mt-2 text-2xl font-bold">{formatCentsToBRL(plan.priceInCents)}</p>
+                      <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+                        <li>
+                          {plan.maxAffiliateLinksPerMonth
+                            ? `${plan.maxAffiliateLinksPerMonth} links de afiliado/mês`
+                            : "Links de afiliado ilimitados"}
+                        </li>
+                        <li>{plan.apiEnabled ? "Acesso à API" : "Sem acesso à API"}</li>
+                        <li>
+                          {plan.maxTeamMembers > 1
+                            ? `Até ${plan.maxTeamMembers} membros de equipe`
+                            : "1 usuário"}
+                        </li>
+                      </ul>
+                      <Button
+                        className="mt-4 w-full"
+                        variant={currentPlanId === plan.id ? "outline" : "default"}
+                        disabled={currentPlanId === plan.id || checkingOutPlanId === plan.id}
+                        onClick={() => handleSubscribe(plan.id)}
+                      >
+                        {currentPlanId === plan.id
+                          ? "Plano atual"
+                          : checkingOutPlanId === plan.id
+                            ? "Redirecionando..."
+                            : "Assinar"}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Histórico de pagamentos</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!data || data.payments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum pagamento registrado ainda.</p>
+              ) : (
+                <ul className="divide-y divide-border rounded-md border">
+                  {data.payments.map((payment) => (
+                    <li
+                      key={payment.id}
+                      className="flex items-center justify-between px-3 py-3 text-sm"
+                    >
+                      <div>
+                        <span className="font-medium">{formatAmountToBRL(payment.amount)}</span>
+                        <span className="ml-2 text-muted-foreground">
+                          {new Date(payment.createdAt).toLocaleDateString("pt-BR")}
+                        </span>
+                      </div>
+                      <Badge variant={payment.status === "CONFIRMED" ? "default" : "outline"}>
+                        {PAYMENT_STATUS_LABEL[payment.status]}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
