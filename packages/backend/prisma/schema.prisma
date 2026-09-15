@@ -367,6 +367,10 @@ model SalesPost {
   userId         String
   affiliateLinkId String?
   campaignId     String?
+  // Id do job do BullMQ que gerou este post (null pra publicações manuais via
+  // run-once). Junto com a constraint única abaixo, garante que um retry do
+  // mesmo job agendado nunca publica a mesma mensagem duas vezes.
+  jobId          String?
   message        String
   imageUrl       String?
   status         SalesPostStatus @default(DRAFT)
@@ -377,6 +381,7 @@ model SalesPost {
   campaign       Campaign?       @relation(fields: [campaignId], references: [id])
   targets        SalesPostTarget[]
 
+  @@unique([campaignId, jobId])
   @@index([campaignId])
 }
 

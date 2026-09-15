@@ -33,6 +33,6 @@ export class CampaignRunProcessor extends WorkerHost {
       `[${correlationId}] executando campanha ${campaignId} (usuário ${owner.userId})`,
     );
 
-    return this.campaignsService.runOnce(owner.userId, campaignId);
+    return this.campaignsService.runOnce(owner.userId, campaignId, job.id);
   }
 }

@@ -19,6 +19,15 @@ const CAMPAIGN_DETAIL_INCLUDE = {
   products: { include: { product: { include: { affiliateLinks: true } } } },
 } as const;
 
+function isUniqueConstraintViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code: unknown }).code === 'P2002'
+  );
+}
+
 @Injectable()
 export class CampaignsService {
   constructor(
@@ -123,7 +132,13 @@ export class CampaignsService {
     });
   }
 
-  async runOnce(userId: string, id: string) {
+  /**
+   * @param jobId Id do job do BullMQ quando chamado pelo worker agendado
+   * (undefined pra uma chamada manual via POST /campaigns/:id/run-once).
+   * Usado como chave de idempotência: um retry do mesmo job nunca publica a
+   * mesma mensagem duas vezes (ver constraint única em SalesPost).
+   */
+  async runOnce(userId: string, id: string, jobId?: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
 
     if (campaign.status !== 'ACTIVE') {
@@ -150,23 +165,48 @@ export class CampaignsService {
       link: trackedLink,
     });
 
-    // Modo SEMI_AUTOMATIC: gera o rascunho e para aí — só publica quando o
-    // usuário aprovar explicitamente via SalesPostsService.approve().
-    if (campaign.approvalMode === 'SEMI_AUTOMATIC') {
-      const draft = await this.prisma.salesPost.create({
+    const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
+    const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
+
+    // Reserva o slot de idempotência ANTES de publicar: se esse (campanha,
+    // job) já tiver um post (retry do BullMQ depois de sucesso parcial),
+    // devolve o post existente em vez de publicar de novo.
+    let salesPost: { id: string; message: string; status: string };
+    try {
+      salesPost = await this.prisma.salesPost.create({
         data: {
           userId,
           message,
-          status: 'DRAFT',
+          status: initialStatus,
           campaignId: id,
+          jobId: jobId ?? null,
           affiliateLinkId: existingLink?.id,
           targets: {
-            create: [{ connectionId: campaign.connectionId, status: 'DRAFT' }],
+            create: [{ connectionId: campaign.connectionId, status: initialStatus }],
           },
         },
         select: { id: true, message: true, status: true },
       });
+    } catch (err) {
+      if (jobId && isUniqueConstraintViolation(err)) {
+        const existing = await this.prisma.salesPost.findUnique({
+          where: { campaignId_jobId: { campaignId: id, jobId } },
+          select: { id: true, message: true, status: true },
+        });
+        if (existing) {
+          return {
+            salesPost: existing,
+            product: { id: product.id, name: product.name },
+            deduped: true,
+          };
+        }
+      }
+      throw err;
+    }
 
+    // Modo SEMI_AUTOMATIC: gera o rascunho e para aí — só publica quando o
+    // usuário aprovar explicitamente via SalesPostsService.approve().
+    if (isSemiAutomatic) {
       await this.prisma.auditLog.create({
         data: {
           action: 'AUTOMATION_STARTED',
@@ -176,7 +216,7 @@ export class CampaignsService {
         },
       });
 
-      return { salesPost: draft, product: { id: product.id, name: product.name } };
+      return { salesPost, product: { id: product.id, name: product.name } };
     }
 
     const publisher = this.publisherRegistry.resolve(
@@ -187,26 +227,21 @@ export class CampaignsService {
       message,
     });
 
-    const salesPost = await this.prisma.salesPost.create({
-      data: {
-        userId,
-        message,
-        status: result.success ? 'SENT' : 'FAILED',
-        campaignId: id,
-        affiliateLinkId: existingLink?.id,
-        targets: {
-          create: [
-            {
-              connectionId: campaign.connectionId,
-              status: result.success ? 'SENT' : 'FAILED',
-              sentAt: result.success ? new Date() : null,
-              errorMessage: result.errorMessage,
-            },
-          ],
+    const [updatedPost] = await this.prisma.$transaction([
+      this.prisma.salesPost.update({
+        where: { id: salesPost.id },
+        data: { status: result.success ? 'SENT' : 'FAILED' },
+        select: { id: true, message: true, status: true },
+      }),
+      this.prisma.salesPostTarget.updateMany({
+        where: { salesPostId: salesPost.id },
+        data: {
+          status: result.success ? 'SENT' : 'FAILED',
+          sentAt: result.success ? new Date() : null,
+          errorMessage: result.errorMessage,
         },
-      },
-      select: { id: true, message: true, status: true },
-    });
+      }),
+    ]);
 
     await this.prisma.auditLog.create({
       data: {
@@ -217,7 +252,7 @@ export class CampaignsService {
       },
     });
 
-    return { salesPost, product: { id: product.id, name: product.name } };
+    return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
   }
 
   private async assertRunnable(
