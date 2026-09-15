@@ -17,6 +17,7 @@ import { HealthModule } from './modules/health/health.module';
 import { MarketplaceModule } from './modules/marketplace/marketplace.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
+import { SupportModule } from './modules/support/support.module';
 import { validateEnv } from './config/env.schema';
 
 @Module({
@@ -69,6 +70,7 @@ import { validateEnv } from './config/env.schema';
     CampaignsModule,
     PaymentsModule,
     HealthModule,
+    SupportModule,
   ],
   providers: [
     {
