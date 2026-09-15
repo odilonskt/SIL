@@ -7,12 +7,14 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
 import { UpdateFeedbackDto } from './dto/update-feedback.dto';
 
-// Nunca inclui o hash de senha na resposta — só os campos públicos do autor.
+// Só os campos do autor que a UI realmente usa (nome + avatar) — nunca o
+// hash de senha, e nunca o resto do UserProfile (telefone, bio, site), que
+// vazaria dados pessoais de qualquer autor pra qualquer usuário autenticado
+// que veja o feedback.
 const SAFE_USER_SELECT = {
   id: true,
   name: true,
-  role: true,
-  profile: true,
+  profile: { select: { imageUrl: true } },
 } as const;
 
 @Injectable()
@@ -59,7 +61,13 @@ export class FeedbackService {
     });
   }
 
-  async findAll(page = 1, limit = 10, productId?: string, userId?: string) {
+  async findAll(
+    viewerId: string,
+    page = 1,
+    limit = 10,
+    productId?: string,
+    authorId?: string,
+  ) {
     const skip = (page - 1) * limit;
 
     const where: { productId?: string; userId?: string } = {};
@@ -68,8 +76,8 @@ export class FeedbackService {
       where.productId = productId;
     }
 
-    if (userId) {
-      where.userId = userId;
+    if (authorId) {
+      where.userId = authorId;
     }
 
     const [feedbacks, total] = await Promise.all([
@@ -80,7 +88,10 @@ export class FeedbackService {
         include: {
           user: { select: SAFE_USER_SELECT },
           product: true,
-          likes: true,
+          // Só a própria curtida do usuário logado (0 ou 1 linha), não a
+          // lista inteira — o total já vem de _count, buscar todo mundo que
+          // curtiu só pra saber "eu curti?" seria um over-fetch e tanto.
+          likes: { where: { userId: viewerId }, select: { id: true } },
           _count: {
             select: { likes: true },
           },
@@ -93,7 +104,10 @@ export class FeedbackService {
     ]);
 
     return {
-      feedbacks,
+      feedbacks: feedbacks.map(({ likes, ...feedback }) => ({
+        ...feedback,
+        likedByMe: likes.length > 0,
+      })),
       meta: {
         total,
         page,
@@ -101,6 +115,30 @@ export class FeedbackService {
         totalPages: Math.ceil(total / limit),
       },
     };
+  }
+
+  async toggleLike(userId: string, feedbackId: string) {
+    const feedback = await this.prisma.feedback.findUnique({
+      where: { id: feedbackId },
+      select: { id: true },
+    });
+    if (!feedback) {
+      throw new NotFoundException('Feedback não encontrado');
+    }
+
+    const existing = await this.prisma.feedbackLike.findUnique({
+      where: { userId_feedbackId: { userId, feedbackId } },
+      select: { id: true },
+    });
+
+    if (existing) {
+      await this.prisma.feedbackLike.delete({ where: { id: existing.id } });
+    } else {
+      await this.prisma.feedbackLike.create({ data: { userId, feedbackId } });
+    }
+
+    const likesCount = await this.prisma.feedbackLike.count({ where: { feedbackId } });
+    return { liked: !existing, likesCount };
   }
 
   async findOne(id: string) {

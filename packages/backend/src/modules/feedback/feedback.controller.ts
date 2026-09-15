@@ -35,6 +35,7 @@ export class FeedbackController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.feedbackService.findAll(
+      user.userId,
       query.page,
       query.limit,
       query.productId,
@@ -45,6 +46,11 @@ export class FeedbackController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.feedbackService.findOne(id);
+  }
+
+  @Post(':id/like')
+  toggleLike(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.feedbackService.toggleLike(user.userId, id);
   }
 
   @Patch(':id')

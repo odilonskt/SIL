@@ -1,7 +1,7 @@
 export interface FeedbackAuthor {
   id: string;
   name: string;
-  role: string;
+  profile: { imageUrl: string | null } | null;
 }
 
 export interface FeedbackProduct {
@@ -19,6 +19,7 @@ export interface Feedback {
   updatedAt: string;
   user: FeedbackAuthor;
   product: FeedbackProduct;
+  likedByMe: boolean;
   _count: { likes: number };
 }
 

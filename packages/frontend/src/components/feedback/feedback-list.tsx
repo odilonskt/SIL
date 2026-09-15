@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Plus } from "lucide-react";
+import { Heart, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { FeedbackFormDialog } from "./feedback-form-dialog";
 import { StarRatingDisplay } from "./star-rating-display";
@@ -69,6 +69,39 @@ export function FeedbackList() {
   useEffect(() => {
     if (user) loadFeedbacks();
   }, [user, loadFeedbacks]);
+
+  const handleToggleLike = async (feedback: Feedback) => {
+    // Otimista: atualiza a UI na hora e reverte se a chamada falhar, em vez
+    // de esperar o round-trip pra um toggle tão simples.
+    const nextLiked = !feedback.likedByMe;
+    setFeedbacks((prev) =>
+      prev.map((f) =>
+        f.id === feedback.id
+          ? {
+              ...f,
+              likedByMe: nextLiked,
+              _count: { likes: f._count.likes + (nextLiked ? 1 : -1) },
+            }
+          : f,
+      ),
+    );
+    try {
+      await api.post(`/feedback/${feedback.id}/like`);
+    } catch (err) {
+      setFeedbacks((prev) =>
+        prev.map((f) =>
+          f.id === feedback.id
+            ? {
+                ...f,
+                likedByMe: feedback.likedByMe,
+                _count: { likes: feedback._count.likes },
+              }
+            : f,
+        ),
+      );
+      setError(getApiErrorMessage(err, "Erro ao curtir o feedback"));
+    }
+  };
 
   const handleDelete = async (feedback: Feedback) => {
     if (!window.confirm("Excluir esse feedback? Essa ação não pode ser desfeita.")) return;
@@ -182,32 +215,48 @@ export function FeedbackList() {
                           {new Date(feedback.createdAt).toLocaleDateString("pt-BR")}
                         </p>
                       </div>
-                      {(isOwner || canDelete) && (
-                        <div className="flex shrink-0 items-center gap-2">
-                          {isOwner && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setEditingFeedback(feedback);
-                                setIsFormOpen(true);
-                              }}
-                            >
-                              Editar
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => handleDelete(feedback)}
-                            >
-                              Excluir
-                            </Button>
-                          )}
-                        </div>
-                      )}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={feedback.likedByMe ? "Descurtir" : "Curtir"}
+                          className={feedback.likedByMe ? "text-destructive" : undefined}
+                          onClick={() => handleToggleLike(feedback)}
+                        >
+                          <Heart
+                            className="mr-1.5 h-4 w-4"
+                            fill={feedback.likedByMe ? "currentColor" : "none"}
+                            aria-hidden="true"
+                          />
+                          {feedback._count.likes}
+                        </Button>
+                        {(isOwner || canDelete) && (
+                          <>
+                            {isOwner && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setEditingFeedback(feedback);
+                                  setIsFormOpen(true);
+                                }}
+                              >
+                                Editar
+                              </Button>
+                            )}
+                            {canDelete && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => handleDelete(feedback)}
+                              >
+                                Excluir
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </CardContent>
                   </Card>
                 </li>
