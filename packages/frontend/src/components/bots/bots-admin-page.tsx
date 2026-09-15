@@ -1,0 +1,266 @@
+"use client";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { useCallback, useEffect, useState } from "react";
+
+type Platform =
+  | "TELEGRAM"
+  | "DISCORD"
+  | "WHATSAPP"
+  | "INSTAGRAM"
+  | "SAAS_FEED"
+  | "X";
+
+type LogStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
+
+const PLATFORM_LABEL: Record<Platform, string> = {
+  TELEGRAM: "Telegram",
+  DISCORD: "Discord",
+  WHATSAPP: "WhatsApp",
+  INSTAGRAM: "Instagram",
+  SAAS_FEED: "Feed do SaaS",
+  X: "X (Twitter)",
+};
+
+const LOG_STATUS_LABEL: Record<LogStatus, string> = {
+  DRAFT: "Rascunho",
+  SCHEDULED: "Agendado",
+  SENT: "Enviado",
+  FAILED: "Falhou",
+  CANCELED: "Cancelado",
+};
+
+const LOG_STATUS_VARIANT: Record<LogStatus, "default" | "destructive" | "outline" | "secondary"> = {
+  DRAFT: "outline",
+  SCHEDULED: "secondary",
+  SENT: "default",
+  FAILED: "destructive",
+  CANCELED: "outline",
+};
+
+interface AdminConnection {
+  id: string;
+  platform: Platform;
+  label: string;
+  isActive: boolean;
+  createdAt: string;
+  user: { id: string; name: string; email: string };
+}
+
+interface AdminLogEntry {
+  id: string;
+  status: LogStatus;
+  sentAt: string | null;
+  errorMessage: string | null;
+  salesPost: { id: string; message: string; createdAt: string };
+  connection: {
+    id: string;
+    platform: Platform;
+    label: string;
+    user: { id: string; name: string; email: string };
+  };
+}
+
+export function BotsAdminPage() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const [connections, setConnections] = useState<AdminConnection[]>([]);
+  const [logs, setLogs] = useState<AdminLogEntry[]>([]);
+  const [platformFilter, setPlatformFilter] = useState<Platform | "ALL">("ALL");
+  const [statusFilter, setStatusFilter] = useState<LogStatus | "ALL">("ALL");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [connectionsRes, logsRes] = await Promise.all([
+        api.get<AdminConnection[]>("/automation/connections/admin"),
+        api.get<AdminLogEntry[]>("/automation/posts/admin/logs", {
+          params: {
+            platform: platformFilter === "ALL" ? undefined : platformFilter,
+            status: statusFilter === "ALL" ? undefined : statusFilter,
+          },
+        }),
+      ]);
+      setConnections(connectionsRes.data);
+      setLogs(logsRes.data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao carregar os bots"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [platformFilter, statusFilter]);
+
+  useEffect(() => {
+    if (user?.role === "ADMIN") load();
+  }, [user, load]);
+
+  if (isAuthLoading) {
+    return (
+      <div className="mx-auto max-w-5xl">
+        <div className="h-64 animate-pulse rounded-lg bg-muted" />
+      </div>
+    );
+  }
+
+  if (!user || user.role !== "ADMIN") {
+    return (
+      <div className="mx-auto max-w-5xl py-16 text-center">
+        <p className="text-muted-foreground">
+          Você precisa ser admin para ver os bots da plataforma.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <h1 className="text-2xl font-bold tracking-tight">Bots</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de
+        cada uma, de todos os usuários
+      </p>
+
+      {error && (
+        <Alert variant="destructive" className="mt-6">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="text-lg">Bots cadastrados</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="h-24 animate-pulse rounded-lg bg-muted" />
+          ) : connections.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium">Bot</th>
+                    <th className="py-2 pr-3 font-medium">Plataforma</th>
+                    <th className="py-2 pr-3 font-medium">Dono</th>
+                    <th className="py-2 pr-3 font-medium">Status</th>
+                    <th className="py-2 font-medium">Criado em</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {connections.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-2 pr-3">{c.label}</td>
+                      <td className="py-2 pr-3">{PLATFORM_LABEL[c.platform]}</td>
+                      <td className="py-2 pr-3">
+                        {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
+                      </td>
+                      <td className="py-2 pr-3">
+                        <Badge variant={c.isActive ? "default" : "outline"}>
+                          {c.isActive ? "Ativo" : "Inativo"}
+                        </Badge>
+                      </td>
+                      <td className="py-2 text-muted-foreground">
+                        {new Date(c.createdAt).toLocaleDateString("pt-BR")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle className="text-lg">Log de publicações</CardTitle>
+            <div className="flex gap-2">
+              <Select
+                value={platformFilter}
+                onValueChange={(v) => setPlatformFilter(v as Platform | "ALL")}
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Todas as plataformas</SelectItem>
+                  {(Object.keys(PLATFORM_LABEL) as Platform[]).map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {PLATFORM_LABEL[p]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={statusFilter}
+                onValueChange={(v) => setStatusFilter(v as LogStatus | "ALL")}
+              >
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Todos os status</SelectItem>
+                  {(Object.keys(LOG_STATUS_LABEL) as LogStatus[]).map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {LOG_STATUS_LABEL[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="h-24 animate-pulse rounded-lg bg-muted" />
+          ) : logs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {logs.map((log) => (
+                <li key={log.id} className="py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">
+                      {PLATFORM_LABEL[log.connection.platform]} · {log.connection.label}
+                    </span>
+                    <Badge variant={LOG_STATUS_VARIANT[log.status]}>
+                      {LOG_STATUS_LABEL[log.status]}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {log.connection.user.name} ({log.connection.user.email}) ·{" "}
+                    {log.sentAt
+                      ? new Date(log.sentAt).toLocaleString("pt-BR")
+                      : new Date(log.salesPost.createdAt).toLocaleString("pt-BR")}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    {log.salesPost.message}
+                  </p>
+                  {log.errorMessage && (
+                    <p className="mt-1 text-sm text-destructive">Erro: {log.errorMessage}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

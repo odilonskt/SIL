@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import {
   BarChart3,
   Bell,
+  Bot,
   Home,
   Link2,
   Menu,
@@ -31,6 +32,7 @@ const navigation = [
   { name: "Automações", href: "/automations", icon: Workflow },
   { name: "Feedback", href: "/feedback", icon: Star },
   { name: "Usuários", href: "/users", icon: Users },
+  { name: "Bots", href: "/bots", icon: Bot },
   { name: "Relatórios", href: "/reports", icon: BarChart3 },
 ];
 
