@@ -12,6 +12,7 @@ import {
   SiWhatsapp,
 } from "react-icons/si";
 import { Marquee } from "@/components/magicui/marquee";
+import { BlurFade } from "@/components/magicui/blur-fade";
 import { IntegrationBadge } from "./integration-badge";
 
 // Nem toda loja tem um logo de marca disponível na nossa biblioteca de
@@ -44,20 +45,24 @@ export async function IntegrationsSection() {
     <section
       id="integracoes"
       aria-labelledby="integrations-heading"
-      className="scroll-mt-20 py-16 sm:py-24"
+      className="scroll-mt-20 py-20 sm:py-28"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2
-            id="integrations-heading"
-            className="text-balance text-2xl font-bold tracking-tight sm:text-3xl"
-          >
-            {t("heading")}
-          </h2>
-          <p className="mt-3 text-muted-foreground">{t("subheading")}</p>
-        </div>
+        <BlurFade inView>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="integrations-heading"
+              className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+            >
+              {t("heading")}
+            </h2>
+            <p className="mt-3 text-lg text-muted-foreground">
+              {t("subheading")}
+            </p>
+          </div>
+        </BlurFade>
 
-        <div className="mt-10 space-y-10">
+        <div className="mt-12 space-y-10">
           <div>
             <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {t("marketplacesLabel")}
