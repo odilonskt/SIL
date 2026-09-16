@@ -13,15 +13,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { useAuth } from "@/components/auth/auth-provider";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
@@ -79,7 +78,7 @@ export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordScore, setPasswordScore] = useState(0);
-  const router = useRouter();
+  const { register: registerUser } = useAuth();
 
   const {
     register,
@@ -105,13 +104,7 @@ export function RegisterForm() {
     setError("");
 
     try {
-      await api.post("/auth/register", {
-        name: data.name,
-        email: data.email,
-        password: data.password,
-      });
-
-      router.push("/dashboard");
+      await registerUser(data.name, data.email, data.password);
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao cadastrar"));
     } finally {
