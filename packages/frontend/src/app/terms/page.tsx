@@ -113,7 +113,7 @@ export default function TermsPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-balance text-3xl font-bold tracking-tight">
+      <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">
         Termos de Uso
       </h1>
 

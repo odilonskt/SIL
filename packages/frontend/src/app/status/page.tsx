@@ -108,7 +108,7 @@ export default function StatusPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
       <div className="text-center">
-        <h1 className="text-balance text-3xl font-bold tracking-tight">
+        <h1 className="text-balance text-3xl font-semibold tracking-tight">
           {t("heading")}
         </h1>
         <p className="mt-3 text-muted-foreground">

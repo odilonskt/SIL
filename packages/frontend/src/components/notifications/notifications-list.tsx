@@ -85,7 +85,7 @@ export function NotificationsList() {
     <div className="mx-auto max-w-2xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Notificações</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Notificações</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Avisos sobre a sua conta e suas solicitações
           </p>

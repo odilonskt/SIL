@@ -128,7 +128,7 @@ export function BotsAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-bold tracking-tight">Bots</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Bots</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de
         cada uma, de todos os usuários

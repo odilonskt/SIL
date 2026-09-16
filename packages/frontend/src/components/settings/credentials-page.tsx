@@ -67,7 +67,7 @@ export function CredentialsPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Credenciais</h1>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Credenciais</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Suas chaves de API e IDs de afiliado por marketplace — visíveis e gerenciáveis só por você
       </p>

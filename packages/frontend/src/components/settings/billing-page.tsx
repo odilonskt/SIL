@@ -126,7 +126,7 @@ export function BillingPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Assinatura e pagamentos</h1>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Assinatura e pagamentos</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Seu plano atual, upgrade e histórico de pagamentos
       </p>
