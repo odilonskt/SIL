@@ -13,15 +13,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { useAuth } from "@/components/auth/auth-provider";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
@@ -79,7 +78,7 @@ export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordScore, setPasswordScore] = useState(0);
-  const router = useRouter();
+  const { register: registerUser } = useAuth();
 
   const {
     register,
@@ -105,13 +104,7 @@ export function RegisterForm() {
     setError("");
 
     try {
-      await api.post("/auth/register", {
-        name: data.name,
-        email: data.email,
-        password: data.password,
-      });
-
-      router.push("/dashboard");
+      await registerUser(data.name, data.email, data.password);
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao cadastrar"));
     } finally {
@@ -125,14 +118,12 @@ export function RegisterForm() {
         <ThemeToggleButton />
       </div>
 
-      <Card className="w-full max-w-2xl overflow-hidden border shadow-2xl">
-        <div className="h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
-
+      <Card className="w-full max-w-2xl overflow-hidden border shadow-sm">
         <div className="md:flex">
-          <div className="hidden bg-gradient-to-br from-primary to-secondary p-10 text-primary-foreground md:flex md:w-1/2">
+          <div className="hidden bg-primary p-10 text-primary-foreground md:flex md:w-1/2">
             <div className="flex flex-col justify-center">
               <div className="mb-8">
-                <h2 className="mb-4 text-3xl font-bold">
+                <h2 className="mb-4 text-3xl font-semibold tracking-tight">
                   Junte-se à nossa comunidade
                 </h2>
                 <p className="text-primary-foreground/80">
@@ -161,7 +152,7 @@ export function RegisterForm() {
 
           <div className="p-8 md:w-1/2">
             <CardHeader className="space-y-1 p-0 pb-6">
-              <CardTitle className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-2xl font-bold text-transparent">
+              <CardTitle className="text-2xl font-semibold tracking-tight">
                 Criar conta
               </CardTitle>
               <CardDescription>

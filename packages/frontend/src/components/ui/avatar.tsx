@@ -36,7 +36,7 @@ const Avatar = React.forwardRef<
       <AvatarPrimitive.Root
         ref={ref}
         className={cn(
-          "relative flex shrink-0 overflow-hidden rounded-full border-2 border-white shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl",
+          "relative flex shrink-0 overflow-hidden rounded-full border-2 border-background shadow-sm transition-transform duration-300 hover:scale-105",
           sizeClasses[size],
           className
         )}
@@ -45,7 +45,7 @@ const Avatar = React.forwardRef<
       {showStatus && status && (
         <span
           className={cn(
-            "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white",
+            "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background",
             statusClasses[status]
           )}
         />
@@ -74,7 +74,7 @@ const AvatarFallback = React.forwardRef<
   <AvatarPrimitive.Fallback
     ref={ref}
     className={cn(
-      "flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground",
+      "flex h-full w-full items-center justify-center rounded-full bg-primary text-primary-foreground",
       className
     )}
     {...props}

@@ -16,7 +16,7 @@ export function IntegrationBadge({
   return (
     <div
       className={cn(
-        "flex w-40 flex-col items-center gap-3 rounded-xl border border-border bg-card px-4 py-5 text-center shadow-sm transition-colors hover:border-primary/40",
+        "flex w-40 flex-col items-center gap-3 rounded-2xl border border-border bg-card px-4 py-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
         className,
       )}
     >

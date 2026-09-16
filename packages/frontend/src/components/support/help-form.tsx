@@ -117,7 +117,7 @@ export function HelpForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-bold tracking-tight">Ajuda</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Ajuda</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Abra um chamado e acompanhe o status das suas solicitações
       </p>

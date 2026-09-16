@@ -12,14 +12,13 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/components/auth/auth-provider";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
@@ -36,7 +35,7 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const router = useRouter();
+  const { login } = useAuth();
 
   const {
     register,
@@ -57,12 +56,7 @@ export function LoginForm() {
     setError("");
 
     try {
-      await api.post("/auth/login", {
-        email: data.email,
-        password: data.password,
-      });
-
-      router.push("/dashboard");
+      await login(data.email, data.password);
     } catch (err) {
       setError(getApiErrorMessage(err, "Credenciais inválidas"));
     } finally {
@@ -76,14 +70,12 @@ export function LoginForm() {
         <ThemeToggleButton />
       </div>
 
-      <Card className="w-full max-w-md overflow-hidden border shadow-2xl">
-        <div className="h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
-
+      <Card className="w-full max-w-md overflow-hidden border shadow-sm">
         <CardHeader className="space-y-1 pb-8 pt-10 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             <Lock className="h-8 w-8 text-primary-foreground" />
           </div>
-          <CardTitle className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-3xl font-bold text-transparent">
+          <CardTitle className="text-3xl font-semibold tracking-tight">
             Bem-vindo de volta
           </CardTitle>
           <CardDescription>Entre na sua conta para continuar</CardDescription>

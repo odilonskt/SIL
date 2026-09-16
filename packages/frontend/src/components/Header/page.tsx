@@ -81,24 +81,18 @@ export function Header() {
   };
 
   return (
-    <header
-      className={`sticky top-0 z-50 w-full border-b border-border transition-all duration-300 ${
-        scrolled
-          ? "bg-background/95 backdrop-blur-md shadow-lg"
-          : "bg-background"
-      }`}
+    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 data-[scrolled=true]:shadow-sm"
+      data-scrolled={scrolled}
     >
       <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-14 items-center justify-between">
           {/* Logo e Navegação Desktop */}
           <div className="flex items-center gap-8">
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
-                <JellyfishIcon className="h-5 w-5 text-primary-foreground" />
+            <Link href="/dashboard" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary">
+                <JellyfishIcon className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                FeedBack Pro
-              </span>
+              <span>FeedBack Pro</span>
             </Link>
 
             {/* Navegação Desktop */}
@@ -110,10 +104,10 @@ export function Header() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
+                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-all duration-200 ${
                       isActive
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "text-muted-foreground hover:text-primary hover:bg-accent"
+                        ? "bg-accent font-semibold text-foreground"
+                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -179,10 +173,7 @@ export function Header() {
                 >
                   Entrar
                 </Button>
-                <Button
-                  onClick={() => router.push("/register")}
-                  className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-opacity"
-                >
+                <Button onClick={() => router.push("/register")}>
                   Cadastrar
                 </Button>
               </div>
@@ -208,7 +199,7 @@ export function Header() {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-border py-4 animate-in slide-in-from-top duration-200">
+          <div className="md:hidden border-t border-border/60 py-4 animate-in slide-in-from-top duration-200">
             <div className="flex flex-col gap-2">
               {/* Mobile Search */}
               <form onSubmit={handleSearch} className="relative mb-4">
@@ -229,10 +220,10 @@ export function Header() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg ${
+                    className={`flex items-center gap-3 rounded-xl px-4 py-3 ${
                       isActive
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "text-muted-foreground hover:bg-accent"
+                        ? "bg-accent font-semibold text-foreground"
+                        : "text-muted-foreground hover:bg-accent/60"
                     }`}
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
@@ -244,7 +235,7 @@ export function Header() {
 
               {/* Mobile Auth */}
               {!user && (
-                <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-border">
+                <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-border/60">
                   <Button
                     variant="outline"
                     onClick={() => {
@@ -260,7 +251,7 @@ export function Header() {
                       router.push("/register");
                       setIsMobileMenuOpen(false);
                     }}
-                    className="w-full bg-gradient-to-r from-primary to-secondary"
+                    className="w-full"
                   >
                     Cadastrar
                   </Button>

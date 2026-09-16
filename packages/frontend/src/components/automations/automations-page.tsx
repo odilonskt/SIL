@@ -146,7 +146,7 @@ export function AutomationsPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Automações</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Automações</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Configure a divulgação automática de links de afiliado no Telegram e WhatsApp
           </p>

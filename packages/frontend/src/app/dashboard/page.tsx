@@ -9,7 +9,7 @@ export default function DashboardPage() {
       <Header />
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Dashboard</h1>
           <p className="text-muted-foreground mt-2">
             Visão geral do seu sistema de feedback
           </p>
