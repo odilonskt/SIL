@@ -76,14 +76,12 @@ export function LoginForm() {
         <ThemeToggleButton />
       </div>
 
-      <Card className="w-full max-w-md overflow-hidden border shadow-2xl">
-        <div className="h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
-
+      <Card className="w-full max-w-md overflow-hidden border shadow-sm">
         <CardHeader className="space-y-1 pb-8 pt-10 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             <Lock className="h-8 w-8 text-primary-foreground" />
           </div>
-          <CardTitle className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-3xl font-bold text-transparent">
+          <CardTitle className="text-3xl font-semibold tracking-tight">
             Bem-vindo de volta
           </CardTitle>
           <CardDescription>Entre na sua conta para continuar</CardDescription>

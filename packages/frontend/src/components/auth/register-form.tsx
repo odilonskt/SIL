@@ -125,14 +125,12 @@ export function RegisterForm() {
         <ThemeToggleButton />
       </div>
 
-      <Card className="w-full max-w-2xl overflow-hidden border shadow-2xl">
-        <div className="h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
-
+      <Card className="w-full max-w-2xl overflow-hidden border shadow-sm">
         <div className="md:flex">
-          <div className="hidden bg-gradient-to-br from-primary to-secondary p-10 text-primary-foreground md:flex md:w-1/2">
+          <div className="hidden bg-primary p-10 text-primary-foreground md:flex md:w-1/2">
             <div className="flex flex-col justify-center">
               <div className="mb-8">
-                <h2 className="mb-4 text-3xl font-bold">
+                <h2 className="mb-4 text-3xl font-semibold tracking-tight">
                   Junte-se à nossa comunidade
                 </h2>
                 <p className="text-primary-foreground/80">
@@ -161,7 +159,7 @@ export function RegisterForm() {
 
           <div className="p-8 md:w-1/2">
             <CardHeader className="space-y-1 p-0 pb-6">
-              <CardTitle className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-2xl font-bold text-transparent">
+              <CardTitle className="text-2xl font-semibold tracking-tight">
                 Criar conta
               </CardTitle>
               <CardDescription>
