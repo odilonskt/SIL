@@ -1,0 +1,74 @@
+{
+  "Nav": {
+    "brand": "Feedback Pro",
+    "howItWorks": "使用方法",
+    "integrations": "电商平台与渠道",
+    "login": "登录",
+    "register": "注册",
+    "languageLabel": "语言",
+    "backToTop": "返回顶部"
+  },
+  "Hero": {
+    "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
+    "titleStart": "推广联盟商品",
+    "titleHighlight": "无需手动操作",
+    "description": "为各大电商平台生成官方链接,基于真实优惠数据搭建推广活动,并自动发布到你的渠道——提供真实点击数据,而非估算。",
+    "ctaPrimary": "立即开始",
+    "ctaSecondary": "我已有账号"
+  },
+  "HowItWorks": {
+    "heading": "使用方法",
+    "subheading": "从商品链接到点击数据,只需四步。",
+    "stepLabel": "第 {number} 步",
+    "steps": {
+      "generateLink": {
+        "title": "生成官方链接",
+        "description": "粘贴商品链接(或名称),我们会使用每个平台的官方联盟计划,为你生成正确的联盟链接。"
+      },
+      "buildCampaign": {
+        "title": "用真实筛选条件搭建推广活动",
+        "description": "选择商品,设置最低折扣和最低评分——系统会根据真实数据选出最佳优惠,而非凭空猜测。"
+      },
+      "publish": {
+        "title": "自动发布",
+        "description": "启用推广活动后,它会按你设定的时间间隔自动运行,发布到 Telegram、Discord、WhatsApp 或 Instagram。"
+      },
+      "trackClicks": {
+        "title": "追踪真实点击",
+        "description": "每个链接都会被追踪——点击率和点击数均来自真实数据。绝不估算无法确认的转化。"
+      }
+    }
+  },
+  "Integrations": {
+    "heading": "所有电商平台和渠道,一站搞定",
+    "subheading": "为每个平台生成正确的链接,并自动发布到你受众所在的渠道。",
+    "marketplacesLabel": "支持的电商平台",
+    "channelsLabel": "自动发布至"
+  },
+  "Status": {
+    "heading": "平台状态",
+    "description": "每 30 秒刷新一次。你也可以直接访问 {endpoint} 查询。",
+    "errorTitle": "无法查询状态",
+    "errorDescription": "API 本身没有响应。请稍后重试。",
+    "allOk": "所有系统运行正常",
+    "someDown": "部分服务出现问题",
+    "lastChecked": "最近检查时间:{time}",
+    "operational": "正常运行",
+    "down": "已停机",
+    "autoRefresh": "每 30 秒自动刷新",
+    "services": {
+      "api": "API",
+      "database": "数据库",
+      "redis": "队列 / 速率限制(Redis)"
+    },
+    "subscribe": {
+      "heading": "接收邮件通知",
+      "description": "服务状态有更新时,我们会通过邮件通知你。",
+      "emailPlaceholder": "you@email.com",
+      "submit": "订阅",
+      "submitting": "发送中...",
+      "success": "订阅成功!请查收邮件。",
+      "error": "订阅失败,请重试。"
+    }
+  }
+}

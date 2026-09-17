@@ -1,0 +1,74 @@
+{
+  "Nav": {
+    "brand": "Feedback Pro",
+    "howItWorks": "이용 방법",
+    "integrations": "마켓플레이스 및 채널",
+    "login": "로그인",
+    "register": "회원가입",
+    "languageLabel": "언어",
+    "backToTop": "맨 위로"
+  },
+  "Hero": {
+    "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",
+    "titleStart": "제휴 상품을",
+    "titleHighlight": "수작업 없이 홍보하세요",
+    "description": "주요 마켓플레이스의 공식 링크를 생성하고, 실제 혜택 데이터로 캠페인을 구성하며, 채널에 자동으로 게시하세요 — 추정치가 아닌 실제 클릭 데이터로 측정합니다.",
+    "ctaPrimary": "지금 시작하기",
+    "ctaSecondary": "이미 계정이 있어요"
+  },
+  "HowItWorks": {
+    "heading": "이용 방법",
+    "subheading": "상품 URL부터 클릭 지표까지, 네 단계로.",
+    "stepLabel": "{number}단계",
+    "steps": {
+      "generateLink": {
+        "title": "공식 링크 생성",
+        "description": "상품 URL(또는 이름)을 붙여넣으면, 각 마켓플레이스의 공식 제휴 프로그램을 이용해 올바른 제휴 링크를 만들어 드립니다."
+      },
+      "buildCampaign": {
+        "title": "실제 필터로 캠페인 구성",
+        "description": "상품을 선택하고 최소 할인율과 최소 평점을 설정하세요 — 캠페인은 추측이 아닌 실제 데이터를 기반으로 최적의 혜택을 선택합니다."
+      },
+      "publish": {
+        "title": "자동 게시",
+        "description": "캠페인을 활성화하면 설정한 간격으로 자동 실행되어 Telegram, Discord, WhatsApp 또는 Instagram에 게시됩니다."
+      },
+      "trackClicks": {
+        "title": "실제 클릭 추적",
+        "description": "모든 링크는 추적됩니다 — CTR과 클릭 수는 실제 데이터에서 나옵니다. 확인할 수 없는 전환은 추정하지 않습니다."
+      }
+    }
+  },
+  "Integrations": {
+    "heading": "모든 마켓플레이스와 채널을 한곳에서",
+    "subheading": "각 스토어에 맞는 올바른 링크를 생성하고, 이미 청중이 있는 곳에 자동으로 게시하세요.",
+    "marketplacesLabel": "지원되는 마켓플레이스",
+    "channelsLabel": "자동 게시 대상"
+  },
+  "Status": {
+    "heading": "플랫폼 상태",
+    "description": "30초마다 갱신됩니다. {endpoint} 에서 직접 확인할 수도 있습니다.",
+    "errorTitle": "상태를 확인할 수 없습니다",
+    "errorDescription": "API가 응답하지 않았습니다. 잠시 후 다시 시도해 주세요.",
+    "allOk": "모든 시스템이 정상적으로 작동 중입니다",
+    "someDown": "일부 서비스에 문제가 있습니다",
+    "lastChecked": "마지막 확인: {time}",
+    "operational": "정상",
+    "down": "중단됨",
+    "autoRefresh": "30초마다 자동 갱신",
+    "services": {
+      "api": "API",
+      "database": "데이터베이스",
+      "redis": "큐 / 속도 제한 (Redis)"
+    },
+    "subscribe": {
+      "heading": "이메일 알림 받기",
+      "description": "서비스 상태가 업데이트될 때마다 이메일로 알려드립니다.",
+      "emailPlaceholder": "you@email.com",
+      "submit": "구독하기",
+      "submitting": "전송 중...",
+      "success": "구독이 완료되었습니다! 이메일을 확인해 주세요.",
+      "error": "구독을 완료할 수 없습니다. 다시 시도해 주세요."
+    }
+  }
+}

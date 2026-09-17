@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import "./globals.css";
 import { Providers } from "./providers";
+import { getLocaleDirection, type Locale } from "@/i18n/config";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -20,7 +21,11 @@ export default async function RootLayout({
   const locale = await getLocale();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={getLocaleDirection(locale as Locale)}
+      suppressHydrationWarning
+    >
       <body className={inter.variable}>
         <NextIntlClientProvider>
           <Providers>{children}</Providers>

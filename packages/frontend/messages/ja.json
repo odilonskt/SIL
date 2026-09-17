@@ -1,0 +1,74 @@
+{
+  "Nav": {
+    "brand": "Feedback Pro",
+    "howItWorks": "使い方",
+    "integrations": "マーケットプレイスとチャンネル",
+    "login": "ログイン",
+    "register": "新規登録",
+    "languageLabel": "言語",
+    "backToTop": "トップに戻る"
+  },
+  "Hero": {
+    "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",
+    "titleStart": "アフィリエイト商品を",
+    "titleHighlight": "手間をかけずに紹介",
+    "description": "主要マーケットプレイスの公式リンクを生成し、実際のオファーデータでキャンペーンを作成、チャンネルへ自動投稿——推定ではなく本当のクリックデータで計測します。",
+    "ctaPrimary": "今すぐ始める",
+    "ctaSecondary": "すでにアカウントをお持ちの方"
+  },
+  "HowItWorks": {
+    "heading": "使い方",
+    "subheading": "商品URLからクリック計測まで、4つのステップで。",
+    "stepLabel": "ステップ {number}",
+    "steps": {
+      "generateLink": {
+        "title": "公式リンクを生成",
+        "description": "商品のURL(または名前)を貼り付けるだけで、各マーケットプレイスの公式アフィリエイトプログラムを使って正しいリンクを作成します。"
+      },
+      "buildCampaign": {
+        "title": "実データに基づくキャンペーンを作成",
+        "description": "商品を選び、最低割引率と最低評価を設定——キャンペーンは憶測ではなく実データに基づいて最適なオファーを選びます。"
+      },
+      "publish": {
+        "title": "自動で投稿",
+        "description": "キャンペーンを有効にすると、設定した間隔で自動実行され、Telegram、Discord、WhatsApp、Instagramに投稿されます。"
+      },
+      "trackClicks": {
+        "title": "実際のクリックを計測",
+        "description": "すべてのリンクは追跡され、CTRとクリック数は実データに基づきます。確認できないコンバージョンを推定することはありません。"
+      }
+    }
+  },
+  "Integrations": {
+    "heading": "すべてのマーケットプレイスとチャンネルをひとつに",
+    "subheading": "各ストアに合わせた正しいリンクを生成し、あなたのオーディエンスがいる場所へ自動投稿。",
+    "marketplacesLabel": "対応マーケットプレイス",
+    "channelsLabel": "自動投稿先"
+  },
+  "Status": {
+    "heading": "プラットフォームの状態",
+    "description": "30秒ごとに更新されます。{endpoint} で直接確認することもできます。",
+    "errorTitle": "ステータスを確認できませんでした",
+    "errorDescription": "APIから応答がありませんでした。しばらくしてから再度お試しください。",
+    "allOk": "すべてのシステムが正常に稼働しています",
+    "someDown": "一部のサービスに問題が発生しています",
+    "lastChecked": "最終確認:{time}",
+    "operational": "稼働中",
+    "down": "停止中",
+    "autoRefresh": "30秒ごとに自動更新",
+    "services": {
+      "api": "API",
+      "database": "データベース",
+      "redis": "キュー / レート制限(Redis)"
+    },
+    "subscribe": {
+      "heading": "メールで通知を受け取る",
+      "description": "サービスステータスに更新があった際にメールでお知らせします。",
+      "emailPlaceholder": "you@email.com",
+      "submit": "登録する",
+      "submitting": "送信中...",
+      "success": "登録が完了しました!メールをご確認ください。",
+      "error": "登録を完了できませんでした。再度お試しください。"
+    }
+  }
+}

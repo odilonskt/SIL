@@ -1,3 +1,4 @@
+import { BackToTopButton } from "@/components/home/back-to-top-button";
 import { HeroSection } from "@/components/home/hero-section";
 import { HowItWorksSection } from "@/components/home/how-it-works-section";
 import { IntegrationsSection } from "@/components/home/integrations-section";
@@ -12,6 +13,7 @@ export default function Home() {
         <HowItWorksSection />
         <IntegrationsSection />
       </main>
+      <BackToTopButton />
     </>
   );
 }

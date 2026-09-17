@@ -5,7 +5,8 @@
     "integrations": "Marketplaces & channels",
     "login": "Log in",
     "register": "Sign up",
-    "languageLabel": "Language"
+    "languageLabel": "Language",
+    "backToTop": "Back to top"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",

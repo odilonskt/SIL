@@ -5,7 +5,8 @@
     "integrations": "Marketplaces y canales",
     "login": "Iniciar sesión",
     "register": "Registrarse",
-    "languageLabel": "Idioma"
+    "languageLabel": "Idioma",
+    "backToTop": "Volver arriba"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",

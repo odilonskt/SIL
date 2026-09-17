@@ -16,6 +16,10 @@ const LOCALE_LABELS: Record<Locale, string> = {
   pt: "Português",
   en: "English",
   es: "Español",
+  zh: "中文",
+  ja: "日本語",
+  ko: "한국어",
+  ar: "العربية",
 };
 
 export function LanguageSwitcher() {
