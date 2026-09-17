@@ -439,6 +439,9 @@ enum Marketplace {
   EBAY
   ETSY
   TIKTOK_SHOP
+  JD_COM
+  RAKUTEN
+  LAZADA
 }
 
 enum SubscriptionStatus {

@@ -46,6 +46,13 @@ const envSchema = z.object({
 
   TIKTOK_SHOP_APP_KEY: z.string().optional(),
   TIKTOK_SHOP_APP_SECRET: z.string().optional(),
+
+  JD_UNION_APP_KEY: z.string().optional(),
+  JD_UNION_APP_SECRET: z.string().optional(),
+  JD_UNION_ACCESS_TOKEN: z.string().optional(),
+
+  RAKUTEN_AFFILIATE_ID: z.string().optional(),
+  RAKUTEN_APPLICATION_ID: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

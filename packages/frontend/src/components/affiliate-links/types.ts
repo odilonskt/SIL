@@ -8,22 +8,35 @@ export type Marketplace =
   | "CASAS_BAHIA"
   | "EBAY"
   | "ETSY"
-  | "TIKTOK_SHOP";
+  | "TIKTOK_SHOP"
+  | "JD_COM"
+  | "RAKUTEN"
+  | "LAZADA";
 
-export type SupportedMarketplace = "MERCADO_LIVRE" | "AMAZON" | "ALIEXPRESS" | "SHOPEE";
+export type SupportedMarketplace =
+  | "MERCADO_LIVRE"
+  | "AMAZON"
+  | "ALIEXPRESS"
+  | "SHOPEE"
+  | "JD_COM"
+  | "RAKUTEN";
 
 /**
  * Únicos marketplaces cuja geração de link de afiliado (não só consulta de
  * produto) está realmente implementada no backend hoje — eBay e Etsy têm
  * integração pra dados de produto, mas a geração de link deles depende de
  * uma rede de afiliados externa ainda não configurada, então ficam de fora
- * desta lista até isso existir.
+ * desta lista até isso existir. LAZADA fica de fora pelo mesmo motivo: o
+ * programa de afiliados dela roda via redes terceiras, sem API first-party
+ * de geração de link.
  */
 export const SUPPORTED_MARKETPLACES: SupportedMarketplace[] = [
   "MERCADO_LIVRE",
   "AMAZON",
   "ALIEXPRESS",
   "SHOPEE",
+  "JD_COM",
+  "RAKUTEN",
 ];
 
 export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
@@ -37,6 +50,9 @@ export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
   EBAY: "eBay",
   ETSY: "Etsy",
   TIKTOK_SHOP: "TikTok Shop",
+  JD_COM: "JD.com",
+  RAKUTEN: "Rakuten",
+  LAZADA: "Lazada",
 };
 
 export interface MarketplaceTag {

@@ -8,7 +8,9 @@ import { AliExpressProvider } from './providers/aliexpress.provider';
 import { AmazonProvider } from './providers/amazon.provider';
 import { EbayProvider } from './providers/ebay.provider';
 import { EtsyProvider } from './providers/etsy.provider';
+import { JdUnionProvider } from './providers/jd-union.provider';
 import { MercadoLivreProvider } from './providers/mercado-livre.provider';
+import { RakutenProvider } from './providers/rakuten.provider';
 import { ShopeeProvider } from './providers/shopee.provider';
 
 @Module({
@@ -23,6 +25,8 @@ import { ShopeeProvider } from './providers/shopee.provider';
     EtsyProvider,
     AliExpressProvider,
     ShopeeProvider,
+    JdUnionProvider,
+    RakutenProvider,
   ],
   exports: [MarketplaceProviderRegistry],
 })

@@ -42,6 +42,8 @@ const PREVIEW_MARKETPLACES: PreviewMarketplace[] = [
   "ETSY",
   "ALIEXPRESS",
   "SHOPEE",
+  "JD_COM",
+  "RAKUTEN",
 ];
 
 const positiveNumberString = z

@@ -45,9 +45,10 @@ function formatCurrency(value: number, currency?: string): string {
 }
 
 const linkSchema = z.object({
-  marketplace: z.enum(["MERCADO_LIVRE", "AMAZON", "ALIEXPRESS", "SHOPEE"], {
-    error: "Selecione um marketplace",
-  }),
+  marketplace: z.enum(
+    ["MERCADO_LIVRE", "AMAZON", "ALIEXPRESS", "SHOPEE", "JD_COM", "RAKUTEN"],
+    { error: "Selecione um marketplace" },
+  ),
   productUrl: z.string().url("Informe uma URL válida"),
   productId: z.string().optional(),
 });

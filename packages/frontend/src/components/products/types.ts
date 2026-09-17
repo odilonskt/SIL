@@ -26,7 +26,9 @@ export type PreviewMarketplace =
   | "EBAY"
   | "ETSY"
   | "ALIEXPRESS"
-  | "SHOPEE";
+  | "SHOPEE"
+  | "JD_COM"
+  | "RAKUTEN";
 
 export const PREVIEW_MARKETPLACE_LABEL: Record<PreviewMarketplace, string> = {
   MERCADO_LIVRE: "Mercado Livre",
@@ -35,6 +37,8 @@ export const PREVIEW_MARKETPLACE_LABEL: Record<PreviewMarketplace, string> = {
   ETSY: "Etsy",
   ALIEXPRESS: "AliExpress",
   SHOPEE: "Shopee",
+  JD_COM: "JD.com",
+  RAKUTEN: "Rakuten",
 };
 
 /**
