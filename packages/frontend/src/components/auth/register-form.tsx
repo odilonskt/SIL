@@ -124,20 +124,20 @@ export function RegisterForm() {
             <div className="flex flex-col justify-center">
               <div className="mb-8">
                 <h2 className="mb-4 text-3xl font-semibold tracking-tight">
-                  Junte-se à nossa comunidade
+                  Comece a divulgar em minutos
                 </h2>
                 <p className="text-primary-foreground/80">
-                  Milhares de usuários já estão compartilhando feedbacks e
-                  melhorando produtos.
+                  Gere links de afiliado, conecte seus canais e automatize a
+                  divulgação dos seus produtos.
                 </p>
               </div>
 
               <div className="space-y-4">
                 {[
-                  "Feedbacks em tempo real",
-                  "Análises detalhadas de produtos",
-                  "Comunidade ativa",
-                  "Segurança garantida",
+                  "Links de afiliado por marketplace",
+                  "Automação de publicações",
+                  "Analytics de cliques e conversões",
+                  "Suas credenciais, sempre criptografadas",
                 ].map((feature) => (
                   <div key={feature} className="flex items-center gap-3">
                     <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/20">

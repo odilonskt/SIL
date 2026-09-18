@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/components/auth/auth-provider";
+import { AuthVisualPanel } from "@/components/auth/auth-visual-panel";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -99,12 +100,13 @@ export function LoginForm() {
 
   if (pendingToken) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="absolute right-4 top-4">
-          <ThemeToggleButton />
-        </div>
+      <div className="flex min-h-screen bg-background">
+        <div className="relative flex w-full flex-col items-center justify-center p-4 lg:w-[560px] lg:flex-none lg:px-12">
+          <div className="absolute right-4 top-4">
+            <ThemeToggleButton />
+          </div>
 
-        <Card className="w-full max-w-md overflow-hidden border shadow-sm">
+          <Card className="w-full max-w-md overflow-hidden border shadow-sm">
           <CardHeader className="space-y-1 pb-8 pt-10 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
               <Lock className="h-8 w-8 text-primary-foreground" />
@@ -174,13 +176,17 @@ export function LoginForm() {
               </button>
             </form>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
+
+        <AuthVisualPanel />
       </div>
     );
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen bg-background">
+      <div className="relative flex w-full flex-col items-center justify-center p-4 lg:w-[560px] lg:flex-none lg:px-12">
       <div className="absolute right-4 top-4">
         <ThemeToggleButton />
       </div>
@@ -341,7 +347,10 @@ export function LoginForm() {
             </p>
           </div>
         </CardContent>
-      </Card>
+        </Card>
+      </div>
+
+      <AuthVisualPanel />
     </div>
   );
 }
