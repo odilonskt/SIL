@@ -6,7 +6,9 @@
     "login": "登录",
     "register": "注册",
     "languageLabel": "语言",
-    "backToTop": "返回顶部"
+    "backToTop": "返回顶部",
+    "docs": "文档",
+    "blog": "博客"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",

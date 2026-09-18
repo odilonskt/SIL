@@ -3,6 +3,12 @@
 
 @plugin "tailwindcss-animate";
 
+/* Fumadocs (seção /docs) — usa variáveis --color-fd-* próprias (não colide
+   com os tokens --color-* do shadcn acima) e já respeita a classe "dark"
+   que o next-themes aplica no <html>. */
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

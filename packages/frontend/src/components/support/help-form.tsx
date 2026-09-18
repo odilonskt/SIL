@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -121,6 +123,19 @@ export function HelpForm() {
       <p className="mt-1 text-sm text-muted-foreground">
         Abra um chamado e acompanhe o status das suas solicitações
       </p>
+
+      <Link
+        href="/docs"
+        className="mt-6 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-accent"
+      >
+        <span>
+          <span className="block font-medium">Documentação</span>
+          <span className="text-muted-foreground">
+            Guias de como usar afiliados, canais, automações e API
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      </Link>
 
       <Card className="mt-6">
         <CardHeader>

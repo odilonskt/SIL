@@ -6,7 +6,9 @@
     "login": "Log in",
     "register": "Sign up",
     "languageLabel": "Language",
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "docs": "Docs",
+    "blog": "Blog"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",

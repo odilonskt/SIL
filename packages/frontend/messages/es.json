@@ -6,7 +6,9 @@
     "login": "Iniciar sesión",
     "register": "Registrarse",
     "languageLabel": "Idioma",
-    "backToTop": "Volver arriba"
+    "backToTop": "Volver arriba",
+    "docs": "Documentación",
+    "blog": "Blog"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",

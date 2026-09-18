@@ -27,9 +27,22 @@ import * as z from "zod";
 import { PLATFORM_LABEL, type SocialConnection, type SocialPlatform } from "./types";
 
 const connectionSchema = z.object({
-  platform: z.enum(["TELEGRAM", "DISCORD", "WHATSAPP", "INSTAGRAM", "X"], {
-    error: "Selecione uma plataforma",
-  }),
+  platform: z.enum(
+    [
+      "TELEGRAM",
+      "DISCORD",
+      "WHATSAPP",
+      "INSTAGRAM",
+      "X",
+      "POSTIZ",
+      "WECHAT",
+      "WEIBO",
+      "VK",
+      "LINE",
+      "NOTION",
+    ],
+    { error: "Selecione uma plataforma" },
+  ),
   label: z.string().min(1, "Dê um nome pra essa conexão"),
   botToken: z.string().optional(),
   chatId: z.string().optional(),
@@ -43,6 +56,21 @@ const connectionSchema = z.object({
   xConsumerSecret: z.string().optional(),
   xAccessToken: z.string().optional(),
   xAccessTokenSecret: z.string().optional(),
+  postizBaseUrl: z.string().optional(),
+  postizApiKey: z.string().optional(),
+  postizIntegrationId: z.string().optional(),
+  postizType: z.string().optional(),
+  postizSettings: z.string().optional(),
+  wechatAppId: z.string().optional(),
+  wechatAppSecret: z.string().optional(),
+  wechatThumbMediaId: z.string().optional(),
+  wechatAuthor: z.string().optional(),
+  weiboAccessToken: z.string().optional(),
+  vkAccessToken: z.string().optional(),
+  vkOwnerId: z.string().optional(),
+  lineChannelAccessToken: z.string().optional(),
+  notionToken: z.string().optional(),
+  notionParentPageId: z.string().optional(),
 });
 
 type ConnectionFormData = z.infer<typeof connectionSchema>;
@@ -76,7 +104,7 @@ export function ConnectionFormDialog({
   const platform = watch("platform");
 
   const onSubmit = async (data: ConnectionFormData) => {
-    let credential: Record<string, string>;
+    let credential: Record<string, unknown>;
     if (data.platform === "TELEGRAM") {
       if (!data.botToken || !data.chatId) {
         setError("Informe o token do bot e o chat ID");
@@ -101,7 +129,7 @@ export function ConnectionFormDialog({
         return;
       }
       credential = { igUserId: data.igUserId, accessToken: data.igAccessToken };
-    } else {
+    } else if (data.platform === "X") {
       if (
         !data.xConsumerKey ||
         !data.xConsumerSecret ||
@@ -116,6 +144,72 @@ export function ConnectionFormDialog({
         consumerSecret: data.xConsumerSecret,
         accessToken: data.xAccessToken,
         accessTokenSecret: data.xAccessTokenSecret,
+      };
+    } else if (data.platform === "POSTIZ") {
+      if (!data.postizApiKey || !data.postizIntegrationId || !data.postizType) {
+        setError("Informe a API Key, o Integration ID e o tipo da rede (__type) do Postiz");
+        return;
+      }
+      let settings: Record<string, unknown> | undefined;
+      if (data.postizSettings) {
+        try {
+          const parsed: unknown = JSON.parse(data.postizSettings);
+          if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+            throw new Error("not an object");
+          }
+          settings = parsed as Record<string, unknown>;
+        } catch {
+          setError("As configurações extras do Postiz precisam ser um JSON válido (objeto)");
+          return;
+        }
+      }
+      credential = {
+        apiKey: data.postizApiKey,
+        integrationId: data.postizIntegrationId,
+        type: data.postizType,
+        ...(data.postizBaseUrl ? { baseUrl: data.postizBaseUrl } : {}),
+        ...(settings ? { settings } : {}),
+      };
+    } else if (data.platform === "WECHAT") {
+      if (!data.wechatAppId || !data.wechatAppSecret || !data.wechatThumbMediaId) {
+        setError("Informe o AppID, o AppSecret e o media_id da imagem de capa");
+        return;
+      }
+      credential = {
+        appId: data.wechatAppId,
+        appSecret: data.wechatAppSecret,
+        thumbMediaId: data.wechatThumbMediaId,
+        ...(data.wechatAuthor ? { author: data.wechatAuthor } : {}),
+      };
+    } else if (data.platform === "WEIBO") {
+      if (!data.weiboAccessToken) {
+        setError("Informe o Access Token do Weibo");
+        return;
+      }
+      credential = { accessToken: data.weiboAccessToken };
+    } else if (data.platform === "VK") {
+      if (!data.vkAccessToken) {
+        setError("Informe o Access Token do VK");
+        return;
+      }
+      credential = {
+        accessToken: data.vkAccessToken,
+        ...(data.vkOwnerId ? { ownerId: data.vkOwnerId } : {}),
+      };
+    } else if (data.platform === "LINE") {
+      if (!data.lineChannelAccessToken) {
+        setError("Informe o Channel Access Token do LINE");
+        return;
+      }
+      credential = { channelAccessToken: data.lineChannelAccessToken };
+    } else {
+      if (!data.notionToken || !data.notionParentPageId) {
+        setError("Informe o token de integração e o ID da página-pai do Notion");
+        return;
+      }
+      credential = {
+        token: data.notionToken,
+        parentPageId: data.notionParentPageId,
       };
     }
 
@@ -171,6 +265,12 @@ export function ConnectionFormDialog({
                     <SelectItem value="WHATSAPP">{PLATFORM_LABEL.WHATSAPP}</SelectItem>
                     <SelectItem value="INSTAGRAM">{PLATFORM_LABEL.INSTAGRAM}</SelectItem>
                     <SelectItem value="X">{PLATFORM_LABEL.X}</SelectItem>
+                    <SelectItem value="POSTIZ">{PLATFORM_LABEL.POSTIZ}</SelectItem>
+                    <SelectItem value="WECHAT">{PLATFORM_LABEL.WECHAT}</SelectItem>
+                    <SelectItem value="WEIBO">{PLATFORM_LABEL.WEIBO}</SelectItem>
+                    <SelectItem value="VK">{PLATFORM_LABEL.VK}</SelectItem>
+                    <SelectItem value="LINE">{PLATFORM_LABEL.LINE}</SelectItem>
+                    <SelectItem value="NOTION">{PLATFORM_LABEL.NOTION}</SelectItem>
                   </SelectContent>
                 </Select>
               )}
@@ -298,7 +398,7 @@ export function ConnectionFormDialog({
                 <Input id="igAccessToken" {...register("igAccessToken")} disabled={isSaving} />
               </div>
             </div>
-          ) : (
+          ) : platform === "X" ? (
             <div className="space-y-4 rounded-lg border border-border p-3">
               <p className="text-xs text-muted-foreground">
                 Crie um app no{" "}
@@ -338,6 +438,239 @@ export function ConnectionFormDialog({
                 <Input
                   id="xAccessTokenSecret"
                   {...register("xAccessTokenSecret")}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+          ) : platform === "POSTIZ" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Conecte suas redes no{" "}
+                <a
+                  href="https://docs.postiz.com/general/settings/developers"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Postiz
+                </a>{" "}
+                (Cloud ou self-hosted), gere uma API Key em Configurações e copie o Integration
+                ID do canal desejado em <code>GET /integrations</code>. O tipo (<code>__type</code>)
+                e as configurações extras seguem o schema de cada rede na{" "}
+                <a
+                  href="https://docs.postiz.com/public-api/posts/create"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  documentação do Postiz
+                </a>
+                .
+              </p>
+              <div>
+                <Label htmlFor="postizBaseUrl" className="mb-2 block text-sm font-medium">
+                  URL da instância (deixe em branco para usar o Postiz Cloud)
+                </Label>
+                <Input
+                  id="postizBaseUrl"
+                  placeholder="https://meu-postiz.exemplo.com/api/public/v1"
+                  {...register("postizBaseUrl")}
+                  disabled={isSaving}
+                />
+              </div>
+              <div>
+                <Label htmlFor="postizApiKey" className="mb-2 block text-sm font-medium">
+                  API Key
+                </Label>
+                <Input id="postizApiKey" {...register("postizApiKey")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="postizIntegrationId" className="mb-2 block text-sm font-medium">
+                  Integration ID (canal conectado no Postiz)
+                </Label>
+                <Input
+                  id="postizIntegrationId"
+                  {...register("postizIntegrationId")}
+                  disabled={isSaving}
+                />
+              </div>
+              <div>
+                <Label htmlFor="postizType" className="mb-2 block text-sm font-medium">
+                  Tipo da rede no Postiz (__type)
+                </Label>
+                <Input
+                  id="postizType"
+                  placeholder="x, instagram, telegram, linkedin..."
+                  {...register("postizType")}
+                  disabled={isSaving}
+                />
+              </div>
+              <div>
+                <Label htmlFor="postizSettings" className="mb-2 block text-sm font-medium">
+                  Configurações extras (JSON, opcional)
+                </Label>
+                <Input
+                  id="postizSettings"
+                  placeholder='{"who_can_reply_post":"everyone"}'
+                  {...register("postizSettings")}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+          ) : platform === "WECHAT" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Requer uma{" "}
+                <a
+                  href="https://mp.weixin.qq.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  WeChat Official Account
+                </a>{" "}
+                verificada (服务号) com permissão de publicação. Toda publicação vira um artigo
+                com capa — envie a imagem pela Biblioteca de Materiais do WeChat antes e cole o
+                media_id permanente retornado.
+              </p>
+              <div>
+                <Label htmlFor="wechatAppId" className="mb-2 block text-sm font-medium">
+                  AppID
+                </Label>
+                <Input id="wechatAppId" {...register("wechatAppId")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="wechatAppSecret" className="mb-2 block text-sm font-medium">
+                  AppSecret
+                </Label>
+                <Input id="wechatAppSecret" {...register("wechatAppSecret")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="wechatThumbMediaId" className="mb-2 block text-sm font-medium">
+                  media_id da imagem de capa (permanente)
+                </Label>
+                <Input
+                  id="wechatThumbMediaId"
+                  {...register("wechatThumbMediaId")}
+                  disabled={isSaving}
+                />
+              </div>
+              <div>
+                <Label htmlFor="wechatAuthor" className="mb-2 block text-sm font-medium">
+                  Autor (opcional)
+                </Label>
+                <Input id="wechatAuthor" {...register("wechatAuthor")} disabled={isSaving} />
+              </div>
+            </div>
+          ) : platform === "WEIBO" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Crie um app no{" "}
+                <a
+                  href="https://open.weibo.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Weibo Open Platform
+                </a>{" "}
+                e gere um Access Token com permissão de compartilhamento (statuses/share). A
+                mensagem precisa incluir um link do domínio autorizado no seu app.
+              </p>
+              <div>
+                <Label htmlFor="weiboAccessToken" className="mb-2 block text-sm font-medium">
+                  Access Token
+                </Label>
+                <Input
+                  id="weiboAccessToken"
+                  {...register("weiboAccessToken")}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+          ) : platform === "VK" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Crie um app no{" "}
+                <a
+                  href="https://dev.vk.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  VK Apps
+                </a>{" "}
+                e gere um Access Token com o escopo <code>wall</code>.
+              </p>
+              <div>
+                <Label htmlFor="vkAccessToken" className="mb-2 block text-sm font-medium">
+                  Access Token
+                </Label>
+                <Input id="vkAccessToken" {...register("vkAccessToken")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="vkOwnerId" className="mb-2 block text-sm font-medium">
+                  Owner ID (opcional; padrão é o dono do token)
+                </Label>
+                <Input id="vkOwnerId" {...register("vkOwnerId")} disabled={isSaving} />
+              </div>
+            </div>
+          ) : platform === "LINE" ? (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Crie um{" "}
+                <a
+                  href="https://developers.line.biz/console/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  LINE Official Account
+                </a>{" "}
+                e gere o Channel Access Token de longa duração na Messaging API. A mensagem é
+                enviada como broadcast pra todos os seguidores do canal.
+              </p>
+              <div>
+                <Label htmlFor="lineChannelAccessToken" className="mb-2 block text-sm font-medium">
+                  Channel Access Token
+                </Label>
+                <Input
+                  id="lineChannelAccessToken"
+                  {...register("lineChannelAccessToken")}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Crie uma integração interna em{" "}
+                <a
+                  href="https://www.notion.so/my-integrations"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  notion.so/my-integrations
+                </a>
+                , copie o token secreto, e compartilhe (botão "Share") uma página do seu
+                workspace com essa integração — cada publicação cria uma página nova dentro
+                dela.
+              </p>
+              <div>
+                <Label htmlFor="notionToken" className="mb-2 block text-sm font-medium">
+                  Token de integração interna
+                </Label>
+                <Input id="notionToken" {...register("notionToken")} disabled={isSaving} />
+              </div>
+              <div>
+                <Label htmlFor="notionParentPageId" className="mb-2 block text-sm font-medium">
+                  ID da página-pai
+                </Label>
+                <Input
+                  id="notionParentPageId"
+                  placeholder="ex.: 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+                  {...register("notionParentPageId")}
                   disabled={isSaving}
                 />
               </div>

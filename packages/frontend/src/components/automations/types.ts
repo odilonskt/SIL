@@ -4,7 +4,13 @@ export type SocialPlatform =
   | "WHATSAPP"
   | "INSTAGRAM"
   | "X"
-  | "TIKTOK_SHOP";
+  | "TIKTOK_SHOP"
+  | "POSTIZ"
+  | "WECHAT"
+  | "WEIBO"
+  | "VK"
+  | "LINE"
+  | "NOTION";
 
 export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   TELEGRAM: "Telegram",
@@ -13,6 +19,12 @@ export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   INSTAGRAM: "Instagram (Meta)",
   X: "X (Twitter)",
   TIKTOK_SHOP: "TikTok Shop",
+  POSTIZ: "Postiz",
+  WECHAT: "WeChat (China)",
+  WEIBO: "Weibo (China)",
+  VK: "VK (Rússia/Europa Oriental)",
+  LINE: "LINE (Japão/Ásia)",
+  NOTION: "Notion",
 };
 
 export interface SocialConnection {

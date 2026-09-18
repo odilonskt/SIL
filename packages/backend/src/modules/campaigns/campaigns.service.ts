@@ -1,9 +1,5 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { renderTemplate } from '../content/utils/render-template';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { formatBRL, renderTemplate } from '../content/utils/render-template';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -48,9 +44,7 @@ export class CampaignsService {
       select: { id: true },
     });
     if (products.length !== dto.productIds.length) {
-      throw new NotFoundException(
-        'Um ou mais produtos selecionados não foram encontrados',
-      );
+      throw new NotFoundException('Um ou mais produtos selecionados não foram encontrados');
     }
 
     return this.prisma.campaign.create({
@@ -156,9 +150,7 @@ export class CampaignsService {
     const campaign = await this.getOwnedWithDetails(userId, id);
 
     if (campaign.status !== 'ACTIVE') {
-      throw new ForbiddenException(
-        'A campanha precisa estar ACTIVE para poder rodar',
-      );
+      throw new ForbiddenException('A campanha precisa estar ACTIVE para poder rodar');
     }
     await this.assertRunnable(userId, campaign);
 
@@ -166,17 +158,27 @@ export class CampaignsService {
 
     // Reaproveita um link de afiliado já gerado pelo usuário pra esse
     // produto (se existir) — nunca inventamos marketplace/tag na hora.
-    const existingLink = product.affiliateLinks.find(
-      (link) => link.userId === userId,
-    );
-    const trackedLink = existingLink
-      ? this.affiliateLinksService.shortUrlFor(existingLink.id)
-      : '';
+    const existingLink = product.affiliateLinks.find((link) => link.userId === userId);
+    const trackedLink = existingLink ? this.affiliateLinksService.shortUrlFor(existingLink.id) : '';
 
     const message = renderTemplate(campaign.template.body, {
       productName: product.name,
       productDescription: product.description,
       link: trackedLink,
+      price: product.price !== null ? formatBRL(product.price) : '',
+      originalPrice: product.originalPrice !== null ? formatBRL(product.originalPrice) : '',
+      discountPercent:
+        product.price !== null && product.originalPrice !== null
+          ? `${Math.round(
+              discountPercent({
+                price: product.price,
+                originalPrice: product.originalPrice,
+                avgRating: null,
+                reviewCount: 0,
+              }),
+            )}%`
+          : '',
+      marketplace: existingLink?.marketplace ?? '',
     });
 
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
@@ -233,9 +235,7 @@ export class CampaignsService {
       return { salesPost, product: { id: product.id, name: product.name } };
     }
 
-    const publisher = this.publisherRegistry.resolve(
-      campaign.connection.platform,
-    );
+    const publisher = this.publisherRegistry.resolve(campaign.connection.platform);
     const credential = this.credentialCrypto.decrypt(campaign.connection.credential);
     const result = await publisher.publish(credential, {
       message,
@@ -283,9 +283,7 @@ export class CampaignsService {
 
     const hasApiAccess = await this.planAccess.hasApiAccess(userId);
     if (!hasApiAccess) {
-      throw new ForbiddenException(
-        'O plano atual não permite automações de divulgação',
-      );
+      throw new ForbiddenException('O plano atual não permite automações de divulgação');
     }
 
     if (!campaign.connection.isActive) {
@@ -296,29 +294,19 @@ export class CampaignsService {
       (campaignProduct) => campaignProduct.product.status === 'APPROVED',
     );
     if (!hasApprovedProduct) {
-      throw new ForbiddenException(
-        'A campanha não tem nenhum produto aprovado para divulgar',
-      );
+      throw new ForbiddenException('A campanha não tem nenhum produto aprovado para divulgar');
     }
   }
 
-  private async selectBestOffer(
-    campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>,
-  ) {
+  private async selectBestOffer(campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>) {
     const priceFiltered = campaign.products
       .map((campaignProduct) => campaignProduct.product)
       .filter((product) => product.status === 'APPROVED')
       .filter((product) => {
-        if (
-          campaign.minPrice !== null &&
-          (product.price ?? 0) < campaign.minPrice
-        ) {
+        if (campaign.minPrice !== null && (product.price ?? 0) < campaign.minPrice) {
           return false;
         }
-        if (
-          campaign.maxPrice !== null &&
-          (product.price ?? Infinity) > campaign.maxPrice
-        ) {
+        if (campaign.maxPrice !== null && (product.price ?? Infinity) > campaign.maxPrice) {
           return false;
         }
         if (
@@ -354,8 +342,7 @@ export class CampaignsService {
       ]),
     );
 
-    const scored: { product: (typeof priceFiltered)[number]; score: number }[] =
-      [];
+    const scored: { product: (typeof priceFiltered)[number]; score: number }[] = [];
 
     for (const product of priceFiltered) {
       const ratingInfo = ratingByProduct.get(product.id);
@@ -410,10 +397,7 @@ export class CampaignsService {
     }
   }
 
-  private async assertConnectionOwnership(
-    userId: string,
-    connectionId: string,
-  ) {
+  private async assertConnectionOwnership(userId: string, connectionId: string) {
     const connection = await this.prisma.socialConnection.findFirst({
       where: { id: connectionId, userId },
       select: { id: true },

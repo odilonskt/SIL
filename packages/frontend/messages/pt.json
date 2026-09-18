@@ -6,7 +6,9 @@
     "login": "Entrar",
     "register": "Cadastrar",
     "languageLabel": "Idioma",
-    "backToTop": "Voltar ao topo"
+    "backToTop": "Voltar ao topo",
+    "docs": "Documentação",
+    "blog": "Blog"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",

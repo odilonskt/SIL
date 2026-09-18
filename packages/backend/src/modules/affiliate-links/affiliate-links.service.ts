@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
@@ -21,19 +22,15 @@ export class AffiliateLinksService {
     private readonly providerRegistry: MarketplaceProviderRegistry,
     private readonly configService: ConfigService,
     private readonly planAccess: PlanAccessService,
+    private readonly marketplaceTags: MarketplaceTagsService,
   ) {}
 
   async create(userId: string, dto: CreateAffiliateLinkDto) {
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
-    const tag = await this.prisma.marketplaceTag.findUnique({
-      where: {
-        userId_marketplace: { userId, marketplace: dto.marketplace },
-      },
-      select: { affiliateTag: true },
-    });
+    const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, dto.marketplace);
 
-    if (!tag) {
+    if (!affiliateTag) {
       throw new BadRequestException(
         `Configure seu ID de afiliado para ${dto.marketplace} antes de gerar links (PUT /marketplace-tags)`,
       );
@@ -42,7 +39,7 @@ export class AffiliateLinksService {
     const provider = this.providerRegistry.resolve(dto.marketplace);
     const { generatedUrl } = await provider.generateAffiliateLink({
       productUrl: dto.productUrl,
-      affiliateTag: tag.affiliateTag,
+      affiliateTag,
     });
 
     const affiliateLink = await this.prisma.affiliateLink.create({
@@ -80,11 +77,7 @@ export class AffiliateLinksService {
 
   // Rastreia o clique antes de mandar o visitante pro marketplace — sem
   // isso, "cliques"/CTR na analytics seria um número inventado.
-  async registerClickAndGetTarget(
-    id: string,
-    ip?: string,
-    userAgent?: string,
-  ): Promise<string> {
+  async registerClickAndGetTarget(id: string, ip?: string, userAgent?: string): Promise<string> {
     const link = await this.prisma.affiliateLink.findUnique({
       where: { id },
       select: { generatedUrl: true },
@@ -102,15 +95,11 @@ export class AffiliateLinksService {
   }
 
   shortUrlFor(affiliateLinkId: string): string {
-    const baseUrl =
-      this.configService.get<string>('API_BASE_URL') ||
-      'http://localhost:3001';
+    const baseUrl = this.configService.get<string>('API_BASE_URL') || 'http://localhost:3001';
     return `${baseUrl}/api/v1/r/${affiliateLinkId}`;
   }
 
-  private withShortUrl<T extends { id: string }>(
-    link: T,
-  ): T & { shortUrl: string } {
+  private withShortUrl<T extends { id: string }>(link: T): T & { shortUrl: string } {
     return { ...link, shortUrl: this.shortUrlFor(link.id) };
   }
 }

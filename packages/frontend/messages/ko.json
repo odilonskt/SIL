@@ -6,7 +6,9 @@
     "login": "로그인",
     "register": "회원가입",
     "languageLabel": "언어",
-    "backToTop": "맨 위로"
+    "backToTop": "맨 위로",
+    "docs": "문서",
+    "blog": "블로그"
   },
   "Hero": {
     "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",

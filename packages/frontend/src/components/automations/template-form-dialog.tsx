@@ -19,7 +19,21 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import type { ContentTemplate, ProductOption } from "./types";
 
-const KNOWN_PLACEHOLDERS = ["productName", "productDescription", "link"] as const;
+const KNOWN_PLACEHOLDERS = [
+  "productName",
+  "productDescription",
+  "price",
+  "originalPrice",
+  "discountPercent",
+  "marketplace",
+  "link",
+] as const;
+
+interface ContentTemplatePreset {
+  id: string;
+  name: string;
+  body: string;
+}
 
 const templateSchema = z.object({
   name: z.string().min(1, "Nome obrigatório"),
@@ -32,6 +46,10 @@ function renderPreview(body: string, product: ProductOption | undefined): string
   const facts: Record<string, string> = {
     productName: product?.name ?? "Nome do produto",
     productDescription: product?.description ?? "Descrição do produto",
+    price: "R$ 129,90",
+    originalPrice: "R$ 179,90",
+    discountPercent: "28%",
+    marketplace: "MERCADO_LIVRE",
     link: "https://exemplo.com/r/abc123",
   };
   return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key: string) =>
@@ -56,12 +74,14 @@ export function TemplateFormDialog({
 }: TemplateFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const [presets, setPresets] = useState<ContentTemplatePreset[]>([]);
 
   const {
     register,
     handleSubmit,
     watch,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<TemplateFormData>({
     resolver: zodResolver(templateSchema),
@@ -75,7 +95,23 @@ export function TemplateFormDialog({
     }
   }, [open, template, reset]);
 
+  useEffect(() => {
+    if (open && presets.length === 0) {
+      api
+        .get<ContentTemplatePreset[]>("/content-templates/presets")
+        .then((res) => setPresets(res.data))
+        .catch(() => setPresets([]));
+    }
+  }, [open, presets.length]);
+
   const body = watch("body");
+
+  const applyPreset = (preset: ContentTemplatePreset) => {
+    setValue("body", preset.body, { shouldDirty: true, shouldValidate: true });
+    if (!template) {
+      setValue("name", preset.name, { shouldDirty: true });
+    }
+  };
 
   const onSubmit = async (data: TemplateFormData) => {
     setIsSaving(true);
@@ -107,6 +143,31 @@ export function TemplateFormDialog({
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {presets.length > 0 && (
+            <div>
+              <Label className="mb-2 block text-sm font-medium">
+                Templates prontos
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {presets.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => applyPreset(preset)}
+                    disabled={isSaving}
+                  >
+                    {preset.name}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Escolha um pra preencher o texto abaixo — dá pra editar tudo antes de salvar.
+              </p>
+            </div>
+          )}
+
           <div>
             <Label htmlFor="templateName" className="mb-2 block text-sm font-medium">
               Nome

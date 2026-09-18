@@ -6,7 +6,9 @@
     "login": "ログイン",
     "register": "新規登録",
     "languageLabel": "言語",
-    "backToTop": "トップに戻る"
+    "backToTop": "トップに戻る",
+    "docs": "ドキュメント",
+    "blog": "ブログ"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",

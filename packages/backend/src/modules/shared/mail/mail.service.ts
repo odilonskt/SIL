@@ -15,9 +15,7 @@ export class MailService implements OnModuleInit {
     this.from = this.config.get<string>('MAIL_FROM') || 'no-reply@example.com';
 
     if (!host) {
-      this.logger.warn(
-        'SMTP_HOST não configurado — e-mails serão apenas logados, não enviados.',
-      );
+      this.logger.warn('SMTP_HOST não configurado — e-mails serão apenas logados, não enviados.');
       return;
     }
 
@@ -50,6 +48,19 @@ export class MailService implements OnModuleInit {
       <p>Esse link expira em 30 minutos. Se você não fez essa solicitação, ignore este e-mail.</p>
     `;
     await this.sendMail(to, 'Redefinição de senha', html);
+  }
+
+  async sendNewDeviceLoginEmail(
+    to: string,
+    meta: { ip?: string; userAgent?: string },
+  ): Promise<void> {
+    const html = `
+      <p>Detectamos um login na sua conta a partir de um IP ou dispositivo que não reconhecemos.</p>
+      <p>IP: ${this.escape(meta.ip ?? 'desconhecido')}</p>
+      <p>Dispositivo: ${this.escape(meta.userAgent ?? 'desconhecido')}</p>
+      <p>Se foi você, pode ignorar este e-mail. Se não reconhece esse acesso, troque sua senha imediatamente.</p>
+    `;
+    await this.sendMail(to, 'Novo login detectado na sua conta', html);
   }
 
   async sendPasswordChangedEmail(to: string): Promise<void> {
@@ -91,10 +102,7 @@ export class MailService implements OnModuleInit {
     await this.sendMail(to, 'Atualização nos nossos Termos de Uso', html);
   }
 
-  async sendStatusSubscriptionConfirmedEmail(
-    to: string,
-    unsubscribeUrl: string,
-  ): Promise<void> {
+  async sendStatusSubscriptionConfirmedEmail(to: string, unsubscribeUrl: string): Promise<void> {
     const html = `
       <p>Você vai receber um e-mail sempre que houver uma atualização no status do serviço.</p>
       <p><a href="${unsubscribeUrl}">Cancelar inscrição</a></p>
@@ -102,11 +110,7 @@ export class MailService implements OnModuleInit {
     await this.sendMail(to, 'Inscrição confirmada — status do serviço', html);
   }
 
-  async sendStatusUpdateEmail(
-    to: string,
-    message: string,
-    unsubscribeUrl: string,
-  ): Promise<void> {
+  async sendStatusUpdateEmail(to: string, message: string, unsubscribeUrl: string): Promise<void> {
     const html = `
       <p>${this.escape(message)}</p>
       <p><a href="${unsubscribeUrl}">Cancelar inscrição desses avisos</a></p>
@@ -114,10 +118,16 @@ export class MailService implements OnModuleInit {
     await this.sendMail(to, 'Atualização de status do serviço', html);
   }
 
+  async sendTelegramLinkCodeEmail(to: string, code: string): Promise<void> {
+    const html = `
+      <p>Use este código no bot do Telegram pra vincular sua conta:</p>
+      <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">${this.escape(code)}</p>
+      <p>Esse código expira em 10 minutos. Se você não pediu isso, ignore este e-mail.</p>
+    `;
+    await this.sendMail(to, 'Código para vincular o Telegram', html);
+  }
+
   private escape(value: string): string {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 }

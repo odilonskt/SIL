@@ -1,0 +1,15 @@
+---
+title: Boas práticas de LGPD ao divulgar produtos
+description: O que considerar sobre dados pessoais ao automatizar campanhas e conectar canais de divulgação.
+date: 2026-09-02
+author: Equipe FeedBack Pro
+published: true
+---
+
+A plataforma foi construída pra coletar só o necessário: suas credenciais de canal (tokens, webhooks) ficam criptografadas no banco, nunca em texto puro, e nunca aparecem de novo depois de salvas — só o necessário pra publicar.
+
+Métricas de clique e conversão são contadas de forma agregada por link, sem tentar identificar quem clicou. Nunca inflamos métricas artificialmente: cliques, publicações e conversões são contados separadamente, e uma conversão só é registrada quando existe uma fonte confiável pra confirmar isso.
+
+Se você usa o bot do Telegram, o vínculo da sua conta ao chat exige um código de uso único (gerado no painel ou mandado por e-mail) — ninguém consegue vincular uma conta que não seja a própria.
+
+Ao encerrar uma integração (desconectar um canal, revogar uma chave de API), os dados associados àquela credencial deixam de ser usados imediatamente.
