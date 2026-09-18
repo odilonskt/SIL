@@ -1,0 +1,46 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+interface TelegramSendMessageError {
+  description?: string;
+}
+
+/**
+ * Client fino pra API do Bot do Telegram — só o método usado hoje
+ * (sendMessage). Sem SDK externo: são dois campos de payload e um fetch.
+ */
+@Injectable()
+export class TelegramApiClient {
+  private readonly logger = new Logger(TelegramApiClient.name);
+
+  constructor(private readonly config: ConfigService) {}
+
+  async sendMessage(
+    chatId: string,
+    text: string,
+    options?: { replyToMessageId?: number },
+  ): Promise<void> {
+    const token = this.config.get<string>('TELEGRAM_BOT_TOKEN');
+    if (!token) {
+      this.logger.warn('TELEGRAM_BOT_TOKEN não configurado — mensagem não enviada.');
+      return;
+    }
+
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        reply_to_message_id: options?.replyToMessageId,
+      }),
+    });
+
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as TelegramSendMessageError;
+      this.logger.error(
+        `Falha ao enviar mensagem pro Telegram (chat ${chatId}): ${body.description ?? response.status}`,
+      );
+    }
+  }
+}

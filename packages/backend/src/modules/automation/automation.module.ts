@@ -5,10 +5,16 @@ import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { DiscordPublisher } from './publishers/discord.publisher';
 import { InstagramPublisher } from './publishers/instagram.publisher';
+import { LinePublisher } from './publishers/line.publisher';
+import { NotionPublisher } from './publishers/notion.publisher';
+import { PostizPublisher } from './publishers/postiz.publisher';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { SaasFeedPublisher } from './publishers/saas-feed.publisher';
 import { TelegramPublisher } from './publishers/telegram.publisher';
 import { TikTokShopPublisher } from './publishers/tiktok-shop.publisher';
+import { VkPublisher } from './publishers/vk.publisher';
+import { WeChatPublisher } from './publishers/wechat.publisher';
+import { WeiboPublisher } from './publishers/weibo.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
@@ -34,6 +40,12 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     XPublisher,
     TikTokShopPublisher,
     TikTokShopService,
+    PostizPublisher,
+    WeChatPublisher,
+    WeiboPublisher,
+    VkPublisher,
+    LinePublisher,
+    NotionPublisher,
   ],
   exports: [PublisherRegistryService],
 })
