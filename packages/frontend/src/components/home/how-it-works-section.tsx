@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { MagicCard } from "@/components/magicui/magic-card";
 import { BlurFade } from "@/components/magicui/blur-fade";
+import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
 
 const STEP_KEYS = [
   { key: "generateLink", icon: Link2 },
@@ -74,6 +75,10 @@ export async function HowItWorksSection() {
             </li>
           ))}
         </ol>
+
+        <BlurFade inView delay={0.3} className="mt-10">
+          <IntegrationFlowDiagram caption="Do marketplace ao seu canal de divulgação, automaticamente." />
+        </BlurFade>
       </div>
     </section>
   );

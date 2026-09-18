@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
 import { AffiliateLinkFormDialog } from "./affiliate-link-form-dialog";
 import { MarketplaceTagsCard } from "./marketplace-tags-card";
 import {
@@ -115,6 +116,10 @@ export function AffiliateLinksList() {
           <Plus className="mr-2 h-4 w-4" />
           Gerar link
         </Button>
+      </div>
+
+      <div className="mt-6">
+        <IntegrationFlowDiagram />
       </div>
 
       {!isLoadingTags && tags.length === 0 && (
