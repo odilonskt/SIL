@@ -22,8 +22,7 @@ interface MercadoLivreDescription {
 
 @Injectable()
 export class MercadoLivreProvider implements MarketplaceProvider {
-  private readonly hostPattern =
-    /(^|\.)mercadolivre\.com\.br$|(^|\.)mercadolibre\.com(\.\w+)?$/;
+  private readonly hostPattern = /(^|\.)mercadolivre\.com\.br$|(^|\.)mercadolibre\.com(\.\w+)?$/;
 
   async generateAffiliateLink({
     productUrl,
@@ -52,9 +51,7 @@ export class MercadoLivreProvider implements MarketplaceProvider {
     // API pública oficial do Mercado Livre — não exige credenciais.
     const response = await fetch(`https://api.mercadolibre.com/items/${itemId}`);
     if (!response.ok) {
-      throw new BadRequestException(
-        'Produto não encontrado na API do Mercado Livre',
-      );
+      throw new BadRequestException('Produto não encontrado na API do Mercado Livre');
     }
 
     const item = (await response.json()) as MercadoLivreItem;
@@ -79,9 +76,7 @@ export class MercadoLivreProvider implements MarketplaceProvider {
 
   private async fetchDescription(itemId: string): Promise<string | undefined> {
     try {
-      const response = await fetch(
-        `https://api.mercadolibre.com/items/${itemId}/description`,
-      );
+      const response = await fetch(`https://api.mercadolibre.com/items/${itemId}/description`);
       if (!response.ok) return undefined;
 
       const data = (await response.json()) as MercadoLivreDescription;

@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AffiliateLinkInput,
@@ -30,9 +26,7 @@ export class EtsyProvider implements MarketplaceProvider {
 
   constructor(private readonly config: ConfigService) {}
 
-  async generateAffiliateLink({
-    productUrl,
-  }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
+  async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     // O programa de afiliados da Etsy (via Awin/CJ) usa um link de rede de
     // afiliados gerado fora da Etsy, não um parâmetro simples na própria
     // URL — sem essa integração de rede configurada, não fabricamos um
@@ -53,9 +47,7 @@ export class EtsyProvider implements MarketplaceProvider {
 
     const listingId = this.extractListingId(this.parseUrl(productUrl));
     if (!listingId) {
-      throw new BadRequestException(
-        'Não foi possível identificar o ID do produto na URL da Etsy',
-      );
+      throw new BadRequestException('Não foi possível identificar o ID do produto na URL da Etsy');
     }
 
     const response = await fetch(
@@ -67,16 +59,13 @@ export class EtsyProvider implements MarketplaceProvider {
     }
 
     const listing = (await response.json()) as EtsyListing;
-    const price = listing.price
-      ? listing.price.amount / listing.price.divisor
-      : undefined;
+    const price = listing.price ? listing.price.amount / listing.price.divisor : undefined;
 
     return {
       title: listing.title,
       price,
       currency: listing.price?.currency_code,
-      imageUrl:
-        listing.images?.[0]?.url_570xN ?? listing.images?.[0]?.url_fullxfull,
+      imageUrl: listing.images?.[0]?.url_570xN ?? listing.images?.[0]?.url_fullxfull,
       availability: listing.state,
       description: listing.description,
     };

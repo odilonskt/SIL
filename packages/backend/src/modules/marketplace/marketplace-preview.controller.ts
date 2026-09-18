@@ -10,8 +10,6 @@ export class MarketplacePreviewController {
 
   @Post()
   preview(@Body() dto: PreviewProductDto) {
-    return this.registry
-      .resolve(dto.marketplace)
-      .validateProductUrl(dto.productUrl);
+    return this.registry.resolve(dto.marketplace).validateProductUrl(dto.productUrl);
   }
 }

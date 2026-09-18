@@ -38,9 +38,7 @@ export class ShopeeProvider implements MarketplaceProvider {
 
   constructor(private readonly config: ConfigService) {}
 
-  async generateAffiliateLink({
-    productUrl,
-  }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
+  async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     this.parseUrl(productUrl);
 
     const data = await this.call<GenerateShortLinkData>(
@@ -49,9 +47,7 @@ export class ShopeeProvider implements MarketplaceProvider {
 
     const shortLink = data.generateShortLink?.shortLink;
     if (!shortLink) {
-      throw new InternalServerErrorException(
-        'A API de afiliados da Shopee não retornou um link',
-      );
+      throw new InternalServerErrorException('A API de afiliados da Shopee não retornou um link');
     }
 
     return { generatedUrl: shortLink };
@@ -121,9 +117,7 @@ export class ShopeeProvider implements MarketplaceProvider {
       throw new BadRequestException(body.errors[0].message);
     }
     if (!body.data) {
-      throw new InternalServerErrorException(
-        'Resposta inesperada da API de afiliados da Shopee',
-      );
+      throw new InternalServerErrorException('Resposta inesperada da API de afiliados da Shopee');
     }
     return body.data;
   }
@@ -146,7 +140,8 @@ export class ShopeeProvider implements MarketplaceProvider {
   }
 
   private extractItemId(url: URL): string | null {
-    const match = url.pathname.match(/-i\.\d+\.(\d+)$/) ?? url.pathname.match(/\/product\/\d+\/(\d+)/);
+    const match =
+      url.pathname.match(/-i\.\d+\.(\d+)$/) ?? url.pathname.match(/\/product\/\d+\/(\d+)/);
     return match ? match[1] : null;
   }
 }

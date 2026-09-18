@@ -8,8 +8,12 @@ import {
 
 @Injectable()
 export class AmazonProvider implements MarketplaceProvider {
+  // .com.au (Oceania) e .com.mx (América do Norte/Central) usam o mesmo
+  // programa Amazon Associates e o mesmo parâmetro de tag oficial dos
+  // domínios já cobertos abaixo — não é uma integração nova, só mais
+  // domínios do mesmo mecanismo.
   private readonly hostPattern =
-    /(^|\.)amazon\.(com|com\.br|co\.uk|de|es|fr|it|ca|co\.jp)$/;
+    /(^|\.)amazon\.(com|com\.br|com\.mx|com\.au|co\.uk|de|es|fr|it|ca|co\.jp)$/;
 
   async generateAffiliateLink({
     productUrl,

@@ -11,7 +11,37 @@ export type Marketplace =
   | "TIKTOK_SHOP"
   | "JD_COM"
   | "RAKUTEN"
-  | "LAZADA";
+  | "LAZADA"
+  | "KABUM"
+  | "NATURA"
+  | "NETSHOES"
+  | "CENTAURO"
+  | "DECATHLON"
+  | "DAFITI"
+  | "RENNER"
+  | "CEA"
+  | "FAST_SHOP"
+  | "TOK_STOK"
+  | "LEROY_MERLIN"
+  | "IKEA"
+  | "AWIN_OUTRAS"
+  | "NIKE"
+  | "ADIDAS"
+  | "UNDER_ARMOUR"
+  | "SAMSUNG"
+  | "DYSON"
+  | "EXPEDIA"
+  | "HILTON"
+  | "TRIP_COM"
+  | "SEPHORA"
+  | "LOOKFANTASTIC"
+  | "DOUGLAS"
+  | "VODAFONE"
+  | "SKY"
+  | "WAYFAIR"
+  | "NORDVPN"
+  | "BOOKING_COM"
+  | "HP";
 
 export type SupportedMarketplace =
   | "MERCADO_LIVRE"
@@ -19,7 +49,40 @@ export type SupportedMarketplace =
   | "ALIEXPRESS"
   | "SHOPEE"
   | "JD_COM"
-  | "RAKUTEN";
+  | "RAKUTEN"
+  | "MAGAZINE_LUIZA"
+  | "AMERICANAS"
+  | "CASAS_BAHIA"
+  | "KABUM"
+  | "NATURA"
+  | "NETSHOES"
+  | "CENTAURO"
+  | "DECATHLON"
+  | "DAFITI"
+  | "RENNER"
+  | "CEA"
+  | "FAST_SHOP"
+  | "TOK_STOK"
+  | "LEROY_MERLIN"
+  | "IKEA"
+  | "AWIN_OUTRAS"
+  | "NIKE"
+  | "ADIDAS"
+  | "UNDER_ARMOUR"
+  | "SAMSUNG"
+  | "DYSON"
+  | "EXPEDIA"
+  | "HILTON"
+  | "TRIP_COM"
+  | "SEPHORA"
+  | "LOOKFANTASTIC"
+  | "DOUGLAS"
+  | "VODAFONE"
+  | "SKY"
+  | "WAYFAIR"
+  | "NORDVPN"
+  | "BOOKING_COM"
+  | "HP";
 
 /**
  * Únicos marketplaces cuja geração de link de afiliado (não só consulta de
@@ -37,6 +100,80 @@ export const SUPPORTED_MARKETPLACES: SupportedMarketplace[] = [
   "SHOPEE",
   "JD_COM",
   "RAKUTEN",
+  "MAGAZINE_LUIZA",
+  "AMERICANAS",
+  "CASAS_BAHIA",
+  "KABUM",
+  "NATURA",
+  "NETSHOES",
+  "CENTAURO",
+  "DECATHLON",
+  "DAFITI",
+  "RENNER",
+  "CEA",
+  "FAST_SHOP",
+  "TOK_STOK",
+  "LEROY_MERLIN",
+  "IKEA",
+  "AWIN_OUTRAS",
+  "NIKE",
+  "ADIDAS",
+  "UNDER_ARMOUR",
+  "SAMSUNG",
+  "DYSON",
+  "EXPEDIA",
+  "HILTON",
+  "TRIP_COM",
+  "SEPHORA",
+  "LOOKFANTASTIC",
+  "DOUGLAS",
+  "VODAFONE",
+  "SKY",
+  "WAYFAIR",
+  "NORDVPN",
+  "BOOKING_COM",
+  "HP",
+];
+
+/**
+ * Marketplaces que não têm API própria de afiliados — a geração de link
+ * roda pela API oficial da Awin (rede real, não scraping). Nesses casos a
+ * credencial não é um ID simples, e sim um JSON com token da Awin.
+ */
+export const AWIN_MARKETPLACES: SupportedMarketplace[] = [
+  "MAGAZINE_LUIZA",
+  "AMERICANAS",
+  "CASAS_BAHIA",
+  "KABUM",
+  "NATURA",
+  "NETSHOES",
+  "CENTAURO",
+  "DECATHLON",
+  "DAFITI",
+  "RENNER",
+  "CEA",
+  "FAST_SHOP",
+  "TOK_STOK",
+  "LEROY_MERLIN",
+  "IKEA",
+  "AWIN_OUTRAS",
+  "NIKE",
+  "ADIDAS",
+  "UNDER_ARMOUR",
+  "SAMSUNG",
+  "DYSON",
+  "EXPEDIA",
+  "HILTON",
+  "TRIP_COM",
+  "SEPHORA",
+  "LOOKFANTASTIC",
+  "DOUGLAS",
+  "VODAFONE",
+  "SKY",
+  "WAYFAIR",
+  "NORDVPN",
+  "BOOKING_COM",
+  "HP",
 ];
 
 export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
@@ -53,12 +190,41 @@ export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
   JD_COM: "JD.com",
   RAKUTEN: "Rakuten",
   LAZADA: "Lazada",
+  KABUM: "KaBuM!",
+  NATURA: "Natura",
+  NETSHOES: "Netshoes",
+  CENTAURO: "Centauro",
+  DECATHLON: "Decathlon",
+  DAFITI: "Dafiti",
+  RENNER: "Renner",
+  CEA: "C&A",
+  FAST_SHOP: "Fast Shop",
+  TOK_STOK: "Tok&Stok",
+  LEROY_MERLIN: "Leroy Merlin",
+  IKEA: "Ikea",
+  AWIN_OUTRAS: "Awin — outras lojas",
+  NIKE: "Nike",
+  ADIDAS: "Adidas",
+  UNDER_ARMOUR: "Under Armour",
+  SAMSUNG: "Samsung",
+  DYSON: "Dyson",
+  EXPEDIA: "Expedia",
+  HILTON: "Hilton",
+  TRIP_COM: "Trip.com",
+  SEPHORA: "Sephora",
+  LOOKFANTASTIC: "Lookfantastic",
+  DOUGLAS: "Douglas",
+  VODAFONE: "Vodafone",
+  SKY: "Sky",
+  WAYFAIR: "Wayfair",
+  NORDVPN: "NordVPN",
+  BOOKING_COM: "Booking.com",
+  HP: "HP",
 };
 
 export interface MarketplaceTag {
   id: string;
   marketplace: Marketplace;
-  affiliateTag: string;
   updatedAt: string;
 }
 

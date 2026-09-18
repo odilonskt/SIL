@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AffiliateLinkInput,
@@ -40,9 +36,7 @@ export class EbayProvider implements MarketplaceProvider {
 
   constructor(private readonly config: ConfigService) {}
 
-  async generateAffiliateLink({
-    productUrl,
-  }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
+  async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     // O Programa de Parceiros da eBay (EPN) gera links via a Partner
     // Network API ou uma ferramenta própria, não um parâmetro simples na
     // URL — sem essa integração configurada, não fabricamos um link.
@@ -55,9 +49,7 @@ export class EbayProvider implements MarketplaceProvider {
   async validateProductUrl(productUrl: string): Promise<ProductData> {
     const legacyItemId = this.extractLegacyItemId(this.parseUrl(productUrl));
     if (!legacyItemId) {
-      throw new BadRequestException(
-        'Não foi possível identificar o ID do produto na URL da eBay',
-      );
+      throw new BadRequestException('Não foi possível identificar o ID do produto na URL da eBay');
     }
 
     const token = await this.getAccessToken();
@@ -101,9 +93,7 @@ export class EbayProvider implements MarketplaceProvider {
       );
     }
 
-    const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString(
-      'base64',
-    );
+    const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
     const response = await fetch('https://api.ebay.com/identity/v1/oauth2/token', {
       method: 'POST',
       headers: {
@@ -116,9 +106,7 @@ export class EbayProvider implements MarketplaceProvider {
       }),
     });
     if (!response.ok) {
-      throw new InternalServerErrorException(
-        'Falha ao autenticar com a API da eBay',
-      );
+      throw new InternalServerErrorException('Falha ao autenticar com a API da eBay');
     }
 
     const data = (await response.json()) as EbayTokenResponse;

@@ -66,13 +66,12 @@ export class AliExpressProvider implements MarketplaceProvider {
     );
 
     const link =
-      data.aliexpress_affiliate_link_generate_response?.resp_result?.result
-        ?.promotion_links?.promotion_link?.[0]?.promotion_link;
+      data.aliexpress_affiliate_link_generate_response?.resp_result?.result?.promotion_links
+        ?.promotion_link?.[0]?.promotion_link;
 
     if (!link) {
       throw new InternalServerErrorException(
-        this.errorMessage(data) ??
-          'A API da AliExpress não retornou um link de afiliado',
+        this.errorMessage(data) ?? 'A API da AliExpress não retornou um link de afiliado',
       );
     }
 
@@ -93,8 +92,8 @@ export class AliExpressProvider implements MarketplaceProvider {
     );
 
     const product =
-      data.aliexpress_affiliate_productdetail_get_response?.resp_result
-        ?.result?.products?.product?.[0];
+      data.aliexpress_affiliate_productdetail_get_response?.resp_result?.result?.products
+        ?.product?.[0];
 
     if (!product) {
       throw new BadRequestException(
@@ -140,10 +139,7 @@ export class AliExpressProvider implements MarketplaceProvider {
       .sort()
       .map((key) => `${key}${params[key]}`)
       .join('');
-    params.sign = createHmac('sha256', appSecret)
-      .update(baseString)
-      .digest('hex')
-      .toUpperCase();
+    params.sign = createHmac('sha256', appSecret).update(baseString).digest('hex').toUpperCase();
 
     const response = await fetch(SYNC_URL, {
       method: 'POST',

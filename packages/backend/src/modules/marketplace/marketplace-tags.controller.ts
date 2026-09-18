@@ -11,10 +11,7 @@ export class MarketplaceTagsController {
   constructor(private readonly service: MarketplaceTagsService) {}
 
   @Put()
-  upsert(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: SetMarketplaceTagDto,
-  ) {
+  upsert(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetMarketplaceTagDto) {
     return this.service.upsert(user.userId, dto);
   }
 
