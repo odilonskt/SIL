@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -109,33 +108,23 @@ export function HelpForm() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl py-16 text-center">
+      <div id="chamado" className="mx-auto max-w-2xl scroll-mt-24 py-16 text-center">
         <p className="text-muted-foreground">
-          Você precisa estar logado para abrir um chamado.
+          <Link href="/login" className="font-medium text-primary hover:underline">
+            Faça login
+          </Link>{" "}
+          para abrir um chamado de suporte.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Ajuda</h1>
+    <div id="chamado" className="mx-auto max-w-2xl scroll-mt-24">
+      <h2 className="text-2xl font-semibold tracking-tight">Meus chamados</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Abra um chamado e acompanhe o status das suas solicitações
       </p>
-
-      <Link
-        href="/docs"
-        className="mt-6 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-accent"
-      >
-        <span>
-          <span className="block font-medium">Documentação</span>
-          <span className="text-muted-foreground">
-            Guias de como usar afiliados, canais, automações e API
-          </span>
-        </span>
-        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-      </Link>
 
       <Card className="mt-6">
         <CardHeader>
