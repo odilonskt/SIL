@@ -11,14 +11,23 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
 
   // Middleware
+  const isProduction = configService.get('NODE_ENV') === 'production';
   app.use(
     helmet({
       // A API não serve HTML/scripts pro navegador (é consumida via
       // fetch/axios pelo frontend Next.js, que roda em outra origem e tem
-      // sua própria CSP) — desliga a CSP padrão do Helmet pra não quebrar o
-      // Swagger UI em /docs, mas mantém todos os outros headers (HSTS,
-      // X-Content-Type-Options, X-Frame-Options, etc.).
-      contentSecurityPolicy: false,
+      // sua própria CSP) — em produção liga uma CSP restritiva (a API não
+      // deveria carregar nenhum recurso externo). Em dev deixa desligada só
+      // pra não quebrar o Swagger UI em /docs, que só existe fora de
+      // produção mesmo (ver `SwaggerModule.setup` abaixo).
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+            },
+          }
+        : false,
     }),
   );
   app.use(cookieParser());

@@ -9,7 +9,9 @@ services:
       POSTGRES_PASSWORD: secret
       POSTGRES_DB: monorepo_db
     ports:
-      - '5432:5432'
+      # Host 5433 -> muitas máquinas Windows já têm um Postgres nativo
+      # (serviço do Windows) ocupando a 5432; ver DATABASE_URL no .env.
+      - '5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

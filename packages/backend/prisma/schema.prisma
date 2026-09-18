@@ -34,6 +34,27 @@ model User {
   campaigns      Campaign[]
   passwordResetTokens PasswordResetToken[]
   notifications  Notification[]
+  telegramChatId String?    @unique
+  telegramLinkCodes TelegramLinkCode[]
+  // Segredo TOTP (RFC 6238) — sempre criptografado em repouso via
+  // CredentialCryptoService, nunca guardado nem devolvido em texto puro.
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
+  twoFactorBackupCodes TwoFactorBackupCode[]
+}
+
+// Códigos de recuperação de uso único pra quem ativou 2FA e perdeu acesso
+// ao app autenticador — mesmo padrão de "hash + uso único" já usado em
+// PasswordResetToken/TelegramLinkCode.
+model TwoFactorBackupCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Product {
@@ -54,6 +75,7 @@ model Product {
   campaignProducts CampaignProduct[]
 
   @@index([status])
+  @@index([categoryId])
 }
 
 model Category {
@@ -72,8 +94,11 @@ model Feedback {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   product   Product        @relation(fields: [productId], references: [id])
-  user      User           @relation(fields: [userId], references: [id])
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   likes     FeedbackLike[]
+
+  @@index([userId])
+  @@index([productId])
 }
 
 model FeedbackLike {
@@ -81,10 +106,11 @@ model FeedbackLike {
   userId     String
   feedbackId String
   createdAt  DateTime @default(now())
-  feedback   Feedback @relation(fields: [feedbackId], references: [id])
-  user       User     @relation(fields: [userId], references: [id])
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, feedbackId])
+  @@index([feedbackId])
 }
 
 model ProductViewLog {
@@ -94,6 +120,8 @@ model ProductViewLog {
   userAgent String?
   createdAt DateTime @default(now())
   product   Product  @relation(fields: [productId], references: [id])
+
+  @@index([productId])
 }
 
 model AuditLog {
@@ -106,6 +134,9 @@ model AuditLog {
   userAgent String?
   createdAt DateTime @default(now())
   user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
 }
 
 model Session {
@@ -114,7 +145,9 @@ model Session {
   token     String   @unique
   expiresAt DateTime
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Notification {
@@ -143,6 +176,23 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+// Código de uso único pra provar que quem está falando com o bot do
+// Telegram é dono da conta — tanto o código opaco do link gerado no painel
+// (/start) quanto o código de 6 dígitos mandado por e-mail (/confirmar)
+// usam esta mesma tabela, com o mesmo ciclo de vida (expira, é usado uma
+// vez só).
+model TelegramLinkCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 model UserProfile {
   id        String   @id @default(uuid())
   userId    String   @unique
@@ -163,10 +213,13 @@ model AffiliateLink {
   userId       String
   productId    String?
   createdAt    DateTime    @default(now())
-  user         User        @relation(fields: [userId], references: [id])
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   product      Product?    @relation(fields: [productId], references: [id])
   salesPosts   SalesPost[]
   clicks       AffiliateLinkClick[]
+
+  @@index([userId])
+  @@index([productId])
 }
 
 model AffiliateLinkClick {
@@ -175,7 +228,7 @@ model AffiliateLinkClick {
   ip              String?
   userAgent       String?
   createdAt       DateTime      @default(now())
-  affiliateLink   AffiliateLink @relation(fields: [affiliateLinkId], references: [id])
+  affiliateLink   AffiliateLink @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
 
   @@index([affiliateLinkId])
   @@index([createdAt])
@@ -190,8 +243,10 @@ model Subscription {
   expiresAt DateTime?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
-  user      User               @relation(fields: [userId], references: [id])
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan               @relation(fields: [planId], references: [id])
+
+  @@index([planId])
 }
 
 model Plan {
@@ -213,13 +268,18 @@ model Plan {
 
 model Payment {
   id                String        @id @default(uuid())
-  userId            String
+  // Opcional de propósito: registro financeiro precisa sobreviver à exclusão
+  // da conta (retenção legal/fiscal) — perde só o vínculo com a pessoa,
+  // nunca a linha em si (ver onDelete: SetNull abaixo).
+  userId            String?
   provider          String
   externalReference String        @unique
   amount            Float
   status            PaymentStatus @default(PENDING)
   createdAt         DateTime      @default(now())
-  user              User          @relation(fields: [userId], references: [id])
+  user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
 }
 
 model WebhookEvent {
@@ -241,7 +301,9 @@ model SupportTicket {
   respondedAt DateTime?
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
-  user        User                @relation(fields: [userId], references: [id])
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model LegalDocument {
@@ -282,7 +344,7 @@ model ApiKey {
   revokedAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-  user          User      @relation(fields: [userId], references: [id])
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   requestLogs   ApiKeyRequestLog[]
 
   @@index([userId])
@@ -295,7 +357,7 @@ model ApiKeyRequestLog {
   statusCode Int
   ip         String?
   createdAt  DateTime @default(now())
-  apiKey     ApiKey   @relation(fields: [apiKeyId], references: [id])
+  apiKey     ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
 
   @@index([apiKeyId])
   @@index([createdAt])
@@ -308,8 +370,10 @@ model ContentTemplate {
   body      String
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-  user      User       @relation(fields: [userId], references: [id])
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   campaigns Campaign[]
+
+  @@index([userId])
 }
 
 model Campaign {
@@ -327,11 +391,15 @@ model Campaign {
   minRating          Float?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
-  user               User             @relation(fields: [userId], references: [id])
-  template           ContentTemplate  @relation(fields: [templateId], references: [id])
-  connection         SocialConnection @relation(fields: [connectionId], references: [id])
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template           ContentTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  connection         SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   products           CampaignProduct[]
   posts              SalesPost[]
+
+  @@index([userId])
+  @@index([templateId])
+  @@index([connectionId])
 }
 
 model CampaignProduct {
@@ -339,10 +407,11 @@ model CampaignProduct {
   campaignId String
   productId  String
   createdAt  DateTime @default(now())
-  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   product    Product  @relation(fields: [productId], references: [id])
 
   @@unique([campaignId, productId])
+  @@index([productId])
 }
 
 model MarketplaceTag {
@@ -352,7 +421,7 @@ model MarketplaceTag {
   affiliateTag String
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-  user         User        @relation(fields: [userId], references: [id])
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, marketplace])
 }
@@ -363,9 +432,10 @@ model OAuthAccount {
   providerAccountId String
   userId            String
   createdAt         DateTime      @default(now())
-  user              User          @relation(fields: [userId], references: [id])
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model SocialConnection {
@@ -377,9 +447,11 @@ model SocialConnection {
   isActive  Boolean        @default(true)
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
-  user      User           @relation(fields: [userId], references: [id])
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   targets   SalesPostTarget[]
   campaigns Campaign[]
+
+  @@index([userId])
 }
 
 model SalesPost {
@@ -396,13 +468,15 @@ model SalesPost {
   status         SalesPostStatus @default(DRAFT)
   scheduledAt    DateTime?
   createdAt      DateTime        @default(now())
-  user           User            @relation(fields: [userId], references: [id])
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   affiliateLink  AffiliateLink?  @relation(fields: [affiliateLinkId], references: [id])
   campaign       Campaign?       @relation(fields: [campaignId], references: [id])
   targets        SalesPostTarget[]
 
   @@unique([campaignId, jobId])
+  @@index([userId])
   @@index([campaignId])
+  @@index([affiliateLinkId])
 }
 
 model SalesPostTarget {
@@ -412,8 +486,11 @@ model SalesPostTarget {
   status       SalesPostStatus  @default(DRAFT)
   sentAt       DateTime?
   errorMessage String?
-  salesPost    SalesPost        @relation(fields: [salesPostId], references: [id])
-  connection   SocialConnection @relation(fields: [connectionId], references: [id])
+  salesPost    SalesPost        @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
+  connection   SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([salesPostId])
+  @@index([connectionId])
 }
 
 enum Role {
@@ -442,6 +519,36 @@ enum Marketplace {
   JD_COM
   RAKUTEN
   LAZADA
+  KABUM
+  NATURA
+  NETSHOES
+  CENTAURO
+  DECATHLON
+  DAFITI
+  RENNER
+  CEA
+  FAST_SHOP
+  TOK_STOK
+  LEROY_MERLIN
+  IKEA
+  AWIN_OUTRAS
+  NIKE
+  ADIDAS
+  UNDER_ARMOUR
+  SAMSUNG
+  DYSON
+  EXPEDIA
+  HILTON
+  TRIP_COM
+  SEPHORA
+  LOOKFANTASTIC
+  DOUGLAS
+  VODAFONE
+  SKY
+  WAYFAIR
+  NORDVPN
+  BOOKING_COM
+  HP
 }
 
 enum SubscriptionStatus {
@@ -452,6 +559,7 @@ enum SubscriptionStatus {
 }
 
 enum PlanTier {
+  FREE
   STARTER
   PRO
   BUSINESS
@@ -500,6 +608,12 @@ enum SocialPlatform {
   SAAS_FEED
   X
   TIKTOK_SHOP
+  POSTIZ
+  WECHAT
+  WEIBO
+  VK
+  LINE
+  NOTION
 }
 
 enum SalesPostStatus {
