@@ -33,3 +33,6 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 /generated/prisma
+
+# User-uploaded files (avatars, etc.) — not source, never committed
+/uploads

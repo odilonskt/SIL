@@ -11,6 +11,16 @@ export function getOAuthUrl(provider: OAuthProvider): string {
 }
 
 /**
+ * `UserProfile.imageUrl` guarda um caminho relativo (`/uploads/avatars/..`)
+ * desde que o avatar passou a ser um upload de verdade — precisa da origem
+ * da API na frente pra virar uma URL que o navegador consiga carregar.
+ */
+export function getAvatarUrl(imageUrl: string | null | undefined): string | undefined {
+  if (!imageUrl) return undefined;
+  return imageUrl.startsWith("http") ? imageUrl : `${API_BASE_URL}${imageUrl}`;
+}
+
+/**
  * Um 401 em /auth/me é o sinal normal de "visitante sem sessão" — todo mount
  * do AuthProvider chama essa rota, inclusive em páginas públicas (home,
  * /login, /register, /terms...). Redirecionar nesse caso expulsaria

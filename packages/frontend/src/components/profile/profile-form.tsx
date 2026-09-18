@@ -7,13 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import api from "@/lib/api";
+import api, { getAvatarUrl } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { Camera, Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { ActivityFeed } from "./activity-feed";
+
+const ACCEPTED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 
 const profileSchema = z.object({
   bio: z
@@ -29,11 +33,6 @@ const profileSchema = z.object({
   website: z
     .string()
     .url("Website deve ser uma URL válida")
-    .optional()
-    .or(z.literal("")),
-  imageUrl: z
-    .string()
-    .url("URL da imagem inválida")
     .optional()
     .or(z.literal("")),
 });
@@ -54,16 +53,18 @@ export function ProfileForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { bio: "", phone: "", website: "", imageUrl: "" },
+    defaultValues: { bio: "", phone: "", website: "" },
   });
 
   useEffect(() => {
@@ -72,12 +73,9 @@ export function ProfileForm() {
         bio: user.profile.bio ?? "",
         phone: user.profile.phone ?? "",
         website: user.profile.website ?? "",
-        imageUrl: user.profile.imageUrl ?? "",
       });
     }
   }, [user, reset]);
-
-  const imageUrl = watch("imageUrl");
 
   const onSubmit = async (data: ProfileFormData) => {
     setIsSaving(true);
@@ -89,7 +87,6 @@ export function ProfileForm() {
         bio: data.bio || undefined,
         phone: data.phone || undefined,
         website: data.website || undefined,
-        imageUrl: data.imageUrl || undefined,
       });
       await refreshUser();
       setSuccess(true);
@@ -97,6 +94,48 @@ export function ProfileForm() {
       setError(getApiErrorMessage(err, "Erro ao salvar o perfil"));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setAvatarError("");
+
+    if (!ACCEPTED_AVATAR_TYPES.includes(file.type)) {
+      setAvatarError("Envie uma imagem JPEG, PNG ou WEBP");
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE_BYTES) {
+      setAvatarError("A imagem deve ter no máximo 5MB");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("avatar", file);
+      await api.post("/auth/profile/avatar", formData);
+      await refreshUser();
+    } catch (err) {
+      setAvatarError(getApiErrorMessage(err, "Erro ao enviar a foto"));
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarError("");
+    setIsUploadingAvatar(true);
+    try {
+      await api.delete("/auth/profile/avatar");
+      await refreshUser();
+    } catch (err) {
+      setAvatarError(getApiErrorMessage(err, "Erro ao remover a foto"));
+    } finally {
+      setIsUploadingAvatar(false);
     }
   };
 
@@ -133,19 +172,64 @@ export function ProfileForm() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center gap-4">
-            <Avatar size="xl">
-              {imageUrl ? (
-                <AvatarImage src={imageUrl} alt={user.name} />
-              ) : null}
-              <AvatarFallback className="text-lg">
-                {getInitials(user.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div>
+            <div className="relative">
+              <Avatar size="xl">
+                {user.profile?.imageUrl ? (
+                  <AvatarImage
+                    src={getAvatarUrl(user.profile.imageUrl)}
+                    alt={user.name}
+                    className="object-cover"
+                  />
+                ) : null}
+                <AvatarFallback className="text-lg">
+                  {getInitials(user.name)}
+                </AvatarFallback>
+              </Avatar>
+              <button
+                type="button"
+                aria-label="Alterar foto de perfil"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploadingAvatar}
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
+              >
+                {isUploadingAvatar ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarChange}
+                className="sr-only"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+            </div>
+            <div className="flex-1">
               <p className="font-medium">{user.name}</p>
               <p className="text-sm text-muted-foreground">{user.email}</p>
+              {user.profile?.imageUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  disabled={isUploadingAvatar}
+                  className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  Remover foto
+                </button>
+              )}
             </div>
           </div>
+
+          {avatarError && (
+            <Alert variant="destructive">
+              <AlertDescription>{avatarError}</AlertDescription>
+            </Alert>
+          )}
 
           {error && (
             <Alert variant="destructive">
@@ -203,23 +287,6 @@ export function ProfileForm() {
               />
               {errors.website && (
                 <p className="mt-1 text-sm text-destructive">{errors.website.message}</p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="imageUrl" className="mb-2 block text-sm font-medium">
-                URL da foto de perfil
-              </Label>
-              <Input
-                id="imageUrl"
-                placeholder="https://exemplo.com/foto.jpg"
-                {...register("imageUrl")}
-                disabled={isSaving}
-              />
-              {errors.imageUrl && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.imageUrl.message}
-                </p>
               )}
             </div>
 

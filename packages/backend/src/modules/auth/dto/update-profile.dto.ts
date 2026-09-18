@@ -20,8 +20,4 @@ export class UpdateProfileDto {
     },
   )
   website?: string;
-
-  @IsOptional()
-  @IsString()
-  imageUrl?: string;
 }

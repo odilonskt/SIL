@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { AvatarStorageService } from './avatar-storage.service';
 import { TwoFactorService } from './two-factor.service';
 import { hashPassword } from './utils/password.util';
 
@@ -51,6 +52,10 @@ describe('AuthService', () => {
         {
           provide: TwoFactorService,
           useValue: { ...twoFactorService, setup: jest.fn(), enable: jest.fn(), disable: jest.fn() },
+        },
+        {
+          provide: AvatarStorageService,
+          useValue: { save: jest.fn(), delete: jest.fn() },
         },
       ],
     }).compile();

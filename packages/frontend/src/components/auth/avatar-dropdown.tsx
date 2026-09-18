@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getAvatarUrl } from "@/lib/api";
 import { useRouter } from "next/navigation";
 
 import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
@@ -44,7 +45,7 @@ export function AvatarDropdown() {
           <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
             {user.profile?.imageUrl ? (
               <AvatarImage
-                src={user.profile.imageUrl}
+                src={getAvatarUrl(user.profile.imageUrl)}
                 alt={user.name}
                 className="object-cover"
               />

@@ -9,6 +9,7 @@ import { PrismaModule } from '../shared/prisma/prisma.module';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AvatarStorageService } from './avatar-storage.service';
 import { FacebookStrategy } from './strategies/facebook.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -35,6 +36,7 @@ import { TwoFactorService } from './two-factor.service';
   providers: [
     AuthService,
     TwoFactorService,
+    AvatarStorageService,
     JwtStrategy,
     GoogleStrategy,
     MicrosoftStrategy,

@@ -13,13 +13,16 @@ import { User, UserProfile } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { AvatarStorageService } from './avatar-storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { TwoFactorService } from './two-factor.service';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
+import { AllowedImageType } from './utils/image-signature.util';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 
 export interface RequestMeta {
@@ -44,6 +47,7 @@ export class AuthService {
     private mailService: MailService,
     private planAccess: PlanAccessService,
     private twoFactorService: TwoFactorService,
+    private avatarStorage: AvatarStorageService,
   ) {}
 
   async login(loginDto: LoginDto, meta: RequestMeta = {}) {
@@ -307,23 +311,55 @@ export class AuthService {
     return this.sanitizeUser(user);
   }
 
-  async updateProfile(userId: string, data: any) {
+  async updateProfile(userId: string, data: UpdateProfileDto) {
     const profile = await this.prisma.userProfile.upsert({
       where: { userId },
       update: {
         bio: data.bio,
         phone: data.phone,
         website: data.website,
-        imageUrl: data.imageUrl,
       },
       create: {
         userId,
         bio: data.bio,
         phone: data.phone,
         website: data.website,
-        imageUrl: data.imageUrl,
       },
     });
+    return profile;
+  }
+
+  async updateAvatar(userId: string, buffer: Buffer, type: AllowedImageType) {
+    const existing = await this.prisma.userProfile.findUnique({
+      where: { userId },
+      select: { imageUrl: true },
+    });
+
+    const imageUrl = await this.avatarStorage.save(buffer, type);
+
+    const profile = await this.prisma.userProfile.upsert({
+      where: { userId },
+      update: { imageUrl },
+      create: { userId, imageUrl },
+    });
+
+    await this.avatarStorage.delete(existing?.imageUrl);
+    return profile;
+  }
+
+  async removeAvatar(userId: string) {
+    const existing = await this.prisma.userProfile.findUnique({
+      where: { userId },
+      select: { imageUrl: true },
+    });
+
+    const profile = await this.prisma.userProfile.upsert({
+      where: { userId },
+      update: { imageUrl: null },
+      create: { userId, imageUrl: null },
+    });
+
+    await this.avatarStorage.delete(existing?.imageUrl);
     return profile;
   }
 

@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -10,12 +12,16 @@ import {
   Put,
   Req,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
+import { memoryStorage } from 'multer';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
@@ -36,6 +42,9 @@ import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { TwoFactorService } from './two-factor.service';
+import { detectImageType } from './utils/image-signature.util';
+
+const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 
 @ApiTags('auth')
 @Controller('auth')
@@ -240,6 +249,41 @@ export class AuthController {
     @Body() updateProfileDto: UpdateProfileDto,
   ) {
     return await this.authService.updateProfile(user.userId, updateProfileDto);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('profile/avatar')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('avatar', {
+      storage: memoryStorage(),
+      limits: { fileSize: MAX_AVATAR_SIZE_BYTES },
+    }),
+  )
+  async uploadAvatar(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Envie uma imagem no campo "avatar"');
+    }
+
+    // Nunca confia no `mimetype` declarado pelo multipart (controlado pelo
+    // cliente) — confere os magic bytes de verdade antes de salvar.
+    const type = detectImageType(file.buffer);
+    if (!type) {
+      throw new BadRequestException(
+        'Formato de imagem inválido — envie um JPEG, PNG ou WEBP',
+      );
+    }
+
+    return this.authService.updateAvatar(user.userId, file.buffer, type);
+  }
+
+  @Delete('profile/avatar')
+  @HttpCode(HttpStatus.OK)
+  async removeAvatar(@CurrentUser() user: AuthenticatedUser) {
+    return this.authService.removeAvatar(user.userId);
   }
 
   private setAuthCookie(res: Response, accessToken: string) {
