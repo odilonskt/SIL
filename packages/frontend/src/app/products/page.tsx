@@ -1,6 +1,7 @@
 import { Header } from "@/components/Header/page";
 import { ProductsList } from "@/components/products/products-list";
 import { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Produtos | FeedBack Pro",
@@ -12,7 +13,9 @@ export default function ProductsPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8">
-        <ProductsList />
+        <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
+          <ProductsList />
+        </Suspense>
       </main>
     </div>
   );

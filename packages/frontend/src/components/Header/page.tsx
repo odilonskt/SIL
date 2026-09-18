@@ -3,9 +3,16 @@
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import api from "@/lib/api";
 import {
   BarChart3,
@@ -19,8 +26,8 @@ import {
   Star,
   Users,
   Workflow,
-  X,
 } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -74,9 +81,9 @@ export function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData(e.target as HTMLFormElement);
-    const search = formData.get("search") as string;
-    if (search.trim()) {
-      router.push(`/search?q=${encodeURIComponent(search)}`);
+    const search = (formData.get("search") as string).trim();
+    if (search) {
+      router.push(`/products?search=${encodeURIComponent(search)}`);
     }
   };
 
@@ -104,14 +111,21 @@ export function Header() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-all duration-200 ${
+                    className={`relative flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
                       isActive
-                        ? "bg-accent font-semibold text-foreground"
+                        ? "font-semibold text-foreground"
                         : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
-                    {item.name}
+                    {isActive && (
+                      <motion.span
+                        layoutId="header-nav-active-pill"
+                        className="absolute inset-0 rounded-full bg-accent"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                    <Icon className="relative z-10 h-4 w-4" />
+                    <span className="relative z-10">{item.name}</span>
                   </Link>
                 );
               })}
@@ -133,6 +147,8 @@ export function Header() {
                 className="pl-10 w-64 lg:w-80"
               />
             </form>
+
+            <ThemeToggleButton />
 
             {/* Notificações */}
             <Button
@@ -186,81 +202,86 @@ export function Header() {
               className="md:hidden"
               aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"}
               aria-expanded={isMobileMenuOpen}
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => setIsMobileMenuOpen(true)}
             >
-              {isMobileMenuOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
+              <Menu className="h-5 w-5" />
             </Button>
           </div>
         </div>
-
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-border/60 py-4 animate-in slide-in-from-top duration-200">
-            <div className="flex flex-col gap-2">
-              {/* Mobile Search */}
-              <form onSubmit={handleSearch} className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  name="search"
-                  aria-label="Buscar"
-                  placeholder="Buscar..."
-                  className="pl-10 w-full"
-                />
-              </form>
-
-              {/* Mobile Navigation */}
-              {navigation.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={`flex items-center gap-3 rounded-xl px-4 py-3 ${
-                      isActive
-                        ? "bg-accent font-semibold text-foreground"
-                        : "text-muted-foreground hover:bg-accent/60"
-                    }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    <Icon className="h-5 w-5" />
-                    {item.name}
-                  </Link>
-                );
-              })}
-
-              {/* Mobile Auth */}
-              {!user && (
-                <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-border/60">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      router.push("/login");
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className="w-full"
-                  >
-                    Entrar
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      router.push("/register");
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className="w-full"
-                  >
-                    Cadastrar
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Mobile Menu */}
+      <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+        <SheetContent side="right" className="w-4/5 sm:max-w-xs">
+          <SheetHeader>
+            <SheetTitle>Menu</SheetTitle>
+          </SheetHeader>
+
+          <div className="mt-4 flex flex-col gap-2">
+            {/* Mobile Search */}
+            <form onSubmit={handleSearch} className="relative mb-2">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                name="search"
+                aria-label="Buscar"
+                placeholder="Buscar..."
+                className="pl-10 w-full"
+              />
+            </form>
+
+            {/* Mobile Navigation */}
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-colors duration-200 ${
+                    isActive
+                      ? "bg-accent font-semibold text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60"
+                  }`}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Icon className="h-5 w-5" />
+                  {item.name}
+                </Link>
+              );
+            })}
+
+            <div className="mt-2 flex items-center justify-between rounded-xl px-4 py-3">
+              <span className="text-sm text-muted-foreground">Tema</span>
+              <ThemeToggleButton />
+            </div>
+
+            {/* Mobile Auth */}
+            {!user && (
+              <div className="mt-2 flex flex-col gap-2 border-t border-border/60 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    router.push("/login");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full"
+                >
+                  Entrar
+                </Button>
+                <Button
+                  onClick={() => {
+                    router.push("/register");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full"
+                >
+                  Cadastrar
+                </Button>
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }

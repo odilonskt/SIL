@@ -22,6 +22,7 @@ import {
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { ChevronDown, Eye, MessageSquare, Plus, Tags } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
 import { ProductFormDialog } from "./product-form-dialog";
@@ -51,6 +52,8 @@ function formatPrice(value: number | null): string {
 export function ProductsList() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const isAdmin = user?.role === "ADMIN";
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get("search") ?? "";
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -59,8 +62,8 @@ export function ProductsList() {
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [error, setError] = useState("");
 
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
 
