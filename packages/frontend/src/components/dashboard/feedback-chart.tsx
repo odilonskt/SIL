@@ -69,11 +69,11 @@ export function FeedbackChart() {
   const minValue = view ? Math.min(...view.values) : 0;
 
   return (
-    <Card className="border-0 shadow-sm">
+    <Card className="rounded-3xl border-0 shadow-sm">
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
+            <div className="rounded-2xl p-2 bg-primary/10">
               <BarChart3 className="h-5 w-5 text-primary" />
             </div>
             <CardTitle>Feedback ao Longo do Tempo</CardTitle>
@@ -104,7 +104,7 @@ export function FeedbackChart() {
 
       <CardContent>
         {!view ? (
-          <div className="h-64 animate-pulse rounded-lg bg-muted" />
+          <div className="h-64 animate-pulse rounded-2xl bg-muted" />
         ) : (
           <>
             <div className="flex items-end justify-between mb-8">
@@ -144,10 +144,10 @@ export function FeedbackChart() {
                         {view.labels[index]}
                       </div>
                       <div
-                        className="w-full bg-gradient-to-t from-primary to-primary/60 rounded-t-lg hover:opacity-90 transition-opacity cursor-pointer group relative"
+                        className="w-full bg-gradient-to-t from-primary to-primary/60 rounded-t-2xl hover:opacity-90 transition-opacity cursor-pointer group relative"
                         style={{ height: `${height}%`, minHeight: "4px" }}
                       >
-                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-foreground text-background text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-foreground text-background text-xs px-2 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                           {value} feedbacks
                         </div>
                       </div>

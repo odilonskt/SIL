@@ -94,9 +94,9 @@ export function StatsCards() {
     >
       {!totals
         ? Array.from({ length: 6 }).map((_, index) => (
-            <Card key={index} className="overflow-hidden border-0 shadow-sm">
+            <Card key={index} className="overflow-hidden rounded-3xl border-0 shadow-sm">
               <CardContent className="pt-6">
-                <div className="h-16 animate-pulse rounded-lg bg-muted" />
+                <div className="h-16 animate-pulse rounded-2xl bg-muted" />
               </CardContent>
             </Card>
           ))
@@ -105,13 +105,13 @@ export function StatsCards() {
             return (
               <Card
                 key={stat.title}
-                className="overflow-hidden border-0 shadow-sm hover:shadow-md transition-shadow duration-300"
+                className="overflow-hidden rounded-3xl border-0 shadow-sm transition-shadow duration-300 hover:shadow-md"
               >
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
-                  <div className={`p-2 rounded-lg ${stat.bgColor}`}>
+                  <div className={`rounded-2xl p-2 ${stat.bgColor}`}>
                     <Icon className={`h-4 w-4 ${stat.color}`} />
                   </div>
                 </CardHeader>
