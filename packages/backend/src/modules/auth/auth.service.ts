@@ -9,13 +9,16 @@ import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
 
 import { ConfigService } from '@nestjs/config';
+import { User, UserProfile } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { TwoFactorService } from './two-factor.service';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 
@@ -26,6 +29,9 @@ export interface RequestMeta {
 
 const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const TWO_FACTOR_PENDING_TTL = '5m';
+
+type UserWithProfile = User & { profile: UserProfile | null };
 
 @Injectable()
 export class AuthService {
@@ -36,6 +42,8 @@ export class AuthService {
     private jwtService: JwtService,
     private configService: ConfigService,
     private mailService: MailService,
+    private planAccess: PlanAccessService,
+    private twoFactorService: TwoFactorService,
   ) {}
 
   async login(loginDto: LoginDto, meta: RequestMeta = {}) {
@@ -63,13 +71,85 @@ export class AuthService {
       });
     }
 
+    if (user.twoFactorEnabled) {
+      // Ainda não emite sessão nenhuma — só um token de curta duração que só
+      // serve pra provar, no passo seguinte, que a senha já foi conferida.
+      const pendingToken = this.jwtService.sign(
+        { sub: user.id, purpose: '2fa-pending' },
+        { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
+      );
+      return { requires2FA: true, pendingToken };
+    }
+
+    return this.finishLogin(user, meta);
+  }
+
+  async completeTwoFactorLogin(pendingToken: string, code: string, meta: RequestMeta = {}) {
+    let payload: { sub: string; purpose: string };
+    try {
+      payload = this.jwtService.verify(pendingToken, {
+        secret: this.configService.get('JWT_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
+    }
+
+    if (payload.purpose !== '2fa-pending') {
+      throw new UnauthorizedException('Token de verificação inválido');
+    }
+
+    const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
+    if (!isValidCode) {
+      throw new UnauthorizedException('Código de verificação inválido');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      include: { profile: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException('Usuário não encontrado');
+    }
+
+    return this.finishLogin(user, meta);
+  }
+
+  private async finishLogin(user: UserWithProfile, meta: RequestMeta) {
+    // Verifica ANTES de logar este login — senão o próprio registro que
+    // estamos prestes a criar apareceria como "já visto" na consulta.
+    const isNewDevice = await this.isNewDeviceOrIp(user.id, meta);
+
     await this.logAuthEvent('LOGIN', user.id, meta);
+
+    if (isNewDevice) {
+      await this.logAuthEvent('NEW_DEVICE_LOGIN', user.id, meta);
+      try {
+        await this.mailService.sendNewDeviceLoginEmail(user.email, meta);
+      } catch (err) {
+        // Falha no envio não pode impedir o login — só fica no log.
+        this.logger.error(`Falha ao enviar e-mail de novo dispositivo: ${err}`);
+      }
+    }
 
     const token = await this.issueSession(user);
     return {
       user: this.sanitizeUser(user),
       access_token: token,
     };
+  }
+
+  async disableTwoFactor(userId: string, password: string): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { password: true },
+    });
+
+    if (!user?.password || !(await verifyPassword(user.password, password))) {
+      throw new UnauthorizedException('Senha incorreta');
+    }
+
+    await this.twoFactorService.disable(userId);
+    return { message: '2FA desativado com sucesso' };
   }
 
   async register(registerDto: RegisterDto, meta: RequestMeta = {}) {
@@ -97,6 +177,7 @@ export class AuthService {
       include: { profile: true },
     });
 
+    await this.planAccess.assignFreePlan(user.id);
     await this.logAuthEvent('USER_CREATED', user.id, meta);
 
     const token = await this.issueSession(user);
@@ -108,9 +189,7 @@ export class AuthService {
 
   async oauthLogin(profile: OAuthProfile, meta: RequestMeta = {}) {
     if (!profile.email) {
-      throw new UnauthorizedException(
-        'Não foi possível obter o e-mail da conta do provedor',
-      );
+      throw new UnauthorizedException('Não foi possível obter o e-mail da conta do provedor');
     }
 
     const existingAccount = await this.prisma.oAuthAccount.findUnique({
@@ -163,11 +242,11 @@ export class AuthService {
       include: { profile: true },
     });
 
-    await this.logAuthEvent(
-      isNewUser ? 'USER_CREATED' : 'LOGIN',
-      userId,
-      meta,
-    );
+    if (isNewUser) {
+      await this.planAccess.assignFreePlan(userId);
+    }
+
+    await this.logAuthEvent(isNewUser ? 'USER_CREATED' : 'LOGIN', userId, meta);
 
     const token = await this.issueSession(user);
     return {
@@ -334,9 +413,7 @@ export class AuthService {
     });
 
     if (!user || !user.password) {
-      throw new BadRequestException(
-        'Esta conta não tem senha definida (login via provedor OAuth)',
-      );
+      throw new BadRequestException('Esta conta não tem senha definida (login via provedor OAuth)');
     }
 
     const passwordMatch = await verifyPassword(user.password, dto.currentPassword);
@@ -388,13 +465,14 @@ export class AuthService {
   }
 
   private sanitizeUser(user: any) {
-    const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    const { password, twoFactorSecret, ...safeUser } = user;
+    return safeUser;
   }
 
   private async logAuthEvent(
     action:
       | 'LOGIN'
+      | 'NEW_DEVICE_LOGIN'
       | 'USER_CREATED'
       | 'PASSWORD_RESET_REQUESTED'
       | 'PASSWORD_RESET_COMPLETED'
@@ -412,5 +490,29 @@ export class AuthService {
         userAgent: meta.userAgent,
       },
     });
+  }
+
+  // "Novo dispositivo" aqui é heurístico (IP ou user-agent nunca vistos
+  // antes pra essa conta em LOGIN/USER_CREATED) — não é fingerprinting de
+  // dispositivo de verdade, só um sinal razoável pra avisar o usuário sem
+  // guardar dado novo nenhum além do que já é logado em todo login.
+  private async isNewDeviceOrIp(userId: string, meta: RequestMeta): Promise<boolean> {
+    if (!meta.ip && !meta.userAgent) {
+      return false;
+    }
+
+    const seenBefore = await this.prisma.auditLog.findFirst({
+      where: {
+        userId,
+        action: { in: ['LOGIN', 'USER_CREATED'] },
+        OR: [
+          ...(meta.ip ? [{ ip: meta.ip }] : []),
+          ...(meta.userAgent ? [{ userAgent: meta.userAgent }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+
+    return !seenBefore;
   }
 }

@@ -31,11 +31,18 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+const twoFactorSchema = z.object({
+  code: z.string().min(1, "Informe o código"),
+});
+
+type TwoFactorFormData = z.infer<typeof twoFactorSchema>;
+
 export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const { login } = useAuth();
+  const [pendingToken, setPendingToken] = useState<string | null>(null);
+  const { login, verifyTwoFactorLogin } = useAuth();
 
   const {
     register,
@@ -51,18 +58,126 @@ export function LoginForm() {
     },
   });
 
+  const {
+    register: registerTwoFactor,
+    handleSubmit: handleTwoFactorSubmit,
+    formState: { errors: twoFactorErrors },
+  } = useForm<TwoFactorFormData>({
+    resolver: zodResolver(twoFactorSchema),
+    defaultValues: { code: "" },
+  });
+
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     setError("");
 
     try {
-      await login(data.email, data.password);
+      const result = await login(data.email, data.password);
+      if (result.requires2FA) {
+        setPendingToken(result.pendingToken);
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, "Credenciais inválidas"));
     } finally {
       setIsLoading(false);
     }
   };
+
+  const onTwoFactorSubmit = async (data: TwoFactorFormData) => {
+    if (!pendingToken) return;
+    setIsLoading(true);
+    setError("");
+
+    try {
+      await verifyTwoFactorLogin(pendingToken, data.code.trim());
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Código de verificação inválido"));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (pendingToken) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
+        <div className="absolute right-4 top-4">
+          <ThemeToggleButton />
+        </div>
+
+        <Card className="w-full max-w-md overflow-hidden border shadow-sm">
+          <CardHeader className="space-y-1 pb-8 pt-10 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
+              <Lock className="h-8 w-8 text-primary-foreground" />
+            </div>
+            <CardTitle className="text-3xl font-semibold tracking-tight">
+              Verificação em duas etapas
+            </CardTitle>
+            <CardDescription>
+              Digite o código do seu app autenticador ou um código de backup
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="pb-10">
+            {error && (
+              <Alert
+                variant="destructive"
+                className="mb-6 animate-in slide-in-from-top"
+              >
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <form
+              onSubmit={handleTwoFactorSubmit(onTwoFactorSubmit)}
+              className="space-y-6"
+              noValidate
+            >
+              <div>
+                <Label htmlFor="code" className="mb-2 block text-sm font-medium">
+                  Código de verificação
+                </Label>
+                <Input
+                  id="code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="000000"
+                  className="h-12 text-center text-lg tracking-widest"
+                  autoFocus
+                  {...registerTwoFactor("code")}
+                  disabled={isLoading}
+                />
+                {twoFactorErrors.code && (
+                  <p className="mt-1 text-sm text-destructive">
+                    {twoFactorErrors.code.message}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                className="h-12 w-full text-lg font-semibold"
+                disabled={isLoading}
+              >
+                {isLoading ? "Verificando..." : "Confirmar"}
+              </Button>
+
+              <button
+                type="button"
+                className="block w-full text-center text-sm font-medium text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  setPendingToken(null);
+                  setError("");
+                }}
+              >
+                Voltar para o login
+              </button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background p-4">

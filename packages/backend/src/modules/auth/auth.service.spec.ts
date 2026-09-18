@@ -4,7 +4,9 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { MailService } from '../shared/mail/mail.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { TwoFactorService } from './two-factor.service';
 import { hashPassword } from './utils/password.util';
 
 type MockFn = jest.Mock;
@@ -12,34 +14,50 @@ type MockFn = jest.Mock;
 interface PrismaMock {
   user: { findUnique: MockFn; update: MockFn };
   session: { create: MockFn; findFirst: MockFn; deleteMany: MockFn };
-  auditLog: { create: MockFn };
+  auditLog: { create: MockFn; findFirst: MockFn };
 }
 
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaMock;
-  let mailService: { sendPasswordChangedEmail: MockFn };
+  let mailService: { sendPasswordChangedEmail: MockFn; sendNewDeviceLoginEmail: MockFn };
+  let twoFactorService: { verifyCode: MockFn };
+  let jwtService: { sign: MockFn; verify: MockFn };
 
   beforeEach(async () => {
     prisma = {
       user: { findUnique: jest.fn(), update: jest.fn() },
       session: { create: jest.fn(), findFirst: jest.fn(), deleteMany: jest.fn() },
-      auditLog: { create: jest.fn() },
+      auditLog: { create: jest.fn(), findFirst: jest.fn() },
     };
-    mailService = { sendPasswordChangedEmail: jest.fn() };
+    mailService = {
+      sendPasswordChangedEmail: jest.fn(),
+      sendNewDeviceLoginEmail: jest.fn(),
+    };
+    twoFactorService = { verifyCode: jest.fn() };
+    jwtService = {
+      sign: jest.fn().mockReturnValue('signed.jwt.token'),
+      verify: jest.fn().mockReturnValue({ sub: 'user-1', purpose: '2fa-pending' }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: PrismaService, useValue: prisma },
-        { provide: JwtService, useValue: { sign: jest.fn().mockReturnValue('signed.jwt.token') } },
+        { provide: JwtService, useValue: jwtService },
         { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('test-secret') } },
         { provide: MailService, useValue: mailService },
+        { provide: PlanAccessService, useValue: { assignFreePlan: jest.fn() } },
+        {
+          provide: TwoFactorService,
+          useValue: { ...twoFactorService, setup: jest.fn(), enable: jest.fn(), disable: jest.fn() },
+        },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
     prisma.auditLog.create.mockResolvedValue({});
+    prisma.auditLog.findFirst.mockResolvedValue({ id: 'previous-login' });
     prisma.session.create.mockResolvedValue({});
   });
 
@@ -68,7 +86,54 @@ describe('AuthService', () => {
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
-    it('nunca retorna o hash de senha no resultado de um login válido', async () => {
+    it('nunca retorna o hash de senha nem o segredo de 2FA no resultado de um login válido', async () => {
+      const passwordHash = await hashPassword('senha-correta');
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'user@example.com',
+        password: passwordHash,
+        role: 'USER',
+        name: 'User',
+        twoFactorSecret: 'encrypted-secret-ciphertext',
+        twoFactorEnabled: false,
+      });
+
+      const result = await service.login({
+        email: 'user@example.com',
+        password: 'senha-correta',
+      });
+
+      if (!('access_token' in result)) {
+        throw new Error('esperava um login concluído, não um pedido de 2FA');
+      }
+
+      expect(result.user).not.toHaveProperty('password');
+      expect(result.user).not.toHaveProperty('twoFactorSecret');
+      expect(result.access_token).toBe('signed.jwt.token');
+      expect(prisma.session.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('pede o código de 2FA em vez de abrir sessão quando a conta tem 2FA ativado', async () => {
+      const passwordHash = await hashPassword('senha-correta');
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'user@example.com',
+        password: passwordHash,
+        role: 'USER',
+        name: 'User',
+        twoFactorEnabled: true,
+      });
+
+      const result = await service.login({
+        email: 'user@example.com',
+        password: 'senha-correta',
+      });
+
+      expect(result).toEqual({ requires2FA: true, pendingToken: 'signed.jwt.token' });
+      expect(prisma.session.create).not.toHaveBeenCalled();
+    });
+
+    it('avisa por e-mail quando o login vem de um IP/dispositivo nunca visto antes', async () => {
       const passwordHash = await hashPassword('senha-correta');
       prisma.user.findUnique.mockResolvedValue({
         id: 'user-1',
@@ -77,13 +142,67 @@ describe('AuthService', () => {
         role: 'USER',
         name: 'User',
       });
+      prisma.auditLog.findFirst.mockResolvedValue(null);
 
-      const result = await service.login({
+      await service.login(
+        { email: 'user@example.com', password: 'senha-correta' },
+        { ip: '203.0.113.9', userAgent: 'novo-dispositivo' },
+      );
+
+      expect(mailService.sendNewDeviceLoginEmail).toHaveBeenCalledWith(
+        'user@example.com',
+        { ip: '203.0.113.9', userAgent: 'novo-dispositivo' },
+      );
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ action: 'NEW_DEVICE_LOGIN' }) }),
+      );
+    });
+
+    it('não avisa por e-mail quando o IP/dispositivo já apareceu num login anterior', async () => {
+      const passwordHash = await hashPassword('senha-correta');
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
         email: 'user@example.com',
-        password: 'senha-correta',
+        password: passwordHash,
+        role: 'USER',
+        name: 'User',
+      });
+      prisma.auditLog.findFirst.mockResolvedValue({ id: 'previous-login' });
+
+      await service.login(
+        { email: 'user@example.com', password: 'senha-correta' },
+        { ip: '203.0.113.9', userAgent: 'dispositivo-conhecido' },
+      );
+
+      expect(mailService.sendNewDeviceLoginEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('completeTwoFactorLogin', () => {
+    it('rejeita quando o código de 2FA está incorreto', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(false);
+
+      await expect(
+        service.completeTwoFactorLogin('signed.jwt.token', '000000'),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(prisma.session.create).not.toHaveBeenCalled();
+    });
+
+    it('abre a sessão quando o código de 2FA está correto', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(true);
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'user@example.com',
+        password: await hashPassword('senha-correta'),
+        role: 'USER',
+        name: 'User',
       });
 
-      expect(result.user).not.toHaveProperty('password');
+      const result = await service.completeTwoFactorLogin('signed.jwt.token', '123456');
+
+      if (!('access_token' in result)) {
+        throw new Error('esperava login concluído');
+      }
       expect(result.access_token).toBe('signed.jwt.token');
       expect(prisma.session.create).toHaveBeenCalledTimes(1);
     });

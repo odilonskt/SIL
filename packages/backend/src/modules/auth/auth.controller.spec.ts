@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import type { Request, Response } from 'express';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { TwoFactorService } from './two-factor.service';
 
 function createMockResponse(): jest.Mocked<
   Pick<Response, 'cookie' | 'clearCookie' | 'status' | 'json' | 'redirect'>
@@ -41,6 +42,10 @@ describe('AuthController', () => {
       providers: [
         { provide: AuthService, useValue: authService },
         { provide: ConfigService, useValue: { get: jest.fn() } },
+        {
+          provide: TwoFactorService,
+          useValue: { setup: jest.fn(), enable: jest.fn() },
+        },
       ],
     }).compile();
 

@@ -14,6 +14,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { TelegramLinkCard } from "./telegram-link-card";
+import { TwoFactorCard } from "./two-factor-card";
 
 const changePasswordSchema = z
   .object({
@@ -119,6 +121,10 @@ export function ChangePasswordForm() {
         </span>
         <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </Link>
+
+      <TelegramLinkCard />
+
+      <TwoFactorCard />
 
       <Card className="mt-6">
         <CardHeader>

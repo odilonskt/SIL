@@ -1,0 +1,115 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { createHash, randomBytes } from 'crypto';
+import * as QRCode from 'qrcode';
+import { generateSecret, generateURI, verify } from 'otplib';
+import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { PrismaService } from '../shared/prisma/prisma.service';
+
+const BACKUP_CODE_COUNT = 10;
+const ISSUER = 'FeedBack Pro';
+
+@Injectable()
+export class TwoFactorService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly credentialCrypto: CredentialCryptoService,
+  ) {}
+
+  /**
+   * Gera um novo segredo TOTP e guarda criptografado — 2FA só fica
+   * realmente ativo depois de confirmar um código em enable().
+   */
+  async setup(userId: string, userEmail: string): Promise<{ otpauthUrl: string; qrCodeDataUrl: string }> {
+    const secret = generateSecret();
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        twoFactorSecret: this.credentialCrypto.encrypt(secret),
+        twoFactorEnabled: false,
+      },
+    });
+
+    const otpauthUrl = generateURI({ issuer: ISSUER, label: userEmail, secret });
+    const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);
+
+    return { otpauthUrl, qrCodeDataUrl };
+  }
+
+  /** Confirma o código do app autenticador e ativa o 2FA de verdade. */
+  async enable(userId: string, code: string): Promise<string[]> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { twoFactorSecret: true },
+    });
+
+    if (!user?.twoFactorSecret) {
+      throw new BadRequestException('Gere um código QR primeiro (POST /auth/2fa/setup)');
+    }
+
+    const secret = this.credentialCrypto.decrypt(user.twoFactorSecret);
+    const result = await verify({ secret, token: code });
+    if (!result.valid) {
+      throw new BadRequestException('Código inválido');
+    }
+
+    const backupCodes = Array.from({ length: BACKUP_CODE_COUNT }, () =>
+      randomBytes(5).toString('hex'),
+    );
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: true } }),
+      this.prisma.twoFactorBackupCode.deleteMany({ where: { userId } }),
+      this.prisma.twoFactorBackupCode.createMany({
+        data: backupCodes.map((code) => ({ userId, codeHash: this.hashBackupCode(code) })),
+      }),
+    ]);
+
+    return backupCodes;
+  }
+
+  async disable(userId: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { twoFactorEnabled: false, twoFactorSecret: null },
+      }),
+      this.prisma.twoFactorBackupCode.deleteMany({ where: { userId } }),
+    ]);
+  }
+
+  /** Aceita tanto o código do app autenticador quanto um código de backup. */
+  async verifyCode(userId: string, code: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { twoFactorSecret: true },
+    });
+    if (!user?.twoFactorSecret) {
+      return false;
+    }
+
+    const secret = this.credentialCrypto.decrypt(user.twoFactorSecret);
+    const totpResult = await verify({ secret, token: code });
+    if (totpResult.valid) {
+      return true;
+    }
+
+    const backupCode = await this.prisma.twoFactorBackupCode.findUnique({
+      where: { codeHash: this.hashBackupCode(code) },
+      select: { id: true, userId: true, usedAt: true },
+    });
+    if (!backupCode || backupCode.userId !== userId || backupCode.usedAt) {
+      return false;
+    }
+
+    await this.prisma.twoFactorBackupCode.update({
+      where: { id: backupCode.id },
+      data: { usedAt: new Date() },
+    });
+    return true;
+  }
+
+  private hashBackupCode(code: string): string {
+    return createHash('sha256').update(code.trim().toLowerCase()).digest('hex');
+  }
+}

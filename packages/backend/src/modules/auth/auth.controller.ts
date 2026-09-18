@@ -24,12 +24,18 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import {
+  DisableTwoFactorDto,
+  EnableTwoFactorDto,
+  VerifyTwoFactorLoginDto,
+} from './dto/two-factor.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { FacebookAuthGuard } from './guards/facebook-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
+import { TwoFactorService } from './two-factor.service';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -37,6 +43,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
+    private readonly twoFactorService: TwoFactorService,
   ) {}
 
   @Public()
@@ -71,12 +78,64 @@ export class AuthController {
     @Headers('user-agent') userAgent: string,
   ) {
     const result = await this.authService.login(loginDto, { ip, userAgent });
+
+    if ('requires2FA' in result) {
+      return res.json(result);
+    }
+
+    this.setAuthCookie(res, result.access_token);
+    return res.json({
+      message: 'Login realizado com sucesso',
+      user: result.user,
+    });
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('2fa/login')
+  @HttpCode(HttpStatus.OK)
+  async verifyTwoFactorLogin(
+    @Body() dto: VerifyTwoFactorLoginDto,
+    @Res() res: Response,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    const result = await this.authService.completeTwoFactorLogin(
+      dto.pendingToken,
+      dto.code,
+      { ip, userAgent },
+    );
     this.setAuthCookie(res, result.access_token);
 
     return res.json({
       message: 'Login realizado com sucesso',
       user: result.user,
     });
+  }
+
+  @Post('2fa/setup')
+  @HttpCode(HttpStatus.OK)
+  async setupTwoFactor(@CurrentUser() user: AuthenticatedUser) {
+    return this.twoFactorService.setup(user.userId, user.email);
+  }
+
+  @Post('2fa/enable')
+  @HttpCode(HttpStatus.OK)
+  async enableTwoFactor(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: EnableTwoFactorDto,
+  ) {
+    const backupCodes = await this.twoFactorService.enable(user.userId, dto.code);
+    return { message: '2FA ativado com sucesso', backupCodes };
+  }
+
+  @Post('2fa/disable')
+  @HttpCode(HttpStatus.OK)
+  async disableTwoFactor(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: DisableTwoFactorDto,
+  ) {
+    return this.authService.disableTwoFactor(user.userId, dto.password);
   }
 
   @Public()

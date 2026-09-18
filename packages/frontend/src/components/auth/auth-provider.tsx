@@ -16,6 +16,7 @@ interface User {
   email: string;
   avatar?: string;
   role: string;
+  twoFactorEnabled: boolean;
   profile?: {
     bio?: string;
     phone?: string;
@@ -25,11 +26,16 @@ interface User {
   createdAt: string;
 }
 
+type LoginResult =
+  | { requires2FA: true; pendingToken: string }
+  | { requires2FA: false };
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  verifyTwoFactorLogin: (pendingToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   updateUser: (userData: Partial<User>) => void;
@@ -65,10 +71,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<LoginResult> => {
     setIsLoading(true);
     try {
       const response = await api.post("/auth/login", { email, password });
+      if (response.data.requires2FA) {
+        return { requires2FA: true, pendingToken: response.data.pendingToken };
+      }
+      setUser(response.data.user);
+      router.push("/dashboard");
+      return { requires2FA: false };
+    } catch (error) {
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const verifyTwoFactorLogin = async (pendingToken: string, code: string) => {
+    setIsLoading(true);
+    try {
+      const response = await api.post("/auth/2fa/login", { pendingToken, code });
       setUser(response.data.user);
       router.push("/dashboard");
     } catch (error) {
@@ -126,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         isAuthenticated: !!user,
         login,
+        verifyTwoFactorLogin,
         logout,
         register,
         updateUser,
