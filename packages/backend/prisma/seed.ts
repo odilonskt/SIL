@@ -1,10 +1,6 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import {
-  BillingCycle,
-  PlanTier,
-  PrismaClient,
-} from '../generated/prisma/client';
+import { BillingCycle, PlanTier, PrismaClient } from '../generated/prisma/client';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -22,6 +18,16 @@ interface PlanSeed {
 }
 
 const plans: PlanSeed[] = [
+  {
+    tier: 'FREE',
+    billingCycle: 'MONTHLY',
+    name: 'Grátis',
+    priceInCents: 0,
+    maxAffiliateLinksPerMonth: 10,
+    apiEnabled: false,
+    maxApiRequestsPerMonth: null,
+    maxTeamMembers: 1,
+  },
   {
     tier: 'STARTER',
     billingCycle: 'MONTHLY',

@@ -22,6 +22,33 @@ function startOfCurrentMonth(): Date {
 export class PlanAccessService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Assina automaticamente o plano FREE pra uma conta recém-criada, pra ela
+   * conseguir usar a plataforma sem precisar pagar antes de experimentar.
+   * Não faz nada se o plano FREE não estiver cadastrado (ex.: seed não
+   * rodado) — assinatura fica ausente, igual ao comportamento anterior.
+   */
+  async assignFreePlan(userId: string): Promise<void> {
+    const freePlan = await this.prisma.plan.findFirst({
+      where: { tier: 'FREE', isActive: true },
+      select: { id: true },
+    });
+    if (!freePlan) {
+      return;
+    }
+
+    await this.prisma.subscription.upsert({
+      where: { userId },
+      update: {},
+      create: {
+        userId,
+        planId: freePlan.id,
+        status: 'ACTIVE',
+        startedAt: new Date(),
+      },
+    });
+  }
+
   async hasApiAccess(userId: string): Promise<boolean> {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
@@ -46,9 +73,7 @@ export class PlanAccessService {
     });
 
     if (!isSubscriptionValid(subscription)) {
-      throw new ForbiddenException(
-        'Assinatura ativa necessária para gerar links de afiliado',
-      );
+      throw new ForbiddenException('Assinatura ativa necessária para gerar links de afiliado');
     }
 
     const limit = subscription?.plan.maxAffiliateLinksPerMonth;

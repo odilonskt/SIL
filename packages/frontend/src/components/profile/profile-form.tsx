@@ -13,6 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { ActivityFeed } from "./activity-feed";
 
 const profileSchema = z.object({
   bio: z
@@ -123,6 +124,8 @@ export function ProfileForm() {
       <p className="mt-1 text-sm text-muted-foreground">
         Gerencie suas informações pessoais
       </p>
+
+      <ActivityFeed className="mt-6" />
 
       <Card className="mt-6">
         <CardHeader>
