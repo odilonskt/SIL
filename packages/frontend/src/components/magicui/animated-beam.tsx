@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useMotionPreferences } from "@/lib/motion";
 import { motion } from "motion/react";
 import { type RefObject, useEffect, useId, useState } from "react";
 
@@ -46,10 +47,22 @@ export function AnimatedBeam({
   const id = useId();
   const [pathD, setPathD] = useState("");
   const [svgDimensions, setSvgDimensions] = useState({ width: 0, height: 0 });
+  const { prefersReducedMotion } = useMotionPreferences();
 
   const gradientCoordinates = reverse
     ? { x1: ["90%", "-10%"], x2: ["100%", "0%"], y1: ["0%", "0%"], y2: ["0%", "0%"] }
     : { x1: ["10%", "110%"], x2: ["0%", "100%"], y1: ["0%", "0%"], y2: ["0%", "0%"] };
+
+  // Reduced motion: pousa o gradiente na posição final em vez de manter o
+  // loop infinito de brilho percorrendo o traço.
+  const gradientAnimate = prefersReducedMotion
+    ? {
+        x1: gradientCoordinates.x1[1],
+        x2: gradientCoordinates.x2[1],
+        y1: gradientCoordinates.y1[1],
+        y2: gradientCoordinates.y2[1],
+      }
+    : gradientCoordinates;
 
   useEffect(() => {
     const updatePath = () => {
@@ -111,17 +124,12 @@ export function AnimatedBeam({
           id={id}
           gradientUnits="userSpaceOnUse"
           initial={{ x1: "0%", x2: "0%", y1: "0%", y2: "0%" }}
-          animate={{
-            x1: gradientCoordinates.x1,
-            x2: gradientCoordinates.x2,
-            y1: gradientCoordinates.y1,
-            y2: gradientCoordinates.y2,
-          }}
+          animate={gradientAnimate}
           transition={{
             delay,
-            duration,
+            duration: prefersReducedMotion ? 0 : duration,
             ease: [0.16, 1, 0.3, 1],
-            repeat: Infinity,
+            repeat: prefersReducedMotion ? 0 : Infinity,
             repeatDelay: 0,
           }}
         >

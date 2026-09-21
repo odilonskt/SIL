@@ -273,18 +273,16 @@ export class CampaignsService {
     userId: string,
     campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>,
   ) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isActive: true },
-    });
-    if (!user?.isActive) {
-      throw new ForbiddenException('Usuário inativo');
-    }
+    await this.planAccess.assertUserActive(userId);
 
     const hasApiAccess = await this.planAccess.hasApiAccess(userId);
     if (!hasApiAccess) {
       throw new ForbiddenException('O plano atual não permite automações de divulgação');
     }
+
+    // Só o intervalo mínimo da campanha não limita o volume mensal de
+    // publicações — precisa ser checado a cada execução, não só na ativação.
+    await this.planAccess.assertCanPublish(userId);
 
     if (!campaign.connection.isActive) {
       throw new ForbiddenException('O canal desta campanha está desativado');

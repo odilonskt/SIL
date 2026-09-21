@@ -33,17 +33,14 @@ export class SalesPostsController {
 
   @UseGuards(PlanFeatureGuard)
   @Post()
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateSalesPostDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateSalesPostDto) {
     return this.service.create(user.userId, dto);
   }
 
   @UseGuards(PlanFeatureGuard)
   @Get()
-  findAll(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.findAll(user.userId);
+  findAll(@CurrentUser() user: AuthenticatedUser, @Query('status') status?: SalesPostStatus) {
+    return this.service.findAll(user.userId, status);
   }
 
   @UseGuards(PlanFeatureGuard)

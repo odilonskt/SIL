@@ -2,6 +2,7 @@
 
 import { useAuth } from "../../components/auth/auth-provider";
 import { BlurFade } from "../../components/magicui/blur-fade";
+import { AutomationPipelineDiagram } from "../../components/dashboard/automation-pipeline-diagram";
 import { FeedbackChart } from "../../components/dashboard/feedback-chart";
 import { StatsCards } from "../../components/dashboard/stats-cards";
 import { ActivityFeed } from "../../components/profile/activity-feed";
@@ -40,6 +41,10 @@ export default function DashboardPage() {
           <ActivityFeed />
         </BlurFade>
       </div>
+
+      <BlurFade delay={0.2} inView className="mt-6">
+        <AutomationPipelineDiagram />
+      </BlurFade>
     </DashboardShell>
   );
 }

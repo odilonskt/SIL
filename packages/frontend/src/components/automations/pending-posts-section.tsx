@@ -18,8 +18,10 @@ export function PendingPostsSection() {
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await api.get<SalesPost[]>("/automation/posts");
-      setPosts(response.data.filter((post) => post.status === "DRAFT"));
+      const response = await api.get<SalesPost[]>("/automation/posts", {
+        params: { status: "DRAFT" },
+      });
+      setPosts(response.data);
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao carregar posts pendentes"));
     } finally {

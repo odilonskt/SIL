@@ -186,6 +186,20 @@
   .animate-marquee-vertical {
     animation: none;
   }
+
+  /* Regra universal: qualquer transição/animação puramente CSS (sidebar,
+     dialog, sheet, hovers) encolhe pra quase-instantânea em vez de cada
+     componente precisar de uma guarda própria. Animações controladas via
+     JS (Framer Motion, WAAPI) são tratadas caso a caso — ver useMotionPreferences
+     em lib/motion.ts e o AnimatedThemeToggler. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Animated Theme Toggler (Magic UI): mantém a transição do botão isolada

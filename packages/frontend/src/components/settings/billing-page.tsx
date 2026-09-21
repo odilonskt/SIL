@@ -200,6 +200,13 @@ export function BillingPage() {
                             : "Links de afiliado ilimitados"}
                         </li>
                         <li>{plan.apiEnabled ? "Acesso à API" : "Sem acesso à API"}</li>
+                        {plan.apiEnabled && (
+                          <li>
+                            {plan.maxPublicationsPerMonth
+                              ? `${plan.maxPublicationsPerMonth} publicações de automação/mês`
+                              : "Publicações de automação ilimitadas"}
+                          </li>
+                        )}
                         <li>
                           {plan.maxTeamMembers > 1
                             ? `Até ${plan.maxTeamMembers} membros de equipe`

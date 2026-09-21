@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
+import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 
 const POST_SUMMARY_SELECT = {
   id: true,
@@ -37,35 +39,33 @@ const ADMIN_LOG_SELECT = {
   },
 } as const;
 
-interface DispatchConnection {
-  id: string;
-  platform: SocialPlatform;
-  credential: string;
-}
-
-interface DispatchContent {
-  message: string;
-  imageUrl?: string;
-}
-
 @Injectable()
 export class SalesPostsService {
+  private readonly logger = new Logger(SalesPostsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly planAccess: PlanAccessService,
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly dispatchQueue: SalesPostDispatchQueueService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
+    await this.planAccess.assertUserActive(userId);
+    await this.planAccess.assertCanPublish(userId);
+
+    if (dto.affiliateLinkId) {
+      await this.assertAffiliateLinkUsable(userId, dto.affiliateLinkId);
+    }
+
     const connections = await this.prisma.socialConnection.findMany({
       where: { id: { in: dto.connectionIds }, userId, isActive: true },
-      select: { id: true, platform: true, credential: true },
+      select: { id: true },
     });
 
     if (connections.length !== dto.connectionIds.length) {
-      throw new NotFoundException(
-        'Uma ou mais conexões selecionadas não foram encontradas',
-      );
+      throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
     }
 
     const salesPost = await this.prisma.salesPost.create({
@@ -85,14 +85,14 @@ export class SalesPostsService {
       select: { id: true },
     });
 
-    await this.dispatch(salesPost.id, connections, dto);
+    await this.dispatchQueue.enqueue(salesPost.id);
 
     return this.findOne(userId, salesPost.id);
   }
 
-  findAll(userId: string) {
+  findAll(userId: string, status?: SalesPostStatus) {
     return this.prisma.salesPost.findMany({
-      where: { userId },
+      where: { userId, ...(status ? { status } : {}) },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
     });
@@ -129,20 +129,35 @@ export class SalesPostsService {
   }
 
   async approve(userId: string, id: string) {
+    await this.planAccess.assertUserActive(userId);
     const salesPost = await this.getOwnedDraft(userId, id);
 
-    const connections = await this.prisma.socialConnection.findMany({
+    // Reverifica no momento da aprovação (não só na criação do rascunho):
+    // um canal pode ter sido desconectado/desativado nesse meio-tempo.
+    const usableConnections = await this.prisma.socialConnection.findMany({
       where: {
         id: { in: salesPost.targets.map((target) => target.connectionId) },
+        userId,
+        isActive: true,
       },
-      select: { id: true, platform: true, credential: true },
+      select: { id: true },
     });
 
-    await this.dispatch(
-      salesPost.id,
-      connections,
-      { message: salesPost.message, imageUrl: salesPost.imageUrl ?? undefined },
-    );
+    if (usableConnections.length !== salesPost.targets.length) {
+      throw new ForbiddenException(
+        'Uma ou mais conexões deste post foram desativadas ou não pertencem mais a você',
+      );
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.salesPost.update({ where: { id }, data: { status: 'SCHEDULED' } }),
+      this.prisma.salesPostTarget.updateMany({
+        where: { salesPostId: id },
+        data: { status: 'SCHEDULED' },
+      }),
+    ]);
+
+    await this.dispatchQueue.enqueue(id);
 
     return this.findOne(userId, id);
   }
@@ -178,12 +193,33 @@ export class SalesPostsService {
       throw new NotFoundException('Post não encontrado');
     }
     if (salesPost.status !== 'DRAFT') {
-      throw new NotFoundException(
-        'Este post já foi aprovado, rejeitado ou enviado',
-      );
+      throw new NotFoundException('Este post já foi aprovado, rejeitado ou enviado');
     }
 
     return salesPost;
+  }
+
+  /**
+   * Um link de afiliado só pode ser usado num post por quem o gerou (evita
+   * IDOR: anexar o link de outro usuário e aparecer no feed público em nome
+   * dele), e se o link aponta pra um produto, esse produto precisa estar
+   * APPROVED — nunca divulgamos algo ainda em análise/rejeitado.
+   */
+  private async assertAffiliateLinkUsable(userId: string, affiliateLinkId: string) {
+    const affiliateLink = await this.prisma.affiliateLink.findFirst({
+      where: { id: affiliateLinkId, userId },
+      select: { product: { select: { status: true } } },
+    });
+
+    if (!affiliateLink) {
+      throw new NotFoundException('Link de afiliado não encontrado');
+    }
+
+    if (affiliateLink.product && affiliateLink.product.status !== 'APPROVED') {
+      throw new ForbiddenException(
+        'O produto vinculado a este link ainda não foi aprovado para divulgação',
+      );
+    }
   }
 
   getPublicFeed() {
@@ -208,40 +244,82 @@ export class SalesPostsService {
     });
   }
 
-  private async dispatch(
-    salesPostId: string,
-    connections: DispatchConnection[],
-    content: DispatchContent,
-  ) {
+  /**
+   * Chamado pelo worker da fila `sales-post-dispatch` (ver
+   * SalesPostDispatchProcessor). Idempotente: só processa alvos que ainda
+   * não foram SENT, então um retry do BullMQ nunca publica de novo num canal
+   * que já teve sucesso — só tenta de novo os que falharam.
+   */
+  async dispatch(salesPostId: string, correlationId?: string) {
+    const salesPost = await this.prisma.salesPost.findUnique({
+      where: { id: salesPostId },
+      select: {
+        message: true,
+        imageUrl: true,
+        targets: {
+          where: { status: { not: 'SENT' } },
+          select: {
+            connectionId: true,
+            connection: {
+              select: { platform: true, credential: true, isActive: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!salesPost) {
+      this.logger.warn(`[${correlationId}] sales post ${salesPostId} não existe mais`);
+      return;
+    }
+
     const results = await Promise.all(
-      connections.map(async (connection) => {
+      salesPost.targets.map(async ({ connectionId, connection }) => {
+        if (!connection.isActive) {
+          return {
+            connectionId,
+            result: { success: false, errorMessage: 'Canal desativado' },
+          };
+        }
+
         const publisher = this.publisherRegistry.resolve(connection.platform);
         const credential = this.credentialCrypto.decrypt(connection.credential);
         const result = await publisher.publish(credential, {
-          message: content.message,
-          imageUrl: content.imageUrl,
+          message: salesPost.message,
+          imageUrl: salesPost.imageUrl ?? undefined,
         });
-        return { connectionId: connection.id, result };
+        return { connectionId, result };
       }),
     );
 
-    await this.prisma.$transaction(
-      results.map(({ connectionId, result }) =>
-        this.prisma.salesPostTarget.updateMany({
-          where: { salesPostId, connectionId },
-          data: {
-            status: result.success ? 'SENT' : 'FAILED',
-            sentAt: result.success ? new Date() : null,
-            errorMessage: result.errorMessage,
-          },
-        }),
-      ),
-    );
+    if (results.length > 0) {
+      await this.prisma.$transaction(
+        results.map(({ connectionId, result }) =>
+          this.prisma.salesPostTarget.updateMany({
+            where: { salesPostId, connectionId },
+            data: {
+              status: result.success ? 'SENT' : 'FAILED',
+              sentAt: result.success ? new Date() : null,
+              errorMessage: result.errorMessage,
+            },
+          }),
+        ),
+      );
+    }
 
-    const allSent = results.every((entry) => entry.result.success);
+    const allTargets = await this.prisma.salesPostTarget.findMany({
+      where: { salesPostId },
+      select: { status: true },
+    });
+    const allSent = allTargets.every((target) => target.status === 'SENT');
+
     await this.prisma.salesPost.update({
       where: { id: salesPostId },
       data: { status: allSent ? 'SENT' : 'FAILED' },
     });
+
+    this.logger.log(
+      `[${correlationId}] sales post ${salesPostId} finalizado: ${allSent ? 'SENT' : 'FAILED'}`,
+    );
   }
 }

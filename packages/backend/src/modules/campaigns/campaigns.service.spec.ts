@@ -13,7 +13,6 @@ interface PrismaMock {
   campaign: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
-  user: { findUnique: jest.Mock };
   salesPost: { create: jest.Mock; findUnique: jest.Mock; update: jest.Mock };
   salesPostTarget: { updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
@@ -52,7 +51,11 @@ const BASE_CAMPAIGN = {
 describe('CampaignsService', () => {
   let service: CampaignsService;
   let prisma: PrismaMock;
-  let planAccess: { hasApiAccess: jest.Mock };
+  let planAccess: {
+    hasApiAccess: jest.Mock;
+    assertUserActive: jest.Mock;
+    assertCanPublish: jest.Mock;
+  };
   let campaignQueue: { upsertRepeatable: jest.Mock; removeRepeatable: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
@@ -63,14 +66,17 @@ describe('CampaignsService', () => {
       campaign: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
       contentTemplate: { findFirst: jest.fn() },
       socialConnection: { findFirst: jest.fn() },
-      user: { findUnique: jest.fn() },
       salesPost: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
       salesPostTarget: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
       feedback: { groupBy: jest.fn() },
       $transaction: jest.fn(),
     };
-    planAccess = { hasApiAccess: jest.fn() };
+    planAccess = {
+      hasApiAccess: jest.fn(),
+      assertUserActive: jest.fn().mockResolvedValue(undefined),
+      assertCanPublish: jest.fn().mockResolvedValue(undefined),
+    };
     campaignQueue = { upsertRepeatable: jest.fn(), removeRepeatable: jest.fn() };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
@@ -169,21 +175,16 @@ describe('CampaignsService', () => {
   describe('activate (assertRunnable)', () => {
     it('rejeita quando o usuário está inativo', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
-      prisma.user.findUnique.mockResolvedValue({ isActive: false });
+      planAccess.assertUserActive.mockRejectedValue(new ForbiddenException('Usuário inativo'));
 
-      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
     it('rejeita quando o plano não tem acesso à API/automações', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
-      prisma.user.findUnique.mockResolvedValue({ isActive: true });
       planAccess.hasApiAccess.mockResolvedValue(false);
 
-      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
     it('rejeita quando o canal da campanha está desativado', async () => {
@@ -191,33 +192,34 @@ describe('CampaignsService', () => {
         ...BASE_CAMPAIGN,
         connection: { ...BASE_CAMPAIGN.connection, isActive: false },
       });
-      prisma.user.findUnique.mockResolvedValue({ isActive: true });
       planAccess.hasApiAccess.mockResolvedValue(true);
 
-      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
     it('rejeita quando nenhum produto da campanha está aprovado', async () => {
       prisma.campaign.findFirst.mockResolvedValue({
         ...BASE_CAMPAIGN,
-        products: [
-          { product: { ...BASE_CAMPAIGN.products[0].product, status: 'PENDING' } },
-        ],
+        products: [{ product: { ...BASE_CAMPAIGN.products[0].product, status: 'PENDING' } }],
       });
-      prisma.user.findUnique.mockResolvedValue({ isActive: true });
       planAccess.hasApiAccess.mockResolvedValue(true);
 
-      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(
-        ForbiddenException,
+      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejeita quando o limite mensal de publicações do plano foi atingido', async () => {
+      prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+      planAccess.hasApiAccess.mockResolvedValue(true);
+      planAccess.assertCanPublish.mockRejectedValue(
+        new ForbiddenException('Limite de 500 publicações por mês do seu plano atingido'),
       );
+
+      await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('runOnce (idempotência)', () => {
     beforeEach(() => {
-      prisma.user.findUnique.mockResolvedValue({ isActive: true });
       planAccess.hasApiAccess.mockResolvedValue(true);
       prisma.feedback.groupBy.mockResolvedValue([]);
     });
@@ -225,9 +227,7 @@ describe('CampaignsService', () => {
     it('exige que a campanha esteja ACTIVE', async () => {
       prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
 
-      await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
     it('num retry do mesmo job do BullMQ (P2002), devolve o post já criado em vez de publicar de novo', async () => {
@@ -278,9 +278,7 @@ describe('CampaignsService', () => {
       });
       const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
       publisherRegistry.resolve.mockReturnValue(publisher);
-      prisma.$transaction.mockResolvedValue([
-        { id: 'post-1', message: 'Produto', status: 'SENT' },
-      ]);
+      prisma.$transaction.mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'SENT' }]);
 
       const result = await service.runOnce('user-1', 'camp-1');
 

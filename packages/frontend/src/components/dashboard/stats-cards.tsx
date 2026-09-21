@@ -43,22 +43,22 @@ export function StatsCards() {
           title: "Total de Feedback",
           value: formatCompact(totals.feedbacks),
           icon: Star,
-          color: "text-yellow-600",
-          bgColor: "bg-yellow-50 dark:bg-yellow-900/20",
+          color: "text-chart-4",
+          bgColor: "bg-chart-4/10",
         },
         {
           title: "Usuários Ativos",
           value: formatCompact(totals.activeUsers),
           icon: Users,
-          color: "text-blue-600",
-          bgColor: "bg-blue-50 dark:bg-blue-900/20",
+          color: "text-chart-2",
+          bgColor: "bg-chart-2/10",
         },
         {
           title: "Produtos",
           value: formatCompact(totals.products),
           icon: Package,
-          color: "text-green-600",
-          bgColor: "bg-green-50 dark:bg-green-900/20",
+          color: "text-chart-3",
+          bgColor: "bg-chart-3/10",
         },
         {
           title: "Nota Média",
@@ -67,22 +67,25 @@ export function StatsCards() {
               ? `${totals.averageRating.toFixed(1)} / 5`
               : "—",
           icon: TrendingUp,
-          color: "text-purple-600",
-          bgColor: "bg-purple-50 dark:bg-purple-900/20",
+          color: "text-chart-5",
+          bgColor: "bg-chart-5/10",
         },
         {
           title: "Visualizações",
           value: formatCompact(totals.views),
           icon: Eye,
-          color: "text-red-600",
-          bgColor: "bg-red-50 dark:bg-red-900/20",
+          color: "text-chart-1",
+          bgColor: "bg-chart-1/10",
         },
         {
           title: "Likes",
           value: formatCompact(totals.likes),
           icon: ThumbsUp,
-          color: "text-pink-600",
-          bgColor: "bg-pink-50 dark:bg-pink-900/20",
+          // Só 5 tokens de gráfico (chart-1..5) pra 6 cards — reaproveita
+          // chart-4 aqui em vez de usar "destructive" (semântica de erro)
+          // pra uma métrica positiva.
+          color: "text-chart-4",
+          bgColor: "bg-chart-4/10",
         },
       ]
     : [];

@@ -14,6 +14,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import api from "@/lib/api";
+import { useMotionPreferences } from "@/lib/motion";
 import {
   BarChart3,
   Bell,
@@ -50,6 +51,7 @@ export function Header() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const { prefersReducedMotion } = useMotionPreferences();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -103,32 +105,39 @@ export function Header() {
             </Link>
 
             {/* Navegação Desktop */}
-            <nav aria-label="Principal" className="hidden md:flex items-center gap-1">
-              {navigation.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={`relative flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
-                      isActive
-                        ? "font-semibold text-foreground"
-                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="header-nav-active-pill"
-                        className="absolute inset-0 rounded-full bg-accent"
-                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      />
-                    )}
-                    <Icon className="relative z-10 h-4 w-4" />
-                    <span className="relative z-10">{item.name}</span>
-                  </Link>
-                );
-              })}
+            <nav aria-label="Principal" className="hidden md:flex items-center">
+              <ul className="flex items-center gap-1">
+                {navigation.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href;
+                  return (
+                    <li key={item.name}>
+                      <Link
+                        href={item.href}
+                        className={`relative flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
+                          isActive
+                            ? "font-semibold text-foreground"
+                            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="header-nav-active-pill"
+                            className="absolute inset-0 rounded-full bg-accent"
+                            transition={
+                              prefersReducedMotion
+                                ? { duration: 0 }
+                                : { type: "spring", stiffness: 420, damping: 34 }
+                            }
+                          />
+                        )}
+                        <Icon className="relative z-10 h-4 w-4" />
+                        <span className="relative z-10">{item.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             </nav>
           </div>
 
@@ -230,25 +239,30 @@ export function Header() {
             </form>
 
             {/* Mobile Navigation */}
-            {navigation.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-colors duration-200 ${
-                    isActive
-                      ? "bg-accent font-semibold text-foreground"
-                      : "text-muted-foreground hover:bg-accent/60"
-                  }`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  <Icon className="h-5 w-5" />
-                  {item.name}
-                </Link>
-              );
-            })}
+            <nav aria-label="Principal">
+              <ul className="flex flex-col gap-2">
+                {navigation.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href;
+                  return (
+                    <li key={item.name}>
+                      <Link
+                        href={item.href}
+                        className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-colors duration-200 ${
+                          isActive
+                            ? "bg-accent font-semibold text-foreground"
+                            : "text-muted-foreground hover:bg-accent/60"
+                        }`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {item.name}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
 
             <div className="mt-2 flex items-center justify-between rounded-xl px-4 py-3">
               <span className="text-sm text-muted-foreground">Tema</span>

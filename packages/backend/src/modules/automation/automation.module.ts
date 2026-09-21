@@ -1,8 +1,13 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
+import { AutomationPipelineController } from './automation-pipeline.controller';
+import { AutomationPipelineService } from './automation-pipeline.service';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
+import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
+import { SalesPostDispatchProcessor } from './queue/sales-post-dispatch.processor';
 import { DiscordPublisher } from './publishers/discord.publisher';
 import { InstagramPublisher } from './publishers/instagram.publisher';
 import { LinePublisher } from './publishers/line.publisher';
@@ -25,11 +30,24 @@ import { TikTokShopController } from './tiktok-shop/tiktok-shop.controller';
 import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
 
 @Module({
-  imports: [PrismaModule, PlanAccessModule, CryptoModule],
-  controllers: [SocialConnectionsController, SalesPostsController, TikTokShopController],
+  imports: [
+    PrismaModule,
+    PlanAccessModule,
+    CryptoModule,
+    BullModule.registerQueue({ name: 'sales-post-dispatch' }),
+  ],
+  controllers: [
+    SocialConnectionsController,
+    SalesPostsController,
+    TikTokShopController,
+    AutomationPipelineController,
+  ],
   providers: [
     SocialConnectionsService,
     SalesPostsService,
+    AutomationPipelineService,
+    SalesPostDispatchQueueService,
+    SalesPostDispatchProcessor,
     PlanFeatureGuard,
     PublisherRegistryService,
     TelegramPublisher,

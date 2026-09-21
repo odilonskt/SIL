@@ -39,6 +39,7 @@ const PLAN_SELECT = {
   maxAffiliateLinksPerMonth: true,
   apiEnabled: true,
   maxApiRequestsPerMonth: true,
+  maxPublicationsPerMonth: true,
   maxTeamMembers: true,
 } as const;
 
@@ -50,9 +51,7 @@ export class PaymentsService {
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
-    const secret = this.configService.get<string>(
-      'MERCADOPAGO_WEBHOOK_SECRET',
-    );
+    const secret = this.configService.get<string>('MERCADOPAGO_WEBHOOK_SECRET');
     if (!secret) {
       throw new ServiceUnavailableException(
         'Webhook do Mercado Pago não configurado (falta MERCADOPAGO_WEBHOOK_SECRET)',
@@ -143,21 +142,15 @@ export class PaymentsService {
       throw new NotFoundException('Plano não encontrado');
     }
 
-    const accessToken = this.configService.get<string>(
-      'MERCADOPAGO_ACCESS_TOKEN',
-    );
+    const accessToken = this.configService.get<string>('MERCADOPAGO_ACCESS_TOKEN');
     if (!accessToken) {
       throw new ServiceUnavailableException(
         'MERCADOPAGO_ACCESS_TOKEN não configurado — checkout indisponível',
       );
     }
 
-    const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') ??
-      'http://localhost:3000';
-    const apiBaseUrl =
-      this.configService.get<string>('API_BASE_URL') ??
-      'http://localhost:3001';
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
+    const apiBaseUrl = this.configService.get<string>('API_BASE_URL') ?? 'http://localhost:3001';
 
     const preference = await this.createPreference(accessToken, {
       items: [
@@ -185,43 +178,33 @@ export class PaymentsService {
     accessToken: string,
     body: Record<string, unknown>,
   ): Promise<MercadoPagoPreference> {
-    const response = await fetch(
-      'https://api.mercadopago.com/checkout/preferences',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
+    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
       },
-    );
+      body: JSON.stringify(body),
+    });
 
     if (!response.ok) {
-      throw new BadRequestException(
-        'Não foi possível criar o checkout no Mercado Pago',
-      );
+      throw new BadRequestException('Não foi possível criar o checkout no Mercado Pago');
     }
 
     return response.json() as Promise<MercadoPagoPreference>;
   }
 
-  private async fetchRealPayment(
-    paymentId: string,
-  ): Promise<MercadoPagoPayment> {
-    const accessToken = this.configService.get<string>(
-      'MERCADOPAGO_ACCESS_TOKEN',
-    );
+  private async fetchRealPayment(paymentId: string): Promise<MercadoPagoPayment> {
+    const accessToken = this.configService.get<string>('MERCADOPAGO_ACCESS_TOKEN');
     if (!accessToken) {
       throw new ServiceUnavailableException(
         'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível confirmar o pagamento com o Mercado Pago',
       );
     }
 
-    const response = await fetch(
-      `https://api.mercadopago.com/v1/payments/${paymentId}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
+    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
 
     if (!response.ok) {
       throw new BadRequestException(
@@ -247,9 +230,7 @@ export class PaymentsService {
 
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
-    expiresAt.setDate(
-      expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30),
-    );
+    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
 
     await this.prisma.subscription.upsert({
       where: { userId: reference.userId },

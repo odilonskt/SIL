@@ -14,6 +14,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { timingSafeStringEqual } from '../shared/crypto/timing-safe-equal';
 import { TelegramUpdate } from './interfaces/telegram-update.interface';
 import { TelegramBotService } from './telegram-bot.service';
 
@@ -39,7 +40,7 @@ export class TelegramBotController {
     @Headers('x-telegram-bot-api-secret-token') secretToken: string | undefined,
   ) {
     const expectedSecret = this.config.get<string>('TELEGRAM_WEBHOOK_SECRET');
-    if (!expectedSecret || secretToken !== expectedSecret) {
+    if (!expectedSecret || !secretToken || !timingSafeStringEqual(secretToken, expectedSecret)) {
       throw new ForbiddenException('Assinatura inválida');
     }
 

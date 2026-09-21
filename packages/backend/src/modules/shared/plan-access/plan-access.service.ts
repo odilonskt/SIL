@@ -49,6 +49,22 @@ export class PlanAccessService {
     });
   }
 
+  /**
+   * Checagem compartilhada por qualquer fluxo que dispare uma automação
+   * (campanhas, sales posts): conta desativada nunca pode disparar
+   * publicações, mesmo com assinatura/plano em dia.
+   */
+  async assertUserActive(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true },
+    });
+
+    if (!user?.isActive) {
+      throw new ForbiddenException('Usuário inativo');
+    }
+  }
+
   async hasApiAccess(userId: string): Promise<boolean> {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
@@ -89,6 +105,41 @@ export class PlanAccessService {
       throw new ForbiddenException(
         `Limite de ${limit} links de afiliado por mês do seu plano atingido`,
       );
+    }
+  }
+
+  /**
+   * Chamado sempre que um SalesPost novo vai ser criado (post manual em
+   * SalesPostsService.create, ou execução de campanha em
+   * CampaignsService.runOnce) — único ponto central que limita o VOLUME de
+   * publicações por mês, já que o intervalo mínimo de uma campanha só limita
+   * a frequência, não quantas publicações no total ela gera no mês.
+   */
+  async assertCanPublish(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPublicationsPerMonth: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para publicar automações');
+    }
+
+    const limit = subscription?.plan.maxPublicationsPerMonth;
+    if (limit == null) {
+      return;
+    }
+
+    const usedThisMonth = await this.prisma.salesPost.count({
+      where: { userId, createdAt: { gte: startOfCurrentMonth() } },
+    });
+
+    if (usedThisMonth >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} publicações por mês do seu plano atingido`);
     }
   }
 }

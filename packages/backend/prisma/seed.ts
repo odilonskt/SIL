@@ -14,6 +14,7 @@ interface PlanSeed {
   maxAffiliateLinksPerMonth: number | null;
   apiEnabled: boolean;
   maxApiRequestsPerMonth: number | null;
+  maxPublicationsPerMonth: number | null;
   maxTeamMembers: number;
 }
 
@@ -26,6 +27,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: 10,
     apiEnabled: false,
     maxApiRequestsPerMonth: null,
+    maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
   },
   {
@@ -36,6 +38,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: 100,
     apiEnabled: false,
     maxApiRequestsPerMonth: null,
+    maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
   },
   {
@@ -46,6 +49,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: 100,
     apiEnabled: false,
     maxApiRequestsPerMonth: null,
+    maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
   },
   {
@@ -56,6 +60,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
     maxApiRequestsPerMonth: 5000,
+    maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
   },
   {
@@ -66,6 +71,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
     maxApiRequestsPerMonth: 5000,
+    maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
   },
   {
@@ -76,6 +82,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
     maxApiRequestsPerMonth: 50000,
+    maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
   },
   {
@@ -86,6 +93,7 @@ const plans: PlanSeed[] = [
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
     maxApiRequestsPerMonth: 50000,
+    maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
   },
 ];

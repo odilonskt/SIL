@@ -245,7 +245,14 @@ export const AnimatedThemeToggler = ({
       }
     };
 
-    if (typeof document.startViewTransition !== "function") {
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (
+      typeof document.startViewTransition !== "function" ||
+      prefersReducedMotion
+    ) {
       applyTheme();
       return;
     }

@@ -52,6 +52,7 @@ export interface Plan {
   maxAffiliateLinksPerMonth: number | null;
   apiEnabled: boolean;
   maxApiRequestsPerMonth: number | null;
+  maxPublicationsPerMonth: number | null;
   maxTeamMembers: number;
 }
 
