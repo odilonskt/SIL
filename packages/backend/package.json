@@ -6,6 +6,9 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "commonjs",
+  "nx": {
+    "tags": ["scope:backend"]
+  },
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",

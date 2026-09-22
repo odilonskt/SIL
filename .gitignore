@@ -8,5 +8,6 @@ dist/
 .DS_Store
 .vscode/
 yarn.lock
-.turbo/
+.nx/cache
+.nx/workspace-data
 coverage/
