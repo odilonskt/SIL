@@ -16,8 +16,8 @@ import { TikTokShopPanel } from "./tiktok-shop-panel";
 import { PLATFORM_LABEL, type SocialConnection } from "./types";
 
 interface ConnectionsSectionProps {
-  connections: SocialConnection[];
-  onChanged: () => void;
+  readonly connections: SocialConnection[];
+  readonly onChanged: () => void;
 }
 
 export function ConnectionsSection({ connections, onChanged }: ConnectionsSectionProps) {
@@ -79,7 +79,9 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
             variant="outline"
             size="sm"
             disabled={isConnectingTikTok}
-            onClick={handleConnectTikTokShop}
+            onClick={() => {
+              void handleConnectTikTokShop();
+            }}
           >
             {isConnectingTikTok ? "Redirecionando..." : "Conectar TikTok Shop"}
           </Button>
@@ -117,7 +119,9 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
                     variant="outline"
                     size="sm"
                     disabled={pendingId === connection.id}
-                    onClick={() => handleToggleActive(connection)}
+                    onClick={() => {
+                      void handleToggleActive(connection);
+                    }}
                   >
                     {connection.isActive ? "Pausar" : "Reativar"}
                   </Button>
@@ -126,7 +130,9 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
                     size="sm"
                     className="text-destructive hover:text-destructive"
                     disabled={pendingId === connection.id}
-                    onClick={() => handleRemove(connection)}
+                    onClick={() => {
+                      void handleRemove(connection);
+                    }}
                   >
                     Desconectar
                   </Button>

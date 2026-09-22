@@ -92,7 +92,9 @@ export function TemplatesSection({ templates, previewProduct, onChanged }: Templ
                     variant="outline"
                     size="sm"
                     className="text-destructive hover:text-destructive"
-                    onClick={() => handleRemove(template)}
+                    onClick={() => {
+                      void handleRemove(template);
+                    }}
                   >
                     Excluir
                   </Button>

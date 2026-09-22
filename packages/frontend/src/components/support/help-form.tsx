@@ -82,7 +82,7 @@ export function HelpForm() {
 
   useEffect(() => {
     if (user) {
-      loadTickets();
+      void loadTickets();
     }
   }, [user, loadTickets]);
 
@@ -140,7 +140,7 @@ export function HelpForm() {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
             <div>
               <Label htmlFor="subject" className="mb-2 block text-sm font-medium">
                 Assunto
@@ -185,11 +185,11 @@ export function HelpForm() {
           <CardTitle className="text-lg">Seus chamados</CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoadingTickets ? (
-            <div className="h-24 animate-pulse rounded-lg bg-muted" />
-          ) : tickets.length === 0 ? (
+          {isLoadingTickets && <div className="h-24 animate-pulse rounded-lg bg-muted" />}
+          {!isLoadingTickets && tickets.length === 0 && (
             <p className="text-sm text-muted-foreground">Você ainda não abriu nenhum chamado.</p>
-          ) : (
+          )}
+          {!isLoadingTickets && tickets.length > 0 && (
             <ul className="divide-y divide-border">
               {tickets.map((ticket) => (
                 <li key={ticket.id} className="py-3">

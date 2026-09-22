@@ -43,7 +43,7 @@ export function TelegramLinkCard() {
     }
   };
 
-  const disconnect = async () => {
+  const disconnect = async (): Promise<void> => {
     setIsLoading(true);
     setError("");
     try {
@@ -69,18 +69,20 @@ export function TelegramLinkCard() {
           </Alert>
         )}
 
-        {linked === null ? (
-          <div className="h-10 animate-pulse rounded-md bg-muted" />
-        ) : linked ? (
+        {linked === null && <div className="h-10 animate-pulse rounded-md bg-muted" />}
+
+        {linked === true && (
           <>
             <p className="text-sm text-muted-foreground">
               Sua conta está conectada ao bot. Use /gerarlink e /stats direto no Telegram.
             </p>
-            <Button variant="outline" onClick={disconnect} disabled={isLoading}>
+            <Button variant="outline" onClick={() => void disconnect()} disabled={isLoading}>
               {isLoading ? "Desconectando..." : "Desconectar"}
             </Button>
           </>
-        ) : deepLink ? (
+        )}
+
+        {linked === false && deepLink && (
           <>
             <p className="text-sm text-muted-foreground">
               Abra este link no Telegram pra conectar sua conta (expira em{" "}
@@ -95,13 +97,15 @@ export function TelegramLinkCard() {
               {deepLink.deepLink}
             </a>
           </>
-        ) : (
+        )}
+
+        {linked === false && !deepLink && (
           <>
             <p className="text-sm text-muted-foreground">
               Conecte sua conta ao nosso bot do Telegram pra gerar links de afiliado e ver
               estatísticas direto no chat.
             </p>
-            <Button onClick={generateLink} disabled={isLoading}>
+            <Button onClick={() => void generateLink()} disabled={isLoading}>
               {isLoading ? "Gerando..." : "Conectar Telegram"}
             </Button>
           </>

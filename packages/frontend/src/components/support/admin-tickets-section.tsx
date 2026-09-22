@@ -68,7 +68,7 @@ export function AdminTicketsSection() {
   }, []);
 
   useEffect(() => {
-    loadTickets(statusFilter);
+    void loadTickets(statusFilter);
   }, [statusFilter, loadTickets]);
 
   const handleRespond = async (ticketId: string, status: TicketStatus) => {
@@ -118,11 +118,11 @@ export function AdminTicketsSection() {
           </Alert>
         )}
 
-        {isLoading ? (
-          <div className="h-24 animate-pulse rounded-lg bg-muted" />
-        ) : tickets.length === 0 ? (
+        {isLoading && <div className="h-24 animate-pulse rounded-lg bg-muted" />}
+        {!isLoading && tickets.length === 0 && (
           <p className="text-sm text-muted-foreground">Nenhum chamado nesse filtro.</p>
-        ) : (
+        )}
+        {!isLoading && tickets.length > 0 && (
           <ul className="space-y-4">
             {tickets.map((ticket) => (
               <li key={ticket.id} className="rounded-lg border border-border p-3">
@@ -163,7 +163,9 @@ export function AdminTicketsSection() {
                         size="sm"
                         variant="outline"
                         disabled={savingId === ticket.id}
-                        onClick={() => handleRespond(ticket.id, s)}
+                        onClick={() => {
+                          void handleRespond(ticket.id, s);
+                        }}
                       >
                         {savingId === ticket.id ? "..." : STATUS_LABEL[s]}
                       </Button>

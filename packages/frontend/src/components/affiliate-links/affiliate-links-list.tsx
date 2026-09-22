@@ -69,8 +69,8 @@ export function AffiliateLinksList() {
     if (!user) {
       return;
     }
-    loadTags();
-    loadLinks();
+    void loadTags();
+    void loadLinks();
     api
       .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
       .then((response) => setProducts(response.data.products))
@@ -107,6 +107,64 @@ export function AffiliateLinksList() {
       </div>
     );
   }
+
+  const renderLinksSection = (): React.JSX.Element => {
+    if (isLoadingLinks) {
+      return (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
+          ))}
+        </div>
+      );
+    }
+    if (links.length === 0) {
+      return (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          Você ainda não gerou nenhum link de afiliado.
+        </p>
+      );
+    }
+    return (
+      <ul className="space-y-3">
+        {links.map((link) => (
+          <li key={link.id}>
+            <Card>
+              <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">{MARKETPLACE_LABEL[link.marketplace]}</Badge>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
+                      {clicksById.get(link.id) ?? 0} cliques
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate text-sm text-muted-foreground">{link.input}</p>
+                  <p className="mt-1 truncate text-sm font-medium">{link.shortUrl}</p>
+                  {copyError === link.id && (
+                    <p className="mt-1 text-xs text-destructive">
+                      Não foi possível copiar automaticamente — selecione o link acima.
+                    </p>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => {
+                    void handleCopy(link);
+                  }}
+                >
+                  <Copy className="mr-2 h-3.5 w-3.5" />
+                  {copiedId === link.id ? "Copiado!" : "Copiar"}
+                </Button>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    );
+  };
 
   return (
     <div>
@@ -158,7 +216,12 @@ export function AffiliateLinksList() {
       )}
 
       <div className="mt-6">
-        <MarketplaceTagsCard tags={tags} onSaved={loadTags} />
+        <MarketplaceTagsCard
+          tags={tags}
+          onSaved={() => {
+            void loadTags();
+          }}
+        />
       </div>
 
       {error && (
@@ -167,62 +230,16 @@ export function AffiliateLinksList() {
         </Alert>
       )}
 
-      <div className="mt-6">
-        {isLoadingLinks ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        ) : links.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Você ainda não gerou nenhum link de afiliado.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {links.map((link) => (
-              <li key={link.id}>
-                <Card>
-                  <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">{MARKETPLACE_LABEL[link.marketplace]}</Badge>
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
-                          {clicksById.get(link.id) ?? 0} cliques
-                        </span>
-                      </div>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">{link.input}</p>
-                      <p className="mt-1 truncate text-sm font-medium">{link.shortUrl}</p>
-                      {copyError === link.id && (
-                        <p className="mt-1 text-xs text-destructive">
-                          Não foi possível copiar automaticamente — selecione o link acima.
-                        </p>
-                      )}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="shrink-0"
-                      onClick={() => handleCopy(link)}
-                    >
-                      <Copy className="mr-2 h-3.5 w-3.5" />
-                      {copiedId === link.id ? "Copiado!" : "Copiar"}
-                    </Button>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <div className="mt-6">{renderLinksSection()}</div>
 
       <AffiliateLinkFormDialog
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
         tags={tags}
         products={products}
-        onCreated={loadLinks}
+        onCreated={() => {
+          void loadLinks();
+        }}
       />
     </div>
   );

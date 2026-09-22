@@ -85,9 +85,10 @@ export function HelpCenter() {
   const [query, setQuery] = useState("");
 
   const filteredFaqs = useMemo(() => {
+    // eslint-disable-next-line sonarjs/null-dereference -- `query` is a `useState("")` string, never null/undefined; sonarjs false positive.
     const term = query.trim().toLowerCase();
     if (!term) {
-      return FAQS;
+      return [...FAQS];
     }
     return FAQS.filter(
       (faq) => faq.question.toLowerCase().includes(term) || faq.answer.toLowerCase().includes(term)

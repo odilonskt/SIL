@@ -38,6 +38,7 @@ describe("AuthProvider", () => {
     );
 
     await waitFor(() => expect(screen.getByText("logged in as Ana")).toBeInTheDocument());
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- jest mock assertion, no `this` binding involved.
     expect(mockedApi.get).toHaveBeenCalledWith("/auth/me");
   });
 

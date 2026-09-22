@@ -39,7 +39,7 @@ const navigation = [
   { name: "Configurações", href: "/settings", icon: Settings },
 ];
 
-function getInitials(name: string) {
+function getInitials(name: string): string {
   return name
     .split(" ")
     .map((n) => n[0])

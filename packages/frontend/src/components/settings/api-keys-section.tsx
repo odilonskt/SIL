@@ -38,7 +38,7 @@ export function ApiKeysSection() {
   }, []);
 
   useEffect(() => {
-    loadKeys();
+    void loadKeys();
   }, [loadKeys]);
 
   const handleCreate = async () => {
@@ -87,6 +87,56 @@ export function ApiKeysSection() {
     }
   };
 
+  const renderKeysList = () => {
+    if (isLoading) {
+      return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    }
+
+    if (keys.length === 0) {
+      return <p className="text-sm text-muted-foreground">Nenhuma chave de API criada ainda.</p>;
+    }
+
+    return (
+      <ul className="divide-y divide-border rounded-md border">
+        {keys.map((key) => {
+          const isRevoked = Boolean(key.revokedAt);
+          const isExpired = key.expiresAt ? new Date(key.expiresAt) < new Date() : false;
+          return (
+            <li
+              key={key.id}
+              className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <KeyRound className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span className="font-medium">{key.name}</span>
+                  {isRevoked && <Badge variant="destructive">Revogada</Badge>}
+                  {!isRevoked && isExpired && <Badge variant="outline">Expirada</Badge>}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {key.keyPrefix}••••••••• · {key.requestsCount} requisições ·{" "}
+                  {key.lastUsedAt
+                    ? `último uso em ${new Date(key.lastUsedAt).toLocaleDateString("pt-BR")}`
+                    : "nunca usada"}
+                </p>
+              </div>
+              {!isRevoked && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 text-destructive hover:text-destructive"
+                  onClick={() => void handleRevoke(key)}
+                >
+                  Revogar
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -114,7 +164,7 @@ export function ApiKeysSection() {
                 <code className="flex-1 overflow-x-auto rounded bg-muted px-2 py-1 text-xs">
                   {justCreated.key}
                 </code>
-                <Button variant="outline" size="sm" onClick={handleCopy}>
+                <Button variant="outline" size="sm" onClick={() => void handleCopy()}>
                   <Copy className="mr-2 h-3.5 w-3.5" />
                   {copied ? "Copiado!" : "Copiar"}
                 </Button>
@@ -136,54 +186,12 @@ export function ApiKeysSection() {
               disabled={isCreating}
             />
           </div>
-          <Button onClick={handleCreate} disabled={isCreating}>
+          <Button onClick={() => void handleCreate()} disabled={isCreating}>
             {isCreating ? "Criando..." : "Criar chave"}
           </Button>
         </div>
 
-        {isLoading ? (
-          <div className="h-24 animate-pulse rounded-lg bg-muted" />
-        ) : keys.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma chave de API criada ainda.</p>
-        ) : (
-          <ul className="divide-y divide-border rounded-md border">
-            {keys.map((key) => {
-              const isRevoked = Boolean(key.revokedAt);
-              const isExpired = key.expiresAt ? new Date(key.expiresAt) < new Date() : false;
-              return (
-                <li
-                  key={key.id}
-                  className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <KeyRound className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                      <span className="font-medium">{key.name}</span>
-                      {isRevoked && <Badge variant="destructive">Revogada</Badge>}
-                      {!isRevoked && isExpired && <Badge variant="outline">Expirada</Badge>}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {key.keyPrefix}••••••••• · {key.requestsCount} requisições ·{" "}
-                      {key.lastUsedAt
-                        ? `último uso em ${new Date(key.lastUsedAt).toLocaleDateString("pt-BR")}`
-                        : "nunca usada"}
-                    </p>
-                  </div>
-                  {!isRevoked && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="shrink-0 text-destructive hover:text-destructive"
-                      onClick={() => handleRevoke(key)}
-                    >
-                      Revogar
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {renderKeysList()}
       </CardContent>
     </Card>
   );

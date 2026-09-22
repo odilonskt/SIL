@@ -101,9 +101,9 @@ export function AutomationsPage() {
     if (!user) {
       return;
     }
-    loadCampaigns();
-    loadConnections();
-    loadTemplates();
+    void loadCampaigns();
+    void loadConnections();
+    void loadTemplates();
     api
       .get<{ products: ProductOption[] }>("/products", { params: { limit: 1 } })
       .then((r) => setProducts(r.data.products))
@@ -116,7 +116,7 @@ export function AutomationsPage() {
     }
     setTiktokMessage(TIKTOK_STATUS_MESSAGE[tiktokStatus] ?? null);
     if (tiktokStatus === "connected") {
-      loadConnections();
+      void loadConnections();
     }
     // Limpa o parâmetro da URL pra não reexibir o aviso num refresh, mas o
     // texto já foi salvo em state acima, então continua visível.
@@ -192,17 +192,19 @@ export function AutomationsPage() {
       </div>
 
       <div className="mt-6">
-        {isLoading ? (
+        {isLoading && (
           <div className="space-y-3">
             {Array.from({ length: 2 }).map((_, index) => (
               <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
             ))}
           </div>
-        ) : campaigns.length === 0 ? (
+        )}
+        {!isLoading && campaigns.length === 0 && (
           <p className="py-8 text-center text-sm text-muted-foreground">
             Nenhuma automação configurada ainda.
           </p>
-        ) : (
+        )}
+        {!isLoading && campaigns.length > 0 && (
           <ul className="space-y-3">
             {campaigns.map((campaign) => (
               <li key={campaign.id}>
@@ -229,7 +231,7 @@ export function AutomationsPage() {
                           variant="outline"
                           size="sm"
                           disabled={pendingAction === `${campaign.id}:pause`}
-                          onClick={() => runAction(campaign, "pause")}
+                          onClick={() => void runAction(campaign, "pause")}
                         >
                           Pausar
                         </Button>
@@ -238,7 +240,7 @@ export function AutomationsPage() {
                           variant="outline"
                           size="sm"
                           disabled={pendingAction === `${campaign.id}:activate`}
-                          onClick={() => runAction(campaign, "activate")}
+                          onClick={() => void runAction(campaign, "activate")}
                         >
                           Ativar
                         </Button>
@@ -247,7 +249,7 @@ export function AutomationsPage() {
                         variant="outline"
                         size="sm"
                         disabled={pendingAction === `${campaign.id}:run-once`}
-                        onClick={() => runAction(campaign, "run-once")}
+                        onClick={() => void runAction(campaign, "run-once")}
                       >
                         Publicar agora
                       </Button>
@@ -269,11 +271,11 @@ export function AutomationsPage() {
       </div>
 
       <div className="mt-8 space-y-6">
-        <ConnectionsSection connections={connections} onChanged={loadConnections} />
+        <ConnectionsSection connections={connections} onChanged={() => void loadConnections()} />
         <TemplatesSection
           templates={templates}
           previewProduct={products[0]}
-          onChanged={loadTemplates}
+          onChanged={() => void loadTemplates()}
         />
       </div>
 
@@ -284,11 +286,11 @@ export function AutomationsPage() {
           if (!next) {
             // O wizard permite conectar canal/criar template sem terminar a
             // automação — atualiza as seções mesmo que ele só seja fechado.
-            loadConnections();
-            loadTemplates();
+            void loadConnections();
+            void loadTemplates();
           }
         }}
-        onCreated={loadCampaigns}
+        onCreated={() => void loadCampaigns()}
       />
 
       <CampaignEditDialog
@@ -298,7 +300,7 @@ export function AutomationsPage() {
             setEditingCampaign(null);
           }
         }}
-        onSaved={loadCampaigns}
+        onSaved={() => void loadCampaigns()}
       />
     </div>
   );

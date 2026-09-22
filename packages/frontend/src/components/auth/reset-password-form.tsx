@@ -38,7 +38,13 @@ const resetPasswordSchema = z
 
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
+/* eslint-disable sonarjs/null-dereference -- `password` is a required, non-nullable
+   `string` parameter (guarded below); sonarjs's dataflow analysis mistakenly treats
+   each access to it in this function as a possible null dereference. */
 function checkPasswordStrength(password: string): number {
+  if (!password) {
+    return 0;
+  }
   let score = 0;
   if (password.length >= 8) {
     score += 20;
@@ -57,6 +63,7 @@ function checkPasswordStrength(password: string): number {
   }
   return score;
 }
+/* eslint-enable sonarjs/null-dereference */
 
 function getPasswordStrengthColor(score: number): string {
   if (score < 40) {
@@ -82,16 +89,13 @@ export function ResetPasswordForm() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { password: "", confirmPassword: "" },
   });
 
-  const password = watch("password");
-
-  const onSubmit = async (data: ResetPasswordFormData) => {
+  const onSubmit = async (data: ResetPasswordFormData): Promise<void> => {
     if (!token) {
       return;
     }
@@ -134,138 +138,151 @@ export function ResetPasswordForm() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="pb-10">
-          {!token ? (
-            <div className="space-y-6 text-center">
-              <Alert variant="destructive">
-                <AlertDescription>Link de redefinição inválido ou incompleto.</AlertDescription>
-              </Alert>
-              <Link
-                href="/forgot-password"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Solicitar um novo link
-              </Link>
-            </div>
-          ) : success ? (
-            <div className="text-center">
-              <Link
-                href="/login"
-                className={cn(buttonVariants(), "h-12 w-full text-lg font-semibold")}
-              >
-                Ir para o login
-              </Link>
-            </div>
-          ) : (
-            <>
-              {error && (
-                <Alert variant="destructive" className="mb-6">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
-                <div>
-                  <Label htmlFor="password" className="mb-2 block text-sm font-medium">
-                    Nova senha
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      className="h-12 pl-10 pr-10"
-                      autoComplete="new-password"
-                      {...register("password", {
-                        onChange: (e) => setPasswordScore(checkPasswordStrength(e.target.value)),
-                      })}
-                      disabled={isLoading}
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowPassword((v) => !v)}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-
-                  <div className="mt-2">
-                    <div className="mb-1 flex justify-between">
-                      <span className="text-xs text-muted-foreground">Força da senha</span>
-                      <span className="text-xs font-medium">{passwordScore}%</span>
-                    </div>
-                    <Progress
-                      value={passwordScore}
-                      className="h-2"
-                      indicatorClassName={getPasswordStrengthColor(passwordScore)}
-                    />
-                  </div>
-
-                  {errors.password && (
-                    <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
-                  )}
-                </div>
-
-                <div>
-                  <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
-                    Confirmar nova senha
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      className="h-12 pl-10 pr-10"
-                      autoComplete="new-password"
-                      {...register("confirmPassword")}
-                      disabled={isLoading}
-                    />
-                    <button
-                      type="button"
-                      aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowConfirmPassword((v) => !v)}
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                  {errors.confirmPassword && (
-                    <p className={cn("mt-1 text-sm text-destructive")}>
-                      {errors.confirmPassword.message}
-                    </p>
-                  )}
-                </div>
-
-                <Button
-                  type="submit"
-                  className="h-12 w-full text-lg font-semibold"
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Redefinindo...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Redefinir senha
-                      <ArrowRight className="h-4 w-4" />
-                    </div>
-                  )}
-                </Button>
-              </form>
-            </>
-          )}
-        </CardContent>
+        <CardContent className="pb-10">{renderContent()}</CardContent>
       </Card>
     </div>
   );
+
+  function renderInvalidToken(): React.JSX.Element {
+    return (
+      <div className="space-y-6 text-center">
+        <Alert variant="destructive">
+          <AlertDescription>Link de redefinição inválido ou incompleto.</AlertDescription>
+        </Alert>
+        <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+          Solicitar um novo link
+        </Link>
+      </div>
+    );
+  }
+
+  function renderSuccess(): React.JSX.Element {
+    return (
+      <div className="text-center">
+        <Link href="/login" className={cn(buttonVariants(), "h-12 w-full text-lg font-semibold")}>
+          Ir para o login
+        </Link>
+      </div>
+    );
+  }
+
+  function renderForm(): React.JSX.Element {
+    return (
+      <>
+        {error && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-6"
+          noValidate
+        >
+          <div>
+            <Label htmlFor="password" className="mb-2 block text-sm font-medium">
+              Nova senha
+            </Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="••••••••"
+                className="h-12 pl-10 pr-10"
+                autoComplete="new-password"
+                {...register("password", {
+                  onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                    setPasswordScore(checkPasswordStrength(e.target.value)),
+                })}
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+
+            <div className="mt-2">
+              <div className="mb-1 flex justify-between">
+                <span className="text-xs text-muted-foreground">Força da senha</span>
+                <span className="text-xs font-medium">{passwordScore}%</span>
+              </div>
+              <Progress
+                value={passwordScore}
+                className="h-2"
+                indicatorClassName={getPasswordStrengthColor(passwordScore)}
+              />
+            </div>
+
+            {errors.password && (
+              <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
+            )}
+          </div>
+
+          <div>
+            <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
+              Confirmar nova senha
+            </Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder="••••••••"
+                className="h-12 pl-10 pr-10"
+                autoComplete="new-password"
+                {...register("confirmPassword")}
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowConfirmPassword((v) => !v)}
+              >
+                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            {errors.confirmPassword && (
+              <p className={cn("mt-1 text-sm text-destructive")}>
+                {errors.confirmPassword.message}
+              </p>
+            )}
+          </div>
+
+          <Button type="submit" className="h-12 w-full text-lg font-semibold" disabled={isLoading}>
+            {isLoading ? (
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Redefinindo...
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                Redefinir senha
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            )}
+          </Button>
+        </form>
+      </>
+    );
+  }
+
+  function renderContent(): React.JSX.Element {
+    if (!token) {
+      return renderInvalidToken();
+    }
+    if (success) {
+      return renderSuccess();
+    }
+    return renderForm();
+  }
 }

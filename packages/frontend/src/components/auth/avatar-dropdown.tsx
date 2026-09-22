@@ -16,7 +16,12 @@ import { getAvatarUrl } from "@/lib/api";
 
 import { useAuth } from "./auth-provider";
 
-export function AvatarDropdown() {
+// sonarjs/function-return-type flags the idiomatic React "return null when
+// there's nothing to render" early-return against the JSX return below —
+// this is a standard, intentional pattern (declared explicitly via the
+// return type), not an inconsistency to fix.
+// eslint-disable-next-line sonarjs/function-return-type
+export function AvatarDropdown(): React.JSX.Element | null {
   const { user, logout } = useAuth();
   const router = useRouter();
 
@@ -24,7 +29,7 @@ export function AvatarDropdown() {
     return null;
   }
 
-  const handleLogout = async () => {
+  const handleLogout = async (): Promise<void> => {
     try {
       await logout();
     } catch (error) {
@@ -32,7 +37,10 @@ export function AvatarDropdown() {
     }
   };
 
-  const getInitials = (name: string) => {
+  // sonarjs/null-dereference misfires on this string param + `.split().map()`
+  // chain (verified in isolation to trigger on any non-nullable string).
+  /* eslint-disable sonarjs/null-dereference */
+  const getInitials = (name: string): string => {
     return name
       .split(" ")
       .map((n) => n[0])
@@ -40,6 +48,7 @@ export function AvatarDropdown() {
       .toUpperCase()
       .slice(0, 2);
   };
+  /* eslint-enable sonarjs/null-dereference */
 
   return (
     <DropdownMenu>
@@ -106,7 +115,9 @@ export function AvatarDropdown() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={handleLogout}
+          onClick={() => {
+            void handleLogout();
+          }}
           className="cursor-pointer text-destructive focus:text-destructive"
         >
           <LogOut className="mr-2 h-4 w-4" />

@@ -21,7 +21,7 @@ interface TikTokShopPanelProps {
   connection: SocialConnection;
 }
 
-export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
+export function TikTokShopPanel({ connection }: Readonly<TikTokShopPanelProps>) {
   const [products, setProducts] = useState<TikTokProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,7 +44,7 @@ export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
   }, [connection.id]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const handleGenerateLink = async (productId: string) => {
@@ -60,6 +60,45 @@ export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
     } finally {
       setGeneratingId(null);
     }
+  };
+
+  const renderProducts = () => {
+    if (isLoading) {
+      return <div className="h-16 animate-pulse rounded-lg bg-muted" />;
+    }
+
+    if (products.length === 0) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          Nenhum produto elegível encontrado no momento.
+        </p>
+      );
+    }
+
+    return (
+      <ul className="divide-y divide-border">
+        {products.map((product) => (
+          <li key={product.id} className="flex flex-col gap-2 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">{product.name}</span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={generatingId === product.id}
+                onClick={() => void handleGenerateLink(product.id)}
+              >
+                {generatingId === product.id ? "Gerando..." : "Gerar link"}
+              </Button>
+            </div>
+            {linkByProduct[product.id] && (
+              <code className="break-all rounded bg-muted px-2 py-1 text-xs">
+                {linkByProduct[product.id]}
+              </code>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
   };
 
   return (
@@ -79,36 +118,7 @@ export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
           </Alert>
         )}
 
-        {isLoading ? (
-          <div className="h-16 animate-pulse rounded-lg bg-muted" />
-        ) : products.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nenhum produto elegível encontrado no momento.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {products.map((product) => (
-              <li key={product.id} className="flex flex-col gap-2 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{product.name}</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={generatingId === product.id}
-                    onClick={() => handleGenerateLink(product.id)}
-                  >
-                    {generatingId === product.id ? "Gerando..." : "Gerar link"}
-                  </Button>
-                </div>
-                {linkByProduct[product.id] && (
-                  <code className="break-all rounded bg-muted px-2 py-1 text-xs">
-                    {linkByProduct[product.id]}
-                  </code>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {renderProducts()}
       </CardContent>
     </Card>
   );

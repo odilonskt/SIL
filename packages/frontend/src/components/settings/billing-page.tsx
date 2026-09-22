@@ -38,6 +38,20 @@ function formatAmountToBRL(amount: number): string {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
 }
 
+function getPlanButtonLabel(
+  planId: string,
+  currentPlanId: string | undefined,
+  checkingOutPlanId: string | null
+): string {
+  if (currentPlanId === planId) {
+    return "Plano atual";
+  }
+  if (checkingOutPlanId === planId) {
+    return "Redirecionando...";
+  }
+  return "Assinar";
+}
+
 const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
   success: {
     text: "Pagamento aprovado! Seu plano deve atualizar em instantes.",
@@ -77,7 +91,7 @@ export function BillingPage() {
 
   useEffect(() => {
     if (user) {
-      load();
+      void load();
     }
   }, [user, load]);
 
@@ -225,13 +239,11 @@ export function BillingPage() {
                         className="mt-4 w-full"
                         variant={currentPlanId === plan.id ? "outline" : "default"}
                         disabled={currentPlanId === plan.id || checkingOutPlanId === plan.id}
-                        onClick={() => handleSubscribe(plan.id)}
+                        onClick={() => {
+                          void handleSubscribe(plan.id);
+                        }}
                       >
-                        {currentPlanId === plan.id
-                          ? "Plano atual"
-                          : checkingOutPlanId === plan.id
-                            ? "Redirecionando..."
-                            : "Assinar"}
+                        {getPlanButtonLabel(plan.id, currentPlanId, checkingOutPlanId)}
                       </Button>
                     </li>
                   ))}

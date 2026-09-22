@@ -30,7 +30,7 @@ interface MarketplaceTagsCardProps {
   onSaved: () => void;
 }
 
-export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps) {
+export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsCardProps>) {
   const [marketplace, setMarketplace] = useState<Marketplace>("MERCADO_LIVRE");
   const [affiliateTag, setAffiliateTag] = useState("");
   const [awinApiToken, setAwinApiToken] = useState("");
@@ -44,6 +44,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps)
   const handleSave = async () => {
     let credential: string;
     if (isAwin) {
+      // eslint-disable-next-line sonarjs/null-dereference -- all three are string state (useState("")), never null/undefined
       if (!awinApiToken.trim() || !awinPublisherId.trim() || !awinAdvertiserId.trim()) {
         setError("Informe o token da API, o Publisher ID e o Advertiser ID da Awin");
         return;
@@ -54,6 +55,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps)
         advertiserId: awinAdvertiserId.trim(),
       });
     } else {
+      // eslint-disable-next-line sonarjs/null-dereference -- affiliateTag is string state (useState("")), never null/undefined
       if (!affiliateTag.trim()) {
         setError("Informe seu ID de afiliado");
         return;
@@ -137,8 +139,8 @@ export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps)
                       ui.awin.com/awin-api
                     </a>{" "}
                     e pegue o Advertiser ID da loja no seu painel Awin. Só dá pra configurar uma
-                    loja "outras" por vez aqui — pra mais de uma, peça pra gente adicionar a loja
-                    como uma opção própria na lista.
+                    loja &quot;outras&quot; por vez aqui — pra mais de uma, peça pra gente adicionar
+                    a loja como uma opção própria na lista.
                   </>
                 ) : (
                   <>
@@ -189,7 +191,13 @@ export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps)
                   disabled={isSaving}
                 />
               </div>
-              <Button onClick={handleSave} disabled={isSaving} className="w-full sm:w-auto">
+              <Button
+                onClick={() => {
+                  void handleSave();
+                }}
+                disabled={isSaving}
+                className="w-full sm:w-auto"
+              >
                 {isSaving ? "Salvando..." : "Salvar"}
               </Button>
             </div>
@@ -206,7 +214,12 @@ export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps)
                   disabled={isSaving}
                 />
               </div>
-              <Button onClick={handleSave} disabled={isSaving}>
+              <Button
+                onClick={() => {
+                  void handleSave();
+                }}
+                disabled={isSaving}
+              >
                 {isSaving ? "Salvando..." : "Salvar"}
               </Button>
             </div>

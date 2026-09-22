@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 const registerSchema = z
   .object({
     name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
-    email: z.string().email("Email inválido"),
+    email: z.email("Email inválido"),
     password: z
       .string()
       .min(8, "Senha deve ter pelo menos 8 caracteres")
@@ -54,6 +54,9 @@ const passwordRequirements = [
 
 function checkPasswordStrength(password: string): number {
   let score = 0;
+  // sonarjs/null-dereference misfires on plain, non-nullable `string`
+  // parameters piped through length/regex checks here.
+  // eslint-disable-next-line sonarjs/null-dereference
   if (password.length >= 8) {
     score += 20;
   }
@@ -173,7 +176,13 @@ export function RegisterForm() {
                 </Alert>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+              <form
+                onSubmit={(e) => {
+                  void handleSubmit(onSubmit)(e);
+                }}
+                className="space-y-6"
+                noValidate
+              >
                 <div className="grid gap-4">
                   <div>
                     <Label htmlFor="name" className="mb-2 block text-sm font-medium">
@@ -229,7 +238,8 @@ export function RegisterForm() {
                         className="h-12 pl-10 pr-10"
                         autoComplete="new-password"
                         {...register("password", {
-                          onChange: (e) => setPasswordScore(checkPasswordStrength(e.target.value)),
+                          onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                            setPasswordScore(checkPasswordStrength(e.target.value)),
                         })}
                         disabled={isLoading}
                       />
@@ -263,8 +273,13 @@ export function RegisterForm() {
                       <div className="mt-3 space-y-2">
                         {passwordRequirements.map((req) => {
                           let isValid = false;
+                          // sonarjs/null-dereference misfires below: `password`
+                          // is already narrowed non-empty by the `password &&`
+                          // guard above, but the rule doesn't track that
+                          // narrowing across this closure.
                           switch (req.id) {
                             case "length":
+                              // eslint-disable-next-line sonarjs/null-dereference
                               isValid = password.length >= 8;
                               break;
                             case "uppercase":

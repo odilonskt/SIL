@@ -63,7 +63,7 @@ const productSchema = z.object({
   categoryId: z.string().min(1, "Selecione uma categoria"),
   price: positiveNumberString,
   originalPrice: positiveNumberString,
-  imageUrl: z.string().url("URL inválida").optional().or(z.literal("")),
+  imageUrl: z.url("URL inválida").optional().or(z.literal("")),
 });
 
 type ProductFormData = z.infer<typeof productSchema>;
@@ -82,7 +82,7 @@ export function ProductFormDialog({
   categories,
   product,
   onSaved,
-}: ProductFormDialogProps) {
+}: Readonly<ProductFormDialogProps>) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [scanMarketplace, setScanMarketplace] = useState<PreviewMarketplace>("MERCADO_LIVRE");
@@ -168,7 +168,7 @@ export function ProductFormDialog({
       categoryId: data.categoryId,
       price: data.price ? Number(data.price) : undefined,
       originalPrice: data.originalPrice ? Number(data.originalPrice) : undefined,
-      imageUrl: data.imageUrl || undefined,
+      imageUrl: data.imageUrl === "" ? undefined : data.imageUrl,
     };
 
     try {
@@ -184,6 +184,13 @@ export function ProductFormDialog({
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const getSubmitLabel = () => {
+    if (isSaving) {
+      return "Salvando...";
+    }
+    return product ? "Salvar alterações" : "Criar produto";
   };
 
   return (
@@ -231,7 +238,7 @@ export function ProductFormDialog({
               type="button"
               variant="outline"
               disabled={isScanning || isSaving || !scanUrl}
-              onClick={handleScan}
+              onClick={() => void handleScan()}
             >
               <Search className="mr-2 h-4 w-4" />
               {isScanning ? "Buscando..." : "Buscar"}
@@ -244,7 +251,7 @@ export function ProductFormDialog({
           </p>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
           <div>
             <Label htmlFor="name" className="mb-2 block text-sm font-medium">
               Nome
@@ -359,7 +366,7 @@ export function ProductFormDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : product ? "Salvar alterações" : "Criar produto"}
+              {getSubmitLabel()}
             </Button>
           </DialogFooter>
         </form>

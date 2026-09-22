@@ -88,54 +88,16 @@ export function ActivityFeed({ className }: { className?: string }) {
         <CardTitle className="text-lg">Atividade recente</CardTitle>
       </CardHeader>
       <CardContent>
-        {items === null ? (
-          <div className="space-y-3">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-10 animate-pulse rounded-md bg-muted" />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Sua atividade vai aparecer aqui assim que você gerar links, publicar posts ou criar
-            campanhas.
-          </p>
-        ) : (
-          <ul className="space-y-1">
-            {items.map((item, index) => {
-              const meta = ACTION_META[item.action] ?? {
-                label: item.action,
-                icon: Link2,
-              };
-              const Icon = meta.icon;
-              return (
-                <BlurFade key={item.id} delay={index * 0.03} inView>
-                  <li className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                      <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm">{meta.label}</span>
-                    <time
-                      dateTime={item.createdAt}
-                      className="shrink-0 text-xs text-muted-foreground"
-                    >
-                      {formatDistanceToNowStrict(new Date(item.createdAt), {
-                        locale: ptBR,
-                        addSuffix: true,
-                      })}
-                    </time>
-                  </li>
-                </BlurFade>
-              );
-            })}
-          </ul>
-        )}
+        {renderItems()}
 
         {items && items.length > 0 && page < totalPages && (
           <Button
             variant="outline"
             size="sm"
             className="mt-4 w-full"
-            onClick={loadMore}
+            onClick={() => {
+              void loadMore();
+            }}
             disabled={isLoadingMore}
           >
             {isLoadingMore ? (
@@ -151,4 +113,51 @@ export function ActivityFeed({ className }: { className?: string }) {
       </CardContent>
     </Card>
   );
+
+  function renderItems(): React.JSX.Element {
+    if (items === null) {
+      return (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-10 animate-pulse rounded-md bg-muted" />
+          ))}
+        </div>
+      );
+    }
+    if (items.length === 0) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          Sua atividade vai aparecer aqui assim que você gerar links, publicar posts ou criar
+          campanhas.
+        </p>
+      );
+    }
+    return (
+      <ul className="space-y-1">
+        {items.map((item, index) => {
+          const meta = ACTION_META[item.action] ?? {
+            label: item.action,
+            icon: Link2,
+          };
+          const Icon = meta.icon;
+          return (
+            <BlurFade key={item.id} delay={index * 0.03} inView>
+              <li className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm">{meta.label}</span>
+                <time dateTime={item.createdAt} className="shrink-0 text-xs text-muted-foreground">
+                  {formatDistanceToNowStrict(new Date(item.createdAt), {
+                    locale: ptBR,
+                    addSuffix: true,
+                  })}
+                </time>
+              </li>
+            </BlurFade>
+          );
+        })}
+      </ul>
+    );
+  }
 }

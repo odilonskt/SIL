@@ -97,7 +97,7 @@ export function ProductsList() {
     if (!user) {
       return;
     }
-    loadCategories();
+    void loadCategories();
     api
       .get<ProductStats>("/products/stats")
       .then((response) => setStats(response.data))
@@ -129,26 +129,29 @@ export function ProductsList() {
 
   useEffect(() => {
     if (user) {
-      loadProducts();
+      void loadProducts();
     }
   }, [user, loadProducts]);
 
-  const handleDelete = async (product: Product) => {
+  const handleDelete = async (product: Product): Promise<void> => {
     if (!window.confirm(`Excluir "${product.name}"? Essa ação não pode ser desfeita.`)) {
       return;
     }
     try {
       await api.delete(`/products/${product.id}`);
-      loadProducts();
+      await loadProducts();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir o produto"));
     }
   };
 
-  const handleStatusChange = async (product: Product, action: "approve" | "reject" | "archive") => {
+  const handleStatusChange = async (
+    product: Product,
+    action: "approve" | "reject" | "archive"
+  ): Promise<void> => {
     try {
       await api.patch(`/products/${product.id}/${action}`);
-      loadProducts();
+      await loadProducts();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao atualizar o status do produto"));
     }
@@ -256,145 +259,9 @@ export function ProductsList() {
         </Alert>
       )}
 
-      <div className="mt-6">
-        {isLoadingProducts ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Nenhum produto encontrado.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {products.map((product) => (
-              <li key={product.id}>
-                <Card>
-                  <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 flex-1 gap-3">
-                      {product.imageUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={product.imageUrl}
-                          alt=""
-                          className="h-12 w-12 shrink-0 rounded-md object-cover"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">{product.name}</span>
-                          {isAdmin && (
-                            <Badge variant={STATUS_VARIANT[product.status]}>
-                              {STATUS_LABEL[product.status]}
-                            </Badge>
-                          )}
-                          <Badge variant="outline">{product.category.name}</Badge>
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                          {product.description}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                          <span className="font-medium text-foreground">
-                            {formatPrice(product.price)}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            {product._count.views}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                            {product._count.feedbacks}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+      <div className="mt-6">{renderProductsBody()}</div>
 
-                    {isAdmin && (
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditingProduct(product);
-                            setIsFormOpen(true);
-                          }}
-                        >
-                          Editar
-                        </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                              Status
-                              <ChevronDown className="ml-1 h-3.5 w-3.5" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {product.status !== "APPROVED" && (
-                              <DropdownMenuItem
-                                onClick={() => handleStatusChange(product, "approve")}
-                              >
-                                Aprovar
-                              </DropdownMenuItem>
-                            )}
-                            {product.status !== "REJECTED" && (
-                              <DropdownMenuItem
-                                onClick={() => handleStatusChange(product, "reject")}
-                              >
-                                Rejeitar
-                              </DropdownMenuItem>
-                            )}
-                            {product.status !== "ARCHIVED" && (
-                              <DropdownMenuItem
-                                onClick={() => handleStatusChange(product, "archive")}
-                              >
-                                Arquivar
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => handleDelete(product)}
-                        >
-                          Excluir
-                        </Button>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {meta && meta.totalPages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Anterior
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Página {meta.page} de {meta.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= meta.totalPages}
-            onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-          >
-            Próxima
-          </Button>
-        </div>
-      )}
+      {meta && meta.totalPages > 1 && renderPagination()}
 
       {isAdmin && (
         <>
@@ -403,15 +270,176 @@ export function ProductsList() {
             onOpenChange={setIsFormOpen}
             categories={categories}
             product={editingProduct}
-            onSaved={loadProducts}
+            onSaved={() => {
+              void loadProducts();
+            }}
           />
           <CategoriesManagerDialog
             open={isCategoriesDialogOpen}
             onOpenChange={setIsCategoriesDialogOpen}
-            onChanged={loadCategories}
+            onChanged={() => {
+              void loadCategories();
+            }}
           />
         </>
       )}
     </div>
   );
+
+  function renderProductsBody(): React.JSX.Element {
+    if (isLoadingProducts) {
+      return (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
+          ))}
+        </div>
+      );
+    }
+    if (products.length === 0) {
+      return (
+        <p className="py-8 text-center text-sm text-muted-foreground">Nenhum produto encontrado.</p>
+      );
+    }
+    return (
+      <ul className="space-y-3">
+        {products.map((product) => (
+          <li key={product.id}>
+            <Card>
+              <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 flex-1 gap-3">
+                  {product.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={product.imageUrl}
+                      alt=""
+                      className="h-12 w-12 shrink-0 rounded-md object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{product.name}</span>
+                      {isAdmin && (
+                        <Badge variant={STATUS_VARIANT[product.status]}>
+                          {STATUS_LABEL[product.status]}
+                        </Badge>
+                      )}
+                      <Badge variant="outline">{product.category.name}</Badge>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {product.description}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        {formatPrice(product.price)}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        {product._count.views}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                        {product._count.feedbacks}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {isAdmin && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setEditingProduct(product);
+                        setIsFormOpen(true);
+                      }}
+                    >
+                      Editar
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          Status
+                          <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {product.status !== "APPROVED" && (
+                          <DropdownMenuItem
+                            onClick={() => {
+                              void handleStatusChange(product, "approve");
+                            }}
+                          >
+                            Aprovar
+                          </DropdownMenuItem>
+                        )}
+                        {product.status !== "REJECTED" && (
+                          <DropdownMenuItem
+                            onClick={() => {
+                              void handleStatusChange(product, "reject");
+                            }}
+                          >
+                            Rejeitar
+                          </DropdownMenuItem>
+                        )}
+                        {product.status !== "ARCHIVED" && (
+                          <DropdownMenuItem
+                            onClick={() => {
+                              void handleStatusChange(product, "archive");
+                            }}
+                          >
+                            Arquivar
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => {
+                        void handleDelete(product);
+                      }}
+                    >
+                      Excluir
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  function renderPagination(): React.JSX.Element {
+    if (!meta || meta.totalPages <= 1) {
+      return <></>;
+    }
+    return (
+      <div className="mt-6 flex items-center justify-center gap-3">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page <= 1}
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+        >
+          Anterior
+        </Button>
+        <span className="text-sm text-muted-foreground">
+          Página {meta.page} de {meta.totalPages}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page >= meta.totalPages}
+          onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+        >
+          Próxima
+        </Button>
+      </div>
+    );
+  }
 }

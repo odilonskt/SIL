@@ -31,6 +31,9 @@ const createRays = (count: number, cycle: number): LightRay[] => {
   }
 
   return Array.from({ length: count }, (_, index) => {
+    // Puramente decorativo (posição/tempo de animação) — não é sensível a
+    // segurança, então Math.random() é apropriado aqui.
+    /* eslint-disable sonarjs/pseudo-random */
     const left = 8 + Math.random() * 84;
     const rotate = -28 + Math.random() * 56;
     const width = 160 + Math.random() * 160;
@@ -38,6 +41,7 @@ const createRays = (count: number, cycle: number): LightRay[] => {
     const delay = Math.random() * cycle;
     const duration = cycle * (0.75 + Math.random() * 0.5);
     const intensity = 0.6 + Math.random() * 0.5;
+    /* eslint-enable sonarjs/pseudo-random */
 
     return {
       id: `${index}-${Math.round(left * 10)}`,

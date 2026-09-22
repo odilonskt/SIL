@@ -101,7 +101,7 @@ export function BotsAdminPage() {
 
   useEffect(() => {
     if (user?.role === "ADMIN") {
-      load();
+      void load();
     }
   }, [user, load]);
 
@@ -113,13 +113,89 @@ export function BotsAdminPage() {
     );
   }
 
-  if (!user || user.role !== "ADMIN") {
+  if (user?.role !== "ADMIN") {
     return (
       <div className="mx-auto max-w-5xl py-16 text-center">
         <p className="text-muted-foreground">
           Você precisa ser admin para ver os bots da plataforma.
         </p>
       </div>
+    );
+  }
+
+  let connectionsBody: React.JSX.Element;
+  if (isLoading) {
+    connectionsBody = <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+  } else if (connections.length === 0) {
+    connectionsBody = <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>;
+  } else {
+    connectionsBody = (
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-muted-foreground">
+              <th className="py-2 pr-3 font-medium">Bot</th>
+              <th className="py-2 pr-3 font-medium">Plataforma</th>
+              <th className="py-2 pr-3 font-medium">Dono</th>
+              <th className="py-2 pr-3 font-medium">Status</th>
+              <th className="py-2 font-medium">Criado em</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {connections.map((c) => (
+              <tr key={c.id}>
+                <td className="py-2 pr-3">{c.label}</td>
+                <td className="py-2 pr-3">{PLATFORM_LABEL[c.platform]}</td>
+                <td className="py-2 pr-3">
+                  {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
+                </td>
+                <td className="py-2 pr-3">
+                  <Badge variant={c.isActive ? "default" : "outline"}>
+                    {c.isActive ? "Ativo" : "Inativo"}
+                  </Badge>
+                </td>
+                <td className="py-2 text-muted-foreground">
+                  {new Date(c.createdAt).toLocaleDateString("pt-BR")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  let logsBody: React.JSX.Element;
+  if (isLoading) {
+    logsBody = <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+  } else if (logs.length === 0) {
+    logsBody = <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>;
+  } else {
+    logsBody = (
+      <ul className="divide-y divide-border">
+        {logs.map((log) => (
+          <li key={log.id} className="py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">
+                {PLATFORM_LABEL[log.connection.platform]} · {log.connection.label}
+              </span>
+              <Badge variant={LOG_STATUS_VARIANT[log.status]}>{LOG_STATUS_LABEL[log.status]}</Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {log.connection.user.name} ({log.connection.user.email}) ·{" "}
+              {log.sentAt
+                ? new Date(log.sentAt).toLocaleString("pt-BR")
+                : new Date(log.salesPost.createdAt).toLocaleString("pt-BR")}
+            </p>
+            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+              {log.salesPost.message}
+            </p>
+            {log.errorMessage && (
+              <p className="mt-1 text-sm text-destructive">Erro: {log.errorMessage}</p>
+            )}
+          </li>
+        ))}
+      </ul>
     );
   }
 
@@ -141,47 +217,7 @@ export function BotsAdminPage() {
         <CardHeader>
           <CardTitle className="text-lg">Bots cadastrados</CardTitle>
         </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="h-24 animate-pulse rounded-lg bg-muted" />
-          ) : connections.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="py-2 pr-3 font-medium">Bot</th>
-                    <th className="py-2 pr-3 font-medium">Plataforma</th>
-                    <th className="py-2 pr-3 font-medium">Dono</th>
-                    <th className="py-2 pr-3 font-medium">Status</th>
-                    <th className="py-2 font-medium">Criado em</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {connections.map((c) => (
-                    <tr key={c.id}>
-                      <td className="py-2 pr-3">{c.label}</td>
-                      <td className="py-2 pr-3">{PLATFORM_LABEL[c.platform]}</td>
-                      <td className="py-2 pr-3">
-                        {c.user.name}{" "}
-                        <span className="text-muted-foreground">({c.user.email})</span>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <Badge variant={c.isActive ? "default" : "outline"}>
-                          {c.isActive ? "Ativo" : "Inativo"}
-                        </Badge>
-                      </td>
-                      <td className="py-2 text-muted-foreground">
-                        {new Date(c.createdAt).toLocaleDateString("pt-BR")}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
+        <CardContent>{connectionsBody}</CardContent>
       </Card>
 
       <Card className="mt-6">
@@ -224,40 +260,7 @@ export function BotsAdminPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="h-24 animate-pulse rounded-lg bg-muted" />
-          ) : logs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {logs.map((log) => (
-                <li key={log.id} className="py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">
-                      {PLATFORM_LABEL[log.connection.platform]} · {log.connection.label}
-                    </span>
-                    <Badge variant={LOG_STATUS_VARIANT[log.status]}>
-                      {LOG_STATUS_LABEL[log.status]}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {log.connection.user.name} ({log.connection.user.email}) ·{" "}
-                    {log.sentAt
-                      ? new Date(log.sentAt).toLocaleString("pt-BR")
-                      : new Date(log.salesPost.createdAt).toLocaleString("pt-BR")}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                    {log.salesPost.message}
-                  </p>
-                  {log.errorMessage && (
-                    <p className="mt-1 text-sm text-destructive">Erro: {log.errorMessage}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
+        <CardContent>{logsBody}</CardContent>
       </Card>
     </div>
   );

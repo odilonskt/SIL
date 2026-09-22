@@ -34,6 +34,7 @@ export function AnimatedBeam({
   toRef,
   curvature = 0,
   reverse = false,
+  // eslint-disable-next-line sonarjs/pseudo-random -- decorative animation duration, not security-sensitive.
   duration = Math.random() * 3 + 4,
   delay = 0,
   pathColor = "var(--border)",

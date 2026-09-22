@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/errors";
 
 const loginSchema = z.object({
-  email: z.string().email("Email inválido"),
+  email: z.email("Email inválido"),
   password: z.string().min(1, "Senha é obrigatória"),
   remember: z.boolean().optional(),
 });
@@ -125,7 +125,7 @@ export function LoginForm() {
               )}
 
               <form
-                onSubmit={handleTwoFactorSubmit(onTwoFactorSubmit)}
+                onSubmit={(e) => void handleTwoFactorSubmit(onTwoFactorSubmit)(e)}
                 className="space-y-6"
                 noValidate
               >
@@ -202,7 +202,7 @@ export function LoginForm() {
               </Alert>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+            <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-6" noValidate>
               <div className="space-y-4">
                 <div>
                   <Label htmlFor="email" className="mb-2 block text-sm font-medium">

@@ -15,7 +15,8 @@ describe("downloadCsv", () => {
   beforeEach(() => {
     capturedCsvText = undefined;
     blobSpy = jest.spyOn(global, "Blob").mockImplementation((parts?: BlobPart[]) => {
-      capturedCsvText = String(parts?.[0] ?? "");
+      const firstPart = parts?.[0];
+      capturedCsvText = typeof firstPart === "string" ? firstPart : "";
       return {} as Blob;
     });
     createObjectURLMock = jest.fn().mockReturnValue("blob:mock-url");

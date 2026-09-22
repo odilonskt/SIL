@@ -60,7 +60,7 @@ export function UsersList() {
 
   useEffect(() => {
     if (user?.role === "ADMIN") {
-      loadUsers();
+      void loadUsers();
     }
   }, [user, loadUsers]);
 
@@ -121,17 +121,19 @@ export function UsersList() {
       )}
 
       <div className="mt-6">
-        {isLoading ? (
+        {isLoading && (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="h-16 animate-pulse rounded-lg bg-muted" />
             ))}
           </div>
-        ) : users.length === 0 ? (
+        )}
+        {!isLoading && users.length === 0 && (
           <p className="py-8 text-center text-sm text-muted-foreground">
             Nenhum usuário encontrado.
           </p>
-        ) : (
+        )}
+        {!isLoading && users.length > 0 && (
           <ul className="space-y-3">
             {users.map((target) => {
               const isSelf = target.id === user.id;
@@ -151,7 +153,9 @@ export function UsersList() {
                       <div className="flex shrink-0 items-center gap-2">
                         <Select
                           value={target.role}
-                          onValueChange={(v) => updateUser(target, { role: v as UserRole })}
+                          onValueChange={(v) => {
+                            void updateUser(target, { role: v as UserRole });
+                          }}
                           disabled={isSelf || isPending}
                         >
                           <SelectTrigger className="w-32" aria-label={`Papel de ${target.name}`}>
@@ -166,7 +170,9 @@ export function UsersList() {
                           variant="outline"
                           size="sm"
                           disabled={isSelf || isPending}
-                          onClick={() => updateUser(target, { isActive: !target.isActive })}
+                          onClick={() => {
+                            void updateUser(target, { isActive: !target.isActive });
+                          }}
                         >
                           {target.isActive ? "Desativar" : "Ativar"}
                         </Button>

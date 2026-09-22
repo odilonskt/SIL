@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 
 const Node = forwardRef<
   HTMLDivElement,
+  // React.ReactNode already includes `undefined`; sonarjs doesn't resolve
+  // that here, so this is a false positive (see components/ui/chart.tsx).
+  // eslint-disable-next-line sonarjs/no-redundant-optional
   { className?: string; children?: React.ReactNode; label: string }
 >(({ className, children, label }, ref) => (
   <div

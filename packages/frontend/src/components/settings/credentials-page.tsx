@@ -34,7 +34,7 @@ export function CredentialsPage() {
 
   useEffect(() => {
     if (user) {
-      loadTags();
+      void loadTags();
     }
   }, [user, loadTags]);
 
@@ -79,7 +79,12 @@ export function CredentialsPage() {
 
       <div className="mt-6 space-y-6">
         <ApiKeysSection />
-        <MarketplaceTagsCard tags={tags} onSaved={loadTags} />
+        <MarketplaceTagsCard
+          tags={tags}
+          onSaved={() => {
+            void loadTags();
+          }}
+        />
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 
 import { PLATFORM_LABEL, type SalesPost } from "./types";
 
-export function PendingPostsSection() {
+export function PendingPostsSection(): React.JSX.Element {
   const [posts, setPosts] = useState<SalesPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -32,7 +32,7 @@ export function PendingPostsSection() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const handleAction = async (post: SalesPost, action: "approve" | "reject") => {
@@ -54,7 +54,7 @@ export function PendingPostsSection() {
 
   // Sem posts pendentes: não polui a página com um card vazio.
   if (posts.length === 0 && !error) {
-    return null;
+    return <></>;
   }
 
   return (
@@ -91,7 +91,9 @@ export function PendingPostsSection() {
                   <Button
                     size="sm"
                     disabled={pendingId === post.id}
-                    onClick={() => handleAction(post, "approve")}
+                    onClick={() => {
+                      void handleAction(post, "approve");
+                    }}
                   >
                     Aprovar e publicar
                   </Button>
@@ -100,7 +102,9 @@ export function PendingPostsSection() {
                     size="sm"
                     className="text-destructive hover:text-destructive"
                     disabled={pendingId === post.id}
-                    onClick={() => handleAction(post, "reject")}
+                    onClick={() => {
+                      void handleAction(post, "reject");
+                    }}
                   >
                     Rejeitar
                   </Button>

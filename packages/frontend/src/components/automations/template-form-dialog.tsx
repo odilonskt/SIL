@@ -32,6 +32,13 @@ const KNOWN_PLACEHOLDERS = [
   "link",
 ] as const;
 
+function getSubmitLabel(isSaving: boolean, isEditing: boolean): string {
+  if (isSaving) {
+    return "Salvando...";
+  }
+  return isEditing ? "Salvar alterações" : "Salvar template";
+}
+
 interface ContentTemplatePreset {
   id: string;
   name: string;
@@ -55,6 +62,7 @@ function renderPreview(body: string, product: ProductOption | undefined): string
     marketplace: "MERCADO_LIVRE",
     link: "https://exemplo.com/r/abc123",
   };
+  // eslint-disable-next-line sonarjs/null-dereference -- `body` is a required, non-nullable string; sonarjs false positive.
   return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key: string) =>
     key in facts ? facts[key] : match
   );
@@ -145,7 +153,13 @@ export function TemplateFormDialog({
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-4"
+          noValidate
+        >
           {presets.length > 0 && (
             <div>
               <Label className="mb-2 block text-sm font-medium">Templates prontos</Label>
@@ -208,7 +222,7 @@ export function TemplateFormDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : template ? "Salvar alterações" : "Salvar template"}
+              {getSubmitLabel(isSaving, !!template)}
             </Button>
           </DialogFooter>
         </form>

@@ -19,6 +19,13 @@ interface DashboardStatsResponse {
 
 const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
+interface ChartView {
+  labels: string[];
+  values: number[];
+  total: number;
+  change: string | null;
+}
+
 function sum(points: FeedbackTrendPoint[]): number {
   return points.reduce((total, point) => total + point.count, 0);
 }
@@ -44,7 +51,11 @@ export function FeedbackChart() {
       });
   }, []);
 
-  const view = useMemo(() => {
+  // sonarjs/function-return-type objects to the deliberate null-vs-ChartView
+  // union (the standard "no data yet" pattern) even with an explicit return
+  // type annotation; the shape is intentional and type-checked, not a smell.
+  // eslint-disable-next-line sonarjs/function-return-type
+  const view = useMemo((): ChartView | null => {
     if (!trend || trend.length < 14) {
       return null;
     }

@@ -3,12 +3,12 @@ type AvatarProps = {
   alt?: string;
 };
 
-export function Avatar({ imageUrl, alt = "Avatar do usuário" }: AvatarProps) {
+export function Avatar({ imageUrl, alt = "Avatar do usuário" }: Readonly<AvatarProps>) {
   return (
     <div className="dropdown dropdown-end">
       <div tabIndex={0} role="button" className="btn btn-ghost btn-circle avatar">
         <div className="w-10 rounded-full">
-          <img src={imageUrl || "/avatar-default.png"} alt={alt} />
+          <img src={imageUrl ?? "/avatar-default.png"} alt={alt} />
         </div>
       </div>
 

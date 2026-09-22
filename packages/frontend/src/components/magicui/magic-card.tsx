@@ -8,6 +8,10 @@ import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
 interface MagicCardBaseProps {
+  // React.ReactNode already includes `undefined`; sonarjs doesn't resolve
+  // that here, so this is a false positive, not an actual redundant
+  // annotation (see the same pattern in components/ui/chart.tsx).
+  // eslint-disable-next-line sonarjs/no-redundant-optional
   children?: React.ReactNode;
   className?: string;
   gradientSize?: number;
@@ -50,7 +54,7 @@ function isOrbMode(props: MagicCardProps): props is MagicCardOrbProps {
   return props.mode === "orb";
 }
 
-export function MagicCard(props: MagicCardProps) {
+export function MagicCard(props: Readonly<MagicCardProps>) {
   const {
     children,
     className,

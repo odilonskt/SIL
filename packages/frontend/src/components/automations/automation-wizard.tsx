@@ -535,16 +535,34 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
             </Button>
 
             {step < STEP_TITLES.length - 1 ? (
-              <Button type="button" onClick={goNext}>
+              <Button
+                type="button"
+                onClick={() => {
+                  void goNext();
+                }}
+              >
                 Próximo
                 <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             ) : (
               <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={onSaveDraft} disabled={isSaving}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    void onSaveDraft();
+                  }}
+                  disabled={isSaving}
+                >
                   {isSaving ? "Salvando..." : "Salvar como rascunho"}
                 </Button>
-                <Button type="button" onClick={onSaveAndActivate} disabled={isSaving}>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void onSaveAndActivate();
+                  }}
+                  disabled={isSaving}
+                >
                   {isSaving ? "Salvando..." : "Salvar e ativar"}
                 </Button>
               </div>

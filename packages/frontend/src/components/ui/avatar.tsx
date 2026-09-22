@@ -78,6 +78,7 @@ const AvatarFallback = React.forwardRef<
     )}
     {...props}
   >
+    {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- intentional: falsy children (e.g. "") should also fall back to the icon, not just null/undefined */}
     {children || <User className="h-1/2 w-1/2" />}
   </AvatarPrimitive.Fallback>
 ));

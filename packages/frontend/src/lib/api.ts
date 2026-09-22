@@ -1,6 +1,6 @@
-import axios from "axios";
+import axios, { type AxiosError } from "axios";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 export type OAuthProvider = "google" | "microsoft" | "meta";
 
@@ -18,6 +18,7 @@ export function getAvatarUrl(imageUrl: string | null | undefined): string | unde
   if (!imageUrl) {
     return undefined;
   }
+  // eslint-disable-next-line sonarjs/null-dereference -- guarded above; sonarjs false positive.
   return imageUrl.startsWith("http") ? imageUrl : `${API_BASE_URL}${imageUrl}`;
 }
 
@@ -43,7 +44,7 @@ const api = axios.create({
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  (error: AxiosError) => {
     if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
       window.location.href = "/login";
     }

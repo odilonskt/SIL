@@ -73,7 +73,7 @@ export function FeedbackList() {
 
   useEffect(() => {
     if (user) {
-      loadFeedbacks();
+      void loadFeedbacks();
     }
   }, [user, loadFeedbacks]);
 
@@ -116,7 +116,7 @@ export function FeedbackList() {
     }
     try {
       await api.delete(`/feedback/${feedback.id}`);
-      loadFeedbacks();
+      await loadFeedbacks();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir o feedback"));
     }
@@ -131,6 +131,95 @@ export function FeedbackList() {
       <div className="py-16 text-center">
         <p className="text-muted-foreground">Você precisa estar logado para ver os feedbacks.</p>
       </div>
+    );
+  }
+
+  let feedbackListBody: React.JSX.Element;
+  if (isLoading) {
+    feedbackListBody = (
+      <div className="space-y-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
+        ))}
+      </div>
+    );
+  } else if (feedbacks.length === 0) {
+    feedbackListBody = (
+      <p className="py-8 text-center text-sm text-muted-foreground">Nenhum feedback encontrado.</p>
+    );
+  } else {
+    feedbackListBody = (
+      <ul className="space-y-3">
+        {feedbacks.map((feedback) => {
+          const isOwner = feedback.userId === user.id;
+          const canDelete = isOwner || user.role === "ADMIN";
+          return (
+            <li key={feedback.id}>
+              <Card>
+                <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StarRatingDisplay rating={feedback.rating} />
+                      <span className="text-sm font-medium">{feedback.product.name}</span>
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">{feedback.comment}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {feedback.user.name} ·{" "}
+                      {new Date(feedback.createdAt).toLocaleDateString("pt-BR")}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={feedback.likedByMe ? "Descurtir" : "Curtir"}
+                      className={feedback.likedByMe ? "text-destructive" : undefined}
+                      onClick={() => {
+                        void handleToggleLike(feedback);
+                      }}
+                    >
+                      <Heart
+                        className="mr-1.5 h-4 w-4"
+                        fill={feedback.likedByMe ? "currentColor" : "none"}
+                        aria-hidden="true"
+                      />
+                      {feedback._count.likes}
+                    </Button>
+                    {(isOwner || canDelete) && (
+                      <>
+                        {isOwner && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingFeedback(feedback);
+                              setIsFormOpen(true);
+                            }}
+                          >
+                            Editar
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => {
+                              void handleDelete(feedback);
+                            }}
+                          >
+                            Excluir
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
     );
   }
 
@@ -191,87 +280,7 @@ export function FeedbackList() {
         </Alert>
       )}
 
-      <div className="mt-6">
-        {isLoading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        ) : feedbacks.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Nenhum feedback encontrado.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {feedbacks.map((feedback) => {
-              const isOwner = feedback.userId === user.id;
-              const canDelete = isOwner || user.role === "ADMIN";
-              return (
-                <li key={feedback.id}>
-                  <Card>
-                    <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <StarRatingDisplay rating={feedback.rating} />
-                          <span className="text-sm font-medium">{feedback.product.name}</span>
-                        </div>
-                        <p className="mt-1 text-sm text-muted-foreground">{feedback.comment}</p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {feedback.user.name} ·{" "}
-                          {new Date(feedback.createdAt).toLocaleDateString("pt-BR")}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={feedback.likedByMe ? "Descurtir" : "Curtir"}
-                          className={feedback.likedByMe ? "text-destructive" : undefined}
-                          onClick={() => handleToggleLike(feedback)}
-                        >
-                          <Heart
-                            className="mr-1.5 h-4 w-4"
-                            fill={feedback.likedByMe ? "currentColor" : "none"}
-                            aria-hidden="true"
-                          />
-                          {feedback._count.likes}
-                        </Button>
-                        {(isOwner || canDelete) && (
-                          <>
-                            {isOwner && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  setEditingFeedback(feedback);
-                                  setIsFormOpen(true);
-                                }}
-                              >
-                                Editar
-                              </Button>
-                            )}
-                            {canDelete && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => handleDelete(feedback)}
-                              >
-                                Excluir
-                              </Button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      <div className="mt-6">{feedbackListBody}</div>
 
       {meta && meta.totalPages > 1 && (
         <div className="mt-6 flex items-center justify-center gap-3">
@@ -302,7 +311,9 @@ export function FeedbackList() {
         onOpenChange={setIsFormOpen}
         products={products}
         feedback={editingFeedback}
-        onSaved={loadFeedbacks}
+        onSaved={() => {
+          void loadFeedbacks();
+        }}
       />
     </div>
   );

@@ -24,6 +24,27 @@ export function IntegrationBadge({
   label,
   className,
 }: IntegrationBadgeProps) {
+  let mark: React.ReactNode = null;
+  if (imageSrc) {
+    mark = (
+      // Fundo branco fixo (não um token de tema): o logo em si tem cores
+      // fixas da marca e precisa de um fundo neutro claro pra continuar
+      // legível no modo escuro, onde o cartão em volta fica escuro.
+      <span className="flex h-12 w-full items-center justify-center rounded-lg bg-white p-2 shadow-inner ring-1 ring-black/5">
+        {/* Decorativo: o nome da marca já aparece no texto logo abaixo. */}
+        <img src={imageSrc} alt="" className="h-full max-h-8 w-auto object-contain" />
+      </span>
+    );
+  } else if (Icon) {
+    mark = (
+      <Icon
+        className="h-8 w-8 text-foreground"
+        style={color ? { color } : undefined}
+        aria-hidden="true"
+      />
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -31,21 +52,7 @@ export function IntegrationBadge({
         className
       )}
     >
-      {imageSrc ? (
-        // Fundo branco fixo (não um token de tema): o logo em si tem cores
-        // fixas da marca e precisa de um fundo neutro claro pra continuar
-        // legível no modo escuro, onde o cartão em volta fica escuro.
-        <span className="flex h-12 w-full items-center justify-center rounded-lg bg-white p-2 shadow-inner ring-1 ring-black/5">
-          {/* Decorativo: o nome da marca já aparece no texto logo abaixo. */}
-          <img src={imageSrc} alt="" className="h-full max-h-8 w-auto object-contain" />
-        </span>
-      ) : Icon ? (
-        <Icon
-          className="h-8 w-8 text-foreground"
-          style={color ? { color } : undefined}
-          aria-hidden="true"
-        />
-      ) : null}
+      {mark}
       <span className="text-sm font-medium text-card-foreground">{label}</span>
     </div>
   );

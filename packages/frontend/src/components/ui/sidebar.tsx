@@ -82,7 +82,7 @@ const SidebarProvider = React.forwardRef<
     );
 
     const toggleSidebar = React.useCallback(() => {
-      return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
+      return isMobile ? setOpenMobile((prev) => !prev) : setOpen((prev) => !prev);
     }, [isMobile, setOpen, setOpenMobile]);
 
     React.useEffect(() => {
@@ -512,6 +512,7 @@ const SidebarMenuButton = React.forwardRef<
   React.ComponentProps<"button"> & {
     asChild?: boolean;
     isActive?: boolean;
+    // eslint-disable-next-line sonarjs/no-redundant-optional -- optional is intentional here (see `if (!tooltip)` below); not confident which side sonarjs considers redundant
     tooltip?: string | React.ComponentProps<typeof TooltipContent>;
   } & VariantProps<typeof sidebarMenuButtonVariants>
 >(
@@ -623,6 +624,7 @@ const SidebarMenuSkeleton = React.forwardRef<
   }
 >(({ className, showIcon = false, ...props }, ref) => {
   const width = React.useMemo(() => {
+    // eslint-disable-next-line sonarjs/pseudo-random -- decorative skeleton width, not security-sensitive
     return `${Math.floor(Math.random() * 40) + 50}%`;
   }, []);
 

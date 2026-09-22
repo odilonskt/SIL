@@ -93,8 +93,10 @@ export default function StatusPage() {
   }, []);
 
   useEffect(() => {
-    fetchStatus();
-    const interval = setInterval(fetchStatus, POLL_INTERVAL_MS);
+    void fetchStatus();
+    const interval = setInterval(() => {
+      void fetchStatus();
+    }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [fetchStatus]);
 
@@ -192,7 +194,7 @@ export default function StatusPage() {
   );
 }
 
-function StatusIncidentHistory() {
+function StatusIncidentHistory(): React.JSX.Element {
   const [incidents, setIncidents] = useState<StatusIncident[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -208,11 +210,11 @@ function StatusIncidentHistory() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   if (isLoading || incidents.length === 0) {
-    return null;
+    return <></>;
   }
 
   return (
@@ -275,7 +277,12 @@ function StatusSubscribeForm() {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+          className="flex flex-col gap-3 sm:flex-row"
+        >
           <Label htmlFor="statusSubscribeEmail" className="sr-only">
             {t("emailPlaceholder")}
           </Label>
@@ -308,7 +315,7 @@ function StatusSubscribeForm() {
   );
 }
 
-function StatusAdminIncidents() {
+function StatusAdminIncidents(): React.JSX.Element {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -330,15 +337,16 @@ function StatusAdminIncidents() {
 
   useEffect(() => {
     if (user?.role === "ADMIN") {
-      loadOpen();
+      void loadOpen();
     }
   }, [user, loadOpen]);
 
   if (user?.role !== "ADMIN") {
-    return null;
+    return <></>;
   }
 
   const handlePublish = async () => {
+    // eslint-disable-next-line sonarjs/null-dereference -- title/message are string state (useState("")), never null/undefined
     if (!title.trim() || !message.trim()) {
       return;
     }
@@ -389,7 +397,9 @@ function StatusAdminIncidents() {
                   size="sm"
                   variant="outline"
                   disabled={resolvingId === incident.id}
-                  onClick={() => handleResolve(incident.id)}
+                  onClick={() => {
+                    void handleResolve(incident.id);
+                  }}
                 >
                   {resolvingId === incident.id ? "..." : "Marcar resolvido"}
                 </Button>
@@ -444,7 +454,9 @@ function StatusAdminIncidents() {
           </div>
           <Button
             size="sm"
-            onClick={handlePublish}
+            onClick={() => {
+              void handlePublish();
+            }}
             disabled={isSending || !title.trim() || !message.trim()}
           >
             {isSending ? "Publicando..." : "Publicar incidente"}

@@ -41,9 +41,12 @@ function formatCurrency(value: number, currency?: string): string {
   try {
     return new Intl.NumberFormat("pt-BR", {
       style: "currency",
-      currency: currency || "BRL",
+      currency: currency ?? "BRL",
     }).format(value);
   } catch {
+    // value is a required `number`, never null/undefined here — this only
+    // catches an invalid `currency` code from Intl.NumberFormat.
+    // eslint-disable-next-line sonarjs/null-dereference
     return value.toFixed(2);
   }
 }
@@ -52,7 +55,7 @@ const linkSchema = z.object({
   marketplace: z.enum(SUPPORTED_MARKETPLACES as [SupportedMarketplace, ...SupportedMarketplace[]], {
     error: "Selecione um marketplace",
   }),
-  productUrl: z.string().url("Informe uma URL válida"),
+  productUrl: z.url("Informe uma URL válida"),
   productId: z.string().optional(),
 });
 
@@ -141,7 +144,7 @@ export function AffiliateLinkFormDialog({
       await api.post("/affiliate-links", {
         marketplace: data.marketplace,
         productUrl: data.productUrl,
-        productId: data.productId || undefined,
+        productId: data.productId ?? undefined,
       });
       onCreated();
       onOpenChange(false);
@@ -173,7 +176,7 @@ export function AffiliateLinkFormDialog({
               </Alert>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
               <div>
                 <Label className="mb-2 block text-sm font-medium">Marketplace</Label>
                 <Controller
@@ -215,7 +218,7 @@ export function AffiliateLinkFormDialog({
                     type="button"
                     variant="outline"
                     disabled={isSaving || isFetchingPreview || !productUrl}
-                    onClick={handleFetchPreview}
+                    onClick={() => void handleFetchPreview()}
                   >
                     <Search className="mr-2 h-4 w-4" />
                     {isFetchingPreview ? "Buscando..." : "Buscar dados"}
@@ -271,7 +274,7 @@ export function AffiliateLinkFormDialog({
                   control={control}
                   render={({ field }) => (
                     <Select
-                      value={field.value || "none"}
+                      value={field.value ?? "none"}
                       onValueChange={(v) => field.onChange(v === "none" ? "" : v)}
                       disabled={isSaving}
                     >

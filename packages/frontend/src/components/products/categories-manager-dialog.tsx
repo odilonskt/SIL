@@ -50,11 +50,13 @@ export function CategoriesManagerDialog({
   useEffect(() => {
     if (open) {
       setError("");
-      load();
+      void load();
     }
   }, [open]);
 
-  const handleCreate = async () => {
+  /* eslint-disable sonarjs/null-dereference -- `newName` is a `useState("")`
+     string, never null/undefined; sonarjs false positive. */
+  const handleCreate = async (): Promise<void> => {
     if (!newName.trim()) {
       return;
     }
@@ -71,8 +73,9 @@ export function CategoriesManagerDialog({
       setIsSaving(false);
     }
   };
+  /* eslint-enable sonarjs/null-dereference */
 
-  const handleRemove = async (category: CategoryWithCount) => {
+  const handleRemove = async (category: CategoryWithCount): Promise<void> => {
     if (!window.confirm(`Excluir a categoria "${category.name}"?`)) {
       return;
     }
@@ -112,47 +115,60 @@ export function CategoriesManagerDialog({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  handleCreate();
+                  void handleCreate();
                 }
               }}
             />
           </div>
-          <Button onClick={handleCreate} disabled={isSaving || !newName.trim()}>
+          <Button
+            onClick={() => {
+              void handleCreate();
+            }}
+            disabled={isSaving || !newName.trim()}
+          >
             {isSaving ? "Criando..." : "Criar"}
           </Button>
         </div>
 
-        {isLoading ? (
-          <div className="h-32 animate-pulse rounded-lg bg-muted" />
-        ) : categories.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma categoria criada ainda.</p>
-        ) : (
-          <ul className="max-h-72 space-y-2 overflow-y-auto">
-            {categories.map((category) => (
-              <li
-                key={category.id}
-                className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
-              >
-                <span>
-                  {category.name}{" "}
-                  <span className="text-muted-foreground">
-                    ({category._count.products} produto{category._count.products === 1 ? "" : "s"})
-                  </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive"
-                  aria-label={`Excluir categoria ${category.name}`}
-                  onClick={() => handleRemove(category)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {renderCategoriesList()}
       </DialogContent>
     </Dialog>
   );
+
+  function renderCategoriesList(): React.JSX.Element {
+    if (isLoading) {
+      return <div className="h-32 animate-pulse rounded-lg bg-muted" />;
+    }
+    if (categories.length === 0) {
+      return <p className="text-sm text-muted-foreground">Nenhuma categoria criada ainda.</p>;
+    }
+    return (
+      <ul className="max-h-72 space-y-2 overflow-y-auto">
+        {categories.map((category) => (
+          <li
+            key={category.id}
+            className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
+          >
+            <span>
+              {category.name}{" "}
+              <span className="text-muted-foreground">
+                ({category._count.products} produto{category._count.products === 1 ? "" : "s"})
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-destructive hover:text-destructive"
+              aria-label={`Excluir categoria ${category.name}`}
+              onClick={() => {
+                void handleRemove(category);
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
 }

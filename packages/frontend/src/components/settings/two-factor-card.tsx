@@ -49,7 +49,10 @@ export function TwoFactorCard() {
     }
   };
 
-  const confirmEnable = async () => {
+  const confirmEnable = async (): Promise<void> => {
+    // sonarjs/null-dereference misfires on useState-derived string bindings
+    // regardless of their inferred (non-nullable) type; `code` is `string`.
+    // eslint-disable-next-line sonarjs/null-dereference
     if (!code.trim()) {
       setError("Informe o código do app autenticador");
       return;
@@ -104,6 +107,173 @@ export function TwoFactorCard() {
     }
   };
 
+  let disableSection: React.JSX.Element;
+  if (showDisableForm) {
+    disableSection = (
+      <div className="space-y-3">
+        <div>
+          <Label htmlFor="disablePassword" className="mb-2 block text-sm font-medium">
+            Confirme sua senha para desativar
+          </Label>
+          <Input
+            id="disablePassword"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isLoading}
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="destructive"
+            onClick={() => {
+              void confirmDisable();
+            }}
+            disabled={isLoading}
+          >
+            {isLoading ? "Desativando..." : "Desativar 2FA"}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setShowDisableForm(false);
+              setPassword("");
+              setError("");
+            }}
+            disabled={isLoading}
+          >
+            Cancelar
+          </Button>
+        </div>
+      </div>
+    );
+  } else {
+    disableSection = (
+      <Button variant="outline" onClick={() => setShowDisableForm(true)}>
+        Desativar 2FA
+      </Button>
+    );
+  }
+
+  let content: React.JSX.Element;
+  if (backupCodes) {
+    content = (
+      <Alert>
+        <AlertDescription className="space-y-3">
+          <p className="font-medium">
+            2FA ativado! Guarde estes códigos de backup — cada um funciona uma única vez e eles não
+            serão mostrados novamente.
+          </p>
+          <ul className="grid grid-cols-2 gap-2">
+            {backupCodes.map((backupCode) => (
+              <li
+                key={backupCode}
+                className="rounded bg-muted px-2 py-1 text-center font-mono text-xs"
+              >
+                {backupCode}
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-between">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void copyBackupCodes();
+              }}
+            >
+              <Copy className="mr-2 h-3.5 w-3.5" />
+              {copied ? "Copiado!" : "Copiar códigos"}
+            </Button>
+            <Button size="sm" onClick={() => setBackupCodes(null)}>
+              Concluir
+            </Button>
+          </div>
+        </AlertDescription>
+      </Alert>
+    );
+  } else if (setupData) {
+    content = (
+      <>
+        <p className="text-sm text-muted-foreground">
+          Escaneie o QR code com seu app autenticador (Google Authenticator, Authy, 1Password, etc.)
+          e digite o código gerado para confirmar a ativação.
+        </p>
+        <div className="flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- data: URL gerada dinamicamente pelo backend, não passível de otimização do next/image */}
+          <img
+            src={setupData.qrCodeDataUrl}
+            alt="QR code para configurar a autenticação de dois fatores"
+            width={192}
+            height={192}
+            className="h-48 w-48 rounded-md border border-border"
+          />
+        </div>
+        <div>
+          <Label htmlFor="twoFactorCode" className="mb-2 block text-sm font-medium">
+            Código do app autenticador
+          </Label>
+          <Input
+            id="twoFactorCode"
+            inputMode="numeric"
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            disabled={isLoading}
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={() => {
+              void confirmEnable();
+            }}
+            disabled={isLoading}
+          >
+            {isLoading ? "Confirmando..." : "Confirmar ativação"}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSetupData(null);
+              setCode("");
+              setError("");
+            }}
+            disabled={isLoading}
+          >
+            Cancelar
+          </Button>
+        </div>
+      </>
+    );
+  } else if (enabled) {
+    content = (
+      <>
+        <p className="text-sm text-muted-foreground">
+          A autenticação em duas etapas está ativada na sua conta.
+        </p>
+        {disableSection}
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <p className="text-sm text-muted-foreground">
+          Adicione uma camada extra de segurança exigindo um código do seu app autenticador a cada
+          login.
+        </p>
+        <Button
+          onClick={() => {
+            void startSetup();
+          }}
+          disabled={isLoading}
+        >
+          {isLoading ? "Gerando..." : "Ativar 2FA"}
+        </Button>
+      </>
+    );
+  }
+
   return (
     <Card className="mt-6">
       <CardHeader>
@@ -115,135 +285,7 @@ export function TwoFactorCard() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-
-        {backupCodes ? (
-          <Alert>
-            <AlertDescription className="space-y-3">
-              <p className="font-medium">
-                2FA ativado! Guarde estes códigos de backup — cada um funciona uma única vez e eles
-                não serão mostrados novamente.
-              </p>
-              <ul className="grid grid-cols-2 gap-2">
-                {backupCodes.map((backupCode) => (
-                  <li
-                    key={backupCode}
-                    className="rounded bg-muted px-2 py-1 text-center font-mono text-xs"
-                  >
-                    {backupCode}
-                  </li>
-                ))}
-              </ul>
-              <div className="flex items-center justify-between">
-                <Button variant="outline" size="sm" onClick={copyBackupCodes}>
-                  <Copy className="mr-2 h-3.5 w-3.5" />
-                  {copied ? "Copiado!" : "Copiar códigos"}
-                </Button>
-                <Button size="sm" onClick={() => setBackupCodes(null)}>
-                  Concluir
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        ) : setupData ? (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Escaneie o QR code com seu app autenticador (Google Authenticator, Authy, 1Password,
-              etc.) e digite o código gerado para confirmar a ativação.
-            </p>
-            <div className="flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element -- data: URL gerada dinamicamente pelo backend, não passível de otimização do next/image */}
-              <img
-                src={setupData.qrCodeDataUrl}
-                alt="QR code para configurar a autenticação de dois fatores"
-                width={192}
-                height={192}
-                className="h-48 w-48 rounded-md border border-border"
-              />
-            </div>
-            <div>
-              <Label htmlFor="twoFactorCode" className="mb-2 block text-sm font-medium">
-                Código do app autenticador
-              </Label>
-              <Input
-                id="twoFactorCode"
-                inputMode="numeric"
-                placeholder="000000"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={confirmEnable} disabled={isLoading}>
-                {isLoading ? "Confirmando..." : "Confirmar ativação"}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSetupData(null);
-                  setCode("");
-                  setError("");
-                }}
-                disabled={isLoading}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </>
-        ) : enabled ? (
-          <>
-            <p className="text-sm text-muted-foreground">
-              A autenticação em duas etapas está ativada na sua conta.
-            </p>
-            {showDisableForm ? (
-              <div className="space-y-3">
-                <div>
-                  <Label htmlFor="disablePassword" className="mb-2 block text-sm font-medium">
-                    Confirme sua senha para desativar
-                  </Label>
-                  <Input
-                    id="disablePassword"
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isLoading}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="destructive" onClick={confirmDisable} disabled={isLoading}>
-                    {isLoading ? "Desativando..." : "Desativar 2FA"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setShowDisableForm(false);
-                      setPassword("");
-                      setError("");
-                    }}
-                    disabled={isLoading}
-                  >
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button variant="outline" onClick={() => setShowDisableForm(true)}>
-                Desativar 2FA
-              </Button>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Adicione uma camada extra de segurança exigindo um código do seu app autenticador a
-              cada login.
-            </p>
-            <Button onClick={startSetup} disabled={isLoading}>
-              {isLoading ? "Gerando..." : "Ativar 2FA"}
-            </Button>
-          </>
-        )}
+        {content}
       </CardContent>
     </Card>
   );

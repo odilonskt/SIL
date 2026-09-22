@@ -6,7 +6,7 @@ import axios from "axios";
  * mensagem estruturada.
  */
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
+  if (axios.isAxiosError<{ message: string | string[] | undefined }>(error)) {
     const message = error.response?.data?.message;
     if (Array.isArray(message)) {
       return message[0] ?? fallback;

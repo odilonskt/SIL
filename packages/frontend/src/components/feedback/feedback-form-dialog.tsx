@@ -51,7 +51,7 @@ export function FeedbackFormDialog({
   products,
   feedback,
   onSaved,
-}: FeedbackFormDialogProps) {
+}: Readonly<FeedbackFormDialogProps>) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -98,6 +98,15 @@ export function FeedbackFormDialog({
     }
   };
 
+  let submitLabel: string;
+  if (isSaving) {
+    submitLabel = "Salvando...";
+  } else if (feedback) {
+    submitLabel = "Salvar alterações";
+  } else {
+    submitLabel = "Enviar feedback";
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -111,7 +120,13 @@ export function FeedbackFormDialog({
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-4"
+          noValidate
+        >
           <div>
             <Label className="mb-2 block text-sm font-medium">Produto</Label>
             <Controller
@@ -177,7 +192,7 @@ export function FeedbackFormDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : feedback ? "Salvar alterações" : "Enviar feedback"}
+              {submitLabel}
             </Button>
           </DialogFooter>
         </form>

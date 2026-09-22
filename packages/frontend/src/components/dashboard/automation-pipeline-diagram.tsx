@@ -20,7 +20,7 @@ const Node = forwardRef<
   HTMLDivElement,
   {
     className?: string;
-    children?: React.ReactNode;
+    children: React.ReactNode;
     label: string;
     count?: number;
     isStatic?: boolean;

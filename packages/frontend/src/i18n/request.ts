@@ -19,11 +19,16 @@ async function resolveLocale() {
   return defaultLocale;
 }
 
+interface MessagesModule {
+  default: Record<string, unknown>;
+}
+
 export default getRequestConfig(async () => {
   const locale = await resolveLocale();
+  const messagesModule = (await import(`../../messages/${locale}.json`)) as MessagesModule;
 
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: messagesModule.default,
   };
 });

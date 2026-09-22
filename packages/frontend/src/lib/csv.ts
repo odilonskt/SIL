@@ -1,6 +1,22 @@
+function stringifyCsvValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+    return String(value);
+  }
+  // Objeto/array/símbolo/função: nunca deveria chegar aqui (a coluna deveria
+  // ter extraído um campo primitivo antes), mas serializamos algo útil pra
+  // debugar em vez de deixar o "[object Object]" padrão do JS.
+  return JSON.stringify(value) ?? "";
+}
+
 /** Escapa um valor pra uma célula CSV (RFC 4180: aspas duplas quando necessário). */
 function escapeCsvCell(value: unknown): string {
-  const str = value === null || value === undefined ? "" : String(value);
+  const str = stringifyCsvValue(value);
   if (/[",\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

@@ -16,7 +16,12 @@ import api from "@/lib/api";
 
 import { AppSidebar } from "./app-sidebar";
 
-export function DashboardShell({ title, children }: { title: string; children: React.ReactNode }) {
+interface DashboardShellProps {
+  readonly title: string;
+  readonly children: React.ReactNode;
+}
+
+export function DashboardShell({ title, children }: DashboardShellProps) {
   const [unreadCount, setUnreadCount] = useState(0);
   const { user } = useAuth();
   const router = useRouter();
@@ -32,7 +37,7 @@ export function DashboardShell({ title, children }: { title: string; children: R
 
   useEffect(() => {
     if (user) {
-      loadUnreadCount();
+      void loadUnreadCount();
     }
   }, [user, loadUnreadCount]);
 

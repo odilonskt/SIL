@@ -49,9 +49,9 @@ const editSchema = z.object({
 type EditFormData = z.infer<typeof editSchema>;
 
 interface CampaignEditDialogProps {
-  campaign: Campaign | null;
-  onOpenChange: (open: boolean) => void;
-  onSaved: () => void;
+  readonly campaign: Campaign | null;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onSaved: () => void;
 }
 
 export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: CampaignEditDialogProps) {
@@ -128,7 +128,13 @@ export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: Campaign
           automação.
         </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-4"
+          noValidate
+        >
           <div>
             <Label htmlFor="editName" className="mb-2 block text-sm font-medium">
               Nome

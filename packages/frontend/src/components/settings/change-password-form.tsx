@@ -143,7 +143,7 @@ export function ChangePasswordForm() {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
             <div>
               <Label htmlFor="currentPassword" className="mb-2 block text-sm font-medium">
                 Senha atual

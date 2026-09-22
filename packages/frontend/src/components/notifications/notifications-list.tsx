@@ -37,22 +37,22 @@ export function NotificationsList() {
 
   useEffect(() => {
     if (user) {
-      load();
+      void load();
     }
   }, [user, load]);
 
-  const markAsRead = async (id: string) => {
+  const markAsRead = async (id: string): Promise<void> => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
     );
     try {
       await api.patch(`/notifications/${id}/read`);
     } catch {
-      load();
+      await load();
     }
   };
 
-  const markAllAsRead = async () => {
+  const markAllAsRead = async (): Promise<void> => {
     setIsMarkingAll(true);
     try {
       await api.post("/notifications/read-all");
@@ -92,7 +92,14 @@ export function NotificationsList() {
           </p>
         </div>
         {unreadCount > 0 && (
-          <Button variant="outline" size="sm" onClick={markAllAsRead} disabled={isMarkingAll}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void markAllAsRead();
+            }}
+            disabled={isMarkingAll}
+          >
             {isMarkingAll ? "Marcando..." : "Marcar todas como lidas"}
           </Button>
         )}
@@ -104,49 +111,55 @@ export function NotificationsList() {
             {unreadCount > 0 ? `${unreadCount} não lida(s)` : "Tudo em dia"}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="h-24 animate-pulse rounded-lg bg-muted" />
-          ) : notifications.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma notificação ainda.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {notifications.map((notification) => (
-                <li
-                  key={notification.id}
-                  className={cn(
-                    "flex items-start justify-between gap-3 py-3",
-                    !notification.readAt && "font-medium"
-                  )}
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span>{notification.title}</span>
-                      {!notification.readAt && <Badge className="h-1.5 w-1.5 rounded-full p-0" />}
-                    </div>
-                    <p className="mt-0.5 text-sm font-normal text-muted-foreground">
-                      {notification.message}
-                    </p>
-                    <p className="mt-1 text-xs font-normal text-muted-foreground">
-                      {new Date(notification.createdAt).toLocaleString("pt-BR")}
-                    </p>
-                  </div>
-                  {!notification.readAt && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="shrink-0"
-                      onClick={() => markAsRead(notification.id)}
-                    >
-                      Marcar como lida
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
+        <CardContent>{renderNotifications()}</CardContent>
       </Card>
     </div>
   );
+
+  function renderNotifications(): React.JSX.Element {
+    if (isLoading) {
+      return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    }
+    if (notifications.length === 0) {
+      return <p className="text-sm text-muted-foreground">Nenhuma notificação ainda.</p>;
+    }
+    return (
+      <ul className="divide-y divide-border">
+        {notifications.map((notification) => (
+          <li
+            key={notification.id}
+            className={cn(
+              "flex items-start justify-between gap-3 py-3",
+              !notification.readAt && "font-medium"
+            )}
+          >
+            <div>
+              <div className="flex items-center gap-2">
+                <span>{notification.title}</span>
+                {!notification.readAt && <Badge className="h-1.5 w-1.5 rounded-full p-0" />}
+              </div>
+              <p className="mt-0.5 text-sm font-normal text-muted-foreground">
+                {notification.message}
+              </p>
+              <p className="mt-1 text-xs font-normal text-muted-foreground">
+                {new Date(notification.createdAt).toLocaleString("pt-BR")}
+              </p>
+            </div>
+            {!notification.readAt && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                onClick={() => {
+                  void markAsRead(notification.id);
+                }}
+              >
+                Marcar como lida
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  }
 }

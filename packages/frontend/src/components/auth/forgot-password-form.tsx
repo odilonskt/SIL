@@ -18,7 +18,7 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email("Email inválido"),
+  email: z.email("Email inválido"),
 });
 
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
@@ -97,7 +97,13 @@ export function ForgotPasswordForm() {
                 </Alert>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+              <form
+                onSubmit={(e) => {
+                  void handleSubmit(onSubmit)(e);
+                }}
+                className="space-y-6"
+                noValidate
+              >
                 <div>
                   <Label htmlFor="email" className="mb-2 block text-sm font-medium">
                     Email

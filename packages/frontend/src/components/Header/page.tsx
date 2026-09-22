@@ -69,7 +69,7 @@ export function Header() {
 
   useEffect(() => {
     if (user) {
-      loadUnreadCount();
+      void loadUnreadCount();
     }
   }, [user, loadUnreadCount]);
 
@@ -84,6 +84,37 @@ export function Header() {
     if (search) {
       router.push(`/products?search=${encodeURIComponent(search)}`);
     }
+  };
+
+  const renderAuthSection = () => {
+    if (isLoading) {
+      return (
+        <div className="flex items-center gap-2">
+          <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
+          <div className="hidden lg:flex flex-col">
+            <div className="h-4 w-24 bg-muted animate-pulse rounded" />
+            <div className="h-3 w-16 bg-muted animate-pulse rounded mt-1" />
+          </div>
+        </div>
+      );
+    }
+
+    if (user) {
+      return <AvatarDropdown />;
+    }
+
+    return (
+      <div className="flex items-center gap-2">
+        <Button
+          variant="ghost"
+          onClick={() => router.push("/login")}
+          className="hidden sm:inline-flex"
+        >
+          Entrar
+        </Button>
+        <Button onClick={() => router.push("/register")}>Cadastrar</Button>
+      </div>
+    );
   };
 
   return (
@@ -177,28 +208,7 @@ export function Header() {
             </Button>
 
             {/* Avatar e Auth */}
-            {isLoading ? (
-              <div className="flex items-center gap-2">
-                <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
-                <div className="hidden lg:flex flex-col">
-                  <div className="h-4 w-24 bg-muted animate-pulse rounded" />
-                  <div className="h-3 w-16 bg-muted animate-pulse rounded mt-1" />
-                </div>
-              </div>
-            ) : user ? (
-              <AvatarDropdown />
-            ) : (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => router.push("/login")}
-                  className="hidden sm:inline-flex"
-                >
-                  Entrar
-                </Button>
-                <Button onClick={() => router.push("/register")}>Cadastrar</Button>
-              </div>
-            )}
+            {renderAuthSection()}
 
             {/* Mobile Menu Button */}
             <Button
