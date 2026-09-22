@@ -1,53 +1,187 @@
-# 🚀 Guia de Deploy
+# 🚀 Guia de Deployment - Vercel + Backend
 
-Documentação completa sobre como fazer deploy do projeto em produção.
+Este documento descreve como configurar e fazer deploy da aplicação na Vercel com CI/CD automático.
 
-## 📋 Índice
+## 📋 Requisitos
 
-1. [Quick Start](#quick-start)
-2. [Deploy Local](#deploy-local)
-3. [Deploy com Docker](#deploy-com-docker)
-4. [Deploy para VPS](#deploy-para-vps)
-5. [Variáveis de Ambiente](#variáveis-de-ambiente)
-6. [Monitoramento](#monitoramento)
-7. [Troubleshooting](#troubleshooting)
+- Conta [Vercel](https://vercel.com) (gratuita ou paga)
+- Repositório GitHub
+- Node.js 20+
+- Yarn 1.22.22+
 
-## 🚀 Quick Start
+## 🚀 Configuração Inicial
 
-### Opção 1: Docker Compose (Recomendado)
+### 1. Preparar Repositório no GitHub
 
 ```bash
-# 1. Clonar repositório
-git clone <repo-url>
-cd projeto-feedback-prod
+# Certifique-se que está na branch main
+git checkout main
 
-# 2. Preparar ambiente
-cp .env.production.example .env.production
-# Editar .env.production com valores reais
-
-# 3. Deploy
-make deploy
-# ou
-bash prod.sh docker:up
+# Push das alterações
+git push origin main
 ```
 
-### Opção 2: Fazer Build e Rodar Localmente
+### 2. Conectar Repositório no Vercel
 
-```bash
-# Build
-make build
+1. Acesse [vercel.com/dashboard](https://vercel.com/dashboard)
+2. Clique em **"Add New"** → **"Project"**
+3. Selecione seu repositório GitHub
+4. Configure:
+   - **Root Directory**: `packages/frontend`
+   - **Build Command**: `yarn build`
+   - **Install Command**: `yarn install --frozen-lockfile`
+   - **Output Directory**: `.next`
 
-# Iniciar
-make start:prod
+### 3. Configurar Variáveis de Ambiente
+
+#### 3.1 No Vercel Dashboard
+
+1. Vá para **Settings** → **Environment Variables**
+2. Adicione as variáveis (veja `.env.example`):
+
+```env
+# API
+NEXT_PUBLIC_API_URL=https://api.seu-dominio.com
+NEXT_PUBLIC_APP_URL=https://seu-dominio.com
+
+# OAuth
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=seu_client_id
+NEXT_PUBLIC_MICROSOFT_CLIENT_ID=seu_client_id
+NEXT_PUBLIC_FACEBOOK_APP_ID=seu_app_id
+
+# Analytics
+NEXT_PUBLIC_GA_ID=sua_ga_id
+
+# Stripe (opcional)
+NEXT_PUBLIC_STRIPE_KEY=pk_live_xxxxx
+
+# Feature Flags
+NEXT_PUBLIC_ENABLE_ANALYTICS=true
+NEXT_PUBLIC_ENABLE_PAYMENTS=true
 ```
 
-### Opção 3: Usando Makefile
+#### 3.2 No GitHub (para CI/CD)
+
+1. Vá para **Settings** → **Secrets and variables** → **Actions**
+2. Adicione os secrets:
+
+```
+VERCEL_ORG_ID=seu_org_id
+VERCEL_PROJECT_ID=seu_project_id
+VERCEL_TOKEN=seu_token
+VERCEL_SCOPE=seu_username_ou_team
+```
+
+**Como obter esses valores:**
 
 ```bash
-# Deploy completo
-make full-deploy
+# Gerar token Vercel
+vercel login
+vercel link  # Isso gera os IDs do projeto
 
-# Ou passo a passo
+# O token pode ser gerado em: https://vercel.com/account/tokens
+```
+
+### 4. Configurar Secrets no GitHub
+
+No GitHub, vá para **Settings** → **Secrets and variables** → **Actions** e adicione:
+
+```
+# Vercel
+VERCEL_ORG_ID
+VERCEL_PROJECT_ID
+VERCEL_TOKEN
+VERCEL_SCOPE
+
+# Backend (if using external service like Railway)
+RAILWAY_TOKEN
+RENDER_API_KEY
+DATABASE_URL
+REDIS_URL
+JWT_SECRET
+STRIPE_SECRET_KEY
+```
+
+## 📁 Estrutura de Deployment
+
+### Frontend (Vercel)
+```
+main branch
+    ↓
+GitHub Actions (test, lint, type-check)
+    ↓
+Deploy para Vercel (automático)
+    ↓
+Production (main) ou Preview (PRs)
+```
+
+### Backend (Docker)
+
+O backend pode ser deployado em:
+- **Railway** (recomendado para começar)
+- **Render**
+- **Heroku**
+- **AWS ECS**
+- **Digital Ocean App Platform**
+
+## 🔧 Workflow de Development
+
+### 1. Fazer Alterações Localmente
+
+```bash
+# Criar feature branch
+git checkout -b feature/minha-feature
+
+# Desenvolver
+yarn dev
+
+# Testes
+yarn test
+yarn lint
+yarn type-check
+
+# Commit
+git add .
+git commit -m "feat: descrição da mudança"
+```
+
+### 2. Criar Pull Request
+
+```bash
+git push origin feature/minha-feature
+```
+
+1. Vá ao GitHub
+2. Clique **"Create Pull Request"**
+3. O GitHub Actions rodará automaticamente:
+   - Tests
+   - Lint
+   - Type check
+4. Se passar, o Vercel criará um deployment **Preview**
+
+### 3. Deploy para Production
+
+**Automático ao fazer merge para `main`:**
+
+```bash
+# Fazer merge na main (via GitHub UI ou CLI)
+git checkout main
+git merge feature/minha-feature
+git push origin main
+```
+
+O workflow `deploy.yml` roda automaticamente:
+1. Tests/Lint/Type check
+2. Build do frontend
+3. Deploy para Vercel Production
+
+### 4. Deploy para Staging
+
+```bash
+git push origin develop  # ou staging
+```
+
+Cria um deployment em `staging.seu-dominio.com`
 make build           # Build
 make docker:rebuild  # Rebuild Docker
 make docker:up       # Iniciar
