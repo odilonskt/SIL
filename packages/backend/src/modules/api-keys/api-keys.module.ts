@@ -9,12 +9,7 @@ import { ApiKeyAuditInterceptor } from './interceptors/api-key-audit.interceptor
 @Module({
   imports: [PrismaModule],
   controllers: [ApiKeysController],
-  providers: [
-    ApiKeysService,
-    ApiKeyGuard,
-    ApiKeyThrottlerGuard,
-    ApiKeyAuditInterceptor,
-  ],
+  providers: [ApiKeysService, ApiKeyGuard, ApiKeyThrottlerGuard, ApiKeyAuditInterceptor],
   exports: [ApiKeyGuard, ApiKeyThrottlerGuard, ApiKeyAuditInterceptor],
 })
 export class ApiKeysModule {}

@@ -1,6 +1,7 @@
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Configurações | FeedBack Pro",

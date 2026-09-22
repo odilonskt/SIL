@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+
 import { getApiErrorMessage } from "./errors";
 
 function makeAxiosError(data?: unknown, status = 400): AxiosError {
@@ -35,9 +36,7 @@ describe("getApiErrorMessage", () => {
   });
 
   it("usa o fallback pra um erro que não é do axios (nunca vaza detalhes internos)", () => {
-    expect(getApiErrorMessage(new Error("stack trace sensível"), "fallback")).toBe(
-      "fallback",
-    );
+    expect(getApiErrorMessage(new Error("stack trace sensível"), "fallback")).toBe("fallback");
     expect(getApiErrorMessage("string qualquer", "fallback")).toBe("fallback");
     expect(getApiErrorMessage(null, "fallback")).toBe("fallback");
   });

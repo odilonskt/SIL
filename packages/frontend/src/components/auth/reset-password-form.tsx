@@ -1,28 +1,24 @@
 "use client";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
-import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import api from "@/lib/api";
-import { getApiErrorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 const resetPasswordSchema = z
   .object({
@@ -44,17 +40,31 @@ type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 function checkPasswordStrength(password: string): number {
   let score = 0;
-  if (password.length >= 8) score += 20;
-  if (/[A-Z]/.test(password)) score += 20;
-  if (/[a-z]/.test(password)) score += 20;
-  if (/\d/.test(password)) score += 20;
-  if (/[!@#$%^&*]/.test(password)) score += 20;
+  if (password.length >= 8) {
+    score += 20;
+  }
+  if (/[A-Z]/.test(password)) {
+    score += 20;
+  }
+  if (/[a-z]/.test(password)) {
+    score += 20;
+  }
+  if (/\d/.test(password)) {
+    score += 20;
+  }
+  if (/[!@#$%^&*]/.test(password)) {
+    score += 20;
+  }
   return score;
 }
 
 function getPasswordStrengthColor(score: number): string {
-  if (score < 40) return "bg-destructive";
-  if (score < 80) return "bg-amber-500";
+  if (score < 40) {
+    return "bg-destructive";
+  }
+  if (score < 80) {
+    return "bg-amber-500";
+  }
   return "bg-emerald-500";
 }
 
@@ -82,7 +92,9 @@ export function ResetPasswordForm() {
   const password = watch("password");
 
   const onSubmit = async (data: ResetPasswordFormData) => {
-    if (!token) return;
+    if (!token) {
+      return;
+    }
 
     setIsLoading(true);
     setError("");
@@ -126,9 +138,7 @@ export function ResetPasswordForm() {
           {!token ? (
             <div className="space-y-6 text-center">
               <Alert variant="destructive">
-                <AlertDescription>
-                  Link de redefinição inválido ou incompleto.
-                </AlertDescription>
+                <AlertDescription>Link de redefinição inválido ou incompleto.</AlertDescription>
               </Alert>
               <Link
                 href="/forgot-password"
@@ -168,8 +178,7 @@ export function ResetPasswordForm() {
                       className="h-12 pl-10 pr-10"
                       autoComplete="new-password"
                       {...register("password", {
-                        onChange: (e) =>
-                          setPasswordScore(checkPasswordStrength(e.target.value)),
+                        onChange: (e) => setPasswordScore(checkPasswordStrength(e.target.value)),
                       })}
                       disabled={isLoading}
                     />
@@ -179,19 +188,13 @@ export function ResetPasswordForm() {
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       onClick={() => setShowPassword((v) => !v)}
                     >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
 
                   <div className="mt-2">
                     <div className="mb-1 flex justify-between">
-                      <span className="text-xs text-muted-foreground">
-                        Força da senha
-                      </span>
+                      <span className="text-xs text-muted-foreground">Força da senha</span>
                       <span className="text-xs font-medium">{passwordScore}%</span>
                     </div>
                     <Progress
@@ -202,17 +205,12 @@ export function ResetPasswordForm() {
                   </div>
 
                   {errors.password && (
-                    <p className="mt-1 text-sm text-destructive">
-                      {errors.password.message}
-                    </p>
+                    <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <Label
-                    htmlFor="confirmPassword"
-                    className="mb-2 block text-sm font-medium"
-                  >
+                  <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
                     Confirmar nova senha
                   </Label>
                   <div className="relative">
@@ -228,9 +226,7 @@ export function ResetPasswordForm() {
                     />
                     <button
                       type="button"
-                      aria-label={
-                        showConfirmPassword ? "Ocultar senha" : "Mostrar senha"
-                      }
+                      aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       onClick={() => setShowConfirmPassword((v) => !v)}
                     >

@@ -1,6 +1,7 @@
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { NotificationsList } from "@/components/notifications/notifications-list";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Notificações | FeedBack Pro",

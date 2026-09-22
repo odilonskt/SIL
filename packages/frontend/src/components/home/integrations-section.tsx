@@ -33,8 +33,10 @@ import {
   SiWhatsapp,
   SiX,
 } from "react-icons/si";
-import { Marquee } from "@/components/magicui/marquee";
+
 import { BlurFade } from "@/components/magicui/blur-fade";
+import { Marquee } from "@/components/magicui/marquee";
+
 import { IntegrationBadge } from "./integration-badge";
 
 // Cores oficiais de cada marca (fonte: dataset da Simple Icons). Marcas cujo
@@ -153,9 +155,7 @@ export async function IntegrationsSection() {
             >
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">
-              {t("subheading")}
-            </p>
+            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
           </div>
         </BlurFade>
 

@@ -1,19 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { Trash2 } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
 
 interface CategoryWithCount {
   id: string;
@@ -58,7 +55,9 @@ export function CategoriesManagerDialog({
   }, [open]);
 
   const handleCreate = async () => {
-    if (!newName.trim()) return;
+    if (!newName.trim()) {
+      return;
+    }
     setIsSaving(true);
     setError("");
     try {
@@ -74,7 +73,9 @@ export function CategoriesManagerDialog({
   };
 
   const handleRemove = async (category: CategoryWithCount) => {
-    if (!window.confirm(`Excluir a categoria "${category.name}"?`)) return;
+    if (!window.confirm(`Excluir a categoria "${category.name}"?`)) {
+      return;
+    }
     setError("");
     try {
       await api.delete(`/categories/${category.id}`);

@@ -1,5 +1,10 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { Pencil, Plus } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Pencil, Plus } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+
 import { AutomationWizard } from "./automation-wizard";
 import { CampaignEditDialog } from "./campaign-edit-dialog";
 import { ConnectionsSection } from "./connections-section";
@@ -26,13 +29,14 @@ import {
   type SocialConnection,
 } from "./types";
 
-const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  DRAFT: "secondary",
-  ACTIVE: "default",
-  PAUSED: "outline",
-  FAILED: "destructive",
-  COMPLETED: "outline",
-};
+const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destructive" | "outline"> =
+  {
+    DRAFT: "secondary",
+    ACTIVE: "default",
+    PAUSED: "outline",
+    FAILED: "destructive",
+    COMPLETED: "outline",
+  };
 
 const TIKTOK_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
   connected: { text: "TikTok Shop conectado com sucesso.", destructive: false },
@@ -59,7 +63,7 @@ export function AutomationsPage() {
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [tiktokMessage, setTiktokMessage] = useState<{ text: string; destructive: boolean } | null>(
-    null,
+    null
   );
 
   const loadCampaigns = useCallback(async () => {
@@ -94,7 +98,9 @@ export function AutomationsPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
     loadCampaigns();
     loadConnections();
     loadTemplates();
@@ -105,9 +111,13 @@ export function AutomationsPage() {
   }, [user, loadCampaigns, loadConnections, loadTemplates]);
 
   useEffect(() => {
-    if (!tiktokStatus) return;
+    if (!tiktokStatus) {
+      return;
+    }
     setTiktokMessage(TIKTOK_STATUS_MESSAGE[tiktokStatus] ?? null);
-    if (tiktokStatus === "connected") loadConnections();
+    if (tiktokStatus === "connected") {
+      loadConnections();
+    }
     // Limpa o parâmetro da URL pra não reexibir o aviso num refresh, mas o
     // texto já foi salvo em state acima, então continua visível.
     router.replace("/automations");
@@ -118,7 +128,10 @@ export function AutomationsPage() {
     setPendingAction(`${campaign.id}:${action}`);
     try {
       const method = action === "run-once" ? "post" : "patch";
-      const path = action === "run-once" ? `/campaigns/${campaign.id}/run-once` : `/campaigns/${campaign.id}/${action}`;
+      const path =
+        action === "run-once"
+          ? `/campaigns/${campaign.id}/run-once`
+          : `/campaigns/${campaign.id}/${action}`;
       await api[method](path);
       await loadCampaigns();
     } catch (err) {
@@ -201,11 +214,13 @@ export function AutomationsPage() {
                         <Badge variant={STATUS_VARIANT[campaign.status]}>
                           {STATUS_LABEL[campaign.status]}
                         </Badge>
-                        <Badge variant="outline">{PLATFORM_LABEL[campaign.connection.platform]}</Badge>
+                        <Badge variant="outline">
+                          {PLATFORM_LABEL[campaign.connection.platform]}
+                        </Badge>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {campaign.products.length} produto(s) · a cada {campaign.intervalMinutes} min ·{" "}
-                        {APPROVAL_MODE_LABEL[campaign.approvalMode]}
+                        {campaign.products.length} produto(s) · a cada {campaign.intervalMinutes}{" "}
+                        min · {APPROVAL_MODE_LABEL[campaign.approvalMode]}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -279,7 +294,9 @@ export function AutomationsPage() {
       <CampaignEditDialog
         campaign={editingCampaign}
         onOpenChange={(open) => {
-          if (!open) setEditingCampaign(null);
+          if (!open) {
+            setEditingCampaign(null);
+          }
         }}
         onSaved={loadCampaigns}
       />

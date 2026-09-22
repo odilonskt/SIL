@@ -1,10 +1,11 @@
+import { ArrowRight, ImageOff } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBlogPosts } from "@/lib/source";
-import { ArrowRight, ImageOff } from "lucide-react";
-import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Blog | FeedBack Pro",
@@ -33,15 +34,13 @@ export default function BlogPage() {
             Dicas e novidades sobre automação de afiliados
           </h1>
           <p className="mt-3 text-lg text-muted-foreground">
-            Guias práticos e novidades de produto — sempre com integrações
-            oficiais dos marketplaces e canais.
+            Guias práticos e novidades de produto — sempre com integrações oficiais dos marketplaces
+            e canais.
           </p>
         </div>
 
         {!featured ? (
-          <p className="mt-12 text-sm text-muted-foreground">
-            Nenhum post publicado ainda.
-          </p>
+          <p className="mt-12 text-sm text-muted-foreground">Nenhum post publicado ainda.</p>
         ) : (
           <>
             <Link href={featured.url} className="mt-10 block">
@@ -76,18 +75,13 @@ export default function BlogPage() {
                     <Link href={post.url} className="block h-full">
                       <Card className="flex h-full flex-col transition-colors hover:border-primary/40">
                         <CardHeader>
-                          <CardTitle className="text-lg leading-snug">
-                            {post.data.title}
-                          </CardTitle>
+                          <CardTitle className="text-lg leading-snug">{post.data.title}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex flex-1 flex-col gap-3">
                           <p className="flex-1 text-sm text-muted-foreground">
                             {post.data.description}
                           </p>
-                          <time
-                            dateTime={post.data.date}
-                            className="text-xs text-muted-foreground"
-                          >
+                          <time dateTime={post.data.date} className="text-xs text-muted-foreground">
                             {formatDate(post.data.date)}
                           </time>
                         </CardContent>

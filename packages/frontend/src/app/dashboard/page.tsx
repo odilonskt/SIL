@@ -1,14 +1,15 @@
 "use client";
 
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
 import { useAuth } from "../../components/auth/auth-provider";
-import { BlurFade } from "../../components/magicui/blur-fade";
 import { AutomationPipelineDiagram } from "../../components/dashboard/automation-pipeline-diagram";
 import { FeedbackChart } from "../../components/dashboard/feedback-chart";
 import { StatsCards } from "../../components/dashboard/stats-cards";
-import { ActivityFeed } from "../../components/profile/activity-feed";
 import { DashboardShell } from "../../components/layout/dashboard-shell";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { BlurFade } from "../../components/magicui/blur-fade";
+import { ActivityFeed } from "../../components/profile/activity-feed";
 
 export default function DashboardPage() {
   const { user } = useAuth();

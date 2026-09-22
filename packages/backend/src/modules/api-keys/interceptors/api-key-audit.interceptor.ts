@@ -1,9 +1,4 @@
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-  NestInterceptor,
-} from '@nestjs/common';
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { Response } from 'express';
 import { catchError, Observable, tap, throwError } from 'rxjs';
 import { PrismaService } from '../../shared/prisma/prisma.service';
@@ -17,18 +12,14 @@ interface HttpExceptionLike {
 export class ApiKeyAuditInterceptor implements NestInterceptor {
   constructor(private readonly prisma: PrismaService) {}
 
-  intercept(
-    context: ExecutionContext,
-    next: CallHandler,
-  ): Observable<unknown> {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<ApiKeyRequest>();
     const response = context.switchToHttp().getResponse<Response>();
 
     return next.handle().pipe(
       tap(() => this.log(request, response.statusCode)),
       catchError((error: HttpExceptionLike) => {
-        const statusCode =
-          typeof error.getStatus === 'function' ? error.getStatus() : 500;
+        const statusCode = typeof error.getStatus === 'function' ? error.getStatus() : 500;
         void this.log(request, statusCode);
         return throwError(() => error);
       }),

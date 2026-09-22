@@ -1,20 +1,7 @@
 "use client";
 
-import { useAuth } from "@/components/auth/auth-provider";
-import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
-import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import api from "@/lib/api";
-import { useMotionPreferences } from "@/lib/motion";
+import { useCallback, useEffect, useState } from "react";
+
 import {
   BarChart3,
   Bell,
@@ -31,7 +18,17 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import api from "@/lib/api";
+import { useMotionPreferences } from "@/lib/motion";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
@@ -90,14 +87,18 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 data-[scrolled=true]:shadow-sm"
+    <header
+      className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 data-[scrolled=true]:shadow-sm"
       data-scrolled={scrolled}
     >
       <div className="container mx-auto px-4">
         <div className="flex h-14 items-center justify-between">
           {/* Logo e Navegação Desktop */}
           <div className="flex items-center gap-8">
-            <Link href="/dashboard" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"
+            >
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary">
                 <JellyfishIcon className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
@@ -144,10 +145,7 @@ export function Header() {
           {/* Search Bar e Ações */}
           <div className="flex items-center gap-4">
             {/* Search Bar */}
-            <form
-              onSubmit={handleSearch}
-              className="hidden md:flex items-center relative"
-            >
+            <form onSubmit={handleSearch} className="hidden md:flex items-center relative">
               <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
               <Input
                 name="search"
@@ -198,9 +196,7 @@ export function Header() {
                 >
                   Entrar
                 </Button>
-                <Button onClick={() => router.push("/register")}>
-                  Cadastrar
-                </Button>
+                <Button onClick={() => router.push("/register")}>Cadastrar</Button>
               </div>
             )}
 

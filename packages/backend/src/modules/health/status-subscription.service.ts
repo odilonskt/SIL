@@ -122,8 +122,7 @@ export class StatusSubscriptionService {
   }
 
   private unsubscribeUrl(token: string): string {
-    const apiBaseUrl =
-      this.configService.get<string>('API_BASE_URL') || 'http://localhost:3001';
+    const apiBaseUrl = this.configService.get<string>('API_BASE_URL') || 'http://localhost:3001';
     return `${apiBaseUrl}/api/v1/status/unsubscribe?token=${token}`;
   }
 }

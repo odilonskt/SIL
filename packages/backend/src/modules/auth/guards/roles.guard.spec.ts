@@ -46,9 +46,7 @@ describe('RolesGuard', () => {
     reflector.getAllAndOverride.mockReturnValue(['ADMIN']);
     prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
 
-    await expect(guard.canActivate(createContext('user-1'))).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(guard.canActivate(createContext('user-1'))).rejects.toThrow(ForbiddenException);
   });
 
   it('nega quando o usuário do token não existe mais no banco', async () => {

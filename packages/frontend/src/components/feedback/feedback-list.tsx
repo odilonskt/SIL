@@ -1,5 +1,9 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { Heart, Plus } from "lucide-react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,8 +17,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Heart, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+
 import { FeedbackFormDialog } from "./feedback-form-dialog";
 import { StarRatingDisplay } from "./star-rating-display";
 import type { Feedback, FeedbackListResponse, ProductOption } from "./types";
@@ -38,7 +41,9 @@ export function FeedbackList() {
   const [editingFeedback, setEditingFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
     api
       .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
       .then((r) => setProducts(r.data.products))
@@ -67,7 +72,9 @@ export function FeedbackList() {
   }, [page, productFilter, onlyMine]);
 
   useEffect(() => {
-    if (user) loadFeedbacks();
+    if (user) {
+      loadFeedbacks();
+    }
   }, [user, loadFeedbacks]);
 
   const handleToggleLike = async (feedback: Feedback) => {
@@ -82,8 +89,8 @@ export function FeedbackList() {
               likedByMe: nextLiked,
               _count: { likes: f._count.likes + (nextLiked ? 1 : -1) },
             }
-          : f,
-      ),
+          : f
+      )
     );
     try {
       await api.post(`/feedback/${feedback.id}/like`);
@@ -96,15 +103,17 @@ export function FeedbackList() {
                 likedByMe: feedback.likedByMe,
                 _count: { likes: feedback._count.likes },
               }
-            : f,
-        ),
+            : f
+        )
       );
       setError(getApiErrorMessage(err, "Erro ao curtir o feedback"));
     }
   };
 
   const handleDelete = async (feedback: Feedback) => {
-    if (!window.confirm("Excluir esse feedback? Essa ação não pode ser desfeita.")) return;
+    if (!window.confirm("Excluir esse feedback? Essa ação não pode ser desfeita.")) {
+      return;
+    }
     try {
       await api.delete(`/feedback/${feedback.id}`);
       loadFeedbacks();
@@ -120,9 +129,7 @@ export function FeedbackList() {
   if (!user) {
     return (
       <div className="py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver os feedbacks.
-        </p>
+        <p className="text-muted-foreground">Você precisa estar logado para ver os feedbacks.</p>
       </div>
     );
   }

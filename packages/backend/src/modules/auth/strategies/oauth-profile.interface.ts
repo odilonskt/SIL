@@ -5,7 +5,4 @@ export interface OAuthProfile {
   name?: string;
 }
 
-export type OAuthDoneCallback = (
-  err: Error | null,
-  profile?: OAuthProfile,
-) => void;
+export type OAuthDoneCallback = (err: Error | null, profile?: OAuthProfile) => void;

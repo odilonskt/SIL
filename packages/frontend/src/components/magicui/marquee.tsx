@@ -35,7 +35,7 @@ export function Marquee({
           "flex-row": !vertical,
           "flex-col": vertical,
         },
-        className,
+        className
       )}
     >
       {Array.from({ length: repeat }).map((_, i) => (

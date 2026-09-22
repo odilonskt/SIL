@@ -1,19 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,8 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getApiErrorMessage } from "@/lib/errors";
 import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
 
 type IncidentSeverity = "INFO" | "MINOR" | "MAJOR";
 
@@ -84,8 +80,7 @@ export default function StatusPage() {
     } catch (err) {
       // Um 503 também cai aqui (axios trata como erro), mas o corpo ainda
       // traz o relatório real de qual serviço está fora.
-      const data = (err as { response?: { data?: HealthReport } }).response
-        ?.data;
+      const data = (err as { response?: { data?: HealthReport } }).response?.data;
       if (data) {
         setReport(data);
         setError(false);
@@ -108,15 +103,11 @@ export default function StatusPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
       <div className="text-center">
-        <h1 className="text-balance text-3xl font-semibold tracking-tight">
-          {t("heading")}
-        </h1>
+        <h1 className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h1>
         <p className="mt-3 text-muted-foreground">
           {t.rich("description", {
             endpoint: () => (
-              <code className="rounded bg-muted px-1.5 py-0.5 text-sm">
-                /api/v1/status
-              </code>
+              <code className="rounded bg-muted px-1.5 py-0.5 text-sm">/api/v1/status</code>
             ),
           })}
         </p>
@@ -134,17 +125,12 @@ export default function StatusPage() {
             </CardHeader>
           </Card>
         ) : (
-          <Card
-            className={
-              overallOk ? "border-emerald-500/40" : "border-amber-500/50"
-            }
-          >
+          <Card className={overallOk ? "border-emerald-500/40" : "border-amber-500/50"}>
             <CardHeader>
               <CardTitle
-                className={
-                  "flex items-center gap-2 " +
-                  (overallOk ? "text-emerald-600" : "text-amber-600")
-                }
+                className={`flex items-center gap-2 ${
+                  overallOk ? "text-emerald-600" : "text-amber-600"
+                }`}
               >
                 {overallOk ? (
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -164,40 +150,29 @@ export default function StatusPage() {
             {report && (
               <CardContent>
                 <ul className="divide-y divide-border">
-                  {(
-                    Object.keys(serviceLabels) as Array<
-                      keyof HealthReport["services"]
-                    >
-                  ).map((key) => {
-                    const status = report.services[key];
-                    const isUp = status === "up";
-                    return (
-                      <li
-                        key={key}
-                        className="flex items-center justify-between py-3"
-                      >
-                        <span className="text-sm font-medium">
-                          {serviceLabels[key]}
-                        </span>
-                        <span
-                          className={
-                            "flex items-center gap-1.5 text-sm font-medium " +
-                            (isUp ? "text-emerald-600" : "text-red-600")
-                          }
-                        >
-                          {isUp ? (
-                            <CheckCircle2
-                              className="h-4 w-4"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <XCircle className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          {isUp ? t("operational") : t("down")}
-                        </span>
-                      </li>
-                    );
-                  })}
+                  {(Object.keys(serviceLabels) as Array<keyof HealthReport["services"]>).map(
+                    (key) => {
+                      const status = report.services[key];
+                      const isUp = status === "up";
+                      return (
+                        <li key={key} className="flex items-center justify-between py-3">
+                          <span className="text-sm font-medium">{serviceLabels[key]}</span>
+                          <span
+                            className={`flex items-center gap-1.5 text-sm font-medium ${
+                              isUp ? "text-emerald-600" : "text-red-600"
+                            }`}
+                          >
+                            {isUp ? (
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <XCircle className="h-4 w-4" aria-hidden="true" />
+                            )}
+                            {isUp ? t("operational") : t("down")}
+                          </span>
+                        </li>
+                      );
+                    }
+                  )}
                 </ul>
               </CardContent>
             )}
@@ -354,7 +329,9 @@ function StatusAdminIncidents() {
   }, []);
 
   useEffect(() => {
-    if (user?.role === "ADMIN") loadOpen();
+    if (user?.role === "ADMIN") {
+      loadOpen();
+    }
   }, [user, loadOpen]);
 
   if (user?.role !== "ADMIN") {
@@ -362,7 +339,9 @@ function StatusAdminIncidents() {
   }
 
   const handlePublish = async () => {
-    if (!title.trim() || !message.trim()) return;
+    if (!title.trim() || !message.trim()) {
+      return;
+    }
     setIsSending(true);
     setError("");
     setResult("");

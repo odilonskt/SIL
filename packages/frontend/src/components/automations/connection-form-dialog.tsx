@@ -1,5 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,11 +26,8 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
-import { PLATFORM_LABEL, type SocialConnection, type SocialPlatform } from "./types";
+
+import { PLATFORM_LABEL, type SocialConnection } from "./types";
 
 const connectionSchema = z.object({
   platform: z.enum(
@@ -41,7 +44,7 @@ const connectionSchema = z.object({
       "LINE",
       "NOTION",
     ],
-    { error: "Selecione uma plataforma" },
+    { error: "Selecione uma plataforma" }
   ),
   label: z.string().min(1, "Dê um nome pra essa conexão"),
   botToken: z.string().optional(),
@@ -81,11 +84,7 @@ interface ConnectionFormDialogProps {
   onCreated: (connection: SocialConnection) => void;
 }
 
-export function ConnectionFormDialog({
-  open,
-  onOpenChange,
-  onCreated,
-}: ConnectionFormDialogProps) {
+export function ConnectionFormDialog({ open, onOpenChange, onCreated }: ConnectionFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -116,7 +115,11 @@ export function ConnectionFormDialog({
         setError("Informe o Phone Number ID, o Access Token e o número de destino");
         return;
       }
-      credential = { phoneNumberId: data.phoneNumberId, accessToken: data.accessToken, to: data.to };
+      credential = {
+        phoneNumberId: data.phoneNumberId,
+        accessToken: data.accessToken,
+        to: data.to,
+      };
     } else if (data.platform === "DISCORD") {
       if (!data.webhookUrl) {
         setError("Informe a URL do webhook do Discord");
@@ -136,7 +139,9 @@ export function ConnectionFormDialog({
         !data.xAccessToken ||
         !data.xAccessTokenSecret
       ) {
-        setError("Informe a Consumer Key, o Consumer Secret, o Access Token e o Access Token Secret");
+        setError(
+          "Informe a Consumer Key, o Consumer Secret, o Access Token e o Access Token Secret"
+        );
         return;
       }
       credential = {
@@ -253,7 +258,7 @@ export function ConnectionFormDialog({
               render={({ field }) => (
                 <Select
                   value={field.value}
-                  onValueChange={(v) => field.onChange(v as SocialPlatform)}
+                  onValueChange={(v) => field.onChange(v)}
                   disabled={isSaving}
                 >
                   <SelectTrigger>
@@ -316,7 +321,12 @@ export function ConnectionFormDialog({
                 <Label htmlFor="chatId" className="mb-2 block text-sm font-medium">
                   Chat ID
                 </Label>
-                <Input id="chatId" placeholder="-100123456789" {...register("chatId")} disabled={isSaving} />
+                <Input
+                  id="chatId"
+                  placeholder="-100123456789"
+                  {...register("chatId")}
+                  disabled={isSaving}
+                />
               </div>
             </div>
           ) : platform === "WHATSAPP" ? (
@@ -349,7 +359,12 @@ export function ConnectionFormDialog({
                 <Label htmlFor="to" className="mb-2 block text-sm font-medium">
                   Número de destino (com DDI)
                 </Label>
-                <Input id="to" placeholder="5511999999999" {...register("to")} disabled={isSaving} />
+                <Input
+                  id="to"
+                  placeholder="5511999999999"
+                  {...register("to")}
+                  disabled={isSaving}
+                />
               </div>
             </div>
           ) : platform === "DISCORD" ? (
@@ -373,8 +388,8 @@ export function ConnectionFormDialog({
           ) : platform === "INSTAGRAM" ? (
             <div className="space-y-4 rounded-lg border border-border p-3">
               <p className="text-xs text-muted-foreground">
-                Requer uma conta Instagram Business/Creator conectada a uma Página do Facebook.
-                Gere um Access Token de longa duração no{" "}
+                Requer uma conta Instagram Business/Creator conectada a uma Página do Facebook. Gere
+                um Access Token de longa duração no{" "}
                 <a
                   href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api"
                   target="_blank"
@@ -410,8 +425,8 @@ export function ConnectionFormDialog({
                 >
                   X Developer Portal
                 </a>{" "}
-                com permissão de leitura e escrita, gere as chaves de consumidor e o access
-                token do usuário que vai postar.
+                com permissão de leitura e escrita, gere as chaves de consumidor e o access token do
+                usuário que vai postar.
               </p>
               <div>
                 <Label htmlFor="xConsumerKey" className="mb-2 block text-sm font-medium">
@@ -454,9 +469,9 @@ export function ConnectionFormDialog({
                 >
                   Postiz
                 </a>{" "}
-                (Cloud ou self-hosted), gere uma API Key em Configurações e copie o Integration
-                ID do canal desejado em <code>GET /integrations</code>. O tipo (<code>__type</code>)
-                e as configurações extras seguem o schema de cada rede na{" "}
+                (Cloud ou self-hosted), gere uma API Key em Configurações e copie o Integration ID
+                do canal desejado em <code>GET /integrations</code>. O tipo (<code>__type</code>) e
+                as configurações extras seguem o schema de cada rede na{" "}
                 <a
                   href="https://docs.postiz.com/public-api/posts/create"
                   target="_blank"
@@ -529,9 +544,9 @@ export function ConnectionFormDialog({
                 >
                   WeChat Official Account
                 </a>{" "}
-                verificada (服务号) com permissão de publicação. Toda publicação vira um artigo
-                com capa — envie a imagem pela Biblioteca de Materiais do WeChat antes e cole o
-                media_id permanente retornado.
+                verificada (服务号) com permissão de publicação. Toda publicação vira um artigo com
+                capa — envie a imagem pela Biblioteca de Materiais do WeChat antes e cole o media_id
+                permanente retornado.
               </p>
               <div>
                 <Label htmlFor="wechatAppId" className="mb-2 block text-sm font-medium">
@@ -653,9 +668,8 @@ export function ConnectionFormDialog({
                 >
                   notion.so/my-integrations
                 </a>
-                , copie o token secreto, e compartilhe (botão "Share") uma página do seu
-                workspace com essa integração — cada publicação cria uma página nova dentro
-                dela.
+                , copie o token secreto, e compartilhe (botão "Share") uma página do seu workspace
+                com essa integração — cada publicação cria uma página nova dentro dela.
               </p>
               <div>
                 <Label htmlFor="notionToken" className="mb-2 block text-sm font-medium">

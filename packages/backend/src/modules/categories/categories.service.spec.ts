@@ -39,9 +39,7 @@ describe('CategoriesService', () => {
     it('rejeita uma categoria com nome duplicado', async () => {
       prisma.category.findUnique.mockResolvedValue({ id: 'existing' });
 
-      await expect(service.create({ name: 'Eletrônicos' })).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(service.create({ name: 'Eletrônicos' })).rejects.toThrow(ConflictException);
       expect(prisma.category.create).not.toHaveBeenCalled();
     });
 

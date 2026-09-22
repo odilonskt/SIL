@@ -1,10 +1,7 @@
 "use client";
 
-import { BlurFade } from "@/components/magicui/blur-fade";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import api from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useState } from "react";
+
 import { formatDistanceToNowStrict } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -16,7 +13,12 @@ import {
   Send,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+
+import { BlurFade } from "@/components/magicui/blur-fade";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import api from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 interface ActivityItem {
   id: string;
@@ -94,8 +96,8 @@ export function ActivityFeed({ className }: { className?: string }) {
           </div>
         ) : items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Sua atividade vai aparecer aqui assim que você gerar links, publicar
-            posts ou criar campanhas.
+            Sua atividade vai aparecer aqui assim que você gerar links, publicar posts ou criar
+            campanhas.
           </p>
         ) : (
           <ul className="space-y-1">
@@ -111,9 +113,7 @@ export function ActivityFeed({ className }: { className?: string }) {
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
                       <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-sm">
-                      {meta.label}
-                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{meta.label}</span>
                     <time
                       dateTime={item.createdAt}
                       className="shrink-0 text-xs text-muted-foreground"

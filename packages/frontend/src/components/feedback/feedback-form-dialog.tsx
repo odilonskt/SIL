@@ -1,5 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,10 +25,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
+
 import { StarRatingInput } from "./star-rating-input";
 import type { Feedback, ProductOption } from "./types";
 
@@ -144,7 +147,11 @@ export function FeedbackFormDialog({
               name="rating"
               control={control}
               render={({ field }) => (
-                <StarRatingInput value={field.value} onChange={field.onChange} disabled={isSaving} />
+                <StarRatingInput
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={isSaving}
+                />
               )}
             />
             {errors.rating && (

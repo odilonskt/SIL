@@ -34,8 +34,8 @@ export function AuthVisualPanel() {
             Gere links, automatize publicações
           </h2>
           <p className="text-muted-foreground">
-            Conecte seus marketplaces e canais, gere links de afiliado e deixe
-            as automações publicarem por você — tudo em um só painel.
+            Conecte seus marketplaces e canais, gere links de afiliado e deixe as automações
+            publicarem por você — tudo em um só painel.
           </p>
         </div>
       </div>

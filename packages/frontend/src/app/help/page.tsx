@@ -1,8 +1,9 @@
+import { Metadata } from "next";
+
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import { HelpCenter } from "@/components/support/help-center";
 import { HelpForm } from "@/components/support/help-form";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Ajuda | FeedBack Pro",

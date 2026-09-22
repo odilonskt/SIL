@@ -1,5 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Camera, Loader2, X } from "lucide-react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,32 +16,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api, { getAvatarUrl } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Camera, Loader2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
+
 import { ActivityFeed } from "./activity-feed";
 
 const ACCEPTED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 
 const profileSchema = z.object({
-  bio: z
-    .string()
-    .max(280, "Bio deve ter no máximo 280 caracteres")
-    .optional()
-    .or(z.literal("")),
+  bio: z.string().max(280, "Bio deve ter no máximo 280 caracteres").optional().or(z.literal("")),
   phone: z
     .string()
     .regex(/^\+?[\d\s-]+$/, "Número de telefone inválido")
     .optional()
     .or(z.literal("")),
-  website: z
-    .string()
-    .url("Website deve ser uma URL válida")
-    .optional()
-    .or(z.literal("")),
+  website: z.string().url("Website deve ser uma URL válida").optional().or(z.literal("")),
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
@@ -100,7 +95,9 @@ export function ProfileForm() {
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     setAvatarError("");
 
@@ -150,9 +147,7 @@ export function ProfileForm() {
   if (!user) {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver seu perfil.
-        </p>
+        <p className="text-muted-foreground">Você precisa estar logado para ver seu perfil.</p>
       </div>
     );
   }
@@ -160,9 +155,7 @@ export function ProfileForm() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Gerencie suas informações pessoais
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
 
       <ActivityFeed className="mt-6" />
 
@@ -181,9 +174,7 @@ export function ProfileForm() {
                     className="object-cover"
                   />
                 ) : null}
-                <AvatarFallback className="text-lg">
-                  {getInitials(user.name)}
-                </AvatarFallback>
+                <AvatarFallback className="text-lg">{getInitials(user.name)}</AvatarFallback>
               </Avatar>
               <button
                 type="button"
@@ -255,9 +246,7 @@ export function ProfileForm() {
                 {...register("bio")}
                 disabled={isSaving}
               />
-              {errors.bio && (
-                <p className="mt-1 text-sm text-destructive">{errors.bio.message}</p>
-              )}
+              {errors.bio && <p className="mt-1 text-sm text-destructive">{errors.bio.message}</p>}
             </div>
 
             <div>

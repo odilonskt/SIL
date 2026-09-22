@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Put,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -42,10 +33,7 @@ export class CategoriesController {
   @Put(':id')
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
-  update(
-    @Param('id') id: string,
-    @Body() updateCategoryDto: CreateCategoryDto,
-  ) {
+  update(@Param('id') id: string, @Body() updateCategoryDto: CreateCategoryDto) {
     return this.categoriesService.update(id, updateCategoryDto);
   }
 

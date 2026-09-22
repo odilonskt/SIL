@@ -1,3 +1,10 @@
+import { AlertTriangle } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { SiteFooter } from "@/components/home/site-footer";
+import { SiteHeader } from "@/components/home/site-header";
+import { TermsAdminNotice } from "@/components/legal/terms-admin-notice";
 import {
   Accordion,
   AccordionContent,
@@ -12,12 +19,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { SiteFooter } from "@/components/home/site-footer";
-import { SiteHeader } from "@/components/home/site-header";
-import { TermsAdminNotice } from "@/components/legal/terms-admin-notice";
-import { AlertTriangle } from "lucide-react";
-import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Termos de Uso | FeedBack Pro",
@@ -77,7 +78,7 @@ const sections: { title: string; paragraphs: string[] }[] = [
   {
     title: "9. Limitação de responsabilidade",
     paragraphs: [
-      "O serviço é fornecido \"como está\". Não garantimos resultados de vendas, cliques ou conversões, nem a disponibilidade contínua de integrações de terceiros fora do nosso controle.",
+      'O serviço é fornecido "como está". Não garantimos resultados de vendas, cliques ou conversões, nem a disponibilidade contínua de integrações de terceiros fora do nosso controle.',
     ],
   },
   {
@@ -103,62 +104,56 @@ export default function TermsPage() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link href="/">Início</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Termos de Uso</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link href="/">Início</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Termos de Uso</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
-      <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">
-        Termos de Uso
-      </h1>
+        <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">Termos de Uso</h1>
 
-      <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <p>
-          Este é um modelo genérico de Termos de Uso, ainda pendente de
-          revisão jurídica. Não deve ser tratado como versão final ou
-          juridicamente vinculante até essa revisão.
-        </p>
-      </div>
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>
+            Este é um modelo genérico de Termos de Uso, ainda pendente de revisão jurídica. Não deve
+            ser tratado como versão final ou juridicamente vinculante até essa revisão.
+          </p>
+        </div>
 
-      <TermsAdminNotice />
+        <TermsAdminNotice />
 
-      <Accordion type="multiple" defaultValue={[sections[0].title]} className="mt-10">
-        {sections.map((section) => (
-          <AccordionItem key={section.title} value={section.title}>
-            <AccordionTrigger className="text-left text-base font-semibold">
-              {section.title}
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="space-y-3">
-                {section.paragraphs.map((paragraph, index) => (
-                  <p
-                    key={index}
-                    className="text-sm leading-relaxed text-muted-foreground"
-                  >
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+        <Accordion type="multiple" defaultValue={[sections[0].title]} className="mt-10">
+          {sections.map((section) => (
+            <AccordionItem key={section.title} value={section.title}>
+              <AccordionTrigger className="text-left text-base font-semibold">
+                {section.title}
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3">
+                  {section.paragraphs.map((paragraph, index) => (
+                    <p key={index} className="text-sm leading-relaxed text-muted-foreground">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
 
-      <div className="mt-12 border-t border-border pt-6 text-sm">
-        <Link href="/register" className="font-medium text-primary hover:underline">
-          Voltar para o cadastro
-        </Link>
-      </div>
+        <div className="mt-12 border-t border-border pt-6 text-sm">
+          <Link href="/register" className="font-medium text-primary hover:underline">
+            Voltar para o cadastro
+          </Link>
+        </div>
       </main>
       <SiteFooter />
     </div>

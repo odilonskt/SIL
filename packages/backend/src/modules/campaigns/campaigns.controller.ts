@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Put,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -19,10 +11,7 @@ export class CampaignsController {
   constructor(private readonly service: CampaignsService) {}
 
   @Post()
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateCampaignDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCampaignDto) {
     return this.service.create(user.userId, dto);
   }
 

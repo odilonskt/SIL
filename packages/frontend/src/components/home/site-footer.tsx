@@ -1,5 +1,6 @@
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 import Link from "next/link";
+
+import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 
 const links = [
   { href: "/docs", label: "Documentação" },
@@ -19,7 +20,10 @@ export function SiteFooter() {
           <span>FeedBack Pro</span>
         </Link>
 
-        <nav aria-label="Institucional" className="flex flex-wrap items-center justify-center gap-6">
+        <nav
+          aria-label="Institucional"
+          className="flex flex-wrap items-center justify-center gap-6"
+        >
           {links.map((link) => (
             <Link
               key={link.href}
@@ -31,9 +35,7 @@ export function SiteFooter() {
           ))}
         </nav>
 
-        <p className="text-sm text-muted-foreground">
-          © {new Date().getFullYear()} FeedBack Pro.
-        </p>
+        <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} FeedBack Pro.</p>
       </div>
     </footer>
   );

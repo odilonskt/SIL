@@ -17,11 +17,7 @@ export class RedirectController {
     @Headers('user-agent') userAgent: string,
     @Res() res: Response,
   ) {
-    const target = await this.service.registerClickAndGetTarget(
-      id,
-      ip,
-      userAgent,
-    );
+    const target = await this.service.registerClickAndGetTarget(id, ip, userAgent);
     return res.redirect(302, target);
   }
 }

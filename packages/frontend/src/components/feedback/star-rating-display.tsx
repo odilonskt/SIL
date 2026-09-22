@@ -1,5 +1,6 @@
-import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 export function StarRatingDisplay({ rating }: { rating: number }) {
   return (
@@ -10,7 +11,7 @@ export function StarRatingDisplay({ rating }: { rating: number }) {
           aria-hidden="true"
           className={cn(
             "h-4 w-4",
-            star <= rating ? "fill-primary text-primary" : "text-muted-foreground",
+            star <= rating ? "fill-primary text-primary" : "text-muted-foreground"
           )}
         />
       ))}

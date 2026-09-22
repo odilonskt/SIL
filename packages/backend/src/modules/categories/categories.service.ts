@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 
@@ -73,9 +69,7 @@ export class CategoriesService {
       throw new NotFoundException('Categoria não encontrada');
     }
     if (category._count.products > 0) {
-      throw new ConflictException(
-        'Não é possível remover uma categoria com produtos vinculados',
-      );
+      throw new ConflictException('Não é possível remover uma categoria com produtos vinculados');
     }
 
     await this.prisma.category.delete({ where: { id } });

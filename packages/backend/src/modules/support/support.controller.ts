@@ -14,10 +14,7 @@ export class SupportController {
   constructor(private readonly service: SupportService) {}
 
   @Post()
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateSupportTicketDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateSupportTicketDto) {
     return this.service.create(user.userId, dto);
   }
 

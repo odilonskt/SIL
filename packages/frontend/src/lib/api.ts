@@ -1,7 +1,6 @@
 import axios from "axios";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
 export type OAuthProvider = "google" | "microsoft" | "meta";
 
@@ -16,7 +15,9 @@ export function getOAuthUrl(provider: OAuthProvider): string {
  * da API na frente pra virar uma URL que o navegador consiga carregar.
  */
 export function getAvatarUrl(imageUrl: string | null | undefined): string | undefined {
-  if (!imageUrl) return undefined;
+  if (!imageUrl) {
+    return undefined;
+  }
   return imageUrl.startsWith("http") ? imageUrl : `${API_BASE_URL}${imageUrl}`;
 }
 

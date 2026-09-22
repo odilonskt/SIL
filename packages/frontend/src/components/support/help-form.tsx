@@ -1,5 +1,12 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,11 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
+
 import { AdminTicketsSection } from "./admin-tickets-section";
 
 const ticketSchema = z.object({
@@ -149,9 +152,7 @@ export function HelpForm() {
                 disabled={isSubmitting}
               />
               {errors.subject && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.subject.message}
-                </p>
+                <p className="mt-1 text-sm text-destructive">{errors.subject.message}</p>
               )}
             </div>
 
@@ -168,9 +169,7 @@ export function HelpForm() {
                 disabled={isSubmitting}
               />
               {errors.message && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.message.message}
-                </p>
+                <p className="mt-1 text-sm text-destructive">{errors.message.message}</p>
               )}
             </div>
 
@@ -189,9 +188,7 @@ export function HelpForm() {
           {isLoadingTickets ? (
             <div className="h-24 animate-pulse rounded-lg bg-muted" />
           ) : tickets.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Você ainda não abriu nenhum chamado.
-            </p>
+            <p className="text-sm text-muted-foreground">Você ainda não abriu nenhum chamado.</p>
           ) : (
             <ul className="divide-y divide-border">
               {tickets.map((ticket) => (

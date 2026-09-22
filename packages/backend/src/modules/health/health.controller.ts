@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
@@ -31,11 +42,7 @@ export class HealthController {
   @Get()
   async check(@Res({ passthrough: true }) res: Response) {
     const report = await this.service.check();
-    res.status(
-      report.status === 'ok'
-        ? HttpStatus.OK
-        : HttpStatus.SERVICE_UNAVAILABLE,
-    );
+    res.status(report.status === 'ok' ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
     return report;
   }
 
@@ -54,10 +61,7 @@ export class HealthController {
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
   @Post('notify')
-  notify(
-    @CurrentUser() admin: AuthenticatedUser,
-    @Body() dto: NotifyStatusDto,
-  ) {
+  notify(@CurrentUser() admin: AuthenticatedUser, @Body() dto: NotifyStatusDto) {
     return this.subscriptionService.notifySubscribers(admin.userId, dto.message);
   }
 
@@ -70,10 +74,7 @@ export class HealthController {
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
   @Post('incidents')
-  createIncident(
-    @CurrentUser() admin: AuthenticatedUser,
-    @Body() dto: CreateIncidentDto,
-  ) {
+  createIncident(@CurrentUser() admin: AuthenticatedUser, @Body() dto: CreateIncidentDto) {
     return this.subscriptionService.createIncident(
       admin.userId,
       dto.title,
@@ -85,10 +86,7 @@ export class HealthController {
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
   @Patch('incidents/:id/resolve')
-  resolveIncident(
-    @CurrentUser() admin: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  resolveIncident(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
     return this.subscriptionService.resolveIncident(admin.userId, id);
   }
 }

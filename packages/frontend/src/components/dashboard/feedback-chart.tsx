@@ -1,10 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import api from "@/lib/api";
-import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+
+import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import api from "@/lib/api";
 
 interface FeedbackTrendPoint {
   date: string;
@@ -22,7 +24,9 @@ function sum(points: FeedbackTrendPoint[]): number {
 }
 
 function periodChange(current: number, previous: number): string | null {
-  if (previous === 0) return current > 0 ? "novo" : null;
+  if (previous === 0) {
+    return current > 0 ? "novo" : null;
+  }
   const pct = Math.round(((current - previous) / previous) * 100);
   return `${pct >= 0 ? "+" : ""}${pct}%`;
 }
@@ -41,7 +45,9 @@ export function FeedbackChart() {
   }, []);
 
   const view = useMemo(() => {
-    if (!trend || trend.length < 14) return null;
+    if (!trend || trend.length < 14) {
+      return null;
+    }
 
     if (timeRange === "daily") {
       const current = trend.slice(-7);
@@ -115,9 +121,7 @@ export function FeedbackChart() {
                 {view.change && (
                   <div
                     className={`flex items-center gap-1 mt-1 text-sm ${
-                      view.change.startsWith("-")
-                        ? "text-red-600"
-                        : "text-green-600"
+                      view.change.startsWith("-") ? "text-red-600" : "text-green-600"
                     }`}
                   >
                     {view.change.startsWith("-") ? (
@@ -140,9 +144,7 @@ export function FeedbackChart() {
 
                   return (
                     <div key={index} className="flex flex-col items-center flex-1 mx-1">
-                      <div className="text-xs text-muted-foreground mb-2">
-                        {view.labels[index]}
-                      </div>
+                      <div className="text-xs text-muted-foreground mb-2">{view.labels[index]}</div>
                       <div
                         className="w-full bg-gradient-to-t from-primary to-primary/60 rounded-t-2xl hover:opacity-90 transition-opacity cursor-pointer group relative"
                         style={{ height: `${height}%`, minHeight: "4px" }}
@@ -165,9 +167,7 @@ export function FeedbackChart() {
             <div className="flex flex-wrap items-center justify-center gap-6 mt-8 pt-6 border-t border-border">
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-primary" />
-                <span className="text-sm text-muted-foreground">
-                  Feedbacks recebidos
-                </span>
+                <span className="text-sm text-muted-foreground">Feedbacks recebidos</span>
               </div>
             </div>
           </>

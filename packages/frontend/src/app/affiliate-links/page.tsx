@@ -1,6 +1,7 @@
-import { Header } from "@/components/Header/page";
-import { AffiliateLinksList } from "@/components/affiliate-links/affiliate-links-list";
 import { Metadata } from "next";
+
+import { AffiliateLinksList } from "@/components/affiliate-links/affiliate-links-list";
+import { Header } from "@/components/Header/page";
 
 export const metadata: Metadata = {
   title: "Links de Afiliado | FeedBack Pro",

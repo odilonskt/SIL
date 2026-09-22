@@ -33,9 +33,7 @@ export function verifyMercadoPagoSignature({
   }
 
   const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
-  const expectedHash = createHmac('sha256', secret)
-    .update(manifest)
-    .digest('hex');
+  const expectedHash = createHmac('sha256', secret).update(manifest).digest('hex');
 
   const expectedBuffer = Buffer.from(expectedHash, 'hex');
   const receivedBuffer = Buffer.from(receivedHash, 'hex');

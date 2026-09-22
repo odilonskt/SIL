@@ -1,11 +1,5 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { getAvatarUrl } from "@/lib/api";
-import { useRouter } from "next/navigation";
-
-import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
-import { useAuth } from "./auth-provider";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -14,12 +8,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuItem,
 } from "@radix-ui/react-dropdown-menu";
+import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getAvatarUrl } from "@/lib/api";
+
+import { useAuth } from "./auth-provider";
 
 export function AvatarDropdown() {
   const { user, logout } = useAuth();
   const router = useRouter();
 
-  if (!user) return null;
+  if (!user) {
+    return null;
+  }
 
   const handleLogout = async () => {
     try {
@@ -61,9 +64,7 @@ export function AvatarDropdown() {
         <DropdownMenuLabel>
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">
-              {user.email}
-            </p>
+            <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
             <div className="flex items-center gap-1 mt-1">
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -80,36 +81,24 @@ export function AvatarDropdown() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          onClick={() => router.push("/profile")}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => router.push("/profile")} className="cursor-pointer">
           <User className="mr-2 h-4 w-4" />
           <span>Meu Perfil</span>
         </DropdownMenuItem>
 
-        <DropdownMenuItem
-          onClick={() => router.push("/notifications")}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => router.push("/notifications")} className="cursor-pointer">
           <Bell className="mr-2 h-4 w-4" />
           <span>Notificações</span>
         </DropdownMenuItem>
 
-        <DropdownMenuItem
-          onClick={() => router.push("/settings")}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
           <Settings className="mr-2 h-4 w-4" />
           <span>Configurações</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          onClick={() => router.push("/help")}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => router.push("/help")} className="cursor-pointer">
           <HelpCircle className="mr-2 h-4 w-4" />
           <span>Ajuda</span>
         </DropdownMenuItem>

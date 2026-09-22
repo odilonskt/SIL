@@ -1,6 +1,7 @@
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Meu Perfil | FeedBack Pro",

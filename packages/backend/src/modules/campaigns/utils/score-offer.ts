@@ -6,11 +6,7 @@ export interface OfferInput {
 }
 
 export function discountPercent(offer: OfferInput): number {
-  if (
-    !offer.price ||
-    !offer.originalPrice ||
-    offer.originalPrice <= offer.price
-  ) {
+  if (!offer.price || !offer.originalPrice || offer.originalPrice <= offer.price) {
     return 0;
   }
   return ((offer.originalPrice - offer.price) / offer.originalPrice) * 100;

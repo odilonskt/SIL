@@ -1,11 +1,13 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { useCallback, useEffect, useState } from "react";
+
 import type { SocialConnection } from "./types";
 
 interface TikTokProduct {
@@ -31,7 +33,7 @@ export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
     setError("");
     try {
       const response = await api.get<TikTokProduct[]>(
-        `/automation/tiktok/connections/${connection.id}/products`,
+        `/automation/tiktok/connections/${connection.id}/products`
       );
       setProducts(response.data);
     } catch (err) {
@@ -50,7 +52,7 @@ export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
     setError("");
     try {
       const response = await api.post<{ link: string }>(
-        `/automation/tiktok/connections/${connection.id}/products/${productId}/link`,
+        `/automation/tiktok/connections/${connection.id}/products/${productId}/link`
       );
       setLinkByProduct((prev) => ({ ...prev, [productId]: response.data.link }));
     } catch (err) {
@@ -63,14 +65,12 @@ export function TikTokShopPanel({ connection }: TikTokShopPanelProps) {
   return (
     <Card className="mt-4 border-dashed">
       <CardHeader>
-        <CardTitle className="text-base">
-          Produtos elegíveis — {connection.label}
-        </CardTitle>
+        <CardTitle className="text-base">Produtos elegíveis — {connection.label}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
-          Só aparecem produtos que os próprios vendedores já liberaram pro programa de
-          afiliados de criador do TikTok Shop.
+          Só aparecem produtos que os próprios vendedores já liberaram pro programa de afiliados de
+          criador do TikTok Shop.
         </p>
 
         {error && (

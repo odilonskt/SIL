@@ -1,13 +1,9 @@
-import { docsSource } from "@/lib/source";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import defaultMdxComponents from "fumadocs-ui/mdx";
-import {
-  DocsBody,
-  DocsDescription,
-  DocsPage,
-  DocsTitle,
-} from "fumadocs-ui/layouts/docs/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+
+import { docsSource } from "@/lib/source";
 
 interface DocPageProps {
   params: Promise<{ slug?: string[] }>;
@@ -37,9 +33,7 @@ export function generateStaticParams() {
   return docsSource.generateParams();
 }
 
-export async function generateMetadata({
-  params,
-}: DocPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: DocPageProps): Promise<Metadata> {
   const { slug } = await params;
   const page = docsSource.getPage(slug);
   if (!page) {

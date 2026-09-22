@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { Download } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,8 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Download } from "lucide-react";
-import { useEffect, useState } from "react";
+
 import type { CampaignsOverviewReport, CampaignStatus } from "./types";
 
 const STATUS_LABEL: Record<CampaignStatus, string> = {
@@ -19,13 +22,14 @@ const STATUS_LABEL: Record<CampaignStatus, string> = {
   COMPLETED: "Concluída",
 };
 
-const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  DRAFT: "secondary",
-  ACTIVE: "default",
-  PAUSED: "outline",
-  FAILED: "destructive",
-  COMPLETED: "outline",
-};
+const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destructive" | "outline"> =
+  {
+    DRAFT: "secondary",
+    ACTIVE: "default",
+    PAUSED: "outline",
+    FAILED: "destructive",
+    COMPLETED: "outline",
+  };
 
 export function CampaignsReport() {
   const [report, setReport] = useState<CampaignsOverviewReport | null>(null);
@@ -39,7 +43,9 @@ export function CampaignsReport() {
   }, []);
 
   const handleExport = () => {
-    if (!report) return;
+    if (!report) {
+      return;
+    }
     downloadCsv(
       "desempenho-de-campanhas.csv",
       [
@@ -57,7 +63,7 @@ export function CampaignsReport() {
         failedPublications: campaign.failedPublications,
         clicks: campaign.clicks,
         ctr: campaign.ctr ?? "",
-      })),
+      }))
     );
   };
 

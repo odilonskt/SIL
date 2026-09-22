@@ -54,10 +54,7 @@ export class SupportService {
       message: `Recebemos seu chamado "${ticket.subject}". Nossa equipe vai analisar em breve.`,
     });
 
-    await this.mailService.sendSupportTicketCreatedEmail(
-      ticket.user.email,
-      ticket.subject,
-    );
+    await this.mailService.sendSupportTicketCreatedEmail(ticket.user.email, ticket.subject);
 
     const { user: _user, ...rest } = ticket;
     return rest;

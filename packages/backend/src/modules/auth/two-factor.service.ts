@@ -19,7 +19,10 @@ export class TwoFactorService {
    * Gera um novo segredo TOTP e guarda criptografado — 2FA só fica
    * realmente ativo depois de confirmar um código em enable().
    */
-  async setup(userId: string, userEmail: string): Promise<{ otpauthUrl: string; qrCodeDataUrl: string }> {
+  async setup(
+    userId: string,
+    userEmail: string,
+  ): Promise<{ otpauthUrl: string; qrCodeDataUrl: string }> {
     const secret = generateSecret();
 
     await this.prisma.user.update({

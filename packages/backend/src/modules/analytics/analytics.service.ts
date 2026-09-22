@@ -176,8 +176,7 @@ export class AnalyticsService {
 
     const averageRating =
       feedbacks.length > 0
-        ? feedbacks.reduce((acc, curr) => acc + curr.rating, 0) /
-          feedbacks.length
+        ? feedbacks.reduce((acc, curr) => acc + curr.rating, 0) / feedbacks.length
         : 0;
 
     const feedbackByProduct = await this.prisma.feedback.groupBy({
@@ -270,15 +269,9 @@ export class AnalyticsService {
 
     return {
       campaigns: campaigns.map((campaign) => {
-        const campaignPosts = posts.filter(
-          (post) => post.campaignId === campaign.id,
-        );
-        const publications = campaignPosts.filter(
-          (post) => post.status === 'SENT',
-        ).length;
-        const failedPublications = campaignPosts.filter(
-          (post) => post.status === 'FAILED',
-        ).length;
+        const campaignPosts = posts.filter((post) => post.campaignId === campaign.id);
+        const publications = campaignPosts.filter((post) => post.status === 'SENT').length;
+        const failedPublications = campaignPosts.filter((post) => post.status === 'FAILED').length;
         const clicks = campaignPosts.reduce((sum, post) => {
           if (!post.affiliateLinkId) return sum;
           return sum + (clicksByLinkId.get(post.affiliateLinkId) ?? 0);
@@ -312,9 +305,7 @@ export class AnalyticsService {
     });
 
     const publications = posts.filter((post) => post.status === 'SENT').length;
-    const failedPublications = posts.filter(
-      (post) => post.status === 'FAILED',
-    ).length;
+    const failedPublications = posts.filter((post) => post.status === 'FAILED').length;
 
     const linkIds = posts
       .map((post) => post.affiliateLinkId)
@@ -331,10 +322,7 @@ export class AnalyticsService {
       publications,
       failedPublications,
       clicks,
-      ctr:
-        publications > 0
-          ? Number((clicks / publications).toFixed(2))
-          : null,
+      ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
       // Conversões/receita estimada não são exibidas: exigiriam um retorno
       // confiável do marketplace (postback ou API de vendas), que ainda
       // não existe — melhor omitir do que fabricar um número.

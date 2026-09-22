@@ -1,25 +1,21 @@
 "use client";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import api from "@/lib/api";
-import { getApiErrorMessage } from "@/lib/errors";
+import { useState } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, Mail, MailCheck } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -70,9 +66,7 @@ export function ForgotPasswordForm() {
               <Mail className="h-8 w-8 text-primary-foreground" />
             )}
           </div>
-          <CardTitle className="text-3xl font-semibold tracking-tight">
-            Esqueceu a senha?
-          </CardTitle>
+          <CardTitle className="text-3xl font-semibold tracking-tight">Esqueceu a senha?</CardTitle>
           <CardDescription>
             {submitted
               ? "Verifique sua caixa de entrada"
@@ -84,8 +78,8 @@ export function ForgotPasswordForm() {
           {submitted ? (
             <div className="space-y-6 text-center">
               <p className="text-sm text-muted-foreground">
-                Se o email informado estiver cadastrado, você receberá um link
-                para redefinir sua senha em alguns instantes.
+                Se o email informado estiver cadastrado, você receberá um link para redefinir sua
+                senha em alguns instantes.
               </p>
               <Link
                 href="/login"
@@ -121,9 +115,7 @@ export function ForgotPasswordForm() {
                     />
                   </div>
                   {errors.email && (
-                    <p className="mt-1 text-sm text-destructive">
-                      {errors.email.message}
-                    </p>
+                    <p className="mt-1 text-sm text-destructive">{errors.email.message}</p>
                   )}
                 </div>
 

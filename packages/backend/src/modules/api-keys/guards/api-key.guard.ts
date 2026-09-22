@@ -65,14 +65,8 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     const subscription = apiKey.user.subscription;
-    if (
-      !subscription ||
-      subscription.status !== 'ACTIVE' ||
-      !subscription.plan.apiEnabled
-    ) {
-      throw new ForbiddenException(
-        'O plano atual da conta não inclui acesso à API',
-      );
+    if (!subscription || subscription.status !== 'ACTIVE' || !subscription.plan.apiEnabled) {
+      throw new ForbiddenException('O plano atual da conta não inclui acesso à API');
     }
 
     const monthlyLimit = subscription.plan.maxApiRequestsPerMonth;

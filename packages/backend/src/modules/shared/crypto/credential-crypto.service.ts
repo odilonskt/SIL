@@ -1,11 +1,6 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  scryptSync,
-} from 'crypto';
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const KEY_DERIVATION_SALT = 'feedback-pro-social-connection-credential';
@@ -32,10 +27,7 @@ export class CredentialCryptoService {
   encrypt(plaintext: string): string {
     const iv = randomBytes(12);
     const cipher = createCipheriv(ALGORITHM, this.getKey(), iv);
-    const encrypted = Buffer.concat([
-      cipher.update(plaintext, 'utf8'),
-      cipher.final(),
-    ]);
+    const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
     const authTag = cipher.getAuthTag();
     return [iv, authTag, encrypted].map((buf) => buf.toString('hex')).join(':');
   }
@@ -43,16 +35,10 @@ export class CredentialCryptoService {
   decrypt(ciphertext: string): string {
     const [ivHex, authTagHex, dataHex] = ciphertext.split(':');
     if (!ivHex || !authTagHex || !dataHex) {
-      throw new InternalServerErrorException(
-        'Credencial armazenada em formato inválido',
-      );
+      throw new InternalServerErrorException('Credencial armazenada em formato inválido');
     }
 
-    const decipher = createDecipheriv(
-      ALGORITHM,
-      this.getKey(),
-      Buffer.from(ivHex, 'hex'),
-    );
+    const decipher = createDecipheriv(ALGORITHM, this.getKey(), Buffer.from(ivHex, 'hex'));
     decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
 
     const decrypted = Buffer.concat([

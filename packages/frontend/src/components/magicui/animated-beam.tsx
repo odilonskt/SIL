@@ -1,9 +1,11 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { useMotionPreferences } from "@/lib/motion";
-import { motion } from "motion/react";
 import { type RefObject, useEffect, useId, useState } from "react";
+
+import { motion } from "motion/react";
+
+import { useMotionPreferences } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 export interface AnimatedBeamProps {
   className?: string;
@@ -98,10 +100,7 @@ export function AnimatedBeam({
       width={svgDimensions.width}
       height={svgDimensions.height}
       xmlns="http://www.w3.org/2000/svg"
-      className={cn(
-        "pointer-events-none absolute left-0 top-0 transform-gpu stroke-2",
-        className,
-      )}
+      className={cn("pointer-events-none absolute left-0 top-0 transform-gpu stroke-2", className)}
       viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`}
     >
       <path

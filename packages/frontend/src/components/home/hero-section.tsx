@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { ArrowRight, Link2 } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+
+import { BlurFade } from "@/components/magicui/blur-fade";
 import { buttonVariants } from "@/components/ui/button";
 import { LightRays } from "@/components/ui/light-rays";
-import { BlurFade } from "@/components/magicui/blur-fade";
 import { cn } from "@/lib/utils";
 
 export async function HeroSection() {
@@ -46,10 +47,7 @@ export async function HeroSection() {
             </Link>
             <Link
               href="/login"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "w-full sm:w-auto",
-              )}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full sm:w-auto")}
             >
               {t("ctaSecondary")}
             </Link>

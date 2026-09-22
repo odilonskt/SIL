@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 import { Laptop, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,9 +56,7 @@ export function ThemeToggleButton() {
           return (
             <DropdownMenuItem
               key={option.value}
-              onSelect={() =>
-                runThemeTransition(triggerRef.current, () => setTheme(option.value))
-              }
+              onSelect={() => runThemeTransition(triggerRef.current, () => setTheme(option.value))}
               aria-current={option.value === theme ? "true" : undefined}
               className="gap-2"
             >

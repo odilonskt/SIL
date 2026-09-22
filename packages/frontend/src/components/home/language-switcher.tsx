@@ -1,9 +1,11 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+
 import { Globe } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +31,9 @@ export function LanguageSwitcher() {
   const [isPending, startTransition] = useTransition();
 
   function selectLocale(next: Locale) {
-    if (next === locale) return;
+    if (next === locale) {
+      return;
+    }
     document.cookie = `${localeCookieName}=${next};path=/;max-age=31536000;samesite=lax`;
     startTransition(() => {
       router.refresh();

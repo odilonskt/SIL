@@ -1,7 +1,9 @@
+import { Suspense } from "react";
+
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { BillingPage } from "@/components/settings/billing-page";
-import { Metadata } from "next";
-import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Assinatura e pagamentos | FeedBack Pro",

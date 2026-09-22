@@ -1,29 +1,25 @@
 "use client";
 
+import { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import Link from "next/link";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { useAuth } from "@/components/auth/auth-provider";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
-import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
 
 const registerSchema = z
   .object({
@@ -58,17 +54,31 @@ const passwordRequirements = [
 
 function checkPasswordStrength(password: string): number {
   let score = 0;
-  if (password.length >= 8) score += 20;
-  if (/[A-Z]/.test(password)) score += 20;
-  if (/[a-z]/.test(password)) score += 20;
-  if (/\d/.test(password)) score += 20;
-  if (/[!@#$%^&*]/.test(password)) score += 20;
+  if (password.length >= 8) {
+    score += 20;
+  }
+  if (/[A-Z]/.test(password)) {
+    score += 20;
+  }
+  if (/[a-z]/.test(password)) {
+    score += 20;
+  }
+  if (/\d/.test(password)) {
+    score += 20;
+  }
+  if (/[!@#$%^&*]/.test(password)) {
+    score += 20;
+  }
   return score;
 }
 
 function getPasswordStrengthColor(score: number): string {
-  if (score < 40) return "bg-destructive";
-  if (score < 80) return "bg-amber-500";
+  if (score < 40) {
+    return "bg-destructive";
+  }
+  if (score < 80) {
+    return "bg-amber-500";
+  }
   return "bg-emerald-500";
 }
 
@@ -127,8 +137,8 @@ export function RegisterForm() {
                   Comece a divulgar em minutos
                 </h2>
                 <p className="text-primary-foreground/80">
-                  Gere links de afiliado, conecte seus canais e automatize a
-                  divulgação dos seus produtos.
+                  Gere links de afiliado, conecte seus canais e automatize a divulgação dos seus
+                  produtos.
                 </p>
               </div>
 
@@ -152,12 +162,8 @@ export function RegisterForm() {
 
           <div className="p-8 md:w-1/2">
             <CardHeader className="space-y-1 p-0 pb-6">
-              <CardTitle className="text-2xl font-semibold tracking-tight">
-                Criar conta
-              </CardTitle>
-              <CardDescription>
-                Preencha os dados abaixo para começar
-              </CardDescription>
+              <CardTitle className="text-2xl font-semibold tracking-tight">Criar conta</CardTitle>
+              <CardDescription>Preencha os dados abaixo para começar</CardDescription>
             </CardHeader>
 
             <CardContent className="p-0">
@@ -185,9 +191,7 @@ export function RegisterForm() {
                       />
                     </div>
                     {errors.name && (
-                      <p className="mt-1 text-sm text-destructive">
-                        {errors.name.message}
-                      </p>
+                      <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>
                     )}
                   </div>
 
@@ -208,9 +212,7 @@ export function RegisterForm() {
                       />
                     </div>
                     {errors.email && (
-                      <p className="mt-1 text-sm text-destructive">
-                        {errors.email.message}
-                      </p>
+                      <p className="mt-1 text-sm text-destructive">{errors.email.message}</p>
                     )}
                   </div>
 
@@ -227,8 +229,7 @@ export function RegisterForm() {
                         className="h-12 pl-10 pr-10"
                         autoComplete="new-password"
                         {...register("password", {
-                          onChange: (e) =>
-                            setPasswordScore(checkPasswordStrength(e.target.value)),
+                          onChange: (e) => setPasswordScore(checkPasswordStrength(e.target.value)),
                         })}
                         disabled={isLoading}
                       />
@@ -248,9 +249,7 @@ export function RegisterForm() {
 
                     <div className="mt-2">
                       <div className="mb-1 flex justify-between">
-                        <span className="text-xs text-muted-foreground">
-                          Força da senha
-                        </span>
+                        <span className="text-xs text-muted-foreground">Força da senha</span>
                         <span className="text-xs font-medium">{passwordScore}%</span>
                       </div>
                       <Progress
@@ -286,13 +285,13 @@ export function RegisterForm() {
                               <div
                                 className={cn(
                                   "h-2 w-2 rounded-full",
-                                  isValid ? "bg-emerald-500" : "bg-muted-foreground/40",
+                                  isValid ? "bg-emerald-500" : "bg-muted-foreground/40"
                                 )}
                               />
                               <span
                                 className={cn(
                                   "text-xs",
-                                  isValid ? "text-emerald-600" : "text-muted-foreground",
+                                  isValid ? "text-emerald-600" : "text-muted-foreground"
                                 )}
                               >
                                 {req.label}
@@ -304,17 +303,12 @@ export function RegisterForm() {
                     )}
 
                     {errors.password && (
-                      <p className="mt-1 text-sm text-destructive">
-                        {errors.password.message}
-                      </p>
+                      <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
                     )}
                   </div>
 
                   <div>
-                    <Label
-                      htmlFor="confirmPassword"
-                      className="mb-2 block text-sm font-medium"
-                    >
+                    <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
                       Confirmar senha
                     </Label>
                     <div className="relative">
@@ -330,9 +324,7 @@ export function RegisterForm() {
                       />
                       <button
                         type="button"
-                        aria-label={
-                          showConfirmPassword ? "Ocultar senha" : "Mostrar senha"
-                        }
+                        aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowConfirmPassword((v) => !v)}
                       >
@@ -378,9 +370,7 @@ export function RegisterForm() {
                     </Link>
                   </Label>
                 </div>
-                {errors.terms && (
-                  <p className="text-sm text-destructive">{errors.terms.message}</p>
-                )}
+                {errors.terms && <p className="text-sm text-destructive">{errors.terms.message}</p>}
 
                 <Button
                   type="submit"
@@ -405,9 +395,7 @@ export function RegisterForm() {
                     <div className="w-full border-t border-border" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                      Ou continue com
-                    </span>
+                    <span className="bg-card px-2 text-muted-foreground">Ou continue com</span>
                   </div>
                 </div>
 
@@ -416,10 +404,7 @@ export function RegisterForm() {
                 <div className="text-center">
                   <p className="text-muted-foreground">
                     Já tem uma conta?{" "}
-                    <Link
-                      href="/login"
-                      className="font-semibold text-primary hover:underline"
-                    >
+                    <Link href="/login" className="font-semibold text-primary hover:underline">
                       Faça login
                     </Link>
                   </p>

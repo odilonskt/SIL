@@ -1,4 +1,5 @@
 import Link from "next/link";
+
 import { Avatar } from "./Avata/page";
 
 type AuthActionsProps = {

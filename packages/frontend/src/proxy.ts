@@ -1,8 +1,9 @@
 import geoip from "geoip-country";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { localeFromCountry } from "./i18n/country-locale";
+
 import { localeCookieName } from "./i18n/config";
+import { localeFromCountry } from "./i18n/country-locale";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
@@ -49,7 +50,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
-  ],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
 };

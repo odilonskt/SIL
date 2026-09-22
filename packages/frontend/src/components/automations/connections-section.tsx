@@ -1,13 +1,16 @@
 "use client";
 
+import { useState } from "react";
+
+import { Plus } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Plus } from "lucide-react";
-import { useState } from "react";
+
 import { ConnectionFormDialog } from "./connection-form-dialog";
 import { TikTokShopPanel } from "./tiktok-shop-panel";
 import { PLATFORM_LABEL, type SocialConnection } from "./types";
@@ -51,7 +54,11 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
   };
 
   const handleRemove = async (connection: SocialConnection) => {
-    if (!window.confirm(`Desconectar "${connection.label}"? Automações que usam esse canal vão parar de funcionar.`)) {
+    if (
+      !window.confirm(
+        `Desconectar "${connection.label}"? Automações que usam esse canal vão parar de funcionar.`
+      )
+    ) {
       return;
     }
     setError("");

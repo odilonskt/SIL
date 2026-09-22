@@ -1,11 +1,12 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { useCallback, useEffect, useState } from "react";
 
 interface TermsVersion {
   version: number;
@@ -41,7 +42,7 @@ export function TermsAdminNotice() {
   const handleNotify = async () => {
     if (
       !window.confirm(
-        "Isso envia um e-mail para todos os usuários avisando que os Termos mudaram. Confirmar?",
+        "Isso envia um e-mail para todos os usuários avisando que os Termos mudaram. Confirmar?"
       )
     ) {
       return;

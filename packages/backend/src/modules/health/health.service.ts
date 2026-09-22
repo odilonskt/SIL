@@ -23,10 +23,7 @@ export class HealthService {
   ) {}
 
   async check(): Promise<HealthReport> {
-    const [database, redis] = await Promise.all([
-      this.checkDatabase(),
-      this.checkRedis(),
-    ]);
+    const [database, redis] = await Promise.all([this.checkDatabase(), this.checkRedis()]);
 
     const allUp = database === 'up' && redis === 'up';
 
@@ -47,8 +44,7 @@ export class HealthService {
   }
 
   private async checkRedis(): Promise<ServiceStatus> {
-    const url =
-      this.configService.get<string>('REDIS_URL') || 'redis://localhost:6379';
+    const url = this.configService.get<string>('REDIS_URL') || 'redis://localhost:6379';
 
     // Cliente isolado e efêmero só pra este ping, com timeout curto e sem
     // fila offline — nunca reaproveita a conexão do BullMQ/rate limit, e

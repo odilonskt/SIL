@@ -5,7 +5,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig = {
   reactCompiler: true,
 
-  transpilePackages: ['@shared'],
+  transpilePackages: ["@shared"],
 
   reactStrictMode: true,
 

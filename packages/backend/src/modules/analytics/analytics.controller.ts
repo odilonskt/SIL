@@ -29,10 +29,7 @@ export class AnalyticsController {
   }
 
   @Get('campaigns/:id')
-  getCampaignAnalytics(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  getCampaignAnalytics(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.analyticsService.getCampaignAnalytics(user.userId, id);
   }
 }

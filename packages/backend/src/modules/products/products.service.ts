@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
@@ -234,9 +230,7 @@ export class ProductsService {
 
     const total = await this.prisma.product.count({ where });
     if (total === 0) {
-      throw new NotFoundException(
-        'Nenhum produto aprovado encontrado para os filtros informados',
-      );
+      throw new NotFoundException('Nenhum produto aprovado encontrado para os filtros informados');
     }
 
     const skip = Math.floor(Math.random() * total);

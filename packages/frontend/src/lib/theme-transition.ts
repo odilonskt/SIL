@@ -14,7 +14,7 @@ const DEFAULT_DURATION = 400;
 export function runThemeTransition(
   origin: HTMLElement | null,
   applyTheme: () => void,
-  duration = DEFAULT_DURATION,
+  duration = DEFAULT_DURATION
 ) {
   if (typeof document.startViewTransition !== "function") {
     applyTheme();
@@ -31,10 +31,7 @@ export function runThemeTransition(
     y = top + height / 2;
   }
 
-  const maxRadius = Math.hypot(
-    Math.max(x, viewportWidth - x),
-    Math.max(y, viewportHeight - y),
-  );
+  const maxRadius = Math.hypot(Math.max(x, viewportWidth - x), Math.max(y, viewportHeight - y));
   const toRadius = (r: number) =>
     `${(r / (Math.hypot(viewportWidth, viewportHeight) / Math.SQRT2)) * 100}%`;
   const toX = (v: number) => `${(v / viewportWidth) * 100}%`;
@@ -66,7 +63,7 @@ export function runThemeTransition(
           easing: "ease-in-out",
           fill: "forwards",
           pseudoElement: "::view-transition-new(root)",
-        },
+        }
       );
     })
     .catch(() => {});

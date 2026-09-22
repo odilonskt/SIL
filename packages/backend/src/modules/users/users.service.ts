@@ -47,9 +47,7 @@ export class UsersService {
     // Evita que um admin se auto-rebaixe/desative por aqui e fique trancado
     // fora do painel — mudanças na própria conta passam por /auth.
     if (targetUserId === adminUserId) {
-      throw new ForbiddenException(
-        'Você não pode alterar sua própria conta por aqui',
-      );
+      throw new ForbiddenException('Você não pode alterar sua própria conta por aqui');
     }
 
     const target = await this.prisma.user.findUnique({

@@ -1,5 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -8,12 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
+
 import { TelegramLinkCard } from "./telegram-link-card";
 import { TwoFactorCard } from "./two-factor-card";
 
@@ -92,9 +95,7 @@ export function ChangePasswordForm() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Gerencie as configurações da sua conta
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">Gerencie as configurações da sua conta</p>
 
       <Link
         href="/settings/credentials"
@@ -144,10 +145,7 @@ export function ChangePasswordForm() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div>
-              <Label
-                htmlFor="currentPassword"
-                className="mb-2 block text-sm font-medium"
-              >
+              <Label htmlFor="currentPassword" className="mb-2 block text-sm font-medium">
                 Senha atual
               </Label>
               <Input
@@ -158,9 +156,7 @@ export function ChangePasswordForm() {
                 disabled={isSaving}
               />
               {errors.currentPassword && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.currentPassword.message}
-                </p>
+                <p className="mt-1 text-sm text-destructive">{errors.currentPassword.message}</p>
               )}
             </div>
 
@@ -176,17 +172,12 @@ export function ChangePasswordForm() {
                 disabled={isSaving}
               />
               {errors.newPassword && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.newPassword.message}
-                </p>
+                <p className="mt-1 text-sm text-destructive">{errors.newPassword.message}</p>
               )}
             </div>
 
             <div>
-              <Label
-                htmlFor="confirmPassword"
-                className="mb-2 block text-sm font-medium"
-              >
+              <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
                 Confirmar nova senha
               </Label>
               <Input
@@ -197,9 +188,7 @@ export function ChangePasswordForm() {
                 disabled={isSaving}
               />
               {errors.confirmPassword && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.confirmPassword.message}
-                </p>
+                <p className="mt-1 text-sm text-destructive">{errors.confirmPassword.message}</p>
               )}
             </div>
 

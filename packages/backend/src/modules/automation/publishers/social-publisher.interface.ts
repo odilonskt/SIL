@@ -9,8 +9,5 @@ export interface SocialPublishResult {
 }
 
 export interface SocialPublisher {
-  publish(
-    credential: string,
-    payload: SocialPublishPayload,
-  ): Promise<SocialPublishResult>;
+  publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult>;
 }

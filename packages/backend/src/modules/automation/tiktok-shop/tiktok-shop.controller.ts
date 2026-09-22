@@ -24,11 +24,7 @@ export class TikTokShopController {
   // pra identificar o usuário, não o JWT normal.
   @Public()
   @Get('callback')
-  async callback(
-    @Query('code') code: string,
-    @Query('state') state: string,
-    @Res() res: Response,
-  ) {
+  async callback(@Query('code') code: string, @Query('state') state: string, @Res() res: Response) {
     const { frontendRedirect } = await this.service.handleCallback(code, state);
     return res.redirect(frontendRedirect);
   }

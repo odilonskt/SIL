@@ -1,12 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useSpring,
-} from "motion/react";
+
+import { motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react";
 import { useTheme } from "next-themes";
 
 import { cn } from "@/lib/utils";
@@ -78,7 +74,9 @@ export function MagicCard(props: MagicCardProps) {
   useEffect(() => setMounted(true), []);
 
   const isDarkTheme = useMemo(() => {
-    if (!mounted) return true;
+    if (!mounted) {
+      return true;
+    }
     const currentTheme = theme === "system" ? systemTheme : theme;
     return currentTheme === "dark";
   }, [theme, systemTheme, mounted]);
@@ -111,8 +109,11 @@ export function MagicCard(props: MagicCardProps) {
       const currentMode = modeRef.current;
 
       if (currentMode === "orb") {
-        if (reason === "enter") orbVisible.set(glowOpacityRef.current);
-        else orbVisible.set(0);
+        if (reason === "enter") {
+          orbVisible.set(glowOpacityRef.current);
+        } else {
+          orbVisible.set(0);
+        }
         return;
       }
 
@@ -120,7 +121,7 @@ export function MagicCard(props: MagicCardProps) {
       mouseX.set(off);
       mouseY.set(off);
     },
-    [mouseX, mouseY, orbVisible],
+    [mouseX, mouseY, orbVisible]
   );
 
   const handlePointerMove = useCallback(
@@ -129,7 +130,7 @@ export function MagicCard(props: MagicCardProps) {
       mouseX.set(e.clientX - rect.left);
       mouseY.set(e.clientY - rect.top);
     },
-    [mouseX, mouseY],
+    [mouseX, mouseY]
   );
 
   useEffect(() => {
@@ -138,11 +139,15 @@ export function MagicCard(props: MagicCardProps) {
 
   useEffect(() => {
     const handleGlobalPointerOut = (e: PointerEvent) => {
-      if (!e.relatedTarget) reset("global");
+      if (!e.relatedTarget) {
+        reset("global");
+      }
     };
     const handleBlur = () => reset("global");
     const handleVisibility = () => {
-      if (document.visibilityState !== "visible") reset("global");
+      if (document.visibilityState !== "visible") {
+        reset("global");
+      }
     };
 
     window.addEventListener("pointerout", handleGlobalPointerOut);
@@ -160,7 +165,7 @@ export function MagicCard(props: MagicCardProps) {
     <motion.div
       className={cn(
         "group relative isolate overflow-hidden rounded-[inherit] border border-transparent",
-        className,
+        className
       )}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => reset("leave")}

@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { Eye, Package, Star, ThumbsUp, TrendingUp, Users } from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
-import { Eye, Package, Star, ThumbsUp, TrendingUp, Users } from "lucide-react";
-import { useEffect, useState } from "react";
 
 interface DashboardTotals {
   users: number;
@@ -62,10 +64,7 @@ export function StatsCards() {
         },
         {
           title: "Nota Média",
-          value:
-            totals.averageRating !== null
-              ? `${totals.averageRating.toFixed(1)} / 5`
-              : "—",
+          value: totals.averageRating !== null ? `${totals.averageRating.toFixed(1)} / 5` : "—",
           icon: TrendingUp,
           color: "text-chart-5",
           bgColor: "bg-chart-5/10",

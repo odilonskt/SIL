@@ -31,10 +31,7 @@ export class ProductsController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  async create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() createProductDto: CreateProductDto,
-  ) {
+  async create(@CurrentUser() user: AuthenticatedUser, @Body() createProductDto: CreateProductDto) {
     return await this.productsService.create(user.userId, createProductDto);
   }
 
@@ -46,12 +43,7 @@ export class ProductsController {
     @Query('category') categoryId?: string,
     @Query('search') search?: string,
   ) {
-    return await this.productsService.findAll(
-      Number(page),
-      Number(limit),
-      categoryId,
-      search,
-    );
+    return await this.productsService.findAll(Number(page), Number(limit), categoryId, search);
   }
 
   @Public()

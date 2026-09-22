@@ -124,13 +124,18 @@ export class TikTokShopService {
     );
 
     if (!response.ok) {
-      throw new BadRequestException(
-        'Não foi possível buscar produtos elegíveis no TikTok Shop',
-      );
+      throw new BadRequestException('Não foi possível buscar produtos elegíveis no TikTok Shop');
     }
 
     const body = (await response.json().catch(() => ({}))) as {
-      data?: { products?: { product_id: string; product_name: string; product_image?: string; commission_rate?: number }[] };
+      data?: {
+        products?: {
+          product_id: string;
+          product_name: string;
+          product_image?: string;
+          commission_rate?: number;
+        }[];
+      };
     };
 
     return (body.data?.products ?? []).map((p) => ({
@@ -161,9 +166,7 @@ export class TikTokShopService {
     );
 
     if (!response.ok) {
-      throw new BadRequestException(
-        'Não foi possível gerar o link de promoção no TikTok Shop',
-      );
+      throw new BadRequestException('Não foi possível gerar o link de promoção no TikTok Shop');
     }
 
     const body = (await response.json().catch(() => ({}))) as {
@@ -227,7 +230,11 @@ export class TikTokShopService {
   private signState(userId: string): string {
     const secret = this.config.get<string>('JWT_SECRET') as string;
     const payload = Buffer.from(
-      JSON.stringify({ userId, exp: Date.now() + STATE_TTL_MS, nonce: randomBytes(8).toString('hex') }),
+      JSON.stringify({
+        userId,
+        exp: Date.now() + STATE_TTL_MS,
+        nonce: randomBytes(8).toString('hex'),
+      }),
     ).toString('base64url');
     const signature = createHmac('sha256', secret).update(payload).digest('hex');
     return `${payload}.${signature}`;

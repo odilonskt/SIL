@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { useCallback, useEffect, useState } from "react";
+
 import type { AppUser, UserRole, UsersListResponse } from "./types";
 
 const PAGE_SIZE = 20;
@@ -57,7 +59,9 @@ export function UsersList() {
   }, [page, debouncedSearch]);
 
   useEffect(() => {
-    if (user?.role === "ADMIN") loadUsers();
+    if (user?.role === "ADMIN") {
+      loadUsers();
+    }
   }, [user, loadUsers]);
 
   const updateUser = async (target: AppUser, data: { isActive?: boolean; role?: UserRole }) => {
@@ -88,9 +92,7 @@ export function UsersList() {
   if (user.role !== "ADMIN") {
     return (
       <div className="py-16 text-center">
-        <p className="text-muted-foreground">
-          Acesso restrito a administradores.
-        </p>
+        <p className="text-muted-foreground">Acesso restrito a administradores.</p>
       </div>
     );
   }

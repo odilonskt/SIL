@@ -1,13 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { Download } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Download } from "lucide-react";
-import { useEffect, useState } from "react";
+
 import type { AffiliateLinkReport } from "./types";
 
 export function MyAffiliateLinksReport() {
@@ -22,7 +25,9 @@ export function MyAffiliateLinksReport() {
   }, []);
 
   const handleExport = () => {
-    if (!report) return;
+    if (!report) {
+      return;
+    }
     downloadCsv(
       "links-de-afiliado.csv",
       [
@@ -36,7 +41,7 @@ export function MyAffiliateLinksReport() {
         product: link.product?.name ?? "",
         clicks: link.clicks,
         createdAt: new Date(link.createdAt).toLocaleDateString("pt-BR"),
-      })),
+      }))
     );
   };
 
@@ -76,7 +81,12 @@ export function MyAffiliateLinksReport() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-lg">Seus links de afiliado</CardTitle>
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={report.links.length === 0}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExport}
+            disabled={report.links.length === 0}
+          >
             <Download className="mr-2 h-4 w-4" />
             Exportar CSV
           </Button>

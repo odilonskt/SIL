@@ -1,3 +1,8 @@
+import defaultMdxComponents from "fumadocs-ui/mdx";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,10 +12,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { blogSource, getBlogPosts } from "@/lib/source";
-import defaultMdxComponents from "fumadocs-ui/mdx";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -20,9 +21,7 @@ export function generateStaticParams() {
   return getBlogPosts().map((post) => ({ slug: post.slugs[0] }));
 }
 
-export async function generateMetadata({
-  params,
-}: BlogPostPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
   const page = blogSource.getPage([slug]);
   if (!page) {
@@ -66,9 +65,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">
-        {page.data.title}
-      </h1>
+      <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">{page.data.title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         <time dateTime={page.data.date}>
           {new Date(page.data.date).toLocaleDateString("pt-BR", {

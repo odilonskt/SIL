@@ -1,13 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { Download } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Download } from "lucide-react";
-import { useEffect, useState } from "react";
+
 import type { DashboardReport } from "./types";
 
 function formatCompact(value: number): string {
@@ -26,7 +29,9 @@ export function BusinessOverviewReport() {
   }, []);
 
   const handleExport = () => {
-    if (!report) return;
+    if (!report) {
+      return;
+    }
     downloadCsv(
       "produtos-em-destaque.csv",
       [
@@ -40,7 +45,7 @@ export function BusinessOverviewReport() {
         category: product.category?.name ?? "",
         feedbacks: product._count.feedbacks,
         views: product._count.views,
-      })),
+      }))
     );
   };
 
@@ -77,11 +82,15 @@ export function BusinessOverviewReport() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Feedbacks</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold">{formatCompact(totals.feedbacks)}</CardContent>
+          <CardContent className="text-2xl font-bold">
+            {formatCompact(totals.feedbacks)}
+          </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Visualizações</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Visualizações
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-bold">{formatCompact(totals.views)}</CardContent>
         </Card>

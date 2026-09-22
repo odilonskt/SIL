@@ -1,14 +1,10 @@
 import { BarChart3, Link2, SlidersHorizontal, Rocket } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { MagicCard } from "@/components/magicui/magic-card";
-import { BlurFade } from "@/components/magicui/blur-fade";
+
 import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
+import { BlurFade } from "@/components/magicui/blur-fade";
+import { MagicCard } from "@/components/magicui/magic-card";
+import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const STEP_KEYS = [
   { key: "generateLink", icon: Link2 },
@@ -35,9 +31,7 @@ export async function HowItWorksSection() {
             >
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">
-              {t("subheading")}
-            </p>
+            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
           </div>
         </BlurFade>
 
@@ -45,10 +39,7 @@ export async function HowItWorksSection() {
           {STEP_KEYS.map(({ key, icon: Icon }, index) => (
             <li key={key} className="h-full">
               <BlurFade inView delay={0.08 * index} className="h-full">
-                <MagicCard
-                  className="h-full rounded-2xl shadow-sm"
-                  gradientOpacity={0.12}
-                >
+                <MagicCard className="h-full rounded-2xl shadow-sm" gradientOpacity={0.12}>
                   <CardHeader>
                     <div className="flex items-center gap-3">
                       <span
@@ -66,9 +57,7 @@ export async function HowItWorksSection() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <CardDescription>
-                      {t(`steps.${key}.description`)}
-                    </CardDescription>
+                    <CardDescription>{t(`steps.${key}.description`)}</CardDescription>
                   </CardContent>
                 </MagicCard>
               </BlurFade>

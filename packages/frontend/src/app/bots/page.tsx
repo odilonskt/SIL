@@ -1,6 +1,7 @@
-import { Header } from "@/components/Header/page";
-import { BotsAdminPage } from "@/components/bots/bots-admin-page";
 import { Metadata } from "next";
+
+import { BotsAdminPage } from "@/components/bots/bots-admin-page";
+import { Header } from "@/components/Header/page";
 
 export const metadata: Metadata = {
   title: "Bots | FeedBack Pro",

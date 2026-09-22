@@ -1,5 +1,10 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { ChevronDown, Eye, MessageSquare, Plus, Tags } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +26,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { ChevronDown, Eye, MessageSquare, Plus, Tags } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
 import { ProductFormDialog } from "./product-form-dialog";
 import type { Category, Product, ProductStats, ProductStatus, ProductsListResponse } from "./types";
@@ -45,7 +48,9 @@ const STATUS_VARIANT: Record<ProductStatus, "default" | "secondary" | "destructi
 const PAGE_SIZE = 10;
 
 function formatPrice(value: number | null): string {
-  if (value === null) return "—";
+  if (value === null) {
+    return "—";
+  }
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 }
 
@@ -89,7 +94,9 @@ export function ProductsList() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
     loadCategories();
     api
       .get<ProductStats>("/products/stats")
@@ -127,7 +134,9 @@ export function ProductsList() {
   }, [user, loadProducts]);
 
   const handleDelete = async (product: Product) => {
-    if (!window.confirm(`Excluir "${product.name}"? Essa ação não pode ser desfeita.`)) return;
+    if (!window.confirm(`Excluir "${product.name}"? Essa ação não pode ser desfeita.`)) {
+      return;
+    }
     try {
       await api.delete(`/products/${product.id}`);
       loadProducts();
@@ -152,9 +161,7 @@ export function ProductsList() {
   if (!user) {
     return (
       <div className="py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver os produtos.
-        </p>
+        <p className="text-muted-foreground">Você precisa estar logado para ver os produtos.</p>
       </div>
     );
   }
@@ -207,9 +214,7 @@ export function ProductsList() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Feedbacks
-              </CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Feedbacks</CardTitle>
             </CardHeader>
             <CardContent className="text-2xl font-bold">{stats.totalFeedbacks}</CardContent>
           </Card>
@@ -278,31 +283,31 @@ export function ProductsList() {
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{product.name}</span>
-                        {isAdmin && (
-                          <Badge variant={STATUS_VARIANT[product.status]}>
-                            {STATUS_LABEL[product.status]}
-                          </Badge>
-                        )}
-                        <Badge variant="outline">{product.category.name}</Badge>
-                      </div>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                        {product.description}
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {formatPrice(product.price)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                          {product._count.views}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                          {product._count.feedbacks}
-                        </span>
-                      </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{product.name}</span>
+                          {isAdmin && (
+                            <Badge variant={STATUS_VARIANT[product.status]}>
+                              {STATUS_LABEL[product.status]}
+                            </Badge>
+                          )}
+                          <Badge variant="outline">{product.category.name}</Badge>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                          {product.description}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground">
+                            {formatPrice(product.price)}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            {product._count.views}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                            {product._count.feedbacks}
+                          </span>
+                        </div>
                       </div>
                     </div>
 

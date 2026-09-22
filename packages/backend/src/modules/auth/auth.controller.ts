@@ -109,11 +109,10 @@ export class AuthController {
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
-    const result = await this.authService.completeTwoFactorLogin(
-      dto.pendingToken,
-      dto.code,
-      { ip, userAgent },
-    );
+    const result = await this.authService.completeTwoFactorLogin(dto.pendingToken, dto.code, {
+      ip,
+      userAgent,
+    });
     this.setAuthCookie(res, result.access_token);
 
     return res.json({
@@ -130,20 +129,14 @@ export class AuthController {
 
   @Post('2fa/enable')
   @HttpCode(HttpStatus.OK)
-  async enableTwoFactor(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: EnableTwoFactorDto,
-  ) {
+  async enableTwoFactor(@CurrentUser() user: AuthenticatedUser, @Body() dto: EnableTwoFactorDto) {
     const backupCodes = await this.twoFactorService.enable(user.userId, dto.code);
     return { message: '2FA ativado com sucesso', backupCodes };
   }
 
   @Post('2fa/disable')
   @HttpCode(HttpStatus.OK)
-  async disableTwoFactor(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: DisableTwoFactorDto,
-  ) {
+  async disableTwoFactor(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableTwoFactorDto) {
     return this.authService.disableTwoFactor(user.userId, dto.password);
   }
 
@@ -244,10 +237,7 @@ export class AuthController {
   }
 
   @Put('profile')
-  async updateProfile(
-    @CurrentUser() user: any,
-    @Body() updateProfileDto: UpdateProfileDto,
-  ) {
+  async updateProfile(@CurrentUser() user: any, @Body() updateProfileDto: UpdateProfileDto) {
     return await this.authService.updateProfile(user.userId, updateProfileDto);
   }
 
@@ -272,9 +262,7 @@ export class AuthController {
     // cliente) — confere os magic bytes de verdade antes de salvar.
     const type = detectImageType(file.buffer);
     if (!type) {
-      throw new BadRequestException(
-        'Formato de imagem inválido — envie um JPEG, PNG ou WEBP',
-      );
+      throw new BadRequestException('Formato de imagem inválido — envie um JPEG, PNG ou WEBP');
     }
 
     return this.authService.updateAvatar(user.userId, file.buffer, type);
@@ -296,14 +284,13 @@ export class AuthController {
   }
 
   private async handleOAuthCallback(req: Request, res: Response) {
-    const result = await this.authService.oauthLogin(
-      req.user as OAuthProfile,
-      { ip: req.ip, userAgent: req.headers['user-agent'] },
-    );
+    const result = await this.authService.oauthLogin(req.user as OAuthProfile, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
     this.setAuthCookie(res, result.access_token);
 
-    const frontendUrl =
-      this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
+    const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
     return res.redirect(`${frontendUrl}/dashboard`);
   }
 }

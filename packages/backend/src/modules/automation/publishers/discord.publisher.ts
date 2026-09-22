@@ -11,10 +11,7 @@ interface DiscordCredential {
 
 @Injectable()
 export class DiscordPublisher implements SocialPublisher {
-  async publish(
-    credential: string,
-    payload: SocialPublishPayload,
-  ): Promise<SocialPublishResult> {
+  async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
     const { webhookUrl } = JSON.parse(credential) as DiscordCredential;
 
     const response = await fetch(webhookUrl, {
@@ -22,9 +19,7 @@ export class DiscordPublisher implements SocialPublisher {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         content: payload.message,
-        embeds: payload.imageUrl
-          ? [{ image: { url: payload.imageUrl } }]
-          : undefined,
+        embeds: payload.imageUrl ? [{ image: { url: payload.imageUrl } }] : undefined,
       }),
     });
 

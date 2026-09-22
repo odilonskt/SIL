@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -22,18 +13,12 @@ export class FeedbackController {
   constructor(private readonly feedbackService: FeedbackService) {}
 
   @Post()
-  create(
-    @Body() createFeedbackDto: CreateFeedbackDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
+  create(@Body() createFeedbackDto: CreateFeedbackDto, @CurrentUser() user: AuthenticatedUser) {
     return this.feedbackService.create(user.userId, createFeedbackDto);
   }
 
   @Get()
-  findAll(
-    @Query() query: FindFeedbackQueryDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
+  findAll(@Query() query: FindFeedbackQueryDto, @CurrentUser() user: AuthenticatedUser) {
     return this.feedbackService.findAll(
       user.userId,
       query.page,

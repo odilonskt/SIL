@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Put,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -27,10 +18,7 @@ export class SocialConnectionsController {
 
   @UseGuards(PlanFeatureGuard)
   @Post()
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateSocialConnectionDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateSocialConnectionDto) {
     return this.service.create(user.userId, dto);
   }
 

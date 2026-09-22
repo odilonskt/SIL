@@ -14,12 +14,10 @@ describe("downloadCsv", () => {
 
   beforeEach(() => {
     capturedCsvText = undefined;
-    blobSpy = jest
-      .spyOn(global, "Blob")
-      .mockImplementation((parts?: BlobPart[]) => {
-        capturedCsvText = String(parts?.[0] ?? "");
-        return {} as Blob;
-      });
+    blobSpy = jest.spyOn(global, "Blob").mockImplementation((parts?: BlobPart[]) => {
+      capturedCsvText = String(parts?.[0] ?? "");
+      return {} as Blob;
+    });
     createObjectURLMock = jest.fn().mockReturnValue("blob:mock-url");
     revokeObjectURLMock = jest.fn();
     URL.createObjectURL = createObjectURLMock;
@@ -46,7 +44,7 @@ describe("downloadCsv", () => {
       [
         { name: "Produto A", clicks: 10 },
         { name: "Produto B", clicks: 5 },
-      ],
+      ]
     );
 
     expect(capturedCsvText).toBe("Nome,Cliques\nProduto A,10\nProduto B,5");
@@ -56,14 +54,18 @@ describe("downloadCsv", () => {
     downloadCsv(
       "relatorio.csv",
       [{ key: "comment", label: "Comentário" }],
-      [{ comment: 'Ótimo, "recomendo"' }],
+      [{ comment: 'Ótimo, "recomendo"' }]
     );
 
     expect(capturedCsvText).toBe('Comentário\n"Ótimo, ""recomendo"""');
   });
 
   it("trata null/undefined como célula vazia em vez de escrever a string 'null'", () => {
-    downloadCsv("relatorio.csv", [{ key: "value", label: "Valor" }], [{ value: null }, { value: undefined }]);
+    downloadCsv(
+      "relatorio.csv",
+      [{ key: "value", label: "Valor" }],
+      [{ value: null }, { value: undefined }]
+    );
 
     expect(capturedCsvText).toBe("Valor\n\n");
   });

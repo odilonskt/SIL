@@ -33,9 +33,9 @@ describe('AnalyticsService', () => {
       // pra este usuário" independente de existir pra outro.
       prisma.campaign.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.getCampaignAnalytics('user-1', 'other-users-campaign'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.getCampaignAnalytics('user-1', 'other-users-campaign')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(prisma.campaign.findFirst).toHaveBeenCalledWith({
         where: { id: 'other-users-campaign', userId: 'user-1' },
         select: { id: true, name: true },

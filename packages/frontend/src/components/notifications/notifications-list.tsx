@@ -1,12 +1,13 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useCallback, useEffect, useState } from "react";
 
 interface Notification {
   id: string;
@@ -42,7 +43,7 @@ export function NotificationsList() {
 
   const markAsRead = async (id: string) => {
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)),
+      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
     );
     try {
       await api.patch(`/notifications/${id}/read`);
@@ -91,12 +92,7 @@ export function NotificationsList() {
           </p>
         </div>
         {unreadCount > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={markAllAsRead}
-            disabled={isMarkingAll}
-          >
+          <Button variant="outline" size="sm" onClick={markAllAsRead} disabled={isMarkingAll}>
             {isMarkingAll ? "Marcando..." : "Marcar todas como lidas"}
           </Button>
         )}
@@ -112,9 +108,7 @@ export function NotificationsList() {
           {isLoading ? (
             <div className="h-24 animate-pulse rounded-lg bg-muted" />
           ) : notifications.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma notificação ainda.
-            </p>
+            <p className="text-sm text-muted-foreground">Nenhuma notificação ainda.</p>
           ) : (
             <ul className="divide-y divide-border">
               {notifications.map((notification) => (
@@ -122,15 +116,13 @@ export function NotificationsList() {
                   key={notification.id}
                   className={cn(
                     "flex items-start justify-between gap-3 py-3",
-                    !notification.readAt && "font-medium",
+                    !notification.readAt && "font-medium"
                   )}
                 >
                   <div>
                     <div className="flex items-center gap-2">
                       <span>{notification.title}</span>
-                      {!notification.readAt && (
-                        <Badge className="h-1.5 w-1.5 rounded-full p-0" />
-                      )}
+                      {!notification.readAt && <Badge className="h-1.5 w-1.5 rounded-full p-0" />}
                     </div>
                     <p className="mt-0.5 text-sm font-normal text-muted-foreground">
                       {notification.message}

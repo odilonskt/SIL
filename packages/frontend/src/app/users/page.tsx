@@ -1,6 +1,7 @@
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { UsersList } from "@/components/users/users-list";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Usuários | FeedBack Pro",

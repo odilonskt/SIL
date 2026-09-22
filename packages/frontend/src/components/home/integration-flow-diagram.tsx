@@ -1,10 +1,12 @@
 "use client";
 
+import { forwardRef, useRef } from "react";
+
+import { SiInstagram, SiTelegram, SiWhatsapp } from "react-icons/si";
+
 import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 import { AnimatedBeam } from "@/components/magicui/animated-beam";
 import { cn } from "@/lib/utils";
-import { forwardRef, useRef } from "react";
-import { SiInstagram, SiTelegram, SiWhatsapp } from "react-icons/si";
 
 const Node = forwardRef<
   HTMLDivElement,
@@ -15,7 +17,7 @@ const Node = forwardRef<
     aria-label={label}
     className={cn(
       "z-10 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card p-2.5 shadow-sm",
-      className,
+      className
     )}
   >
     {children}
@@ -83,15 +85,39 @@ export function IntegrationFlowDiagram({ caption }: { caption?: string }) {
             <SiWhatsapp className="h-full w-full" style={{ color: "#25D366" }} aria-hidden="true" />
           </Node>
           <Node ref={instagramRef} label="Instagram">
-            <SiInstagram className="h-full w-full" style={{ color: "#FF0069" }} aria-hidden="true" />
+            <SiInstagram
+              className="h-full w-full"
+              style={{ color: "#FF0069" }}
+              aria-hidden="true"
+            />
           </Node>
         </div>
 
         <AnimatedBeam containerRef={containerRef} fromRef={mlRef} toRef={hubRef} duration={3.5} />
-        <AnimatedBeam containerRef={containerRef} fromRef={amazonRef} toRef={hubRef} duration={3.5} />
-        <AnimatedBeam containerRef={containerRef} fromRef={hubRef} toRef={telegramRef} duration={3.5} />
-        <AnimatedBeam containerRef={containerRef} fromRef={hubRef} toRef={whatsappRef} duration={3.5} />
-        <AnimatedBeam containerRef={containerRef} fromRef={hubRef} toRef={instagramRef} duration={3.5} />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={amazonRef}
+          toRef={hubRef}
+          duration={3.5}
+        />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={hubRef}
+          toRef={telegramRef}
+          duration={3.5}
+        />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={hubRef}
+          toRef={whatsappRef}
+          duration={3.5}
+        />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={hubRef}
+          toRef={instagramRef}
+          duration={3.5}
+        />
       </div>
       <figcaption className="mt-2 text-center text-sm text-muted-foreground">
         {caption ?? DEFAULT_CAPTION}

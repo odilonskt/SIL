@@ -1,7 +1,8 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 interface StarRatingInputProps {
   value: number;
@@ -26,7 +27,7 @@ export function StarRatingInput({ value, onChange, disabled }: StarRatingInputPr
           <Star
             className={cn(
               "h-6 w-6 transition-colors",
-              star <= value ? "fill-primary text-primary" : "text-muted-foreground",
+              star <= value ? "fill-primary text-primary" : "text-muted-foreground"
             )}
           />
         </button>

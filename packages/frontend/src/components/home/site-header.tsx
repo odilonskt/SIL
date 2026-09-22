@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+
+import { LanguageSwitcher } from "@/components/home/language-switcher";
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 import { buttonVariants } from "@/components/ui/button";
-import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { cn } from "@/lib/utils";
 
 export async function SiteHeader() {
@@ -47,23 +48,17 @@ export async function SiteHeader() {
               >
                 {link.label}
               </Link>
-            ),
+            )
           )}
         </nav>
 
         <div className="flex items-center gap-1.5">
           <LanguageSwitcher />
           <ThemeToggleButton />
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-          >
+          <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
             {t("login")}
           </Link>
-          <Link
-            href="/register"
-            className={cn(buttonVariants({ size: "sm" }))}
-          >
+          <Link href="/register" className={cn(buttonVariants({ size: "sm" }))}>
             {t("register")}
           </Link>
         </div>

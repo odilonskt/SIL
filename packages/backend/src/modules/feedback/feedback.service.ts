@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
 import { UpdateFeedbackDto } from './dto/update-feedback.dto';
@@ -61,13 +57,7 @@ export class FeedbackService {
     });
   }
 
-  async findAll(
-    viewerId: string,
-    page = 1,
-    limit = 10,
-    productId?: string,
-    authorId?: string,
-  ) {
+  async findAll(viewerId: string, page = 1, limit = 10, productId?: string, authorId?: string) {
     const skip = (page - 1) * limit;
 
     const where: { productId?: string; userId?: string } = {};
@@ -165,11 +155,7 @@ export class FeedbackService {
     return feedback;
   }
 
-  async update(
-    id: string,
-    userId: string,
-    updateFeedbackDto: UpdateFeedbackDto,
-  ) {
+  async update(id: string, userId: string, updateFeedbackDto: UpdateFeedbackDto) {
     const feedback = await this.prisma.feedback.findUnique({
       where: { id },
       select: { userId: true },

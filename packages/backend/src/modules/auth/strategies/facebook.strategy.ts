@@ -11,8 +11,7 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
       clientID: configService.get('META_APP_ID') || 'not-configured',
       clientSecret: configService.get('META_APP_SECRET') || 'not-configured',
       callbackURL:
-        configService.get('META_CALLBACK_URL') ||
-        'http://localhost:3001/api/v1/auth/meta/callback',
+        configService.get('META_CALLBACK_URL') || 'http://localhost:3001/api/v1/auth/meta/callback',
       profileFields: ['id', 'displayName', 'emails'],
       scope: ['email'],
     });

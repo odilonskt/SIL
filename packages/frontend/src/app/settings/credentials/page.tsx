@@ -1,6 +1,7 @@
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { CredentialsPage } from "@/components/settings/credentials-page";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Credenciais | FeedBack Pro",

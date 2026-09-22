@@ -1,11 +1,13 @@
 "use client";
 
+import { forwardRef, useEffect, useRef, useState } from "react";
+
+import { AlertTriangle, CalendarClock, Layers, Send, ServerCog } from "lucide-react";
+
 import { AnimatedBeam } from "@/components/magicui/animated-beam";
 import { Card } from "@/components/ui/card";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, CalendarClock, Layers, Send, ServerCog } from "lucide-react";
-import { forwardRef, useEffect, useRef, useState } from "react";
 
 interface AutomationPipelineSummary {
   scheduled: number;
@@ -30,7 +32,7 @@ const Node = forwardRef<
       aria-hidden="true"
       className={cn(
         "z-10 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-sm",
-        className,
+        className
       )}
     >
       {children}
@@ -96,9 +98,24 @@ export function AutomationPipelineDiagram() {
           <Send className="h-6 w-6 text-chart-3" aria-hidden="true" />
         </Node>
 
-        <AnimatedBeam containerRef={containerRef} fromRef={schedulerRef} toRef={queueRef} duration={4} />
-        <AnimatedBeam containerRef={containerRef} fromRef={queueRef} toRef={workerRef} duration={4} />
-        <AnimatedBeam containerRef={containerRef} fromRef={workerRef} toRef={publishRef} duration={4} />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={schedulerRef}
+          toRef={queueRef}
+          duration={4}
+        />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={queueRef}
+          toRef={workerRef}
+          duration={4}
+        />
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={workerRef}
+          toRef={publishRef}
+          duration={4}
+        />
       </div>
 
       {summary !== null && summary.failed > 0 && (

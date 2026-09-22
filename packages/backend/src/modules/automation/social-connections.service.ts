@@ -54,11 +54,7 @@ export class SocialConnectionsService {
     });
   }
 
-  async update(
-    userId: string,
-    id: string,
-    dto: UpdateSocialConnectionDto,
-  ) {
+  async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
     await this.assertOwnership(userId, id);
 
     return this.prisma.socialConnection.update({
@@ -66,9 +62,7 @@ export class SocialConnectionsService {
       data: {
         ...dto,
         credential:
-          dto.credential !== undefined
-            ? this.credentialCrypto.encrypt(dto.credential)
-            : undefined,
+          dto.credential !== undefined ? this.credentialCrypto.encrypt(dto.credential) : undefined,
       },
       select: CONNECTION_SUMMARY_SELECT,
     });

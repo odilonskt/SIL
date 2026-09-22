@@ -34,10 +34,7 @@ export class PaymentsController {
   }
 
   @Post('checkout')
-  createCheckout(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateCheckoutDto,
-  ) {
+  createCheckout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCheckoutDto) {
     return this.service.createCheckout(user.userId, dto.planId);
   }
 
@@ -60,9 +57,7 @@ export class PaymentsController {
     @Headers('x-request-id') xRequestId: string,
   ) {
     if (!dataId || !xSignature || !xRequestId) {
-      throw new BadRequestException(
-        'Notificação inválida: faltam parâmetros obrigatórios',
-      );
+      throw new BadRequestException('Notificação inválida: faltam parâmetros obrigatórios');
     }
 
     return this.service.handleMercadoPagoWebhook({

@@ -1,7 +1,9 @@
-import { Header } from "@/components/Header/page";
-import { AutomationsPage } from "@/components/automations/automations-page";
-import { Metadata } from "next";
 import { Suspense } from "react";
+
+import { Metadata } from "next";
+
+import { AutomationsPage } from "@/components/automations/automations-page";
+import { Header } from "@/components/Header/page";
 
 export const metadata: Metadata = {
   title: "Automações | FeedBack Pro",

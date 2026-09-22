@@ -51,7 +51,12 @@ describe('AuthService', () => {
         { provide: PlanAccessService, useValue: { assignFreePlan: jest.fn() } },
         {
           provide: TwoFactorService,
-          useValue: { ...twoFactorService, setup: jest.fn(), enable: jest.fn(), disable: jest.fn() },
+          useValue: {
+            ...twoFactorService,
+            setup: jest.fn(),
+            enable: jest.fn(),
+            disable: jest.fn(),
+          },
         },
         {
           provide: AvatarStorageService,
@@ -154,10 +159,10 @@ describe('AuthService', () => {
         { ip: '203.0.113.9', userAgent: 'novo-dispositivo' },
       );
 
-      expect(mailService.sendNewDeviceLoginEmail).toHaveBeenCalledWith(
-        'user@example.com',
-        { ip: '203.0.113.9', userAgent: 'novo-dispositivo' },
-      );
+      expect(mailService.sendNewDeviceLoginEmail).toHaveBeenCalledWith('user@example.com', {
+        ip: '203.0.113.9',
+        userAgent: 'novo-dispositivo',
+      });
       expect(prisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ action: 'NEW_DEVICE_LOGIN' }) }),
       );
@@ -187,9 +192,9 @@ describe('AuthService', () => {
     it('rejeita quando o código de 2FA está incorreto', async () => {
       twoFactorService.verifyCode.mockResolvedValue(false);
 
-      await expect(
-        service.completeTwoFactorLogin('signed.jwt.token', '000000'),
-      ).rejects.toThrow(UnauthorizedException);
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow(
+        UnauthorizedException,
+      );
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
@@ -254,7 +259,11 @@ describe('AuthService', () => {
     });
 
     it('rejeita contas OAuth sem senha definida', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'user-1', email: 'x@example.com', password: null });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'x@example.com',
+        password: null,
+      });
 
       await expect(
         service.changePassword('user-1', {

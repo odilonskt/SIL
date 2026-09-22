@@ -1,29 +1,22 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { Bell, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import api from "@/lib/api";
-import { Bell, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+
 import { AppSidebar } from "./app-sidebar";
 
-export function DashboardShell({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+export function DashboardShell({ title, children }: { title: string; children: React.ReactNode }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const { user } = useAuth();
   const router = useRouter();
@@ -38,7 +31,9 @@ export function DashboardShell({
   }, []);
 
   useEffect(() => {
-    if (user) loadUnreadCount();
+    if (user) {
+      loadUnreadCount();
+    }
   }, [user, loadUnreadCount]);
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
@@ -57,9 +52,7 @@ export function DashboardShell({
         <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <SidebarTrigger />
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              {title}
-            </h1>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
           </div>
 
           <div className="flex items-center gap-3">

@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { useEffect, useState } from "react";
 
 interface StatusResponse {
   linked: boolean;
@@ -73,8 +74,7 @@ export function TelegramLinkCard() {
         ) : linked ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Sua conta está conectada ao bot. Use /gerarlink e /stats direto no
-              Telegram.
+              Sua conta está conectada ao bot. Use /gerarlink e /stats direto no Telegram.
             </p>
             <Button variant="outline" onClick={disconnect} disabled={isLoading}>
               {isLoading ? "Desconectando..." : "Desconectar"}
@@ -98,8 +98,8 @@ export function TelegramLinkCard() {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              Conecte sua conta ao nosso bot do Telegram pra gerar links de
-              afiliado e ver estatísticas direto no chat.
+              Conecte sua conta ao nosso bot do Telegram pra gerar links de afiliado e ver
+              estatísticas direto no chat.
             </p>
             <Button onClick={generateLink} disabled={isLoading}>
               {isLoading ? "Gerando..." : "Conectar Telegram"}

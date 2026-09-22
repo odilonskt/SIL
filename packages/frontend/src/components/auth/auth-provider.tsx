@@ -1,14 +1,10 @@
 "use client";
 
-import api from "@/lib/api";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+
 import { useRouter } from "next/navigation";
-import {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+
+import api from "@/lib/api";
 
 interface User {
   id: string;
@@ -26,9 +22,7 @@ interface User {
   createdAt: string;
 }
 
-type LoginResult =
-  | { requires2FA: true; pendingToken: string }
-  | { requires2FA: false };
+type LoginResult = { requires2FA: true; pendingToken: string } | { requires2FA: false };
 
 interface AuthContextType {
   user: User | null;

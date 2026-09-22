@@ -1,17 +1,5 @@
 "use client";
 
-import { useAuth } from "@/components/auth/auth-provider";
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
 import {
   BarChart3,
   Bot,
@@ -25,6 +13,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
@@ -61,9 +62,7 @@ export function AppSidebar() {
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary">
             <JellyfishIcon className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
-          <span className="truncate group-data-[collapsible=icon]:hidden">
-            FeedBack Pro
-          </span>
+          <span className="truncate group-data-[collapsible=icon]:hidden">FeedBack Pro</span>
         </Link>
       </SidebarHeader>
 
@@ -74,11 +73,7 @@ export function AppSidebar() {
               const isActive = pathname === item.href;
               return (
                 <SidebarMenuItem key={item.name}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActive}
-                    tooltip={item.name}
-                  >
+                  <SidebarMenuButton asChild isActive={isActive} tooltip={item.name}>
                     <Link href={item.href}>
                       <item.icon />
                       <span>{item.name}</span>
@@ -101,9 +96,7 @@ export function AppSidebar() {
               <span className="truncate text-sm font-semibold text-sidebar-foreground">
                 {user.name}
               </span>
-              <span className="truncate text-xs text-sidebar-foreground/60">
-                {user.email}
-              </span>
+              <span className="truncate text-xs text-sidebar-foreground/60">{user.email}</span>
             </div>
           </div>
         </SidebarFooter>

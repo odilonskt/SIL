@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { useState } from "react";
+
 import {
   AWIN_MARKETPLACES,
   MARKETPLACE_LABEL,
@@ -150,8 +152,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: MarketplaceTagsCardProps)
                     >
                       ui.awin.com/awin-api
                     </a>{" "}
-                    e pegue o Advertiser ID de {MARKETPLACE_LABEL[marketplace]} no seu painel
-                    Awin.
+                    e pegue o Advertiser ID de {MARKETPLACE_LABEL[marketplace]} no seu painel Awin.
                   </>
                 )}
               </p>

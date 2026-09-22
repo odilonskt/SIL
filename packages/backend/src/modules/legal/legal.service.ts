@@ -40,8 +40,7 @@ export class LegalService {
       },
     });
 
-    const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
     const termsUrl = `${frontendUrl}/terms`;
 
     let cursor: string | undefined;

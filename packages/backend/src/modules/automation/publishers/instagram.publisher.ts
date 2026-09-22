@@ -17,10 +17,7 @@ interface InstagramMediaResponse {
 
 @Injectable()
 export class InstagramPublisher implements SocialPublisher {
-  async publish(
-    credential: string,
-    payload: SocialPublishPayload,
-  ): Promise<SocialPublishResult> {
+  async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
     if (!payload.imageUrl) {
       return {
         success: false,
@@ -28,9 +25,7 @@ export class InstagramPublisher implements SocialPublisher {
       };
     }
 
-    const { igUserId, accessToken } = JSON.parse(
-      credential,
-    ) as InstagramCredential;
+    const { igUserId, accessToken } = JSON.parse(credential) as InstagramCredential;
 
     const containerResponse = await fetch(
       `https://graph.facebook.com/v19.0/${igUserId}/media?access_token=${accessToken}`,
@@ -43,15 +38,12 @@ export class InstagramPublisher implements SocialPublisher {
         }),
       },
     );
-    const container =
-      (await containerResponse.json().catch(() => ({}))) as InstagramMediaResponse;
+    const container = (await containerResponse.json().catch(() => ({}))) as InstagramMediaResponse;
 
     if (!containerResponse.ok || !container.id) {
       return {
         success: false,
-        errorMessage:
-          container.error?.message ??
-          `Instagram respondeu ${containerResponse.status}`,
+        errorMessage: container.error?.message ?? `Instagram respondeu ${containerResponse.status}`,
       };
     }
 
@@ -70,9 +62,7 @@ export class InstagramPublisher implements SocialPublisher {
         .catch(() => ({}))) as InstagramMediaResponse;
       return {
         success: false,
-        errorMessage:
-          publishBody.error?.message ??
-          `Instagram respondeu ${publishResponse.status}`,
+        errorMessage: publishBody.error?.message ?? `Instagram respondeu ${publishResponse.status}`,
       };
     }
 

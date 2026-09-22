@@ -1,5 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Search } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,11 +27,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
+
 import {
   PREVIEW_MARKETPLACE_LABEL,
   type Category,
@@ -51,7 +54,7 @@ const positiveNumberString = z
   .optional()
   .refine(
     (value) => !value || (!Number.isNaN(Number(value)) && Number(value) > 0),
-    "Deve ser um número positivo",
+    "Deve ser um número positivo"
   );
 
 const productSchema = z.object({
@@ -124,7 +127,9 @@ export function ProductFormDialog({
   }, [open, product, reset]);
 
   const handleScan = async () => {
-    if (!scanUrl) return;
+    if (!scanUrl) {
+      return;
+    }
     setIsScanning(true);
     setScanError("");
     try {
@@ -245,9 +250,7 @@ export function ProductFormDialog({
               Nome
             </Label>
             <Input id="name" {...register("name")} disabled={isSaving} />
-            {errors.name && (
-              <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>
-            )}
+            {errors.name && <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>}
           </div>
 
           <div>
@@ -323,9 +326,7 @@ export function ProductFormDialog({
                 disabled={isSaving}
               />
               {errors.originalPrice && (
-                <p className="mt-1 text-sm text-destructive">
-                  {errors.originalPrice.message}
-                </p>
+                <p className="mt-1 text-sm text-destructive">{errors.originalPrice.message}</p>
               )}
             </div>
           </div>

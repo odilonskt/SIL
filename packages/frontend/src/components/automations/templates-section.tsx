@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
+
+import { Plus } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Plus } from "lucide-react";
-import { useState } from "react";
+
 import { TemplateFormDialog } from "./template-form-dialog";
 import type { ContentTemplate, ProductOption } from "./types";
 
@@ -22,7 +25,11 @@ export function TemplatesSection({ templates, previewProduct, onChanged }: Templ
   const [error, setError] = useState("");
 
   const handleRemove = async (template: ContentTemplate) => {
-    if (!window.confirm(`Excluir o template "${template.name}"? Campanhas que usam esse template vão parar de funcionar.`)) {
+    if (
+      !window.confirm(
+        `Excluir o template "${template.name}"? Campanhas que usam esse template vão parar de funcionar.`
+      )
+    ) {
       return;
     }
     setError("");
@@ -62,7 +69,10 @@ export function TemplatesSection({ templates, previewProduct, onChanged }: Templ
         ) : (
           <ul className="divide-y divide-border rounded-md border">
             {templates.map((template) => (
-              <li key={template.id} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+              <li
+                key={template.id}
+                className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-start sm:justify-between"
+              >
                 <div className="min-w-0 flex-1">
                   <span className="font-medium">{template.name}</span>
                   <p className="line-clamp-2 text-sm text-muted-foreground">{template.body}</p>

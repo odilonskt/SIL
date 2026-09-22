@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
+import { Copy } from "lucide-react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -8,8 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Copy } from "lucide-react";
-import { useState } from "react";
 
 interface SetupResponse {
   otpauthUrl: string;
@@ -91,7 +93,9 @@ export function TwoFactorCard() {
   };
 
   const copyBackupCodes = async () => {
-    if (!backupCodes) return;
+    if (!backupCodes) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(backupCodes.join("\n"));
       setCopied(true);
@@ -116,8 +120,8 @@ export function TwoFactorCard() {
           <Alert>
             <AlertDescription className="space-y-3">
               <p className="font-medium">
-                2FA ativado! Guarde estes códigos de backup — cada um funciona
-                uma única vez e eles não serão mostrados novamente.
+                2FA ativado! Guarde estes códigos de backup — cada um funciona uma única vez e eles
+                não serão mostrados novamente.
               </p>
               <ul className="grid grid-cols-2 gap-2">
                 {backupCodes.map((backupCode) => (
@@ -143,9 +147,8 @@ export function TwoFactorCard() {
         ) : setupData ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Escaneie o QR code com seu app autenticador (Google
-              Authenticator, Authy, 1Password, etc.) e digite o código gerado
-              para confirmar a ativação.
+              Escaneie o QR code com seu app autenticador (Google Authenticator, Authy, 1Password,
+              etc.) e digite o código gerado para confirmar a ativação.
             </p>
             <div className="flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- data: URL gerada dinamicamente pelo backend, não passível de otimização do next/image */}
@@ -233,8 +236,8 @@ export function TwoFactorCard() {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              Adicione uma camada extra de segurança exigindo um código do seu
-              app autenticador a cada login.
+              Adicione uma camada extra de segurança exigindo um código do seu app autenticador a
+              cada login.
             </p>
             <Button onClick={startSetup} disabled={isLoading}>
               {isLoading ? "Gerando..." : "Ativar 2FA"}

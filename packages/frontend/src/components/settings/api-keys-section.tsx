@@ -1,5 +1,9 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { Copy, KeyRound } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,8 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { Copy, KeyRound } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+
 import type { ApiKey, CreatedApiKey } from "./types";
 
 export function ApiKeysSection() {
@@ -60,7 +63,9 @@ export function ApiKeysSection() {
   };
 
   const handleCopy = async () => {
-    if (!justCreated) return;
+    if (!justCreated) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(justCreated.key);
       setCopied(true);
@@ -70,7 +75,9 @@ export function ApiKeysSection() {
   };
 
   const handleRevoke = async (key: ApiKey) => {
-    if (!window.confirm(`Revogar a chave "${key.name}"? Essa ação não pode ser desfeita.`)) return;
+    if (!window.confirm(`Revogar a chave "${key.name}"? Essa ação não pode ser desfeita.`)) {
+      return;
+    }
     setError("");
     try {
       await api.delete(`/api-keys/${key.id}`);
@@ -144,7 +151,10 @@ export function ApiKeysSection() {
               const isRevoked = Boolean(key.revokedAt);
               const isExpired = key.expiresAt ? new Date(key.expiresAt) < new Date() : false;
               return (
-                <li key={key.id} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <li
+                  key={key.id}
+                  className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <KeyRound className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />

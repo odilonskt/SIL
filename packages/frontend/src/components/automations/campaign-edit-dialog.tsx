@@ -1,5 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,19 +26,13 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
+
 import { APPROVAL_MODE_LABEL, type Campaign, type CampaignApprovalMode } from "./types";
 
 const optionalPositiveNumber = z
   .string()
   .optional()
-  .refine(
-    (v) => !v || (!Number.isNaN(Number(v)) && Number(v) >= 0),
-    "Deve ser um número válido",
-  );
+  .refine((v) => !v || (!Number.isNaN(Number(v)) && Number(v) >= 0), "Deve ser um número válido");
 
 const editSchema = z.object({
   name: z.string().min(1, "Dê um nome pra essa automação"),
@@ -86,7 +86,9 @@ export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: Campaign
   }, [campaign, reset]);
 
   const onSubmit = async (data: EditFormData) => {
-    if (!campaign) return;
+    if (!campaign) {
+      return;
+    }
     setIsSaving(true);
     setError("");
     try {
@@ -122,8 +124,8 @@ export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: Campaign
         )}
 
         <p className="text-xs text-muted-foreground">
-          Canal, template e produtos não podem ser alterados aqui — para trocá-los, crie uma
-          nova automação.
+          Canal, template e produtos não podem ser alterados aqui — para trocá-los, crie uma nova
+          automação.
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -132,9 +134,7 @@ export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: Campaign
               Nome
             </Label>
             <Input id="editName" {...register("name")} disabled={isSaving} />
-            {errors.name && (
-              <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>
-            )}
+            {errors.name && <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>}
           </div>
 
           <div>
@@ -160,7 +160,7 @@ export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: Campaign
               render={({ field }) => (
                 <Select
                   value={field.value}
-                  onValueChange={(v) => field.onChange(v as CampaignApprovalMode)}
+                  onValueChange={(v) => field.onChange(v)}
                   disabled={isSaving}
                 >
                   <SelectTrigger>

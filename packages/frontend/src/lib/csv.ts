@@ -11,7 +11,7 @@ function escapeCsvCell(value: unknown): string {
 export function downloadCsv<T extends Record<string, unknown>>(
   filename: string,
   columns: { key: keyof T; label: string }[],
-  rows: T[],
+  rows: T[]
 ): void {
   const header = columns.map((col) => escapeCsvCell(col.label)).join(",");
   const body = rows

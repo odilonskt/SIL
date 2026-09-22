@@ -52,9 +52,9 @@ describe('PaymentsController', () => {
 
   describe('mercadoPagoWebhook', () => {
     it('rejeita quando falta algum parâmetro obrigatório, sem chamar o serviço', async () => {
-      await expect(
-        controller.mercadoPagoWebhook('', 'sig', 'req-1'),
-      ).rejects.toThrow(BadRequestException);
+      await expect(controller.mercadoPagoWebhook('', 'sig', 'req-1')).rejects.toThrow(
+        BadRequestException,
+      );
       expect(service.handleMercadoPagoWebhook).not.toHaveBeenCalled();
     });
 

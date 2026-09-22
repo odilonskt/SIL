@@ -1,6 +1,8 @@
-import { ResetPasswordForm } from "@/components/auth/reset-password-form";
-import { Metadata } from "next";
 import { Suspense } from "react";
+
+import { Metadata } from "next";
+
+import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata: Metadata = {
   title: "Redefinir senha | FeedBack Pro",

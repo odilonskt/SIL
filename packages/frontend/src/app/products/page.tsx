@@ -1,7 +1,9 @@
+import { Suspense } from "react";
+
+import { Metadata } from "next";
+
 import { Header } from "@/components/Header/page";
 import { ProductsList } from "@/components/products/products-list";
-import { Metadata } from "next";
-import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Produtos | FeedBack Pro",

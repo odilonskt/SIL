@@ -11,10 +11,7 @@ export class AffiliateLinksController {
   constructor(private readonly service: AffiliateLinksService) {}
 
   @Post()
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateAffiliateLinkDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateAffiliateLinkDto) {
     return this.service.create(user.userId, dto);
   }
 

@@ -11,10 +11,7 @@ export class ApiKeysController {
   constructor(private readonly service: ApiKeysService) {}
 
   @Post()
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateApiKeyDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateApiKeyDto) {
     return this.service.create(user.userId, dto);
   }
 

@@ -14,7 +14,7 @@ describe("shouldRedirectToLogin", () => {
       shouldRedirectToLogin({
         response: { status: 401 },
         config: { url: "/auth/me" },
-      }),
+      })
     ).toBe(false);
   });
 
@@ -23,7 +23,7 @@ describe("shouldRedirectToLogin", () => {
       shouldRedirectToLogin({
         response: { status: 401 },
         config: { url: "/products" },
-      }),
+      })
     ).toBe(true);
   });
 
@@ -32,7 +32,7 @@ describe("shouldRedirectToLogin", () => {
       shouldRedirectToLogin({
         response: { status: 500 },
         config: { url: "/products" },
-      }),
+      })
     ).toBe(false);
   });
 

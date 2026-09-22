@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
+
 import api from "@/lib/api";
+
 import { AuthProvider, useAuth } from "./auth-provider";
 
 jest.mock("@/lib/api");
@@ -11,7 +13,9 @@ const mockedApi = api as jest.Mocked<typeof api>;
 
 function Probe() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return <div>loading</div>;
+  if (isLoading) {
+    return <div>loading</div>;
+  }
   return <div>{user ? `logged in as ${user.name}` : "anonymous"}</div>;
 }
 
@@ -30,7 +34,7 @@ describe("AuthProvider", () => {
     render(
       <AuthProvider>
         <Probe />
-      </AuthProvider>,
+      </AuthProvider>
     );
 
     await waitFor(() => expect(screen.getByText("logged in as Ana")).toBeInTheDocument());
@@ -46,7 +50,7 @@ describe("AuthProvider", () => {
     render(
       <AuthProvider>
         <Probe />
-      </AuthProvider>,
+      </AuthProvider>
     );
 
     await waitFor(() => expect(screen.getByText("anonymous")).toBeInTheDocument());

@@ -28,10 +28,7 @@ const TWEETS_URL = 'https://api.twitter.com/2/tweets';
  */
 @Injectable()
 export class XPublisher implements SocialPublisher {
-  async publish(
-    credential: string,
-    payload: SocialPublishPayload,
-  ): Promise<SocialPublishResult> {
+  async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
     const cred = JSON.parse(credential) as XCredential;
     const authHeader = this.buildOAuthHeader('POST', TWEETS_URL, cred);
 
@@ -55,11 +52,7 @@ export class XPublisher implements SocialPublisher {
     return { success: true };
   }
 
-  private buildOAuthHeader(
-    method: string,
-    url: string,
-    cred: XCredential,
-  ): string {
+  private buildOAuthHeader(method: string, url: string, cred: XCredential): string {
     const oauthParams: Record<string, string> = {
       oauth_consumer_key: cred.consumerKey,
       oauth_nonce: randomBytes(16).toString('hex'),

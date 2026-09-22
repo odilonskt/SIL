@@ -1,4 +1,5 @@
 import { SiFacebook, SiGoogle } from "react-icons/si";
+
 import { getOAuthUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ export function OAuthButtons({ disabled }: { disabled?: boolean }) {
           aria-disabled={disabled}
           className={cn(
             "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            disabled && "pointer-events-none opacity-50",
+            disabled && "pointer-events-none opacity-50"
           )}
         >
           <Icon className="h-4 w-4" aria-hidden="true" />

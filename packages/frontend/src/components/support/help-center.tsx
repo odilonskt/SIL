@@ -1,17 +1,11 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
-import {
-  ArrowLeftRight,
-  KeyRound,
-  Link2,
-  Repeat,
-  Search,
-  Shield,
-  Workflow,
-} from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
+
+import { ArrowLeftRight, KeyRound, Link2, Repeat, Search, Shield, Workflow } from "lucide-react";
+import Link from "next/link";
+
+import { Input } from "@/components/ui/input";
 
 const CATEGORIES = [
   {
@@ -92,20 +86,18 @@ export function HelpCenter() {
 
   const filteredFaqs = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return FAQS;
+    if (!term) {
+      return FAQS;
+    }
     return FAQS.filter(
-      (faq) =>
-        faq.question.toLowerCase().includes(term) ||
-        faq.answer.toLowerCase().includes(term),
+      (faq) => faq.question.toLowerCase().includes(term) || faq.answer.toLowerCase().includes(term)
     );
   }, [query]);
 
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex flex-col items-center gap-4 text-center">
-        <span className="text-sm font-bold tracking-wide text-primary">
-          CENTRAL DE AJUDA
-        </span>
+        <span className="text-sm font-bold tracking-wide text-primary">CENTRAL DE AJUDA</span>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Como podemos ajudar?
         </h1>
@@ -157,9 +149,7 @@ export function HelpCenter() {
                   <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
                     {faq.question}
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {faq.answer}
-                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{faq.answer}</p>
                 </details>
               ))}
             </div>

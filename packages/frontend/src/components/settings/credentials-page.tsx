@@ -1,8 +1,12 @@
 "use client";
 
-import { useAuth } from "@/components/auth/auth-provider";
+import { useCallback, useEffect, useState } from "react";
+
+import Link from "next/link";
+
 import { MarketplaceTagsCard } from "@/components/affiliate-links/marketplace-tags-card";
 import type { MarketplaceTag } from "@/components/affiliate-links/types";
+import { useAuth } from "@/components/auth/auth-provider";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,8 +16,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import api from "@/lib/api";
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+
 import { ApiKeysSection } from "./api-keys-section";
 
 export function CredentialsPage() {
@@ -30,7 +33,9 @@ export function CredentialsPage() {
   }, []);
 
   useEffect(() => {
-    if (user) loadTags();
+    if (user) {
+      loadTags();
+    }
   }, [user, loadTags]);
 
   if (isAuthLoading) {

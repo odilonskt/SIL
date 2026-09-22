@@ -1,16 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -22,11 +24,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
+
 import { ConnectionFormDialog } from "./connection-form-dialog";
 import { TemplateFormDialog } from "./template-form-dialog";
 import {
@@ -42,10 +40,7 @@ import {
 const optionalPositiveNumber = z
   .string()
   .optional()
-  .refine(
-    (v) => !v || (!Number.isNaN(Number(v)) && Number(v) >= 0),
-    "Deve ser um número válido",
-  );
+  .refine((v) => !v || (!Number.isNaN(Number(v)) && Number(v) >= 0), "Deve ser um número válido");
 
 const wizardSchema = z.object({
   connectionId: z.string().min(1, "Selecione um canal"),
@@ -117,7 +112,9 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
   });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     setStep(0);
     setError("");
     setActivationWarning("");
@@ -129,7 +126,10 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
       .get<SocialConnection[]>("/automation/connections")
       .then((r) => setConnections(r.data.filter((c) => c.platform !== "TIKTOK_SHOP")))
       .catch(() => {});
-    api.get<ContentTemplate[]>("/content-templates").then((r) => setTemplates(r.data)).catch(() => {});
+    api
+      .get<ContentTemplate[]>("/content-templates")
+      .then((r) => setTemplates(r.data))
+      .catch(() => {});
     api
       .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
       .then((r) => setProducts(r.data.products))
@@ -143,7 +143,9 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
 
   const goNext = async () => {
     const valid = await trigger(STEP_FIELDS[step]);
-    if (valid) setStep((s) => Math.min(s + 1, STEP_TITLES.length - 1));
+    if (valid) {
+      setStep((s) => Math.min(s + 1, STEP_TITLES.length - 1));
+    }
   };
   const goBack = () => setStep((s) => Math.max(s - 1, 0));
 
@@ -187,7 +189,7 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
         await api.patch(`/campaigns/${campaign.id}/activate`);
       } catch (activateErr) {
         setActivationWarning(
-          `A automação foi salva como rascunho, mas não pôde ser ativada: ${getApiErrorMessage(activateErr, "erro desconhecido")}`,
+          `A automação foi salva como rascunho, mas não pôde ser ativada: ${getApiErrorMessage(activateErr, "erro desconhecido")}`
         );
       }
       onCreated();
@@ -234,9 +236,7 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                 Escolha o canal onde a automação vai publicar.
               </p>
               {connections.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Nenhum canal conectado ainda.
-                </p>
+                <p className="text-sm text-muted-foreground">Nenhum canal conectado ainda.</p>
               ) : (
                 <Controller
                   name="connectionId"
@@ -266,7 +266,11 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
               {errors.connectionId && (
                 <p className="text-sm text-destructive">{errors.connectionId.message}</p>
               )}
-              <Button type="button" variant="outline" onClick={() => setIsConnectionDialogOpen(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsConnectionDialogOpen(true)}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 Conectar novo canal
               </Button>
@@ -298,7 +302,7 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                                   field.onChange(
                                     value
                                       ? [...field.value, product.id]
-                                      : field.value.filter((id) => id !== product.id),
+                                      : field.value.filter((id) => id !== product.id)
                                   );
                                 }}
                               />
@@ -405,18 +409,20 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                   render={({ field }) => (
                     <Select
                       value={field.value}
-                      onValueChange={(v) => field.onChange(v as CampaignApprovalMode)}
+                      onValueChange={(v) => field.onChange(v)}
                       disabled={isSaving}
                     >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {(Object.keys(APPROVAL_MODE_LABEL) as CampaignApprovalMode[]).map((mode) => (
-                          <SelectItem key={mode} value={mode}>
-                            {APPROVAL_MODE_LABEL[mode]}
-                          </SelectItem>
-                        ))}
+                        {(Object.keys(APPROVAL_MODE_LABEL) as CampaignApprovalMode[]).map(
+                          (mode) => (
+                            <SelectItem key={mode} value={mode}>
+                              {APPROVAL_MODE_LABEL[mode]}
+                            </SelectItem>
+                          )
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -432,13 +438,25 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                     <Label htmlFor="minPrice" className="mb-2 block text-xs font-medium">
                       Preço mínimo
                     </Label>
-                    <Input id="minPrice" type="number" step="0.01" {...register("minPrice")} disabled={isSaving} />
+                    <Input
+                      id="minPrice"
+                      type="number"
+                      step="0.01"
+                      {...register("minPrice")}
+                      disabled={isSaving}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="maxPrice" className="mb-2 block text-xs font-medium">
                       Preço máximo
                     </Label>
-                    <Input id="maxPrice" type="number" step="0.01" {...register("maxPrice")} disabled={isSaving} />
+                    <Input
+                      id="maxPrice"
+                      type="number"
+                      step="0.01"
+                      {...register("maxPrice")}
+                      disabled={isSaving}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="minDiscountPercent" className="mb-2 block text-xs font-medium">
@@ -455,7 +473,13 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                     <Label htmlFor="minRating" className="mb-2 block text-xs font-medium">
                       Nota mínima
                     </Label>
-                    <Input id="minRating" type="number" step="0.1" {...register("minRating")} disabled={isSaving} />
+                    <Input
+                      id="minRating"
+                      type="number"
+                      step="0.1"
+                      {...register("minRating")}
+                      disabled={isSaving}
+                    />
                   </div>
                 </div>
               </details>
@@ -470,7 +494,9 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Canal</span>
                     <span className="font-medium">
-                      {selectedConnection ? `${selectedConnection.label} (${PLATFORM_LABEL[selectedConnection.platform]})` : "—"}
+                      {selectedConnection
+                        ? `${selectedConnection.label} (${PLATFORM_LABEL[selectedConnection.platform]})`
+                        : "—"}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -498,7 +524,12 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
           )}
 
           <div className="flex items-center justify-between pt-2">
-            <Button type="button" variant="outline" onClick={goBack} disabled={step === 0 || isSaving}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={goBack}
+              disabled={step === 0 || isSaving}
+            >
               <ChevronLeft className="mr-1 h-4 w-4" />
               Voltar
             </Button>

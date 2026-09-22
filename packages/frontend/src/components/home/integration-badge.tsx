@@ -1,6 +1,7 @@
-import { cn } from "@/lib/utils";
-import type { IconType } from "react-icons";
 import type { LucideIcon } from "lucide-react";
+import type { IconType } from "react-icons";
+
+import { cn } from "@/lib/utils";
 
 interface IntegrationBadgeProps {
   icon?: IconType | LucideIcon;
@@ -27,7 +28,7 @@ export function IntegrationBadge({
     <div
       className={cn(
         "flex w-40 flex-col items-center gap-3 rounded-2xl border border-border bg-card px-4 py-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
-        className,
+        className
       )}
     >
       {imageSrc ? (
@@ -36,11 +37,7 @@ export function IntegrationBadge({
         // legível no modo escuro, onde o cartão em volta fica escuro.
         <span className="flex h-12 w-full items-center justify-center rounded-lg bg-white p-2 shadow-inner ring-1 ring-black/5">
           {/* Decorativo: o nome da marca já aparece no texto logo abaixo. */}
-          <img
-            src={imageSrc}
-            alt=""
-            className="h-full max-h-8 w-auto object-contain"
-          />
+          <img src={imageSrc} alt="" className="h-full max-h-8 w-auto object-contain" />
         </span>
       ) : Icon ? (
         <Icon
@@ -49,9 +46,7 @@ export function IntegrationBadge({
           aria-hidden="true"
         />
       ) : null}
-      <span className="text-sm font-medium text-card-foreground">
-        {label}
-      </span>
+      <span className="text-sm font-medium text-card-foreground">{label}</span>
     </div>
   );
 }

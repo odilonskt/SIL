@@ -28,10 +28,7 @@ describe('FeedbackController', () => {
   it('o filtro "mine" sempre usa o id do usuário autenticado, nunca um valor vindo do cliente', async () => {
     service.findAll.mockResolvedValue({ feedbacks: [], meta: {} });
 
-    await controller.findAll(
-      { page: 1, limit: 10, mine: true },
-      user,
-    );
+    await controller.findAll({ page: 1, limit: 10, mine: true }, user);
 
     expect(service.findAll).toHaveBeenCalledWith('user-1', 1, 10, undefined, 'user-1');
   });

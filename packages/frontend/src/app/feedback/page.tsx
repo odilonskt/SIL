@@ -1,6 +1,7 @@
-import { Header } from "@/components/Header/page";
-import { FeedbackList } from "@/components/feedback/feedback-list";
 import { Metadata } from "next";
+
+import { FeedbackList } from "@/components/feedback/feedback-list";
+import { Header } from "@/components/Header/page";
 
 export const metadata: Metadata = {
   title: "Feedback | FeedBack Pro",

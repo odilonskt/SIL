@@ -49,7 +49,7 @@ export type CampaignApprovalMode = "AUTOMATIC" | "SEMI_AUTOMATIC" | "MANUAL";
 export const APPROVAL_MODE_LABEL: Record<CampaignApprovalMode, string> = {
   AUTOMATIC: "Automático",
   SEMI_AUTOMATIC: "Semi-automático (requer aprovação)",
-  MANUAL: "Manual (só via \"publicar agora\")",
+  MANUAL: 'Manual (só via "publicar agora")',
 };
 
 export const STATUS_LABEL: Record<CampaignStatus, string> = {

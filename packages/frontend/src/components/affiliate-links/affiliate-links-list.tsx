@@ -1,15 +1,18 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
+
 import { useAuth } from "@/components/auth/auth-provider";
+import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
+
 import { AffiliateLinkFormDialog } from "./affiliate-link-form-dialog";
 import { MarketplaceTagsCard } from "./marketplace-tags-card";
 import {
@@ -63,7 +66,9 @@ export function AffiliateLinksList() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
     loadTags();
     loadLinks();
     api
@@ -126,8 +131,7 @@ export function AffiliateLinksList() {
         <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
-            Você ainda não configurou nenhum ID de afiliado. Configure abaixo antes de
-            gerar links.
+            Você ainda não configurou nenhum ID de afiliado. Configure abaixo antes de gerar links.
           </p>
         </div>
       )}

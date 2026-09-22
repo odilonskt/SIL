@@ -73,9 +73,7 @@ describe('ProductsService', () => {
     it('rejeita remove quando o usuário não é admin', async () => {
       prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
 
-      await expect(service.remove('prod-1', 'user-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.remove('prod-1', 'user-1')).rejects.toThrow(ForbiddenException);
       expect(prisma.product.delete).not.toHaveBeenCalled();
     });
   });

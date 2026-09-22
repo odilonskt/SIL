@@ -81,9 +81,9 @@ describe('FeedbackService', () => {
     it('rejeita quando o feedback não é do usuário autenticado', async () => {
       prisma.feedback.findUnique.mockResolvedValue({ userId: 'other-user' });
 
-      await expect(
-        service.update('fb-1', 'user-1', { comment: 'editado' }),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.update('fb-1', 'user-1', { comment: 'editado' })).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(prisma.feedback.update).not.toHaveBeenCalled();
     });
 
@@ -102,9 +102,7 @@ describe('FeedbackService', () => {
       prisma.feedback.findUnique.mockResolvedValue({ userId: 'other-user' });
       prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
 
-      await expect(service.remove('fb-1', 'user-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.remove('fb-1', 'user-1')).rejects.toThrow(ForbiddenException);
       expect(prisma.feedback.delete).not.toHaveBeenCalled();
     });
 
@@ -133,9 +131,7 @@ describe('FeedbackService', () => {
     it('lança NotFoundException quando o feedback não existe', async () => {
       prisma.feedback.findUnique.mockResolvedValue(null);
 
-      await expect(service.toggleLike('user-1', 'missing-fb')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(service.toggleLike('user-1', 'missing-fb')).rejects.toThrow(NotFoundException);
     });
 
     it('curte quando ainda não existe curtida do usuário', async () => {

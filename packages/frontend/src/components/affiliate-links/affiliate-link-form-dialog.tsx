@@ -1,5 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Search } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,11 +27,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import * as z from "zod";
+
 import {
   MARKETPLACE_LABEL,
   SUPPORTED_MARKETPLACES,
@@ -77,7 +80,7 @@ export function AffiliateLinkFormDialog({
   const [previewError, setPreviewError] = useState("");
 
   const configuredMarketplaces = SUPPORTED_MARKETPLACES.filter((mp) =>
-    tags.some((tag) => tag.marketplace === mp),
+    tags.some((tag) => tag.marketplace === mp)
   );
 
   const {
@@ -89,7 +92,11 @@ export function AffiliateLinkFormDialog({
     formState: { errors },
   } = useForm<LinkFormData>({
     resolver: zodResolver(linkSchema),
-    defaultValues: { marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE", productUrl: "", productId: "" },
+    defaultValues: {
+      marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE",
+      productUrl: "",
+      productId: "",
+    },
   });
 
   useEffect(() => {
@@ -97,7 +104,11 @@ export function AffiliateLinkFormDialog({
       setError("");
       setPreview(null);
       setPreviewError("");
-      reset({ marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE", productUrl: "", productId: "" });
+      reset({
+        marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE",
+        productUrl: "",
+        productId: "",
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, reset]);
@@ -214,9 +225,7 @@ export function AffiliateLinkFormDialog({
                   <p className="mt-1 text-sm text-destructive">{errors.productUrl.message}</p>
                 )}
 
-                {previewError && (
-                  <p className="mt-2 text-sm text-destructive">{previewError}</p>
-                )}
+                {previewError && <p className="mt-2 text-sm text-destructive">{previewError}</p>}
 
                 {preview && (
                   <div className="mt-3 flex gap-3 rounded-lg border border-border p-3">

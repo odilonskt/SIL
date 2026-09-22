@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -13,15 +15,8 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { useCallback, useEffect, useState } from "react";
 
-type Platform =
-  | "TELEGRAM"
-  | "DISCORD"
-  | "WHATSAPP"
-  | "INSTAGRAM"
-  | "SAAS_FEED"
-  | "X";
+type Platform = "TELEGRAM" | "DISCORD" | "WHATSAPP" | "INSTAGRAM" | "SAAS_FEED" | "X";
 
 type LogStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
 
@@ -105,7 +100,9 @@ export function BotsAdminPage() {
   }, [platformFilter, statusFilter]);
 
   useEffect(() => {
-    if (user?.role === "ADMIN") load();
+    if (user?.role === "ADMIN") {
+      load();
+    }
   }, [user, load]);
 
   if (isAuthLoading) {
@@ -130,8 +127,8 @@ export function BotsAdminPage() {
     <div className="mx-auto max-w-5xl">
       <h1 className="text-3xl font-semibold tracking-tight">Bots</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de
-        cada uma, de todos os usuários
+        Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de cada
+        uma, de todos os usuários
       </p>
 
       {error && (
@@ -167,7 +164,8 @@ export function BotsAdminPage() {
                       <td className="py-2 pr-3">{c.label}</td>
                       <td className="py-2 pr-3">{PLATFORM_LABEL[c.platform]}</td>
                       <td className="py-2 pr-3">
-                        {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
+                        {c.user.name}{" "}
+                        <span className="text-muted-foreground">({c.user.email})</span>
                       </td>
                       <td className="py-2 pr-3">
                         <Badge variant={c.isActive ? "default" : "outline"}>

@@ -23,9 +23,7 @@ import { CampaignRunProcessor } from './queue/campaign-run.processor';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         connection: {
-          url:
-            configService.get<string>('REDIS_URL') ||
-            'redis://localhost:6379',
+          url: configService.get<string>('REDIS_URL') || 'redis://localhost:6379',
           // Exigido pelo BullMQ para workers.
           maxRetriesPerRequest: null,
         },

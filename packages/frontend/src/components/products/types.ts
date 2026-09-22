@@ -21,14 +21,7 @@ export interface Product {
 }
 
 export type PreviewMarketplace =
-  | "MERCADO_LIVRE"
-  | "AMAZON"
-  | "EBAY"
-  | "ETSY"
-  | "ALIEXPRESS"
-  | "SHOPEE"
-  | "JD_COM"
-  | "RAKUTEN";
+  "MERCADO_LIVRE" | "AMAZON" | "EBAY" | "ETSY" | "ALIEXPRESS" | "SHOPEE" | "JD_COM" | "RAKUTEN";
 
 export const PREVIEW_MARKETPLACE_LABEL: Record<PreviewMarketplace, string> = {
   MERCADO_LIVRE: "Mercado Livre",

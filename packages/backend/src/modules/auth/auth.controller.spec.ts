@@ -71,9 +71,7 @@ describe('AuthController', () => {
       'jwt-token',
       expect.objectContaining({ httpOnly: true, sameSite: 'strict' }),
     );
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ user: { id: 'user-1' } }),
-    );
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ user: { id: 'user-1' } }));
   });
 
   it('login nunca inclui o access_token no corpo da resposta (só no cookie)', async () => {

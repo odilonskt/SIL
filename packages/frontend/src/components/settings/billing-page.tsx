@@ -1,10 +1,13 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,11 +16,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+
 import {
   BILLING_CYCLE_LABEL,
   PAYMENT_STATUS_LABEL,
@@ -28,9 +31,7 @@ import {
 } from "./types";
 
 function formatCentsToBRL(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
-    cents / 100,
-  );
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
 function formatAmountToBRL(amount: number): string {
@@ -38,7 +39,10 @@ function formatAmountToBRL(amount: number): string {
 }
 
 const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
-  success: { text: "Pagamento aprovado! Seu plano deve atualizar em instantes.", destructive: false },
+  success: {
+    text: "Pagamento aprovado! Seu plano deve atualizar em instantes.",
+    destructive: false,
+  },
   pending: { text: "Pagamento pendente de confirmação.", destructive: false },
   failure: { text: "O pagamento não foi concluído.", destructive: true },
 };
@@ -72,7 +76,9 @@ export function BillingPage() {
   }, []);
 
   useEffect(() => {
-    if (user) load();
+    if (user) {
+      load();
+    }
   }, [user, load]);
 
   const handleSubscribe = async (planId: string) => {
@@ -100,9 +106,7 @@ export function BillingPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-3xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver sua assinatura.
-        </p>
+        <p className="text-muted-foreground">Você precisa estar logado para ver sua assinatura.</p>
       </div>
     );
   }
@@ -157,7 +161,9 @@ export function BillingPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{data.subscription.plan.name}</span>
-                      <Badge variant={data.subscription.status === "ACTIVE" ? "default" : "outline"}>
+                      <Badge
+                        variant={data.subscription.status === "ACTIVE" ? "default" : "outline"}
+                      >
                         {SUBSCRIPTION_STATUS_LABEL[data.subscription.status]}
                       </Badge>
                     </div>
@@ -192,7 +198,9 @@ export function BillingPage() {
                         <span className="font-medium">{PLAN_TIER_LABEL[plan.tier]}</span>
                         <Badge variant="secondary">{BILLING_CYCLE_LABEL[plan.billingCycle]}</Badge>
                       </div>
-                      <p className="mt-2 text-2xl font-bold">{formatCentsToBRL(plan.priceInCents)}</p>
+                      <p className="mt-2 text-2xl font-bold">
+                        {formatCentsToBRL(plan.priceInCents)}
+                      </p>
                       <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
                         <li>
                           {plan.maxAffiliateLinksPerMonth
