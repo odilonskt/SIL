@@ -1,6 +1,5 @@
 import geoip from "geoip-country";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { localeCookieName } from "./i18n/config";
 import { localeFromCountry } from "./i18n/country-locale";
@@ -20,10 +19,10 @@ function getClientIp(request: NextRequest): string | null {
 
   const forwardedFor = request.headers.get("x-forwarded-for");
   const lastForwarded = forwardedFor?.split(",").pop()?.trim();
-  return lastForwarded || null;
+  return lastForwarded ?? null;
 }
 
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest): NextResponse {
   const response = NextResponse.next();
 
   // Só decide pelo IP na primeira visita — depois que existe um cookie

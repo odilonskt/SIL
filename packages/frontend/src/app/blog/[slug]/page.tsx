@@ -37,7 +37,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
   const page = blogSource.getPage([slug]);
 
-  if (!page || !page.data.published) {
+  if (!page?.data.published) {
     notFound();
   }
 

@@ -101,7 +101,7 @@ const eslintConfig = [
         },
         {
           selector: 'parameter',
-          format: ['camelCase'],
+          format: ['camelCase', 'PascalCase'],
           leadingUnderscore: 'allow',
         },
         {
@@ -236,6 +236,10 @@ const eslintConfig = [
         rules: {
           '@typescript-eslint/no-explicit-any': 'off',
           'no-console': 'off',
+          // Crashes (TypeError) on some TS import patterns in this
+          // eslint-plugin-sonarjs version; disable rather than let it take
+          // down the whole lint run.
+          'sonarjs/assertions-in-tests': 'off',
         },
       },
       {
@@ -277,7 +281,33 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   {
-    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'node_modules/**'],
+    // These four rules are new in this eslint-plugin-react-hooks major
+    // (React Compiler readiness checks) and fire broadly across the existing
+    // codebase, including on well-established, correct patterns like
+    // fetch-on-mount effects that update state after an awaited call. They're
+    // useful signal but rewriting every flagged component is a dedicated,
+    // behavior-sensitive follow-up, not something to force through as part
+    // of a lint-tooling migration — kept as warnings so they stay visible.
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/incompatible-library': 'warn',
+    },
+  },
+  {
+    ignores: [
+      '.next/**',
+      'out/**',
+      'build/**',
+      'next-env.d.ts',
+      'node_modules/**',
+      // Root-level tooling configs aren't part of tsconfig.json's program,
+      // so type-aware rules can't run on them.
+      'eslint.config.mjs',
+      'jest.config.js',
+      'postcss.config.mjs',
+    ],
   },
 ];
 
