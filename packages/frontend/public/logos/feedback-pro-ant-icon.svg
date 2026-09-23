@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="logo-title-i logo-desc-i">
+  <title id="logo-title-i">Feedback Pro Ant Icon</title>
+  <desc id="logo-desc-i">Blue and indigo ant icon representing Feedback Pro</desc>
+
+  <defs>
+    <style>
+      .ant-body { fill: #4F46E5; }
+      .ant-accent { fill: #6366F1; }
+      .ant-dark { fill: #3730A3; }
+      .ant-highlight { fill: #FFFFFF; }
+    </style>
+
+    <linearGradient id="bodyGradientI" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Head -->
+  <circle cx="32" cy="13" r="6" class="ant-body" />
+
+  <!-- Eyes with high contrast for accessibility -->
+  <circle cx="28" cy="12" r="1.2" class="ant-dark" />
+  <circle cx="36" cy="12" r="1.2" class="ant-dark" />
+
+  <!-- Eye highlights -->
+  <circle cx="28.3" cy="11.7" r="0.4" class="ant-highlight" />
+  <circle cx="36.3" cy="11.7" r="0.4" class="ant-highlight" />
+
+  <!-- Antennae -->
+  <path d="M 29 7 Q 27 3, 25 1" stroke="#3730A3" stroke-width="1" fill="none" stroke-linecap="round" />
+  <path d="M 35 7 Q 37 3, 39 1" stroke="#3730A3" stroke-width="1" fill="none" stroke-linecap="round" />
+
+  <!-- Antenna tips -->
+  <circle cx="25" cy="1" r="0.7" class="ant-dark" />
+  <circle cx="39" cy="1" r="0.7" class="ant-dark" />
+
+  <!-- Thorax -->
+  <ellipse cx="32" cy="26" rx="5" ry="6" fill="url(#bodyGradientI)" />
+
+  <!-- Legs (left) -->
+  <path d="M 28 24 L 19 20" stroke="#3730A3" stroke-width="1" fill="none" stroke-linecap="round" />
+  <path d="M 28 28 L 17 33" stroke="#3730A3" stroke-width="1" fill="none" stroke-linecap="round" />
+
+  <!-- Legs (right) -->
+  <path d="M 36 24 L 45 20" stroke="#3730A3" stroke-width="1" fill="none" stroke-linecap="round" />
+  <path d="M 36 28 L 47 33" stroke="#3730A3" stroke-width="1" fill="none" stroke-linecap="round" />
+
+  <!-- Foot pads -->
+  <circle cx="19" cy="20" r="0.6" class="ant-dark" />
+  <circle cx="17" cy="33" r="0.6" class="ant-dark" />
+  <circle cx="45" cy="20" r="0.6" class="ant-dark" />
+  <circle cx="47" cy="33" r="0.6" class="ant-dark" />
+
+  <!-- Abdomen -->
+  <ellipse cx="32" cy="42" rx="6" ry="9" class="ant-accent" />
+
+  <!-- Abdomen segments for detail (visible even at small sizes) -->
+  <path d="M 27 40 Q 32 43, 37 40" stroke="#4F46E5" stroke-width="0.5" fill="none" opacity="0.6" />
+  <path d="M 27 46 Q 32 49, 37 46" stroke="#4F46E5" stroke-width="0.5" fill="none" opacity="0.6" />
+
+  <!-- Background circle for icon prominence -->
+  <circle cx="32" cy="32" r="30" fill="none" stroke="#4F46E5" stroke-width="0.5" opacity="0.2" />
+</svg>

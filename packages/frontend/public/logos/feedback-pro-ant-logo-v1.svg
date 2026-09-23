@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="logo-title logo-desc">
+  <title id="logo-title">Feedback Pro Logo - Ant</title>
+  <desc id="logo-desc">A stylized ant in blue and indigo colors, representing automated affiliate marketing with efficiency and teamwork</desc>
+
+  <defs>
+    <style>
+      .ant-body { fill: #4F46E5; }
+      .ant-accent { fill: #6366F1; }
+      .ant-dark { fill: #3730A3; }
+      .ant-highlight { fill: #FFFFFF; }
+    </style>
+
+    <linearGradient id="bodyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Head -->
+  <circle cx="100" cy="50" r="22" class="ant-body" />
+
+  <!-- Eyes with good contrast for accessibility -->
+  <circle cx="92" cy="48" r="4" class="ant-dark" />
+  <circle cx="108" cy="48" r="4" class="ant-dark" />
+
+  <!-- Eye highlights for depth -->
+  <circle cx="93" cy="47" r="1.5" class="ant-highlight" />
+  <circle cx="109" cy="47" r="1.5" class="ant-highlight" />
+
+  <!-- Antennae -->
+  <path d="M 95 28 Q 90 15, 85 8" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <path d="M 105 28 Q 110 15, 115 8" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+
+  <!-- Antenna tips -->
+  <circle cx="85" cy="8" r="2" class="ant-dark" />
+  <circle cx="115" cy="8" r="2" class="ant-dark" />
+
+  <!-- Thorax (middle segment) -->
+  <ellipse cx="100" cy="85" rx="18" ry="22" fill="url(#bodyGradient)" />
+
+  <!-- Legs (left side) -->
+  <path d="M 85 75 L 65 65" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <path d="M 85 88 L 60 95" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <path d="M 85 100 L 65 115" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+
+  <!-- Legs (right side) -->
+  <path d="M 115 75 L 135 65" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <path d="M 115 88 L 140 95" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <path d="M 115 100 L 135 115" stroke="#3730A3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+
+  <!-- Foot pads for detail -->
+  <circle cx="65" cy="65" r="1.5" class="ant-dark" />
+  <circle cx="60" cy="95" r="1.5" class="ant-dark" />
+  <circle cx="65" cy="115" r="1.5" class="ant-dark" />
+  <circle cx="135" cy="65" r="1.5" class="ant-dark" />
+  <circle cx="140" cy="95" r="1.5" class="ant-dark" />
+  <circle cx="135" cy="115" r="1.5" class="ant-dark" />
+
+  <!-- Abdomen (lower segment) -->
+  <ellipse cx="100" cy="130" rx="20" ry="32" class="ant-accent" />
+
+  <!-- Abdomen highlight -->
+  <ellipse cx="100" cy="120" rx="16" ry="8" fill="#6366F1" opacity="0.6" />
+
+  <!-- Abdomen segments for detail -->
+  <path d="M 85 125 Q 100 135, 115 125" stroke="#4F46E5" stroke-width="1" fill="none" opacity="0.5" />
+  <path d="M 85 135 Q 100 145, 115 135" stroke="#4F46E5" stroke-width="1" fill="none" opacity="0.5" />
+  <path d="M 85 145 Q 100 155, 115 145" stroke="#4F46E5" stroke-width="1" fill="none" opacity="0.5" />
+</svg>

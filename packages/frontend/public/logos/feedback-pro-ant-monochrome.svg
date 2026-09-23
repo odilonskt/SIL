@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120" role="img" aria-labelledby="logo-title-m logo-desc-m">
+  <title id="logo-title-m">Feedback Pro Logo - Monochrome</title>
+  <desc id="logo-desc-m">Feedback Pro monochrome logo for black and white printing</desc>
+
+  <defs>
+    <style>
+      .mono-dark { fill: #1F2937; stroke: #1F2937; }
+      .mono-light { fill: #FFFFFF; stroke: #1F2937; }
+    </style>
+  </defs>
+
+  <!-- Head -->
+  <circle cx="50" cy="35" r="12" class="mono-dark" />
+
+  <!-- Eyes -->
+  <circle cx="45" cy="33" r="2" class="mono-light" stroke-width="0.5" />
+  <circle cx="55" cy="33" r="2" class="mono-light" stroke-width="0.5" />
+
+  <!-- Antennae -->
+  <path d="M 46 23 Q 43 15, 40 10" stroke="#1F2937" stroke-width="1.5" fill="none" stroke-linecap="round" />
+  <path d="M 54 23 Q 57 15, 60 10" stroke="#1F2937" stroke-width="1.5" fill="none" stroke-linecap="round" />
+
+  <!-- Antenna tips -->
+  <circle cx="40" cy="10" r="1" class="mono-dark" />
+  <circle cx="60" cy="10" r="1" class="mono-dark" />
+
+  <!-- Thorax -->
+  <ellipse cx="50" cy="52" rx="9" ry="11" class="mono-dark" />
+
+  <!-- Legs -->
+  <path d="M 43 49 L 30 42" stroke="#1F2937" stroke-width="1.2" fill="none" stroke-linecap="round" />
+  <path d="M 43 56 L 28 67" stroke="#1F2937" stroke-width="1.2" fill="none" stroke-linecap="round" />
+  <path d="M 57 49 L 70 42" stroke="#1F2937" stroke-width="1.2" fill="none" stroke-linecap="round" />
+  <path d="M 57 56 L 72 67" stroke="#1F2937" stroke-width="1.2" fill="none" stroke-linecap="round" />
+
+  <!-- Abdomen -->
+  <ellipse cx="50" cy="73" rx="10" ry="15" class="mono-dark" />
+
+  <!-- Abdomen segments -->
+  <path d="M 42 70 Q 50 76, 58 70" stroke="#FFFFFF" stroke-width="1" fill="none" />
+  <path d="M 42 80 Q 50 86, 58 80" stroke="#FFFFFF" stroke-width="1" fill="none" />
+
+  <!-- Text -->
+  <text x="120" y="70" font-family="Arial, sans-serif" font-size="28" font-weight="700" class="mono-dark">FeedBack</text>
+</svg>
