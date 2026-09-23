@@ -20,6 +20,7 @@ import { MarketplaceModule } from './modules/marketplace/marketplace.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
+import { SocialConnectionsModule } from './modules/social-connections/social-connections.module';
 import { SupportModule } from './modules/support/support.module';
 import { TelegramBotModule } from './modules/telegram-bot/telegram-bot.module';
 import { UsersModule } from './modules/users/users.module';
@@ -101,6 +102,7 @@ import { validateEnv } from './config/env.schema';
     LegalModule,
     TelegramBotModule,
     ActivityModule,
+    SocialConnectionsModule,
   ],
   providers: [
     {

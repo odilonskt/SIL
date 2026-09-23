@@ -1,0 +1,234 @@
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../shared/prisma/prisma.service';
+import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { CreateSocialConnectionDto } from './dto/create-social-connection.dto';
+
+@Injectable()
+export class SocialConnectionsService {
+  constructor(
+    private prisma: PrismaService,
+    private cryptoService: CredentialCryptoService,
+  ) {}
+
+  async createOrUpdate(
+    userId: string,
+    dto: CreateSocialConnectionDto,
+  ) {
+    this.validateCredential(dto.provider, dto.credential);
+
+    // Test connection antes de salvar
+    const testResult = await this.testConnection(dto.provider, dto.credential);
+    if (!testResult.success) {
+      throw new BadRequestException(
+        `Falha ao conectar com ${dto.provider}: ${testResult.error}`,
+      );
+    }
+
+    const platformMap: Record<string, string> = {
+      telegram: 'TELEGRAM',
+      discord: 'DISCORD',
+    };
+
+    const platform = platformMap[dto.provider] || dto.provider.toUpperCase();
+    const encryptedCredential = this.cryptoService.encrypt(JSON.stringify(dto.credential));
+
+    const existing = await this.prisma.socialConnection.findFirst({
+      where: { userId, platform: platform as any },
+    });
+
+    if (existing) {
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'SOCIAL_CONNECTION_UPDATED',
+          entity: 'SocialConnection',
+          entityId: existing.id,
+          userId,
+        },
+      });
+
+      return this.prisma.socialConnection.update({
+        where: { id: existing.id },
+        data: { credential: encryptedCredential },
+      });
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'SOCIAL_CONNECTION_CREATED',
+        entity: 'SocialConnection',
+        entityId: '',
+        userId,
+      },
+    });
+
+    return this.prisma.socialConnection.create({
+      data: {
+        userId,
+        platform: platform as any,
+        credential: encryptedCredential,
+        label: `${dto.provider} Connection`,
+      },
+    });
+  }
+
+  async getByUser(userId: string, provider?: string) {
+    const platformMap: Record<string, string> = {
+      telegram: 'TELEGRAM',
+      discord: 'DISCORD',
+    };
+
+    const platform = provider ? (platformMap[provider] || provider.toUpperCase()) : undefined;
+
+    const connections = await this.prisma.socialConnection.findMany({
+      where: {
+        userId,
+        ...(platform && { platform: platform as any }),
+      },
+      select: {
+        id: true,
+        platform: true,
+        label: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return connections;
+  }
+
+  async getDecryptedCredential(userId: string, provider: string) {
+    const platformMap: Record<string, string> = {
+      telegram: 'TELEGRAM',
+      discord: 'DISCORD',
+    };
+
+    const platform = platformMap[provider] || provider.toUpperCase();
+
+    const connection = await this.prisma.socialConnection.findFirst({
+      where: { userId, platform: platform as any },
+      select: { credential: true },
+    });
+
+    if (!connection) {
+      return null;
+    }
+
+    try {
+      const decrypted = this.cryptoService.decrypt(connection.credential);
+      return decrypted;
+    } catch {
+      return null;
+    }
+  }
+
+  async delete(userId: string, connectionId: string) {
+    const connection = await this.prisma.socialConnection.findFirst({
+      where: { id: connectionId, userId },
+    });
+
+    if (!connection) {
+      throw new NotFoundException('Conexão não encontrada');
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'SOCIAL_CONNECTION_REVOKED',
+        entity: 'SocialConnection',
+        entityId: connectionId,
+        userId,
+      },
+    });
+
+    return this.prisma.socialConnection.delete({
+      where: { id: connectionId },
+    });
+  }
+
+  private validateCredential(
+    provider: string,
+    credential: Record<string, unknown>,
+  ): void {
+    const validators: Record<string, (c: Record<string, unknown>) => boolean> = {
+      telegram: (c) => typeof c.botToken === 'string' && typeof c.chatId === 'string',
+      discord: (c) => typeof c.webhookUrl === 'string',
+    };
+
+    const validator = validators[provider];
+    if (!validator || !validator(credential)) {
+      throw new BadRequestException(`Credencial inválida para ${provider}`);
+    }
+  }
+
+  private async testConnection(
+    provider: string,
+    credential: Record<string, unknown>,
+  ): Promise<{ success: boolean; error?: string; data?: Record<string, unknown> }> {
+    try {
+      if (provider === 'telegram') {
+        return await this.testTelegram(
+          credential as Record<string, string>,
+        );
+      }
+
+      if (provider === 'discord') {
+        return await this.testDiscord(
+          credential as Record<string, string>,
+        );
+      }
+
+      return { success: false, error: 'Provedor desconhecido' };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Erro desconhecido',
+      };
+    }
+  }
+
+  private async testTelegram(credential: Record<string, string>) {
+    const response = await fetch(
+      `https://api.telegram.org/bot${credential.botToken}/getMe`,
+    );
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: 'Token de Telegram inválido',
+      };
+    }
+
+    const data = (await response.json()) as Record<string, unknown>;
+    return {
+      success: true,
+      data: {
+        botName: data.result ? (data.result as Record<string, unknown>).first_name : 'Bot',
+        testAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  private async testDiscord(credential: Record<string, string>) {
+    const response = await fetch(credential.webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content: '✅ Teste de conexão com Feedback Pro',
+      }),
+    });
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: 'Webhook de Discord inválido',
+      };
+    }
+
+    return {
+      success: true,
+      data: {
+        testAt: new Date().toISOString(),
+      },
+    };
+  }
+}

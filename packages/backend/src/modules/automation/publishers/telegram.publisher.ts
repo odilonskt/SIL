@@ -17,22 +17,78 @@ interface TelegramErrorResponse {
 @Injectable()
 export class TelegramPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const { botToken, chatId } = JSON.parse(credential) as TelegramCredential;
+    try {
+      const { botToken, chatId } = JSON.parse(credential) as TelegramCredential;
 
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: payload.message }),
-    });
+      if (!botToken || !chatId) {
+        return {
+          success: false,
+          errorMessage: 'Credencial de Telegram inválida (botToken ou chatId ausentes)',
+        };
+      }
 
-    if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as TelegramErrorResponse;
+      if (payload.imageUrl) {
+        return this.publishWithPhoto(botToken, chatId, payload);
+      }
+
+      const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: payload.message,
+          parse_mode: 'HTML',
+        }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as TelegramErrorResponse;
+        return {
+          success: false,
+          errorMessage: body.description ?? `Telegram respondeu ${response.status}`,
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
       return {
         success: false,
-        errorMessage: body.description ?? `Telegram respondeu ${response.status}`,
+        errorMessage: `Erro ao publicar no Telegram: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
+  }
 
-    return { success: true };
+  private async publishWithPhoto(
+    botToken: string,
+    chatId: string,
+    payload: SocialPublishPayload,
+  ): Promise<SocialPublishResult> {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          photo: payload.imageUrl,
+          caption: payload.message,
+          parse_mode: 'HTML',
+        }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as TelegramErrorResponse;
+        return {
+          success: false,
+          errorMessage: body.description ?? `Telegram respondeu ${response.status}`,
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        errorMessage: `Erro ao publicar foto no Telegram: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
   }
 }

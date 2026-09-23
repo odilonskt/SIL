@@ -12,24 +12,46 @@ interface DiscordCredential {
 @Injectable()
 export class DiscordPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const { webhookUrl } = JSON.parse(credential) as DiscordCredential;
+    try {
+      const { webhookUrl } = JSON.parse(credential) as DiscordCredential;
 
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        content: payload.message,
-        embeds: payload.imageUrl ? [{ image: { url: payload.imageUrl } }] : undefined,
-      }),
-    });
+      if (!webhookUrl) {
+        return {
+          success: false,
+          errorMessage: 'Credencial de Discord inválida (webhookUrl ausente)',
+        };
+      }
 
-    if (!response.ok) {
+      const embed = {
+        description: payload.message,
+        color: 0x5865f2,
+        ...(payload.imageUrl && { image: { url: payload.imageUrl } }),
+        timestamp: new Date().toISOString(),
+      };
+
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: payload.message.length > 0 ? undefined : '📢 Nova publicação',
+          embeds: [embed],
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text().catch(() => '');
+        return {
+          success: false,
+          errorMessage: `Discord respondeu ${response.status}: ${body}`,
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
       return {
         success: false,
-        errorMessage: `Discord respondeu ${response.status}`,
+        errorMessage: `Erro ao publicar no Discord: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
-
-    return { success: true };
   }
 }
