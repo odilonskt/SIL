@@ -87,6 +87,85 @@ export class AnalyticsService {
     };
   }
 
+  async getUserStats(userId: string) {
+    const [totalLinks, totalClicks, totalCampaigns, activeCampaigns] = await Promise.all([
+      this.prisma.affiliateLink.count({
+        where: { userId },
+      }),
+      this.prisma.affiliateLinkClick.count({
+        where: {
+          affiliateLink: { userId },
+        },
+      }),
+      this.prisma.campaign.count({
+        where: { userId },
+      }),
+      this.prisma.campaign.count({
+        where: { userId, status: 'ACTIVE' },
+      }),
+    ]);
+
+    return {
+      totalLinks,
+      totalClicks,
+      totalCampaigns,
+      activeCampaigns,
+    };
+  }
+
+  async getUserClicksByMarketplace(userId: string) {
+    const clicks = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: {
+        affiliateLink: { userId },
+      },
+      _count: { id: true },
+      orderBy: { _count: { id: 'desc' } },
+    });
+
+    // Enrich with marketplace info
+    const linkIds = clicks.map((c) => c.affiliateLinkId);
+    const links = await this.prisma.affiliateLink.findMany({
+      where: { id: { in: linkIds } },
+      select: { id: true, marketplace: true },
+    });
+
+    const linkMap = new Map(links.map((l) => [l.id, l.marketplace]));
+
+    return clicks.map((c) => ({
+      marketplace: linkMap.get(c.affiliateLinkId),
+      clickCount: c._count.id,
+    }));
+  }
+
+  async getUserTopProducts(userId: string, limit = 10) {
+    const affiliateLinks = await this.prisma.affiliateLink.findMany({
+      where: { userId },
+      select: { id: true, productId: true },
+    });
+
+    const linkIds = affiliateLinks.map((l) => l.id);
+
+    const clicks = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: {
+        affiliateLinkId: { in: linkIds },
+      },
+      _count: { id: true },
+      orderBy: { _count: { id: 'desc' } },
+      take: limit,
+    });
+
+    const linkIdToProductId = new Map(
+      affiliateLinks.map((l) => [l.id, l.productId]),
+    );
+
+    return clicks.map((c) => ({
+      productId: linkIdToProductId.get(c.affiliateLinkId),
+      clickCount: c._count.id,
+    }));
+  }
+
   async getFeedbackTrend(days = 30) {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);

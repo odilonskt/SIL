@@ -32,4 +32,19 @@ export class AnalyticsController {
   getCampaignAnalytics(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.analyticsService.getCampaignAnalytics(user.userId, id);
   }
+
+  @Get('stats')
+  async getUserStats(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getUserStats(user.userId);
+  }
+
+  @Get('clicks-by-marketplace')
+  async getClicksByMarketplace(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getUserClicksByMarketplace(user.userId);
+  }
+
+  @Get('top-products')
+  async getTopProducts(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getUserTopProducts(user.userId);
+  }
 }
