@@ -1,7 +1,13 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { SocialPlatform } from 'generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { CreateSocialConnectionDto } from './dto/create-social-connection.dto';
+
+const PROVIDER_TO_PLATFORM: Record<string, SocialPlatform> = {
+  telegram: 'TELEGRAM',
+  discord: 'DISCORD',
+};
 
 @Injectable()
 export class SocialConnectionsService {
@@ -24,16 +30,15 @@ export class SocialConnectionsService {
       );
     }
 
-    const platformMap: Record<string, string> = {
-      telegram: 'TELEGRAM',
-      discord: 'DISCORD',
-    };
+    const platform = PROVIDER_TO_PLATFORM[dto.provider];
+    if (!platform) {
+      throw new BadRequestException(`Provedor desconhecido: ${dto.provider}`);
+    }
 
-    const platform = platformMap[dto.provider] || dto.provider.toUpperCase();
     const encryptedCredential = this.cryptoService.encrypt(JSON.stringify(dto.credential));
 
     const existing = await this.prisma.socialConnection.findFirst({
-      where: { userId, platform: platform as any },
+      where: { userId, platform },
     });
 
     if (existing) {
@@ -64,7 +69,7 @@ export class SocialConnectionsService {
     return this.prisma.socialConnection.create({
       data: {
         userId,
-        platform: platform as any,
+        platform,
         credential: encryptedCredential,
         label: `${dto.provider} Connection`,
       },
@@ -72,17 +77,16 @@ export class SocialConnectionsService {
   }
 
   async getByUser(userId: string, provider?: string) {
-    const platformMap: Record<string, string> = {
-      telegram: 'TELEGRAM',
-      discord: 'DISCORD',
-    };
+    const platform = provider ? PROVIDER_TO_PLATFORM[provider] : undefined;
 
-    const platform = provider ? (platformMap[provider] || provider.toUpperCase()) : undefined;
+    if (provider && !platform) {
+      throw new BadRequestException(`Provedor desconhecido: ${provider}`);
+    }
 
     const connections = await this.prisma.socialConnection.findMany({
       where: {
         userId,
-        ...(platform && { platform: platform as any }),
+        ...(platform && { platform }),
       },
       select: {
         id: true,
@@ -98,15 +102,14 @@ export class SocialConnectionsService {
   }
 
   async getDecryptedCredential(userId: string, provider: string) {
-    const platformMap: Record<string, string> = {
-      telegram: 'TELEGRAM',
-      discord: 'DISCORD',
-    };
+    const platform = PROVIDER_TO_PLATFORM[provider];
 
-    const platform = platformMap[provider] || provider.toUpperCase();
+    if (!platform) {
+      throw new BadRequestException(`Provedor desconhecido: ${provider}`);
+    }
 
     const connection = await this.prisma.socialConnection.findFirst({
-      where: { userId, platform: platform as any },
+      where: { userId, platform },
       select: { credential: true },
     });
 
