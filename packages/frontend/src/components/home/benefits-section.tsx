@@ -2,6 +2,7 @@ import { Zap, BarChart3, Link2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { BlurFade } from "@/components/magicui/blur-fade";
+import { MagicCard } from "@/components/magicui/magic-card";
 
 const BENEFITS = [
   {
@@ -27,20 +28,22 @@ export async function BenefitsSection() {
   return (
     <section className="border-t border-border/50 py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid gap-8 sm:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-3">
           {BENEFITS.map(({ key, icon: Icon, color }, index) => (
             <BlurFade key={key} inView delay={0.08 * index}>
-              <div className="relative flex flex-col gap-4">
-                <div className={`inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br ${color} text-white shadow-lg`}>
-                  <Icon className="h-6 w-6" />
+              <MagicCard className="rounded-2xl p-6 shadow-sm" gradientOpacity={0.08}>
+                <div className="flex flex-col gap-4">
+                  <div className={`inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br ${color} text-white shadow-lg`}>
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold">{t(`${key}.title`)}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {t(`${key}.description`)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-semibold">{t(`${key}.title`)}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t(`${key}.description`)}
-                  </p>
-                </div>
-              </div>
+              </MagicCard>
             </BlurFade>
           ))}
         </div>

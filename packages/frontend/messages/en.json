@@ -40,6 +40,32 @@
     "primary": "Create free account",
     "secondary": "Access account"
   },
+  "Stats": {
+    "linksGenerated": "Links generated",
+    "trackedClicks": "Clicks tracked",
+    "activeUsers": "Active users",
+    "uptime": "Platform uptime"
+  },
+  "Features": {
+    "heading": "Powerful features for affiliate automation",
+    "subheading": "Everything you need in one integrated platform",
+    "multiMarketplace": {
+      "title": "40+ Marketplaces",
+      "description": "Support for major stores and affiliate platforms globally"
+    },
+    "automation": {
+      "title": "Complete automation",
+      "description": "Publish to multiple channels with a single click, no manual effort"
+    },
+    "tracking": {
+      "title": "Accurate metrics",
+      "description": "Track clicks, impressions and performance of every link in real-time"
+    },
+    "privacy": {
+      "title": "Privacy guaranteed",
+      "description": "Encrypted data, LGPD compliant and security protections"
+    }
+  },
   "HowItWorks": {
     "heading": "How it works",
     "subheading": "From the product URL to the click metric, in four steps.",

@@ -40,6 +40,32 @@
     "primary": "Criar conta grátis",
     "secondary": "Acessar conta"
   },
+  "Stats": {
+    "linksGenerated": "Links gerados",
+    "trackedClicks": "Cliques rastreados",
+    "activeUsers": "Usuários ativos",
+    "uptime": "Uptime da plataforma"
+  },
+  "Features": {
+    "heading": "Recursos poderosos para automação de afiliados",
+    "subheading": "Tudo que você precisa em uma plataforma integrada",
+    "multiMarketplace": {
+      "title": "40+ Marketplaces",
+      "description": "Suporta as principais lojas e plataformas de afiliados globalmente"
+    },
+    "automation": {
+      "title": "Automação completa",
+      "description": "Publique em vários canais com um único clique, sem esforço manual"
+    },
+    "tracking": {
+      "title": "Métricas precisas",
+      "description": "Rastreie cliques, impressões e performance de cada link em tempo real"
+    },
+    "privacy": {
+      "title": "Privacidade garantida",
+      "description": "Dados encriptados, compliant com LGPD e proteções de segurança"
+    }
+  },
   "HowItWorks": {
     "heading": "Como funciona",
     "subheading": "Da URL do produto até a métrica de clique, em quatro passos.",
