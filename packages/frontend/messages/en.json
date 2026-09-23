@@ -16,7 +16,29 @@
     "titleHighlight": "with zero manual work",
     "description": "Generate official links for the top marketplaces, build campaigns with real offer filters, and publish automatically to your channels — with real click metrics, not estimates.",
     "ctaPrimary": "Get started",
-    "ctaSecondary": "I already have an account"
+    "ctaSecondary": "I already have an account",
+    "noCardRequired": "No card required",
+    "freeForever": "Free forever"
+  },
+  "Benefits": {
+    "automation": {
+      "title": "Smart automation",
+      "description": "Publish to multiple channels in a single click. Save hours of manual work."
+    },
+    "analytics": {
+      "title": "Real-time analytics",
+      "description": "Track clicks, impressions and authentic metrics from every link you share."
+    },
+    "integration": {
+      "title": "40+ integrations ready",
+      "description": "Connect your favorite marketplaces and channels without complications, using official APIs."
+    }
+  },
+  "CTA": {
+    "heading": "Ready to get started?",
+    "subheading": "Create your account in seconds and start promoting with intelligence.",
+    "primary": "Create free account",
+    "secondary": "Access account"
   },
   "HowItWorks": {
     "heading": "How it works",

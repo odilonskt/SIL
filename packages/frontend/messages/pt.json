@@ -16,7 +16,29 @@
     "titleHighlight": "sem esforço manual",
     "description": "Gere links oficiais dos principais marketplaces, monte campanhas com filtros reais de oferta e publique automaticamente nos seus canais — com métricas de clique de verdade, não estimativas.",
     "ctaPrimary": "Começar agora",
-    "ctaSecondary": "Já tenho conta"
+    "ctaSecondary": "Já tenho conta",
+    "noCardRequired": "Nenhum cartão exigido",
+    "freeForever": "Sempre gratuito"
+  },
+  "Benefits": {
+    "automation": {
+      "title": "Automação inteligente",
+      "description": "Publique em múltiplos canais em um único clique. Economize horas de trabalho manual."
+    },
+    "analytics": {
+      "title": "Analytics em tempo real",
+      "description": "Acompanhe cliques, impressões e métricas autênticas de cada link compartilhado."
+    },
+    "integration": {
+      "title": "40+ integrações prontas",
+      "description": "Conecte seus marketplaces e canais favoritos sem complicação, usando APIs oficiais."
+    }
+  },
+  "CTA": {
+    "heading": "Pronto para começar?",
+    "subheading": "Crie sua conta em segundos e comece a divulgar com inteligência.",
+    "primary": "Criar conta grátis",
+    "secondary": "Acessar conta"
   },
   "HowItWorks": {
     "heading": "Como funciona",
