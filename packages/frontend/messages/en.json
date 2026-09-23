@@ -66,6 +66,97 @@
       "description": "Encrypted data, LGPD compliant and security protections"
     }
   },
+  "GettingStarted": {
+    "heading": "Get started in 4 simple steps",
+    "subheading": "You'll be publishing campaigns in minutes, not hours.",
+    "signup": {
+      "title": "1. Create your account",
+      "description": "Sign up for free and start using immediately.",
+      "item1": "Email or SSO",
+      "item2": "No card required"
+    },
+    "connect": {
+      "title": "2. Connect marketplaces",
+      "description": "Authorize access to your favorite marketplaces.",
+      "item1": "Secure OAuth",
+      "item2": "Protected data"
+    },
+    "create": {
+      "title": "3. Build your campaign",
+      "description": "Select products and configure offer filters.",
+      "item1": "Real filters",
+      "item2": "Auto preview"
+    },
+    "launch": {
+      "title": "4. Publish automatically",
+      "description": "Activate and let it run on your channels.",
+      "item1": "Scheduled times",
+      "item2": "Multi-channel"
+    },
+    "cta": "Create free account"
+  },
+  "Testimonials": {
+    "heading": "Loved by affiliate marketers",
+    "subheading": "See what our users say about the platform.",
+    "user1": {
+      "text": "FeedBack Pro saved me 20+ hours per month. My entire affiliate workflow is now 100% automated.",
+      "author": "Marcus Silva",
+      "role": "Digital Marketer"
+    },
+    "user2": {
+      "text": "Real metrics are a game-changer. Finally I know exactly how each link performs.",
+      "author": "Ana Costa",
+      "role": "Content Creator"
+    },
+    "user3": {
+      "text": "Exceptional support and intuitive interface. I recommend it to anyone doing affiliate marketing.",
+      "author": "Roberto Lima",
+      "role": "SEO Specialist"
+    },
+    "user4": {
+      "text": "No more manually updating links in all my posts. Automatic and efficient!",
+      "author": "Juliana Mendes",
+      "role": "Blogger"
+    },
+    "user5": {
+      "text": "Integration with Telegram and Discord is perfect. Instant and tracked posts.",
+      "author": "Felipe Santos",
+      "role": "Community Manager"
+    },
+    "user6": {
+      "text": "Best ROI I've had in marketing automation. FeedBack Pro is essential in my toolkit.",
+      "author": "Carla Oliveira",
+      "role": "Marketing Manager"
+    }
+  },
+  "FAQ": {
+    "heading": "Frequently asked questions",
+    "subheading": "Quick answers to common questions.",
+    "pricing": {
+      "question": "How much does it cost?",
+      "answer": "We start with a free plan with essential features. Paid plans start from $10/month for small content creators, with scales for larger businesses. No setup fee or hidden charges."
+    },
+    "setup": {
+      "question": "How long does setup take?",
+      "answer": "You can be generating links in less than 5 minutes. Just create an account, connect a marketplace (via OAuth), and build your first campaign. For advanced integrations, we provide documentation and support."
+    },
+    "support": {
+      "question": "What's your support like?",
+      "answer": "We offer 24/7 email support, complete documentation, and a blog with tutorials. Pro plans get access to priority chat and monthly best practice webinars."
+    },
+    "data": {
+      "question": "Is my data secure?",
+      "answer": "Yes. We use end-to-end encryption, automatic backups, and are LGPD compliant. We never share your data with third parties without explicit consent."
+    },
+    "api": {
+      "question": "Do you have an API?",
+      "answer": "Yes, we have a complete REST API for programmatic integration. Swagger/OpenAPI documentation is available to all Pro and Enterprise users."
+    },
+    "integration": {
+      "question": "Which marketplaces and channels are supported?",
+      "answer": "We support 40+ marketplaces (Amazon, Mercado Livre, Shopee, etc.) and 11+ channels (Telegram, WhatsApp, Instagram, Discord, etc.). The list grows regularly based on user demand."
+    }
+  }
   "HowItWorks": {
     "heading": "How it works",
     "subheading": "From the product URL to the click metric, in four steps.",

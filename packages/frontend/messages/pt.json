@@ -66,6 +66,97 @@
       "description": "Dados encriptados, compliant com LGPD e proteções de segurança"
     }
   },
+  "GettingStarted": {
+    "heading": "Comece em 4 passos simples",
+    "subheading": "Você estará publicando campanhas em minutos, não em horas.",
+    "signup": {
+      "title": "1. Crie sua conta",
+      "description": "Cadastre-se grátis e comece a usar imediatamente.",
+      "item1": "Email ou SSO",
+      "item2": "Sem cartão exigido"
+    },
+    "connect": {
+      "title": "2. Conecte marketplaces",
+      "description": "Autorize o acesso aos seus marketplaces favoritos.",
+      "item1": "OAuth seguro",
+      "item2": "Dados protegidos"
+    },
+    "create": {
+      "title": "3. Monte sua campanha",
+      "description": "Selecione produtos e configure filtros de oferta.",
+      "item1": "Filtros reais",
+      "item2": "Preview automático"
+    },
+    "launch": {
+      "title": "4. Publique automaticamente",
+      "description": "Ative e deixe rodar nos seus canais.",
+      "item1": "Horários agendados",
+      "item2": "Multi-canal"
+    },
+    "cta": "Criar conta grátis"
+  },
+  "Testimonials": {
+    "heading": "Adorado por automadores de afiliados",
+    "subheading": "Veja o que nossos usuários dizem sobre a plataforma.",
+    "user1": {
+      "text": "FeedBack Pro economizou 20+ horas por mês. Agora meu fluxo de afiliados é 100% automatizado.",
+      "author": "Marcus Silva",
+      "role": "Afiliado Digital"
+    },
+    "user2": {
+      "text": "As métricas reais são um game-changer. Finalmente sei exatamente o desempenho de cada link.",
+      "author": "Ana Costa",
+      "role": "Criadora de Conteúdo"
+    },
+    "user3": {
+      "text": "Suporte excepcional e interface intuitiva. Recomendo para qualquer um que faz marketing de afiliados.",
+      "author": "Roberto Lima",
+      "role": "Especialista em SEO"
+    },
+    "user4": {
+      "text": "Não preciso mais atualizar links manualmente em todos os meus posts. Automático e eficiente!",
+      "author": "Juliana Mendes",
+      "role": "Blogger"
+    },
+    "user5": {
+      "text": "A integração com Telegram e Discord é perfeita. Publicações instantâneas e rastreadas.",
+      "author": "Felipe Santos",
+      "role": "Community Manager"
+    },
+    "user6": {
+      "text": "Melhor ROI que já tive em automação de marketing. FeedBack Pro é essencial no meu toolkit.",
+      "author": "Carla Oliveira",
+      "role": "Gerente de Marketing"
+    }
+  },
+  "FAQ": {
+    "heading": "Perguntas frequentes",
+    "subheading": "Respostas rápidas às dúvidas mais comuns.",
+    "pricing": {
+      "question": "Quanto custa?",
+      "answer": "Começamos com um plano gratuito com recursos essenciais. Planos pagos começam a partir de R$49/mês para pequenos criadores de conteúdo, com escalas para negócios maiores. Não há taxa de setup ou taxas ocultas."
+    },
+    "setup": {
+      "question": "Quanto tempo leva para configurar?",
+      "answer": "Você pode estar gerando links em menos de 5 minutos. Basta criar uma conta, conectar um marketplace (via OAuth) e criar sua primeira campanha. Para integrações avançadas, disponibilizamos documentação e suporte."
+    },
+    "support": {
+      "question": "Como é o suporte?",
+      "answer": "Oferecemos suporte por email 24/7, documentação completa, e um blog com tutoriais. Planos Pro têm acesso a chat prioritário e webinars mensais de melhores práticas."
+    },
+    "data": {
+      "question": "Meus dados estão seguros?",
+      "answer": "Sim. Usamos encriptação end-to-end, backups automáticos, e estamos compliant com LGPD. Nunca compartilhamos seus dados com terceiros sem consentimento explícito."
+    },
+    "api": {
+      "question": "Vocês têm API?",
+      "answer": "Sim, temos uma API REST completa para integração programática. Documentação em swagger/OpenAPI está disponível para todos os usuários Pro e Enterprise."
+    },
+    "integration": {
+      "question": "Quais marketplaces e canais são suportados?",
+      "answer": "Suportamos 40+ marketplaces (Amazon, Mercado Livre, Shopee, etc.) e 11+ canais (Telegram, WhatsApp, Instagram, Discord, etc.). A lista cresce regularmente com base em demandas dos usuários."
+    }
+  }
   "HowItWorks": {
     "heading": "Como funciona",
     "subheading": "Da URL do produto até a métrica de clique, em quatro passos.",
