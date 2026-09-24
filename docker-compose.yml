@@ -1,87 +1,112 @@
-version: '3.8'
+version: '3.9'
 
 services:
-  # Banco de dados
+  # PostgreSQL Database
   postgres:
-    image: postgres:15-alpine
+    image: postgres:16-alpine
+    container_name: projeto_postgres
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: secret
-      POSTGRES_DB: monorepo_db
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_DB: ${DB_NAME:-monorepo_db}
     ports:
-      # Host 5433 -> muitas máquinas Windows já têm um Postgres nativo
-      # (serviço do Windows) ocupando a 5432; ver DATABASE_URL no .env.
-      - '5433:5432'
+      - '5433:5432'  # Windows: 5432 often occupied by native Postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U admin']
-      interval: 10s
-      timeout: 5s
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-admin}']
+      interval: 5s
+      timeout: 3s
       retries: 5
+    networks:
+      - projeto-network
 
-  # Fila (rate limit + agendamento de campanhas)
+  # Redis Cache & Queue
   redis:
     image: redis:7-alpine
+    container_name: projeto_redis
     ports:
       - '6379:6379'
     volumes:
       - redis_data:/data
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
-      interval: 10s
-      timeout: 5s
+      interval: 5s
+      timeout: 3s
       retries: 5
+    networks:
+      - projeto-network
 
-  # Backend
+  # Backend (NestJS + Turborepo)
   backend:
     build:
       context: .
       dockerfile: packages/backend/Dockerfile
       target: development
+    container_name: projeto_backend
     ports:
       - '3001:3001'
+      - '9229:9229'  # Node.js debugger
     env_file:
       - packages/backend/.env.local
     environment:
-      # Sobrescreve o .env.local só nos endereços que precisam apontar
-      # pro nome do serviço Docker em vez de localhost.
-      - DATABASE_URL=postgresql://admin:secret@postgres:5432/monorepo_db
-      - REDIS_URL=redis://redis:6379
-      - NODE_ENV=development
+      DATABASE_URL: postgresql://${DB_USER:-admin}:${DB_PASSWORD:-secret}@postgres:5433/monorepo_db
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: development
+      DEBUG: app:*
     volumes:
-      - ./packages/backend:/app/packages/backend
-      - ./packages/shared:/app/packages/shared
-      - /app/node_modules
-      - /app/packages/backend/node_modules
+      - .:/app                                    # Source code (bind mount)
+      - /app/node_modules                        # Anonymous: protect container deps
+      - /app/packages/backend/dist               # Preserve build artifacts
+      - /app/packages/backend/.next
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: yarn dev
+    command: yarn dev:backend
+    networks:
+      - projeto-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
-  # Frontend
+  # Frontend (Next.js + Turborepo)
   frontend:
     build:
       context: .
       dockerfile: packages/frontend/Dockerfile
       target: development
+    container_name: projeto_frontend
     ports:
       - '3000:3000'
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:3001
-      - NODE_ENV=development
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NODE_ENV: development
     volumes:
-      - ./packages/frontend:/app/packages/frontend
-      - ./packages/shared:/app/packages/shared
-      - /app/node_modules
-      - /app/packages/frontend/node_modules
-      - /app/packages/frontend/.next
+      - .:/app                                    # Source code (bind mount)
+      - /app/node_modules                        # Anonymous: protect container deps
+      - /app/packages/frontend/.next             # Preserve build cache
     depends_on:
-      - backend
-    command: yarn dev
+      backend:
+        condition: service_healthy
+    command: yarn dev:frontend
+    networks:
+      - projeto-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
 volumes:
   postgres_data:
   redis_data:
+
+networks:
+  projeto-network:
+    driver: bridge

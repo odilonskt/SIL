@@ -1,0 +1,111 @@
+.PHONY: docker-help docker-up docker-down docker-logs docker-backend-logs docker-frontend-logs docker-postgres-logs docker-redis-logs docker-shell-backend docker-shell-frontend docker-clean docker-rebuild docker-ps docker-exec-backend docker-exec-frontend
+
+# Colors
+CYAN := \033[0;36m
+NC := \033[0m # No Color
+
+docker-help:
+	@echo "$(CYAN)Docker Commands for Projeto Feedback Pro$(NC)"
+	@echo ""
+	@echo "Starting/Stopping:"
+	@echo "  make docker-up            - Start all services (backend, frontend, postgres, redis)"
+	@echo "  make docker-down          - Stop all services"
+	@echo "  make docker-rebuild       - Rebuild images and start fresh"
+	@echo "  make docker-clean         - Remove all containers and volumes (DESTRUCTIVE)"
+	@echo ""
+	@echo "Monitoring:"
+	@echo "  make docker-ps            - Show running containers"
+	@echo "  make docker-logs          - Follow all logs"
+	@echo "  make docker-backend-logs  - Follow backend logs"
+	@echo "  make docker-frontend-logs - Follow frontend logs"
+	@echo "  make docker-postgres-logs - Follow postgres logs"
+	@echo "  make docker-redis-logs    - Follow redis logs"
+	@echo ""
+	@echo "Shell Access:"
+	@echo "  make docker-shell-backend   - Open shell in backend container"
+	@echo "  make docker-shell-frontend  - Open shell in frontend container"
+	@echo "  make docker-shell-postgres  - Open psql in postgres container"
+	@echo "  make docker-shell-redis     - Open redis-cli in redis container"
+	@echo ""
+	@echo "Debugging:"
+	@echo "  make docker-exec-backend <CMD>  - Execute command in backend"
+	@echo "  make docker-exec-frontend <CMD> - Execute command in frontend"
+
+docker-up:
+	@echo "$(CYAN)Starting all services...$(NC)"
+	docker compose up -d
+	@echo "$(CYAN)Waiting for services to be healthy...$(NC)"
+	@sleep 5
+	@docker compose ps
+	@echo ""
+	@echo "$(CYAN)✓ Services started!$(NC)"
+	@echo "Frontend:  http://localhost:3000"
+	@echo "Backend:   http://localhost:3001"
+	@echo "Postgres:  localhost:5433"
+	@echo "Redis:     localhost:6379"
+
+docker-down:
+	@echo "$(CYAN)Stopping all services...$(NC)"
+	docker compose down
+	@echo "$(CYAN)✓ All services stopped$(NC)"
+
+docker-rebuild:
+	@echo "$(CYAN)Rebuilding images and starting fresh...$(NC)"
+	docker compose down
+	docker compose build --no-cache
+	docker compose up -d
+	@sleep 5
+	@docker compose ps
+
+docker-ps:
+	docker compose ps
+
+docker-logs:
+	docker compose logs -f
+
+docker-backend-logs:
+	docker compose logs -f backend
+
+docker-frontend-logs:
+	docker compose logs -f frontend
+
+docker-postgres-logs:
+	docker compose logs -f postgres
+
+docker-redis-logs:
+	docker compose logs -f redis
+
+docker-shell-backend:
+	docker compose exec backend sh
+
+docker-shell-frontend:
+	docker compose exec frontend sh
+
+docker-shell-postgres:
+	docker compose exec postgres psql -U ${DB_USER:-admin} -d ${DB_NAME:-monorepo_db}
+
+docker-shell-redis:
+	docker compose exec redis redis-cli
+
+docker-exec-backend:
+	docker compose exec backend $(CMD)
+
+docker-exec-frontend:
+	docker compose exec frontend $(CMD)
+
+docker-clean:
+	@echo "$(CYAN)WARNING: This will remove all containers and volumes!$(NC)"
+	@read -p "Are you sure? (y/N) " -n 1 -r; \
+	if [ $$REPLY = "y" ] || [ $$REPLY = "Y" ]; then \
+		docker compose down -v; \
+		echo "$(CYAN)✓ All containers and volumes removed$(NC)"; \
+	else \
+		echo "Aborted"; \
+	fi
+
+# Convenience: docker-up shorthand
+up: docker-up
+down: docker-down
+logs: docker-logs
+shell-backend: docker-shell-backend
+shell-frontend: docker-shell-frontend
