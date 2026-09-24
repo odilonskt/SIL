@@ -698,3 +698,21 @@ model UserIpSession {
   @@index([userId])
   @@index([isAnomalous])
 }
+
+// Track login attempts for brute force detection
+model LoginAttempt {
+  id        String   @id @default(uuid())
+
+  email     String   // Email que tentou fazer login
+  ipAddress String   // De onde veio a tentativa
+  userAgent String?
+
+  success   Boolean  // Sucesso ou falhou
+  reason    String?  // Por que falhou (invalid_password, user_not_found, etc)
+
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ipAddress, createdAt])
+  @@index([success])
+}
