@@ -34,6 +34,8 @@ model User {
   campaigns      Campaign[]
   passwordResetTokens PasswordResetToken[]
   notifications  Notification[]
+  requestLogs    RequestLog[]
+  ipSessions     UserIpSession[]
   telegramChatId String?    @unique
   telegramLinkCodes TelegramLinkCode[]
   // Segredo TOTP (RFC 6238) — sempre criptografado em repouso via
@@ -347,6 +349,7 @@ model ApiKey {
   updatedAt     DateTime  @updatedAt
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   requestLogs   ApiKeyRequestLog[]
+  ipRequestLogs RequestLog[]
 
   @@index([userId])
 }
@@ -637,4 +640,61 @@ enum CampaignApprovalMode {
   AUTOMATIC
   SEMI_AUTOMATIC
   MANUAL
+}
+
+// Request logging for audit trail and anomaly detection
+// Tracks all authenticated API calls, their IPs, and response times
+model RequestLog {
+  id             String   @id @default(uuid())
+
+  // Source identification (one of these must be set)
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  apiKeyId       String?
+  apiKey         ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  botId          String?
+  // Note: Bot relationship would go here if TelegramBot model exists
+
+  // Request metadata
+  ipAddress      String
+  userAgent      String?
+  endpoint       String
+  method         String   // GET, POST, PATCH, DELETE, PUT
+
+  // Response metadata
+  statusCode     Int?
+  responseTimeMs Int?     // Milliseconds
+
+  // Arbitrary metadata (JSON)
+  metadata       Json?
+
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([apiKeyId, createdAt])
+  @@index([ipAddress, createdAt])
+  @@index([statusCode])
+}
+
+// Track user sessions by IP (for anomaly detection)
+model UserIpSession {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  ipAddress      String
+  userAgent      String?
+
+  isAnomalous    Boolean  @default(false)
+  anomalyReasons String[] // e.g. ["impossible_travel", "new_ip"]
+
+  firstSeenAt    DateTime @default(now())
+  lastSeenAt     DateTime @updatedAt
+  requestCount   Int      @default(0)
+
+  @@unique([userId, ipAddress])
+  @@index([userId])
+  @@index([isAnomalous])
 }
