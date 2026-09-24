@@ -7,6 +7,7 @@ import { useAuth } from "../../components/auth/auth-provider";
 import { RealTimeStats } from "../../components/dashboard/real-time-stats";
 import { MarketplaceBreakdown } from "../../components/dashboard/marketplace-breakdown";
 import { TopProducts } from "../../components/dashboard/top-products";
+import { MarketplaceCarousel } from "../../components/dashboard/marketplace-carousel";
 import { AutomationPipelineDiagram } from "../../components/dashboard/automation-pipeline-diagram";
 import { FeedbackChart } from "../../components/dashboard/feedback-chart";
 import { StatsCards } from "../../components/dashboard/stats-cards";
@@ -36,6 +37,11 @@ export default function DashboardPage() {
       {/* Real-time stats from API */}
       <BlurFade delay={0.05} inView>
         <RealTimeStats />
+      </BlurFade>
+
+      {/* Marketplace Carousel */}
+      <BlurFade delay={0.08} inView className="mt-8">
+        <MarketplaceCarousel />
       </BlurFade>
 
       {/* Legacy stats cards */}

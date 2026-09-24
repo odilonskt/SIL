@@ -76,7 +76,9 @@ export class AffiliateLinksService {
   }
 
   // Rastreia o clique antes de mandar o visitante pro marketplace — sem
-  // isso, "cliques"/CTR na analytics seria um número inventado.
+  // isso, "cliques"/CTR na analytics seria um número inventado. Verifica
+  // se link existe (sem ownership: qualquer um pode rastrear clicks em
+  // qualquer link, porque isso é um redirect público acessível por URL).
   async registerClickAndGetTarget(id: string, ip?: string, userAgent?: string): Promise<string> {
     const link = await this.prisma.affiliateLink.findUnique({
       where: { id },
