@@ -4,6 +4,9 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { useAuth } from "../../components/auth/auth-provider";
+import { RealTimeStats } from "../../components/dashboard/real-time-stats";
+import { MarketplaceBreakdown } from "../../components/dashboard/marketplace-breakdown";
+import { TopProducts } from "../../components/dashboard/top-products";
 import { AutomationPipelineDiagram } from "../../components/dashboard/automation-pipeline-diagram";
 import { FeedbackChart } from "../../components/dashboard/feedback-chart";
 import { StatsCards } from "../../components/dashboard/stats-cards";
@@ -25,25 +28,43 @@ export default function DashboardPage() {
             {firstName ? `Olá, ${firstName}` : "Visão geral"}
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Aqui está a visão geral do seu sistema de feedback
+            Analytics de afiliado em tempo real
           </p>
         </div>
       </BlurFade>
 
+      {/* Real-time stats from API */}
       <BlurFade delay={0.05} inView>
+        <RealTimeStats />
+      </BlurFade>
+
+      {/* Legacy stats cards */}
+      <BlurFade delay={0.1} inView className="mt-8">
         <StatsCards />
       </BlurFade>
 
+      {/* Analytics grid */}
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <BlurFade delay={0.1} inView className="lg:col-span-2">
+        <BlurFade delay={0.15} inView className="lg:col-span-2">
+          <MarketplaceBreakdown />
+        </BlurFade>
+        <BlurFade delay={0.2} inView>
+          <TopProducts />
+        </BlurFade>
+      </div>
+
+      {/* Feedback chart */}
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <BlurFade delay={0.25} inView className="lg:col-span-2">
           <FeedbackChart />
         </BlurFade>
-        <BlurFade delay={0.15} inView>
+        <BlurFade delay={0.3} inView>
           <ActivityFeed />
         </BlurFade>
       </div>
 
-      <BlurFade delay={0.2} inView className="mt-6">
+      {/* Automation pipeline */}
+      <BlurFade delay={0.35} inView className="mt-8">
         <AutomationPipelineDiagram />
       </BlurFade>
     </DashboardShell>
