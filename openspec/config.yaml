@@ -8,6 +8,12 @@ schema: spec-driven
 #   context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
+context: |
+  Write all artifacts in Brazilian Portuguese (pt-BR).
+  Developers run on Windows 11 + WSL 2 with Docker Desktop; designs and tasks must work there as well as Linux/macOS.
+  Processes on the host reach Postgres/Redis via 127.0.0.1 (localhost may resolve to ::1 on Windows); containers use
+  the Compose service names.
+  Validation must never reset the database or delete migrations: use `prisma migrate deploy`.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
