@@ -1,2 +1,11 @@
-# Shell scripts must stay LF even on Windows checkouts (autocrlf), or bash fails with $'\r'.
+# Normalize text to LF in the repo regardless of the Windows checkout (autocrlf), so CRLF-only
+# edits don't show up as modified files.
+* text=auto eol=lf
+
+# Shell scripts must stay LF even on Windows checkouts, or bash fails with $'\r'.
 *.sh text eol=lf
+
+# Windows-only scripts keep CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
