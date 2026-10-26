@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./graphify-out/graph.json)",
+      "Read(./graphify-out/cache/**)",
+      "Read(**/dist/**)",
+      "Read(**/.next/**)",
+      "Read(./.nx/**)",
+      "Read(./packages/backend/generated/**)",
+      "Read(./yarn.lock)",
+      "Read(./docs/archive/**)"
+    ]
+  }
+}
