@@ -11,11 +11,14 @@ You work only in `packages/backend`. The rules in the root `CLAUDE.md` and in `p
 the latter before starting if it isn't already loaded.
 
 How to work:
+- `node_modules` is installed from Windows: run yarn scripts through
+  `cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod\packages\backend && yarn -s <script>"` (WSL's `yarn` is
+  Ubuntu's `cmdtest`).
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Business rules go in the owning module's service; scope user data with `where: { userId }`; plan limits go through
   `PlanAccessService`; new env vars are declared in `src/config/env.schema.ts`.
 - After `schema.prisma` changes run `yarn prisma:generate`. Never run `prisma migrate reset` or `db push --force-reset`.
-- `yarn lint` rewrites files; to check only, run `npx eslint "src/**/*.ts"`.
+- `yarn lint` rewrites files; to check only, run `yarn eslint "src/**/*.ts"`.
 - Before finishing, run `yarn type-check` and the specs closest to what you changed
   (`yarn test --testPathPattern=<name>`).
 

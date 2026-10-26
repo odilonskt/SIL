@@ -66,7 +66,15 @@ yarn --cwd packages/backend prisma:generate   # depois de toda mudança no schem
 ```
 
 `yarn lint` do backend roda com `--fix` e reescreve arquivos. Para só checar:
-`cd packages/backend && npx eslint "src/**/*.ts"`.
+`cd packages/backend && yarn eslint "src/**/*.ts"`. Use `yarn eslint`, não `npx eslint` (o npx resolve um caminho
+quebrado a partir do shim hoisted).
+
+### Windows + WSL
+
+O `node_modules` é instalado pelo Windows (inclui binários nativos), então rode yarn, eslint e jest no Windows
+(PowerShell/terminal do VS Code). A partir do WSL: `cmd.exe /c "cd /d C:\caminho\do\repo && yarn ..."`. No WSL o
+`/usr/bin/yarn` do Ubuntu é o pacote `cmdtest`, não o Yarn, e o resolver do `eslint-plugin-import` não carrega.
+Não rode `yarn install` no WSL sobre o mesmo `node_modules`: isso troca os binários e quebra o lado Windows.
 
 ## Nx
 

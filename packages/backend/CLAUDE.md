@@ -15,7 +15,7 @@ yarn test:e2e                              # jest --config ./test/jest-e2e.json 
 yarn prisma:generate                       # re-run after every schema.prisma change
 ```
 
-`yarn lint` here runs eslint with `--fix` and **rewrites files**. To only check: `npx eslint "src/**/*.ts"`.
+`yarn lint` here runs eslint with `--fix` and **rewrites files**. To only check: `yarn eslint "src/**/*.ts"`.
 Specs (`*.spec.ts`) live next to the code they test, not in `test/`.
 
 ## Modules (`src/modules/`)

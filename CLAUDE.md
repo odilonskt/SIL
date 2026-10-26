@@ -42,8 +42,11 @@ yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 ```
 
+- **Run Node tooling on Windows.** `node_modules` is installed from Windows (native binaries); in WSL `yarn` is
+  Ubuntu's `cmdtest` and eslint's resolver fails. From WSL use `cmd.exe /c "cd /d <win path> && yarn ..."`.
+  Use `yarn eslint`, not `npx eslint` (npx resolves a broken path).
 - **`yarn lint` rewrites files**: the backend lint script runs eslint with `--fix`. To only check, use
-  `cd packages/backend && npx eslint "src/**/*.ts"`.
+  `cd packages/backend && yarn eslint "src/**/*.ts"`.
 - How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`
   (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and `docs/DEPLOY.md`.
 

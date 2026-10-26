@@ -49,7 +49,7 @@ Variáveis de ambiente: [`docs/ENVIRONMENT_VARIABLES.md`](docs/ENVIRONMENT_VARIA
 | `yarn db:migrate`, `db:push`, `db:studio`, `db:seed` | Banco (Prisma) |
 
 > **Atenção:** o `lint` do backend roda `eslint --fix` e **reescreve arquivos**. Para só conferir:
-> `cd packages/backend && npx eslint "src/**/*.ts"`.
+> `cd packages/backend && yarn eslint "src/**/*.ts"`.
 
 Docker e deploy: `make help`, `scripts/prod.sh` e [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
