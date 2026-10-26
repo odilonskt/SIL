@@ -32,7 +32,7 @@ Você agora tem um ambiente **completo** para rodar frontend e backend **simulta
 | Arquivo                                | Função                                 |
 | -------------------------------------- | -------------------------------------- |
 | [DEPLOY.md](DEPLOY.md)                 | Guia completo e detalhado de deploy    |
-| [QUICK_COMMANDS.md](QUICK_COMMANDS.md) | Referência rápida de comandos          |
+| [DEVELOPMENT.md](DEVELOPMENT.md)       | Comandos de desenvolvimento            |
 | [DOCKER.md](DOCKER.md)                 | Troubleshooting e boas práticas Docker |
 
 ## 🎯 Como Usar?
@@ -243,8 +243,8 @@ openssl rand -base64 32
 
 - **[DEPLOY.md](DEPLOY.md)** - Guia completo e detalhado
 - **[DOCKER.md](DOCKER.md)** - Docker Compose e troubleshooting
-- **[QUICK_COMMANDS.md](QUICK_COMMANDS.md)** - Referência rápida
-- **[DOCUMENTATION.md](DOCUMENTATION.md)** - Índice central
+- **[DEVELOPMENT.md](DEVELOPMENT.md)** - Desenvolvimento e comandos
+- **[README.md](README.md)** - Índice central
 - **[SECURITY.md](../SECURITY.md)** - Segurança em produção
 - **[PERFORMANCE.md](PERFORMANCE.md)** - Otimizações
 

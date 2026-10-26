@@ -44,8 +44,8 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 
 - **`yarn lint` rewrites files**: the backend lint script runs eslint with `--fix`. To only check, use
   `cd packages/backend && npx eslint "src/**/*.ts"`.
-- Docker/deploy wrappers live in `scripts/` (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and
-  `docs/DEPLOY.md`. Prefer the yarn commands unless you need Docker.
+- How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`
+  (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and `docs/DEPLOY.md`.
 
 ## Rules that always apply
 
