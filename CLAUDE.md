@@ -19,6 +19,13 @@ the limitation instead of building a workaround.
 4. **Specs:** OpenSpec (`openspec/`). Spec Kit is installed on this machine but is not used in this repo; don't run
    `specify init`.
 
+## Delegation (keep the main context for coordination)
+
+- Work confined to one package that touches more than ~3 files: delegate to the `backend` or `frontend` subagent
+  (`.claude/agents/`); they preload the package's skill and report back in a few lines.
+- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
+- The main session plans, decides, and makes cross-package or small edits itself.
+
 ## Monorepo
 
 Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). `packages/backend` (NestJS, Prisma, PostgreSQL) and
