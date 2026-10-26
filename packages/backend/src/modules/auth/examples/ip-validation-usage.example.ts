@@ -264,7 +264,7 @@
 // 4. HELPERS
 // ============================================================================
 
-function parseUserAgent(ua?: string): string {
+export function parseUserAgent(ua?: string): string {
   if (!ua) return 'Desconhecido';
 
   if (ua.includes('Chrome')) return 'Chrome';
@@ -275,7 +275,7 @@ function parseUserAgent(ua?: string): string {
   return 'Outro';
 }
 
-function generateOtp(): string {
+export function generateOtp(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 

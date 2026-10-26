@@ -16,18 +16,13 @@ export class SocialConnectionsService {
     private cryptoService: CredentialCryptoService,
   ) {}
 
-  async createOrUpdate(
-    userId: string,
-    dto: CreateSocialConnectionDto,
-  ) {
+  async createOrUpdate(userId: string, dto: CreateSocialConnectionDto) {
     this.validateCredential(dto.provider, dto.credential);
 
     // Test connection antes de salvar
     const testResult = await this.testConnection(dto.provider, dto.credential);
     if (!testResult.success) {
-      throw new BadRequestException(
-        `Falha ao conectar com ${dto.provider}: ${testResult.error}`,
-      );
+      throw new BadRequestException(`Falha ao conectar com ${dto.provider}: ${testResult.error}`);
     }
 
     const platform = PROVIDER_TO_PLATFORM[dto.provider];
@@ -148,10 +143,7 @@ export class SocialConnectionsService {
     });
   }
 
-  private validateCredential(
-    provider: string,
-    credential: Record<string, unknown>,
-  ): void {
+  private validateCredential(provider: string, credential: Record<string, unknown>): void {
     const validators: Record<string, (c: Record<string, unknown>) => boolean> = {
       telegram: (c) => typeof c.botToken === 'string' && typeof c.chatId === 'string',
       discord: (c) => typeof c.webhookUrl === 'string',
@@ -169,15 +161,11 @@ export class SocialConnectionsService {
   ): Promise<{ success: boolean; error?: string; data?: Record<string, unknown> }> {
     try {
       if (provider === 'telegram') {
-        return await this.testTelegram(
-          credential as Record<string, string>,
-        );
+        return await this.testTelegram(credential as Record<string, string>);
       }
 
       if (provider === 'discord') {
-        return await this.testDiscord(
-          credential as Record<string, string>,
-        );
+        return await this.testDiscord(credential as Record<string, string>);
       }
 
       return { success: false, error: 'Provedor desconhecido' };
@@ -190,9 +178,7 @@ export class SocialConnectionsService {
   }
 
   private async testTelegram(credential: Record<string, string>) {
-    const response = await fetch(
-      `https://api.telegram.org/bot${credential.botToken}/getMe`,
-    );
+    const response = await fetch(`https://api.telegram.org/bot${credential.botToken}/getMe`);
 
     if (!response.ok) {
       return {
