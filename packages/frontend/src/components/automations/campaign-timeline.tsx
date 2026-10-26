@@ -67,7 +67,8 @@ const mockEvents: CampaignEvent[] = [
 const statusConfig = {
   completed: {
     icon: CheckCircle2,
-    color: "bg-green-500",
+    // -600, não -500: ícone branco em cima precisa de 3:1 (WCAG 1.4.11).
+    color: "bg-green-600",
     textColor: "text-green-700 dark:text-green-400",
     badge: "success",
   },

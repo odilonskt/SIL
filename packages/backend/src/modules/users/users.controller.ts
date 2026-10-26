@@ -10,16 +10,19 @@ import { UsersService } from './users.service';
 
 @ApiTags('users')
 @UseGuards(RolesGuard)
-@Roles('ADMIN')
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  // SUPPORT precisa buscar a conta de quem abriu um ticket — leitura só.
+  @Roles('ADMIN', 'SUPPORT')
   @Get()
   findAll(@Query() query: FindUsersQueryDto) {
     return this.usersService.findAll(query.page, query.limit, query.search);
   }
 
+  // Mudar role/isActive é ação de administração, não de suporte.
+  @Roles('ADMIN')
   @Patch(':id')
   update(
     @CurrentUser() admin: AuthenticatedUser,

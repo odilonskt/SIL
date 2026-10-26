@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -34,6 +35,8 @@ interface ProductOfferData {
 
 @Injectable()
 export class ShopeeProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'SHOPEE';
+
   private readonly hostPattern = /(^|\.)shopee\.com\.br$/;
 
   constructor(private readonly config: ConfigService) {}

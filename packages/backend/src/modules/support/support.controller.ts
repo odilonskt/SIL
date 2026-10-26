@@ -24,14 +24,14 @@ export class SupportController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SUPPORT')
   @Get('admin')
   findAllForAdmin(@Query('status') status?: 'OPEN' | 'IN_PROGRESS' | 'CLOSED') {
     return this.service.findAllForAdmin(status);
   }
 
   @UseGuards(RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SUPPORT')
   @Patch('admin/:id')
   respond(
     @CurrentUser() admin: AuthenticatedUser,

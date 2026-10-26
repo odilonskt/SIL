@@ -1,9 +1,12 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { SalesPostStatus } from '../../../generated/prisma/client';
 import { formatBRL, renderTemplate } from '../content/utils/render-template';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
+import { assertValidSalesPostTransition } from '../automation/sales-post-transitions';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import { updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CampaignQueueService } from './queue/campaign-queue.service';
@@ -81,9 +84,15 @@ export class CampaignsService {
 
   async update(userId: string, id: string, dto: UpdateCampaignDto) {
     const current = await this.getOwnedWithDetails(userId, id);
-    const updated = await this.prisma.campaign.update({
-      where: { id },
+
+    await updateOwned(this.prisma.campaign, {
+      id,
+      userId,
       data: dto,
+      notFoundMessage: 'Campanha não encontrada',
+    });
+    const updated = await this.prisma.campaign.findFirst({
+      where: { id, userId },
       include: CAMPAIGN_DETAIL_INCLUDE,
     });
 
@@ -106,10 +115,13 @@ export class CampaignsService {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertRunnable(userId, campaign);
 
-    const updated = await this.prisma.campaign.update({
-      where: { id },
+    await updateOwned(this.prisma.campaign, {
+      id,
+      userId,
       data: { status: 'ACTIVE' },
+      notFoundMessage: 'Campanha não encontrada',
     });
+    const updated = await this.prisma.campaign.findFirst({ where: { id, userId } });
 
     // Modo MANUAL: a campanha fica ACTIVE mas nunca é agendada — só roda
     // quando o usuário chamar run-once explicitamente.
@@ -123,10 +135,13 @@ export class CampaignsService {
   async pause(userId: string, id: string) {
     await this.getOwnedWithDetails(userId, id);
 
-    const updated = await this.prisma.campaign.update({
-      where: { id },
+    await updateOwned(this.prisma.campaign, {
+      id,
+      userId,
       data: { status: 'PAUSED' },
+      notFoundMessage: 'Campanha não encontrada',
     });
+    const updated = await this.prisma.campaign.findFirst({ where: { id, userId } });
 
     await this.campaignQueue.removeRepeatable(id);
 
@@ -240,17 +255,19 @@ export class CampaignsService {
     const result = await publisher.publish(credential, {
       message,
     });
+    const nextStatus = result.success ? 'SENT' : 'FAILED';
+    assertValidSalesPostTransition(salesPost.status as SalesPostStatus, nextStatus);
 
     const [updatedPost] = await this.prisma.$transaction([
       this.prisma.salesPost.update({
         where: { id: salesPost.id },
-        data: { status: result.success ? 'SENT' : 'FAILED' },
+        data: { status: nextStatus },
         select: { id: true, message: true, status: true },
       }),
       this.prisma.salesPostTarget.updateMany({
         where: { salesPostId: salesPost.id },
         data: {
-          status: result.success ? 'SENT' : 'FAILED',
+          status: nextStatus,
           sentAt: result.success ? new Date() : null,
           errorMessage: result.errorMessage,
         },

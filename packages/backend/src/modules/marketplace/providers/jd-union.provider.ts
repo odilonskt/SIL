@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -42,6 +43,8 @@ interface JdGoodsQueryResult {
 
 @Injectable()
 export class JdUnionProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'JD_COM';
+
   private readonly hostPattern = /(^|\.)jd\.com$/;
 
   constructor(private readonly config: ConfigService) {}

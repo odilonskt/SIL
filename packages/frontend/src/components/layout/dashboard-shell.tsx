@@ -19,9 +19,11 @@ import { AppSidebar } from "./app-sidebar";
 interface DashboardShellProps {
   readonly title: string;
   readonly children: React.ReactNode;
+  /** Sidebar a usar neste shell — default é a navegação principal do app. */
+  readonly sidebar?: React.ReactNode;
 }
 
-export function DashboardShell({ title, children }: DashboardShellProps) {
+export function DashboardShell({ title, children, sidebar }: DashboardShellProps) {
   const [unreadCount, setUnreadCount] = useState(0);
   const { user } = useAuth();
   const router = useRouter();
@@ -52,7 +54,7 @@ export function DashboardShell({ title, children }: DashboardShellProps) {
 
   return (
     <SidebarProvider>
-      <AppSidebar />
+      {sidebar ?? <AppSidebar />}
       <SidebarInset>
         <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
           <div className="flex items-center gap-3">

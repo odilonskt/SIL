@@ -1,0 +1,53 @@
+﻿Baseline em 2026-10-26T13:00:42 | branch chore/organize-monorepo
+== yarn type-check -> exit 0
+
+
+ NX   Successfully ran target type-check for 2 projects
+
+
+Output of 2 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      29.8s
+  Cache:             0/2 hit (0%)
+  Critical path:     29.7s (1 task)
+  Recoverable time:  <1ms
+Done in 63.04s.
+== yarn lint -> exit 1
+- @projeto-feedback-prod/backend:lint
+- @projeto-feedback-prod/frontend:lint
+
+  Run duration:      4m 17s
+  Critical path:     4m 17s (1 task)
+  Recoverable time:  <1ms
+
+  Recommendations:
+    - Speed up or split the longest tasks on the critical path:
+        @projeto-feedback-prod/frontend:lint    4m 17s
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+== yarn test -> exit 0
+Output of 2 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      2m 54s
+  Cache:             0/2 hit (0%)
+  Critical path:     2m 54s (1 task)
+  Recoverable time:  <1ms
+
+  Recommendations:
+    - Drastically reduce your run duration by sharing a cache across your team and CI → https://cloud.nx.app/connect/3V8MeKo2RC.
+    - Speed up or split the longest tasks on the critical path:
+        @projeto-feedback-prod/backend:test    2m 54s
+Done in 182.80s.
+== yarn build -> exit 1
+
+  Run duration:      1m 12s
+  Cache:             0/1 hit (0%)
+  Critical path:     1m 12s (1 task)
+  Recoverable time:  <1ms
+
+  Recommendations:
+    - Drastically reduce your run duration by sharing a cache across your team and CI → https://cloud.nx.app/connect/OQMFmOCMBQ.
+    - Speed up or split the longest tasks on the critical path:
+        @projeto-feedback-prod/frontend:build    1m 12s
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.

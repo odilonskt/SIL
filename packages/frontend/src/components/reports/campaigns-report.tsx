@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -76,7 +77,7 @@ export function CampaignsReport() {
   }
 
   if (!report) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
   }
 
   return (

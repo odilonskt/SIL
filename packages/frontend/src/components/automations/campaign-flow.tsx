@@ -50,21 +50,23 @@ const STEPS: Array<{
     label: "Agendamento",
     description: "Configure intervalo e horários",
     icon: Zap,
-    color: "bg-amber-500",
+    // -600, não -500: texto/ícone branco em cima precisa de 3:1 (WCAG
+    // 1.4.11); amber/green/cyan-500 ficam abaixo disso com branco.
+    color: "bg-amber-600",
   },
   {
     id: "templates",
     label: "Templates",
     description: "Personalize as mensagens",
     icon: Settings,
-    color: "bg-green-500",
+    color: "bg-green-600",
   },
   {
     id: "review",
     label: "Revisão",
     description: "Valide e preview",
     icon: CheckCircle2,
-    color: "bg-cyan-500",
+    color: "bg-cyan-600",
   },
   {
     id: "launch",
@@ -155,7 +157,7 @@ export function CampaignFlow() {
                   <div key={step.id} className="flex items-center flex-1">
                     <button
                       onClick={() => handleStepClick(step.id)}
-                      className="relative group flex-shrink-0"
+                      className="relative group flex-shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       disabled={!config.isEnabled(step.id)}
                     >
                       <div
@@ -166,7 +168,7 @@ export function CampaignFlow() {
                             active
                               ? `${step.color} text-white scale-110 shadow-lg`
                               : completed
-                                ? "bg-green-500 text-white"
+                                ? "bg-green-600 text-white"
                                 : "bg-muted text-muted-foreground"
                           }
                           ${!config.isEnabled(step.id) && "opacity-50 cursor-not-allowed"}
@@ -217,7 +219,7 @@ export function CampaignFlow() {
                           active
                             ? `${step.color} text-white shadow-lg`
                             : completed
-                              ? "bg-green-500 text-white"
+                              ? "bg-green-600 text-white"
                               : "bg-muted text-muted-foreground"
                         }
                       `}

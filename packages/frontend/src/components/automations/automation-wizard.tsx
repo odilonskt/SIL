@@ -248,7 +248,7 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                           <button
                             type="button"
                             onClick={() => field.onChange(connection.id)}
-                            className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors ${
+                            className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                               field.value === connection.id
                                 ? "border-primary bg-primary/5"
                                 : "border-border hover:bg-accent"
@@ -345,7 +345,7 @@ export function AutomationWizard({ open, onOpenChange, onCreated }: AutomationWi
                           <button
                             type="button"
                             onClick={() => field.onChange(template.id)}
-                            className={`w-full rounded-lg border p-3 text-left text-sm transition-colors ${
+                            className={`w-full rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                               field.value === template.id
                                 ? "border-primary bg-primary/5"
                                 : "border-border hover:bg-accent"

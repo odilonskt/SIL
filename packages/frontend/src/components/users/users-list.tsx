@@ -158,11 +158,13 @@ export function UsersList() {
                           }}
                           disabled={isSelf || isPending}
                         >
-                          <SelectTrigger className="w-32" aria-label={`Papel de ${target.name}`}>
+                          <SelectTrigger className="w-36" aria-label={`Papel de ${target.name}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="USER">USER</SelectItem>
+                            <SelectItem value="SUPPORT">SUPPORT</SelectItem>
+                            <SelectItem value="ANALYST">ANALYST</SelectItem>
                             <SelectItem value="ADMIN">ADMIN</SelectItem>
                           </SelectContent>
                         </Select>

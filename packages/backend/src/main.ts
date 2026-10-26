@@ -9,7 +9,12 @@ import { join } from 'path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // rawBody: true deixa req.rawBody disponível (Buffer) em toda rota sem
+  // afetar o parsing normal de JSON — necessário pra verificar a assinatura
+  // Ed25519 do Discord sobre os bytes exatos do corpo (ver
+  // DiscordInteractionsController), que uma checagem sobre o objeto já
+  // parseado não reproduziria byte a byte.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const configService = app.get(ConfigService);
 
   // Avatares enviados via /auth/profile/avatar. Cross-Origin-Resource-Policy

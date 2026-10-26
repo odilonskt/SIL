@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProductsService } from './products.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 interface PrismaMock {
@@ -15,11 +16,13 @@ interface PrismaMock {
   productViewLog: { create: jest.Mock; count: jest.Mock };
   feedback: { count: jest.Mock };
   user: { findUnique: jest.Mock };
+  auditLog: { create: jest.Mock };
 }
 
 describe('ProductsService', () => {
   let service: ProductsService;
   let prisma: PrismaMock;
+  let notifications: { create: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -34,10 +37,16 @@ describe('ProductsService', () => {
       productViewLog: { create: jest.fn(), count: jest.fn() },
       feedback: { count: jest.fn() },
       user: { findUnique: jest.fn() },
+      auditLog: { create: jest.fn() },
     };
+    notifications = { create: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ProductsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        ProductsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: NotificationsService, useValue: notifications },
+      ],
     }).compile();
 
     service = module.get<ProductsService>(ProductsService);
@@ -149,6 +158,75 @@ describe('ProductsService', () => {
         where: { id: 'prod-1' },
         data: { status: 'APPROVED' },
       });
+    });
+
+    it('não notifica ninguém quando o produto não veio de uma sugestão (suggestedByUserId nulo)', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', suggestedByUserId: null });
+      prisma.product.update.mockResolvedValue({ id: 'prod-1', status: 'APPROVED' });
+
+      await service.approve('prod-1');
+
+      expect(notifications.create).not.toHaveBeenCalled();
+    });
+
+    it('notifica quem sugeriu o produto ao aprovar', async () => {
+      prisma.product.findUnique.mockResolvedValue({
+        id: 'prod-1',
+        name: 'Fone X',
+        suggestedByUserId: 'user-1',
+      });
+      prisma.product.update.mockResolvedValue({ id: 'prod-1', status: 'APPROVED' });
+
+      await service.approve('prod-1');
+
+      expect(notifications.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ type: 'PRODUCT_APPROVED' }),
+      );
+    });
+
+    it('notifica quem sugeriu o produto ao rejeitar', async () => {
+      prisma.product.findUnique.mockResolvedValue({
+        id: 'prod-1',
+        name: 'Fone X',
+        suggestedByUserId: 'user-1',
+      });
+      prisma.product.update.mockResolvedValue({ id: 'prod-1', status: 'REJECTED' });
+
+      await service.reject('prod-1');
+
+      expect(notifications.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ type: 'PRODUCT_REJECTED' }),
+      );
+    });
+  });
+
+  describe('suggest (sugestão de produto por usuário comum)', () => {
+    it('cria o produto como PENDING com suggestedByUserId, sem checar papel de admin', async () => {
+      prisma.product.create.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+      await service.suggest('user-1', {
+        name: 'Fone X',
+        description: 'desc',
+        categoryId: 'cat-1',
+      });
+
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(prisma.product.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            name: 'Fone X',
+            status: 'PENDING',
+            suggestedByUserId: 'user-1',
+          }),
+        }),
+      );
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'PRODUCT_SUGGESTED', userId: 'user-1' }),
+        }),
+      );
     });
   });
 });

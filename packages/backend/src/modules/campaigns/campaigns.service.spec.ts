@@ -10,7 +10,7 @@ import { CampaignQueueService } from './queue/campaign-queue.service';
 
 interface PrismaMock {
   product: { findMany: jest.Mock };
-  campaign: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
+  campaign: { create: jest.Mock; findFirst: jest.Mock; updateMany: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
   salesPost: { create: jest.Mock; findUnique: jest.Mock; update: jest.Mock };
@@ -63,7 +63,7 @@ describe('CampaignsService', () => {
   beforeEach(async () => {
     prisma = {
       product: { findMany: jest.fn() },
-      campaign: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+      campaign: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
       contentTemplate: { findFirst: jest.fn() },
       socialConnection: { findFirst: jest.fn() },
       salesPost: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
@@ -137,13 +137,28 @@ describe('CampaignsService', () => {
       );
     });
 
-    it('ao editar uma campanha ACTIVE, ressincroniza o scheduler com o novo intervalo', async () => {
+    it('lança NotFoundException ao editar uma campanha de outro usuário (escrita escopada)', async () => {
       prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'ACTIVE' });
-      prisma.campaign.update.mockResolvedValue({
-        ...BASE_CAMPAIGN,
-        intervalMinutes: 120,
-        approvalMode: 'AUTOMATIC',
+      prisma.campaign.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.update('user-2', 'camp-1', { intervalMinutes: 120 })).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.campaign.updateMany).toHaveBeenCalledWith({
+        where: { id: 'camp-1', userId: 'user-2' },
+        data: { intervalMinutes: 120 },
       });
+    });
+
+    it('ao editar uma campanha ACTIVE, ressincroniza o scheduler com o novo intervalo', async () => {
+      prisma.campaign.findFirst
+        .mockResolvedValueOnce({ ...BASE_CAMPAIGN, status: 'ACTIVE' })
+        .mockResolvedValueOnce({
+          ...BASE_CAMPAIGN,
+          intervalMinutes: 120,
+          approvalMode: 'AUTOMATIC',
+        });
+      prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
 
       await service.update('user-1', 'camp-1', { intervalMinutes: 120 });
 
@@ -152,8 +167,10 @@ describe('CampaignsService', () => {
     });
 
     it('ao mudar uma campanha ACTIVE pra modo MANUAL, remove o scheduler em vez de reagendar', async () => {
-      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'ACTIVE' });
-      prisma.campaign.update.mockResolvedValue({ ...BASE_CAMPAIGN, approvalMode: 'MANUAL' });
+      prisma.campaign.findFirst
+        .mockResolvedValueOnce({ ...BASE_CAMPAIGN, status: 'ACTIVE' })
+        .mockResolvedValueOnce({ ...BASE_CAMPAIGN, approvalMode: 'MANUAL' });
+      prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
 
       await service.update('user-1', 'camp-1', { approvalMode: 'MANUAL' });
 
@@ -162,8 +179,10 @@ describe('CampaignsService', () => {
     });
 
     it('não mexe no scheduler ao editar uma campanha que não está ACTIVE', async () => {
-      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
-      prisma.campaign.update.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+      prisma.campaign.findFirst
+        .mockResolvedValueOnce({ ...BASE_CAMPAIGN, status: 'PAUSED' })
+        .mockResolvedValueOnce({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+      prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
 
       await service.update('user-1', 'camp-1', { intervalMinutes: 30 });
 
@@ -284,6 +303,37 @@ describe('CampaignsService', () => {
 
       expect(publisher.publish).toHaveBeenCalled();
       expect(result.salesPost.status).toBe('SENT');
+    });
+
+    it('modo AUTOMATIC marca o post como FAILED quando o disparo falha, sem reenviar automaticamente', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({
+        ...BASE_CAMPAIGN,
+        approvalMode: 'AUTOMATIC',
+      });
+      prisma.salesPost.create.mockResolvedValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'SCHEDULED',
+      });
+      const publisher = {
+        publish: jest.fn().mockResolvedValue({ success: false, errorMessage: 'timeout' }),
+      };
+      publisherRegistry.resolve.mockReturnValue(publisher);
+      prisma.$transaction.mockResolvedValue([
+        { id: 'post-1', message: 'Produto', status: 'FAILED' },
+      ]);
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(publisher.publish).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction).toHaveBeenCalledWith([
+        expect.objectContaining({}),
+        expect.objectContaining({}),
+      ]);
+      expect(prisma.salesPost.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'FAILED' } }),
+      );
+      expect(result.salesPost.status).toBe('FAILED');
     });
   });
 });

@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { BusinessOverviewReport } from "./business-overview-report";
 import { CampaignsReport } from "./campaigns-report";
@@ -11,7 +12,7 @@ export function ReportsPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
   }
 
   if (!user) {

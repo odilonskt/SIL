@@ -1,5 +1,6 @@
 import { Injectable, NotImplementedException } from '@nestjs/common';
 import { AwinLinkBuilderService } from '../awin/awin-link-builder.service';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -9,6 +10,8 @@ import {
 
 @Injectable()
 export class ExpediaProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'EXPEDIA';
+
   private readonly hostPattern = /(^|\.)expedia\.(com|co\.uk|mx|ca)$/;
 
   constructor(private readonly awin: AwinLinkBuilderService) {}

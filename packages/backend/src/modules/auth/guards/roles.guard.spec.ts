@@ -65,6 +65,20 @@ describe('RolesGuard', () => {
     await expect(guard.canActivate(createContext('admin-1'))).resolves.toBe(true);
   });
 
+  it('permite quando o papel do usuário está entre os múltiplos papéis aceitos pela rota', async () => {
+    reflector.getAllAndOverride.mockReturnValue(['ADMIN', 'SUPPORT']);
+    prisma.user.findUnique.mockResolvedValue({ role: 'SUPPORT' });
+
+    await expect(guard.canActivate(createContext('support-1'))).resolves.toBe(true);
+  });
+
+  it('nega quando o papel do usuário não está entre os múltiplos papéis aceitos pela rota', async () => {
+    reflector.getAllAndOverride.mockReturnValue(['ADMIN', 'ANALYST']);
+    prisma.user.findUnique.mockResolvedValue({ role: 'SUPPORT' });
+
+    await expect(guard.canActivate(createContext('support-1'))).rejects.toThrow(ForbiddenException);
+  });
+
   it('relê o papel do banco em vez de confiar numa claim de role do JWT', async () => {
     // Este teste documenta a proteção contra rebaixamento de papel: mesmo
     // que o contexto de execução não carregue nenhuma claim de role, o

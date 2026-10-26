@@ -38,6 +38,10 @@ model User {
   ipSessions     UserIpSession[]
   telegramChatId String?    @unique
   telegramLinkCodes TelegramLinkCode[]
+  discordUserId  String?    @unique
+  discordLinkCodes DiscordLinkCode[]
+  suggestedProducts Product[]
+  telegramConversationState TelegramConversationState?
   // Segredo TOTP (RFC 6238) — sempre criptografado em repouso via
   // CredentialCryptoService, nunca guardado nem devolvido em texto puro.
   twoFactorSecret  String?
@@ -75,9 +79,15 @@ model Product {
   views          ProductViewLog[]
   affiliateLinks AffiliateLink[]
   campaignProducts CampaignProduct[]
+  // Quem sugeriu este produto (ex.: via bot do Telegram) — null pra
+  // cadastro direto de admin (RN04). Só proveniência/notificação; o
+  // catálogo continua compartilhado, isso não é "dono" do produto.
+  suggestedByUserId String?
+  suggestedBy       User?   @relation(fields: [suggestedByUserId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([categoryId])
+  @@index([suggestedByUserId])
 }
 
 model Category {
@@ -184,6 +194,35 @@ model PasswordResetToken {
 // usam esta mesma tabela, com o mesmo ciclo de vida (expira, é usado uma
 // vez só).
 model TelegramLinkCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Estado do assistente conversacional "/montarproduto" e "/divulgar" do bot
+// do Telegram — um rascunho em progresso por usuário (upsert por userId,
+// nunca mais de uma linha). `draft` guarda só os campos já coletados nesta
+// conversa; nada sensível (sem credencial/token aqui).
+model TelegramConversationState {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  step      String
+  draft     Json     @default("{}")
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Mesmo padrão do TelegramLinkCode: código de uso único e com expiração
+// pra vincular a conta da plataforma ao usuário do Discord que roda o
+// slash command — sem isso o bot não sabe de quem é o Role pra liberar /logs.
+model DiscordLinkCode {
   id        String    @id @default(uuid())
   userId    String
   codeHash  String    @unique
@@ -500,6 +539,8 @@ model SalesPostTarget {
 enum Role {
   USER
   ADMIN
+  SUPPORT
+  ANALYST
 }
 
 enum ProductStatus {
@@ -567,6 +608,7 @@ enum PlanTier {
   STARTER
   PRO
   BUSINESS
+  ENTERPRISE
 }
 
 enum BillingCycle {

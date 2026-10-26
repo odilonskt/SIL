@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
+import { DiscordLinkCard } from "./discord-link-card";
 import { TelegramLinkCard } from "./telegram-link-card";
 import { TwoFactorCard } from "./two-factor-card";
 
@@ -124,6 +125,8 @@ export function ChangePasswordForm() {
       </Link>
 
       <TelegramLinkCard />
+
+      <DiscordLinkCard />
 
       <TwoFactorCard />
 

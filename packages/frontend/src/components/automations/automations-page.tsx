@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -142,7 +143,7 @@ export function AutomationsPage() {
   };
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
   }
 
   if (!user) {
@@ -195,7 +196,7 @@ export function AutomationsPage() {
         {isLoading && (
           <div className="space-y-3">
             {Array.from({ length: 2 }).map((_, index) => (
-              <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
+              <Skeleton key={index} className="h-24 rounded-lg" />
             ))}
           </div>
         )}

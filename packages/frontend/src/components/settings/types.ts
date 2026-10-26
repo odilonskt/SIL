@@ -13,7 +13,7 @@ export interface CreatedApiKey extends ApiKey {
   key: string;
 }
 
-export type PlanTier = "STARTER" | "PRO" | "BUSINESS";
+export type PlanTier = "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE";
 export type BillingCycle = "MONTHLY" | "YEARLY";
 export type SubscriptionStatus = "ACTIVE" | "CANCELED" | "EXPIRED" | "INACTIVE";
 export type PaymentStatus = "PENDING" | "CONFIRMED" | "FAILED" | "REFUNDED";
@@ -22,6 +22,7 @@ export const PLAN_TIER_LABEL: Record<PlanTier, string> = {
   STARTER: "Iniciante",
   PRO: "Profissional",
   BUSINESS: "Agência",
+  ENTERPRISE: "Enterprise",
 };
 
 export const BILLING_CYCLE_LABEL: Record<BillingCycle, string> = {

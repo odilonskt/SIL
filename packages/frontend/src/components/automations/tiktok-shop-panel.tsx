@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -64,7 +65,7 @@ export function TikTokShopPanel({ connection }: Readonly<TikTokShopPanelProps>) 
 
   const renderProducts = () => {
     if (isLoading) {
-      return <div className="h-16 animate-pulse rounded-lg bg-muted" />;
+      return <Skeleton className="h-16 rounded-lg" />;
     }
 
     if (products.length === 0) {

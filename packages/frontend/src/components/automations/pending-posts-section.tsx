@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -49,7 +50,7 @@ export function PendingPostsSection(): React.JSX.Element {
   };
 
   if (isLoading) {
-    return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-24 rounded-lg" />;
   }
 
   // Sem posts pendentes: não polui a página com um card vazio.

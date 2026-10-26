@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -137,7 +138,7 @@ export function CategoriesManagerDialog({
 
   function renderCategoriesList(): React.JSX.Element {
     if (isLoading) {
-      return <div className="h-32 animate-pulse rounded-lg bg-muted" />;
+      return <Skeleton className="h-32 rounded-lg" />;
     }
     if (categories.length === 0) {
       return <p className="text-sm text-muted-foreground">Nenhuma categoria criada ainda.</p>;

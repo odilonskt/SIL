@@ -96,6 +96,28 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
   },
+  {
+    tier: 'ENTERPRISE',
+    billingCycle: 'MONTHLY',
+    name: 'Enterprise',
+    priceInCents: 29900,
+    maxAffiliateLinksPerMonth: null,
+    apiEnabled: true,
+    maxApiRequestsPerMonth: null,
+    maxPublicationsPerMonth: null,
+    maxTeamMembers: 20,
+  },
+  {
+    tier: 'ENTERPRISE',
+    billingCycle: 'YEARLY',
+    name: 'Enterprise',
+    priceInCents: 299000,
+    maxAffiliateLinksPerMonth: null,
+    apiEnabled: true,
+    maxApiRequestsPerMonth: null,
+    maxPublicationsPerMonth: null,
+    maxTeamMembers: 20,
+  },
 ];
 
 async function main() {

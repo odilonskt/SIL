@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
 
@@ -16,7 +17,10 @@ const SAFE_USER_SELECT = {
 
 @Injectable()
 export class ProductsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async create(userId: string, createProductDto: CreateProductDto) {
     await this.assertAdmin(userId, 'criar produtos');
@@ -24,8 +28,9 @@ export class ProductsService {
     return this.prisma.product.create({
       data: {
         ...createProductDto,
-        // Cadastro direto por admin já entra aprovado (RN04); um fluxo de
-        // sugestão de produto por usuário comum entraria como PENDING.
+        // Cadastro direto por admin já entra aprovado (RN04); o fluxo de
+        // sugestão por usuário comum (suggest(), ex.: via bot do Telegram)
+        // entra como PENDING — ver suggestedByUserId.
         status: 'APPROVED',
       },
       include: {
@@ -43,6 +48,34 @@ export class ProductsService {
         },
       },
     });
+  }
+
+  /**
+   * Um usuário comum sugere um produto novo pro catálogo (ex.: via
+   * "/montarproduto" no bot do Telegram) — sempre PENDING, nunca
+   * auto-aprovado, até um admin revisar (RN04 continua valendo). Diferente
+   * de `create()`, que é ação de admin e já entra aprovada.
+   */
+  async suggest(userId: string, createProductDto: CreateProductDto) {
+    const product = await this.prisma.product.create({
+      data: {
+        ...createProductDto,
+        status: 'PENDING',
+        suggestedByUserId: userId,
+      },
+      include: { category: true },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'PRODUCT_SUGGESTED',
+        entity: 'Product',
+        entityId: product.id,
+        userId,
+      },
+    });
+
+    return product;
   }
 
   async findAll(page = 1, limit = 10, categoryId?: string, search?: string) {
@@ -163,19 +196,39 @@ export class ProductsService {
   }
 
   async approve(id: string) {
-    await this.assertExists(id);
-    return this.prisma.product.update({
+    const product = await this.assertExists(id);
+    const updated = await this.prisma.product.update({
       where: { id },
       data: { status: 'APPROVED' },
     });
+
+    if (product.suggestedByUserId) {
+      await this.notifications.create(product.suggestedByUserId, {
+        type: 'PRODUCT_APPROVED',
+        title: 'Produto aprovado',
+        message: `Seu produto "${product.name}" foi aprovado e já pode ser divulgado.`,
+      });
+    }
+
+    return updated;
   }
 
   async reject(id: string) {
-    await this.assertExists(id);
-    return this.prisma.product.update({
+    const product = await this.assertExists(id);
+    const updated = await this.prisma.product.update({
       where: { id },
       data: { status: 'REJECTED' },
     });
+
+    if (product.suggestedByUserId) {
+      await this.notifications.create(product.suggestedByUserId, {
+        type: 'PRODUCT_REJECTED',
+        title: 'Produto não aprovado',
+        message: `Seu produto "${product.name}" não foi aprovado para divulgação.`,
+      });
+    }
+
+    return updated;
   }
 
   async archive(id: string) {
@@ -268,11 +321,13 @@ export class ProductsService {
   private async assertExists(id: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, name: true, suggestedByUserId: true },
     });
 
     if (!product) {
       throw new NotFoundException('Produto não encontrado');
     }
+
+    return product;
   }
 }

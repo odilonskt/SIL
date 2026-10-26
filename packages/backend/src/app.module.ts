@@ -13,6 +13,7 @@ import { AutomationModule } from './modules/automation/automation.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ContentModule } from './modules/content/content.module';
+import { DiscordBotModule } from './modules/discord-bot/discord-bot.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { HealthModule } from './modules/health/health.module';
 import { LegalModule } from './modules/legal/legal.module';
@@ -101,6 +102,7 @@ import { validateEnv } from './config/env.schema';
     UsersModule,
     LegalModule,
     TelegramBotModule,
+    DiscordBotModule,
     ActivityModule,
     SocialConnectionsModule,
   ],

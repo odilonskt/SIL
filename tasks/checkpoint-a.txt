@@ -1,0 +1,7 @@
+﻿Checkpoint A em 2026-10-26T13:19:41 (apos O1-O4 + A1-A4)
+== yarn type-check -> exit 0
+NX   Successfully ran target type-check for 2 projects
+Cache:             0/2 hit (0%)
+== yarn test -> exit 0
+NX   Successfully ran target test for 2 projects
+Cache:             0/2 hit (0%)
