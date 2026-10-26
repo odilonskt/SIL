@@ -2,11 +2,13 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { PrismaService } from '../../shared/prisma/prisma.service';
+import { ApiKeyUsageLogService } from '../services/api-key-usage-log.service';
 import { hashApiKey } from '../utils/hash-api-key';
 
 export interface ApiKeyRequest extends Request {
@@ -16,7 +18,10 @@ export interface ApiKeyRequest extends Request {
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly usageLog: ApiKeyUsageLogService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<ApiKeyRequest>();
@@ -64,8 +69,11 @@ export class ApiKeyGuard implements CanActivate {
       throw invalidKeyError;
     }
 
+    // Daqui em diante a chave está identificada: toda recusa entra no log de
+    // uso da chave (o ApiKeyAuditInterceptor não roda quando o guard recusa).
     const subscription = apiKey.user.subscription;
     if (!subscription || subscription.status !== 'ACTIVE' || !subscription.plan.apiEnabled) {
+      await this.usageLog.record(apiKey.id, request, HttpStatus.FORBIDDEN);
       throw new ForbiddenException('O plano atual da conta não inclui acesso à API');
     }
 
@@ -80,6 +88,7 @@ export class ApiKeyGuard implements CanActivate {
       });
 
       if (usedThisMonth >= monthlyLimit) {
+        await this.usageLog.record(apiKey.id, request, HttpStatus.FORBIDDEN);
         throw new ForbiddenException(
           'Limite mensal de requisições da API do plano atual foi atingido',
         );

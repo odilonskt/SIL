@@ -9,6 +9,7 @@ interface PrismaMock {
     create: jest.Mock;
     findMany: jest.Mock;
     findUnique: jest.Mock;
+    findFirst: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
     count: jest.Mock;
@@ -30,6 +31,7 @@ describe('ProductsService', () => {
         create: jest.fn(),
         findMany: jest.fn(),
         findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
         delete: jest.fn(),
         count: jest.fn(),
@@ -117,6 +119,80 @@ describe('ProductsService', () => {
 
       await service.findOne('prod-1', '127.0.0.1');
       expect(prisma.productViewLog.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findApprovedSummary (detalhe da API pública)', () => {
+    // Emula o filtro do where sobre uma "tabela" em memória: o mock só
+    // devolve a linha se id E status baterem com o que o service pediu.
+    const rows = [
+      { id: 'approved', status: 'APPROVED', name: 'A' },
+      { id: 'pending', status: 'PENDING', name: 'P' },
+      { id: 'rejected', status: 'REJECTED', name: 'R' },
+      { id: 'archived', status: 'ARCHIVED', name: 'X' },
+    ];
+
+    beforeEach(() => {
+      prisma.product.findFirst.mockImplementation(
+        ({ where }: { where: { id: string; status?: string } }) =>
+          Promise.resolve(
+            rows.find(
+              (row) =>
+                row.id === where.id && (where.status === undefined || row.status === where.status),
+            ) ?? null,
+          ),
+      );
+    });
+
+    it('retorna o produto aprovado', async () => {
+      await expect(service.findApprovedSummary('approved')).resolves.toMatchObject({
+        id: 'approved',
+      });
+    });
+
+    it.each(['pending', 'rejected', 'archived'])(
+      'lança NotFoundException para produto %s (tratado como inexistente)',
+      async (id) => {
+        await expect(service.findApprovedSummary(id)).rejects.toThrow(NotFoundException);
+      },
+    );
+
+    it('lança NotFoundException para id inexistente', async () => {
+      await expect(service.findApprovedSummary('missing')).rejects.toThrow(NotFoundException);
+    });
+
+    it('filtra por status APPROVED no where e usa select explícito sem feedbacks', async () => {
+      await service.findApprovedSummary('approved');
+
+      const args = prisma.product.findFirst.mock.calls[0][0] as {
+        where: unknown;
+        select: Record<string, unknown>;
+        include?: unknown;
+      };
+      expect(args.where).toEqual({ id: 'approved', status: 'APPROVED' });
+      expect(args.include).toBeUndefined();
+      expect(Object.keys(args.select).sort()).toEqual(
+        [
+          '_count',
+          'category',
+          'createdAt',
+          'description',
+          'id',
+          'imageUrl',
+          'name',
+          'originalPrice',
+          'price',
+        ].sort(),
+      );
+      expect(args.select).not.toHaveProperty('feedbacks');
+      expect(args.select).not.toHaveProperty('suggestedByUserId');
+    });
+
+    it('nunca grava ProductViewLog (nem no sucesso, nem no 404)', async () => {
+      await service.findApprovedSummary('approved');
+      await expect(service.findApprovedSummary('pending')).rejects.toThrow(NotFoundException);
+
+      expect(prisma.productViewLog.create).not.toHaveBeenCalled();
     });
   });
 

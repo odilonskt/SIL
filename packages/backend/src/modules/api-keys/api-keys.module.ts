@@ -5,11 +5,18 @@ import { ApiKeysService } from './api-keys.service';
 import { ApiKeyThrottlerGuard } from './guards/api-key-throttler.guard';
 import { ApiKeyGuard } from './guards/api-key.guard';
 import { ApiKeyAuditInterceptor } from './interceptors/api-key-audit.interceptor';
+import { ApiKeyUsageLogService } from './services/api-key-usage-log.service';
 
 @Module({
   imports: [PrismaModule],
   controllers: [ApiKeysController],
-  providers: [ApiKeysService, ApiKeyGuard, ApiKeyThrottlerGuard, ApiKeyAuditInterceptor],
-  exports: [ApiKeyGuard, ApiKeyThrottlerGuard, ApiKeyAuditInterceptor],
+  providers: [
+    ApiKeysService,
+    ApiKeyUsageLogService,
+    ApiKeyGuard,
+    ApiKeyThrottlerGuard,
+    ApiKeyAuditInterceptor,
+  ],
+  exports: [ApiKeyUsageLogService, ApiKeyGuard, ApiKeyThrottlerGuard, ApiKeyAuditInterceptor],
 })
 export class ApiKeysModule {}

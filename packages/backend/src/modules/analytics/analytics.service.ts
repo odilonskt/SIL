@@ -126,16 +126,27 @@ export class AnalyticsService {
     // Enrich with marketplace info
     const linkIds = clicks.map((c) => c.affiliateLinkId);
     const links = await this.prisma.affiliateLink.findMany({
-      where: { id: { in: linkIds } },
+      where: { id: { in: linkIds }, userId },
       select: { id: true, marketplace: true },
     });
 
     const linkMap = new Map(links.map((l) => [l.id, l.marketplace]));
 
-    return clicks.map((c) => ({
-      marketplace: linkMap.get(c.affiliateLinkId),
-      clickCount: c._count.id,
-    }));
+    // Uma entrada por marketplace (soma dos cliques de todos os links do dono
+    // naquele marketplace), da maior para a menor.
+    const clicksPerMarketplace = new Map<string, number>();
+    for (const c of clicks) {
+      const marketplace = linkMap.get(c.affiliateLinkId);
+      if (!marketplace) continue;
+      clicksPerMarketplace.set(
+        marketplace,
+        (clicksPerMarketplace.get(marketplace) ?? 0) + c._count.id,
+      );
+    }
+
+    return [...clicksPerMarketplace.entries()]
+      .map(([marketplace, clickCount]) => ({ marketplace, clickCount }))
+      .sort((a, b) => b.clickCount - a.clickCount);
   }
 
   async getUserTopProducts(userId: string, limit = 10) {
@@ -156,9 +167,7 @@ export class AnalyticsService {
       take: limit,
     });
 
-    const linkIdToProductId = new Map(
-      affiliateLinks.map((l) => [l.id, l.productId]),
-    );
+    const linkIdToProductId = new Map(affiliateLinks.map((l) => [l.id, l.productId]));
 
     return clicks.map((c) => ({
       productId: linkIdToProductId.get(c.affiliateLinkId),

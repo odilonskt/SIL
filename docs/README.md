@@ -34,6 +34,13 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
 
+## API pública e MCP
+
+| Doc | Para quê |
+|---|---|
+| [PUBLIC_API.md](PUBLIC_API.md) | Rotas de leitura por chave de API (`public-api/`), limites e erros |
+| [../packages/mcp/README.md](../packages/mcp/README.md) | Servidor MCP local (stdio) para o afiliado: ferramentas, chave, configuração do cliente |
+
 ## Segurança
 
 | Doc | Para quê |
