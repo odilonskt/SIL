@@ -14,19 +14,19 @@ cp .env.production.example .env.production
 # Start (com um comando!)
 make deploy
 # ou
-bash prod.sh docker:up
+bash scripts/prod.sh docker:up
 
 # Ver status
 make docker:status
-bash prod.sh status
+bash scripts/prod.sh status
 
 # Ver logs
 make docker:logs
-bash prod.sh docker:logs
+bash scripts/prod.sh docker:logs
 
 # Parar
 make docker:down
-bash prod.sh docker:down
+bash scripts/prod.sh docker:down
 ```
 
 ### Opção 2: Makefile
@@ -49,15 +49,15 @@ make docker-logs        # Ver logs
 ### Opção 3: Script Produção
 
 ```bash
-# Comparar com dev.sh, mas para produção
-./prod.sh help          # Ver ajuda
-./prod.sh build         # Build de produção
-./prod.sh docker:up     # Docker up
-./prod.sh deploy        # Build + start
-./prod.sh full-deploy   # Tudo do zero
-./prod.sh status        # Ver status
-./prod.sh health        # Health check
-./prod.sh docker:logs   # Ver logs
+# Comparar com scripts/dev.sh, mas para produção
+./scripts/prod.sh help          # Ver ajuda
+./scripts/prod.sh build         # Build de produção
+./scripts/prod.sh docker:up     # Docker up
+./scripts/prod.sh deploy        # Build + start
+./scripts/prod.sh full-deploy   # Tudo do zero
+./scripts/prod.sh status        # Ver status
+./scripts/prod.sh health        # Health check
+./scripts/prod.sh docker:logs   # Ver logs
 ```
 
 ## 🔄 Comparação: Desenvolvimento vs Produção
@@ -74,7 +74,7 @@ docker-compose up
 make dev:docker
 
 # Opção 3: Manual
-./dev.sh dev
+./scripts/dev.sh dev
 ```
 
 **Resultado**: Frontend em http://localhost:3000, Backend em http://localhost:3001
@@ -85,11 +85,11 @@ make dev:docker
 # Docker (recomendado)
 docker-compose -f docker-compose.prod.yml up -d
 make deploy
-bash prod.sh docker:up
+bash scripts/prod.sh docker:up
 
 # Local (sem Docker)
-bash prod.sh build
-bash prod.sh start
+bash scripts/prod.sh build
+bash scripts/prod.sh start
 
 # Makefile
 make full-deploy
@@ -102,16 +102,16 @@ make full-deploy
 | Tarefa              | Comando                     | Alternativas                                                                    |
 | ------------------- | --------------------------- | ------------------------------------------------------------------------------- |
 | **DESENVOLVIMENTO** |                             |                                                                                 |
-| Rodar dev local     | `make dev`                  | `yarn dev`, `./dev.sh dev`                                                      |
+| Rodar dev local     | `make dev`                  | `yarn dev`, `./scripts/dev.sh dev`                                                      |
 | Frontend            | `make dev:frontend`         | `cd packages/frontend && yarn dev`                                              |
 | Backend             | `make dev:backend`          | `cd packages/backend && yarn dev`                                               |
 | Docker dev          | `make dev:docker`           | `docker-compose up`                                                             |
 | **PRODUÇÃO**        |                             |                                                                                 |
-| Build completo      | `make build:prod`           | `bash prod.sh build`, `bash prod.sh build`                                      |
-| Docker up           | `make docker:up`            | `bash prod.sh docker:up`, `docker-compose -f docker-compose.prod.yml up -d`     |
-| Docker down         | `make docker:down`          | `bash prod.sh docker:down`                                                      |
-| Deploy (tudo)       | `make deploy`               | `bash prod.sh deploy`                                                           |
-| Full deploy         | `make full-deploy`          | `bash prod.sh full-deploy`                                                      |
+| Build completo      | `make build:prod`           | `bash scripts/prod.sh build`, `bash scripts/prod.sh build`                                      |
+| Docker up           | `make docker:up`            | `bash scripts/prod.sh docker:up`, `docker-compose -f docker-compose.prod.yml up -d`     |
+| Docker down         | `make docker:down`          | `bash scripts/prod.sh docker:down`                                                      |
+| Deploy (tudo)       | `make deploy`               | `bash scripts/prod.sh deploy`                                                           |
+| Full deploy         | `make full-deploy`          | `bash scripts/prod.sh full-deploy`                                                      |
 | **TESTES**          |                             |                                                                                 |
 | Tests               | `make test`                 | `yarn test`, `turbo run test`                                                   |
 | Test watch          | `make test-watch`           | `yarn test:watch`                                                               |
@@ -126,13 +126,13 @@ make full-deploy
 | Push schema         | `make db:push`              | `npx prisma db push`                                                            |
 | Studio              | `make db:studio`            | `cd packages/backend && npx prisma studio`                                      |
 | **MONITORAMENTO**   |                             |                                                                                 |
-| Status              | `make status`               | `bash prod.sh status`                                                           |
-| Health              | `make health`               | `bash prod.sh health`                                                           |
-| Logs                | `make docker:logs`          | `bash prod.sh docker:logs`, `docker-compose -f docker-compose.prod.yml logs -f` |
+| Status              | `make status`               | `bash scripts/prod.sh status`                                                           |
+| Health              | `make health`               | `bash scripts/prod.sh health`                                                           |
+| Logs                | `make docker:logs`          | `bash scripts/prod.sh docker:logs`, `docker-compose -f docker-compose.prod.yml logs -f` |
 | Logs backend        | `make docker:logs-backend`  | `docker-compose -f docker-compose.prod.yml logs -f backend`                     |
 | Logs frontend       | `make docker:logs-frontend` | `docker-compose -f docker-compose.prod.yml logs -f frontend`                    |
 | **MAINTENANCE**     |                             |                                                                                 |
-| Clean               | `make clean`                | `bash prod.sh clean`                                                            |
+| Clean               | `make clean`                | `bash scripts/prod.sh clean`                                                            |
 | Audit               | `make audit`                | `yarn audit`                                                                    |
 | Update deps         | `make update-deps`          | `yarn upgrade-interactive`                                                      |
 
@@ -211,14 +211,14 @@ Isto executa:
 
 ```bash
 # Step 1: Build
-bash prod.sh build
+bash scripts/prod.sh build
 
 # Step 2: Docker up
-bash prod.sh docker:up
+bash scripts/prod.sh docker:up
 
 # Step 3: Check
-bash prod.sh health
-bash prod.sh status
+bash scripts/prod.sh health
+bash scripts/prod.sh status
 ```
 
 ## 🔍 Verificação Rápida
@@ -251,8 +251,8 @@ make <comando>  # Mais simples e consistente
 ### Scripts para mais controle
 
 ```bash
-./prod.sh <comando>   # Mais opções e flexibilidade
-./dev.sh <comando>    # Desenvolvimento
+./scripts/prod.sh <comando>   # Mais opções e flexibilidade
+./scripts/dev.sh <comando>    # Desenvolvimento
 ```
 
 ### Docker para consistência
@@ -270,14 +270,14 @@ docker-compose -f docker-compose.prod.yml up    # Produção
 | `can't connect to database` | Verificar DATABASE_URL em `.env.production`                  |
 | `JWT token invalid`         | Fazer login novamente (JWT_SECRET pode ter mudado)           |
 | `Image not found`           | `docker-compose -f docker-compose.prod.yml build --no-cache` |
-| `Permission denied`         | `chmod +x prod.sh dev.sh`                                    |
+| `Permission denied`         | `chmod +x scripts/prod.sh scripts/dev.sh`                                    |
 
 ## 📞 Ajuda
 
 ```bash
 # Ver ajuda dos scripts
-./prod.sh help
-./dev.sh help
+./scripts/prod.sh help
+./scripts/dev.sh help
 
 # Ver todos os comandos Make
 make help

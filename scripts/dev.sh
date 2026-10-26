@@ -1,9 +1,11 @@
 #!/bin/bash
 
 # Script para desenvolvimento do Monorepo
-# Uso: ./dev.sh [opção]
+# Uso: ./scripts/dev.sh [opção]
 
 set -e
+
+cd "$(dirname "$0")/.."
 
 COLOR_RESET='\033[0m'
 COLOR_BLUE='\033[34m'
@@ -195,7 +197,7 @@ show_help() {
 ${COLOR_BLUE}📚 Desenvolvimento do Monorepo${COLOR_RESET}
 
 ${COLOR_GREEN}Uso:${COLOR_RESET}
-  ./dev.sh [comando]
+  ./scripts/dev.sh [comando]
 
 ${COLOR_GREEN}Comandos:${COLOR_RESET}
   ${COLOR_BLUE}install${COLOR_RESET}          Instalar dependências
@@ -214,11 +216,11 @@ ${COLOR_GREEN}Comandos:${COLOR_RESET}
   ${COLOR_BLUE}help${COLOR_RESET}             Mostrar esta mensagem
 
 ${COLOR_GREEN}Exemplos:${COLOR_RESET}
-  ./dev.sh install          # Instalar dependências
-  ./dev.sh dev              # Rodar localmente
-  ./dev.sh dev:docker       # Rodar com Docker
-  ./dev.sh test             # Rodar testes
-  ./dev.sh build            # Build para produção
+  ./scripts/dev.sh install          # Instalar dependências
+  ./scripts/dev.sh dev              # Rodar localmente
+  ./scripts/dev.sh dev:docker       # Rodar com Docker
+  ./scripts/dev.sh test             # Rodar testes
+  ./scripts/dev.sh build            # Build para produção
 
 ${COLOR_YELLOW}Requisitos:${COLOR_RESET}
   - Yarn (https://yarnpkg.com)

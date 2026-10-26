@@ -57,7 +57,7 @@ cd projeto-feedback-prod
 yarn install
 
 # Ou usar o script
-./dev.sh install
+./scripts/dev.sh install
 ```
 
 ### 3. Configurar Variáveis de Ambiente
@@ -94,7 +94,7 @@ NODE_ENV=development
 ```bash
 yarn prisma:generate
 # ou
-./dev.sh prisma
+./scripts/dev.sh prisma
 ```
 
 ### 5. Configurar Database
@@ -154,22 +154,22 @@ docker-compose down
 
 ```bash
 # Ajuda
-./dev.sh help
+./scripts/dev.sh help
 
 # Rodar localmente
-./dev.sh dev
+./scripts/dev.sh dev
 
 # Rodar com Docker
-./dev.sh dev:docker
+./scripts/dev.sh dev:docker
 
 # Apenas testes
-./dev.sh test
+./scripts/dev.sh test
 
 # Build para produção
-./dev.sh build
+./scripts/dev.sh build
 
 # Limpar
-./dev.sh clean
+./scripts/dev.sh clean
 ```
 
 ## 🧪 Testes
@@ -374,7 +374,7 @@ projeto-feedback-prod/
 ├── scripts/
 │   └── git-flow-helpers.sh          # Helpers Git
 ├── docker-compose.yml               # Orquestração Docker
-├── dev.sh                           # Script de desenvolvimento
+├── scripts/dev.sh                           # Script de desenvolvimento
 ├── turbo.json                       # Configuração Turborepo
 ├── tsconfig.base.json               # Config TypeScript base
 ├── package.json                     # Package.json raiz
@@ -465,7 +465,7 @@ yarn type-check       # TypeScript check
 ### Dev Script
 
 ```bash
-./dev.sh help            # Mostrar todos os comandos disponíveis
+./scripts/dev.sh help            # Mostrar todos os comandos disponíveis
 ```
 
 ## 🚢 Deploy

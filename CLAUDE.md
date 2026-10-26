@@ -52,7 +52,7 @@ Jest rootDir for the backend is `src`, and spec files (`*.spec.ts`) live next to
 
 Frontend tests are also Jest (`packages/frontend/*.test.ts(x)` colocated with source, e.g. `src/lib/api.test.ts`).
 
-Docker (see `DOCKER.md`, `DEPLOY.md`): `docker-compose up` for local dev, `docker-compose.prod.yml` for production; `Makefile` and `prod.sh`/`dev.sh` wrap the same operations (`make dev`, `make deploy`, etc.) — prefer the `yarn`/direct commands above unless you specifically need Docker.
+Docker (see `DOCKER.md`, `DEPLOY.md`): `docker-compose up` for local dev, `docker-compose.prod.yml` for production; `Makefile` and `scripts/prod.sh`/`scripts/dev.sh` wrap the same operations (`make dev`, `make deploy`, etc.) — prefer the `yarn`/direct commands above unless you specifically need Docker.
 
 ## Backend architecture (`packages/backend/src`)
 

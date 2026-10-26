@@ -222,9 +222,7 @@ projeto-feedback-prod/
 │           └── public/
 │
 ├── 🔧 Scripts
-│   ├── dev.sh                         # Script desenvolvimento
-│   ├── install-in-all.sh             # Instalação
-│   ├── fix-git.sh                    # Correções Git
+│   ├── scripts/dev.sh                         # Script desenvolvimento
 │   └── scripts/
 │       └── git-flow-helpers.sh
 │
@@ -268,22 +266,22 @@ projeto-feedback-prod/
 
 ```bash
 # Verificar status do projeto
-./dev.sh status
+./scripts/dev.sh status
 
 # Iniciar desenvolvimento
-./dev.sh dev
+./scripts/dev.sh dev
 
 # Rodar testes
-./dev.sh test
+./scripts/dev.sh test
 
 # Checar linting
-./dev.sh lint
+./scripts/dev.sh lint
 
 # Ver database Prisma Studio
-./dev.sh prisma-studio
+./scripts/dev.sh prisma-studio
 
 # Limpar node_modules
-./dev.sh clean
+./scripts/dev.sh clean
 ```
 
 ### Debugging

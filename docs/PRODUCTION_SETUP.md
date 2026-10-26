@@ -8,7 +8,7 @@ Você agora tem um ambiente **completo** para rodar frontend e backend **simulta
 
 | Arquivo              | Função                                                        |
 | -------------------- | ------------------------------------------------------------- |
-| [prod.sh](prod.sh)   | Script principal para produção (build, start, docker, deploy) |
+| [scripts/prod.sh](../scripts/prod.sh)   | Script principal para produção (build, start, docker, deploy) |
 | [Makefile](../Makefile) | Comandos simplificados para tudo (make deploy, make test)     |
 
 ### 2. 🐳 Docker
@@ -72,12 +72,12 @@ make health
 ### 📝 Opção 3: Com Script Detalhado
 
 ```bash
-./prod.sh help              # Ver todos os comandos
-./prod.sh build             # Build
-./prod.sh docker:up         # Docker up
-./prod.sh status            # Status
-./prod.sh health            # Health check
-./prod.sh docker:logs       # Ver logs
+./scripts/prod.sh help              # Ver todos os comandos
+./scripts/prod.sh build             # Build
+./scripts/prod.sh docker:up         # Docker up
+./scripts/prod.sh status            # Status
+./scripts/prod.sh health            # Health check
+./scripts/prod.sh docker:logs       # Ver logs
 ```
 
 ## 📊 Fluxo de Produção

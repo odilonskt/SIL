@@ -126,7 +126,7 @@ Este documento lista todas as mudanças, configurações e implementações real
 
 #### Scripts
 
-- **`dev.sh`**
+- **`scripts/dev.sh`**
   - Script interativo para desenvolvimento
   - Comandos: install, prisma, dev, dev:docker, test, build, lint, type, clean, docker:status, docker:logs, migrations, help
   - Cores e formatação para melhor legibilidade
@@ -198,10 +198,10 @@ yarn install
 yarn prisma:generate
 
 # 3. Rodar localmente
-./dev.sh dev
+./scripts/dev.sh dev
 
 # OU com Docker
-./dev.sh dev:docker
+./scripts/dev.sh dev:docker
 ```
 
 ### Desenvolvimento Diário
@@ -246,11 +246,11 @@ docker-compose down
 ### Script de Desenvolvimento
 
 ```bash
-./dev.sh help        # Ver todos os comandos
-./dev.sh dev         # Rodar localmente
-./dev.sh dev:docker  # Rodar com Docker
-./dev.sh test        # Rodar testes
-./dev.sh build       # Build
+./scripts/dev.sh help        # Ver todos os comandos
+./scripts/dev.sh dev         # Rodar localmente
+./scripts/dev.sh dev:docker  # Rodar com Docker
+./scripts/dev.sh test        # Rodar testes
+./scripts/dev.sh build       # Build
 ```
 
 ## 🔐 Autenticação (Login/Register)
@@ -383,7 +383,7 @@ projeto-feedback-prod/
 │       ├── next.config.js          ← REMOVIDO
 │       └── package.json            ← ATUALIZADO
 ├── docker-compose.yml              ← ATUALIZADO
-├── dev.sh                          ← NOVO (EXECUTÁVEL)
+├── scripts/dev.sh                          ← NOVO (EXECUTÁVEL)
 ├── README.md                       ← ATUALIZADO
 ├── SETUP.md                        ← ESTE ARQUIVO
 ├── turbo.json
@@ -422,9 +422,9 @@ docker-compose up postgres -d
 ### Build falha
 
 ```bash
-./dev.sh clean  # Limpa tudo
+./scripts/dev.sh clean  # Limpa tudo
 yarn install    # Reinstala
-./dev.sh dev    # Tenta novamente
+./scripts/dev.sh dev    # Tenta novamente
 ```
 
 ## 📚 Próximos Passos (Opcional)

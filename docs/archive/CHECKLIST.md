@@ -52,7 +52,7 @@
 
 #### Scripts de Desenvolvimento
 
-- [x] Criado `dev.sh` com múltiplos comandos
+- [x] Criado `scripts/dev.sh` com múltiplos comandos
 - [x] Suporte para rodar localmente
 - [x] Suporte para rodar com Docker Compose
 - [x] Permissões de execução (755)
@@ -373,7 +373,7 @@
 3. **Rode em desenvolvimento**
 
    ```bash
-   ./dev.sh dev
+   ./scripts/dev.sh dev
    # ou
    yarn dev
    ```

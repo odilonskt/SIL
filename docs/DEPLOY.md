@@ -252,23 +252,23 @@ docker-compose -f docker-compose.prod.yml ps
 docker-compose -f docker-compose.prod.yml logs -f
 ```
 
-### Usando o Script `prod.sh`
+### Usando o Script `scripts/prod.sh`
 
 ```bash
 # Build
-./prod.sh build
+./scripts/prod.sh build
 
 # Docker up
-./prod.sh docker:up
+./scripts/prod.sh docker:up
 
 # Ver logs
-./prod.sh docker:logs
+./scripts/prod.sh docker:logs
 
 # Status
-./prod.sh status
+./scripts/prod.sh status
 
 # Parar
-./prod.sh docker:down
+./scripts/prod.sh docker:down
 ```
 
 ### Comandos Úteis
@@ -349,7 +349,7 @@ docker-compose -f docker-compose.prod.yml build
 docker-compose -f docker-compose.prod.yml up -d
 
 # Opção B: Usando script
-bash prod.sh full-deploy
+bash scripts/prod.sh full-deploy
 ```
 
 #### 5. Configurar SSL (HTTPS)

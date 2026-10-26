@@ -5,7 +5,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$SCRIPT_DIR"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # 🎨 Cores para output
 RED='\033[0;31m'
@@ -64,19 +64,19 @@ COMANDOS:
 EXEMPLOS:
 
   # Build de produção
-  ./prod.sh build
+  ./scripts/prod.sh build
 
   # Iniciar aplicação
-  ./prod.sh start
+  ./scripts/prod.sh start
 
   # Docker Compose (recomendado para produção)
-  ./prod.sh docker:up
+  ./scripts/prod.sh docker:up
 
   # Deploy completo
-  ./prod.sh deploy
+  ./scripts/prod.sh deploy
 
   # Ver logs
-  ./prod.sh docker:logs
+  ./scripts/prod.sh docker:logs
 
 EOF
 }
@@ -196,7 +196,7 @@ docker_rebuild() {
   docker-compose -f docker-compose.prod.yml build --no-cache
 
   print_success "Imagens reconstruídas!"
-  print_info "Execute './prod.sh docker:up' para iniciar"
+  print_info "Execute './scripts/prod.sh docker:up' para iniciar"
 }
 
 # Status
@@ -208,7 +208,7 @@ check_status() {
     docker-compose -f docker-compose.prod.yml ps
   else
     print_warning "Containers não estão rodando"
-    print_info "Execute './prod.sh docker:up' para iniciar"
+    print_info "Execute './scripts/prod.sh docker:up' para iniciar"
   fi
 }
 
