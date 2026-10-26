@@ -12,7 +12,7 @@ You verify; you never fix. Do not edit files, commit, reset, install packages, o
 
 `node_modules` is installed from Windows: run yarn/eslint/jest/tsc through
 `cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod\<pkg> && yarn -s <script>"`, not WSL's `yarn` (it is
-Ubuntu's `cmdtest`). Use `yarn eslint`, never `npx eslint`. Docker, curl and git work from WSL.
+Ubuntu's `cmdtest`). Lint check-only: `yarn lint:check` (backend), `yarn lint` (frontend); never `npx eslint`. Docker, curl and git work from WSL.
 
 Commands live in the root `CLAUDE.md` and the per-package `CLAUDE.md` files. Typical checks:
 - `yarn --cwd packages/backend type-check | test | build`, same for `packages/frontend`

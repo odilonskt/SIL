@@ -18,7 +18,7 @@ How to work:
 - Business rules go in the owning module's service; scope user data with `where: { userId }`; plan limits go through
   `PlanAccessService`; new env vars are declared in `src/config/env.schema.ts`.
 - After `schema.prisma` changes run `yarn prisma:generate`. Never run `prisma migrate reset` or `db push --force-reset`.
-- `yarn lint` rewrites files; to check only, run `yarn eslint "src/**/*.ts"`.
+- `yarn lint` rewrites files; to check only, run `yarn lint:check`.
 - Before finishing, run `yarn type-check` and the specs closest to what you changed
   (`yarn test --testPathPattern=<name>`).
 

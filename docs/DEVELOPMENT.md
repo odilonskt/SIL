@@ -66,8 +66,9 @@ yarn --cwd packages/backend prisma:generate   # depois de toda mudança no schem
 ```
 
 `yarn lint` do backend roda com `--fix` e reescreve arquivos. Para só checar:
-`cd packages/backend && yarn eslint "src/**/*.ts"`. Use `yarn eslint`, não `npx eslint` (o npx resolve um caminho
-quebrado a partir do shim hoisted).
+`yarn --cwd packages/backend lint:check` (usa o ESLint 8 do backend). No frontend, `yarn lint` já só confere. Não use
+`npx eslint`: o npx resolve um caminho quebrado a partir do shim hoisted, e `yarn eslint` no backend pega o ESLint 9
+da raiz, que não tem configuração para ele.
 
 ### Windows + WSL
 
