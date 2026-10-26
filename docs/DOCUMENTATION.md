@@ -6,7 +6,7 @@ Documentação completa e centralizada para o projeto `projeto-feedback-prod`.
 
 ### 🚀 Iniciando
 
-- **[README.md](README.md)** - Visão geral do projeto
+- **[README.md](../README.md)** - Visão geral do projeto
 - **[SETUP.md](SETUP.md)** - Guia de instalação e configuração
 - **[ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)** - Configuração de variáveis de ambiente
 - **[DOCKER.md](DOCKER.md)** - Guia completo de Docker e Docker Compose
@@ -21,19 +21,19 @@ Documentação completa e centralizada para o projeto `projeto-feedback-prod`.
 
 ### 🔐 Segurança e Qualidade
 
-- **[SECURITY.md](SECURITY.md)** - Guia de segurança e boas práticas
-- **[.eslintrc.json](packages/backend/.eslintrc.json)** - Configuração ESLint backend
-- **[.eslintrc.json](packages/frontend/.eslintrc.json)** - Configuração ESLint frontend
-- **[.prettierrc.json](.prettierrc.json)** - Configuração Prettier
-- **[.editorconfig](.editorconfig)** - Configuração EditorConfig
+- **[SECURITY.md](../SECURITY.md)** - Guia de segurança e boas práticas
+- **[.eslintrc.json](../packages/backend/.eslintrc.json)** - Configuração ESLint backend
+- **[.eslintrc.json](../packages/frontend/.eslintrc.json)** - Configuração ESLint frontend
+- **[.prettierrc.json](../.prettierrc.json)** - Configuração Prettier
+- **[.editorconfig](../.editorconfig)** - Configuração EditorConfig
 
 ### 🔄 CI/CD
 
-- **[.github/workflows/backend.yml](.github/workflows/backend.yml)** - Pipeline backend
-- **[.github/workflows/frontend.yml](.github/workflows/frontend.yml)** - Pipeline frontend
-- **[.github/workflows/continuous-tests.yml](.github/workflows/continuous-tests.yml)** - Testes contínuos
-- **[.github/workflows/pr-validation.yml](.github/workflows/pr-validation.yml)** - Validação de PRs
-- **[.github/BRANCH_PROTECTION.md](.github/BRANCH_PROTECTION.md)** - Proteção de branches
+- **[.github/workflows/backend.yml](../.github/workflows/backend.yml)** - Pipeline backend
+- **[.github/workflows/frontend.yml](../.github/workflows/frontend.yml)** - Pipeline frontend
+- **[.github/workflows/continuous-tests.yml](../.github/workflows/continuous-tests.yml)** - Testes contínuos
+- **[.github/workflows/pr-validation.yml](../.github/workflows/pr-validation.yml)** - Validação de PRs
+- **[.github/BRANCH_PROTECTION.md](../.github/BRANCH_PROTECTION.md)** - Proteção de branches
 
 ---
 
@@ -41,7 +41,7 @@ Documentação completa e centralizada para o projeto `projeto-feedback-prod`.
 
 ### Para Iniciantes
 
-1. **Ler primeiro**: [README.md](README.md)
+1. **Ler primeiro**: [README.md](../README.md)
 2. **Setup local**: [SETUP.md](SETUP.md)
 3. **Ambiente**: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)
 4. **Docker**: [DOCKER.md](DOCKER.md)
@@ -59,11 +59,11 @@ Documentação completa e centralizada para o projeto `projeto-feedback-prod`.
 1. **Docker**: [DOCKER.md](DOCKER.md)
 2. **CI/CD**: `.github/workflows/`
 3. **Variáveis**: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)
-4. **Segurança**: [SECURITY.md](SECURITY.md)
+4. **Segurança**: [SECURITY.md](../SECURITY.md)
 
 ### Para Security Team
 
-1. **Segurança**: [SECURITY.md](SECURITY.md)
+1. **Segurança**: [SECURITY.md](../SECURITY.md)
 2. **Variáveis de Ambiente**: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)
 3. **Autenticação**: [AUTH.md](AUTH.md)
 
@@ -135,7 +135,7 @@ Veja `.github/workflows/` para pipelines automáticas.
 1. **Verificar logs**: `docker-compose logs -f <service>`
 2. **Verificar banco de dados**: [DOCKER.md](DOCKER.md#verificar-conectividade)
 3. **Verificar autenticação**: [AUTH.md](AUTH.md)
-4. **Checklist de segurança**: [SECURITY.md](SECURITY.md#-checklist-de-segurança-pré-deploy)
+4. **Checklist de segurança**: [SECURITY.md](../SECURITY.md#-checklist-de-segurança-pré-deploy)
 
 ---
 
@@ -323,7 +323,7 @@ npm run analyze -- packages/frontend
 - [ ] Rodar testes: `yarn test`
 - [ ] Checar linting: `yarn lint`
 - [ ] Verificar tipos: `yarn tsc --noEmit`
-- [ ] Ler [SECURITY.md](SECURITY.md) se modificar autenticação
+- [ ] Ler [SECURITY.md](../SECURITY.md) se modificar autenticação
 
 ### PR Template
 
@@ -365,7 +365,7 @@ A: Ver `.github/workflows/` e [DOCKER.md](DOCKER.md)
 A: Ver [GIT_FLOW.md](GIT_FLOW.md) e [CODE_STANDARDS.md](CODE_STANDARDS.md)
 
 **P: Problema de autenticação?**
-A: Ver [AUTH.md](AUTH.md) e [SECURITY.md](SECURITY.md)
+A: Ver [AUTH.md](AUTH.md) e [SECURITY.md](../SECURITY.md)
 
 **P: Erro no Docker?**
 A: Ver [DOCKER.md](DOCKER.md#-troubleshooting)

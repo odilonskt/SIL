@@ -9,23 +9,23 @@ Você agora tem um ambiente **completo** para rodar frontend e backend **simulta
 | Arquivo              | Função                                                        |
 | -------------------- | ------------------------------------------------------------- |
 | [prod.sh](prod.sh)   | Script principal para produção (build, start, docker, deploy) |
-| [Makefile](Makefile) | Comandos simplificados para tudo (make deploy, make test)     |
+| [Makefile](../Makefile) | Comandos simplificados para tudo (make deploy, make test)     |
 
 ### 2. 🐳 Docker
 
 | Arquivo                                                      | Função                                                 |
 | ------------------------------------------------------------ | ------------------------------------------------------ |
-| [docker-compose.prod.yml](docker-compose.prod.yml)           | Docker Compose otimizado para produção                 |
-| [nginx.conf](nginx.conf)                                     | Configuração Nginx (reverse proxy, SSL, rate limiting) |
-| [packages/backend/Dockerfile](packages/backend/Dockerfile)   | Multi-stage build otimizado                            |
-| [packages/frontend/Dockerfile](packages/frontend/Dockerfile) | Multi-stage build otimizado                            |
+| [docker-compose.prod.yml](../docker-compose.prod.yml)           | Docker Compose otimizado para produção                 |
+| [nginx.conf](../nginx.conf)                                     | Configuração Nginx (reverse proxy, SSL, rate limiting) |
+| [packages/backend/Dockerfile](../packages/backend/Dockerfile)   | Multi-stage build otimizado                            |
+| [packages/frontend/Dockerfile](../packages/frontend/Dockerfile) | Multi-stage build otimizado                            |
 
 ### 3. 📝 Configuração
 
 | Arquivo                                            | Função                            |
 | -------------------------------------------------- | --------------------------------- |
-| [.env.production.example](.env.production.example) | Template de variáveis de produção |
-| [package.json](package.json)                       | Scripts Yarn atualizados          |
+| [.env.production.example](../.env.production.example) | Template de variáveis de produção |
+| [package.json](../package.json)                       | Scripts Yarn atualizados          |
 
 ### 4. 📚 Documentação
 
@@ -245,7 +245,7 @@ openssl rand -base64 32
 - **[DOCKER.md](DOCKER.md)** - Docker Compose e troubleshooting
 - **[QUICK_COMMANDS.md](QUICK_COMMANDS.md)** - Referência rápida
 - **[DOCUMENTATION.md](DOCUMENTATION.md)** - Índice central
-- **[SECURITY.md](SECURITY.md)** - Segurança em produção
+- **[SECURITY.md](../SECURITY.md)** - Segurança em produção
 - **[PERFORMANCE.md](PERFORMANCE.md)** - Otimizações
 
 ## 💡 Resumo

@@ -378,7 +378,7 @@ docker-compose -f docker-compose.prod.yml up -d nginx
 
 ### Usando GitHub Actions (Automático)
 
-Veja [`.github/workflows/backend.yml`](.github/workflows/backend.yml) e [`.github/workflows/frontend.yml`](.github/workflows/frontend.yml).
+Veja [`.github/workflows/backend.yml`](../.github/workflows/backend.yml) e [`.github/workflows/frontend.yml`](../.github/workflows/frontend.yml).
 
 Os workflows rodam automaticamente em push para `main` e fazem:
 

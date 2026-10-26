@@ -677,7 +677,7 @@ describe('UserService', () => {
 
 ## 🚀 CI/CD
 
-Veja [`.github/workflows/continuous-tests.yml`](.github/workflows/continuous-tests.yml) para testes automatizados.
+Veja [`.github/workflows/continuous-tests.yml`](../.github/workflows/continuous-tests.yml) para testes automatizados.
 
 Os testes rodam automaticamente em:
 

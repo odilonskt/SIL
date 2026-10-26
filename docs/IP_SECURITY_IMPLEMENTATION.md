@@ -311,8 +311,8 @@ Criar quando Prisma client for regenerado:
 ## 📝 Referências
 
 - [IP Logging Pattern (Memory)](./memory/ip-logging-pattern.md)
-- [Usage Examples](./packages/backend/src/modules/auth/examples/ip-validation-usage.example.ts)
-- [Prisma Schema](./packages/backend/prisma/schema.prisma)
+- [Usage Examples](../packages/backend/src/modules/auth/examples/ip-validation-usage.example.ts)
+- [Prisma Schema](../packages/backend/prisma/schema.prisma)
 
 ---
 
