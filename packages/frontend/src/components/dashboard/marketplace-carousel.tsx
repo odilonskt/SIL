@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+
 import {
   AmazonLogo,
   MercadoLivreLogo,
@@ -90,10 +93,15 @@ export function MarketplaceCarousel() {
   // Responsive: ajusta items por tela
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 640) setItemsToShow(1);
-      else if (window.innerWidth < 1024) setItemsToShow(2);
-      else if (window.innerWidth < 1536) setItemsToShow(3);
-      else setItemsToShow(4);
+      if (window.innerWidth < 640) {
+        setItemsToShow(1);
+      } else if (window.innerWidth < 1024) {
+        setItemsToShow(2);
+      } else if (window.innerWidth < 1536) {
+        setItemsToShow(3);
+      } else {
+        setItemsToShow(4);
+      }
     };
 
     handleResize();
@@ -103,7 +111,9 @@ export function MarketplaceCarousel() {
 
   // Auto-play
   useEffect(() => {
-    if (!autoPlay) return;
+    if (!autoPlay) {
+      return;
+    }
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % (MARKETPLACES.length - itemsToShow + 1));
@@ -118,23 +128,16 @@ export function MarketplaceCarousel() {
   };
 
   const prev = () => {
-    setCurrentIndex((prev) =>
-      prev === 0 ? MARKETPLACES.length - itemsToShow : prev - 1
-    );
+    setCurrentIndex((prev) => (prev === 0 ? MARKETPLACES.length - itemsToShow : prev - 1));
     setAutoPlay(false);
   };
 
-  const visibleMarketplaces = MARKETPLACES.slice(
-    currentIndex,
-    currentIndex + itemsToShow
-  );
+  const visibleMarketplaces = MARKETPLACES.slice(currentIndex, currentIndex + itemsToShow);
 
   return (
     <Card className="w-full p-6 bg-gradient-to-br from-background to-muted">
       <div className="mb-4">
-        <h3 className="text-xl font-semibold text-foreground mb-1">
-          Marketplaces Integrados
-        </h3>
+        <h3 className="text-xl font-semibold text-foreground mb-1">Marketplaces Integrados</h3>
         <p className="text-sm text-muted-foreground">
           Gere links de afiliado em {MARKETPLACES.length}+ plataformas
         </p>
@@ -145,17 +148,12 @@ export function MarketplaceCarousel() {
         <div className="overflow-hidden rounded-lg">
           <div className="flex gap-4 transition-transform duration-500 ease-out">
             {visibleMarketplaces.map((marketplace, index) => (
-              <div
-                key={marketplace.id}
-                className="flex-1 min-w-0 animate-in fade-in duration-500"
-              >
+              <div key={marketplace.id} className="flex-1 min-w-0 animate-in fade-in duration-500">
                 <div
                   className={`bg-gradient-to-br ${marketplace.color} p-6 rounded-lg h-40 flex flex-col items-center justify-center text-white shadow-lg hover:shadow-xl transition-shadow group cursor-pointer`}
                 >
                   <marketplace.LogoComponent className="w-16 h-16 mb-3 group-hover:scale-110 transition-transform drop-shadow-lg" />
-                  <h4 className="font-bold text-center text-sm sm:text-base">
-                    {marketplace.name}
-                  </h4>
+                  <h4 className="font-bold text-center text-sm sm:text-base">{marketplace.name}</h4>
                   <p className="text-xs mt-1 text-white/80 text-center hidden sm:block">
                     {marketplace.description}
                   </p>
@@ -186,20 +184,10 @@ export function MarketplaceCarousel() {
 
         {/* Mobile Navigation */}
         <div className="flex gap-2 mt-4 lg:hidden justify-center">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={prev}
-            className="flex-1"
-          >
+          <Button variant="outline" size="sm" onClick={prev} className="flex-1">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={next}
-            className="flex-1"
-          >
+          <Button variant="outline" size="sm" onClick={next} className="flex-1">
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>

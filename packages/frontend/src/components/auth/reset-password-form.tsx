@@ -38,9 +38,6 @@ const resetPasswordSchema = z
 
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
-/* eslint-disable sonarjs/null-dereference -- `password` is a required, non-nullable
-   `string` parameter (guarded below); sonarjs's dataflow analysis mistakenly treats
-   each access to it in this function as a possible null dereference. */
 function checkPasswordStrength(password: string): number {
   if (!password) {
     return 0;
@@ -63,7 +60,6 @@ function checkPasswordStrength(password: string): number {
   }
   return score;
 }
-/* eslint-enable sonarjs/null-dereference */
 
 function getPasswordStrengthColor(score: number): string {
   if (score < 40) {

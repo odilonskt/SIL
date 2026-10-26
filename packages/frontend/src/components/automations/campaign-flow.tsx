@@ -1,20 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Circle,
-  Lock,
-  Package,
-  Zap,
-  Smartphone,
-  Settings,
-  Play,
-} from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
+import { ArrowRight, CheckCircle2, Package, Zap, Smartphone, Settings, Play } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type FlowStep = "products" | "channels" | "schedule" | "templates" | "review" | "launch";
 
@@ -121,7 +113,9 @@ export function CampaignFlow() {
       <Card>
         <CardHeader>
           <CardTitle>Progresso da Campanha</CardTitle>
-          <CardDescription>Passo {currentStepIndex + 1} de {STEPS.length}</CardDescription>
+          <CardDescription>
+            Passo {currentStepIndex + 1} de {STEPS.length}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -263,7 +257,9 @@ export function CampaignFlow() {
                 );
               })()}
             </div>
-            <Badge variant="outline">Etapa {currentStepIndex + 1}/{STEPS.length}</Badge>
+            <Badge variant="outline">
+              Etapa {currentStepIndex + 1}/{STEPS.length}
+            </Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">

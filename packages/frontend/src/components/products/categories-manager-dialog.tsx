@@ -55,8 +55,6 @@ export function CategoriesManagerDialog({
     }
   }, [open]);
 
-  /* eslint-disable sonarjs/null-dereference -- `newName` is a `useState("")`
-     string, never null/undefined; sonarjs false positive. */
   const handleCreate = async (): Promise<void> => {
     if (!newName.trim()) {
       return;
@@ -74,7 +72,6 @@ export function CategoriesManagerDialog({
       setIsSaving(false);
     }
   };
-  /* eslint-enable sonarjs/null-dereference */
 
   const handleRemove = async (category: CategoryWithCount): Promise<void> => {
     if (!window.confirm(`Excluir a categoria "${category.name}"?`)) {

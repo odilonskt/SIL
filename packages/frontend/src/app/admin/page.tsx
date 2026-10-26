@@ -6,10 +6,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const QUICK_LINKS = [
   { name: "Usuários", href: "/admin/users", icon: Users, description: "Contas, papéis e acesso" },
-  { name: "Produtos", href: "/admin/products", icon: Package, description: "Moderação e aprovação" },
+  {
+    name: "Produtos",
+    href: "/admin/products",
+    icon: Package,
+    description: "Moderação e aprovação",
+  },
   { name: "Bots", href: "/admin/bots", icon: Bot, description: "Canais e conexões sociais" },
   { name: "Suporte", href: "/admin/support", icon: LifeBuoy, description: "Tickets abertos" },
-  { name: "Saúde", href: "/status", icon: Activity, description: "Incidentes e status dos serviços" },
+  {
+    name: "Saúde",
+    href: "/status",
+    icon: Activity,
+    description: "Incidentes e status dos serviços",
+  },
 ];
 
 export default function AdminOverviewPage() {

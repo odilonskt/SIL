@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import api from '@/lib/api';
-import { getApiErrorMessage } from '@/lib/errors';
+import { useCallback, useEffect, useState } from "react";
+
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
 
 export interface UserStats {
   totalLinks: number;
@@ -47,9 +48,9 @@ export function useAnalytics() {
 
     try {
       const [statsRes, clicksRes, topRes] = await Promise.all([
-        api.get<UserStats>('/analytics/stats'),
-        api.get<ClicksByMarketplace[]>('/analytics/clicks-by-marketplace'),
-        api.get<TopProduct[]>('/analytics/top-products'),
+        api.get<UserStats>("/analytics/stats"),
+        api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace"),
+        api.get<TopProduct[]>("/analytics/top-products"),
       ]);
 
       setState({
@@ -63,7 +64,7 @@ export function useAnalytics() {
       setState((prev) => ({
         ...prev,
         isLoading: false,
-        error: getApiErrorMessage(err, 'Erro ao carregar analytics'),
+        error: getApiErrorMessage(err, "Erro ao carregar analytics"),
       }));
     }
   }, []);

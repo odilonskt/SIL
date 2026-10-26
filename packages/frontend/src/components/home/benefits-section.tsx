@@ -33,14 +33,14 @@ export async function BenefitsSection() {
             <BlurFade key={key} inView delay={0.08 * index}>
               <MagicCard className="rounded-2xl p-6 shadow-sm" gradientOpacity={0.08}>
                 <div className="flex flex-col gap-4">
-                  <div className={`inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br ${color} text-white shadow-lg`}>
+                  <div
+                    className={`inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br ${color} text-white shadow-lg`}
+                  >
                     <Icon className="h-6 w-6" />
                   </div>
                   <div>
                     <h3 className="text-base font-semibold">{t(`${key}.title`)}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {t(`${key}.description`)}
-                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">{t(`${key}.description`)}</p>
                   </div>
                 </div>
               </MagicCard>

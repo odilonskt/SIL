@@ -39,16 +39,14 @@ function getInitials(name: string): string {
   // `n` are both plain, non-nullable `string`s (verified in isolation — this
   // pattern alone triggers the rule on any string parameter piped through
   // `.split().map()`), not an actual nullability the guard below can narrow.
-  /* eslint-disable sonarjs/null-dereference */
-  return (
-    name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      /* eslint-enable sonarjs/null-dereference */
-      .toUpperCase()
-      .slice(0, 2)
-  );
+
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+
+    .toUpperCase()
+    .slice(0, 2);
 }
 
 export function ProfileForm() {

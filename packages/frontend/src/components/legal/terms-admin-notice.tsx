@@ -14,7 +14,7 @@ interface TermsVersion {
 }
 
 // Returning null when the viewer isn't an admin is the standard React early-return pattern.
-// eslint-disable-next-line sonarjs/function-return-type
+
 export function TermsAdminNotice() {
   const { user } = useAuth();
   const [terms, setTerms] = useState<TermsVersion | null>(null);

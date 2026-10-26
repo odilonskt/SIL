@@ -20,7 +20,7 @@ import { useAuth } from "./auth-provider";
 // there's nothing to render" early-return against the JSX return below —
 // this is a standard, intentional pattern (declared explicitly via the
 // return type), not an inconsistency to fix.
-// eslint-disable-next-line sonarjs/function-return-type
+
 export function AvatarDropdown(): React.JSX.Element | null {
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -39,7 +39,7 @@ export function AvatarDropdown(): React.JSX.Element | null {
 
   // sonarjs/null-dereference misfires on this string param + `.split().map()`
   // chain (verified in isolation to trigger on any non-nullable string).
-  /* eslint-disable sonarjs/null-dereference */
+
   const getInitials = (name: string): string => {
     return name
       .split(" ")
@@ -48,7 +48,6 @@ export function AvatarDropdown(): React.JSX.Element | null {
       .toUpperCase()
       .slice(0, 2);
   };
-  /* eslint-enable sonarjs/null-dereference */
 
   return (
     <DropdownMenu>

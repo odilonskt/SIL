@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+
 import { Trophy, TrendingUp } from "lucide-react";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
@@ -18,7 +19,9 @@ export function TopProducts() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return null;
+  }
 
   if (isLoading) {
     return (
@@ -95,7 +98,9 @@ export function TopProducts() {
                   </div>
 
                   <div className="flex-1">
-                    <p className="font-medium text-sm truncate">Produto {product.productId.slice(0, 8)}</p>
+                    <p className="font-medium text-sm truncate">
+                      Produto {product.productId.slice(0, 8)}
+                    </p>
                     <p className="text-xs text-muted-foreground">ID: {product.productId}</p>
                   </div>
                 </div>
@@ -123,7 +128,9 @@ export function TopProducts() {
             return (
               <div key={product.productId}>
                 <div className="flex justify-between mb-1">
-                  <span className="text-xs text-muted-foreground">Produto {product.productId.slice(0, 8)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    Produto {product.productId.slice(0, 8)}
+                  </span>
                   <span className="text-xs font-medium">{percentage}%</span>
                 </div>
                 <div className="h-2 rounded-full bg-muted overflow-hidden">

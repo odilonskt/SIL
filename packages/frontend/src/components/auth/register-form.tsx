@@ -56,7 +56,7 @@ function checkPasswordStrength(password: string): number {
   let score = 0;
   // sonarjs/null-dereference misfires on plain, non-nullable `string`
   // parameters piped through length/regex checks here.
-  // eslint-disable-next-line sonarjs/null-dereference
+
   if (password.length >= 8) {
     score += 20;
   }
@@ -279,7 +279,6 @@ export function RegisterForm() {
                           // narrowing across this closure.
                           switch (req.id) {
                             case "length":
-                              // eslint-disable-next-line sonarjs/null-dereference
                               isValid = password.length >= 8;
                               break;
                             case "uppercase":

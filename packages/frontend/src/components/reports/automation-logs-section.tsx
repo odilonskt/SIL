@@ -18,7 +18,10 @@ interface AutomationLog {
   connection: { id: string; platform: string; label: string; user: { name: string } };
 }
 
-const STATUS_VARIANT: Record<AutomationLog["status"], "default" | "secondary" | "destructive" | "outline"> = {
+const STATUS_VARIANT: Record<
+  AutomationLog["status"],
+  "default" | "secondary" | "destructive" | "outline"
+> = {
   SENT: "default",
   FAILED: "destructive",
   SCHEDULED: "secondary",
@@ -72,7 +75,10 @@ export function AutomationLogsSection() {
         {logs !== null && logs.length > 0 && (
           <ul className="divide-y divide-border rounded-md border">
             {logs.map((log) => (
-              <li key={log.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
+              <li
+                key={log.id}
+                className="flex items-center justify-between gap-3 px-3 py-3 text-sm"
+              >
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">
                     {log.connection.platform} — {log.connection.label}

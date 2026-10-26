@@ -52,7 +52,7 @@ export function TwoFactorCard() {
   const confirmEnable = async (): Promise<void> => {
     // sonarjs/null-dereference misfires on useState-derived string bindings
     // regardless of their inferred (non-nullable) type; `code` is `string`.
-    // eslint-disable-next-line sonarjs/null-dereference
+
     if (!code.trim()) {
       setError("Informe o código do app autenticador");
       return;

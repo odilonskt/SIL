@@ -62,7 +62,7 @@ function renderPreview(body: string, product: ProductOption | undefined): string
     marketplace: "MERCADO_LIVRE",
     link: "https://exemplo.com/r/abc123",
   };
-  // eslint-disable-next-line sonarjs/null-dereference -- `body` is a required, non-nullable string; sonarjs false positive.
+
   return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key: string) =>
     key in facts ? facts[key] : match
   );

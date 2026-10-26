@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 import { BlurFade } from "@/components/magicui/blur-fade";
 import { MagicCard } from "@/components/magicui/magic-card";
@@ -51,9 +51,7 @@ export async function GettingStartedSection() {
                   </div>
                   <div>
                     <h3 className="font-semibold">{t(`${key}.title`)}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {t(`${key}.description`)}
-                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">{t(`${key}.description`)}</p>
                   </div>
                   <ul className="space-y-2 pt-2">
                     {[0, 1].map((i) => (
@@ -70,10 +68,7 @@ export async function GettingStartedSection() {
         </div>
 
         <BlurFade inView delay={0.3} className="mt-12 text-center">
-          <Link
-            href="/register"
-            className={cn(buttonVariants({ size: "lg" }), "group")}
-          >
+          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "group")}>
             {t("cta")}
             <span className="ml-2 transition-transform group-hover:translate-x-1">→</span>
           </Link>

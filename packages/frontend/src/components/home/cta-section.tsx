@@ -30,7 +30,10 @@ export async function CtaSection() {
                 </Link>
                 <Link
                   href="/login"
-                  className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full sm:w-auto")}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "w-full sm:w-auto"
+                  )}
                 >
                   {t("secondary")}
                 </Link>

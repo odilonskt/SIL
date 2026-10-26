@@ -142,7 +142,6 @@ const FormMessage = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
   // Returning null to render nothing is the standard React early-return pattern.
-  // eslint-disable-next-line sonarjs/function-return-type
 >(({ className, children, ...props }, ref): React.ReactElement | null => {
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message ?? "") : children;

@@ -46,7 +46,7 @@ function formatCurrency(value: number, currency?: string): string {
   } catch {
     // value is a required `number`, never null/undefined here — this only
     // catches an invalid `currency` code from Intl.NumberFormat.
-    // eslint-disable-next-line sonarjs/null-dereference
+
     return value.toFixed(2);
   }
 }
