@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -158,7 +159,7 @@ export function ProductsList() {
   };
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
   }
 
   if (!user) {
@@ -291,7 +292,7 @@ export function ProductsList() {
       return (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
+            <Skeleton key={index} className="h-24 rounded-lg" />
           ))}
         </div>
       );

@@ -10,7 +10,13 @@ import { SalesPostsService } from './sales-posts.service';
 interface PrismaMock {
   socialConnection: { findMany: jest.Mock };
   affiliateLink: { findFirst: jest.Mock };
-  salesPost: { create: jest.Mock; findFirst: jest.Mock; findUnique: jest.Mock; update: jest.Mock };
+  salesPost: {
+    create: jest.Mock;
+    findFirst: jest.Mock;
+    findUnique: jest.Mock;
+    update: jest.Mock;
+    updateMany: jest.Mock;
+  };
   salesPostTarget: { findMany: jest.Mock; updateMany: jest.Mock };
   $transaction: jest.Mock;
 }
@@ -36,9 +42,10 @@ describe('SalesPostsService', () => {
         findFirst: jest.fn(),
         findUnique: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn(),
       },
       salesPostTarget: { findMany: jest.fn(), updateMany: jest.fn() },
-      $transaction: jest.fn().mockResolvedValue(undefined),
+      $transaction: jest.fn().mockResolvedValue([{ count: 1 }]),
     };
     planAccess = {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
@@ -148,13 +155,27 @@ describe('SalesPostsService', () => {
 
       await service.approve('user-1', 'post-1');
 
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1' },
+        data: { status: 'SCHEDULED' },
+      });
       expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
+    });
+
+    it('lança NotFoundException se a escrita escopada não afetar nenhuma linha (dono mudou nesse meio-tempo)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(NotFoundException);
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
     });
   });
 
   describe('dispatch (idempotência)', () => {
     it('só publica nos alvos que ainda não foram SENT, e recalcula o status final a partir do banco', async () => {
       prisma.salesPost.findUnique.mockResolvedValue({
+        status: 'FAILED',
         message: 'oferta',
         imageUrl: null,
         // um retry só reenvia pro alvo que falhou antes; o já SENT nem aparece aqui
@@ -176,6 +197,28 @@ describe('SalesPostsService', () => {
         where: { id: 'post-1' },
         data: { status: 'SENT' },
       });
+    });
+
+    it('rejeita e não grava quando o post já está num estado final e o cálculo resultaria numa transição inválida', async () => {
+      prisma.salesPost.findUnique.mockResolvedValue({
+        status: 'SENT',
+        message: 'oferta',
+        imageUrl: null,
+        targets: [
+          {
+            connectionId: 'conn-2',
+            connection: { platform: 'TELEGRAM', credential: 'enc', isActive: true },
+          },
+        ],
+      });
+      const publisher = { publish: jest.fn().mockResolvedValue({ success: false }) };
+      publisherRegistry.resolve.mockReturnValue(publisher);
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'FAILED' }]);
+
+      await expect(service.dispatch('post-1', 'job-1')).rejects.toThrow(
+        'Transição de status de post de venda não permitida',
+      );
+      expect(prisma.salesPost.update).not.toHaveBeenCalled();
     });
 
     it('não chama nenhum publisher quando o post já não existe mais (removido nesse meio-tempo)', async () => {

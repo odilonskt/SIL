@@ -5,6 +5,8 @@ import { MarketplacePreviewController } from './marketplace-preview.controller';
 import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
+import { MARKETPLACE_PROVIDERS } from './marketplace-provider.tokens';
+import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
 import { AwinLinkBuilderService } from './awin/awin-link-builder.service';
 import { AdidasProvider } from './providers/adidas.provider';
 import { AliExpressProvider } from './providers/aliexpress.provider';
@@ -48,6 +50,54 @@ import { UnderArmourProvider } from './providers/under-armour.provider';
 import { VodafoneProvider } from './providers/vodafone.provider';
 import { WayfairProvider } from './providers/wayfair.provider';
 
+// Único lugar que precisa ser editado ao adicionar um novo marketplace: o
+// MarketplaceProviderRegistry resolve a partir deste array via o token
+// MARKETPLACE_PROVIDERS, sem precisar de um parâmetro de constructor (ou um
+// `case` no switch) novo por provider.
+export const MARKETPLACE_PROVIDER_CLASSES = [
+  MercadoLivreProvider,
+  AmazonProvider,
+  EbayProvider,
+  EtsyProvider,
+  AliExpressProvider,
+  ShopeeProvider,
+  JdUnionProvider,
+  RakutenProvider,
+  MagazineLuizaProvider,
+  AmericanasProvider,
+  CasasBahiaProvider,
+  KabumProvider,
+  NaturaProvider,
+  NetshoesProvider,
+  CentauroProvider,
+  DecathlonProvider,
+  DafitiProvider,
+  RennerProvider,
+  CeaProvider,
+  FastShopProvider,
+  TokStokProvider,
+  LeroyMerlinProvider,
+  IkeaProvider,
+  AwinGenericProvider,
+  NikeProvider,
+  AdidasProvider,
+  UnderArmourProvider,
+  SamsungProvider,
+  DysonProvider,
+  ExpediaProvider,
+  HiltonProvider,
+  TripComProvider,
+  SephoraProvider,
+  LookfantasticProvider,
+  DouglasProvider,
+  VodafoneProvider,
+  SkyProvider,
+  WayfairProvider,
+  NordvpnProvider,
+  BookingComProvider,
+  HpProvider,
+] as const;
+
 @Module({
   imports: [PrismaModule, CryptoModule],
   controllers: [MarketplaceTagsController, MarketplacePreviewController],
@@ -55,47 +105,12 @@ import { WayfairProvider } from './providers/wayfair.provider';
     MarketplaceTagsService,
     MarketplaceProviderRegistry,
     AwinLinkBuilderService,
-    MercadoLivreProvider,
-    AmazonProvider,
-    EbayProvider,
-    EtsyProvider,
-    AliExpressProvider,
-    ShopeeProvider,
-    JdUnionProvider,
-    RakutenProvider,
-    MagazineLuizaProvider,
-    AmericanasProvider,
-    CasasBahiaProvider,
-    KabumProvider,
-    NaturaProvider,
-    NetshoesProvider,
-    CentauroProvider,
-    DecathlonProvider,
-    DafitiProvider,
-    RennerProvider,
-    CeaProvider,
-    FastShopProvider,
-    TokStokProvider,
-    LeroyMerlinProvider,
-    IkeaProvider,
-    AwinGenericProvider,
-    NikeProvider,
-    AdidasProvider,
-    UnderArmourProvider,
-    SamsungProvider,
-    DysonProvider,
-    ExpediaProvider,
-    HiltonProvider,
-    TripComProvider,
-    SephoraProvider,
-    LookfantasticProvider,
-    DouglasProvider,
-    VodafoneProvider,
-    SkyProvider,
-    WayfairProvider,
-    NordvpnProvider,
-    BookingComProvider,
-    HpProvider,
+    ...MARKETPLACE_PROVIDER_CLASSES,
+    {
+      provide: MARKETPLACE_PROVIDERS,
+      useFactory: (...providers: MarketplaceProvider[]): MarketplaceProvider[] => providers,
+      inject: [...MARKETPLACE_PROVIDER_CLASSES],
+    },
   ],
   exports: [MarketplaceProviderRegistry, MarketplaceTagsService],
 })

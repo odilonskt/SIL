@@ -85,7 +85,7 @@ build:
 
 start: build
 	@echo "🚀 Iniciando produção..."
-	@bash prod.sh start
+	@bash scripts/prod.sh start
 
 docker-build: build
 	@echo "🐳 Buildando Docker images..."
@@ -93,19 +93,19 @@ docker-build: build
 
 docker-up:
 	@echo "🐳 Docker Compose up (produção)..."
-	@bash prod.sh docker:up
+	@bash scripts/prod.sh docker:up
 
 docker-down:
 	@echo "🛑 Docker Compose down..."
-	@bash prod.sh docker:down
+	@bash scripts/prod.sh docker:down
 
 docker-logs:
 	@echo "📝 Docker logs..."
-	@bash prod.sh docker:logs
+	@bash scripts/prod.sh docker:logs
 
 docker-rebuild:
 	@echo "🔨 Docker rebuild..."
-	@bash prod.sh docker:rebuild
+	@bash scripts/prod.sh docker:rebuild
 
 docker-ps:
 	@docker-compose -f docker-compose.prod.yml ps
@@ -117,25 +117,25 @@ deploy: build docker-up
 
 full-deploy:
 	@echo "🚀 Full deploy..."
-	@bash prod.sh full-deploy
+	@bash scripts/prod.sh full-deploy
 
 # ============ MAINTENANCE ============
 
 clean:
 	@echo "🧹 Limpando..."
-	@bash prod.sh clean
+	@bash scripts/prod.sh clean
 
 status:
 	@echo "📊 Status..."
-	@bash prod.sh status
+	@bash scripts/prod.sh status
 
 health:
 	@echo "🏥 Health check..."
-	@bash prod.sh health
+	@bash scripts/prod.sh health
 
 check-env:
 	@echo "🔍 Verificando variáveis de ambiente..."
-	@bash prod.sh check
+	@bash scripts/prod.sh check
 
 db-migrate:
 	@echo "📊 Executando migrations..."

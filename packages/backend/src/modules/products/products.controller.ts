@@ -35,6 +35,19 @@ export class ProductsController {
     return await this.productsService.create(user.userId, createProductDto);
   }
 
+  // Qualquer usuário autenticado pode sugerir um produto pro catálogo —
+  // diferente de create() (admin-only, já aprovado), isto sempre nasce
+  // PENDING (RN04). Usado pelo fluxo "/montarproduto" do bot do Telegram,
+  // e disponível aqui pra qualquer cliente da API.
+  @Post('suggest')
+  @UseGuards(JwtAuthGuard)
+  async suggest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() createProductDto: CreateProductDto,
+  ) {
+    return await this.productsService.suggest(user.userId, createProductDto);
+  }
+
   @Public()
   @Get()
   async findAll(

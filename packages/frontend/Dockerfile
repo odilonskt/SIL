@@ -7,7 +7,7 @@ FROM base AS development
 
 COPY . .
 
-RUN npm install -g yarn && yarn install
+RUN yarn install
 
 EXPOSE 3000
 
@@ -20,8 +20,7 @@ FROM base AS builder
 
 COPY . .
 
-RUN npm install -g yarn && \
-    yarn install && \
+RUN yarn install && \
     cd packages/frontend && \
     yarn build
 
@@ -29,8 +28,6 @@ RUN npm install -g yarn && \
 FROM node:20-alpine AS production
 
 WORKDIR /app/packages/frontend
-
-RUN npm install -g yarn
 
 COPY --from=builder /app/package.json /app/yarn.lock ./
 COPY --from=builder /app/packages/frontend/.next packages/frontend/.next

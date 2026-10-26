@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotImplementedException } from '@nestjs/common';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -8,6 +9,8 @@ import {
 
 @Injectable()
 export class AmazonProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'AMAZON';
+
   // .com.au (Oceania) e .com.mx (América do Norte/Central) usam o mesmo
   // programa Amazon Associates e o mesmo parâmetro de tag oficial dos
   // domínios já cobertos abaixo — não é uma integração nova, só mais

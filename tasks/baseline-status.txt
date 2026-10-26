@@ -1,0 +1,127 @@
+﻿ M .gitignore
+ M packages/backend/.env.example
+ M packages/backend/Dockerfile
+ M packages/backend/package.json
+ M packages/backend/prisma/schema.prisma
+ M packages/backend/prisma/seed.ts
+ M packages/backend/src/app.module.ts
+ M packages/backend/src/config/env.schema.ts
+ M packages/backend/src/main.ts
+ M packages/backend/src/modules/analytics/analytics.controller.ts
+ M packages/backend/src/modules/auth/dto/register.dto.ts
+ M packages/backend/src/modules/auth/guards/roles.guard.spec.ts
+ M packages/backend/src/modules/automation/automation.module.ts
+ M packages/backend/src/modules/automation/sales-posts.controller.ts
+ M packages/backend/src/modules/automation/sales-posts.service.spec.ts
+ M packages/backend/src/modules/automation/sales-posts.service.ts
+ M packages/backend/src/modules/automation/social-connections.service.ts
+ M packages/backend/src/modules/campaigns/campaigns.service.spec.ts
+ M packages/backend/src/modules/campaigns/campaigns.service.ts
+ M packages/backend/src/modules/content/content-templates.service.ts
+ M packages/backend/src/modules/marketplace/marketplace-provider.registry.ts
+ M packages/backend/src/modules/marketplace/marketplace.module.ts
+ M packages/backend/src/modules/marketplace/providers/adidas.provider.ts
+ M packages/backend/src/modules/marketplace/providers/aliexpress.provider.ts
+ M packages/backend/src/modules/marketplace/providers/amazon.provider.ts
+ M packages/backend/src/modules/marketplace/providers/americanas.provider.ts
+ M packages/backend/src/modules/marketplace/providers/awin-generic.provider.ts
+ M packages/backend/src/modules/marketplace/providers/booking-com.provider.ts
+ M packages/backend/src/modules/marketplace/providers/casas-bahia.provider.ts
+ M packages/backend/src/modules/marketplace/providers/cea.provider.ts
+ M packages/backend/src/modules/marketplace/providers/centauro.provider.ts
+ M packages/backend/src/modules/marketplace/providers/dafiti.provider.ts
+ M packages/backend/src/modules/marketplace/providers/decathlon.provider.ts
+ M packages/backend/src/modules/marketplace/providers/douglas.provider.ts
+ M packages/backend/src/modules/marketplace/providers/dyson.provider.ts
+ M packages/backend/src/modules/marketplace/providers/ebay.provider.ts
+ M packages/backend/src/modules/marketplace/providers/etsy.provider.ts
+ M packages/backend/src/modules/marketplace/providers/expedia.provider.ts
+ M packages/backend/src/modules/marketplace/providers/fast-shop.provider.ts
+ M packages/backend/src/modules/marketplace/providers/hilton.provider.ts
+ M packages/backend/src/modules/marketplace/providers/hp.provider.ts
+ M packages/backend/src/modules/marketplace/providers/ikea.provider.ts
+ M packages/backend/src/modules/marketplace/providers/jd-union.provider.ts
+ M packages/backend/src/modules/marketplace/providers/kabum.provider.ts
+ M packages/backend/src/modules/marketplace/providers/leroy-merlin.provider.ts
+ M packages/backend/src/modules/marketplace/providers/lookfantastic.provider.ts
+ M packages/backend/src/modules/marketplace/providers/magazine-luiza.provider.ts
+ M packages/backend/src/modules/marketplace/providers/mercado-livre.provider.ts
+ M packages/backend/src/modules/marketplace/providers/natura.provider.ts
+ M packages/backend/src/modules/marketplace/providers/netshoes.provider.ts
+ M packages/backend/src/modules/marketplace/providers/nike.provider.ts
+ M packages/backend/src/modules/marketplace/providers/nordvpn.provider.ts
+ M packages/backend/src/modules/marketplace/providers/rakuten.provider.ts
+ M packages/backend/src/modules/marketplace/providers/renner.provider.ts
+ M packages/backend/src/modules/marketplace/providers/samsung.provider.ts
+ M packages/backend/src/modules/marketplace/providers/sephora.provider.ts
+ M packages/backend/src/modules/marketplace/providers/shopee.provider.ts
+ M packages/backend/src/modules/marketplace/providers/sky.provider.ts
+ M packages/backend/src/modules/marketplace/providers/tok-stok.provider.ts
+ M packages/backend/src/modules/marketplace/providers/trip-com.provider.ts
+ M packages/backend/src/modules/marketplace/providers/under-armour.provider.ts
+ M packages/backend/src/modules/marketplace/providers/vodafone.provider.ts
+ M packages/backend/src/modules/marketplace/providers/wayfair.provider.ts
+ M packages/backend/src/modules/products/products.controller.ts
+ M packages/backend/src/modules/products/products.module.ts
+ M packages/backend/src/modules/products/products.service.spec.ts
+ M packages/backend/src/modules/products/products.service.ts
+ M packages/backend/src/modules/support/support.controller.ts
+ M packages/backend/src/modules/telegram-bot/telegram-bot.module.ts
+ M packages/backend/src/modules/telegram-bot/telegram-bot.service.ts
+ M packages/backend/src/modules/users/users.controller.ts
+ M packages/backend/test/jest-e2e.json
+ M packages/frontend/Dockerfile
+ M packages/frontend/src/components/Header/page.tsx
+ M packages/frontend/src/components/affiliate-links/affiliate-links-list.tsx
+ M packages/frontend/src/components/automations/automation-wizard.tsx
+ M packages/frontend/src/components/automations/automations-page.tsx
+ M packages/frontend/src/components/automations/campaign-flow.tsx
+ M packages/frontend/src/components/automations/campaign-timeline.tsx
+ M packages/frontend/src/components/automations/dynamic-dashboard.tsx
+ M packages/frontend/src/components/automations/enhanced-wizard.tsx
+ M packages/frontend/src/components/automations/pending-posts-section.tsx
+ M packages/frontend/src/components/automations/tiktok-shop-panel.tsx
+ M packages/frontend/src/components/layout/app-sidebar.tsx
+ M packages/frontend/src/components/layout/dashboard-shell.tsx
+ M packages/frontend/src/components/products/categories-manager-dialog.tsx
+ M packages/frontend/src/components/products/products-list.tsx
+ M packages/frontend/src/components/reports/business-overview-report.tsx
+ M packages/frontend/src/components/reports/campaigns-report.tsx
+ M packages/frontend/src/components/reports/my-affiliate-links-report.tsx
+ M packages/frontend/src/components/reports/reports-page.tsx
+ M packages/frontend/src/components/settings/change-password-form.tsx
+ M packages/frontend/src/components/settings/types.ts
+ M packages/frontend/src/components/users/types.ts
+ M packages/frontend/src/components/users/users-list.tsx
+ M packages/frontend/src/lib/utils.ts
+?? .claude/
+?? graphify-out/
+?? openspec/
+?? packages/backend/docs/
+?? packages/backend/prisma/migrations/20261008000000_add_enterprise_plan_tier/
+?? packages/backend/prisma/migrations/20261008010000_add_support_analyst_roles/
+?? packages/backend/prisma/migrations/20261008020000_discord_bot_link/
+?? packages/backend/prisma/migrations/20261008030000_telegram_product_wizard/
+?? packages/backend/src/modules/automation/sales-post-transitions.spec.ts
+?? packages/backend/src/modules/automation/sales-post-transitions.ts
+?? packages/backend/src/modules/automation/social-connections.service.spec.ts
+?? packages/backend/src/modules/content/content-templates.service.spec.ts
+?? packages/backend/src/modules/discord-bot/
+?? packages/backend/src/modules/marketplace/marketplace-provider.registry.spec.ts
+?? packages/backend/src/modules/marketplace/marketplace-provider.tokens.ts
+?? packages/backend/src/modules/shared/prisma/owned-write.spec.ts
+?? packages/backend/src/modules/shared/prisma/owned-write.ts
+?? packages/backend/src/modules/telegram-bot/telegram-friendly-error.ts
+?? packages/backend/src/modules/telegram-bot/telegram-product-wizard.service.spec.ts
+?? packages/backend/src/modules/telegram-bot/telegram-product-wizard.service.ts
+?? packages/frontend/src/app/admin/
+?? packages/frontend/src/app/staff/
+?? packages/frontend/src/components/auth/require-role.tsx
+?? packages/frontend/src/components/layout/admin-sidebar.tsx
+?? packages/frontend/src/components/layout/section-sidebar.tsx
+?? packages/frontend/src/components/layout/staff-sidebar.tsx
+?? packages/frontend/src/components/reports/automation-logs-section.tsx
+?? packages/frontend/src/components/settings/discord-link-card.tsx
+?? packages/frontend/src/components/support/staff-user-search.tsx
+?? packages/frontend/src/components/ui/README.md
+?? tasks/

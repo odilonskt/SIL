@@ -12,7 +12,7 @@ export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
   @UseGuards(RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'ANALYST')
   @Get('dashboard')
   async getDashboardStats() {
     return this.analyticsService.getDashboardStats();

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -46,6 +47,8 @@ interface AliExpressProductDetailResponse {
 
 @Injectable()
 export class AliExpressProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'ALIEXPRESS';
+
   private readonly hostPattern = /(^|\.)aliexpress\.(com|us|com\.br)$/;
 
   constructor(private readonly config: ConfigService) {}

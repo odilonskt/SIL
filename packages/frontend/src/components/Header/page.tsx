@@ -7,10 +7,12 @@ import {
   Bell,
   Bot,
   Home,
+  LifeBuoy,
   Link2,
   Menu,
   Package,
   Search,
+  ShieldCheck,
   Star,
   Users,
   Workflow,
@@ -41,6 +43,12 @@ const navigation = [
   { name: "Relatórios", href: "/reports", icon: BarChart3 },
 ];
 
+const STAFF_AREA_LINKS: Record<string, { name: string; href: string; icon: typeof ShieldCheck }> = {
+  ADMIN: { name: "Admin", href: "/admin", icon: ShieldCheck },
+  SUPPORT: { name: "Staff", href: "/staff/support", icon: LifeBuoy },
+  ANALYST: { name: "Staff", href: "/staff/analytics", icon: LifeBuoy },
+};
+
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -49,6 +57,8 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { prefersReducedMotion } = useMotionPreferences();
+  const staffLink = user ? STAFF_AREA_LINKS[user.role] : undefined;
+  const navItems = staffLink ? [...navigation, staffLink] : navigation;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -139,7 +149,7 @@ export function Header() {
             {/* Navegação Desktop */}
             <nav aria-label="Principal" className="hidden md:flex items-center">
               <ul className="flex items-center gap-1">
-                {navigation.map((item) => {
+                {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname === item.href;
                   return (
@@ -247,7 +257,7 @@ export function Header() {
             {/* Mobile Navigation */}
             <nav aria-label="Principal">
               <ul className="flex flex-col gap-2">
-                {navigation.map((item) => {
+                {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname === item.href;
                   return (

@@ -136,11 +136,13 @@ export function EnhancedWizard({ open = false, onOpenChange }: EnhancedWizardPro
               <button
                 key={step.id}
                 onClick={() => setCurrentStep(step.id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all text-xs font-medium ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                   isActive
                     ? "bg-primary text-primary-foreground"
                     : isCompleted
-                      ? "bg-green-500/20 text-green-700 dark:text-green-400"
+                      ? // green-800, não -700: em cima do bg-green-500/20 fica em 4.22:1,
+                        // abaixo do 4.5:1 exigido pra texto pequeno.
+                        "bg-green-500/20 text-green-800 dark:text-green-400"
                       : "bg-muted text-muted-foreground"
                 }`}
               >

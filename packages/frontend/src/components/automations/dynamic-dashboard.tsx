@@ -38,7 +38,9 @@ const mockMetrics: DashboardMetric[] = [
     value: 5,
     change: { value: 2, trend: "up" },
     icon: Zap,
-    color: "from-blue-500 to-cyan-500",
+    // to-cyan-600, não -500: ícone branco em cima do fim do gradiente
+    // precisa de 3:1 (WCAG 1.4.11); cyan-500 fica em 2.43:1.
+    color: "from-blue-500 to-cyan-600",
     action: { label: "Visualizar", href: "#campaigns" },
   },
   {
@@ -55,7 +57,9 @@ const mockMetrics: DashboardMetric[] = [
     value: "8,392",
     change: { value: 23, trend: "up" },
     icon: Users,
-    color: "from-green-500 to-emerald-500",
+    // green-600/emerald-600, não -500: ambos ficam abaixo de 3:1 com
+    // ícone branco em cima (WCAG 1.4.11).
+    color: "from-green-600 to-emerald-600",
   },
   {
     id: "performance",
@@ -63,7 +67,9 @@ const mockMetrics: DashboardMetric[] = [
     value: "3.2%",
     change: { value: 0.5, trend: "up" },
     icon: BarChart3,
-    color: "from-orange-500 to-red-500",
+    // from-orange-600, não -500: orange-500 fica em 2.80:1 com ícone
+    // branco em cima, abaixo de 3:1 (WCAG 1.4.11).
+    color: "from-orange-600 to-red-500",
   },
 ];
 
@@ -89,7 +95,10 @@ export function DynamicDashboard() {
           </p>
         </div>
         <div className="hidden sm:flex items-center gap-2 text-sm">
-          <Sparkles className="w-4 h-4 text-yellow-500" />
+          {/* yellow-700 no claro: yellow-500 fica em 1.92:1 contra o fundo
+              branco, abaixo do 3:1 de ícone (WCAG 1.4.11); no escuro já
+              passava (10.32:1), então mantém. */}
+          <Sparkles className="w-4 h-4 text-yellow-700 dark:text-yellow-500" />
           <span>Atualizado em tempo real</span>
         </div>
       </div>
@@ -194,13 +203,14 @@ export function DynamicDashboard() {
               {
                 label: "Ver Analytics",
                 icon: BarChart3,
-                color: "bg-green-500",
+                // -600, não -500: ícone branco em cima precisa de 3:1 (WCAG 1.4.11).
+                color: "bg-green-600",
                 description: "Acompanhar desempenho",
               },
               {
                 label: "Gerenciar Links",
                 icon: TrendingUp,
-                color: "bg-orange-500",
+                color: "bg-orange-600",
                 description: "Editar links de afiliado",
               },
             ].map((action) => {
@@ -208,7 +218,7 @@ export function DynamicDashboard() {
               return (
                 <button
                   key={action.label}
-                  className="group flex flex-col items-start gap-2 p-4 rounded-lg border border-muted hover:border-primary/30 hover:bg-muted/50 transition-all duration-300 text-left"
+                  className="group flex flex-col items-start gap-2 p-4 rounded-lg border border-muted hover:border-primary/30 hover:bg-muted/50 transition-all duration-300 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <div
                     className={`${action.color} p-2 rounded-md text-white group-hover:scale-110 transition-transform duration-300`}

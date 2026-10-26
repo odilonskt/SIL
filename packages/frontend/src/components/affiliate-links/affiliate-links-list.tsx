@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -95,7 +96,7 @@ export function AffiliateLinksList() {
   };
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
   }
 
   if (!user) {
@@ -113,7 +114,7 @@ export function AffiliateLinksList() {
       return (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
+            <Skeleton key={index} className="h-20 rounded-lg" />
           ))}
         </div>
       );

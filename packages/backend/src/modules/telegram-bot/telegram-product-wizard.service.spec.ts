@@ -1,0 +1,287 @@
+import { TelegramProductWizardService } from './telegram-product-wizard.service';
+import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { SalesPostsService } from '../automation/sales-posts.service';
+import { CategoriesService } from '../categories/categories.service';
+import { ProductsService } from '../products/products.service';
+import { PrismaService } from '../shared/prisma/prisma.service';
+import { TelegramApiClient } from './telegram-api.client';
+
+interface PrismaMock {
+  telegramConversationState: {
+    findUnique: jest.Mock;
+    upsert: jest.Mock;
+    deleteMany: jest.Mock;
+  };
+  affiliateLink: { findMany: jest.Mock };
+  socialConnection: { findMany: jest.Mock };
+}
+
+describe('TelegramProductWizardService', () => {
+  let service: TelegramProductWizardService;
+  let prisma: PrismaMock;
+  let telegram: { sendMessage: jest.Mock };
+  let categories: { findAll: jest.Mock };
+  let affiliateLinks: { create: jest.Mock };
+  let salesPosts: { create: jest.Mock };
+  let products: { suggest: jest.Mock };
+
+  beforeEach(() => {
+    prisma = {
+      telegramConversationState: {
+        findUnique: jest.fn(),
+        upsert: jest.fn(),
+        deleteMany: jest.fn(),
+      },
+      affiliateLink: { findMany: jest.fn() },
+      socialConnection: { findMany: jest.fn() },
+    };
+    telegram = { sendMessage: jest.fn().mockResolvedValue(undefined) };
+    categories = { findAll: jest.fn() };
+    affiliateLinks = { create: jest.fn() };
+    salesPosts = { create: jest.fn() };
+    products = { suggest: jest.fn() };
+
+    service = new TelegramProductWizardService(
+      prisma as unknown as PrismaService,
+      telegram as unknown as TelegramApiClient,
+      categories as unknown as CategoriesService,
+      affiliateLinks as unknown as AffiliateLinksService,
+      salesPosts as unknown as SalesPostsService,
+      products as unknown as ProductsService,
+    );
+  });
+
+  describe('cancel', () => {
+    it('limpa o estado e confirma', async () => {
+      await service.cancel('user-1', 'chat-1');
+
+      expect(prisma.telegramConversationState.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+      });
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringMatching(/cancelada/i),
+      );
+    });
+  });
+
+  describe('/montarproduto — fluxo completo', () => {
+    it('vai de nome até URL reconhecida, sugere o produto e gera o link', async () => {
+      // 1) inicia
+      await service.startMontarProduto('user-1', 'chat-1');
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({ create: expect.objectContaining({ step: 'PRODUCT_NAME' }) }),
+      );
+
+      // 2) nome
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_NAME',
+        draft: {},
+      });
+      await service.handleFreeText('user-1', 'chat-1', 'Fone Bluetooth X');
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({ step: 'PRODUCT_DESCRIPTION' }),
+        }),
+      );
+
+      // 3) descrição
+      categories.findAll.mockResolvedValue([
+        { id: 'cat-1', name: 'Eletrônicos' },
+        { id: 'cat-2', name: 'Casa' },
+      ]);
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_DESCRIPTION',
+        draft: { name: 'Fone Bluetooth X' },
+      });
+      await service.handleFreeText('user-1', 'chat-1', 'Um fone sem fio muito bom');
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({ update: expect.objectContaining({ step: 'PRODUCT_CATEGORY' }) }),
+      );
+
+      // 4) categoria (case-insensitive)
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_CATEGORY',
+        draft: { name: 'Fone Bluetooth X', description: 'Um fone sem fio muito bom' },
+      });
+      await service.handleFreeText('user-1', 'chat-1', 'eletrônicos');
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            step: 'PRODUCT_URL',
+            draft: expect.objectContaining({ categoryId: 'cat-1' }),
+          }),
+        }),
+      );
+
+      // 5) URL de marketplace reconhecido -> finaliza
+      products.suggest.mockResolvedValue({ id: 'prod-1', name: 'Fone Bluetooth X' });
+      affiliateLinks.create.mockResolvedValue({ shortUrl: 'https://short/abc' });
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_URL',
+        draft: {
+          name: 'Fone Bluetooth X',
+          description: 'Um fone sem fio muito bom',
+          categoryId: 'cat-1',
+        },
+      });
+      await service.handleFreeText(
+        'user-1',
+        'chat-1',
+        'https://www.mercadolivre.com.br/produto/123',
+      );
+
+      expect(products.suggest).toHaveBeenCalledWith('user-1', {
+        name: 'Fone Bluetooth X',
+        description: 'Um fone sem fio muito bom',
+        categoryId: 'cat-1',
+      });
+      expect(affiliateLinks.create).toHaveBeenCalledWith('user-1', {
+        marketplace: 'MERCADO_LIVRE',
+        productUrl: 'https://www.mercadolivre.com.br/produto/123',
+        productId: 'prod-1',
+      });
+      expect(prisma.telegramConversationState.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+      });
+      expect(telegram.sendMessage).toHaveBeenLastCalledWith(
+        'chat-1',
+        expect.stringMatching(/aguardando aprovação/i),
+      );
+    });
+
+    it('pede a categoria de novo quando o nome digitado não bate com nenhuma', async () => {
+      categories.findAll.mockResolvedValue([{ id: 'cat-1', name: 'Eletrônicos' }]);
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_CATEGORY',
+        draft: { name: 'x', description: 'y' },
+      });
+
+      await service.handleFreeText('user-1', 'chat-1', 'Categoria Inexistente');
+
+      expect(prisma.telegramConversationState.upsert).not.toHaveBeenCalled();
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringMatching(/não encontrada/i),
+      );
+    });
+
+    it('pede o marketplace manualmente quando a URL não é reconhecida, depois finaliza', async () => {
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_URL',
+        draft: { name: 'x', description: 'y', categoryId: 'cat-1' },
+      });
+      await service.handleFreeText('user-1', 'chat-1', 'https://loja-desconhecida.exemplo.com/p/1');
+
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({ step: 'PRODUCT_MARKETPLACE_MANUAL' }),
+        }),
+      );
+
+      products.suggest.mockResolvedValue({ id: 'prod-1', name: 'x' });
+      affiliateLinks.create.mockResolvedValue({ shortUrl: 'https://short/abc' });
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_MARKETPLACE_MANUAL',
+        draft: {
+          name: 'x',
+          description: 'y',
+          categoryId: 'cat-1',
+          productUrl: 'https://loja-desconhecida.exemplo.com/p/1',
+        },
+      });
+      await service.handleFreeText('user-1', 'chat-1', 'shopee');
+
+      expect(products.suggest).toHaveBeenCalled();
+      expect(affiliateLinks.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ marketplace: 'SHOPEE' }),
+      );
+    });
+  });
+
+  describe('/divulgar', () => {
+    it('avisa quando não há link de produto aprovado', async () => {
+      prisma.affiliateLink.findMany.mockResolvedValue([]);
+
+      await service.startDivulgar('user-1', 'chat-1');
+
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringMatching(/não tem nenhum link/i),
+      );
+      expect(prisma.telegramConversationState.upsert).not.toHaveBeenCalled();
+    });
+
+    it('fluxo completo: escolhe link, escolhe canal, manda mensagem e cria o post', async () => {
+      prisma.affiliateLink.findMany.mockResolvedValue([
+        { id: 'link-1', marketplace: 'MERCADO_LIVRE', product: { name: 'Fone X' } },
+      ]);
+      await service.startDivulgar('user-1', 'chat-1');
+
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'DIVULGAR_LINK',
+        draft: { linkChoices: [{ affiliateLinkId: 'link-1', label: 'Fone X (MERCADO_LIVRE)' }] },
+      });
+      prisma.socialConnection.findMany.mockResolvedValue([
+        { id: 'conn-1', platform: 'TELEGRAM', label: 'Canal principal' },
+      ]);
+      await service.handleFreeText('user-1', 'chat-1', '1');
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            step: 'DIVULGAR_CHANNEL',
+            draft: expect.objectContaining({ affiliateLinkId: 'link-1' }),
+          }),
+        }),
+      );
+
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'DIVULGAR_CHANNEL',
+        draft: {
+          affiliateLinkId: 'link-1',
+          connectionChoices: [{ connectionId: 'conn-1', label: 'TELEGRAM — Canal principal' }],
+        },
+      });
+      await service.handleFreeText('user-1', 'chat-1', '1');
+      expect(prisma.telegramConversationState.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            step: 'DIVULGAR_MESSAGE',
+            draft: expect.objectContaining({ connectionId: 'conn-1' }),
+          }),
+        }),
+      );
+
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'DIVULGAR_MESSAGE',
+        draft: { affiliateLinkId: 'link-1', connectionId: 'conn-1' },
+      });
+      await service.handleFreeText('user-1', 'chat-1', 'Oferta imperdível, corre!');
+
+      expect(salesPosts.create).toHaveBeenCalledWith('user-1', {
+        message: 'Oferta imperdível, corre!',
+        affiliateLinkId: 'link-1',
+        connectionIds: ['conn-1'],
+      });
+      expect(prisma.telegramConversationState.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+      });
+    });
+
+    it('rejeita uma escolha de número fora da faixa', async () => {
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'DIVULGAR_LINK',
+        draft: { linkChoices: [{ affiliateLinkId: 'link-1', label: 'Fone X' }] },
+      });
+
+      await service.handleFreeText('user-1', 'chat-1', '99');
+
+      expect(prisma.telegramConversationState.upsert).not.toHaveBeenCalled();
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringMatching(/número da opção/i),
+      );
+    });
+  });
+});

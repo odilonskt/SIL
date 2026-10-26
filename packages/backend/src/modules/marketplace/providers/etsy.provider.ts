@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -22,6 +23,8 @@ interface EtsyListing {
 
 @Injectable()
 export class EtsyProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'ETSY';
+
   private readonly hostPattern = /(^|\.)etsy\.com$/;
 
   constructor(private readonly config: ConfigService) {}

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -22,6 +23,8 @@ interface MercadoLivreDescription {
 
 @Injectable()
 export class MercadoLivreProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'MERCADO_LIVRE';
+
   private readonly hostPattern = /(^|\.)mercadolivre\.com\.br$|(^|\.)mercadolibre\.com(\.\w+)?$/;
 
   async generateAffiliateLink({

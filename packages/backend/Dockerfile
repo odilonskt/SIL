@@ -9,7 +9,7 @@ RUN apk add --no-cache curl
 
 COPY . .
 
-RUN npm install -g yarn && yarn install
+RUN yarn install
 
 EXPOSE 3001
 
@@ -20,8 +20,7 @@ FROM base AS builder
 
 COPY . .
 
-RUN npm install -g yarn && \
-    yarn install && \
+RUN yarn install && \
     cd packages/backend && \
     yarn build
 
@@ -29,8 +28,6 @@ RUN npm install -g yarn && \
 FROM node:20-alpine AS production
 
 WORKDIR /app
-
-RUN npm install -g yarn
 
 COPY package.json yarn.lock ./
 COPY packages/backend/package.json packages/backend/

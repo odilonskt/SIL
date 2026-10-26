@@ -6,6 +6,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
+import { assertValidSalesPostTransition } from './sales-post-transitions';
 
 const POST_SUMMARY_SELECT = {
   id: true,
@@ -149,13 +150,22 @@ export class SalesPostsService {
       );
     }
 
-    await this.prisma.$transaction([
-      this.prisma.salesPost.update({ where: { id }, data: { status: 'SCHEDULED' } }),
+    assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
+
+    const [{ count }] = await this.prisma.$transaction([
+      this.prisma.salesPost.updateMany({
+        where: { id, userId },
+        data: { status: 'SCHEDULED' },
+      }),
       this.prisma.salesPostTarget.updateMany({
         where: { salesPostId: id },
         data: { status: 'SCHEDULED' },
       }),
     ]);
+
+    if (count !== 1) {
+      throw new NotFoundException('Post não encontrado');
+    }
 
     await this.dispatchQueue.enqueue(id);
 
@@ -163,18 +173,25 @@ export class SalesPostsService {
   }
 
   async reject(userId: string, id: string) {
-    await this.getOwnedDraft(userId, id);
+    const salesPost = await this.getOwnedDraft(userId, id);
+    assertValidSalesPostTransition(salesPost.status, 'CANCELED');
 
-    await this.prisma.salesPostTarget.updateMany({
-      where: { salesPostId: id },
-      data: { status: 'CANCELED' },
-    });
+    const [{ count }] = await this.prisma.$transaction([
+      this.prisma.salesPost.updateMany({
+        where: { id, userId },
+        data: { status: 'CANCELED' },
+      }),
+      this.prisma.salesPostTarget.updateMany({
+        where: { salesPostId: id },
+        data: { status: 'CANCELED' },
+      }),
+    ]);
 
-    return this.prisma.salesPost.update({
-      where: { id },
-      data: { status: 'CANCELED' },
-      select: POST_SUMMARY_SELECT,
-    });
+    if (count !== 1) {
+      throw new NotFoundException('Post não encontrado');
+    }
+
+    return this.findOne(userId, id);
   }
 
   private async getOwnedDraft(userId: string, id: string) {
@@ -254,6 +271,7 @@ export class SalesPostsService {
     const salesPost = await this.prisma.salesPost.findUnique({
       where: { id: salesPostId },
       select: {
+        status: true,
         message: true,
         imageUrl: true,
         targets: {
@@ -312,10 +330,13 @@ export class SalesPostsService {
       select: { status: true },
     });
     const allSent = allTargets.every((target) => target.status === 'SENT');
+    const nextStatus: SalesPostStatus = allSent ? 'SENT' : 'FAILED';
+
+    assertValidSalesPostTransition(salesPost.status, nextStatus);
 
     await this.prisma.salesPost.update({
       where: { id: salesPostId },
-      data: { status: allSent ? 'SENT' : 'FAILED' },
+      data: { status: nextStatus },
     });
 
     this.logger.log(

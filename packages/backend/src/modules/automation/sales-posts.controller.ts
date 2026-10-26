@@ -22,7 +22,7 @@ export class SalesPostsController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'ANALYST')
   @Get('admin/logs')
   findAllLogsForAdmin(
     @Query('platform') platform?: SocialPlatform,

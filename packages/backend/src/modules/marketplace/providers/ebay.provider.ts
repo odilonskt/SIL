@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Marketplace } from '../../../../generated/prisma/client';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -25,6 +26,8 @@ interface EbayItem {
 
 @Injectable()
 export class EbayProvider implements MarketplaceProvider {
+  static readonly marketplace: Marketplace = 'EBAY';
+
   private readonly hostPattern = /(^|\.)ebay\.(com|com\.br|co\.uk|de)$/;
 
   // Cache simples em memória do token de app (client_credentials) — evita

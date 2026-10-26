@@ -1,4 +1,4 @@
-import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes, randomInt } from 'crypto';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { AnalyticsService } from '../analytics/analytics.service';
@@ -6,6 +6,8 @@ import { Marketplace } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { TelegramApiClient } from './telegram-api.client';
+import { telegramFriendlyErrorMessage } from './telegram-friendly-error';
+import { TelegramProductWizardService } from './telegram-product-wizard.service';
 import { TelegramUpdate } from './interfaces/telegram-update.interface';
 
 const DEEP_LINK_CODE_TTL_MS = 15 * 60 * 1000;
@@ -15,8 +17,11 @@ const HELP_TEXT = [
   'Comandos disponíveis:',
   '/vincular seu@email.com — recebe um código por e-mail pra conectar sua conta',
   '/confirmar 123456 — confirma o código recebido (ou o código do link do painel)',
+  '/montarproduto — assistente pra sugerir um produto novo e gerar o link de afiliado',
+  '/divulgar — publica um post de divulgação de um produto já aprovado',
   '/gerarlink MARKETPLACE https://... — gera um link de afiliado',
   '/stats — resumo dos seus links de afiliado',
+  '/cancelar — cancela o assistente em andamento',
   '/desvincular — desconecta sua conta deste chat',
   '',
   'Em grupos: se sua conta estiver vinculada, cole a URL de um produto suportado que eu já respondo com o link de afiliado.',
@@ -68,6 +73,7 @@ export class TelegramBotService {
     private readonly mail: MailService,
     private readonly affiliateLinks: AffiliateLinksService,
     private readonly analytics: AnalyticsService,
+    private readonly productWizard: TelegramProductWizardService,
   ) {}
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
@@ -87,6 +93,15 @@ export class TelegramBotService {
     if (!text.startsWith('/')) {
       if (isGroup) {
         await this.handleGroupMessage(userTelegramId, replyChatId, text, message);
+        return;
+      }
+
+      // Texto livre em chat privado: só interessa ao assistente
+      // conversacional (/montarproduto, /divulgar) — se não há conversa em
+      // andamento pra essa conta, ignora silenciosamente (não é comando).
+      const linkedUserId = await this.findLinkedUserId(userTelegramId);
+      if (linkedUserId && (await this.productWizard.hasActiveState(linkedUserId))) {
+        await this.productWizard.handleFreeText(linkedUserId, replyChatId, text);
       }
       return;
     }
@@ -114,6 +129,21 @@ export class TelegramBotService {
         case '/stats':
           await this.handleStats(userTelegramId, replyChatId);
           break;
+        case '/montarproduto': {
+          const userId = await this.requireLinkedUser(userTelegramId, replyChatId);
+          if (userId) await this.productWizard.startMontarProduto(userId, replyChatId);
+          break;
+        }
+        case '/divulgar': {
+          const userId = await this.requireLinkedUser(userTelegramId, replyChatId);
+          if (userId) await this.productWizard.startDivulgar(userId, replyChatId);
+          break;
+        }
+        case '/cancelar': {
+          const userId = await this.requireLinkedUser(userTelegramId, replyChatId);
+          if (userId) await this.productWizard.cancel(userId, replyChatId);
+          break;
+        }
         default:
           if (!isGroup) {
             await this.telegram.sendMessage(replyChatId, HELP_TEXT);
@@ -126,6 +156,14 @@ export class TelegramBotService {
         'Ocorreu um erro inesperado. Tente novamente em instantes.',
       );
     }
+  }
+
+  private async findLinkedUserId(userTelegramId: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { telegramChatId: userTelegramId },
+      select: { id: true },
+    });
+    return user?.id ?? null;
   }
 
   /**
@@ -348,7 +386,11 @@ export class TelegramBotService {
       const link = await this.affiliateLinks.create(userId, { marketplace, productUrl });
       await this.telegram.sendMessage(replyChatId, `Link gerado: ${link.shortUrl}`);
     } catch (err) {
-      await this.telegram.sendMessage(replyChatId, this.friendlyErrorMessage(err));
+      this.logger.error(`Erro ao gerar link via bot: ${err}`);
+      await this.telegram.sendMessage(
+        replyChatId,
+        telegramFriendlyErrorMessage(err, 'Não foi possível gerar o link. Tente novamente.'),
+      );
     }
   }
 
@@ -398,18 +440,5 @@ export class TelegramBotService {
 
   private hashCode(code: string): string {
     return createHash('sha256').update(code).digest('hex');
-  }
-
-  private friendlyErrorMessage(err: unknown): string {
-    if (err instanceof HttpException) {
-      const response = err.getResponse();
-      if (typeof response === 'string') return response;
-      if (typeof response === 'object' && response && 'message' in response) {
-        const { message } = response as { message: string | string[] };
-        return Array.isArray(message) ? message.join(', ') : message;
-      }
-    }
-    this.logger.error(`Erro ao gerar link via bot: ${err}`);
-    return 'Não foi possível gerar o link. Tente novamente.';
   }
 }

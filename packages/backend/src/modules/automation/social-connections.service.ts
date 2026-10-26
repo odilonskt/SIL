@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   CreateSocialConnectionDto,
@@ -55,33 +56,30 @@ export class SocialConnectionsService {
   }
 
   async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
-    await this.assertOwnership(userId, id);
-
-    return this.prisma.socialConnection.update({
-      where: { id },
+    await updateOwned(this.prisma.socialConnection, {
+      id,
+      userId,
+      notFoundMessage: 'Conexão não encontrada',
       data: {
         ...dto,
         credential:
           dto.credential !== undefined ? this.credentialCrypto.encrypt(dto.credential) : undefined,
       },
+    });
+
+    return this.prisma.socialConnection.findFirst({
+      where: { id, userId },
       select: CONNECTION_SUMMARY_SELECT,
     });
   }
 
   async remove(userId: string, id: string) {
-    await this.assertOwnership(userId, id);
-    await this.prisma.socialConnection.delete({ where: { id } });
-    return { message: 'Conexão removida com sucesso' };
-  }
-
-  private async assertOwnership(userId: string, id: string) {
-    const connection = await this.prisma.socialConnection.findFirst({
-      where: { id, userId },
-      select: { id: true },
+    await deleteOwned(this.prisma.socialConnection, {
+      id,
+      userId,
+      notFoundMessage: 'Conexão não encontrada',
     });
 
-    if (!connection) {
-      throw new NotFoundException('Conexão não encontrada');
-    }
+    return { message: 'Conexão removida com sucesso' };
   }
 }
