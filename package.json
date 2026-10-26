@@ -1,7 +1,7 @@
 {
   "name": "projeto-feedback-prod",
   "version": "1.0.0",
-  "description": "Sistema de feedback com frontend e backend integrados",
+  "description": "Plataforma de automação de marketing de afiliados (monorepo Nx: NestJS + Next.js)",
   "packageManager": "yarn@1.22.22",
   "private": true,
   "workspaces": {
