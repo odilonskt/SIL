@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 
 import { ConfigService } from '@nestjs/config';
 import { User, UserProfile } from '../../../generated/prisma/client';
@@ -478,11 +478,15 @@ export class AuthService {
   }
 
   private async issueSession(user: any): Promise<string> {
+    // `jti` aleatório: sem ele, dois logins do mesmo usuário no mesmo segundo
+    // (`iat` tem resolução de segundos) geram o mesmo JWT, e o hash colide no
+    // `Session.token @unique`.
     const payload = {
       email: user.email,
       sub: user.id,
       role: user.role,
       name: user.name,
+      jti: randomUUID(),
     };
     const token = this.jwtService.sign(payload, {
       expiresIn: '7d',
