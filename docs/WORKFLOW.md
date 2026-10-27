@@ -33,8 +33,8 @@ importa código de outro. Regra de negócio, papéis, permissões e limites de p
 ```
 
 O backlog tem uma issue de acompanhamento (`[tracking]`, #20) com a ordem, as dependências e as decisões em aberto.
-O trecho DEV → QA → DEVOPS é a skill `agent-flow` (`/agent-flow`): a sessão principal faz o roteamento, cada agente
-responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, definidos em `.claude/agents/`).
+O trecho DEV → QA → DEVOPS → REVISA é a skill `agent-flow` (`/agent-flow`): a sessão principal faz o roteamento, cada agente
+responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIEW VERDICT`, `SECURITY VERDICT`, `MIGRATION VERDICT`, definidos em `.claude/agents/`).
 
 | # | Etapa | Quem | Saída / porta de saída |
 |---|---|---|---|
@@ -45,7 +45,7 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 | 5 | **QA** | `qa` | Testa cada critério de aceite e os casos de borda (permissão, ownership, limites). `FAIL`: abre uma issue por defeito e devolve ao agente dono (máx. 2 rodadas, depois pergunta a você). `PASS`: segue para o devops. |
 | 5b | **Ambientes** | `devops` | Analisa dev, Docker, CI e config de produção (env vars, migrations, versões, health). Abre issue por lacuna e termina em `READY` ou `BLOCKED`. Não faz deploy. |
 | 5c | **Checagens brutas** | `verifier` (somente leitura) | Quando só se quer rodar e reportar: `build`, `type-check`, `test`, `prisma validate`, `docker compose config -q`, saúde em `/api/v1/status`. |
-| 6 | **Revisa** | você + skill `code-review` / `security-review` | Achados corrigidos pelo agente dono do pacote. Auth, pagamentos e chaves de API sempre passam por `security-review`. |
+| 6 | **Revisa** | `reviewer` (somente leitura) + skill `security-review` | Confere a spec, as regras do `CLAUDE.md`, segurança e testes no diff; termina em `REVIEW VERDICT: APPROVE` ou `CHANGES`. Achados são corrigidos pelo agente dono do pacote (conta na rodada máxima). Auth, pagamentos, chaves de API e credenciais de canais sempre passam também pelo agente `security`. |
 | 7 | **PR** | você | PR para `develop` (ou `main` em release/hotfix) com o que mudou e como foi verificado. |
 | 8 | **CI** | GitHub Actions | Ver a tabela abaixo. PR só entra com CI verde. |
 | 9 | **Deploy** | `devops` prepara, você aciona | Backend por Docker/`backend-deploy.yml`; o frontend não tem deploy automático até o Terraform (`infra/`) existir. Migrations rodam antes do tráfego novo. |
@@ -61,6 +61,9 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 | `qa` | Testa contra os critérios de aceite, escreve testes faltantes, abre uma issue `[qa]` por defeito | Corrigir código de produto; aplicar o label `ai-task` |
 | `devops` | Workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`; analisa ambientes e abre issues `[devops]` | Push, deploy, segredos reais, acessar host de produção, `down -v`, `prune` |
 | `verifier` | Roda e reporta: build, testes, compose, curl, E2E | Corrigir qualquer coisa |
+| `reviewer` | Revisa o diff contra a spec e as regras do repo; devolve achados ordenados por gravidade | Corrigir qualquer coisa; abrir issue; commit |
+| `security` | Auditoria defensiva somente leitura de um módulo ou fluxo (authz, throttling, segredos, SSRF, sessões); `SECURITY VERDICT` | Corrigir qualquer coisa; testar contra hosts que não sejam `localhost` |
+| `migrations` | `schema.prisma` e migrations: ordem expand/contract, perda de dados, reverso; `MIGRATION VERDICT` | Editar migration já criada; `migrate reset`/`deploy`; tocar fora de `prisma/` |
 
 A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe
 em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contexto.
