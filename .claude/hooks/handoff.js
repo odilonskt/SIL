@@ -8,6 +8,7 @@ const { hook_event_name: event, agent_type: agent, last_assistant_message: reply
 // Só agentes cujo bloco é sempre devido. backend/frontend/devops também investigam sem bloco, então não entram.
 const REQUIRED = {
   qa: [/QA VERDICT:\s*(PASS|FAIL)\b/, 'QA VERDICT: PASS | FAIL (com cobertura, issues, testes adicionados e destino)'],
+  reviewer: [/REVIEW VERDICT:\s*(APPROVE|CHANGES)\b/, 'REVIEW VERDICT: APPROVE | CHANGES (com achados, destino e não verificado)'],
   'spec-writer': [/SPEC READY:\s*\S+/, 'SPEC READY: <change-name> (com validate, executor e issue)'],
 };
 

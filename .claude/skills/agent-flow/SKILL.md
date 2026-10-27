@@ -4,7 +4,7 @@ description: Run a change through the agent pipeline - spec-writer -> dev agent 
 ---
 
 You (the main session) are the router: subagents cannot call each other, so every handoff passes through you. Each
-agent owns its own reply block (`SPEC READY`, `READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defined in `.claude/agents/`); this
+agent owns its own reply block (`SPEC READY`, `READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIEW VERDICT`, defined in `.claude/agents/`); this
 skill owns only the routing.
 
 ```
@@ -36,11 +36,13 @@ skill owns only the routing.
    | `PASS` | `devops` runs the environment analysis for the change |
 
 5. **Loop cap.** At most 2 dev-QA rounds per package. A third FAIL: stop, summarize the open issues, and ask the user.
-6. **Close.** `DEVOPS VERDICT: READY` -> report to the user: what changed, QA coverage, issues opened and closed,
+6. **Review.** On `DEVOPS VERDICT: READY`, delegate to `reviewer` with the change name and the base branch. `CHANGES`
+   goes back to the dev agent of each finding's `destino` (it counts toward the loop cap), then `reviewer` again.
+7. **Close.** `REVIEW VERDICT: APPROVE` -> report to the user: what changed, QA coverage, issues opened and closed,
    and what needs a human (secrets, deploy). `BLOCKED` -> devops' issues are the report; do not proceed to PR.
 
-7. **Track.** When the work has an issue, comment each verdict block on it as it happens (`gh issue comment <n>`):
-   `SPEC READY`, `READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`. The backlog tracker is the issue titled
+8. **Track.** When the work has an issue, comment each verdict block on it as it happens (`gh issue comment <n>`):
+   `SPEC READY`, `READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIEW VERDICT`. The backlog tracker is the issue titled
    `[tracking] ...`; tick nothing by hand there, its task list follows the issues. Never close an issue: it closes
    with the PR (`Closes #n`).
 
