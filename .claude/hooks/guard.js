@@ -15,7 +15,7 @@ if (event === 'PreToolUse') {
     block('arquivo .env real (segredos). Edite o .env*.example e peça ao usuário para copiar o valor.');
   }
   if (/(^|\/)yarn\.lock$/.test(file)) block('yarn.lock só muda via `yarn add`/`yarn install`.');
-  if (/\bgit\s+push\b.*(\s--force\b|\s-f\b|--force-with-lease)/.test(cmd)) block('force push.');
+  if (/(^|[;&|]\s*)git\s+push\b[^;&|\n]*(\s--force\b|\s-f\b|--force-with-lease)/.test(cmd)) block('force push.');
   if (/(^|[;&|]\s*)specify\s+init\b/.test(cmd)) block('o repo usa OpenSpec, não Spec Kit (ver CLAUDE.md).');
 }
 
