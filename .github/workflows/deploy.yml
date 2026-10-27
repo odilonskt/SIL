@@ -38,6 +38,11 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+        run: yarn --cwd packages/backend prisma:generate
+
       - name: Run type check
         run: yarn type-check
 
@@ -166,6 +171,11 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+        run: yarn --cwd packages/backend prisma:generate
 
       - name: Build frontend
         run: yarn build
