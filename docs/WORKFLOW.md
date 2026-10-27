@@ -1,0 +1,96 @@
+# Workflow de desenvolvimento
+
+Como uma mudança vai da ideia à produção, quem faz cada etapa (pessoa, agente do Claude Code ou CI) e quais
+checagens fecham cada etapa. Os agentes ficam em `.claude/agents/`; o fluxo de branches em [GIT_FLOW.md](GIT_FLOW.md).
+
+## Arquitetura em uma tela
+
+```
+projeto-feedback-prod/            Yarn 1 workspaces + Nx
+├── packages/
+│   ├── backend/    NestJS + Prisma + PostgreSQL (+ Redis)   :3001   → agente `backend`
+│   ├── frontend/   Next.js (App Router) + Tailwind          :3000   → agente `frontend`
+│   └── mcp/        servidor MCP local (stdio), só leitura, usa a API pública do backend
+├── openspec/       specs e mudanças propostas (fonte de verdade do "o quê")
+├── docs/           um doc por assunto; índice em docs/README.md
+├── .github/workflows/  CI e deploy                                  → agente `devops`
+├── docker-compose*.yml, nginx.conf, vercel.json, Makefile, scripts/ → agente `devops`
+└── .claude/        agents/, skills/, settings.json
+```
+
+Dependência permitida: `frontend` e `mcp` falam com o `backend` **só por HTTP** (`/api/v1/...`). Nenhum pacote
+importa código de outro. Regra de negócio, papéis, permissões e limites de plano vivem no backend (ver
+`CLAUDE.md` da raiz); o frontend só apresenta.
+
+## O fluxo
+
+```
+ ideia ──► SPEC ──► IMPLEMENTA ──► VERIFICA ──► REVISA ──► PR ──► CI ──► MERGE ──► DEPLOY
+ (você)   (main)   backend ║ frontend  verifier   (você)   (você) (GH)  (você)    devops
+                      ║                    ▲
+                      ╚═══ devops ═════════╝ (quando toca build/CI/Docker)
+```
+
+| # | Etapa | Quem | Saída / porta de saída |
+|---|---|---|---|
+| 1 | **Spec** | sessão principal + skill `openspec-propose` | `openspec/changes/<nome>/` com proposta, design e tasks. Mudança pequena e óbvia pula esta etapa. |
+| 2 | **Branch** | você | `feature/*`, `bugfix/*` ou `chore/*` a partir de `develop` (hotfix a partir de `main`). Commits em Conventional Commits (`commitlint.config.js`). |
+| 3 | **Implementa** | `backend`, `frontend` e `devops`, cada um no seu pacote; em paralelo se não dependem um do outro | Código + specs Jest da parte. Cada agente roda `type-check` e os testes mais próximos antes de responder. |
+| 4 | **Contrato** | sessão principal | Mudança que cruza pacotes: o backend entrega primeiro a rota/DTO, o frontend consome depois. A sessão principal faz a costura (`lib/api.ts`). |
+| 5 | **Verifica** | `verifier` (somente leitura) | Tabela `check \| comando \| PASS/FAIL`: `build`, `type-check`, `test`, `prisma validate`, `docker compose config -q`, saúde em `/api/v1/status`, fluxo E2E quando há UI nova. |
+| 6 | **Revisa** | você + skill `code-review` / `security-review` | Achados corrigidos pelo agente dono do pacote. Auth, pagamentos e chaves de API sempre passam por `security-review`. |
+| 7 | **PR** | você | PR para `develop` (ou `main` em release/hotfix) com o que mudou e como foi verificado. |
+| 8 | **CI** | GitHub Actions | Ver a tabela abaixo. PR só entra com CI verde. |
+| 9 | **Deploy** | `devops` prepara, você aciona | Frontend na Vercel, backend por Docker/`backend-deploy.yml`. Migrations rodam antes do tráfego novo. |
+| 10 | **Fecha a spec** | `openspec-archive-change` | A mudança vai para `openspec/changes/archive/`. |
+
+## Quem faz o quê
+
+| Agente | Escopo | Não faz |
+|---|---|---|
+| `backend` | `packages/backend`: módulos NestJS, Prisma, guards, Jest | Mexer em frontend, CI ou Docker; commit; `migrate reset` |
+| `frontend` | `packages/frontend`: rotas, componentes, `lib/api.ts`, estilo, i18n (`messages/*.json`) | Regra de negócio no cliente; confiar em papel/ID vindo da UI |
+| `devops` | Workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example` | Push, deploy, segredos reais, `down -v`, `prune` |
+| `verifier` | Roda e reporta: build, testes, compose, curl, E2E | Corrigir qualquer coisa |
+
+A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe
+em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contexto.
+
+## CI por pacote
+
+| Workflow | Roda quando | O que faz hoje |
+|---|---|---|
+| `backend.yml` | push em `develop`/`feature/**`, PR para `main` | `prisma:generate`, testes, e2e, build; lint e `format:check` em job à parte (**não bloqueiam**, `\|\| true`) |
+| `frontend.yml` | idem | build de produção, Lighthouse; lint e `format:check` **não bloqueiam** |
+| `mcp.yml` | idem, só se `packages/mcp/**` mudou | type-check, testes e build do MCP |
+| `pr-validation.yml` | PR para `main` | Node 20, `prisma:generate`, build e testes do monorepo, lint do backend |
+| `deploy.yml` | push em `main`/`develop`, PR para `main` | type-check, lint, testes; deploy preview/produção na Vercel |
+| `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
+| `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
+
+### Lacunas conhecidas (pauta do `devops`)
+
+- Lint do backend e do frontend não é porta de CI em `backend.yml`/`frontend.yml` (`|| true`).
+- `backend-deploy.yml` e `deploy.yml` rodam `yarn lint`, que no backend usa `--fix`; trocar por `lint:check`.
+- `pr-validation.yml` usa `npx eslint`; padronizar em `yarn --cwd packages/backend lint:check`.
+- `backend.yml`/`frontend.yml` usam `yarn install` sem `--frozen-lockfile`; `continuous-tests.yml` usa `bun install`.
+- Três workflows cobrem o mesmo build (`backend.yml`, `pr-validation.yml`, `backend-deploy.yml`): candidatos a
+  consolidar em um workflow reutilizável.
+
+Branch protection recomendada: [../.github/BRANCH_PROTECTION.md](../.github/BRANCH_PROTECTION.md).
+
+## Regras que o fluxo não relaxa
+
+- Toda rota autenticada e com rate limit; autorização e escopo `where: { userId }` no servidor.
+- Variável de ambiente nova: `env.schema.ts` + `.env*.example` + `ENVIRONMENT_VARIABLES.md` na mesma mudança.
+- Mudança de `schema.prisma`: migration versionada + `prisma:generate`; nunca `migrate reset` fora de dev local.
+- Integração com marketplace/canal só por API oficial; se a API não permite, registrar a limitação em vez de contornar.
+- `yarn lint` do backend reescreve arquivos; para só checar, `lint:check`.
+
+## Receitas
+
+- **Feature pequena só no backend:** branch → `backend` → `verifier` → PR.
+- **Feature de ponta a ponta:** spec → `backend` (rota + DTO + spec) → `frontend` (tela + i18n) ‖ `devops` (env/CI se
+  precisar) → `verifier` (inclui E2E) → `security-review` → PR.
+- **Mudança de infra:** `devops` → `verifier` (`compose config -q`, build da imagem) → PR; o deploy é seu.
+- **Hotfix:** `hotfix/*` a partir de `main` → agente do pacote → `verifier` → PR para `main` e `develop`.

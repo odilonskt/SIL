@@ -32,6 +32,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
+| [WORKFLOW.md](WORKFLOW.md) | Fluxo ponta a ponta: arquitetura, agentes backend/frontend/devops/verifier, CI e deploy |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
 
 ## API pública e MCP

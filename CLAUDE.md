@@ -23,8 +23,11 @@ the limitation instead of building a workaround.
 
 - Work confined to one package that touches more than ~3 files: delegate to the `backend` or `frontend` subagent
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
+- CI workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
+  (never pushes, deploys or touches real secrets).
 - Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
 - The main session plans, decides, and makes cross-package or small edits itself.
+- Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
 
 ## Monorepo
 
