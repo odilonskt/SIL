@@ -6,6 +6,8 @@ Todos os grupos são do agente `backend`, exceto a revisão de segurança final.
 
 - [ ] 0.1 Arquivar a change `fix-session-token-uniqueness` (código já no `HEAD`, commit `fefe176`, tarefas todas marcadas) e confirmar que `openspec/specs/session-issuance/` existe. Verificar com `openspec list` (a change sai da lista) e `openspec list --specs` (aparece `session-issuance`). Não editar os arquivos dessa change
 
+- [ ] 0.2 Arquivar antes as quatro changes de segurança que mexem em `auth/`: `fix-oauth-account-takeover`, `harden-two-factor`, `enforce-account-deactivation` e `harden-auth-input-policy`. Os testes de caracterização do grupo 1 descrevem o comportamento atual; essas correções o mudam, então o refactor parte do comportamento já corrigido. Verificar com `openspec list` (as quatro saem da lista) e `openspec list --specs`
+
 ## 1. Testes de caracterização (antes de mover qualquer código)
 
 Escritos contra o `AuthService` atual; todos devem **passar agora**. Reaproveitar a montagem de `auth.service.spec.ts`.
