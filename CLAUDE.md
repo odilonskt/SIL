@@ -57,6 +57,12 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 - How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`
   (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and `docs/DEPLOY.md`.
 
+## Guardrails (enforced by `.claude/hooks/guard.js` and `.claude/settings.json`, not by trust)
+
+- Blocked: editing real `.env*` files and `yarn.lock`, force push, `specify init`; reading real `.env*` files.
+- After editing `schema.prisma` the hook reminds you to run `prisma:generate` and create the migration.
+- A blocked call is a rule, not an obstacle: change the approach, don't look for a way around it.
+
 ## Rules that always apply
 
 - Every route is authenticated and rate-limited by default (global guards). Opting out of throttling means skipping

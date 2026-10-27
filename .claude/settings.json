@@ -8,7 +8,26 @@
       "Read(./.nx/**)",
       "Read(./packages/backend/generated/**)",
       "Read(./yarn.lock)",
-      "Read(./docs/archive/**)"
+      "Read(./docs/archive/**)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.docker)",
+      "Read(**/.env.bak)",
+      "Read(**/.env.production)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.js\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.js\"" }]
+      }
     ]
   },
   "skillOverrides": {
