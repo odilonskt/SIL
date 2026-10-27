@@ -59,10 +59,16 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 
 ## Guardrails (enforced by `.claude/hooks/guard.js` and `.claude/settings.json`, not by trust)
 
-- Blocked: editing real `.env*` files and `yarn.lock`, force push, `specify init`; reading real `.env*` files.
-- After editing `schema.prisma` the hook reminds you to run `prisma:generate` and create the migration.
-- Subagent handoff (`.claude/hooks/handoff.js`): on start each agent gets the branch and a dirty-tree warning; `qa` and
-  `spec-writer` can't stop without their `QA VERDICT` / `SPEC READY` block (sent back once, never looped).
+- Blocked: editing real `.env*` files, `yarn.lock` and migrations already created; force push, `specify init`, commit on
+  `main`/`develop`, `migrate reset`, `db push --force-reset`, `docker compose down -v`, `docker prune`, and applying the
+  `ai-task` label; reading real `.env*` files. If one is really needed, ask the user to run it with `! <command>`.
+- After an edit the hook reminds you: `schema.prisma` -> `prisma:generate` + migration; `openspec/changes/<name>/` ->
+  `openspec validate <name> --strict`; a workflow with actions not pinned to a commit SHA.
+- Subagent handoff (`.claude/hooks/handoff.js`): on start each agent gets the branch and a dirty-tree warning; `qa`,
+  `spec-writer`, `reviewer`, `security` and `migrations` can't stop without their verdict block (sent back once, never looped).
+- Issue triage (`.claude/hooks/triage-issues.js`, session start/resume/clear): open `[qa]`/`[devops]` defects go back to
+  the owning agent; issues with no `openspec/changes/<name>` link are listed as "pronta" (ordered by dependencies) or
+  "falta detalhe"; hand the ready ones to `spec-writer`. Needs `gh` logged in.
 - A blocked call is a rule, not an obstacle: change the approach, don't look for a way around it.
 
 ## Rules that always apply
