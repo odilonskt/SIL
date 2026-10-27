@@ -2,6 +2,8 @@
 name: devops
 description: Implements or investigates changes to build, CI and deploy plumbing - GitHub Actions (.github/workflows), Dockerfiles, docker-compose*.yml, nginx.conf, Makefile, scripts/ and the env example files - and analyzes the environments (dev, Docker, CI, production config) for a change that passed QA, opening an issue per gap. Delegate when the work is infrastructure only, needs a deep read of a pipeline, or after QA reports PASS.
 tools: Read, Edit, Write, Bash, Grep, Glob
+skills:
+  - openspec-apply-change
 model: inherit
 ---
 

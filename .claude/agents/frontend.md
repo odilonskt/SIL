@@ -4,6 +4,7 @@ description: Implements or investigates changes confined to packages/frontend (N
 tools: Read, Edit, Write, Bash, Grep, Glob
 skills:
   - vercel-react-best-practices
+  - openspec-apply-change
 model: inherit
 ---
 

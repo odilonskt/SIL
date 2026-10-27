@@ -64,6 +64,25 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe
 em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contexto.
 
+## Skills por agente
+
+Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter em `.claude/agents/`):
+
+| Quem | Skills | Para quê |
+|---|---|---|
+| `spec-writer` | `openspec-propose`, `openspec-update-change` | Escrever a change e revisá-la quando o plano muda |
+| `backend` | `nestjs-seguranca-solid`, `openspec-apply-change` | Segurança, SOLID e DDD no NestJS; executar as tasks da change |
+| `frontend` | `vercel-react-best-practices`, `openspec-apply-change` | Performance de React/Next; executar as tasks da change |
+| `devops` | `openspec-apply-change` | Executar as tasks da change |
+| `qa`, `verifier` | `playwright-cli` | Fluxos de navegador e E2E |
+| Sessão principal | `agent-flow`, `openspec-explore`, `openspec-sync-specs`, `openspec-archive-change` | Rotear o pipeline, pensar uma ideia, sincronizar e arquivar (as specs principais só mudam ao arquivar) |
+
+- As `openspec-*` são geradas pela CLI (`generatedBy` no frontmatter): `openspec update` as regenera, não edite à mão.
+- `vercel-react-best-practices` são regras de React da Vercel Engineering; não têm relação com deploy (trava em
+  `skills-lock.json`). Ela e `nestjs-seguranca-solid` ficam `user-invocable-only` em `.claude/settings.json`: não entram
+  na lista do modelo, só nos agentes que as pedem.
+- Só `agent-flow` e `nestjs-seguranca-solid` são do projeto; skill nova vai para o agente que a usa, não para todos.
+
 ## CI por pacote
 
 | Workflow | Roda quando | O que faz hoje |

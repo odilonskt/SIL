@@ -4,6 +4,7 @@ description: Turns a request, finding or bug into an OpenSpec change (proposal, 
 tools: Read, Edit, Write, Bash, Grep, Glob
 skills:
   - openspec-propose
+  - openspec-update-change
 model: inherit
 ---
 

@@ -4,6 +4,7 @@ description: Implements or investigates changes confined to packages/backend (Ne
 tools: Read, Edit, Write, Bash, Grep, Glob
 skills:
   - nestjs-seguranca-solid
+  - openspec-apply-change
 model: inherit
 ---
 
