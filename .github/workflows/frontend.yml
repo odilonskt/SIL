@@ -42,10 +42,11 @@ jobs:
         run: yarn build
 
       - name: 📦 Exportar artefatos
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: frontend-build
           path: packages/frontend/.next
+          include-hidden-files: true
           retention-days: 7
 
   lint-frontend:
