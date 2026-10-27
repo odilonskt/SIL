@@ -1,16 +1,16 @@
 ---
 name: agent-flow
-description: Run a change through the agent pipeline - dev agent (backend and/or frontend) -> qa -> back to the dev agent on FAIL, or on to devops on PASS. Use when the user asks to run the flow, hand a task through the agents, or says "agent-flow" / "fluxo de agentes".
+description: Run a change through the agent pipeline - spec-writer -> dev agent (backend and/or frontend) -> qa -> back to the dev agent on FAIL, or on to devops on PASS. Use when the user asks to run the flow, hand a task through the agents, or says "agent-flow" / "fluxo de agentes".
 ---
 
 You (the main session) are the router: subagents cannot call each other, so every handoff passes through you. Each
-agent owns its own reply block (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defined in `.claude/agents/`); this
+agent owns its own reply block (`SPEC READY`, `READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defined in `.claude/agents/`); this
 skill owns only the routing.
 
 ```
                     ┌────────── FAIL: issues #N ──────────┐
                     ▼                                     │
- task ──► backend / frontend ──► READY FOR QA ──► qa ─────┤
+ task ──► spec-writer ──► backend / frontend ──► READY FOR QA ──► qa ─────┤
                                                           │ PASS
                                                           ▼
                                        devops (environment analysis) ──► READY | BLOCKED
@@ -18,10 +18,13 @@ skill owns only the routing.
 
 ## Steps
 
-1. **Scope.** Read the task (issue, `openspec/changes/<name>/`, or the user's words) and pick the dev agents:
+0. **Spec.** Work is built from a spec. If `openspec/changes/<name>/` does not exist yet, delegate to `spec-writer` with
+   the issue or the user's words and wait for `SPEC READY` with `validate: ok`. A trivial, obvious change skips this.
+1. **Scope.** Read the spec (or the task) and pick the dev agents:
    backend only, frontend only, or both. Both: run `backend` first (route and DTO), then `frontend`, each followed by
    its own QA pass; a cross-package criterion is tested once more at the end, with the real backend running.
-2. **Develop.** Delegate to the dev agent with the task, the acceptance criteria and the rules it must keep. Wait for
+2. **Develop.** Delegate to the dev agent with the change name, its tasks and the rules it must keep; it ticks the
+   tasks in `tasks.md` as it goes. The spec scenarios are the acceptance criteria. Wait for
    its `READY FOR QA` block. No block means it is not done: send it back.
 3. **QA.** Delegate to `qa` with the criteria and the dev block. Read `QA VERDICT`.
 4. **Route.**

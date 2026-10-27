@@ -37,8 +37,8 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 
 | # | Etapa | Quem | Saída / porta de saída |
 |---|---|---|---|
-| 1 | **Spec** | sessão principal + skill `openspec-propose` | `openspec/changes/<nome>/` com proposta, design e tasks. Mudança pequena e óbvia pula esta etapa. |
-| 2 | **Branch** | você | `feature/*`, `bugfix/*` ou `chore/*` a partir de `develop` (hotfix a partir de `main`). Commits em Conventional Commits (`commitlint.config.js`). |
+| 1 | **Spec** | `spec-writer` | `openspec/changes/<nome>/` com proposta, spec delta (cenários verificáveis) e tasks, validado com `openspec validate --strict`; opcionalmente a issue que aponta para ela. Mudança pequena e óbvia pula esta etapa. |
+| 2 | **Branch** | você | `feature/*`, `bugfix/*` ou `chore/*` a partir de `develop` (hotfix a partir de `main`). Commits em Conventional Commits (`commitlint.config.js`), validados pelo hook `commit-msg` (husky) e pela CI. |
 | 3 | **Implementa** | `backend` e/ou `frontend`, cada um no seu pacote (`devops` se tocar build/CI/Docker) | Código + specs Jest da parte, `type-check` e testes próximos, e o bloco `READY FOR QA`. |
 | 4 | **Contrato** | sessão principal | Mudança que cruza pacotes: o backend entrega primeiro a rota/DTO, o frontend consome depois. A sessão principal faz a costura (`lib/api.ts`). |
 | 5 | **QA** | `qa` | Testa cada critério de aceite e os casos de borda (permissão, ownership, limites). `FAIL`: abre uma issue por defeito e devolve ao agente dono (máx. 2 rodadas, depois pergunta a você). `PASS`: segue para o devops. |
@@ -56,6 +56,7 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 |---|---|---|
 | `backend` | `packages/backend`: módulos NestJS, Prisma, guards, Jest | Mexer em frontend, CI ou Docker; commit; `migrate reset` |
 | `frontend` | `packages/frontend`: rotas, componentes, `lib/api.ts`, estilo, i18n (`messages/*.json`) | Regra de negócio no cliente; confiar em papel/ID vindo da UI |
+| `spec-writer` | Escreve a change OpenSpec (proposta, spec, tasks) em pt-BR e abre a issue `[ai-task]` que aponta para ela | Código fora de `openspec/`; `openspec archive`; aplicar o label `ai-task` |
 | `qa` | Testa contra os critérios de aceite, escreve testes faltantes, abre uma issue `[qa]` por defeito | Corrigir código de produto; aplicar o label `ai-task` |
 | `devops` | Workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`; analisa ambientes e abre issues `[devops]` | Push, deploy, segredos reais, acessar host de produção, `down -v`, `prune` |
 | `verifier` | Roda e reporta: build, testes, compose, curl, E2E | Corrigir qualquer coisa |

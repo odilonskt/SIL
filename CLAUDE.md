@@ -25,6 +25,8 @@ the limitation instead of building a workaround.
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
+- Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
+  `spec-writer`; dev agents execute from the spec.
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
   dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
 - Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
