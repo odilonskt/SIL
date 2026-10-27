@@ -1,0 +1,13 @@
+.git
+.nx
+graphify-out
+tasks/evidence
+.playwright-cli
+coverage
+**/node_modules
+**/.next
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.docker.example

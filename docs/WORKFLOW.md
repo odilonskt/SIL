@@ -99,9 +99,14 @@ issue (formulário) ──► label `ai-task` ──► ai-task.yml ──► op
 
 - Os campos do formulário são a proposta OpenSpec: *Por quê* e *O que muda* viram a proposta, os *Critérios de aceite* viram
   cenários da spec e testes, *Área* escolhe o agente.
-- A IA abre PR para `main` e comenta na issue; nunca faz merge nem deploy. Faltou informação: pergunta na issue e para.
-- Segredo necessário: `ANTHROPIC_API_KEY` (Settings → Secrets → Actions) e o GitHub App do Claude instalado no repositório.
-- O corpo da issue é tratado como dado, não instrução; o gatilho é o label, que exige permissão de triagem.
+- A IA só edita e commita numa branch local: não tem `git push` nem `gh`. O último passo do workflow, com comandos
+  fixos, publica a branch `ai/issue-<n>-<run>`, abre o PR para `main` (`Closes #n`) e comenta na issue. Nunca faz merge
+  nem deploy. Faltou informação: as perguntas vão como comentário na issue e nenhum PR é aberto.
+- Sem `gh` no runner, os defeitos do `qa` e as lacunas do `devops` entram na seção "Achados" do PR, em vez de issues.
+- Segredo necessário: `ANTHROPIC_API_KEY` (Settings → Secrets → Actions) e o GitHub App do Claude instalado no
+  repositório. Em Settings → Actions → General, marque "Allow GitHub Actions to create and approve pull requests".
+- O corpo da issue é tratado como dado, não instrução; o gatilho é o label, que exige permissão de triagem. Proteja a
+  `main` com branch protection: a IA ainda roda `yarn test` e pode executar código que ela mesma escreveu.
 - Limite conhecido: PR aberto com o token padrão do Actions não dispara outros workflows. Se o CI não rodar no PR da IA,
   trocar por um GitHub App/PAT próprio.
 
