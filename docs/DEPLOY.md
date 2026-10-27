@@ -1,10 +1,10 @@
-# 🚀 Guia de Deployment - Vercel + Backend
+# 🚀 Guia de Deployment - Backend
 
-Este documento descreve como configurar e fazer deploy da aplicação na Vercel com CI/CD automático.
+Este documento descreve o deploy do backend com Docker e CI/CD. O frontend não tem deploy automático desde a
+remoção da Vercel; a hospedagem virá do Terraform (`infra/`).
 
 ## 📋 Requisitos
 
-- Conta [Vercel](https://vercel.com) (gratuita ou paga)
 - Repositório GitHub
 - Node.js 22+
 - Yarn 1.22.22+
@@ -21,23 +21,9 @@ git checkout main
 git push origin main
 ```
 
-### 2. Conectar Repositório no Vercel
+### 2. Variáveis do frontend
 
-1. Acesse [vercel.com/dashboard](https://vercel.com/dashboard)
-2. Clique em **"Add New"** → **"Project"**
-3. Selecione seu repositório GitHub
-4. Configure:
-   - **Root Directory**: `packages/frontend`
-   - **Build Command**: `yarn build`
-   - **Install Command**: `yarn install --frozen-lockfile`
-   - **Output Directory**: `.next`
-
-### 3. Configurar Variáveis de Ambiente
-
-#### 3.1 No Vercel Dashboard
-
-1. Vá para **Settings** → **Environment Variables**
-2. Adicione as variáveis (veja `.env.example`):
+São lidas no build do Next.js (`NEXT_PUBLIC_*`) e ficam no ambiente onde o frontend for hospedado (veja `.env.example`):
 
 ```env
 # API
@@ -60,39 +46,11 @@ NEXT_PUBLIC_ENABLE_ANALYTICS=true
 NEXT_PUBLIC_ENABLE_PAYMENTS=true
 ```
 
-#### 3.2 No GitHub (para CI/CD)
-
-1. Vá para **Settings** → **Secrets and variables** → **Actions**
-2. Adicione os secrets:
-
-```
-VERCEL_ORG_ID=seu_org_id
-VERCEL_PROJECT_ID=seu_project_id
-VERCEL_TOKEN=seu_token
-VERCEL_SCOPE=seu_username_ou_team
-```
-
-**Como obter esses valores:**
-
-```bash
-# Gerar token Vercel
-vercel login
-vercel link  # Isso gera os IDs do projeto
-
-# O token pode ser gerado em: https://vercel.com/account/tokens
-```
-
-### 4. Configurar Secrets no GitHub
+### 3. Configurar Secrets no GitHub
 
 No GitHub, vá para **Settings** → **Secrets and variables** → **Actions** e adicione:
 
 ```
-# Vercel
-VERCEL_ORG_ID
-VERCEL_PROJECT_ID
-VERCEL_TOKEN
-VERCEL_SCOPE
-
 # Backend (if using external service like Railway)
 RAILWAY_TOKEN
 RENDER_API_KEY
@@ -104,16 +62,9 @@ STRIPE_SECRET_KEY
 
 ## 📁 Estrutura de Deployment
 
-### Frontend (Vercel)
-```
-main branch
-    ↓
-GitHub Actions (test, lint, type-check)
-    ↓
-Deploy para Vercel (automático)
-    ↓
-Production (main) ou Preview (PRs)
-```
+### Frontend
+
+Sem deploy automático por enquanto: a hospedagem será provisionada pelo Terraform (`infra/`).
 
 ### Backend (Docker)
 
@@ -157,31 +108,10 @@ git push origin feature/minha-feature
    - Tests
    - Lint
    - Type check
-4. Se passar, o Vercel criará um deployment **Preview**
 
-### 3. Deploy para Production
+### 3. Deploy
 
-**Automático ao fazer merge para `main`:**
-
-```bash
-# Fazer merge na main (via GitHub UI ou CLI)
-git checkout main
-git merge feature/minha-feature
-git push origin main
-```
-
-O workflow `deploy.yml` roda automaticamente:
-1. Tests/Lint/Type check
-2. Build do frontend
-3. Deploy para Vercel Production
-
-### 4. Deploy para Staging
-
-```bash
-git push origin develop  # ou staging
-```
-
-Cria um deployment em `staging.seu-dominio.com`
+O backend é publicado como imagem Docker (ghcr.io) pelo workflow `backend-deploy.yml` ao fazer merge na `main`. O frontend não tem deploy automático até o Terraform existir.
 make build           # Build
 make docker:rebuild  # Rebuild Docker
 make docker:up       # Iniciar

@@ -14,7 +14,7 @@ projeto-feedback-prod/            Yarn 1 workspaces + Nx
 ├── openspec/       specs e mudanças propostas (fonte de verdade do "o quê")
 ├── docs/           um doc por assunto; índice em docs/README.md
 ├── .github/workflows/  CI e deploy                                  → agente `devops`
-├── docker-compose*.yml, nginx.conf, vercel.json, Makefile, scripts/ → agente `devops`
+├── docker-compose*.yml, nginx.conf, Makefile, scripts/ → agente `devops`
 └── .claude/        agents/, skills/, settings.json
 ```
 
@@ -47,7 +47,7 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 | 6 | **Revisa** | você + skill `code-review` / `security-review` | Achados corrigidos pelo agente dono do pacote. Auth, pagamentos e chaves de API sempre passam por `security-review`. |
 | 7 | **PR** | você | PR para `develop` (ou `main` em release/hotfix) com o que mudou e como foi verificado. |
 | 8 | **CI** | GitHub Actions | Ver a tabela abaixo. PR só entra com CI verde. |
-| 9 | **Deploy** | `devops` prepara, você aciona | Frontend na Vercel, backend por Docker/`backend-deploy.yml`. Migrations rodam antes do tráfego novo. |
+| 9 | **Deploy** | `devops` prepara, você aciona | Backend por Docker/`backend-deploy.yml`; o frontend não tem deploy automático até o Terraform (`infra/`) existir. Migrations rodam antes do tráfego novo. |
 | 10 | **Fecha a spec** | `openspec-archive-change` | A mudança vai para `openspec/changes/archive/`. |
 
 ## Quem faz o quê
@@ -57,7 +57,7 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, defini
 | `backend` | `packages/backend`: módulos NestJS, Prisma, guards, Jest | Mexer em frontend, CI ou Docker; commit; `migrate reset` |
 | `frontend` | `packages/frontend`: rotas, componentes, `lib/api.ts`, estilo, i18n (`messages/*.json`) | Regra de negócio no cliente; confiar em papel/ID vindo da UI |
 | `qa` | Testa contra os critérios de aceite, escreve testes faltantes, abre uma issue `[qa]` por defeito | Corrigir código de produto; aplicar o label `ai-task` |
-| `devops` | Workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example`; analisa ambientes e abre issues `[devops]` | Push, deploy, segredos reais, acessar host de produção, `down -v`, `prune` |
+| `devops` | Workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`; analisa ambientes e abre issues `[devops]` | Push, deploy, segredos reais, acessar host de produção, `down -v`, `prune` |
 | `verifier` | Roda e reporta: build, testes, compose, curl, E2E | Corrigir qualquer coisa |
 
 A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe
@@ -71,7 +71,6 @@ em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contex
 | `frontend.yml` | idem | build de produção, Lighthouse; lint e `format:check` **não bloqueiam** |
 | `mcp.yml` | idem, só se `packages/mcp/**` mudou | type-check, testes e build do MCP |
 | `pr-validation.yml` | PR para `main` | Node 22, `prisma:generate`, build e testes do monorepo, lint do backend |
-| `deploy.yml` | push em `main`/`develop`, PR para `main` | type-check, lint, testes; deploy preview/produção na Vercel |
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
 | `ai-task.yml` | label `ai-task` numa issue | A IA lê a issue, escreve a spec, implementa e abre o PR (ver seção abaixo) |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
@@ -79,7 +78,7 @@ em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contex
 ### Lacunas conhecidas (pauta do `devops`)
 
 - Lint do backend e do frontend não é porta de CI em `backend.yml`/`frontend.yml` (`|| true`).
-- `backend-deploy.yml` e `deploy.yml` rodam `yarn lint`, que no backend usa `--fix`; trocar por `lint:check`.
+- `backend-deploy.yml` roda `yarn lint`, que no backend usa `--fix`; trocar por `lint:check`.
 - `pr-validation.yml` usa `npx eslint`; padronizar em `yarn --cwd packages/backend lint:check`.
 - `backend.yml`/`frontend.yml` usam `yarn install` sem `--frozen-lockfile`; `continuous-tests.yml` usa `bun install`.
 - Três workflows cobrem o mesmo build (`backend.yml`, `pr-validation.yml`, `backend-deploy.yml`): candidatos a

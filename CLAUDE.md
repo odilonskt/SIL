@@ -23,7 +23,7 @@ the limitation instead of building a workaround.
 
 - Work confined to one package that touches more than ~3 files: delegate to the `backend` or `frontend` subagent
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
-- CI workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
+- CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
   dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.

@@ -18,8 +18,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 
 | Doc | Para quê |
 |---|---|
-| [DEPLOY.md](DEPLOY.md) | Deploy: Vercel (frontend) + backend |
-| [QUICKSTART.md](QUICKSTART.md) | Deploy rápido na Vercel |
+| [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
