@@ -14,22 +14,29 @@ jobs:
       - name: 📥 Clonar repositório
         uses: actions/checkout@v4
 
-      - name: 🔧 Configurar Bun
-        uses: oven-sh/setup-bun@v1
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@v4
         with:
-          bun-version: latest
+          node-version: '20'
+          cache: 'yarn'
 
       - name: 📦 Instalar dependências
-        run: bun install
+        run: yarn install --frozen-lockfile
+
+      - name: 🧹 Gerar Prisma Client
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+        run: yarn --cwd packages/backend prisma:generate
 
       - name: 🏗️ Build completo
-        run: bun run build
+        run: yarn build
 
       - name: ✅ Rodar testes
-        run: bun run test || echo "Tests not found"
+        run: yarn test
 
-      - name: 🔍 Lint
-        run: bun run lint || echo "Lint not found"
+      - name: 🔍 Lint (somente verificação)
+        working-directory: packages/backend
+        run: npx eslint "src/**/*.ts"
 
   comment-on-pr:
     name: Comentar no PR
