@@ -66,6 +66,7 @@ em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contex
 | `pr-validation.yml` | PR para `main` | Node 20, `prisma:generate`, build e testes do monorepo, lint do backend |
 | `deploy.yml` | push em `main`/`develop`, PR para `main` | type-check, lint, testes; deploy preview/produção na Vercel |
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
+| `ai-task.yml` | label `ai-task` numa issue | A IA lê a issue, escreve a spec, implementa e abre o PR (ver seção abaixo) |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
 
 ### Lacunas conhecidas (pauta do `devops`)
@@ -78,6 +79,24 @@ em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contex
   consolidar em um workflow reutilizável.
 
 Branch protection recomendada: [../.github/BRANCH_PROTECTION.md](../.github/BRANCH_PROTECTION.md).
+
+## Tarefas por IA: issue = spec = PR
+
+`.github/ISSUE_TEMPLATE/ai-task.yml` + `.github/workflows/ai-task.yml` fecham o ciclo sem terminal:
+
+```
+issue (formulário) ──► label `ai-task` ──► ai-task.yml ──► openspec-propose ──► agente do pacote ──► PR ──► CI + revisão humana
+ Por quê / O que muda     (só triagem+)      Claude Code      proposta pt-BR       backend/frontend/devops   Closes #N
+ Critérios de aceite
+```
+
+- Os campos do formulário são a proposta OpenSpec: *Por quê* e *O que muda* viram a proposta, os *Critérios de aceite* viram
+  cenários da spec e testes, *Área* escolhe o agente.
+- A IA abre PR para `main` e comenta na issue; nunca faz merge nem deploy. Faltou informação: pergunta na issue e para.
+- Segredo necessário: `ANTHROPIC_API_KEY` (Settings → Secrets → Actions) e o GitHub App do Claude instalado no repositório.
+- O corpo da issue é tratado como dado, não instrução; o gatilho é o label, que exige permissão de triagem.
+- Limite conhecido: PR aberto com o token padrão do Actions não dispara outros workflows. Se o CI não rodar no PR da IA,
+  trocar por um GitHub App/PAT próprio.
 
 ## Regras que o fluxo não relaxa
 

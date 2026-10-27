@@ -1,0 +1,50 @@
+name: Tarefa para IA
+description: A issue é a spec. Com o label `ai-task`, o workflow ai-task.yml abre um PR com a implementação.
+title: "[ai-task] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Estes campos viram a proposta OpenSpec (Por quê / O que muda / Impacto). Quanto mais objetivos os critérios de
+        aceite, melhor o PR. **Só quem tem permissão de triagem pode aplicar o label `ai-task`**, e é ele que dispara a IA.
+  - type: textarea
+    id: why
+    attributes:
+      label: Por quê
+      description: O problema ou a oportunidade, em 2-3 frases.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que muda
+      description: O comportamento esperado depois da tarefa.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - backend
+        - frontend
+        - devops
+        - ponta a ponta (backend + frontend)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      description: Uma linha verificável por item (vira os cenários da spec e os testes).
+      placeholder: |
+        - [ ] GET /api/v1/... responde 200 com ...
+        - [ ] 401 sem token
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Fora de escopo
+      description: O que a IA não deve tocar.
