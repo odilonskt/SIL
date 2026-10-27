@@ -1,44 +1,25 @@
 #!/bin/bash
 
+# Verifica se frontend e backend respondem. URLs por variável de ambiente:
+#   FRONTEND_URL=https://app.example.com API_URL=https://api.example.com ./scripts/check-deployment.sh
+FRONTEND_URL="${FRONTEND_URL:-http://localhost:3000}"
+API_URL="${API_URL:-http://localhost:3001}"
+status=0
+
 echo "🔍 Checking deployment status..."
 echo "=================================="
 
-# Check if Vercel CLI is available
-if ! command -v vercel &> /dev/null; then
-    echo "❌ Vercel CLI not installed"
-    exit 1
-fi
-
-# Get latest deployment
-echo "📋 Latest deployments:"
-vercel ls --max=5
-
-# Get health status
-echo ""
-echo "🏥 Checking health endpoints..."
-
-# Frontend
-FRONTEND_URL=$(vercel env pull NEXT_PUBLIC_APP_URL 2>/dev/null | grep -oP '(?<=NEXT_PUBLIC_APP_URL=).+' || echo "http://localhost:3000")
-if [ ! -z "$FRONTEND_URL" ]; then
-    echo "Checking: $FRONTEND_URL"
-    if curl -s -f "$FRONTEND_URL" > /dev/null 2>&1; then
-        echo "✅ Frontend is UP"
+check() {
+    echo "Checking: $2"
+    if curl -s -f "$2" > /dev/null 2>&1; then
+        echo "✅ $1 is UP"
     else
-        echo "❌ Frontend is DOWN"
+        echo "❌ $1 is DOWN"
+        status=1
     fi
-fi
+}
 
-# API
-API_URL=$(vercel env pull NEXT_PUBLIC_API_URL 2>/dev/null | grep -oP '(?<=NEXT_PUBLIC_API_URL=).+' || echo "http://localhost:3001")
-if [ ! -z "$API_URL" ]; then
-    echo "Checking: $API_URL/health"
-    if curl -s -f "$API_URL/health" > /dev/null 2>&1; then
-        echo "✅ Backend API is UP"
-    else
-        echo "❌ Backend API is DOWN"
-    fi
-fi
+check "Frontend" "$FRONTEND_URL"
+check "Backend API" "$API_URL/api/v1/status"
 
-echo ""
-echo "📊 View full deployment info:"
-echo "   https://vercel.com/dashboard"
+exit $status

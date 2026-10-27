@@ -1,0 +1,13 @@
+# Mantém as actions pinadas por SHA atualizadas (o comentário "# vX" ao lado do hash é lido pelo Dependabot).
+# Outros ecossistemas (npm, docker) ficam na change enable-github-repo-protections.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]

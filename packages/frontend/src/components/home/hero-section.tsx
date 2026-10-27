@@ -40,10 +40,16 @@ export async function HeroSection() {
           <div className="mt-11 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/register"
-              className={cn(buttonVariants({ size: "lg" }), "group w-full sm:w-auto shadow-lg hover:shadow-xl")}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "group w-full sm:w-auto shadow-lg hover:shadow-xl"
+              )}
             >
               {t("ctaPrimary")}
-              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              <ArrowRight
+                className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
             </Link>
             <Link
               href="/login"

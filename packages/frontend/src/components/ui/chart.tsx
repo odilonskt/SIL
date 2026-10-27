@@ -51,7 +51,7 @@ const ChartContainer = React.forwardRef<
   // React's useId() is typed `(): string` (never null/undefined); sonarjs's
   // static analysis doesn't resolve that through the hook, so this is a
   // false positive.
-  // eslint-disable-next-line sonarjs/null-dereference
+
   const generatedId = uniqueId.replace(/:/g, "");
   const chartId = `chart-${id ?? generatedId}`;
 
@@ -82,7 +82,6 @@ const ChartStyle = ({
   config: ChartConfig;
   // sonarjs/function-return-type doesn't recognize `X | null` (a standard,
   // idiomatic React return shape) as a single consistent type here.
-  // eslint-disable-next-line sonarjs/function-return-type
 }): React.ReactElement | null => {
   const colorConfig = Object.entries(config).filter(
     ([, entryConfig]) => entryConfig.theme ?? entryConfig.color
@@ -159,11 +158,9 @@ const ChartTooltipContent = React.forwardRef<
     ref
     // sonarjs/function-return-type doesn't recognize this component's
     // `ReactElement | null` returns as a single consistent type.
-    // eslint-disable-next-line sonarjs/function-return-type
   ) => {
     const { config } = useChart();
 
-    // eslint-disable-next-line sonarjs/function-return-type -- same false positive, see above
     const tooltipLabel = React.useMemo<React.ReactNode>(() => {
       if (hideLabel || !payload?.length) {
         return null;
@@ -296,7 +293,6 @@ const ChartLegendContent = React.forwardRef<
   (
     { className, hideIcon = false, payload, verticalAlign = "bottom", nameKey },
     ref
-    // eslint-disable-next-line sonarjs/function-return-type -- see ChartStyle above
   ): React.ReactElement | null => {
     const { config } = useChart();
 
@@ -347,7 +343,7 @@ const ChartLegendContent = React.forwardRef<
 ChartLegendContent.displayName = "ChartLegend";
 
 // Helper to extract item config from a payload.
-// eslint-disable-next-line sonarjs/function-return-type -- see ChartStyle above
+
 function getPayloadConfigFromPayload(
   config: ChartConfig,
   payload: unknown,

@@ -46,7 +46,9 @@ export function DiscordLinkCard() {
   };
 
   const copyCommand = async () => {
-    if (!linkCommand) return;
+    if (!linkCommand) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(linkCommand.command);
       setCopied(true);
@@ -115,8 +117,8 @@ export function DiscordLinkCard() {
         {linked === false && !linkCommand && (
           <>
             <p className="text-sm text-muted-foreground">
-              Conecte sua conta ao nosso bot do Discord pra ver logs de automação direto no
-              servidor (requer papel de administrador ou analista).
+              Conecte sua conta ao nosso bot do Discord pra ver logs de automação direto no servidor
+              (requer papel de administrador ou analista).
             </p>
             <Button onClick={() => void generateCode()} disabled={isLoading}>
               {isLoading ? "Gerando..." : "Conectar Discord"}

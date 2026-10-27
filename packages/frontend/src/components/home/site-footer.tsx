@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Github, Twitter, Linkedin, Mail } from "lucide-react";
+import Link from "next/link";
 
 import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 

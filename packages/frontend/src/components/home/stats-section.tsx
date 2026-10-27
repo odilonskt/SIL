@@ -35,9 +35,7 @@ export async function StatsSection() {
           {stats.map(({ key, value, label }, index) => (
             <BlurFade key={key} inView delay={0.08 * index}>
               <div className="text-center">
-                <div className="text-3xl font-bold tracking-tight sm:text-4xl">
-                  {value}
-                </div>
+                <div className="text-3xl font-bold tracking-tight sm:text-4xl">{value}</div>
                 <p className="mt-2 text-sm text-muted-foreground">{label}</p>
               </div>
             </BlurFade>

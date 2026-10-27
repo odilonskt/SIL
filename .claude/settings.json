@@ -10,5 +10,9 @@
       "Read(./yarn.lock)",
       "Read(./docs/archive/**)"
     ]
+  },
+  "skillOverrides": {
+    "nestjs-seguranca-solid": "user-invocable-only",
+    "vercel-react-best-practices": "user-invocable-only"
   }
 }

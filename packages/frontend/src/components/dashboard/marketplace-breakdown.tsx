@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -18,7 +20,9 @@ export function MarketplaceBreakdown() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return null;
+  }
 
   if (isLoading) {
     return (
@@ -43,7 +47,9 @@ export function MarketplaceBreakdown() {
         </CardHeader>
         <CardContent>
           <div className="flex h-80 items-center justify-center">
-            <p className="text-muted-foreground">Crie campanhas e gere cliques para ver a análise</p>
+            <p className="text-muted-foreground">
+              Crie campanhas e gere cliques para ver a análise
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -109,7 +115,9 @@ export function MarketplaceBreakdown() {
                     <span className="text-sm font-medium flex-1">{item.marketplace}</span>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-semibold">{item.cliques.toLocaleString("pt-BR")}</div>
+                    <div className="text-sm font-semibold">
+                      {item.cliques.toLocaleString("pt-BR")}
+                    </div>
                     <div className="text-xs text-muted-foreground">{percentage}%</div>
                   </div>
                 </div>

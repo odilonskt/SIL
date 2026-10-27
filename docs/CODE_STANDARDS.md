@@ -534,36 +534,22 @@ async getUser(@Param('id') id: string): Promise<User> {
 
 ## 🪝 Git Hooks
 
-### Pre-commit (Husky)
+### commit-msg (Husky + commitlint)
 
-Automaticamente executado ANTES de cada commit:
-
-1. **Lint-staged** - Lint e formato dos arquivos alterados
-2. **Commitlint** - Valida mensagem de commit
-
-```bash
-# Arquivo: .husky/pre-commit
-npx lint-staged
-npx commitlint --edit "$1"
-```
-
-### Prepare-commit-msg
-
-Automaticamente adiciona issue number à mensagem de commit:
+Valida a mensagem de **todo** commit (seu, de agente ou do runner do `ai-task`) contra `commitlint.config.js`
+(Conventional Commits). Bloqueia: tipo ausente ou fora da lista, escopo fora de minúsculas, assunto vazio, com ponto
+final ou em Start Case/PascalCase/MAIÚSCULAS, e título com mais de 100 caracteres. Linhas de corpo/rodapé acima de 100
+caracteres só avisam.
 
 ```bash
-# Brach: feature/PROJ-123-meu-feature
-# Commit message será: "PROJ-123: feat: minha descrição"
+# Arquivo: .husky/commit-msg (Node puro, funciona no Git Bash e no WSL)
+node node_modules/@commitlint/cli/cli.js --edit "$1"
 ```
 
-### Install Hooks
-
-```bash
-# Setup inicial
-husky install
-
-# Já vem configurado no repositório
-```
+- Ativado pelo script `prepare` (`husky`) do `package.json`: rode `yarn install` uma vez no clone.
+- Testar uma mensagem sem commitar: `echo "feat(auth): x" | yarn commitlint`.
+- A CI repete a checagem nos commits do PR (`pr-validation.yml`); merge commits são ignorados.
+- Pular o hook (`--no-verify`) só em emergência: a CI vai reprovar do mesmo jeito.
 
 ---
 

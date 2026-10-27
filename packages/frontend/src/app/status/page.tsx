@@ -346,7 +346,6 @@ function StatusAdminIncidents(): React.JSX.Element {
   }
 
   const handlePublish = async () => {
-    // eslint-disable-next-line sonarjs/null-dereference -- title/message are string state (useState("")), never null/undefined
     if (!title.trim() || !message.trim()) {
       return;
     }

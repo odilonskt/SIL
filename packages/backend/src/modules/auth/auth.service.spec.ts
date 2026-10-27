@@ -188,6 +188,71 @@ describe('AuthService', () => {
     });
   });
 
+  describe('emissão de sessão', () => {
+    const credentials = { email: 'user@example.com', password: 'senha-correta' };
+
+    beforeEach(async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: credentials.email,
+        password: await hashPassword(credentials.password),
+        role: 'USER',
+        name: 'User',
+        twoFactorEnabled: false,
+      });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    async function loginToken(): Promise<string> {
+      const result = await service.login(credentials);
+      if (!('access_token' in result)) {
+        throw new Error('esperava um login concluído, não um pedido de 2FA');
+      }
+      return result.access_token;
+    }
+
+    function storedSessionHashes(): string[] {
+      return prisma.session.create.mock.calls.map(([args]) => args.data.token);
+    }
+
+    it('dois logins consecutivos do mesmo usuário recebem jti distintos e gravam hashes distintos', async () => {
+      jwtService.sign.mockImplementation((payload: { jti: string }) => `token-${payload.jti}`);
+
+      await loginToken();
+      await loginToken();
+
+      const [first, second] = jwtService.sign.mock.calls.map(([payload]) => payload.jti);
+      expect(first).toEqual(expect.any(String));
+      expect(first).not.toBe(second);
+      const hashes = storedSessionHashes();
+      expect(hashes).toHaveLength(2);
+      expect(hashes[0]).not.toBe(hashes[1]);
+    });
+
+    it('com o JwtService real, dois logins no mesmo segundo geram tokens diferentes', async () => {
+      const realJwt = new JwtService();
+      jwtService.sign.mockImplementation((payload, options) => realJwt.sign(payload, options));
+      // Congela o relógio: `iat` sai idêntico nas duas emissões, como em dois logins no mesmo segundo.
+      jest.useFakeTimers({
+        now: new Date('2026-10-26T12:00:00.000Z'),
+        doNotFake: ['setImmediate', 'nextTick'],
+      });
+
+      const [first, second] = [await loginToken(), await loginToken()];
+
+      expect(first).not.toBe(second);
+      const hashes = storedSessionHashes();
+      expect(new Set(hashes).size).toBe(2);
+      // Controle: sem `jti`, o mesmo payload no mesmo segundo produz exatamente o mesmo token (a causa do bug).
+      const payload = { email: credentials.email, sub: 'user-1', role: 'USER', name: 'User' };
+      const signOptions = { expiresIn: '7d' as const, secret: 'test-secret' };
+      expect(realJwt.sign(payload, signOptions)).toBe(realJwt.sign(payload, signOptions));
+    });
+  });
+
   describe('completeTwoFactorLogin', () => {
     it('rejeita quando o código de 2FA está incorreto', async () => {
       twoFactorService.verifyCode.mockResolvedValue(false);

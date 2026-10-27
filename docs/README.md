@@ -11,22 +11,14 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 
 | Doc | Para quê |
 |---|---|
-| [SETUP.md](SETUP.md) | Setup completo do ambiente de desenvolvimento |
-| [GETTING_STARTED.md](GETTING_STARTED.md) | Primeiros passos para novos contribuidores |
-| [QUICKSTART.md](QUICKSTART.md) | Deploy rápido na Vercel |
-| [RUN_PROJECT.md](RUN_PROJECT.md) | Tutorial passo a passo para rodar o projeto |
-| [QUICK_COMMANDS.md](QUICK_COMMANDS.md) | Referência rápida de comandos |
-| [NX_GUIDE.md](NX_GUIDE.md) | Como o Nx orquestra backend e frontend (guia vigente do monorepo) |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar em desenvolvimento: host vs Docker, comandos, Nx, troubleshooting |
 | [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) | Todas as variáveis de ambiente |
-
-`SETUP`, `GETTING_STARTED`, `RUN_PROJECT` e `QUICK_COMMANDS` se sobrepõem. Candidatos a consolidar numa próxima
-passada (não foram unificados aqui para não perder conteúdo sem revisão).
 
 ## Deploy e infraestrutura
 
 | Doc | Para quê |
 |---|---|
-| [DEPLOY.md](DEPLOY.md) | Deploy: Vercel (frontend) + backend |
+| [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
@@ -35,12 +27,19 @@ passada (não foram unificados aqui para não perder conteúdo sem revisão).
 
 | Doc | Para quê |
 |---|---|
-| [DOCUMENTATION.md](DOCUMENTATION.md) | Visão geral da documentação do projeto |
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
+| [WORKFLOW.md](WORKFLOW.md) | Fluxo ponta a ponta: arquitetura, agentes backend/frontend/devops/verifier, CI e deploy |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
+
+## API pública e MCP
+
+| Doc | Para quê |
+|---|---|
+| [PUBLIC_API.md](PUBLIC_API.md) | Rotas de leitura por chave de API (`public-api/`), limites e erros |
+| [../packages/mcp/README.md](../packages/mcp/README.md) | Servidor MCP local (stdio) para o afiliado: ferramentas, chave, configuração do cliente |
 
 ## Segurança
 
@@ -63,3 +62,7 @@ que precise do histórico.
 | [archive/MARKETPLACE_CAROUSEL.md](archive/MARKETPLACE_CAROUSEL.md) | Componente de carrossel de marketplaces |
 | [archive/DOCKER_VERIFICATION.md](archive/DOCKER_VERIFICATION.md) | Checklist de verificação do Docker |
 | [archive/TURBOREPO_DIAGRAM.md](archive/TURBOREPO_DIAGRAM.md) | Diagrama de Turborepo. **Incorreto:** o monorepo usa Nx |
+| [archive/SETUP.md](archive/SETUP.md), [GETTING_STARTED](archive/GETTING_STARTED.md), [RUN_PROJECT](archive/RUN_PROJECT.md), [QUICK_COMMANDS](archive/QUICK_COMMANDS.md) | Guias de onboarding sobrepostos, consolidados em `DEVELOPMENT.md` |
+| [archive/NX_GUIDE.md](archive/NX_GUIDE.md) | Guia do monorepo. **Incorreto:** descrevia Turborepo |
+| [archive/DOCUMENTATION.md](archive/DOCUMENTATION.md) | Visão geral antiga, substituída por este índice |
+| [archive/tasks-2026-10/](archive/tasks-2026-10/) | Plano, todo e baselines de uma rodada anterior de agentes |

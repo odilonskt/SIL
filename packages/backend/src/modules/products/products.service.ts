@@ -15,6 +15,21 @@ const SAFE_USER_SELECT = {
   profile: { select: { imageUrl: true } },
 } as const;
 
+// Campos do detalhe de produto expostos pela API pública por chave: dados do
+// catálogo + contadores. Sem feedbacks (e portanto sem autores) e sem
+// suggestedByUserId.
+const PUBLIC_PRODUCT_SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  price: true,
+  originalPrice: true,
+  imageUrl: true,
+  createdAt: true,
+  category: { select: { id: true, name: true } },
+  _count: { select: { feedbacks: true, views: true } },
+} as const;
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -164,6 +179,24 @@ export class ProductsService {
     });
 
     if (!product || product.status !== 'APPROVED') {
+      throw new NotFoundException('Produto não encontrado');
+    }
+
+    return product;
+  }
+
+  // Detalhe enxuto para a API pública por chave (public-api/products/:id).
+  // Diferente de findOne: nunca grava ProductViewLog (leitura de integração
+  // não é visualização de pessoa) e não devolve a lista de feedbacks, só os
+  // contadores. Filtra APPROVED no where, então pendente/rejeitado/arquivado
+  // responde 404 igual a inexistente (não dá pra enumerar o que não é público).
+  async findApprovedSummary(id: string) {
+    const product = await this.prisma.product.findFirst({
+      where: { id, status: 'APPROVED' },
+      select: PUBLIC_PRODUCT_SUMMARY_SELECT,
+    });
+
+    if (!product) {
       throw new NotFoundException('Produto não encontrado');
     }
 

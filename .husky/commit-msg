@@ -1,0 +1,7 @@
+# Valida a mensagem contra commitlint.config.js (Conventional Commits). Node puro, sem yarn/npx: funciona também
+# no Git Bash e no WSL com node_modules instalado pelo Windows.
+if ! command -v node >/dev/null 2>&1; then
+  echo "commit-msg: node não encontrado, mensagem não validada" >&2
+  exit 0
+fi
+node node_modules/@commitlint/cli/cli.js --edit "$1"

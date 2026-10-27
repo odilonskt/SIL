@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import {
   BarChart3,
   TrendingUp,
   Users,
   Zap,
-  Clock,
   AlertCircle,
   ChevronRight,
   Sparkles,
 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface DashboardMetric {
   id: string;
@@ -246,8 +246,8 @@ export function DynamicDashboard() {
                 Dica: Maximize Seus Cliques
               </CardTitle>
               <p className="text-sm text-amber-900 dark:text-amber-200 mt-1">
-                Use templates de alta conversão e agende suas publicações nos horários de pico
-                (9h, 15h e 21h). Veja nossos insights sobre melhor performance.
+                Use templates de alta conversão e agende suas publicações nos horários de pico (9h,
+                15h e 21h). Veja nossos insights sobre melhor performance.
               </p>
             </div>
           </div>

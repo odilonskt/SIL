@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import { TrendingUp, Link2, Mouse, Zap } from "lucide-react";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
@@ -19,7 +20,9 @@ export function RealTimeStats() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return null;
+  }
 
   if (error) {
     return (
@@ -93,14 +96,18 @@ export function RealTimeStats() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">{metric.label}</CardTitle>
-                <div className={`${metric.bgColor} p-2 rounded-lg group-hover:scale-110 transition-transform`}>
+                <div
+                  className={`${metric.bgColor} p-2 rounded-lg group-hover:scale-110 transition-transform`}
+                >
                   <Icon className="h-4 w-4 text-foreground" />
                 </div>
               </div>
             </CardHeader>
 
             <CardContent className="space-y-2">
-              <div className="text-3xl font-bold">{stats ? metric.value.toLocaleString("pt-BR") : "-"}</div>
+              <div className="text-3xl font-bold">
+                {stats ? metric.value.toLocaleString("pt-BR") : "-"}
+              </div>
 
               {metric.label === "Campanhas Ativas" && stats.totalCampaigns > 0 && (
                 <p className="text-xs text-muted-foreground">

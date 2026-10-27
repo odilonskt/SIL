@@ -1,7 +1,8 @@
 "use client";
 
-import { useAuth } from "./auth-provider";
 import { Skeleton } from "@/components/ui/skeleton";
+
+import { useAuth } from "./auth-provider";
 
 interface RequireRoleProps {
   roles: string[];

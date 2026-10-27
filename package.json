@@ -25,16 +25,20 @@
     "eslint": "^9.39.2",
     "eslint-plugin-prettier": "^5.5.4",
     "prettier": "^3.7.4",
-    "typescript": "^5.9.3",
+    "typescript": "5.4.5",
     "typescript-eslint": "^8.50.0"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "husky": "^9.1.7",
     "globals": "^16.5.0",
     "nx": "23.2.1",
     "@nx/devkit": "23.2.1",
     "@nx/eslint-plugin": "23.2.1"
   },
   "scripts": {
+    "prepare": "husky || true",
     "dev": "nx run-many -t dev --parallel",
     "dev:docker": "docker-compose up",
     "dev:docker:down": "docker-compose down",

@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 
 import { AutomationsPage } from "@/components/automations/automations-page";
-import { DynamicDashboard } from "@/components/automations/dynamic-dashboard";
-import { CampaignTimeline } from "@/components/automations/campaign-timeline";
 import { CampaignFlow } from "@/components/automations/campaign-flow";
+import { CampaignTimeline } from "@/components/automations/campaign-timeline";
+import { DynamicDashboard } from "@/components/automations/dynamic-dashboard";
 import { Header } from "@/components/Header/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 

@@ -7,6 +7,7 @@ interface PrismaMock {
   campaign: { findFirst: jest.Mock; findMany: jest.Mock };
   salesPost: { findMany: jest.Mock };
   affiliateLinkClick: { count: jest.Mock; groupBy: jest.Mock };
+  affiliateLink: { findMany: jest.Mock };
 }
 
 describe('AnalyticsService', () => {
@@ -18,6 +19,7 @@ describe('AnalyticsService', () => {
       campaign: { findFirst: jest.fn(), findMany: jest.fn() },
       salesPost: { findMany: jest.fn() },
       affiliateLinkClick: { count: jest.fn(), groupBy: jest.fn() },
+      affiliateLink: { findMany: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -25,6 +27,49 @@ describe('AnalyticsService', () => {
     }).compile();
 
     service = module.get<AnalyticsService>(AnalyticsService);
+  });
+
+  describe('getUserClicksByMarketplace', () => {
+    it('soma os cliques de links do mesmo marketplace numa única entrada, ordenado desc', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-ml-1', _count: { id: 5 } },
+        { affiliateLinkId: 'link-amz', _count: { id: 4 } },
+        { affiliateLinkId: 'link-ml-2', _count: { id: 3 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([
+        { id: 'link-ml-1', marketplace: 'MERCADO_LIVRE' },
+        { id: 'link-ml-2', marketplace: 'MERCADO_LIVRE' },
+        { id: 'link-amz', marketplace: 'AMAZON' },
+      ]);
+
+      await expect(service.getUserClicksByMarketplace('user-1')).resolves.toEqual([
+        { marketplace: 'MERCADO_LIVRE', clickCount: 8 },
+        { marketplace: 'AMAZON', clickCount: 4 },
+      ]);
+    });
+
+    it('escopa as duas consultas pelo dono', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-1', _count: { id: 1 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([{ id: 'link-1', marketplace: 'AMAZON' }]);
+
+      await service.getUserClicksByMarketplace('user-1');
+
+      expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { affiliateLink: { userId: 'user-1' } } }),
+      );
+      expect(prisma.affiliateLink.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ['link-1'] }, userId: 'user-1' } }),
+      );
+    });
+
+    it('dono sem links devolve lista vazia', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([]);
+      prisma.affiliateLink.findMany.mockResolvedValue([]);
+
+      await expect(service.getUserClicksByMarketplace('user-1')).resolves.toEqual([]);
+    });
   });
 
   describe('getCampaignAnalytics', () => {

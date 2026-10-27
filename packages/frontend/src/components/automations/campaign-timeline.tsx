@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import {
   CheckCircle2,
   Clock,
@@ -11,9 +12,10 @@ import {
   Smartphone,
   MessageSquare,
 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface CampaignEvent {
   id: string;
@@ -103,13 +105,23 @@ function formatTime(date: Date): string {
   const now = new Date();
   const diff = now.getTime() - date.getTime();
 
-  if (diff < 60 * 1000) return "Agora mesmo";
-  if (diff < 60 * 60 * 1000) return `${Math.floor(diff / (60 * 1000))}m atrás`;
-  if (diff < 24 * 60 * 60 * 1000) return `${Math.floor(diff / (60 * 60 * 1000))}h atrás`;
+  if (diff < 60 * 1000) {
+    return "Agora mesmo";
+  }
+  if (diff < 60 * 60 * 1000) {
+    return `${Math.floor(diff / (60 * 1000))}m atrás`;
+  }
+  if (diff < 24 * 60 * 60 * 1000) {
+    return `${Math.floor(diff / (60 * 60 * 1000))}h atrás`;
+  }
 
   const future = date.getTime() - now.getTime();
-  if (future > 0 && future < 60 * 60 * 1000) return `em ${Math.floor(future / (60 * 1000))}m`;
-  if (future > 0 && future < 24 * 60 * 60 * 1000) return `em ${Math.floor(future / (60 * 60 * 1000))}h`;
+  if (future > 0 && future < 60 * 60 * 1000) {
+    return `em ${Math.floor(future / (60 * 1000))}m`;
+  }
+  if (future > 0 && future < 24 * 60 * 60 * 1000) {
+    return `em ${Math.floor(future / (60 * 60 * 1000))}h`;
+  }
 
   return date.toLocaleDateString("pt-BR");
 }

@@ -19,6 +19,20 @@ the limitation instead of building a workaround.
 4. **Specs:** OpenSpec (`openspec/`). Spec Kit is installed on this machine but is not used in this repo; don't run
    `specify init`.
 
+## Delegation (keep the main context for coordination)
+
+- Work confined to one package that touches more than ~3 files: delegate to the `backend` or `frontend` subagent
+  (`.claude/agents/`); they preload the package's skill and report back in a few lines.
+- CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
+  (never pushes, deploys or touches real secrets).
+- Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
+  `spec-writer`; dev agents execute from the spec.
+- Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
+  dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
+- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
+- The main session plans, decides, and makes cross-package or small edits itself.
+- Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
+
 ## Monorepo
 
 Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). `packages/backend` (NestJS, Prisma, PostgreSQL) and
@@ -35,10 +49,13 @@ yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 ```
 
+- **Run Node tooling on Windows.** `node_modules` is installed from Windows (native binaries); in WSL `yarn` is
+  Ubuntu's `cmdtest` and eslint's resolver fails. From WSL use `cmd.exe /c "cd /d <win path> && yarn ..."`.
+  Never `npx eslint` (npx resolves a broken path).
 - **`yarn lint` rewrites files**: the backend lint script runs eslint with `--fix`. To only check, use
-  `cd packages/backend && npx eslint "src/**/*.ts"`.
-- Docker/deploy wrappers live in `scripts/` (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and
-  `docs/DEPLOY.md`. Prefer the yarn commands unless you need Docker.
+  `yarn --cwd packages/backend lint:check`.
+- How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`
+  (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and `docs/DEPLOY.md`.
 
 ## Rules that always apply
 

@@ -512,7 +512,7 @@ const SidebarMenuButton = React.forwardRef<
   React.ComponentProps<"button"> & {
     asChild?: boolean;
     isActive?: boolean;
-    // eslint-disable-next-line sonarjs/no-redundant-optional -- optional is intentional here (see `if (!tooltip)` below); not confident which side sonarjs considers redundant
+
     tooltip?: string | React.ComponentProps<typeof TooltipContent>;
   } & VariantProps<typeof sidebarMenuButtonVariants>
 >(

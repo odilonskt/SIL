@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
 
 WORKDIR /app
 
@@ -20,21 +20,24 @@ FROM base AS builder
 
 COPY . .
 
-RUN yarn install && \
+RUN yarn install --frozen-lockfile && \
     cd packages/backend && \
+    DATABASE_URL=postgresql://build:build@localhost:5432/build yarn prisma:generate && \
     yarn build
 
 # Production stage
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 
 WORKDIR /app
 
-COPY package.json yarn.lock ./
-COPY packages/backend/package.json packages/backend/
-COPY packages/backend/dist packages/backend/dist
-COPY packages/backend/prisma packages/backend/prisma
-COPY node_modules node_modules
-COPY packages/backend/node_modules packages/backend/node_modules
+# Everything comes from the builder: the build context has no dist/, generated/ or Linux node_modules.
+COPY --from=builder /app/package.json /app/yarn.lock ./
+COPY --from=builder /app/node_modules node_modules
+COPY --from=builder /app/packages/backend/package.json packages/backend/
+COPY --from=builder /app/packages/backend/dist packages/backend/dist
+COPY --from=builder /app/packages/backend/generated packages/backend/generated
+COPY --from=builder /app/packages/backend/prisma packages/backend/prisma
+COPY --from=builder /app/packages/backend/node_modules packages/backend/node_modules
 
 WORKDIR /app/packages/backend
 

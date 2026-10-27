@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Param,
-  Body,
-  HttpCode,
-} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, HttpCode } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -35,20 +27,14 @@ export class SocialConnectionsController {
 
   @Post()
   @ApiOperation({ summary: 'Criar ou atualizar conexão social' })
-  async create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateSocialConnectionDto,
-  ) {
+  async create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateSocialConnectionDto) {
     return this.service.createOrUpdate(user.userId, dto);
   }
 
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Revogar conexão social' })
-  async delete(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  async delete(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.delete(user.userId, id);
   }
 }

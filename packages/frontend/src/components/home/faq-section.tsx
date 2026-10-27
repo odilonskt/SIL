@@ -35,11 +35,7 @@ export async function FaqSection() {
         <BlurFade inView delay={0.1}>
           <Accordion type="single" collapsible className="w-full space-y-3">
             {FAQ_ITEMS.map(({ key }, index) => (
-              <AccordionItem
-                key={key}
-                value={key}
-                className="rounded-lg border border-border px-4"
-              >
+              <AccordionItem key={key} value={key} className="rounded-lg border border-border px-4">
                 <AccordionTrigger className="py-4 font-semibold hover:no-underline">
                   {t(`${key}.question`)}
                 </AccordionTrigger>

@@ -44,7 +44,6 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
   const handleSave = async () => {
     let credential: string;
     if (isAwin) {
-      // eslint-disable-next-line sonarjs/null-dereference -- all three are string state (useState("")), never null/undefined
       if (!awinApiToken.trim() || !awinPublisherId.trim() || !awinAdvertiserId.trim()) {
         setError("Informe o token da API, o Publisher ID e o Advertiser ID da Awin");
         return;
@@ -55,7 +54,6 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
         advertiserId: awinAdvertiserId.trim(),
       });
     } else {
-      // eslint-disable-next-line sonarjs/null-dereference -- affiliateTag is string state (useState("")), never null/undefined
       if (!affiliateTag.trim()) {
         setError("Informe seu ID de afiliado");
         return;

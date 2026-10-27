@@ -1,10 +1,10 @@
 // Design System Tokens
 // Importar este arquivo para acessar cores, tipografia, spacing, etc.
 
-import tokensData from './tokens.json';
+import tokensData from "./tokens.json";
 
 // Tipos
-export type Theme = 'light' | 'dark';
+export type Theme = "light" | "dark";
 export type ColorName = string;
 export type SpacingName = string;
 export type RadiusName = string;
@@ -46,11 +46,11 @@ const shadows = tokensData.shadow.tokens as Token[];
  * @example
  * getColor('primary', 'light') // '#aaff1b'
  */
-export function getColor(name: string, theme: Theme = 'light'): string {
+export function getColor(name: string, theme: Theme = "light"): string {
   const color = colors.find((c) => c.name === name);
   if (!color) {
     console.warn(`Color "${name}" not found in design system`);
-    return '#000000';
+    return "#000000";
   }
   return color.value[theme];
 }
@@ -60,7 +60,7 @@ export function getColor(name: string, theme: Theme = 'light'): string {
  * @example
  * getAllColors('light') // { primary: '#aaff1b', ... }
  */
-export function getAllColors(theme: Theme = 'light'): Record<string, string> {
+export function getAllColors(theme: Theme = "light"): Record<string, string> {
   const result: Record<string, string> = {};
   colors.forEach((color) => {
     result[color.name] = color.value[theme];
@@ -77,7 +77,7 @@ export function getSpacing(name: string): string {
   const space = spacing.find((s) => s.name === name);
   if (!space) {
     console.warn(`Spacing "${name}" not found in design system`);
-    return '0px';
+    return "0px";
   }
   return space.value as string;
 }
@@ -91,7 +91,7 @@ export function getRadius(name: string): string {
   const radius = radii.find((r) => r.name === name);
   if (!radius) {
     console.warn(`Radius "${name}" not found in design system`);
-    return '0px';
+    return "0px";
   }
   return radius.value as string;
 }
@@ -101,11 +101,11 @@ export function getRadius(name: string): string {
  * @example
  * getShadow('md', 'light') // '0 1px 4px...'
  */
-export function getShadow(name: string, theme: Theme = 'light'): string {
+export function getShadow(name: string, theme: Theme = "light"): string {
   const shadow = shadows.find((s) => s.name === name);
   if (!shadow) {
     console.warn(`Shadow "${name}" not found in design system`);
-    return 'none';
+    return "none";
   }
   const value = shadow.value as Record<Theme, string>;
   return value[theme];
@@ -119,7 +119,9 @@ export function getShadow(name: string, theme: Theme = 'light'): string {
 export function getTypography(styleName: string): TypeStyle | undefined {
   for (const group of typeGroups) {
     const style = (group.styles || []).find((s) => s.name === styleName);
-    if (style) return style;
+    if (style) {
+      return style;
+    }
   }
   console.warn(`Typography style "${styleName}" not found in design system`);
   return undefined;
@@ -131,7 +133,7 @@ export function getTypography(styleName: string): TypeStyle | undefined {
  * getFontFamily('sans') // "'DM Sans', 'Segoe UI', system-ui, sans-serif"
  */
 export function getFontFamily(familyName: string): string {
-  return families[familyName as keyof typeof families] || 'system-ui, sans-serif';
+  return families[familyName as keyof typeof families] || "system-ui, sans-serif";
 }
 
 /**
@@ -141,29 +143,31 @@ export function getFontFamily(familyName: string): string {
  */
 export function getTypographyClass(styleName: string): string {
   const style = getTypography(styleName);
-  if (!style) return '';
+  if (!style) {
+    return "";
+  }
 
   const fontSizeMap: Record<string, string> = {
-    '14px': 'text-sm',
-    '16px': 'text-base',
-    '18px': 'text-lg',
-    '20px': 'text-xl',
-    '24px': 'text-2xl',
-    '32px': 'text-4xl',
+    "14px": "text-sm",
+    "16px": "text-base",
+    "18px": "text-lg",
+    "20px": "text-xl",
+    "24px": "text-2xl",
+    "32px": "text-4xl",
   };
 
   const lineHeightMap: Record<string, string> = {
-    '1.2': 'leading-tight',
-    '1.3': 'leading-snug',
-    '1.4': 'leading-relaxed',
-    '1.5': 'leading-6',
-    '1.6': 'leading-7',
+    "1.2": "leading-tight",
+    "1.3": "leading-snug",
+    "1.4": "leading-relaxed",
+    "1.5": "leading-6",
+    "1.6": "leading-7",
   };
 
   const fontWeightMap: Record<string, string> = {
-    '400': 'font-normal',
-    '600': 'font-semibold',
-    '700': 'font-bold',
+    "400": "font-normal",
+    "600": "font-semibold",
+    "700": "font-bold",
   };
 
   const classes = [
@@ -172,7 +176,7 @@ export function getTypographyClass(styleName: string): string {
     fontWeightMap[style.fontWeight] || `font-[${style.fontWeight}]`,
   ];
 
-  return classes.filter(Boolean).join(' ');
+  return classes.filter(Boolean).join(" ");
 }
 
 /**
@@ -185,20 +189,20 @@ export const tokens = {
   },
   spacing: {
     get: getSpacing,
-    xs: getSpacing('xs'),
-    sm: getSpacing('sm'),
-    md: getSpacing('md'),
-    lg: getSpacing('lg'),
-    xl: getSpacing('xl'),
-    '2xl': getSpacing('2xl'),
+    xs: getSpacing("xs"),
+    sm: getSpacing("sm"),
+    md: getSpacing("md"),
+    lg: getSpacing("lg"),
+    xl: getSpacing("xl"),
+    "2xl": getSpacing("2xl"),
   },
   radius: {
     get: getRadius,
-    none: getRadius('none'),
-    sm: getRadius('sm'),
-    md: getRadius('md'),
-    lg: getRadius('lg'),
-    full: getRadius('full'),
+    none: getRadius("none"),
+    sm: getRadius("sm"),
+    md: getRadius("md"),
+    lg: getRadius("lg"),
+    full: getRadius("full"),
   },
   shadows: {
     get: getShadow,
@@ -209,8 +213,8 @@ export const tokens = {
   },
   fonts: {
     get: getFontFamily,
-    sans: getFontFamily('sans'),
-    serif: getFontFamily('serif'),
+    sans: getFontFamily("sans"),
+    serif: getFontFamily("serif"),
   },
 };
 

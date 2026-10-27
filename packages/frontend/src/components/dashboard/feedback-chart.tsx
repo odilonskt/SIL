@@ -54,7 +54,7 @@ export function FeedbackChart() {
   // sonarjs/function-return-type objects to the deliberate null-vs-ChartView
   // union (the standard "no data yet" pattern) even with an explicit return
   // type annotation; the shape is intentional and type-checked, not a smell.
-  // eslint-disable-next-line sonarjs/function-return-type
+
   const view = useMemo((): ChartView | null => {
     if (!trend || trend.length < 14) {
       return null;

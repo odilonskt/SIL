@@ -2,49 +2,115 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ApiKeyThrottlerGuard } from '../api-keys/guards/api-key-throttler.guard';
 import { ApiKeyGuard } from '../api-keys/guards/api-key.guard';
 import { ApiKeyAuditInterceptor } from '../api-keys/interceptors/api-key-audit.interceptor';
-import { ProductsService } from './products.service';
 import { PublicProductsController } from './public-products.controller';
+import { ProductsService } from './products.service';
 
 describe('PublicProductsController', () => {
   let controller: PublicProductsController;
-  let service: { findAll: jest.Mock; findRandomApproved: jest.Mock };
+  let service: {
+    findAll: jest.Mock;
+    findRandomApproved: jest.Mock;
+    findApprovedSummary: jest.Mock;
+    findOne: jest.Mock;
+  };
 
   beforeEach(async () => {
     service = {
-      findAll: jest.fn().mockResolvedValue({ products: [] }),
-      findRandomApproved: jest.fn(),
+      findAll: jest.fn().mockResolvedValue({ products: [], meta: {} }),
+      findRandomApproved: jest.fn().mockResolvedValue({ id: 'prod-r' }),
+      findApprovedSummary: jest.fn().mockResolvedValue({ id: 'prod-1' }),
+      findOne: jest.fn(),
     };
-    const allow = { canActivate: () => true };
 
+    // Auth/limite/auditoria são cobertos em api-keys/public-api.http.spec.ts.
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PublicProductsController],
       providers: [{ provide: ProductsService, useValue: service }],
     })
       .overrideGuard(ApiKeyGuard)
-      .useValue(allow)
+      .useValue({ canActivate: () => true })
       .overrideGuard(ApiKeyThrottlerGuard)
-      .useValue(allow)
+      .useValue({ canActivate: () => true })
       .overrideInterceptor(ApiKeyAuditInterceptor)
-      .useValue({ intercept: (_c: unknown, next: { handle: () => unknown }) => next.handle() })
+      .useValue({ intercept: (_: unknown, next: { handle: () => unknown }) => next.handle() })
       .compile();
 
     controller = module.get(PublicProductsController);
   });
 
-  it('repassa filtros e paginação para o serviço (que só lista aprovados)', async () => {
-    await controller.list('2', '20', 'cat-1', 'fone');
-    expect(service.findAll).toHaveBeenCalledWith(2, 20, 'cat-1', 'fone');
+  describe('findAll', () => {
+    it('usa page=1 e limit=10 quando não informados', async () => {
+      await controller.findAll();
+      expect(service.findAll).toHaveBeenCalledWith(1, 10, undefined, undefined);
+    });
+
+    it('limita limit acima de 50 a 50', async () => {
+      await controller.findAll('1', '500');
+      expect(service.findAll).toHaveBeenCalledWith(1, 50, undefined, undefined);
+    });
+
+    it('usa o padrão quando limit não é numérico (limit=abc)', async () => {
+      await controller.findAll('2', 'abc');
+      expect(service.findAll).toHaveBeenCalledWith(2, 10, undefined, undefined);
+    });
+
+    it('força limit mínimo 1 e page mínima 1', async () => {
+      await controller.findAll('0', '0');
+      expect(service.findAll).toHaveBeenCalledWith(1, 1, undefined, undefined);
+
+      await controller.findAll('-3', '-1');
+      expect(service.findAll).toHaveBeenLastCalledWith(1, 1, undefined, undefined);
+    });
+
+    it('page não numérica vira 1', async () => {
+      await controller.findAll('abc', '5');
+      expect(service.findAll).toHaveBeenCalledWith(1, 5, undefined, undefined);
+    });
+
+    it('remove suggestedByUserId de cada produto e mantém meta e demais campos', async () => {
+      const meta = { total: 2, page: 1, limit: 10, totalPages: 1 };
+      service.findAll.mockResolvedValue({
+        products: [
+          { id: 'p1', name: 'A', suggestedByUserId: 'user-9', category: { id: 'c1' } },
+          { id: 'p2', name: 'B', suggestedByUserId: null, category: { id: 'c1' } },
+        ],
+        meta,
+      });
+
+      const result = await controller.findAll();
+
+      expect(result.meta).toEqual(meta);
+      expect(result.products).toEqual([
+        { id: 'p1', name: 'A', category: { id: 'c1' } },
+        { id: 'p2', name: 'B', category: { id: 'c1' } },
+      ]);
+      result.products.forEach((product) => expect(product).not.toHaveProperty('suggestedByUserId'));
+    });
+
+    it('repassa categoria e busca', async () => {
+      await controller.findAll('3', '20', 'cat-1', 'fone');
+      expect(service.findAll).toHaveBeenCalledWith(3, 20, 'cat-1', 'fone');
+    });
   });
 
-  it('limita limit a 50', async () => {
-    await controller.list('1', '5000');
-    expect(service.findAll).toHaveBeenCalledWith(1, 50, undefined, undefined);
+  it('random continua delegando a findRandomApproved', async () => {
+    await expect(controller.random('cat-1')).resolves.toEqual({ id: 'prod-r' });
+    expect(service.findRandomApproved).toHaveBeenCalledWith('cat-1');
   });
 
-  it('usa padrões seguros para page/limit inválidos', async () => {
-    await controller.list('abc', '-3');
-    expect(service.findAll).toHaveBeenCalledWith(1, 1, undefined, undefined);
-    await controller.list(undefined, undefined);
-    expect(service.findAll).toHaveBeenLastCalledWith(1, 10, undefined, undefined);
+  it('findOne usa o detalhe enxuto (sem feedbacks, sem view log), nunca ProductsService.findOne', async () => {
+    await controller.findOne('11111111-1111-4111-8111-111111111111');
+    expect(service.findApprovedSummary).toHaveBeenCalledWith(
+      '11111111-1111-4111-8111-111111111111',
+    );
+    expect(service.findOne).not.toHaveBeenCalled();
+  });
+
+  it('declara a rota random antes de :id (senão :id capturaria "random")', () => {
+    const proto = PublicProductsController.prototype as unknown as Record<string, unknown>;
+    const handlerOrder = Object.getOwnPropertyNames(proto).filter((name) =>
+      ['random', 'findOne'].includes(name),
+    );
+    expect(handlerOrder).toEqual(['random', 'findOne']);
   });
 });

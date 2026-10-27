@@ -18,7 +18,7 @@ export function getAvatarUrl(imageUrl: string | null | undefined): string | unde
   if (!imageUrl) {
     return undefined;
   }
-  // eslint-disable-next-line sonarjs/null-dereference -- guarded above; sonarjs false positive.
+
   return imageUrl.startsWith("http") ? imageUrl : `${API_BASE_URL}${imageUrl}`;
 }
 

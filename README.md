@@ -22,7 +22,7 @@ Monorepo com Yarn workspaces e **Nx**.
 
 ## Pré-requisitos
 
-- Node.js 20 ou superior e Yarn 1.22 (`packageManager: yarn@1.22.22`)
+- Node.js 22 ou superior e Yarn 1.22 (`packageManager: yarn@1.22.22`)
 - PostgreSQL. Redis para rate limit e filas (BullMQ). Ou Docker, ver [`docs/DOCKER.md`](docs/DOCKER.md)
 
 ## Começar
@@ -49,7 +49,7 @@ Variáveis de ambiente: [`docs/ENVIRONMENT_VARIABLES.md`](docs/ENVIRONMENT_VARIA
 | `yarn db:migrate`, `db:push`, `db:studio`, `db:seed` | Banco (Prisma) |
 
 > **Atenção:** o `lint` do backend roda `eslint --fix` e **reescreve arquivos**. Para só conferir:
-> `cd packages/backend && npx eslint "src/**/*.ts"`.
+> `yarn --cwd packages/backend lint:check`.
 
 Docker e deploy: `make help`, `scripts/prod.sh` e [`docs/DEPLOY.md`](docs/DEPLOY.md).
 

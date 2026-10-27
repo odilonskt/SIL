@@ -1,4 +1,12 @@
-import { Controller, Get, Query, UseGuards, UseInterceptors } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
@@ -7,7 +15,18 @@ import { ApiKeyGuard } from '../api-keys/guards/api-key.guard';
 import { ApiKeyAuditInterceptor } from '../api-keys/interceptors/api-key-audit.interceptor';
 import { ProductsService } from './products.service';
 
-const MAX_PAGE_SIZE = 50;
+export const PUBLIC_PRODUCTS_DEFAULT_LIMIT = 10;
+export const PUBLIC_PRODUCTS_MAX_LIMIT = 50;
+
+// Query string chega como texto; valor ausente ou não numérico vira o padrão
+// em vez de 400, e o resultado é forçado para dentro de [min, max].
+function toBoundedInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+  const parsed = raw === undefined ? Number.NaN : Number.parseInt(raw, 10);
+  if (Number.isNaN(parsed)) {
+    return fallback;
+  }
+  return Math.min(Math.max(parsed, min), max);
+}
 
 // SkipThrottle no limite global por IP (default): esta rota já é limitada
 // por chave de API via ApiKeyThrottlerGuard abaixo — várias integrações
@@ -22,20 +41,38 @@ const MAX_PAGE_SIZE = 50;
 export class PublicProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  // Parâmetros individuais (e não um DTO): com forbidNonWhitelisted global,
+  // um DTO responderia 400 a qualquer parâmetro extra; aqui extras são ignorados.
   @Get()
-  list(
+  async findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('category') categoryId?: string,
     @Query('search') search?: string,
   ) {
-    const safePage = Math.max(Math.trunc(Number(page)) || 1, 1);
-    const safeLimit = Math.min(Math.max(Math.trunc(Number(limit)) || 10, 1), MAX_PAGE_SIZE);
-    return this.productsService.findAll(safePage, safeLimit, categoryId, search);
+    const result = await this.productsService.findAll(
+      toBoundedInt(page, 1, 1, Number.MAX_SAFE_INTEGER),
+      toBoundedInt(limit, PUBLIC_PRODUCTS_DEFAULT_LIMIT, 1, PUBLIC_PRODUCTS_MAX_LIMIT),
+      categoryId,
+      search,
+    );
+
+    // suggestedByUserId é o id interno de quem sugeriu o produto: não sai pela
+    // API de integração (a rota JWT /products e o findAll ficam como estão).
+    return {
+      ...result,
+      products: result.products.map(({ suggestedByUserId: _omit, ...product }) => product),
+    };
   }
 
+  // Precisa ficar declarado antes de ':id', senão ':id' captura "random".
   @Get('random')
   random(@Query('category') categoryId?: string) {
     return this.productsService.findRandomApproved(categoryId);
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.productsService.findApprovedSummary(id);
   }
 }

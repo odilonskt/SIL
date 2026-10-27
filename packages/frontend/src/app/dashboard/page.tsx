@@ -4,13 +4,13 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { useAuth } from "../../components/auth/auth-provider";
-import { RealTimeStats } from "../../components/dashboard/real-time-stats";
-import { MarketplaceBreakdown } from "../../components/dashboard/marketplace-breakdown";
-import { TopProducts } from "../../components/dashboard/top-products";
-import { MarketplaceCarousel } from "../../components/dashboard/marketplace-carousel";
 import { AutomationPipelineDiagram } from "../../components/dashboard/automation-pipeline-diagram";
 import { FeedbackChart } from "../../components/dashboard/feedback-chart";
+import { MarketplaceBreakdown } from "../../components/dashboard/marketplace-breakdown";
+import { MarketplaceCarousel } from "../../components/dashboard/marketplace-carousel";
+import { RealTimeStats } from "../../components/dashboard/real-time-stats";
 import { StatsCards } from "../../components/dashboard/stats-cards";
+import { TopProducts } from "../../components/dashboard/top-products";
 import { DashboardShell } from "../../components/layout/dashboard-shell";
 import { BlurFade } from "../../components/magicui/blur-fade";
 import { ActivityFeed } from "../../components/profile/activity-feed";
@@ -28,9 +28,7 @@ export default function DashboardPage() {
           <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
             {firstName ? `Olá, ${firstName}` : "Visão geral"}
           </h2>
-          <p className="mt-2 text-muted-foreground">
-            Analytics de afiliado em tempo real
-          </p>
+          <p className="mt-2 text-muted-foreground">Analytics de afiliado em tempo real</p>
         </div>
       </BlurFade>
 

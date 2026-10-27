@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
+
 import { Trash2, Plus, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
@@ -43,10 +45,7 @@ export function SocialConnections() {
   const handleAddConnection = async () => {
     setIsAdding(true);
     try {
-      const credential =
-        selectedPlatform === "telegram"
-          ? { botToken, chatId }
-          : { webhookUrl };
+      const credential = selectedPlatform === "telegram" ? { botToken, chatId } : { webhookUrl };
 
       await api.post("/social-connections", {
         provider: selectedPlatform,
@@ -70,7 +69,9 @@ export function SocialConnections() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Tem certeza que deseja remover esta conexão?")) return;
+    if (!confirm("Tem certeza que deseja remover esta conexão?")) {
+      return;
+    }
 
     try {
       await api.delete(`/social-connections/${id}`);
@@ -129,7 +130,9 @@ export function SocialConnections() {
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 flex-1">
-                    <div className={`bg-gradient-to-br ${platformColors[conn.platform]} p-2 rounded-lg text-white`}>
+                    <div
+                      className={`bg-gradient-to-br ${platformColors[conn.platform]} p-2 rounded-lg text-white`}
+                    >
                       <span className="text-lg">{platformIcons[conn.platform]}</span>
                     </div>
 
@@ -202,9 +205,7 @@ export function SocialConnections() {
                     onChange={(e) => setBotToken(e.target.value)}
                     type="password"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Crie um bot no @BotFather
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Crie um bot no @BotFather</p>
                 </div>
 
                 <div>
@@ -234,9 +235,7 @@ export function SocialConnections() {
                     onChange={(e) => setWebhookUrl(e.target.value)}
                     type="password"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    URL do webhook Discord
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">URL do webhook Discord</p>
                 </div>
               </div>
             )}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { BusinessOverviewReport } from "./business-overview-report";
 import { CampaignsReport } from "./campaigns-report";
