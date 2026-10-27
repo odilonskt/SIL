@@ -32,6 +32,7 @@ importa código de outro. Regra de negócio, papéis, permissões e limites de p
                      └──────┘
 ```
 
+O backlog tem uma issue de acompanhamento (`[tracking]`, #20) com a ordem, as dependências e as decisões em aberto.
 O trecho DEV → QA → DEVOPS é a skill `agent-flow` (`/agent-flow`): a sessão principal faz o roteamento, cada agente
 responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, definidos em `.claude/agents/`).
 

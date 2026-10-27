@@ -39,6 +39,11 @@ skill owns only the routing.
 6. **Close.** `DEVOPS VERDICT: READY` -> report to the user: what changed, QA coverage, issues opened and closed,
    and what needs a human (secrets, deploy). `BLOCKED` -> devops' issues are the report; do not proceed to PR.
 
+7. **Track.** When the work has an issue, comment each verdict block on it as it happens (`gh issue comment <n>`):
+   `SPEC READY`, `READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`. The backlog tracker is the issue titled
+   `[tracking] ...`; tick nothing by hand there, its task list follows the issues. Never close an issue: it closes
+   with the PR (`Closes #n`).
+
 ## Rules for the router
 
 - Pass context, not conclusions: give each agent the criteria and the previous block, not your opinion of the result.
