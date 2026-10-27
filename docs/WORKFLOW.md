@@ -25,19 +25,25 @@ importa código de outro. Regra de negócio, papéis, permissões e limites de p
 ## O fluxo
 
 ```
- ideia ──► SPEC ──► IMPLEMENTA ──► VERIFICA ──► REVISA ──► PR ──► CI ──► MERGE ──► DEPLOY
- (você)   (main)   backend ║ frontend  verifier   (você)   (você) (GH)  (você)    devops
-                      ║                    ▲
-                      ╚═══ devops ═════════╝ (quando toca build/CI/Docker)
+ ideia ──► SPEC ──► DEV ──► QA ──► DEVOPS ──► REVISA ──► PR ──► CI ──► MERGE ──► DEPLOY
+ (você)   (main)  backend/  qa     análise    (você)    (você) (GH)  (você)    (você)
+                  frontend  │      de ambientes
+                     ▲      │ FAIL: qa abre issues e devolve ao dev (máx. 2 rodadas)
+                     └──────┘
 ```
+
+O trecho DEV → QA → DEVOPS é a skill `agent-flow` (`/agent-flow`): a sessão principal faz o roteamento, cada agente
+responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, definidos em `.claude/agents/`).
 
 | # | Etapa | Quem | Saída / porta de saída |
 |---|---|---|---|
 | 1 | **Spec** | sessão principal + skill `openspec-propose` | `openspec/changes/<nome>/` com proposta, design e tasks. Mudança pequena e óbvia pula esta etapa. |
 | 2 | **Branch** | você | `feature/*`, `bugfix/*` ou `chore/*` a partir de `develop` (hotfix a partir de `main`). Commits em Conventional Commits (`commitlint.config.js`). |
-| 3 | **Implementa** | `backend`, `frontend` e `devops`, cada um no seu pacote; em paralelo se não dependem um do outro | Código + specs Jest da parte. Cada agente roda `type-check` e os testes mais próximos antes de responder. |
+| 3 | **Implementa** | `backend` e/ou `frontend`, cada um no seu pacote (`devops` se tocar build/CI/Docker) | Código + specs Jest da parte, `type-check` e testes próximos, e o bloco `READY FOR QA`. |
 | 4 | **Contrato** | sessão principal | Mudança que cruza pacotes: o backend entrega primeiro a rota/DTO, o frontend consome depois. A sessão principal faz a costura (`lib/api.ts`). |
-| 5 | **Verifica** | `verifier` (somente leitura) | Tabela `check \| comando \| PASS/FAIL`: `build`, `type-check`, `test`, `prisma validate`, `docker compose config -q`, saúde em `/api/v1/status`, fluxo E2E quando há UI nova. |
+| 5 | **QA** | `qa` | Testa cada critério de aceite e os casos de borda (permissão, ownership, limites). `FAIL`: abre uma issue por defeito e devolve ao agente dono (máx. 2 rodadas, depois pergunta a você). `PASS`: segue para o devops. |
+| 5b | **Ambientes** | `devops` | Analisa dev, Docker, CI e config de produção (env vars, migrations, versões, health). Abre issue por lacuna e termina em `READY` ou `BLOCKED`. Não faz deploy. |
+| 5c | **Checagens brutas** | `verifier` (somente leitura) | Quando só se quer rodar e reportar: `build`, `type-check`, `test`, `prisma validate`, `docker compose config -q`, saúde em `/api/v1/status`. |
 | 6 | **Revisa** | você + skill `code-review` / `security-review` | Achados corrigidos pelo agente dono do pacote. Auth, pagamentos e chaves de API sempre passam por `security-review`. |
 | 7 | **PR** | você | PR para `develop` (ou `main` em release/hotfix) com o que mudou e como foi verificado. |
 | 8 | **CI** | GitHub Actions | Ver a tabela abaixo. PR só entra com CI verde. |
@@ -50,7 +56,8 @@ importa código de outro. Regra de negócio, papéis, permissões e limites de p
 |---|---|---|
 | `backend` | `packages/backend`: módulos NestJS, Prisma, guards, Jest | Mexer em frontend, CI ou Docker; commit; `migrate reset` |
 | `frontend` | `packages/frontend`: rotas, componentes, `lib/api.ts`, estilo, i18n (`messages/*.json`) | Regra de negócio no cliente; confiar em papel/ID vindo da UI |
-| `devops` | Workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example` | Push, deploy, segredos reais, `down -v`, `prune` |
+| `qa` | Testa contra os critérios de aceite, escreve testes faltantes, abre uma issue `[qa]` por defeito | Corrigir código de produto; aplicar o label `ai-task` |
+| `devops` | Workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example`; analisa ambientes e abre issues `[devops]` | Push, deploy, segredos reais, acessar host de produção, `down -v`, `prune` |
 | `verifier` | Roda e reporta: build, testes, compose, curl, E2E | Corrigir qualquer coisa |
 
 A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe

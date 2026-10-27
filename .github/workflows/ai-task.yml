@@ -49,7 +49,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
             --max-turns 60
-            --allowedTools "Read,Edit,Write,Glob,Grep,Task,Skill,Bash(yarn:*),Bash(git:*),Bash(gh pr create:*),Bash(gh issue comment:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Task,Skill,Bash(yarn:*),Bash(git:*),Bash(gh pr create:*),Bash(gh issue comment:*),Bash(gh issue create:*),Bash(gh issue list:*),Bash(gh label list:*)"
           prompt: |
             Repositório: ${{ github.repository }}. Issue #${{ github.event.issue.number }}.
 
@@ -62,7 +62,9 @@ jobs:
             2. Se a mudança não for trivial, escreva a proposta com a skill `openspec-propose` em
                `openspec/changes/<nome>/`, em pt-BR: Por quê, O que muda e Critérios de aceite da issue viram a
                proposta, os cenários da spec e as tasks. Mudança trivial pula a spec.
-            3. Implemente delegando ao agente do pacote (`backend`, `frontend` ou `devops`) conforme o campo Área.
+            3. Execute o fluxo da skill `agent-flow`: agente do pacote conforme o campo Área -> `qa` -> `devops`.
+               Neste runner não há backend nem banco no ar: o `qa` valida por specs Jest e leitura, e o `devops`
+               analisa só arquivos de configuração. Defeitos viram issues `[qa]`/`[devops]`.
             4. Rode `yarn type-check`, `yarn test` e `yarn build`. Corrija até passar. Se não passar, diga isso no PR.
             5. Commits em Conventional Commits. Abra o PR para `main` com `gh pr create`, descrevendo o que mudou,
                como foi verificado e o que ficou de fora; inclua `Closes #${{ github.event.issue.number }}`.

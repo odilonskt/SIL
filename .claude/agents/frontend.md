@@ -23,4 +23,11 @@ Do not commit, `git add -A`, reset, or touch files outside `packages/frontend` u
 `.next/`, `docs/archive/` or `graphify-out/graph.json`.
 
 Reply in at most ~20 lines: files changed (path + one line each), the commands you ran with pass/fail, and anything
-left undone or that needs a decision.
+left undone or that needs a decision. When the work is done, or when the prompt hands you QA issues to fix, end with:
+
+```
+READY FOR QA: <what changed in one line>
+como rodar: <comando/URL para exercitar a mudança>
+criterios cobertos: <lista ou "todos">
+issues corrigidas: #12, #13   # só no retorno do QA
+```

@@ -25,6 +25,8 @@ the limitation instead of building a workaround.
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Vercel, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
+- Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
+  dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
 - Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
 - The main session plans, decides, and makes cross-package or small edits itself.
 - Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
