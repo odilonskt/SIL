@@ -70,7 +70,7 @@ em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contex
 | `backend.yml` | push em `develop`/`feature/**`, PR para `main` | `prisma:generate`, testes, e2e, build; lint e `format:check` em job à parte (**não bloqueiam**, `\|\| true`) |
 | `frontend.yml` | idem | build de produção, Lighthouse; lint e `format:check` **não bloqueiam** |
 | `mcp.yml` | idem, só se `packages/mcp/**` mudou | type-check, testes e build do MCP |
-| `pr-validation.yml` | PR para `main` | Node 20, `prisma:generate`, build e testes do monorepo, lint do backend |
+| `pr-validation.yml` | PR para `main` | Node 22, `prisma:generate`, build e testes do monorepo, lint do backend |
 | `deploy.yml` | push em `main`/`develop`, PR para `main` | type-check, lint, testes; deploy preview/produção na Vercel |
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
 | `ai-task.yml` | label `ai-task` numa issue | A IA lê a issue, escreve a spec, implementa e abre o PR (ver seção abaixo) |

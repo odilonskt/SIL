@@ -80,7 +80,7 @@ jobs:
       - name: 🔧 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 📦 Install dependencies
         run: yarn install
@@ -102,7 +102,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: ['18.x', '20.x', '21.x']
+        node-version: ['22.x']
       fail-fast: false
 
     steps:
@@ -137,7 +137,7 @@ jobs:
       - name: 🔧 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 📦 Install dependencies
         run: yarn install
@@ -168,7 +168,7 @@ jobs:
       - name: 🔧 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 📦 Install dependencies
         run: yarn install

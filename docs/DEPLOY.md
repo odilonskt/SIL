@@ -6,7 +6,7 @@ Este documento descreve como configurar e fazer deploy da aplicação na Vercel 
 
 - Conta [Vercel](https://vercel.com) (gratuita ou paga)
 - Repositório GitHub
-- Node.js 20+
+- Node.js 22+
 - Yarn 1.22.22+
 
 ## 🚀 Configuração Inicial

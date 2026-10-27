@@ -6,7 +6,7 @@ Setup rápido em 5 minutos para deployar na Vercel.
 
 ```bash
 # Ter instalado:
-# - Node.js 20+
+# - Node.js 22+
 # - Yarn 1.22.22+
 # - Git
 # - GitHub CLI (gh) - opcional, mas recomendado
