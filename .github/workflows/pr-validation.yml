@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: 📥 Clonar repositório
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 🔧 Configurar Node.js
         uses: actions/setup-node@v4
@@ -22,6 +24,12 @@ jobs:
 
       - name: 📦 Instalar dependências
         run: yarn install --frozen-lockfile
+
+      - name: 🧾 Commits semânticos
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: yarn commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
 
       - name: 🧹 Gerar Prisma Client
         env:
