@@ -61,6 +61,8 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 
 - Blocked: editing real `.env*` files and `yarn.lock`, force push, `specify init`; reading real `.env*` files.
 - After editing `schema.prisma` the hook reminds you to run `prisma:generate` and create the migration.
+- Subagent handoff (`.claude/hooks/handoff.js`): on start each agent gets the branch and a dirty-tree warning; `qa` and
+  `spec-writer` can't stop without their `QA VERDICT` / `SPEC READY` block (sent back once, never looped).
 - A blocked call is a rule, not an obstacle: change the approach, don't look for a way around it.
 
 ## Rules that always apply
