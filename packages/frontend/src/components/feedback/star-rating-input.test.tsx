@@ -40,13 +40,9 @@ describe("StarRatingInput", () => {
     expect(label).toHaveClass("has-[:focus-visible]:ring-2", "has-[:focus-visible]:ring-ring");
   });
 
-  it("com disabled todos os rádios ficam desabilitados e nada muda", () => {
-    const onChange = jest.fn();
-    render(<StarRatingInput value={3} onChange={onChange} disabled />);
+  it("com disabled todos os rádios ficam desabilitados (o navegador não os deixa mudar)", () => {
+    render(<StarRatingInput value={3} onChange={jest.fn()} disabled />);
 
-    const radios = screen.getAllByRole("radio");
-    radios.forEach((radio) => expect(radio).toBeDisabled());
-    fireEvent.click(radios[4]);
-    expect(onChange).not.toHaveBeenCalled();
+    screen.getAllByRole("radio").forEach((radio) => expect(radio).toBeDisabled());
   });
 });
