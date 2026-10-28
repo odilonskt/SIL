@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -12,11 +19,7 @@ interface NotionCredential {
   parentPageId: string;
 }
 
-interface NotionErrorResponse {
-  message?: string;
-  code?: string;
-}
-
+const LABEL = 'Notion';
 const NOTION_API_VERSION = '2022-06-28';
 const NOTION_TITLE_MAX_LENGTH = 100;
 
@@ -29,7 +32,10 @@ const NOTION_TITLE_MAX_LENGTH = 100;
 @Injectable()
 export class NotionPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const cred = JSON.parse(credential) as NotionCredential;
+    const cred = parseCredential<NotionCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
 
     const children: Record<string, unknown>[] = [
       {
@@ -46,7 +52,7 @@ export class NotionPublisher implements SocialPublisher {
       });
     }
 
-    const response = await fetch('https://api.notion.com/v1/pages', {
+    const response = await safeFetch('https://api.notion.com/v1/pages', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${cred.token}`,
@@ -64,12 +70,11 @@ export class NotionPublisher implements SocialPublisher {
       }),
     });
 
+    if (!response) {
+      return networkFailure(LABEL);
+    }
     if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as NotionErrorResponse;
-      return {
-        success: false,
-        errorMessage: body.message ?? `Notion respondeu ${response.status}`,
-      };
+      return httpFailure(LABEL, response.status);
     }
 
     return { success: true };

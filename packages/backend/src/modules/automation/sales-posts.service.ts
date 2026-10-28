@@ -5,7 +5,9 @@ import { CredentialCryptoService } from '../shared/crypto/credential-crypto.serv
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
+import { SocialPublishResult } from './publishers/social-publisher.interface';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
+import { RetryableDispatchError } from './retryable-dispatch.error';
 import { assertValidSalesPostTransition } from './sales-post-transitions';
 
 const POST_SUMMARY_SELECT = {
@@ -263,11 +265,14 @@ export class SalesPostsService {
 
   /**
    * Chamado pelo worker da fila `sales-post-dispatch` (ver
-   * SalesPostDispatchProcessor). Idempotente: só processa alvos que ainda
-   * não foram SENT, então um retry do BullMQ nunca publica de novo num canal
-   * que já teve sucesso — só tenta de novo os que falharam.
+   * SalesPostDispatchProcessor). Seguro para retry do BullMQ: só processa
+   * alvos SCHEDULED (SENT nunca é reenviado, FAILED é permanente) e cada alvo
+   * é isolado, então o resultado de um canal nunca se perde por causa de outro.
+   * Alvo com falha transitória fica SCHEDULED e o job lança
+   * `RetryableDispatchError` (depois de gravar tudo) para o BullMQ retentar;
+   * na última tentativa ele vira FAILED.
    */
-  async dispatch(salesPostId: string, correlationId?: string) {
+  async dispatch(salesPostId: string, correlationId?: string, isLastAttempt = false) {
     const salesPost = await this.prisma.salesPost.findUnique({
       where: { id: salesPostId },
       select: {
@@ -275,7 +280,7 @@ export class SalesPostsService {
         message: true,
         imageUrl: true,
         targets: {
-          where: { status: { not: 'SENT' } },
+          where: { status: 'SCHEDULED' },
           select: {
             connectionId: true,
             connection: {
@@ -293,35 +298,42 @@ export class SalesPostsService {
 
     const results = await Promise.all(
       salesPost.targets.map(async ({ connectionId, connection }) => {
-        if (!connection.isActive) {
+        try {
+          if (!connection.isActive) {
+            return { connectionId, result: { success: false, errorMessage: 'Canal desativado' } };
+          }
+
+          const publisher = this.publisherRegistry.resolve(connection.platform);
+          const credential = this.credentialCrypto.decrypt(connection.credential);
+          const result: SocialPublishResult = await publisher.publish(credential, {
+            message: salesPost.message,
+            imageUrl: salesPost.imageUrl ?? undefined,
+          });
+          return { connectionId, result };
+        } catch {
+          // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
+          // para saber se o canal recebeu a mensagem, então é permanente (sem retry).
           return {
             connectionId,
-            result: { success: false, errorMessage: 'Canal desativado' },
+            result: { success: false, errorMessage: 'Erro inesperado ao publicar' },
           };
         }
-
-        const publisher = this.publisherRegistry.resolve(connection.platform);
-        const credential = this.credentialCrypto.decrypt(connection.credential);
-        const result = await publisher.publish(credential, {
-          message: salesPost.message,
-          imageUrl: salesPost.imageUrl ?? undefined,
-        });
-        return { connectionId, result };
       }),
     );
 
     if (results.length > 0) {
       await this.prisma.$transaction(
-        results.map(({ connectionId, result }) =>
-          this.prisma.salesPostTarget.updateMany({
+        results.map(({ connectionId, result }) => {
+          const keepScheduled = !result.success && result.retryable && !isLastAttempt;
+          return this.prisma.salesPostTarget.updateMany({
             where: { salesPostId, connectionId },
             data: {
-              status: result.success ? 'SENT' : 'FAILED',
+              status: result.success ? 'SENT' : keepScheduled ? 'SCHEDULED' : 'FAILED',
               sentAt: result.success ? new Date() : null,
               errorMessage: result.errorMessage,
             },
-          }),
-        ),
+          });
+        }),
       );
     }
 
@@ -329,18 +341,27 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const allSent = allTargets.every((target) => target.status === 'SENT');
-    const nextStatus: SalesPostStatus = allSent ? 'SENT' : 'FAILED';
+    const hasPending = allTargets.some((target) => target.status === 'SCHEDULED');
 
-    assertValidSalesPostTransition(salesPost.status, nextStatus);
+    if (!hasPending) {
+      const allSent = allTargets.every((target) => target.status === 'SENT');
+      const nextStatus: SalesPostStatus = allSent ? 'SENT' : 'FAILED';
 
-    await this.prisma.salesPost.update({
-      where: { id: salesPostId },
-      data: { status: nextStatus },
-    });
+      assertValidSalesPostTransition(salesPost.status, nextStatus);
 
-    this.logger.log(
-      `[${correlationId}] sales post ${salesPostId} finalizado: ${allSent ? 'SENT' : 'FAILED'}`,
-    );
+      await this.prisma.salesPost.update({
+        where: { id: salesPostId },
+        data: { status: nextStatus },
+      });
+
+      this.logger.log(`[${correlationId}] sales post ${salesPostId} finalizado: ${nextStatus}`);
+    }
+
+    if (results.some(({ result }) => !result.success && result.retryable)) {
+      throw new RetryableDispatchError(
+        `Falha transitória ao publicar o sales post ${salesPostId}` +
+          (isLastAttempt ? ' (tentativas esgotadas)' : ', nova tentativa agendada'),
+      );
+    }
   }
 }

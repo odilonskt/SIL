@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -10,85 +17,42 @@ interface TelegramCredential {
   chatId: string;
 }
 
-interface TelegramErrorResponse {
-  description?: string;
-}
+const LABEL = 'Telegram';
 
 @Injectable()
 export class TelegramPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    try {
-      const { botToken, chatId } = JSON.parse(credential) as TelegramCredential;
+    const cred = parseCredential<TelegramCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
 
-      if (!botToken || !chatId) {
-        return {
-          success: false,
-          errorMessage: 'Credencial de Telegram inválida (botToken ou chatId ausentes)',
-        };
-      }
-
-      if (payload.imageUrl) {
-        return this.publishWithPhoto(botToken, chatId, payload);
-      }
-
-      const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: payload.message,
-          parse_mode: 'HTML',
-        }),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as TelegramErrorResponse;
-        return {
-          success: false,
-          errorMessage: body.description ?? `Telegram respondeu ${response.status}`,
-        };
-      }
-
-      return { success: true };
-    } catch (error) {
+    const { botToken, chatId } = cred;
+    if (!botToken || !chatId) {
       return {
         success: false,
-        errorMessage: `Erro ao publicar no Telegram: ${error instanceof Error ? error.message : String(error)}`,
+        errorMessage: 'Credencial de Telegram inválida (botToken ou chatId ausentes)',
       };
     }
-  }
 
-  private async publishWithPhoto(
-    botToken: string,
-    chatId: string,
-    payload: SocialPublishPayload,
-  ): Promise<SocialPublishResult> {
-    try {
-      const response = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          photo: payload.imageUrl,
-          caption: payload.message,
-          parse_mode: 'HTML',
-        }),
-      });
+    const method = payload.imageUrl ? 'sendPhoto' : 'sendMessage';
+    const body = payload.imageUrl
+      ? { chat_id: chatId, photo: payload.imageUrl, caption: payload.message, parse_mode: 'HTML' }
+      : { chat_id: chatId, text: payload.message, parse_mode: 'HTML' };
 
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as TelegramErrorResponse;
-        return {
-          success: false,
-          errorMessage: body.description ?? `Telegram respondeu ${response.status}`,
-        };
-      }
+    const response = await safeFetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        errorMessage: `Erro ao publicar foto no Telegram: ${error instanceof Error ? error.message : String(error)}`,
-      };
+    if (!response) {
+      return networkFailure(LABEL);
     }
+    if (!response.ok) {
+      return httpFailure(LABEL, response.status);
+    }
+
+    return { success: true };
   }
 }

@@ -2,10 +2,9 @@ import { SalesPostStatus } from '../../../generated/prisma/client';
 
 /**
  * Transições permitidas de status de um post de venda (e de seus alvos,
- * que reusam o mesmo enum). FAILED não é terminal: o disparo é idempotente
- * e o BullMQ reexecuta o job em caso de erro (ver
- * SalesPostDispatchQueueService), então um retry que corrige o problema
- * precisa poder mover FAILED → SENT.
+ * que reusam o mesmo enum). O `dispatch` só processa alvos `SCHEDULED`, então
+ * hoje nada recupera FAILED → SENT pelo fluxo normal; a transição fica
+ * permitida por compatibilidade (reprocesso manual / dados já gravados).
  */
 const SALES_POST_TRANSITIONS: Record<SalesPostStatus, readonly SalesPostStatus[]> = {
   DRAFT: ['SCHEDULED', 'CANCELED'],

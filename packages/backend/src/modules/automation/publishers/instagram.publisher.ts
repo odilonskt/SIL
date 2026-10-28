@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  readJson,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -12,8 +20,9 @@ interface InstagramCredential {
 
 interface InstagramMediaResponse {
   id?: string;
-  error?: { message?: string };
 }
+
+const LABEL = 'Instagram';
 
 @Injectable()
 export class InstagramPublisher implements SocialPublisher {
@@ -25,9 +34,13 @@ export class InstagramPublisher implements SocialPublisher {
       };
     }
 
-    const { igUserId, accessToken } = JSON.parse(credential) as InstagramCredential;
+    const cred = parseCredential<InstagramCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
+    const { igUserId, accessToken } = cred;
 
-    const containerResponse = await fetch(
+    const containerResponse = await safeFetch(
       `https://graph.facebook.com/v19.0/${igUserId}/media?access_token=${accessToken}`,
       {
         method: 'POST',
@@ -38,16 +51,16 @@ export class InstagramPublisher implements SocialPublisher {
         }),
       },
     );
-    const container = (await containerResponse.json().catch(() => ({}))) as InstagramMediaResponse;
-
-    if (!containerResponse.ok || !container.id) {
-      return {
-        success: false,
-        errorMessage: container.error?.message ?? `Instagram respondeu ${containerResponse.status}`,
-      };
+    if (!containerResponse) {
+      return networkFailure(LABEL);
     }
 
-    const publishResponse = await fetch(
+    const container = await readJson<InstagramMediaResponse>(containerResponse);
+    if (!containerResponse.ok || !container.id) {
+      return httpFailure(LABEL, containerResponse.status);
+    }
+
+    const publishResponse = await safeFetch(
       `https://graph.facebook.com/v19.0/${igUserId}/media_publish?access_token=${accessToken}`,
       {
         method: 'POST',
@@ -55,15 +68,11 @@ export class InstagramPublisher implements SocialPublisher {
         body: JSON.stringify({ creation_id: container.id }),
       },
     );
-
+    if (!publishResponse) {
+      return networkFailure(LABEL);
+    }
     if (!publishResponse.ok) {
-      const publishBody = (await publishResponse
-        .json()
-        .catch(() => ({}))) as InstagramMediaResponse;
-      return {
-        success: false,
-        errorMessage: publishBody.error?.message ?? `Instagram respondeu ${publishResponse.status}`,
-      };
+      return httpFailure(LABEL, publishResponse.status);
     }
 
     return { success: true };
