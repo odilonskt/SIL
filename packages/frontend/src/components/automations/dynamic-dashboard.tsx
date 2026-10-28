@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import Link from "next/link";
-
 import {
   BarChart3,
   CheckCircle2,
@@ -14,6 +12,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -43,7 +42,7 @@ interface MetricCardProps {
   value?: number;
 }
 
-function MetricCard({ label, icon: Icon, tone, value }: MetricCardProps) {
+function MetricCard({ label, icon: Icon, tone, value }: Readonly<MetricCardProps>) {
   return (
     <Card role="group" aria-label={label}>
       <CardHeader className="pb-3">
@@ -63,7 +62,7 @@ function MetricCard({ label, icon: Icon, tone, value }: MetricCardProps) {
   );
 }
 
-function LoadFailure({ onRetry }: { onRetry: () => void }) {
+function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
   return (
     <Alert variant="destructive" className="flex items-center justify-between gap-4">
       <AlertDescription>{ERROR_MESSAGE}</AlertDescription>

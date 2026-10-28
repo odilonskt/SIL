@@ -1,12 +1,15 @@
 import { render, screen } from "@testing-library/react";
 
-import api from "@/lib/api";
-
 import { CampaignTimeline } from "./campaign-timeline";
 
+const mockApi = jest.fn<unknown, unknown[]>();
 jest.mock("@/lib/api", () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
+  default: {
+    get: (...args: unknown[]) => mockApi(...args),
+    post: (...args: unknown[]) => mockApi(...args),
+    patch: (...args: unknown[]) => mockApi(...args),
+  },
 }));
 
 describe("CampaignTimeline", () => {
@@ -35,8 +38,6 @@ describe("CampaignTimeline", () => {
   it("não chama a API", () => {
     render(<CampaignTimeline />);
 
-    expect(api.get).not.toHaveBeenCalled();
-    expect(api.post).not.toHaveBeenCalled();
-    expect(api.patch).not.toHaveBeenCalled();
+    expect(mockApi).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import api from "@/lib/api";
-
 import { DynamicDashboard } from "./dynamic-dashboard";
 
-jest.mock("@/lib/api", () => ({ __esModule: true, default: { get: jest.fn() } }));
-
-const get = api.get as jest.Mock;
+const mockGet = jest.fn<Promise<unknown>, [string]>();
+jest.mock("@/lib/api", () => ({
+  __esModule: true,
+  default: { get: (url: string) => mockGet(url) },
+}));
 
 const STATS = { totalLinks: 10, totalClicks: 25, totalCampaigns: 3, activeCampaigns: 2 };
 const PIPELINE = { scheduled: 2, queued: 4, published: 7, failed: 1 };
@@ -14,7 +14,7 @@ const ZEROS = { totalLinks: 0, totalClicks: 0, totalCampaigns: 0, activeCampaign
 const PIPELINE_ZEROS = { scheduled: 0, queued: 0, published: 0, failed: 0 };
 
 function mockRoutes(routes: { stats: () => Promise<unknown>; pipeline: () => Promise<unknown> }) {
-  get.mockImplementation((url: string) =>
+  mockGet.mockImplementation((url: string) =>
     url === "/analytics/stats" ? routes.stats() : routes.pipeline()
   );
 }
@@ -90,10 +90,10 @@ describe("DynamicDashboard", () => {
 
     await waitFor(() => expect(card("Campanhas ativas").getByText("2")).toBeInTheDocument());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(get.mock.calls.filter(([url]) => url === "/analytics/stats")).toHaveLength(2);
-    expect(get.mock.calls.filter(([url]) => url === "/automation/pipeline-summary")).toHaveLength(
-      2
-    );
+    expect(mockGet.mock.calls.filter(([url]) => url === "/analytics/stats")).toHaveLength(2);
+    expect(
+      mockGet.mock.calls.filter(([url]) => url === "/automation/pipeline-summary")
+    ).toHaveLength(2);
   });
 
   it("falha parcial: stats continua visível e só o bloco de posts mostra o erro", async () => {
