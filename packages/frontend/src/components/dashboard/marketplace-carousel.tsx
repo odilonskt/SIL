@@ -132,6 +132,7 @@ export function MarketplaceCarousel() {
     setAutoPlay(false);
   };
 
+  const indicatorCount = Math.max(1, MARKETPLACES.length - itemsToShow + 1);
   const visibleMarketplaces = MARKETPLACES.slice(currentIndex, currentIndex + itemsToShow);
 
   return (
@@ -168,38 +169,53 @@ export function MarketplaceCarousel() {
           variant="ghost"
           size="icon"
           onClick={prev}
+          aria-label="Marketplaces anteriores"
           className="absolute -left-12 top-1/2 -translate-y-1/2 text-foreground hover:bg-primary/10 hover:text-primary z-10 hidden lg:flex"
         >
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </Button>
 
         <Button
           variant="ghost"
           size="icon"
           onClick={next}
+          aria-label="Próximos marketplaces"
           className="absolute -right-12 top-1/2 -translate-y-1/2 text-foreground hover:bg-primary/10 hover:text-primary z-10 hidden lg:flex"
         >
-          <ChevronRight className="h-6 w-6" />
+          <ChevronRight className="h-6 w-6" aria-hidden="true" />
         </Button>
 
         {/* Mobile Navigation */}
         <div className="flex gap-2 mt-4 lg:hidden justify-center">
-          <Button variant="outline" size="sm" onClick={prev} className="flex-1">
-            <ChevronLeft className="h-4 w-4" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={prev}
+            aria-label="Marketplaces anteriores"
+            className="flex-1"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
-          <Button variant="outline" size="sm" onClick={next} className="flex-1">
-            <ChevronRight className="h-4 w-4" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={next}
+            aria-label="Próximos marketplaces"
+            className="flex-1"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
 
       {/* Indicators */}
       <div className="flex justify-center gap-2 mt-4">
-        {Array.from({
-          length: Math.max(1, MARKETPLACES.length - itemsToShow + 1),
-        }).map((_, idx) => (
+        {Array.from({ length: indicatorCount }).map((_, idx) => (
           <button
             key={idx}
+            type="button"
+            aria-label={`Ir para o grupo ${idx + 1} de ${indicatorCount}`}
+            aria-current={idx === currentIndex ? "true" : undefined}
             onClick={() => {
               setCurrentIndex(idx);
               setAutoPlay(false);

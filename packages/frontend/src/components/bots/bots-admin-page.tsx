@@ -45,6 +45,12 @@ const LOG_STATUS_VARIANT: Record<LogStatus, "default" | "destructive" | "outline
   CANCELED: "outline",
 };
 
+const MAX_ERROR_LENGTH = 200;
+
+function truncateError(message: string): string {
+  return message.length > MAX_ERROR_LENGTH ? `${message.slice(0, MAX_ERROR_LENGTH - 1)}…` : message;
+}
+
 interface AdminConnection {
   id: string;
   platform: Platform;
@@ -191,7 +197,9 @@ export function BotsAdminPage() {
               {log.salesPost.message}
             </p>
             {log.errorMessage && (
-              <p className="mt-1 text-sm text-destructive">Erro: {log.errorMessage}</p>
+              <p className="mt-1 text-sm text-destructive">
+                Erro: {truncateError(log.errorMessage)}
+              </p>
             )}
           </li>
         ))}
@@ -229,7 +237,7 @@ export function BotsAdminPage() {
                 value={platformFilter}
                 onValueChange={(v) => setPlatformFilter(v as Platform | "ALL")}
               >
-                <SelectTrigger className="w-40">
+                <SelectTrigger className="w-40" aria-label="Filtrar por plataforma">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -245,7 +253,7 @@ export function BotsAdminPage() {
                 value={statusFilter}
                 onValueChange={(v) => setStatusFilter(v as LogStatus | "ALL")}
               >
-                <SelectTrigger className="w-36">
+                <SelectTrigger className="w-36" aria-label="Filtrar por status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -26,7 +26,11 @@ function indicators(): HTMLElement[] {
 describe("MarketplaceCarousel", () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 1280 });
+    Object.defineProperty(window, "innerWidth", {
+      writable: true,
+      configurable: true,
+      value: 1280,
+    });
   });
 
   afterEach(() => {
