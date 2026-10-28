@@ -25,7 +25,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { getApiErrorMessage } from "@/lib/errors";
+import { getApiErrorStatus } from "@/lib/errors";
 
 const loginSchema = z.object({
   email: z.email("Email inválido"),
@@ -72,7 +72,11 @@ export function LoginForm() {
         setPendingToken(result.pendingToken);
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, "Credenciais inválidas"));
+      setError(
+        getApiErrorStatus(err) === 401
+          ? "Credenciais inválidas"
+          : "Não foi possível entrar agora. Tente novamente em instantes."
+      );
       form.resetField("password");
     } finally {
       setIsLoading(false);
@@ -89,7 +93,11 @@ export function LoginForm() {
     try {
       await verifyTwoFactorLogin(pendingToken, data.code.trim());
     } catch (err) {
-      setError(getApiErrorMessage(err, "Código de verificação inválido"));
+      setError(
+        getApiErrorStatus(err) === 401
+          ? "Código de verificação inválido"
+          : "Não foi possível verificar o código agora. Tente novamente em instantes."
+      );
     } finally {
       setIsLoading(false);
     }
