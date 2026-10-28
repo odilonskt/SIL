@@ -24,9 +24,9 @@ rejeitada.
 
 ## 2. Página de status (`app/status/page.tsx`)
 
-- [ ] 2.1 Escrever primeiro os testes: inscrição (`POST /status/subscribe` com `{ email }` e o resultado exibido em sucesso e em erro), histórico (lista de `GET /status/incidents` com a variante de severidade correta) e formulário de incidentes de admin (`POST /status/incidents` e `PATCH /status/incidents/:id/resolve`). Mockar `@/lib/api` e `next-intl` e renderizar `StatusPage` (os três componentes ainda estão no mesmo arquivo). Verificar com `yarn --cwd packages/frontend test --testPathPattern=status` passando contra o código atual
-- [ ] 2.2 Mover tipos, rótulos e `POLL_INTERVAL_MS` para `components/status/status-types.ts` e os três componentes para arquivos próprios em `components/status/`; `app/status/page.tsx` fica com `StatusPage` e o `export default`. Verificar com os testes da 2.1 passando sem alteração e `git diff --stat -- packages/frontend/messages` vazio
-- [ ] 2.3 Conferir o polling: o teste da página avança 30 s com timers falsos e vê um segundo `GET /status`. Verificar com `yarn --cwd packages/frontend test --testPathPattern=status` passando
+- [x] 2.1 Escrever primeiro os testes: inscrição (`POST /status/subscribe` com `{ email }` e o resultado exibido em sucesso e em erro), histórico (lista de `GET /status/incidents` com a variante de severidade correta) e formulário de incidentes de admin (`POST /status/incidents` e `PATCH /status/incidents/:id/resolve`). Mockar `@/lib/api` e `next-intl` e renderizar `StatusPage` (os três componentes ainda estão no mesmo arquivo). Verificar com `yarn --cwd packages/frontend test --testPathPattern=status` passando contra o código atual
+- [x] 2.2 Mover tipos, rótulos e `POLL_INTERVAL_MS` para `components/status/status-types.ts` e os três componentes para arquivos próprios em `components/status/`; `app/status/page.tsx` fica com `StatusPage` e o `export default`. Verificar com os testes da 2.1 passando sem alteração e `git diff --stat -- packages/frontend/messages` vazio
+- [x] 2.3 Conferir o polling: o teste da página avança 30 s com timers falsos e vê um segundo `GET /status`. Verificar com `yarn --cwd packages/frontend test --testPathPattern=status` passando
 
 ## 3. Lista de produtos (`components/products/products-list.tsx`)
 
