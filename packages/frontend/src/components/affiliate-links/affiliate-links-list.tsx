@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -100,13 +101,7 @@ export function AffiliateLinksList() {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver seus links de afiliado.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver seus links de afiliado." />;
   }
 
   const renderLinksSection = (): React.JSX.Element => {

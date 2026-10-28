@@ -7,6 +7,7 @@ import Link from "next/link";
 import { MarketplaceTagsCard } from "@/components/affiliate-links/marketplace-tags-card";
 import type { MarketplaceTag } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -50,13 +51,7 @@ export function CredentialsPage() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto max-w-2xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver suas credenciais.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver suas credenciais." />;
   }
 
   return (

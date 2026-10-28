@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,11 +114,7 @@ export function UsersList() {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">Você precisa estar logado para ver esta página.</p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver esta página." />;
   }
 
   if (user.role !== "ADMIN") {

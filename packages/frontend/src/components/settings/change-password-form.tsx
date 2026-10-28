@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -88,13 +89,7 @@ export function ChangePasswordForm() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto max-w-2xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para acessar as configurações.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para acessar as configurações." />;
   }
 
   return (

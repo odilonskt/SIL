@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -118,11 +119,7 @@ export function BillingPage() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto max-w-3xl py-16 text-center">
-        <p className="text-muted-foreground">Você precisa estar logado para ver sua assinatura.</p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver sua assinatura." />;
   }
 
   const currentPlanId = data?.subscription?.plan.id;

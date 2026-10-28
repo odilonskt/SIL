@@ -6,6 +6,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -147,13 +148,7 @@ export function AutomationsPage() {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para configurar automações.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para configurar automações." />;
   }
 
   return (
