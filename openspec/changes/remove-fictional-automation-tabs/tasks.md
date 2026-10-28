@@ -36,9 +36,9 @@ bloqueado). Textos novos em português fixo (ver `design.md`, coordenação com 
 
 ## 7. Código morto: `social-connections.tsx`
 
-- [ ] 7.1 Reconferir que não há importador, sem confiar na busca anterior: `grep -rnE "social-connections|SocialConnections" packages/frontend/src`, `grep -rn "settings/social" packages/frontend/src`, `grep -rnE "import\(" packages/frontend/src | grep -i social` e a busca nos testes (`find packages/frontend/src -name "*.test.*" | xargs grep -il "SocialConnections"`). Verificar com todas as buscas devolvendo só o próprio arquivo (ou nada); se algum importador aparecer, parar e registrar no PR em vez de apagar
-- [ ] 7.2 `git rm packages/frontend/src/components/settings/social-connections.tsx`. Verificar com `grep -rnE "social-connections|SocialConnections" packages/frontend/src` sem saída e `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend build` com saída 0
-- [ ] 7.3 Confirmar que os cinco arquivos de outras changes não foram tocados. Verificar com `git diff --name-only origin/main...HEAD` sem `Avata/page.tsx`, `AuthActions.tsx`, `HeardPage.tsx`, `animated-theme-toggler.tsx`, `design-system/` e sem os cinco arquivos de `split-large-frontend-components`
+- [x] 7.1 Reconferir que não há importador, sem confiar na busca anterior: `grep -rnE "social-connections|SocialConnections" packages/frontend/src`, `grep -rn "settings/social" packages/frontend/src`, `grep -rnE "import\(" packages/frontend/src | grep -i social` e a busca nos testes (`find packages/frontend/src -name "*.test.*" | xargs grep -il "SocialConnections"`). Verificar com todas as buscas devolvendo só o próprio arquivo (ou nada); se algum importador aparecer, parar e registrar no PR em vez de apagar
+- [x] 7.2 `git rm packages/frontend/src/components/settings/social-connections.tsx`. Verificar com `grep -rnE "social-connections|SocialConnections" packages/frontend/src` sem saída e `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend build` com saída 0
+- [x] 7.3 Confirmar que os cinco arquivos de outras changes não foram tocados. Verificar com `git diff --name-only origin/main...HEAD` sem `Avata/page.tsx`, `AuthActions.tsx`, `HeardPage.tsx`, `animated-theme-toggler.tsx`, `design-system/` e sem os cinco arquivos de `split-large-frontend-components`
 
 ## 8. Verificação integrada
 
