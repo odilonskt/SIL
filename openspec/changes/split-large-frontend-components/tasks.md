@@ -30,8 +30,8 @@ rejeitada.
 
 ## 3. Lista de produtos (`components/products/products-list.tsx`)
 
-- [ ] 3.1 Escrever primeiro os testes de `ProductsList` com `@/lib/api` e `useAuth` mockados: busca com debounce de 400 ms (`GET /products` com `search` e `page: 1`), filtro de categoria enviado como query param, exclusão com confirmação (`DELETE /products/:id`) e sem confirmação (nada chamado), `PATCH /products/:id/approve` e recarga, erro exibido quando a carga falha, e testes de `formatPrice`. Verificar com `yarn --cwd packages/frontend test --testPathPattern=products-list` passando contra o código atual
-- [ ] 3.2 Extrair `use-products-list.ts`, `product-format.ts`, `product-stats-cards.tsx`, `products-pagination.tsx` e o cartão de produto, mantendo `ProductsList` como entrada. Verificar com os testes da 3.1 passando sem alteração e `grep -rn "api" packages/frontend/src/components/products/product-stats-cards.tsx packages/frontend/src/components/products/products-pagination.tsx` sem saída
+- [x] 3.1 Escrever primeiro os testes de `ProductsList` com `@/lib/api` e `useAuth` mockados: busca com debounce de 400 ms (`GET /products` com `search` e `page: 1`), filtro de categoria enviado como query param, exclusão com confirmação (`DELETE /products/:id`) e sem confirmação (nada chamado), `PATCH /products/:id/approve` e recarga, erro exibido quando a carga falha, e testes de `formatPrice`. Verificar com `yarn --cwd packages/frontend test --testPathPattern=products-list` passando contra o código atual
+- [x] 3.2 Extrair `use-products-list.ts`, `product-format.ts`, `product-stats-cards.tsx`, `products-pagination.tsx` e o cartão de produto, mantendo `ProductsList` como entrada. Verificar com os testes da 3.1 passando sem alteração e `grep -rn "api" packages/frontend/src/components/products/product-stats-cards.tsx packages/frontend/src/components/products/products-pagination.tsx` sem saída
 
 ## 4. Diálogo de conexão (`components/automations/connection-form-dialog.tsx`)
 
