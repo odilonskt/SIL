@@ -3,10 +3,9 @@
 import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, Check, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
-import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -28,100 +27,14 @@ import { Progress } from "@/components/ui/progress";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-const registerSchema = z
-  .object({
-    name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
-    email: z.email("Email inválido"),
-    password: z
-      .string()
-      .min(8, "Senha deve ter pelo menos 8 caracteres")
-      .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-      .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-      .regex(/\d/, "Deve conter pelo menos um número")
-      .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
-    confirmPassword: z.string(),
-    terms: z.boolean().refine((val) => val === true, {
-      message: "Você deve aceitar os termos e condições",
-    }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Senhas não coincidem",
-    path: ["confirmPassword"],
-  });
-
-type RegisterFormData = z.infer<typeof registerSchema>;
-
-const passwordRequirements = [
-  { id: "length", label: "Pelo menos 8 caracteres" },
-  { id: "uppercase", label: "Pelo menos uma letra maiúscula" },
-  { id: "lowercase", label: "Pelo menos uma letra minúscula" },
-  { id: "number", label: "Pelo menos um número" },
-  { id: "special", label: "Pelo menos um caractere especial" },
-] as const;
-
-function checkPasswordStrength(password: string): number {
-  let score = 0;
-  // sonarjs/null-dereference misfires on plain, non-nullable `string`
-  // parameters piped through length/regex checks here.
-
-  if (password.length >= 8) {
-    score += 20;
-  }
-  if (/[A-Z]/.test(password)) {
-    score += 20;
-  }
-  if (/[a-z]/.test(password)) {
-    score += 20;
-  }
-  if (/\d/.test(password)) {
-    score += 20;
-  }
-  if (/[!@#$%^&*]/.test(password)) {
-    score += 20;
-  }
-  return score;
-}
-
-function getPasswordStrengthLabel(score: number): string {
-  if (score < 40) {
-    return "Fraca";
-  }
-  if (score < 80) {
-    return "Média";
-  }
-  return "Forte";
-}
-
-function getPasswordStrengthColor(score: number): string {
-  if (score < 40) {
-    return "bg-destructive";
-  }
-  if (score < 80) {
-    return "bg-amber-500";
-  }
-  return "bg-emerald-500";
-}
-
-function PasswordToggle({
-  shown,
-  onToggle,
-  showLabel,
-  hideLabel,
-}: Readonly<{ shown: boolean; onToggle: () => void; showLabel: string; hideLabel: string }>) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label={shown ? hideLabel : showLabel}
-      aria-pressed={shown}
-      className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
-      onClick={onToggle}
-    >
-      {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-    </Button>
-  );
-}
+import {
+  checkPasswordStrength,
+  getPasswordStrengthColor,
+  getPasswordStrengthLabel,
+  passwordRequirements,
+} from "./password-strength";
+import { PasswordToggle } from "./password-toggle";
+import { registerSchema, type RegisterFormData } from "./register-schema";
 
 export function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);

@@ -134,6 +134,30 @@ describe("RegisterForm", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "100");
   });
 
+  it("o indicador usa a cor do nível e a lista de requisitos marca atendido ou pendente", () => {
+    render(<RegisterForm />);
+
+    const bar = screen.getByRole("progressbar", { name: "Força da senha" });
+    expect(screen.queryByText(/Pelo menos 8 caracteres/)).not.toBeInTheDocument();
+
+    fill("Senha", "abc");
+    expect(bar.firstElementChild).toHaveClass("bg-destructive");
+    const valueText = (): string | null => bar.getAttribute("aria-valuetext");
+    expect(valueText()).toBe("Fraca, 20%");
+    const lowercase = screen.getByText(/Pelo menos uma letra minúscula/);
+    expect(lowercase).toHaveTextContent("(atendido)");
+    expect(screen.getByText(/Pelo menos 8 caracteres/)).toHaveTextContent("(pendente)");
+
+    fill("Senha", "Ab1");
+    expect(bar.firstElementChild).toHaveClass("bg-amber-500");
+    expect(valueText()).toBe("Média, 60%");
+
+    fill("Senha", STRONG);
+    expect(bar.firstElementChild).toHaveClass("bg-emerald-500");
+    expect(valueText()).toBe("Forte, 100%");
+    expect(screen.getByText(/Pelo menos um caractere especial/)).toHaveTextContent("(atendido)");
+  });
+
   it("erro do servidor aparece em role=alert, preserva os campos e limpa as senhas", async () => {
     registerUser.mockRejectedValue(new Error("falhou"));
     render(<RegisterForm />);

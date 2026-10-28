@@ -45,9 +45,12 @@ rejeitada.
 
 ## 6. Formulário de cadastro (`components/auth/register-form.tsx`), por último
 
-- [ ] 6.1 Depois de o trabalho local do dono em autenticação estar integrado na branch base, rebasear e conferir o que existe. Verificar com `git log --oneline -3 -- packages/frontend/src/components/auth/register-form.tsx` e `ls packages/frontend/src/components/auth/register-form.test.tsx`
-- [ ] 6.2 Escrever primeiro `password-strength.test.ts` (`abc` = 20, `Abcdefg1` = 80, `Senha@123` = 100; rótulos `Fraca`/`Média`/`Forte` nos limites 39, 40, 79 e 80; classes `bg-destructive`, `bg-amber-500`, `bg-emerald-500`) e manter `register-form.test.tsx` passando. Verificar com `yarn --cwd packages/frontend test --testPathPattern="register-form|password-strength"` passando contra o código atual
-- [ ] 6.3 Extrair `register-schema.ts`, `password-strength.ts` e `password-toggle.tsx`, mantendo o formulário. Verificar com os testes da 6.2 passando sem alteração
+- [x] 6.1 Depois de o trabalho local do dono em autenticação estar integrado na branch base, rebasear e conferir o que existe. Verificar com `git log --oneline -3 -- packages/frontend/src/components/auth/register-form.tsx` e `ls packages/frontend/src/components/auth/register-form.test.tsx`
+  Observado na 6.1: não há trabalho local do dono em autenticação nesta branch (árvore limpa, sem rebase).
+  `git log --oneline -3 -- packages/frontend/src/components/auth/register-form.tsx` mostra `bcc9b73`, `22547db` e
+  `652a987`; `register-form.test.tsx` já está commitado (`bcc9b73`).
+- [x] 6.2 Escrever primeiro `password-strength.test.ts` (`abc` = 20, `Abcdefg1` = 80, `Senha@123` = 100; rótulos `Fraca`/`Média`/`Forte` nos limites 39, 40, 79 e 80; classes `bg-destructive`, `bg-amber-500`, `bg-emerald-500`) e manter `register-form.test.tsx` passando. Verificar com `yarn --cwd packages/frontend test --testPathPattern="register-form|password-strength"` passando contra o código atual
+- [x] 6.3 Extrair `register-schema.ts`, `password-strength.ts` e `password-toggle.tsx`, mantendo o formulário. Verificar com os testes da 6.2 passando sem alteração
 
 ## 7. Fechamento
 
