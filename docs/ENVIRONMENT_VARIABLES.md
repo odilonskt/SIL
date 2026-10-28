@@ -6,13 +6,13 @@ Documentação completa de todas as variáveis de ambiente necessárias para o p
 
 ```
 projeto-feedback-prod/
-├── .env                          # Variáveis de produção (NÃO commitar)
-├── .env.local                    # Variáveis de desenvolvimento local (NÃO commitar)
-├── .env.example                  # Template de variáveis (deve ser commitado)
+├── .env                          # Opcional: só interpolação do docker compose (POSTGRES_HOST_PORT, REDIS_HOST_PORT...)
+├── .env.example                  # Template geral (commitar)
 ├── packages/backend/
-│   ├── .env                      # Backend vars em produção (NÃO commitar)
-│   ├── .env.local               # Backend vars locais (NÃO commitar)
-│   └── .env.example             # Template backend (commitar)
+│   ├── .env                      # Backend NO HOST: 127.0.0.1 + portas publicadas (NÃO commitar)
+│   ├── .env.example              # Template do .env do host (commitar)
+│   ├── .env.docker               # Backend DENTRO do compose: postgres:5432, redis:6379 (NÃO commitar)
+│   └── .env.docker.example       # Template do .env.docker (commitar)
 └── packages/frontend/
     ├── .env.local               # Frontend vars locais (NÃO commitar)
     └── .env.example             # Template frontend (commitar)
@@ -24,10 +24,10 @@ projeto-feedback-prod/
 
 | Variável       | Descrição                    | Exemplo                                             |
 | -------------- | ---------------------------- | --------------------------------------------------- |
-| `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://user:pass@localhost:5432/feedback_db` |
+| `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:secret@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `NODE_ENV`     | Ambiente de execução         | `development`, `production`                         |
-| `APP_PORT`     | Porta da API                 | `3001`                                              |
+| `PORT`         | Porta da API                 | `3001`                                              |
 
 ### Variáveis Opcionais
 
@@ -104,14 +104,14 @@ NEXT_PUBLIC_ENABLE_ANALYTICS=true
 ```bash
 cd packages/backend
 
-# Copiar template
-cp .env.example .env.local
+# Copiar template (backend no host; dentro do compose use .env.docker.example -> .env.docker)
+cp .env.example .env
 
-# Editar variáveis
-nano .env.local  # ou seu editor preferido
+# Editar variáveis (segredos); banco e Redis já apontam para 127.0.0.1
+nano .env  # ou seu editor preferido
 
-# Executar migrations
-yarn prisma migrate dev
+# Aplicar as migrations existentes (sem reset)
+npx prisma migrate deploy
 
 # Iniciar desenvolvimento
 yarn dev
@@ -209,10 +209,14 @@ Se alguma variável obrigatória estiver faltando, o servidor não iniciará e m
 
 ### Problema: "DATABASE_URL is required"
 
-**Solução**: Certifique-se de que `.env.local` (backend) contém a variável corretamente:
+**Solução**: Certifique-se de que o arquivo do papel certo contém a variável: `packages/backend/.env` (backend no host)
+ou `packages/backend/.env.docker` (backend no compose):
 
 ```bash
-DATABASE_URL="postgresql://user:password@localhost:5432/feedback_db"
+# packages/backend/.env (host)
+DATABASE_URL="postgresql://admin:secret@127.0.0.1:5433/monorepo_db"
+# packages/backend/.env.docker (compose)
+DATABASE_URL=postgresql://admin:secret@postgres:5432/monorepo_db
 ```
 
 ### Problema: "API endpoint error" no frontend
@@ -220,20 +224,21 @@ DATABASE_URL="postgresql://user:password@localhost:5432/feedback_db"
 **Solução**: Verificar se `NEXT_PUBLIC_API_URL` está correto:
 
 ```bash
-# .env.local do frontend
-NEXT_PUBLIC_API_URL="http://localhost:3001/api"
+# .env.local do frontend: só a base; o cliente acrescenta /api/v1
+NEXT_PUBLIC_API_URL="http://localhost:3001"
 ```
 
 ### Problema: "CORS error"
 
-**Solução**: Certificar-se que `CORS_ORIGIN` no backend corresponde à URL do frontend:
+**Solução**: O backend libera CORS para `FRONTEND_URL` (padrão `http://localhost:3000`). Ela precisa
+corresponder à URL do frontend:
 
 ```bash
-# Backend .env.local
-CORS_ORIGIN="http://localhost:3000"
+# packages/backend/.env (ou .env.docker)
+FRONTEND_URL="http://localhost:3000"
 
-# Frontend acessando a API
-NEXT_PUBLIC_API_URL="http://localhost:3001/api"
+# Frontend acessando a API (só a base)
+NEXT_PUBLIC_API_URL="http://localhost:3001"
 ```
 
 ## Referências

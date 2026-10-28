@@ -7,11 +7,14 @@ Complete Docker and Docker Compose configuration for local development with NX m
 ### Prerequisites
 - Docker Desktop installed (Windows, macOS, or Linux)
 - At least 4GB RAM allocated to Docker
-- Ports 3000, 3001, 5433, 6379 available
+- Ports 3000, 3001, 5433, 6379 available on the host (5433/6379 are configurable, see below)
 
 ### Start Everything
 
 ```bash
+# Backend env for the compose network (service hostnames, internal ports); review the secrets
+cp packages/backend/.env.docker.example packages/backend/.env.docker
+
 # Start all services (backend, frontend, postgres, redis)
 docker compose up -d
 
@@ -28,8 +31,12 @@ docker compose down
 |---------|-----|------|
 | Frontend | http://localhost:3000 | 3000 |
 | Backend API | http://localhost:3001 | 3001 |
-| PostgreSQL | localhost:5433 | 5433 |
-| Redis | localhost:6379 | 6379 |
+| PostgreSQL | 127.0.0.1:5433 (from the host) | `POSTGRES_HOST_PORT`, default 5433 |
+| Redis | 127.0.0.1:6379 (from the host) | `REDIS_HOST_PORT`, default 6379 |
+
+From the host use `127.0.0.1`, not `localhost` (on Windows `localhost` may resolve to IPv6). Inside the compose
+network the services are `postgres:5432` and `redis:6379` regardless of the host ports.
+Backend health: `http://127.0.0.1:3001/api/v1/status`.
 
 ---
 
@@ -57,8 +64,8 @@ docker compose exec redis redis-cli
 # Generate Prisma client
 docker compose exec backend yarn prisma:generate
 
-# Run migrations
-docker compose exec backend yarn db:migrate
+# Apply existing migrations (no reset)
+docker compose exec backend sh -c "cd packages/backend && npx prisma migrate deploy"
 
 # Run tests
 docker compose exec backend yarn test
@@ -76,7 +83,7 @@ docker compose down
 - Port: 3001
 - Debugger: 9229
 - Hot reload: Enabled (bind mount)
-- Database: PostgreSQL (postgres:5433)
+- Database: PostgreSQL (postgres:5432)
 - Cache: Redis (redis:6379)
 
 ### Frontend (Next.js)
@@ -85,13 +92,13 @@ docker compose down
 - API: http://localhost:3001
 
 ### PostgreSQL
-- Port: 5433 (to avoid conflict with native Postgres)
+- Host port: `POSTGRES_HOST_PORT`, default 5433 (5432 is often taken by a native Postgres on Windows); internal 5432
 - User: admin
 - Password: secret
 - Database: monorepo_db
 
 ### Redis
-- Port: 6379
+- Host port: `REDIS_HOST_PORT`, default 6379 (use e.g. 6380 when a local Redis already listens on 6379); internal 6379
 - No authentication
 
 ---
@@ -99,11 +106,13 @@ docker compose down
 ## Environment Variables
 
 The docker-compose.yml automatically sets:
-- `DATABASE_URL=postgresql://admin:secret@postgres:5433/monorepo_db`
+- `DATABASE_URL=postgresql://admin:secret@postgres:5432/monorepo_db`
 - `REDIS_URL=redis://redis:6379`
 - `NEXT_PUBLIC_API_URL=http://localhost:3001`
 
-For additional env vars, create `.env.local` in packages/backend/.
+The backend reads everything else from `packages/backend/.env.docker` (`env_file`, copy it from
+`.env.docker.example`). `packages/backend/.env` is for running the backend on the host and uses `127.0.0.1`; see
+`docs/DEVELOPMENT.md`. The backend's old `.env.local` is no longer used: rename it to `.env.docker`.
 
 ---
 
@@ -141,7 +150,11 @@ docker compose logs -f postgres     # Database only
 ## Troubleshooting
 
 ### Port already in use
-Edit docker-compose.yml and change the host port (first number):
+Postgres and Redis host ports come from env vars, no file edit needed:
+```bash
+REDIS_HOST_PORT=6380 POSTGRES_HOST_PORT=5434 docker compose up -d
+```
+For the app ports, edit docker-compose.yml and change the host port (first number):
 ```yaml
 ports:
   - '3000:3000'  # Change 3000 if already taken
@@ -172,7 +185,7 @@ docker compose up -d
 ## Docker Patterns Applied
 
 ✅ Multi-stage Dockerfile (dev target)
-✅ Health checks on all services
+✅ Health checks on all services (Postgres checks the configured database; backend calls `/api/v1/status`)
 ✅ Bind mounts for hot reload + anonymous volumes for deps
 ✅ Service discovery via network names
 ✅ Environment-specific overrides

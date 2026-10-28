@@ -6,8 +6,6 @@
   "private": true,
   "workspaces": {
     "packages": [
-      "packages/backend",
-      "packages/frontend",
       "packages/*"
     ],
     "nohoist": [
@@ -74,7 +72,7 @@
     "deploy:full": "bash scripts/prod.sh full-deploy",
     "backend:add": "cd packages/backend && yarn add",
     "frontend:add": "cd packages/frontend && yarn add",
-    "both:add": "cd packages/backend && yarn add $1 && cd ../frontend && yarn add $1",
+    "both:add": "node scripts/both-add.js",
     "install:all": "yarn install && cd packages/backend && yarn install && cd ../frontend && yarn install",
     "health": "bash scripts/prod.sh health",
     "check:env": "bash scripts/prod.sh check",

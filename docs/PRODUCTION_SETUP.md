@@ -228,7 +228,7 @@ openssl rand -base64 32
 - [ ] Verificar logs `make docker:logs`
 - [ ] Health check `make health`
 - [ ] Frontend em http://localhost:3000 ✓
-- [ ] Backend em http://localhost:3001/api/health ✓
+- [ ] Backend em http://localhost:3001/api/v1/status ✓
 
 ## 🎯 Próximas Etapas
 
@@ -276,7 +276,7 @@ make health
 
 # 5. Acessar
 # Frontend: http://localhost:3000
-# Backend: http://localhost:3001/api/health
+# Backend: http://localhost:3001/api/v1/status
 ```
 
 **Pronto! Frontend e Backend rodando simultâneos em produção! 🎉**

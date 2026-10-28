@@ -60,12 +60,17 @@ prisma_generate() {
 # Rodar desenvolvimento com Docker Compose
 dev_docker() {
     print_header "🐳 Iniciando com Docker Compose"
+    # env_file do backend no compose (hostnames postgres/redis, portas internas)
+    if [ ! -f "packages/backend/.env.docker" ]; then
+        print_warning "Criando packages/backend/.env.docker a partir de .env.docker.example (revise os segredos)"
+        cp packages/backend/.env.docker.example packages/backend/.env.docker
+    fi
     docker-compose up -d
     echo ""
     echo -e "${COLOR_GREEN}🚀 Serviços iniciados:${COLOR_RESET}"
     echo "  📱 Frontend:  http://localhost:3000"
     echo "  🔌 Backend:   http://localhost:3001"
-    echo "  🗄️  Database:  postgresql://admin:secret@localhost:5432/monorepo_db"
+    echo "  🗄️  Database:  postgresql://admin:secret@127.0.0.1:${POSTGRES_HOST_PORT:-5433}/monorepo_db (do host)"
     echo ""
     print_warning "Para parar: docker-compose down"
 }
@@ -79,13 +84,10 @@ dev_local() {
     sleep 2
 
     # Criar arquivos .env se não existirem
-    if [ ! -f "packages/backend/.env.local" ]; then
-        print_warning "Criando .env.local para backend"
-        cat > packages/backend/.env.local << EOF
-DATABASE_URL="postgresql://postgres:password@localhost:5432/feedback_db"
-JWT_SECRET="seu-secret-key-aqui-mude-em-producao"
-NODE_ENV="development"
-EOF
+    # Backend no host: .env com 127.0.0.1 e as portas publicadas pelo compose (ver docs/DEVELOPMENT.md)
+    if [ ! -f "packages/backend/.env" ]; then
+        print_warning "Criando packages/backend/.env a partir de .env.example (revise os segredos)"
+        cp packages/backend/.env.example packages/backend/.env
     fi
 
     if [ ! -f "packages/frontend/.env.local" ]; then

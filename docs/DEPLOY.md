@@ -363,7 +363,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 curl https://app.example.com
 
 # Backend
-curl https://api.example.com/api/health
+curl https://api.example.com/api/v1/status
 
 # Database
 docker-compose -f docker-compose.prod.yml exec postgres pg_isready
@@ -395,7 +395,7 @@ docker stats
 du -sh /var/lib/docker/volumes/*
 
 # Network
-docker-compose -f docker-compose.prod.yml exec backend curl localhost:3001/api/health
+docker-compose -f docker-compose.prod.yml exec backend curl localhost:3001/api/v1/status
 ```
 
 ### APM e Monitoring
