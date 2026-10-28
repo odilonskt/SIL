@@ -22,7 +22,7 @@ bloqueado). Textos novos em português fixo (ver `design.md`, coordenação com 
 
 ## 4. Aba Timeline honesta
 
-- [ ] 4.1 Reescrever `campaign-timeline.tsx` como estado vazio (sem `useEffect`, sem estado, sem `api`): `Card` com título "Timeline de Campanhas" (`<h2>`) e o texto de que o histórico de execuções ainda não está disponível, apontando a aba Campanhas para acompanhar posts pendentes e status; sem botões. Se o dono escolheu esconder a aba (D1 do `design.md`), em vez disso remover a aba e o arquivo e ajustar os testes 2.2 e 2.3. Verificar com `yarn --cwd packages/frontend test --testPathPattern=campaign-timeline` passando e `grep -nE "mockEvents|Black Friday|Pausar|Publicar agora|@/lib/api" packages/frontend/src/components/automations/campaign-timeline.tsx` sem saída
+- [x] 4.1 Reescrever `campaign-timeline.tsx` como estado vazio (sem `useEffect`, sem estado, sem `api`): `Card` com título "Timeline de Campanhas" (`<h2>`) e o texto de que o histórico de execuções ainda não está disponível, apontando a aba Campanhas para acompanhar posts pendentes e status; sem botões. Se o dono escolheu esconder a aba (D1 do `design.md`), em vez disso remover a aba e o arquivo e ajustar os testes 2.2 e 2.3. Verificar com `yarn --cwd packages/frontend test --testPathPattern=campaign-timeline` passando e `grep -nE "mockEvents|Black Friday|Pausar|Publicar agora|@/lib/api" packages/frontend/src/components/automations/campaign-timeline.tsx` sem saída
 
 ## 5. Aba Criar removida e títulos
 
