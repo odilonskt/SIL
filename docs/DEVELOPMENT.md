@@ -4,9 +4,6 @@ Guia único para rodar o projeto em desenvolvimento. Substitui `SETUP.md`, `GETT
 `QUICK_COMMANDS.md` e `NX_GUIDE.md` (movidos para `archive/`). Deploy: [DEPLOY.md](DEPLOY.md). Variáveis:
 [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md).
 
-> Problemas conhecidos no `docker-compose.yml` (porta interna do Postgres, healthcheck do backend, conflito de porta
-> do Redis) estão sendo corrigidos na change OpenSpec `fix-dev-environment`. Este guia será atualizado junto.
-
 ## Pré-requisitos
 
 - Node.js 22, Yarn 1 (`packageManager: yarn@1.22.22`), Git
@@ -16,11 +13,15 @@ Guia único para rodar o projeto em desenvolvimento. Substitui `SETUP.md`, `GETT
 
 | Onde o backend roda | Arquivo de env | PostgreSQL | Redis |
 |---|---|---|---|
-| No host (`yarn dev`) | `packages/backend/.env` | `127.0.0.1:5433` (porta publicada pelo Compose) | `127.0.0.1:6379` |
-| Dentro do Compose | `packages/backend/.env.local` (`env_file` do serviço) | `postgres:5432` | `redis:6379` |
+| No host (`yarn dev`) | `packages/backend/.env` (de `.env.example`) | `127.0.0.1:5433` (`POSTGRES_HOST_PORT`) | `127.0.0.1:6379` (Redis local ou `REDIS_HOST_PORT`) |
+| Dentro do Compose | `packages/backend/.env.docker` (de `.env.docker.example`, `env_file` do serviço) | `postgres:5432` | `redis:6379` |
 
 - No host use `127.0.0.1`, não `localhost`: no Windows `localhost` pode resolver para `::1` e o Prisma falha com `P1001`.
-- `postgres`/`redis` só existem dentro da rede do Compose. Use a porta interna (`5432`), não a publicada.
+- `postgres`/`redis` só existem dentro da rede do Compose. Use a porta interna (`5432`, `6379`), não a publicada.
+- Portas publicadas no host: `POSTGRES_HOST_PORT` (padrão `5433`) e `REDIS_HOST_PORT` (padrão `6379`), lidas do shell
+  ou de um `.env` na raiz do repositório. Mudá-las não afeta a comunicação entre containers.
+- O `.env.local` do backend não é mais usado (era o `env_file` do Compose): renomeie para `.env.docker`. O
+  `.env.local` do frontend continua (convenção do Next).
 - O Nest e o Prisma leem `packages/backend/.env`; variáveis já definidas no processo (ex.: pelo Compose) têm
   precedência.
 
@@ -29,7 +30,7 @@ Guia único para rodar o projeto em desenvolvimento. Substitui `SETUP.md`, `GETT
 ```bash
 yarn install
 cp packages/backend/.env.example packages/backend/.env      # ajuste JWT_SECRET, CREDENTIAL_ENCRYPTION_KEY
-docker compose up -d postgres redis                          # só a infraestrutura
+docker compose up -d postgres redis                          # só a infraestrutura (Redis local na 6379? use REDIS_HOST_PORT=6380 ou não suba o redis)
 yarn --cwd packages/backend prisma:generate
 cd packages/backend && npx prisma migrate deploy && cd -    # aplica migrations existentes, sem reset
 yarn dev                                                     # backend :3001, frontend :3000
@@ -42,13 +43,13 @@ yarn dev                                                     # backend :3001, fr
 ## Rodar tudo no Docker
 
 ```bash
-cp packages/backend/.env.docker.example packages/backend/.env.local
-docker compose up -d
-docker compose exec backend yarn db:migrate
+cp packages/backend/.env.docker.example packages/backend/.env.docker   # ajuste os segredos
+docker compose up -d                     # REDIS_HOST_PORT=6380 docker compose up -d se a 6379 do host estiver ocupada
+docker compose exec backend sh -c "cd packages/backend && npx prisma migrate deploy"
 docker compose logs -f backend
 ```
 
-Debugger do Node na porta `9229` (attach no VS Code). Shells: `docker compose exec backend sh`,
+O frontend só sobe depois do backend ficar `healthy` (healthcheck em `/api/v1/status`). Debugger do Node na porta `9229` (attach no VS Code). Shells: `docker compose exec backend sh`,
 `docker compose exec postgres psql -U admin -d monorepo_db`, `docker compose exec redis redis-cli`.
 
 `docker compose down -v` **apaga o banco** (remove os volumes).
@@ -88,7 +89,9 @@ O monorepo usa Yarn workspaces + Nx (`nx.json`); não há Turborepo. Os scripts 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | `P1001: Can't reach database server` no host | `localhost` → IPv6, ou Postgres parado | Use `127.0.0.1:5433`; `docker compose ps postgres` |
-| Porta `6379` já em uso ao subir o Compose | Redis local no WSL/host | Use o Redis local no host ou pare-o antes de subir o do Compose |
+| Porta `6379` já em uso ao subir o Compose | Redis local no WSL/host | `REDIS_HOST_PORT=6380 docker compose up -d` (o backend no Compose continua em `redis:6379`) |
+| `env file .../.env.docker not found` | `.env.docker` não criado (antes era `.env.local`) | `cp packages/backend/.env.docker.example packages/backend/.env.docker` |
+| Frontend do Compose nunca sobe | Backend `unhealthy` | `docker compose logs backend`; o healthcheck chama `/api/v1/status` |
 | `Cannot find module '.prisma/client'` | Client não gerado | `yarn --cwd packages/backend prisma:generate` |
 | Porta `3000`/`3001` ocupada | Outro processo | `lsof -i :3001` (WSL) ou `netstat -ano \| findstr :3001` (Windows) |
 | Mudança não aparece no build | Cache do Nx | `npx nx reset` |

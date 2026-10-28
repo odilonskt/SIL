@@ -247,7 +247,7 @@ health_check() {
   print_header "🏥 Health Check"
 
   # Backend
-  if curl -s http://localhost:3001/api/health > /dev/null 2>&1; then
+  if curl -s http://localhost:3001/api/v1/status > /dev/null 2>&1; then
     print_success "Backend está saudável ✅"
   else
     print_error "Backend não está respondendo ❌"
