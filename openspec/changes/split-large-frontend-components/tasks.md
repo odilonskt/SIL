@@ -3,12 +3,24 @@
 Rodar yarn, jest e eslint no Windows (ver `docs/DEVELOPMENT.md`); do WSL:
 `cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod && yarn --cwd packages/frontend <script>"`. No frontend,
 `yarn lint` não corrige arquivos. Executor de todos os grupos: `frontend`. Base: branch limpa a partir de
-`origin/chore/organize-monorepo` (ver o proposal), não de `main`. Um commit por grupo; em cada grupo os testes vêm
-primeiro e precisam passar contra o código antigo antes de qualquer movimento de código.
+`origin/main` (decisão do dono; o trecho do proposal sobre `origin/chore/organize-monorepo` está desatualizado). Um
+commit por grupo; em cada grupo os testes vêm primeiro e precisam passar contra o código antigo antes de qualquer
+movimento de código. Jest 30: a opção é `--testPathPatterns` (plural); `--testPathPattern` dos comandos abaixo é
+rejeitada.
 
 ## 1. Linha de base
 
-- [ ] 1.1 Criar a branch limpa e anotar a linha de base: `type-check`, `test`, `lint` e `build`, com o total de testes e os tamanhos dos cinco arquivos. Verificar com `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend test && yarn --cwd packages/frontend lint && yarn --cwd packages/frontend build` e `wc -l` nos cinco arquivos (768, 593, 478, 473 e 446 linhas; o total de testes é a referência)
+- [x] 1.1 Criar a branch limpa e anotar a linha de base: `type-check`, `test`, `lint` e `build`, com o total de testes e os tamanhos dos cinco arquivos. Verificar com `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend test && yarn --cwd packages/frontend lint && yarn --cwd packages/frontend build` e `wc -l` nos cinco arquivos (768, 593, 478, 473 e 446 linhas; o total de testes é a referência)
+
+  Linha de base (branch `chore/split-large-frontend-components`, saída de `origin/main` em `3392579`; a branch já
+  existia, então nada foi criado):
+  - `type-check`: saída 0. `test`: 13 suítes, 72 testes, saída 0. `build`: saída 0.
+  - `lint` (`eslint .`): saída diferente de 0 por erros anteriores (issue #245): 75 erros e 581 avisos em 201 arquivos.
+    Nos cinco arquivos da change: `status/page.tsx` 0 erros e 10 avisos, `register-form.tsx` 0 e 5,
+    `automation-wizard.tsx` 1 e 9, `connection-form-dialog.tsx` 0 e 5, `products-list.tsx` 0 e 5. O critério de saída é
+    não aumentar erros nem avisos nos arquivos tocados, não zerar o `lint` do pacote.
+  - Tamanhos (`wc -l`): `connection-form-dialog.tsx` 768, `automation-wizard.tsx` 593, `app/status/page.tsx` 478,
+    `register-form.tsx` 473, `products-list.tsx` 446.
 
 ## 2. Página de status (`app/status/page.tsx`)
 
@@ -39,7 +51,7 @@ primeiro e precisam passar contra o código antigo antes de qualquer movimento d
 
 ## 7. Fechamento
 
-- [ ] 7.1 Conferir que nada de i18n, acessibilidade ou importadores mudou. Verificar com `git diff --stat origin/chore/organize-monorepo...HEAD -- packages/frontend/messages` vazio e `git diff --name-only origin/chore/organize-monorepo...HEAD` sem `connections-section.tsx`, `automations-page.tsx`, `app/register/page.tsx`, `app/products/page.tsx` e `app/admin/products/page.tsx`
+- [ ] 7.1 Conferir que nada de i18n, acessibilidade ou importadores mudou. Verificar com `git diff --stat origin/main...HEAD -- packages/frontend/messages` vazio e `git diff --name-only origin/main...HEAD` sem `connections-section.tsx`, `automations-page.tsx`, `app/register/page.tsx`, `app/products/page.tsx` e `app/admin/products/page.tsx`
 - [ ] 7.2 Rodar a suíte completa e registrar os novos tamanhos. Verificar com `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend test && yarn --cwd packages/frontend lint && yarn --cwd packages/frontend build` (saída 0; total de testes igual ao da 1.1 mais os novos) e `wc -l` nos arquivos de entrada
 - [ ] 7.3 Registrar na descrição do PR os arquivos que conflitaram com as alterações locais do dono e a resolução. Verificar com a seção "Conflitos" preenchida (ou "sem conflitos") na descrição do PR
 
