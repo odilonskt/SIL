@@ -94,6 +94,29 @@
   }
 }
 
+/* Respiro (ver docs/FRONTEND_UI.md): margem lateral, espaço interno de cartão e espaço entre
+   seções. Sem "inline", para os degraus responsivos abaixo poderem sobrescrever as variáveis;
+   "static" para o Tailwind emitir os tokens mesmo antes de qualquer utilitário usá-los
+   (utilitários: px-gutter, p-card, py-section). */
+@theme static {
+  --spacing-gutter: 1rem;
+  --spacing-card: 1.25rem;
+  --spacing-section: 4rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --spacing-gutter: 1.5rem;
+    --spacing-card: 1.5rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --spacing-section: 6rem;
+  }
+}
+
 :root {
   --radius: 0.75rem;
   --card: oklch(1 0 0);
@@ -105,13 +128,15 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* Texto secundário: ≥ 4,5:1 também sobre --muted/--secondary/--accent (0.556 dava ≈ 4,3:1). */
+  --muted-foreground: oklch(0.52 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Foco: ≥ 3:1 contra --background, --card e --muted (medido em 2,58:1 com 0.708). */
+  --ring: oklch(0.55 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -124,7 +149,7 @@
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.55 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
 }

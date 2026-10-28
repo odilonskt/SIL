@@ -17,6 +17,7 @@ const Node = forwardRef<
 >(({ className, children, label }, ref) => (
   <div
     ref={ref}
+    role="img"
     aria-label={label}
     className={cn(
       "z-10 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card p-2.5 shadow-sm",
@@ -38,7 +39,7 @@ const DEFAULT_CAPTION =
  * na landing (mostrando o fluxo pra quem ainda não usa a ferramenta) e na
  * página de Links de Afiliado (pra quem já usa).
  */
-export function IntegrationFlowDiagram({ caption }: { caption?: string }) {
+export function IntegrationFlowDiagram({ caption }: Readonly<{ caption?: string }>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const hubRef = useRef<HTMLDivElement>(null);
   const mlRef = useRef<HTMLDivElement>(null);
@@ -48,10 +49,10 @@ export function IntegrationFlowDiagram({ caption }: { caption?: string }) {
   const instagramRef = useRef<HTMLDivElement>(null);
 
   return (
-    <figure className="rounded-2xl border border-border bg-card p-6">
+    <figure className="rounded-2xl border border-border bg-card p-card">
       <div
         ref={containerRef}
-        className="relative flex h-56 w-full items-center justify-between overflow-hidden px-6"
+        className="relative flex h-56 w-full items-center justify-between overflow-hidden px-card"
       >
         <div className="z-10 flex flex-col justify-center gap-6">
           <Node ref={mlRef} label="Mercado Livre">

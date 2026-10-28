@@ -29,6 +29,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
+| [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
 | [WORKFLOW.md](WORKFLOW.md) | Fluxo ponta a ponta: arquitetura, agentes backend/frontend/devops/verifier, CI e deploy |

@@ -144,9 +144,9 @@ export async function IntegrationsSection() {
     <section
       id="integracoes"
       aria-labelledby="integrations-heading"
-      className="scroll-mt-20 py-20 sm:py-28"
+      className="scroll-mt-20 py-section"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl px-gutter">
         <BlurFade inView>
           <div className="mx-auto max-w-2xl text-center">
             <h2
@@ -155,11 +155,13 @@ export async function IntegrationsSection() {
             >
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
+            <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
+              {t("subheading")}
+            </p>
           </div>
         </BlurFade>
 
-        <div className="mt-12 space-y-10">
+        <div className="mt-8 space-y-8">
           <div>
             <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {t("marketplacesLabel")}
@@ -177,7 +179,7 @@ export async function IntegrationsSection() {
                 ))}
               </Marquee>
             </div>
-            <p className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+            <p className="mx-auto mt-4 flex max-w-prose flex-wrap items-center justify-center gap-2 text-center text-xs text-muted-foreground">
               * geram link de afiliado através da{" "}
               <img
                 src="/logos/partners/awin.svg"

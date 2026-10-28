@@ -31,22 +31,24 @@ export async function FeaturesSection() {
   const t = await getTranslations("Features");
 
   return (
-    <section className="py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section className="py-section">
+      <div className="mx-auto max-w-6xl px-gutter">
         <BlurFade inView>
-          <div className="mx-auto mb-12 max-w-2xl text-center">
+          <div className="mx-auto mb-8 max-w-2xl text-center">
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
+            <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
+              {t("subheading")}
+            </p>
           </div>
         </BlurFade>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map(({ key, icon: Icon, accent }, index) => (
             <BlurFade key={key} inView delay={0.08 * index}>
-              <MagicCard className="rounded-2xl p-6 shadow-sm" gradientOpacity={0.1}>
-                <div className="flex flex-col gap-3">
+              <MagicCard className="rounded-2xl p-card shadow-sm" gradientOpacity={0.1}>
+                <div className="flex flex-col gap-4">
                   <div
                     className={`inline-flex h-10 w-10 items-center justify-center rounded-lg ${accent}`}
                   >
@@ -54,7 +56,7 @@ export async function FeaturesSection() {
                   </div>
                   <div>
                     <h3 className="font-semibold">{t(`${key}.title`)}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{t(`${key}.description`)}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{t(`${key}.description`)}</p>
                   </div>
                 </div>
               </MagicCard>

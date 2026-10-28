@@ -11,9 +11,9 @@ export async function HeroSection() {
   const t = await getTranslations("Hero");
 
   return (
-    <section className="relative overflow-hidden py-24 sm:py-36">
+    <section className="relative overflow-hidden py-section">
       <LightRays />
-      <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6">
+      <div className="relative z-10 mx-auto max-w-4xl px-gutter text-center">
         <BlurFade inView delay={0}>
           <div className="mx-auto mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm text-muted-foreground backdrop-blur">
             <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -31,13 +31,13 @@ export async function HeroSection() {
         </BlurFade>
 
         <BlurFade inView delay={0.16}>
-          <p className="mx-auto mt-6 max-w-2xl text-balance text-lg font-normal text-muted-foreground sm:text-xl">
+          <p className="mx-auto mt-6 max-w-prose text-balance text-lg font-normal text-muted-foreground sm:text-xl">
             {t("description")}
           </p>
         </BlurFade>
 
         <BlurFade inView delay={0.24}>
-          <div className="mt-11 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
               href="/register"
               className={cn(
@@ -47,7 +47,7 @@ export async function HeroSection() {
             >
               {t("ctaPrimary")}
               <ArrowRight
-                className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1"
+                className="ms-2 h-4 w-4 transition-transform group-hover:translate-x-1"
                 aria-hidden="true"
               />
             </Link>

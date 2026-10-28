@@ -13,11 +13,15 @@ const TESTIMONIALS = [
   { key: "user6" },
 ];
 
-function TestimonialCard({ text, author, role }: { text: string; author: string; role: string }) {
+function TestimonialCard({
+  text,
+  author,
+  role,
+}: Readonly<{ text: string; author: string; role: string }>) {
   return (
-    <div className="flex w-80 flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <div className="flex w-80 flex-col gap-4 rounded-2xl border border-border bg-card p-card shadow-sm">
       <div className="flex gap-1">
-        {[...Array(5)].map((_, i) => (
+        {Array.from({ length: 5 }, (_, i) => (
           <Star key={i} className="h-4 w-4 fill-primary text-primary" />
         ))}
       </div>
@@ -40,14 +44,16 @@ export async function TestimonialsSection() {
   }));
 
   return (
-    <section className="border-t border-border/50 py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section className="border-t border-border/50 py-section">
+      <div className="mx-auto max-w-6xl px-gutter">
         <BlurFade inView>
-          <div className="mx-auto mb-12 max-w-2xl text-center">
+          <div className="mx-auto mb-8 max-w-2xl text-center">
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
+            <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
+              {t("subheading")}
+            </p>
           </div>
         </BlurFade>
 

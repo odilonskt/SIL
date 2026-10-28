@@ -30,21 +30,23 @@ export async function GettingStartedSection() {
   const t = await getTranslations("GettingStarted");
 
   return (
-    <section className="border-t border-border/50 py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section className="border-t border-border/50 py-section">
+      <div className="mx-auto max-w-6xl px-gutter">
         <BlurFade inView>
-          <div className="mx-auto mb-12 max-w-2xl text-center">
+          <div className="mx-auto mb-8 max-w-2xl text-center">
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
+            <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
+              {t("subheading")}
+            </p>
           </div>
         </BlurFade>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(({ key, number }, index) => (
             <BlurFade key={key} inView delay={0.08 * index}>
-              <MagicCard className="rounded-2xl p-6 shadow-sm" gradientOpacity={0.08}>
+              <MagicCard className="rounded-2xl p-card shadow-sm" gradientOpacity={0.08}>
                 <div className="flex flex-col gap-4">
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary/30 bg-primary/10 text-lg font-bold text-primary">
                     {number}
@@ -67,10 +69,10 @@ export async function GettingStartedSection() {
           ))}
         </div>
 
-        <BlurFade inView delay={0.3} className="mt-12 text-center">
+        <BlurFade inView delay={0.3} className="mt-8 text-center">
           <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "group")}>
             {t("cta")}
-            <span className="ml-2 transition-transform group-hover:translate-x-1">→</span>
+            <span className="ms-2 transition-transform group-hover:translate-x-1">→</span>
           </Link>
         </BlurFade>
       </div>

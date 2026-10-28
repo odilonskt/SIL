@@ -29,8 +29,8 @@ export async function StatsSection() {
   ];
 
   return (
-    <section className="border-t border-b border-border/50 py-16 sm:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section className="border-t border-b border-border/50 py-section">
+      <div className="mx-auto max-w-6xl px-gutter">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map(({ key, value, label }, index) => (
             <BlurFade key={key} inView delay={0.08 * index}>

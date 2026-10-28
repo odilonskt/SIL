@@ -27,12 +27,15 @@ const footerLinks = {
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-background/50 backdrop-blur-sm">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl px-gutter">
         {/* Main footer content */}
-        <div className="grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-8 py-section sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="flex flex-col gap-4">
-            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+            <Link
+              href="/"
+              className="flex items-center gap-2 font-semibold tracking-tight pointer-coarse:min-h-11"
+            >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
                 <JellyfishIcon className="h-3 w-3" />
               </span>
@@ -44,14 +47,14 @@ export function SiteFooter() {
           </div>
 
           {/* Product links */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <h3 className="text-sm font-semibold">Produto</h3>
-            <nav className="flex flex-col gap-2">
+            <nav aria-label="Produto" className="flex flex-col gap-2">
               {footerLinks.product.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-6 items-center text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
                 >
                   {link.label}
                 </Link>
@@ -60,14 +63,14 @@ export function SiteFooter() {
           </div>
 
           {/* Company links */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <h3 className="text-sm font-semibold">Empresa</h3>
-            <nav className="flex flex-col gap-2">
+            <nav aria-label="Empresa" className="flex flex-col gap-2">
               {footerLinks.company.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-6 items-center text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
                 >
                   {link.label}
                 </Link>
@@ -76,16 +79,16 @@ export function SiteFooter() {
           </div>
 
           {/* Social links */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <h3 className="text-sm font-semibold">Siga-nos</h3>
-            <div className="flex gap-3">
+            <div className="flex gap-4">
               {footerLinks.social.map(({ href, icon: Icon, label }) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                  className="inline-flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                   aria-label={label}
                 >
                   <Icon className="h-4 w-4" />
