@@ -47,7 +47,7 @@ arquivos de Landing e Dashboard (pertencem ao redesign).
 
 ## 6. Estrelas por teclado
 
-- [ ] 6.1 Escrever `components/feedback/star-rating-input.test.tsx`: grupo "Nota" com 5 rádios nomeados "N estrela(s)", o do `value` marcado, seta para a direita chama `onChange(value + 1)`, `disabled` desabilita todos, e o rótulo ganha a classe de foco (`ring-2`) com `focus`. Verificar com `yarn --cwd packages/frontend test --testPathPattern=star-rating-input` falhando contra o código atual
+- [x] 6.1 Escrever `components/feedback/star-rating-input.test.tsx`: grupo "Nota" com 5 rádios nomeados "N estrela(s)", o do `value` marcado, seta para a direita chama `onChange(value + 1)`, `disabled` desabilita todos, e o rótulo ganha a classe de foco (`ring-2`) com `focus`. Verificar com `yarn --cwd packages/frontend test --testPathPattern=star-rating-input` falhando contra o código atual
 - [ ] 6.2 Reescrever `star-rating-input.tsx` com `<fieldset>` + `<legend className="sr-only">Nota</legend>` e cinco `<input type="radio" className="sr-only">` (`name` por `useId`) dentro de `<label>` com a estrela; foco por `has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring` (token semântico); mesmas props e nome acessível; `feedback-form-dialog.tsx` não muda. Verificar com `yarn --cwd packages/frontend test --testPathPattern=star-rating-input` passando e `git diff --stat origin/main...HEAD -- packages/frontend/src/components/feedback/feedback-form-dialog.tsx` vazio
 
 ## 7. Sessão: link para o login e retry
