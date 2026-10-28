@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
 
 import { useAuth } from "@/components/auth/auth-provider";
 
@@ -18,6 +19,18 @@ global.ResizeObserver ??= class {
 const mockedUseAuth = useAuth as jest.Mock;
 const login = jest.fn();
 const verifyTwoFactorLogin = jest.fn();
+
+function httpError(status: number, message = "texto do servidor"): AxiosError {
+  const error = new AxiosError("Request failed");
+  error.response = {
+    data: { message },
+    status,
+    statusText: "",
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  };
+  return error;
+}
 
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -63,8 +76,8 @@ describe("LoginForm", () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it("erro do servidor aparece em role=alert, preserva o e-mail e limpa a senha", async () => {
-    login.mockRejectedValue(new Error("falhou"));
+  it("401 aparece em role=alert como Credenciais inválidas, preserva o e-mail e limpa a senha", async () => {
+    login.mockRejectedValue(httpError(401, "Credenciais inválidas"));
     render(<LoginForm />);
 
     fill("Email", "ana@exemplo.com");
@@ -75,6 +88,22 @@ describe("LoginForm", () => {
     expect(alert).toHaveTextContent("Credenciais inválidas");
     expect(screen.getByLabelText("Email")).toHaveValue("ana@exemplo.com");
     await waitFor(() => expect(screen.getByLabelText("Senha")).toHaveValue(""));
+  });
+
+  it.each([
+    ["500", httpError(500, "connect ECONNREFUSED 10.0.0.5:5432")],
+    ["erro de rede", new AxiosError("Network Error", "ERR_NETWORK")],
+  ])("%s mostra falha temporária e não 'Credenciais inválidas'", async (_name, failure) => {
+    login.mockRejectedValue(failure);
+    render(<LoginForm />);
+
+    fill("Email", "ana@exemplo.com");
+    fill("Senha", "segredo123");
+    submit();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Não foi possível entrar agora. Tente novamente em instantes.");
+    expect(alert).not.toHaveTextContent("Credenciais inválidas");
   });
 
   it("passo de 2FA mostra o campo de código com one-time-code e teclado numérico", async () => {
