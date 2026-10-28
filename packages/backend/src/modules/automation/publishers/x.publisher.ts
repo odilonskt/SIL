@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { createHmac, randomBytes } from 'crypto';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -13,12 +20,14 @@ interface XCredential {
   accessTokenSecret: string;
 }
 
-interface XErrorResponse {
-  detail?: string;
-  title?: string;
-}
-
 const TWEETS_URL = 'https://api.twitter.com/2/tweets';
+const LABEL = 'X';
+const REQUIRED_FIELDS = [
+  'consumerKey',
+  'consumerSecret',
+  'accessToken',
+  'accessTokenSecret',
+] as const;
 
 /**
  * A API v2 da X só permite criar posts em nome de um usuário via OAuth 1.0a
@@ -29,10 +38,17 @@ const TWEETS_URL = 'https://api.twitter.com/2/tweets';
 @Injectable()
 export class XPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const cred = JSON.parse(credential) as XCredential;
+    const cred = parseCredential<XCredential>(credential);
+    // Campos ausentes/não-string fariam percentEncode lançar fora do safeFetch.
+    if (
+      !cred ||
+      !REQUIRED_FIELDS.every((field) => typeof cred[field] === 'string' && cred[field])
+    ) {
+      return invalidCredentialFailure(LABEL);
+    }
     const authHeader = this.buildOAuthHeader('POST', TWEETS_URL, cred);
 
-    const response = await fetch(TWEETS_URL, {
+    const response = await safeFetch(TWEETS_URL, {
       method: 'POST',
       headers: {
         Authorization: authHeader,
@@ -41,12 +57,11 @@ export class XPublisher implements SocialPublisher {
       body: JSON.stringify({ text: payload.message }),
     });
 
+    if (!response) {
+      return networkFailure(LABEL);
+    }
     if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as XErrorResponse;
-      return {
-        success: false,
-        errorMessage: body.detail ?? body.title ?? `X respondeu ${response.status}`,
-      };
+      return httpFailure(LABEL, response.status);
     }
 
     return { success: true };

@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  readJson,
+  rejectedFailure,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -14,6 +23,7 @@ interface WeiboErrorResponse {
   error_code?: number;
 }
 
+const LABEL = 'Weibo';
 const SHARE_URL = 'https://api.weibo.com/2/statuses/share.json';
 
 /**
@@ -24,27 +34,35 @@ const SHARE_URL = 'https://api.weibo.com/2/statuses/share.json';
 @Injectable()
 export class WeiboPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const { accessToken } = JSON.parse(credential) as WeiboCredential;
+    const cred = parseCredential<WeiboCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
 
     const form = new FormData();
-    form.set('access_token', accessToken);
+    form.set('access_token', cred.accessToken);
     form.set('status', payload.message);
 
     if (payload.imageUrl) {
-      const image = await fetch(payload.imageUrl).catch(() => null);
-      if (image?.ok) {
-        form.set('pic', await image.blob());
+      const image = await safeFetch(payload.imageUrl);
+      const blob = image?.ok ? await image.blob().catch(() => null) : null;
+      if (blob) {
+        form.set('pic', blob);
       }
     }
 
-    const response = await fetch(SHARE_URL, { method: 'POST', body: form });
-    const body = (await response.json().catch(() => ({}))) as WeiboErrorResponse;
+    const response = await safeFetch(SHARE_URL, { method: 'POST', body: form });
+    if (!response) {
+      return networkFailure(LABEL);
+    }
 
-    if (!response.ok || body.error) {
-      return {
-        success: false,
-        errorMessage: body.error ?? `Weibo respondeu ${response.status}`,
-      };
+    const body = await readJson<WeiboErrorResponse>(response);
+    if (!response.ok) {
+      return httpFailure(LABEL, response.status);
+    }
+    if (body.error) {
+      // Erro de aplicação com HTTP 200: falha permanente.
+      return rejectedFailure(LABEL);
     }
 
     return { success: true };

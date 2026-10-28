@@ -1,11 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  safeFetch,
+  readJson,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
 } from './social-publisher.interface';
 
 const POSTIZ_CLOUD_BASE_URL = 'https://api.postiz.com/public/v1';
+const LABEL = 'Postiz';
+
+function isHttpUrl(value: string): boolean {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 
 interface PostizCredential {
   apiKey: string;
@@ -27,11 +44,6 @@ interface PostizPostResult {
   integration?: string;
 }
 
-interface PostizErrorResponse {
-  message?: string | string[];
-  error?: string;
-}
-
 /**
  * O Postiz é um agregador: uma única API pública publica em qualquer rede
  * que o usuário já conectou dentro da própria conta/instância Postiz dele
@@ -41,10 +53,17 @@ interface PostizErrorResponse {
 @Injectable()
 export class PostizPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const cred = JSON.parse(credential) as PostizCredential;
-    const baseUrl = (cred.baseUrl ?? POSTIZ_CLOUD_BASE_URL).replace(/\/+$/, '');
+    const cred = parseCredential<PostizCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
+    const baseUrl = String(cred.baseUrl ?? POSTIZ_CLOUD_BASE_URL).replace(/\/+$/, '');
+    // URL inválida faria o fetch lançar TypeError (virava falha de rede retryable).
+    if (!isHttpUrl(baseUrl)) {
+      return invalidCredentialFailure(LABEL);
+    }
 
-    const response = await fetch(`${baseUrl}/posts`, {
+    const response = await safeFetch(`${baseUrl}/posts`, {
       method: 'POST',
       headers: {
         Authorization: cred.apiKey,
@@ -70,16 +89,14 @@ export class PostizPublisher implements SocialPublisher {
       }),
     });
 
+    if (!response) {
+      return networkFailure(LABEL);
+    }
     if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as PostizErrorResponse;
-      const message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
-      return {
-        success: false,
-        errorMessage: message ?? body.error ?? `Postiz respondeu ${response.status}`,
-      };
+      return httpFailure(LABEL, response.status);
     }
 
-    const result = (await response.json().catch(() => [])) as PostizPostResult[];
+    const result = await readJson<PostizPostResult[]>(response, []);
     if (!result[0]?.postId) {
       return { success: false, errorMessage: 'Postiz não confirmou a publicação' };
     }

@@ -19,6 +19,9 @@ export class SalesPostDispatchProcessor extends WorkerHost {
 
     this.logger.log(`[${correlationId}] publicando sales post ${salesPostId}`);
 
-    return this.salesPostsService.dispatch(salesPostId, correlationId);
+    // attemptsMade conta as tentativas já falhas: esta é a última quando as demais esgotaram.
+    const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+
+    return this.salesPostsService.dispatch(salesPostId, correlationId, isLastAttempt);
   }
 }

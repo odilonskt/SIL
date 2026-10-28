@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -9,16 +16,14 @@ interface LineCredential {
   channelAccessToken: string;
 }
 
-interface LineErrorResponse {
-  message?: string;
-}
-
 interface LineMessage {
   type: 'text' | 'image';
   text?: string;
   originalContentUrl?: string;
   previewImageUrl?: string;
 }
+
+const LABEL = 'LINE';
 
 /**
  * LINE Official Account (popular no Japão, Taiwan, Tailândia, Indonésia):
@@ -27,7 +32,10 @@ interface LineMessage {
 @Injectable()
 export class LinePublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const { channelAccessToken } = JSON.parse(credential) as LineCredential;
+    const cred = parseCredential<LineCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
 
     const messages: LineMessage[] = [{ type: 'text', text: payload.message }];
     if (payload.imageUrl) {
@@ -38,21 +46,20 @@ export class LinePublisher implements SocialPublisher {
       });
     }
 
-    const response = await fetch('https://api.line.me/v2/bot/message/broadcast', {
+    const response = await safeFetch('https://api.line.me/v2/bot/message/broadcast', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${channelAccessToken}`,
+        Authorization: `Bearer ${cred.channelAccessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ messages }),
     });
 
+    if (!response) {
+      return networkFailure(LABEL);
+    }
     if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as LineErrorResponse;
-      return {
-        success: false,
-        errorMessage: body.message ?? `LINE respondeu ${response.status}`,
-      };
+      return httpFailure(LABEL, response.status);
     }
 
     return { success: true };

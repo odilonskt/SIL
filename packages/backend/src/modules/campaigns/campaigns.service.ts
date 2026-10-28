@@ -1,8 +1,9 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { SalesPostStatus } from '../../../generated/prisma/client';
+import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { formatBRL, renderTemplate } from '../content/utils/render-template';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
+import { SocialPublishResult } from '../automation/publishers/social-publisher.interface';
 import { assertValidSalesPostTransition } from '../automation/sales-post-transitions';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -220,11 +221,24 @@ export class CampaignsService {
       });
     } catch (err) {
       if (jobId && isUniqueConstraintViolation(err)) {
-        const existing = await this.prisma.salesPost.findUnique({
-          where: { campaignId_jobId: { campaignId: id, jobId } },
+        const existing = await this.prisma.salesPost.findFirst({
+          where: { campaignId: id, jobId, userId },
           select: { id: true, message: true, status: true },
         });
         if (existing) {
+          // A tentativa anterior morreu entre criar o post e publicar: retoma com a
+          // mensagem já gravada (não renderiza de novo). Qualquer outro estado já
+          // foi decidido e é só devolvido.
+          if (existing.status === 'SCHEDULED' && !isSemiAutomatic) {
+            const updatedPost = await this.publishAndClose(
+              userId,
+              id,
+              existing,
+              existing.message,
+              campaign.connection,
+            );
+            return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
+          }
           return {
             salesPost: existing,
             product: { id: product.id, name: product.name },
@@ -250,11 +264,37 @@ export class CampaignsService {
       return { salesPost, product: { id: product.id, name: product.name } };
     }
 
-    const publisher = this.publisherRegistry.resolve(campaign.connection.platform);
-    const credential = this.credentialCrypto.decrypt(campaign.connection.credential);
-    const result = await publisher.publish(credential, {
+    const updatedPost = await this.publishAndClose(
+      userId,
+      id,
+      salesPost,
       message,
-    });
+      campaign.connection,
+    );
+
+    return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
+  }
+
+  /**
+   * Publica e fecha post + alvo como SENT/FAILED. `resolve`, `decrypt` e
+   * `publish` são protegidos: um erro vira FAILED em vez de deixar o post
+   * preso em SCHEDULED (sem retry: não dá pra saber se o canal recebeu).
+   */
+  private async publishAndClose(
+    userId: string,
+    campaignId: string,
+    salesPost: { id: string; status: string },
+    message: string,
+    connection: { platform: SocialPlatform; credential: string },
+  ) {
+    let result: SocialPublishResult;
+    try {
+      const publisher = this.publisherRegistry.resolve(connection.platform);
+      const credential = this.credentialCrypto.decrypt(connection.credential);
+      result = await publisher.publish(credential, { message });
+    } catch {
+      result = { success: false, errorMessage: 'Erro inesperado ao publicar' };
+    }
     const nextStatus = result.success ? 'SENT' : 'FAILED';
     assertValidSalesPostTransition(salesPost.status as SalesPostStatus, nextStatus);
 
@@ -278,12 +318,12 @@ export class CampaignsService {
       data: {
         action: result.success ? 'AUTOMATION_STARTED' : 'AUTOMATION_FAILED',
         entity: 'Campaign',
-        entityId: id,
+        entityId: campaignId,
         userId,
       },
     });
 
-    return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
+    return updatedPost;
   }
 
   private async assertRunnable(

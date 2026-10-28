@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  readJson,
+  rejectedFailure,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -19,28 +28,18 @@ interface WeChatCredential {
 
 interface WeChatTokenResponse {
   access_token?: string;
-  errcode?: number;
-  errmsg?: string;
 }
 
 interface WeChatDraftResponse {
   media_id?: string;
-  errcode?: number;
-  errmsg?: string;
 }
 
 interface WeChatPublishResponse {
   errcode?: number;
-  errmsg?: string;
-  publish_id?: string;
 }
 
+const LABEL = 'WeChat';
 const WECHAT_TITLE_MAX_LENGTH = 64;
-
-interface WeChatStepFailure {
-  success: false;
-  errorMessage: string;
-}
 
 /**
  * Fluxo oficial da WeChat Official Account Platform: obter access_token
@@ -51,48 +50,51 @@ interface WeChatStepFailure {
 @Injectable()
 export class WeChatPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const cred = JSON.parse(credential) as WeChatCredential;
+    const cred = parseCredential<WeChatCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
 
     const token = await this.getAccessToken(cred);
-    if (!token.success) {
+    if (typeof token !== 'string') {
       return token;
     }
 
-    const draft = await this.createDraft(token.accessToken, cred, payload);
-    if (!draft.success) {
-      return draft;
+    const mediaId = await this.createDraft(token, cred, payload);
+    if (typeof mediaId !== 'string') {
+      return mediaId;
     }
 
-    return this.submitForPublish(token.accessToken, draft.mediaId);
+    return this.submitForPublish(token, mediaId);
   }
 
-  private async getAccessToken(
-    cred: WeChatCredential,
-  ): Promise<{ success: true; accessToken: string } | WeChatStepFailure> {
+  // Cada passo devolve o valor (string) ou a falha já classificada.
+  private async getAccessToken(cred: WeChatCredential): Promise<string | SocialPublishResult> {
     const url = new URL('https://api.weixin.qq.com/cgi-bin/token');
     url.searchParams.set('grant_type', 'client_credential');
-    url.searchParams.set('appid', cred.appId);
-    url.searchParams.set('secret', cred.appSecret);
+    url.searchParams.set('appid', String(cred.appId));
+    url.searchParams.set('secret', String(cred.appSecret));
 
-    const response = await fetch(url.toString());
-    const body = (await response.json().catch(() => ({}))) as WeChatTokenResponse;
-
-    if (!body.access_token) {
-      return {
-        success: false,
-        errorMessage: body.errmsg ?? `WeChat não retornou access_token (${response.status})`,
-      };
+    const response = await safeFetch(url);
+    if (!response) {
+      return networkFailure(LABEL);
     }
 
-    return { success: true, accessToken: body.access_token };
+    const body = await readJson<WeChatTokenResponse>(response);
+    return body.access_token ?? this.failure(response);
+  }
+
+  // HTTP 200 sem o campo esperado é erro de aplicação (errcode): recusa permanente.
+  private failure(response: Response): SocialPublishResult {
+    return response.ok ? rejectedFailure(LABEL) : httpFailure(LABEL, response.status);
   }
 
   private async createDraft(
     accessToken: string,
     cred: WeChatCredential,
     payload: SocialPublishPayload,
-  ): Promise<{ success: true; mediaId: string } | WeChatStepFailure> {
-    const response = await fetch(
+  ): Promise<string | SocialPublishResult> {
+    const response = await safeFetch(
       `https://api.weixin.qq.com/cgi-bin/draft/add?access_token=${accessToken}`,
       {
         method: 'POST',
@@ -109,23 +111,19 @@ export class WeChatPublisher implements SocialPublisher {
         }),
       },
     );
-
-    const body = (await response.json().catch(() => ({}))) as WeChatDraftResponse;
-    if (!body.media_id) {
-      return {
-        success: false,
-        errorMessage: body.errmsg ?? `WeChat recusou o rascunho (${response.status})`,
-      };
+    if (!response) {
+      return networkFailure(LABEL);
     }
 
-    return { success: true, mediaId: body.media_id };
+    const body = await readJson<WeChatDraftResponse>(response);
+    return body.media_id ?? this.failure(response);
   }
 
   private async submitForPublish(
     accessToken: string,
     mediaId: string,
   ): Promise<SocialPublishResult> {
-    const response = await fetch(
+    const response = await safeFetch(
       `https://api.weixin.qq.com/cgi-bin/freepublish/submit?access_token=${accessToken}`,
       {
         method: 'POST',
@@ -133,13 +131,16 @@ export class WeChatPublisher implements SocialPublisher {
         body: JSON.stringify({ media_id: mediaId }),
       },
     );
+    if (!response) {
+      return networkFailure(LABEL);
+    }
 
-    const body = (await response.json().catch(() => ({}))) as WeChatPublishResponse;
+    const body = await readJson<WeChatPublishResponse>(response);
+    if (!response.ok) {
+      return httpFailure(LABEL, response.status);
+    }
     if (body.errcode) {
-      return {
-        success: false,
-        errorMessage: body.errmsg ?? `WeChat recusou a publicação (errcode ${body.errcode})`,
-      };
+      return rejectedFailure(LABEL);
     }
 
     return { success: true };

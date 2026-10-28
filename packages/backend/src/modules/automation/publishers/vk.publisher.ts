@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
+  httpFailure,
+  invalidCredentialFailure,
+  networkFailure,
+  parseCredential,
+  readJson,
+  rejectedFailure,
+  safeFetch,
+} from './publisher-errors';
+import {
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
@@ -14,15 +23,18 @@ interface VkCredential {
 
 interface VkResponse {
   response?: { post_id: number };
-  error?: { error_msg?: string; error_code?: number };
 }
 
+const LABEL = 'VK';
 const VK_API_VERSION = '5.199';
 
 @Injectable()
 export class VkPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
-    const cred = JSON.parse(credential) as VkCredential;
+    const cred = parseCredential<VkCredential>(credential);
+    if (!cred) {
+      return invalidCredentialFailure(LABEL);
+    }
 
     const params = new URLSearchParams({
       access_token: cred.accessToken,
@@ -38,18 +50,19 @@ export class VkPublisher implements SocialPublisher {
     // — não dá pra anexar uma URL de imagem qualquer direto, então por ora
     // publicamos só o texto, como já acontece no publisher do X.
 
-    const response = await fetch('https://api.vk.com/method/wall.post', {
+    const response = await safeFetch('https://api.vk.com/method/wall.post', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params,
     });
+    if (!response) {
+      return networkFailure(LABEL);
+    }
 
-    const body = (await response.json().catch(() => ({}))) as VkResponse;
+    const body = await readJson<VkResponse>(response);
     if (!body.response?.post_id) {
-      return {
-        success: false,
-        errorMessage: body.error?.error_msg ?? `VK respondeu ${response.status}`,
-      };
+      // A VK devolve erro de aplicação com HTTP 200: sem post_id, é falha permanente.
+      return response.ok ? rejectedFailure(LABEL) : httpFailure(LABEL, response.status);
     }
 
     return { success: true };

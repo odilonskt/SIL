@@ -13,7 +13,7 @@ interface PrismaMock {
   campaign: { create: jest.Mock; findFirst: jest.Mock; updateMany: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
-  salesPost: { create: jest.Mock; findUnique: jest.Mock; update: jest.Mock };
+  salesPost: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
   salesPostTarget: { updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
   feedback: { groupBy: jest.Mock };
@@ -66,7 +66,7 @@ describe('CampaignsService', () => {
       campaign: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
       contentTemplate: { findFirst: jest.fn() },
       socialConnection: { findFirst: jest.fn() },
-      salesPost: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+      salesPost: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
       salesPostTarget: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
       feedback: { groupBy: jest.fn() },
@@ -253,7 +253,7 @@ describe('CampaignsService', () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
       const conflictError = Object.assign(new Error('conflict'), { code: 'P2002' });
       prisma.salesPost.create.mockRejectedValue(conflictError);
-      prisma.salesPost.findUnique.mockResolvedValue({
+      prisma.salesPost.findFirst.mockResolvedValue({
         id: 'existing-post',
         message: 'já enviado',
         status: 'SENT',
@@ -333,6 +333,138 @@ describe('CampaignsService', () => {
       expect(prisma.salesPost.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'FAILED' } }),
       );
+      expect(result.salesPost.status).toBe('FAILED');
+    });
+
+    describe('retry do job (P2002)', () => {
+      const AUTO = { ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' };
+      const conflictError = Object.assign(new Error('conflict'), { code: 'P2002' });
+      const existing = (status: string) => ({
+        id: 'existing-post',
+        message: 'mensagem gravada',
+        status,
+      });
+
+      beforeEach(() => {
+        prisma.salesPost.create.mockRejectedValue(conflictError);
+      });
+
+      it('post SCHEDULED: busca por userId/campaignId/jobId e publica com a mensagem existente', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(AUTO);
+        prisma.salesPost.findFirst.mockResolvedValue(existing('SCHEDULED'));
+        const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
+        publisherRegistry.resolve.mockReturnValue(publisher);
+        prisma.$transaction.mockResolvedValue([
+          { id: 'existing-post', message: 'mensagem gravada', status: 'SENT' },
+        ]);
+
+        const result = await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(prisma.salesPost.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { campaignId: 'camp-1', jobId: 'job-1', userId: 'user-1' },
+          }),
+        );
+        expect(publisher.publish).toHaveBeenCalledTimes(1);
+        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
+          message: 'mensagem gravada',
+        });
+        expect(prisma.salesPost.update).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'existing-post' }, data: { status: 'SENT' } }),
+        );
+        expect(result.salesPost.status).toBe('SENT');
+      });
+
+      it('post SCHEDULED: fecha como FAILED quando o publisher falha', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(AUTO);
+        prisma.salesPost.findFirst.mockResolvedValue(existing('SCHEDULED'));
+        publisherRegistry.resolve.mockReturnValue({
+          publish: jest.fn().mockResolvedValue({ success: false }),
+        });
+        prisma.$transaction.mockResolvedValue([{ id: 'existing-post', status: 'FAILED' }]);
+
+        const result = await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(result.salesPost.status).toBe('FAILED');
+        expect(prisma.auditLog.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ action: 'AUTOMATION_FAILED' }),
+        });
+      });
+
+      it.each(['SENT', 'FAILED', 'DRAFT', 'CANCELED'])(
+        'post %s: devolve deduped sem publicar',
+        async (status) => {
+          prisma.campaign.findFirst.mockResolvedValue(AUTO);
+          prisma.salesPost.findFirst.mockResolvedValue(existing(status));
+
+          const result = await service.runOnce('user-1', 'camp-1', 'job-1');
+
+          expect(result).toMatchObject({ deduped: true, salesPost: { id: 'existing-post' } });
+          expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        },
+      );
+
+      it('SEMI_AUTOMATIC nunca publica, mesmo com o post SCHEDULED', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.salesPost.findFirst.mockResolvedValue(existing('SCHEDULED'));
+
+        const result = await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(result).toMatchObject({ deduped: true });
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      });
+
+      it('post de outro usuário (nenhum post com esse userId): relança o erro e não publica', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(AUTO);
+        prisma.salesPost.findFirst.mockResolvedValue(null);
+
+        await expect(service.runOnce('user-1', 'camp-1', 'job-1')).rejects.toBe(conflictError);
+
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      });
+    });
+
+    it('decrypt que lança deixa post e alvo FAILED com auditoria AUTOMATION_FAILED', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' });
+      prisma.salesPost.create.mockResolvedValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'SCHEDULED',
+      });
+      publisherRegistry.resolve.mockReturnValue({ publish: jest.fn() });
+      credentialCrypto.decrypt.mockImplementation(() => {
+        throw new Error('chave inválida');
+      });
+      prisma.$transaction.mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(prisma.salesPost.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'FAILED' } }),
+      );
+      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+      );
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'AUTOMATION_FAILED' }),
+      });
+      expect(result.salesPost.status).toBe('FAILED');
+    });
+
+    it('publish que lança também fecha o post como FAILED', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' });
+      prisma.salesPost.create.mockResolvedValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'SCHEDULED',
+      });
+      publisherRegistry.resolve.mockReturnValue({
+        publish: jest.fn().mockRejectedValue(new Error('boom')),
+      });
+      prisma.$transaction.mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
       expect(result.salesPost.status).toBe('FAILED');
     });
   });
