@@ -11,7 +11,9 @@ jest.mock("@/lib/api", () => ({
   __esModule: true,
   default: { get: (url: string) => mockGet(url) },
 }));
-jest.mock("./api-keys-section", () => ({ ApiKeysSection: () => <div>Seção de chaves de API</div> }));
+jest.mock("./api-keys-section", () => ({
+  ApiKeysSection: () => <div>Seção de chaves de API</div>,
+}));
 jest.mock("@/components/affiliate-links/marketplace-tags-card", () => ({
   MarketplaceTagsCard: () => <div>Cartão de tags</div>,
 }));

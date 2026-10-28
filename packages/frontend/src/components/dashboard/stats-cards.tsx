@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Eye, Package, Star, ThumbsUp, TrendingUp, Users } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 
 interface DashboardTotals {
@@ -28,16 +29,20 @@ function formatCompact(value: number): string {
 
 export function StatsCards() {
   const [totals, setTotals] = useState<DashboardTotals | null>(null);
+  const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
+  // Sem dado real não há fallback fabricado: falha vira erro com retry, não esqueleto eterno.
+  const load = useCallback(() => {
+    setHasError(false);
     api
       .get<DashboardStatsResponse>("/analytics/dashboard")
       .then((response) => setTotals(response.data.totals))
-      .catch(() => {
-        // Mantém os cards em estado de carregamento — sem dado real, não há
-        // fallback fabricado a mostrar.
-      });
+      .catch(() => setHasError(true));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const stats = totals
     ? [
@@ -88,6 +93,14 @@ export function StatsCards() {
         },
       ]
     : [];
+
+  if (hasError) {
+    return (
+      <section aria-label="Estatísticas do sistema">
+        <LoadError message="Não foi possível carregar as estatísticas." onRetry={load} />
+      </section>
+    );
+  }
 
   return (
     <section

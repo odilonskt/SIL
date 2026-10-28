@@ -14,9 +14,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { UserStats } from "@/hooks/useAnalytics";
 import api from "@/lib/api";
@@ -59,17 +58,6 @@ function MetricCard({ label, icon: Icon, tone, value }: Readonly<MetricCardProps
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function LoadFailure({ onRetry }: Readonly<{ onRetry: () => void }>) {
-  return (
-    <Alert variant="destructive" className="flex items-center justify-between gap-4">
-      <AlertDescription>{ERROR_MESSAGE}</AlertDescription>
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        Tentar novamente
-      </Button>
-    </Alert>
   );
 }
 
@@ -146,7 +134,8 @@ export function DynamicDashboard() {
       </div>
 
       {bothFailed ? (
-        <LoadFailure
+        <LoadError
+          message={ERROR_MESSAGE}
           onRetry={() => {
             void loadStats();
             void loadPipeline();
@@ -157,7 +146,7 @@ export function DynamicDashboard() {
           <div className="grid gap-4 md:grid-cols-3">
             {stats.status === "error" ? (
               <div className="md:col-span-3">
-                <LoadFailure onRetry={() => void loadStats()} />
+                <LoadError message={ERROR_MESSAGE} onRetry={() => void loadStats()} />
               </div>
             ) : (
               statsCards.map(({ pick, ...card }) => (
@@ -173,7 +162,7 @@ export function DynamicDashboard() {
           <div className="grid gap-4 md:grid-cols-3">
             {pipeline.status === "error" ? (
               <div className="md:col-span-3">
-                <LoadFailure onRetry={() => void loadPipeline()} />
+                <LoadError message={ERROR_MESSAGE} onRetry={() => void loadPipeline()} />
               </div>
             ) : (
               postCards.map(({ pick, ...card }) => (

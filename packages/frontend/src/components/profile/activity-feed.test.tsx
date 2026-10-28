@@ -63,6 +63,8 @@ describe("ActivityFeed", () => {
       "Não foi possível carregar mais atividades."
     );
     expect(screen.getByText("Link de afiliado gerado")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Carregar mais" })).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Carregar mais" })).toBeEnabled()
+    );
   });
 });

@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -23,13 +25,16 @@ export function NotificationsList() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [markAllError, setMarkAllError] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const response = await api.get<Notification[]>("/notifications");
       setNotifications(response.data);
+      setLoadError(false);
     } catch {
-      // Mantém a lista como estava; a página segue utilizável.
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -54,9 +59,12 @@ export function NotificationsList() {
 
   const markAllAsRead = async (): Promise<void> => {
     setIsMarkingAll(true);
+    setMarkAllError(false);
     try {
       await api.post("/notifications/read-all");
       await load();
+    } catch {
+      setMarkAllError(true);
     } finally {
       setIsMarkingAll(false);
     }
@@ -105,10 +113,17 @@ export function NotificationsList() {
         )}
       </div>
 
+      {markAllError && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>Não foi possível marcar todas como lidas.</AlertDescription>
+        </Alert>
+      )}
+
       <Card className="mt-6">
         <CardHeader>
           <CardTitle className="text-lg">
-            {unreadCount > 0 ? `${unreadCount} não lida(s)` : "Tudo em dia"}
+            {loadError && "Suas notificações"}
+            {!loadError && (unreadCount > 0 ? `${unreadCount} não lida(s)` : "Tudo em dia")}
           </CardTitle>
         </CardHeader>
         <CardContent>{renderNotifications()}</CardContent>
@@ -119,6 +134,17 @@ export function NotificationsList() {
   function renderNotifications(): React.JSX.Element {
     if (isLoading) {
       return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    }
+    if (loadError) {
+      return (
+        <LoadError
+          message="Não foi possível carregar as notificações."
+          onRetry={() => {
+            setIsLoading(true);
+            void load();
+          }}
+        />
+      );
     }
     if (notifications.length === 0) {
       return <p className="text-sm text-muted-foreground">Nenhuma notificação ainda.</p>;

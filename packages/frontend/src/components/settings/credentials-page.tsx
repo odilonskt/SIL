@@ -15,6 +15,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 
 import { ApiKeysSection } from "./api-keys-section";
@@ -22,13 +23,15 @@ import { ApiKeysSection } from "./api-keys-section";
 export function CredentialsPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [tags, setTags] = useState<MarketplaceTag[]>([]);
+  const [tagsError, setTagsError] = useState(false);
 
   const loadTags = useCallback(async () => {
     try {
       const response = await api.get<MarketplaceTag[]>("/marketplace-tags");
       setTags(response.data);
+      setTagsError(false);
     } catch {
-      // Fica vazio — a seção de tags de afiliado orienta a configurar.
+      setTagsError(true);
     }
   }, []);
 
@@ -79,12 +82,21 @@ export function CredentialsPage() {
 
       <div className="mt-6 space-y-6">
         <ApiKeysSection />
-        <MarketplaceTagsCard
-          tags={tags}
-          onSaved={() => {
-            void loadTags();
-          }}
-        />
+        {tagsError ? (
+          <LoadError
+            message="Não foi possível carregar suas tags de afiliado."
+            onRetry={() => {
+              void loadTags();
+            }}
+          />
+        ) : (
+          <MarketplaceTagsCard
+            tags={tags}
+            onSaved={() => {
+              void loadTags();
+            }}
+          />
+        )}
       </div>
     </div>
   );
