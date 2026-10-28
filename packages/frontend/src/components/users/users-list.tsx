@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -22,6 +23,26 @@ import type { AppUser, UserRole, UsersListResponse } from "./types";
 
 const PAGE_SIZE = 20;
 
+type PendingAction = { target: AppUser; role: UserRole } | { target: AppUser; role?: undefined };
+
+function describeAction(action: PendingAction): { title: string; description: string } {
+  const { target, role } = action;
+  if (role === undefined) {
+    return {
+      title: `Desativar ${target.name}?`,
+      description: `${target.name} (${target.email}) perderá o acesso à plataforma até ser ativado de novo.`,
+    };
+  }
+  const warning =
+    role === "ADMIN"
+      ? " Esse usuário passará a ter acesso total à administração da plataforma."
+      : "";
+  return {
+    title: `Trocar o papel de ${target.name}?`,
+    description: `${target.name} passará de ${target.role} para ${role}.${warning}`,
+  };
+}
+
 export function UsersList() {
   const { user, isLoading: isAuthLoading } = useAuth();
 
@@ -33,6 +54,7 @@ export function UsersList() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<PendingAction | null>(null);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -75,6 +97,15 @@ export function UsersList() {
     } finally {
       setPendingId(null);
     }
+  };
+
+  const confirmAction = async (): Promise<void> => {
+    if (!confirming) {
+      return;
+    }
+    const { target, role } = confirming;
+    await updateUser(target, role === undefined ? { isActive: false } : { role });
+    setConfirming(null);
   };
 
   if (isAuthLoading) {
@@ -121,7 +152,7 @@ export function UsersList() {
       )}
 
       <div className="mt-6">
-        {isLoading && (
+        {isLoading && users.length === 0 && (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="h-16 animate-pulse rounded-lg bg-muted" />
@@ -133,7 +164,7 @@ export function UsersList() {
             Nenhum usuário encontrado.
           </p>
         )}
-        {!isLoading && users.length > 0 && (
+        {users.length > 0 && (
           <ul className="space-y-3">
             {users.map((target) => {
               const isSelf = target.id === user.id;
@@ -154,7 +185,7 @@ export function UsersList() {
                         <Select
                           value={target.role}
                           onValueChange={(v) => {
-                            void updateUser(target, { role: v as UserRole });
+                            setConfirming({ target, role: v as UserRole });
                           }}
                           disabled={isSelf || isPending}
                         >
@@ -173,7 +204,11 @@ export function UsersList() {
                           size="sm"
                           disabled={isSelf || isPending}
                           onClick={() => {
-                            void updateUser(target, { isActive: !target.isActive });
+                            if (target.isActive) {
+                              setConfirming({ target });
+                            } else {
+                              void updateUser(target, { isActive: true });
+                            }
                           }}
                         >
                           {target.isActive ? "Desativar" : "Ativar"}
@@ -187,6 +222,18 @@ export function UsersList() {
           </ul>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirming !== null}
+        {...(confirming ? describeAction(confirming) : { title: "", description: "" })}
+        confirmLabel="Confirmar"
+        destructive={confirming?.role === undefined}
+        isPending={pendingId !== null}
+        onConfirm={() => {
+          void confirmAction();
+        }}
+        onCancel={() => setConfirming(null)}
+      />
 
       {meta && meta.totalPages > 1 && (
         <div className="mt-6 flex items-center justify-center gap-3">

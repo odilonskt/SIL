@@ -85,8 +85,8 @@ describe("UsersList: confirmação de ações", () => {
     chooseRole("ANALYST");
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Ana/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/ANALYST/)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Ana");
+    expect(dialog).toHaveTextContent("ANALYST");
     expect(mockPatch).not.toHaveBeenCalled();
   });
 
@@ -131,7 +131,7 @@ describe("UsersList: confirmação de ações", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Desativar" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Ana/)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Ana");
     expect(mockPatch).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
