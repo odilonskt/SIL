@@ -35,8 +35,8 @@ rejeitada.
 
 ## 4. Diálogo de conexão (`components/automations/connection-form-dialog.tsx`)
 
-- [ ] 4.1 Escrever primeiro os testes de caracterização da montagem da credencial, extraindo a função só no teste ou testando pelo diálogo: uma credencial válida por plataforma (as 11 do enum), um erro de campo obrigatório por plataforma (todas as 11 validam; `NOTION` é o `else` final), e o `POST /automation/connections` com `credential` em JSON. Verificar com `yarn --cwd packages/frontend test --testPathPattern=connection` passando contra o código atual
-- [ ] 4.2 Extrair `connection-schema.ts`, `build-connection-credential.ts` (função pura com os testes da 4.1 apontando para ela), `connection-platform-fields.tsx` e deixar o diálogo como casca. Verificar com os testes passando e `grep -nE "from \"react\"|<" packages/frontend/src/components/automations/build-connection-credential.ts` sem saída
+- [x] 4.1 Escrever primeiro os testes de caracterização da montagem da credencial, extraindo a função só no teste ou testando pelo diálogo: uma credencial válida por plataforma (as 11 do enum), um erro de campo obrigatório por plataforma (todas as 11 validam; `NOTION` é o `else` final), e o `POST /automation/connections` com `credential` em JSON. Verificar com `yarn --cwd packages/frontend test --testPathPattern=connection` passando contra o código atual
+- [x] 4.2 Extrair `connection-schema.ts`, `build-connection-credential.ts` (função pura com os testes da 4.1 apontando para ela), `connection-platform-fields.tsx` e deixar o diálogo como casca. Verificar com os testes passando e `grep -nE "from \"react\"|<" packages/frontend/src/components/automations/build-connection-credential.ts` sem saída
 
 ## 5. Assistente de automação (`components/automations/automation-wizard.tsx`)
 
