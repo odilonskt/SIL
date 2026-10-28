@@ -40,8 +40,8 @@ rejeitada.
 
 ## 5. Assistente de automação (`components/automations/automation-wizard.tsx`)
 
-- [ ] 5.1 Escrever primeiro os testes: `toCampaignPayload` equivalente (números só quando preenchidos), validação por passo (`STEP_FIELDS`: avançar sem canal, sem produto, sem template e com intervalo menor que 5 minutos é bloqueado), carga ao abrir (3 `GET`, conexões sem `TIKTOK_SHOP`) e o fluxo "salvar e ativar" com falha na ativação. Verificar com `yarn --cwd packages/frontend test --testPathPattern=automation-wizard` passando contra o código atual
-- [ ] 5.2 Extrair `wizard-schema.ts`, `use-wizard-options.ts`, `to-campaign-payload.ts` e `wizard-steps/` (um arquivo por passo), deixando em `automation-wizard.tsx` a navegação e o salvamento. Verificar com os testes passando sem alteração e `ls packages/frontend/src/components/automations/wizard-steps` listando 5 arquivos
+- [x] 5.1 Escrever primeiro os testes: `toCampaignPayload` equivalente (números só quando preenchidos), validação por passo (`STEP_FIELDS`: avançar sem canal, sem produto, sem template e com intervalo menor que 5 minutos é bloqueado), carga ao abrir (3 `GET`, conexões sem `TIKTOK_SHOP`) e o fluxo "salvar e ativar" com falha na ativação. Verificar com `yarn --cwd packages/frontend test --testPathPattern=automation-wizard` passando contra o código atual
+- [x] 5.2 Extrair `wizard-schema.ts`, `use-wizard-options.ts`, `to-campaign-payload.ts` e `wizard-steps/` (um arquivo por passo), deixando em `automation-wizard.tsx` a navegação e o salvamento. Verificar com os testes passando sem alteração e `ls packages/frontend/src/components/automations/wizard-steps` listando 5 arquivos
 
 ## 6. Formulário de cadastro (`components/auth/register-form.tsx`), por último
 
