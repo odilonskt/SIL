@@ -17,10 +17,11 @@ const buttonVariants = cva(
         link: "rounded-none text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-5 py-2",
-        sm: "h-9 px-4",
+        // pointer-coarse: alvo de toque de 44 px sem mudar a densidade no desktop.
+        default: "h-10 px-5 py-2 pointer-coarse:h-11",
+        sm: "h-9 px-4 pointer-coarse:h-11",
         lg: "h-12 px-8 text-base",
-        icon: "h-10 w-10 rounded-lg",
+        icon: "h-10 w-10 rounded-lg pointer-coarse:h-11 pointer-coarse:w-11",
       },
     },
     defaultVariants: {

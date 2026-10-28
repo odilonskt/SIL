@@ -9,7 +9,7 @@ const ACTIVITY_BARS = [30, 55, 40, 70, 50, 85, 65, 45];
  */
 export function AuthVisualPanel() {
   return (
-    <div className="relative hidden flex-1 items-center justify-center border-l border-border bg-muted/30 p-16 lg:flex">
+    <div className="relative hidden flex-1 items-center justify-center border-s border-border bg-muted/30 p-16 lg:flex">
       <div className="flex max-w-md flex-col gap-8">
         <div
           className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-7 shadow-sm"

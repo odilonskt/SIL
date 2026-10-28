@@ -35,7 +35,7 @@ export function ThemeToggleButton() {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return <div className="h-9 w-9" aria-hidden="true" />;
+    return <div className="h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11" aria-hidden="true" />;
   }
 
   const current = THEME_OPTIONS.find((option) => option.value === theme) ?? THEME_OPTIONS[0];
@@ -46,7 +46,7 @@ export function ThemeToggleButton() {
       <DropdownMenuTrigger
         ref={triggerRef}
         aria-label="Tema"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <CurrentIcon className="h-4 w-4" aria-hidden="true" />
       </DropdownMenuTrigger>

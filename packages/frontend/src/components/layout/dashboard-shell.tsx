@@ -3,18 +3,21 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Bell, Search } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import api from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 import { AppSidebar } from "./app-sidebar";
+import { SkipLink } from "./skip-link";
 
 interface DashboardShellProps {
   readonly title: string;
@@ -52,52 +55,76 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
     }
   };
 
+  // O badge é só visual: a contagem real vai no nome acessível.
+  let unreadLabel = "Notificações";
+  if (unreadCount > 0) {
+    unreadLabel += `, ${unreadCount} ${unreadCount === 1 ? "não lida" : "não lidas"}`;
+  }
+
+  const searchForm = (className: string, inputClassName: string) => (
+    <form onSubmit={handleSearch} className={className}>
+      <Search className="absolute start-3 h-4 w-4 text-muted-foreground" />
+      <Input
+        name="search"
+        aria-label="Buscar produtos, feedbacks..."
+        placeholder="Buscar..."
+        className={inputClassName}
+      />
+    </form>
+  );
+
   return (
     <SidebarProvider>
+      <SkipLink>Pular para o conteúdo principal</SkipLink>
       {sidebar ?? <AppSidebar />}
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger />
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
+        <header className="shrink-0 border-b border-border">
+          <div className="flex h-16 items-center justify-between gap-2 px-gutter sm:gap-4">
+            {/* min-w-0 + truncate: o título cede espaço em vez de empurrar o cabeçalho para fora da janela. */}
+            <div className="flex min-w-0 items-center gap-3">
+              <SidebarTrigger />
+              <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">
+                {title}
+              </h1>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+              {searchForm("relative hidden items-center lg:flex", "w-72 ps-10")}
+
+              <ThemeToggleButton />
+
+              <Link
+                href="/notifications"
+                aria-label={unreadLabel}
+                className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}
+              >
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <Badge
+                    aria-hidden="true"
+                    variant="destructive"
+                    className="absolute -end-1 -top-1 flex h-5 w-5 items-center justify-center p-0 text-xs"
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </Badge>
+                )}
+              </Link>
+
+              {user && <AvatarDropdown />}
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <form onSubmit={handleSearch} className="relative hidden items-center sm:flex">
-              <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                name="search"
-                aria-label="Buscar produtos, feedbacks..."
-                placeholder="Buscar..."
-                className="w-56 pl-10 lg:w-72"
-              />
-            </form>
-
-            <ThemeToggleButton />
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              aria-label="Notificações"
-              onClick={() => router.push("/notifications")}
-            >
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <Badge
-                  variant="destructive"
-                  className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center p-0 text-xs"
-                >
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </Badge>
-              )}
-            </Button>
-
-            {user && <AvatarDropdown />}
-          </div>
+          {/* Abaixo de lg a busca vira uma segunda linha, em vez de sumir (com a barra lateral aberta, a 768 px não cabe inline). */}
+          {searchForm("relative flex items-center px-gutter pb-3 lg:hidden", "ps-10")}
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
+        <main
+          id="conteudo-principal"
+          tabIndex={-1}
+          className="flex-1 overflow-y-auto p-gutter focus:outline-none"
+        >
+          {children}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

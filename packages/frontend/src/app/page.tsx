@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main id="conteudo-principal" tabIndex={-1} className="focus:outline-none">
         <HeroSection />
         <BenefitsSection />
         <StatsSection />

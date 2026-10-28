@@ -20,9 +20,9 @@ export async function HowItWorksSection() {
     <section
       id="como-funciona"
       aria-labelledby="how-it-works-heading"
-      className="scroll-mt-20 py-20 sm:py-28"
+      className="scroll-mt-20 py-section"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl px-gutter">
         <BlurFade inView>
           <div className="mx-auto max-w-2xl text-center">
             <h2
@@ -31,11 +31,13 @@ export async function HowItWorksSection() {
             >
               {t("heading")}
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground">{t("subheading")}</p>
+            <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
+              {t("subheading")}
+            </p>
           </div>
         </BlurFade>
 
-        <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {STEP_KEYS.map(({ key, icon: Icon }, index) => (
             <li key={key} className="h-full">
               <BlurFade inView delay={0.08 * index} className="h-full">
@@ -65,7 +67,7 @@ export async function HowItWorksSection() {
           ))}
         </ol>
 
-        <BlurFade inView delay={0.3} className="mt-10">
+        <BlurFade inView delay={0.3} className="mt-8">
           <IntegrationFlowDiagram caption="Do marketplace ao seu canal de divulgação, automaticamente." />
         </BlurFade>
       </div>

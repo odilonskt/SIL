@@ -8,7 +8,10 @@
     "languageLabel": "Language",
     "backToTop": "Back to top",
     "docs": "Docs",
-    "blog": "Blog"
+    "blog": "Blog",
+    "skipToContent": "Skip to main content",
+    "menu": "Open menu",
+    "menuTitle": "Menu"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",

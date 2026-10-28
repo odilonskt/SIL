@@ -1,0 +1,176 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import { useAuth } from "@/components/auth/auth-provider";
+
+import { RegisterForm } from "./register-form";
+
+jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
+
+// jsdom não tem ResizeObserver, usado pelo checkbox do Radix.
+global.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+const mockedUseAuth = useAuth as jest.Mock;
+const registerUser = jest.fn();
+
+const STRONG = "Senha@123";
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function fillAll(password = STRONG, confirm = STRONG) {
+  fill("Nome completo", "Ana Silva");
+  fill("Email", "ana@exemplo.com");
+  fill("Senha", password);
+  fill("Confirmar senha", confirm);
+  fireEvent.click(screen.getByRole("checkbox", { name: /Eu concordo/ }));
+}
+
+function submit() {
+  fireEvent.click(screen.getByRole("button", { name: /^Criar conta/ }));
+}
+
+function describedByTexts(el: HTMLElement) {
+  return (el.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "");
+}
+
+describe("RegisterForm", () => {
+  beforeEach(() => {
+    mockedUseAuth.mockReturnValue({ register: registerUser });
+  });
+
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("tem os autoComplete corretos e um único main", () => {
+    render(<RegisterForm />);
+
+    expect(screen.getByLabelText("Nome completo")).toHaveAttribute("autocomplete", "name");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email");
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.getByLabelText("Confirmar senha")).toHaveAttribute(
+      "autocomplete",
+      "new-password"
+    );
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+  });
+
+  it("envio válido chama register(nome, e-mail, senha)", async () => {
+    registerUser.mockResolvedValue(undefined);
+    render(<RegisterForm />);
+
+    fillAll();
+    submit();
+
+    await waitFor(() =>
+      expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG)
+    );
+  });
+
+  it("e-mail inválido marca o campo, associa a mensagem e foca o campo", async () => {
+    render(<RegisterForm />);
+
+    fillAll();
+    fill("Email", "invalido");
+    submit();
+
+    const email = screen.getByLabelText("Email");
+    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+    expect(describedByTexts(email).some((t) => t.includes("Email inválido"))).toBe(true);
+    expect(email).toHaveFocus();
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
+  it("senhas diferentes: o erro fica associado à confirmação e o foco vai para ela", async () => {
+    render(<RegisterForm />);
+
+    fillAll(STRONG, "Outra@1234");
+    submit();
+
+    const confirm = screen.getByLabelText("Confirmar senha");
+    await waitFor(() => expect(confirm).toHaveAttribute("aria-invalid", "true"));
+    expect(describedByTexts(confirm).some((t) => t.includes("Senhas não coincidem"))).toBe(true);
+    expect(confirm).toHaveFocus();
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("termos não aceitos: o checkbox é marcado como inválido com a mensagem associada", async () => {
+    render(<RegisterForm />);
+
+    fillAll();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Eu concordo/ }));
+    submit();
+
+    const terms = screen.getByRole("checkbox", { name: /Eu concordo/ });
+    await waitFor(() => expect(terms).toHaveAttribute("aria-invalid", "true"));
+    expect(describedByTexts(terms).some((t) => t.includes("Você deve aceitar"))).toBe(true);
+  });
+
+  it("indicador de força é um progressbar com nome, valores coerentes e nível em texto", () => {
+    render(<RegisterForm />);
+
+    const bar = screen.getByRole("progressbar", { name: "Força da senha" });
+    expect(bar).toHaveAttribute("aria-valuemin", "0");
+    expect(bar).toHaveAttribute("aria-valuemax", "100");
+    expect(bar).toHaveAttribute("aria-valuenow", "0");
+
+    fill("Senha", "abc");
+    expect(bar).toHaveAttribute("aria-valuenow", "20");
+    expect(screen.getByText("Fraca")).toBeInTheDocument();
+
+    fill("Senha", "Abcdef1x");
+    expect(bar).toHaveAttribute("aria-valuenow", "80");
+    expect(screen.getByText("Forte")).toBeInTheDocument();
+
+    fill("Senha", STRONG);
+    expect(bar).toHaveAttribute("aria-valuenow", "100");
+  });
+
+  it("erro do servidor aparece em role=alert, preserva os campos e limpa as senhas", async () => {
+    registerUser.mockRejectedValue(new Error("falhou"));
+    render(<RegisterForm />);
+
+    fillAll();
+    submit();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Erro ao cadastrar");
+    expect(screen.getByLabelText("Nome completo")).toHaveValue("Ana Silva");
+    expect(screen.getByLabelText("Email")).toHaveValue("ana@exemplo.com");
+    await waitFor(() => expect(screen.getByLabelText("Senha")).toHaveValue(""));
+    expect(screen.getByLabelText("Confirmar senha")).toHaveValue("");
+    expect(screen.getByRole("checkbox", { name: /Eu concordo/ })).toBeChecked();
+  });
+
+  it("os dois alternadores de senha expõem aria-pressed e nomes distintos", () => {
+    render(<RegisterForm />);
+
+    const toggle = screen.getByRole("button", { name: "Mostrar senha" });
+    const toggleConfirm = screen.getByRole("button", { name: "Mostrar confirmação da senha" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(toggleConfirm).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Ocultar senha" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("Confirmar senha")).toHaveAttribute("type", "password");
+  });
+
+  it("o rótulo do checkbox de termos contém o controle", () => {
+    render(<RegisterForm />);
+
+    const label = screen.getByRole("checkbox", { name: /Eu concordo/ }).closest("label");
+    expect(label).not.toBeNull();
+  });
+});

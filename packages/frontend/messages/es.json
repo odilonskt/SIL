@@ -8,7 +8,10 @@
     "languageLabel": "Idioma",
     "backToTop": "Volver arriba",
     "docs": "Documentación",
-    "blog": "Blog"
+    "blog": "Blog",
+    "skipToContent": "Saltar al contenido principal",
+    "menu": "Abrir menú",
+    "menuTitle": "Menú"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",

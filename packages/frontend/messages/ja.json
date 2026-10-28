@@ -8,7 +8,10 @@
     "languageLabel": "言語",
     "backToTop": "トップに戻る",
     "docs": "ドキュメント",
-    "blog": "ブログ"
+    "blog": "ブログ",
+    "skipToContent": "メインコンテンツへスキップ",
+    "menu": "メニューを開く",
+    "menuTitle": "メニュー"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",

@@ -1,0 +1,124 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+import { useAuth } from "@/components/auth/auth-provider";
+
+import { LoginForm } from "./login-form";
+
+jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
+jest.mock("@/components/auth/auth-visual-panel", () => ({ AuthVisualPanel: () => null }));
+
+// jsdom não tem ResizeObserver, usado pelo checkbox do Radix.
+global.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+const mockedUseAuth = useAuth as jest.Mock;
+const login = jest.fn();
+const verifyTwoFactorLogin = jest.fn();
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function submit() {
+  fireEvent.click(screen.getByRole("button", { name: /^Entrar/ }));
+}
+
+describe("LoginForm", () => {
+  beforeEach(() => {
+    mockedUseAuth.mockReturnValue({ login, verifyTwoFactorLogin });
+  });
+
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("envio válido chama login(email, senha)", async () => {
+    login.mockResolvedValue({ requires2FA: false });
+    render(<LoginForm />);
+
+    fill("Email", "ana@exemplo.com");
+    fill("Senha", "segredo123");
+    submit();
+
+    await waitFor(() => expect(login).toHaveBeenCalledWith("ana@exemplo.com", "segredo123"));
+  });
+
+  it("e-mail inválido marca o campo, associa a mensagem e foca o campo", async () => {
+    render(<LoginForm />);
+
+    fill("Email", "invalido");
+    fill("Senha", "segredo123");
+    submit();
+
+    const email = screen.getByLabelText("Email");
+    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+    const describedBy = (email.getAttribute("aria-describedby") ?? "").split(" ");
+    const texts = describedBy.map((id) => document.getElementById(id)?.textContent ?? "");
+    expect(texts.some((text) => text.includes("Email inválido"))).toBe(true);
+    expect(email).toHaveFocus();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("erro do servidor aparece em role=alert, preserva o e-mail e limpa a senha", async () => {
+    login.mockRejectedValue(new Error("falhou"));
+    render(<LoginForm />);
+
+    fill("Email", "ana@exemplo.com");
+    fill("Senha", "errada123");
+    submit();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Credenciais inválidas");
+    expect(screen.getByLabelText("Email")).toHaveValue("ana@exemplo.com");
+    await waitFor(() => expect(screen.getByLabelText("Senha")).toHaveValue(""));
+  });
+
+  it("passo de 2FA mostra o campo de código com one-time-code e teclado numérico", async () => {
+    login.mockResolvedValue({ requires2FA: true, pendingToken: "tok" });
+    render(<LoginForm />);
+
+    fill("Email", "ana@exemplo.com");
+    fill("Senha", "segredo123");
+    submit();
+
+    const code = await screen.findByLabelText("Código de verificação");
+    expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    expect(code).toHaveAttribute("inputmode", "numeric");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+
+    verifyTwoFactorLogin.mockResolvedValue(undefined);
+    fireEvent.change(code, { target: { value: " 123456 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(verifyTwoFactorLogin).toHaveBeenCalledWith("tok", "123456"));
+  });
+
+  it("mostrar senha expõe aria-pressed e o nome descreve a ação", () => {
+    render(<LoginForm />);
+
+    const password = screen.getByLabelText("Senha");
+    expect(password).toHaveAttribute("type", "password");
+    expect(password).toHaveAttribute("autocomplete", "current-password");
+
+    const toggle = screen.getByRole("button", { name: "Mostrar senha" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(toggle);
+
+    const hide = screen.getByRole("button", { name: "Ocultar senha" });
+    expect(hide).toHaveAttribute("aria-pressed", "true");
+    expect(password).toHaveAttribute("type", "text");
+  });
+
+  it("o rótulo do checkbox contém o controle (a linha inteira é o alvo de clique)", () => {
+    render(<LoginForm />);
+
+    const checkbox = screen.getByRole("checkbox", { name: "Lembrar-me" });
+    const label = checkbox.closest("label");
+    expect(label).not.toBeNull();
+    expect(within(label as HTMLElement).getByText("Lembrar-me")).toBeInTheDocument();
+  });
+});
