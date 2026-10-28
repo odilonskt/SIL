@@ -26,13 +26,13 @@ bloqueado). Textos novos em português fixo (ver `design.md`, coordenação com 
 
 ## 5. Aba Criar removida e títulos
 
-- [ ] 5.1 Em `app/automations/page.tsx`: remover o `TabsTrigger`/`TabsContent` "create" e o import de `CampaignFlow`, trocar `grid-cols-4` por `grid-cols-3` e adicionar `<h1 className="text-3xl font-semibold tracking-tight">Automações</h1>` acima de `Tabs`. Não alterar a linha do import do cabeçalho (pertence a `rename-misplaced-frontend-components`). Verificar com `yarn --cwd packages/frontend test --testPathPattern=automations/page` passando
-- [ ] 5.2 Em `components/automations/automations-page.tsx` trocar o `<h1>Automações</h1>` por `<h2>Campanhas</h2>` (mesmas classes; descrição e botão "Nova automação" intactos). Verificar com `grep -n "<h1" packages/frontend/src/components/automations/automations-page.tsx` sem saída
-- [ ] 5.3 `git rm packages/frontend/src/components/automations/campaign-flow.tsx` depois de reconferir importadores. Verificar com `grep -rn "campaign-flow\|CampaignFlow" packages/frontend/src` sem saída e `yarn --cwd packages/frontend type-check` com saída 0
+- [x] 5.1 Em `app/automations/page.tsx`: remover o `TabsTrigger`/`TabsContent` "create" e o import de `CampaignFlow`, trocar `grid-cols-4` por `grid-cols-3` e adicionar `<h1 className="text-3xl font-semibold tracking-tight">Automações</h1>` acima de `Tabs`. Não alterar a linha do import do cabeçalho (pertence a `rename-misplaced-frontend-components`). Verificar com `yarn --cwd packages/frontend test --testPathPattern=automations/page` passando
+- [x] 5.2 Em `components/automations/automations-page.tsx` trocar o `<h1>Automações</h1>` por `<h2>Campanhas</h2>` (mesmas classes; descrição e botão "Nova automação" intactos). Verificar com `grep -n "<h1" packages/frontend/src/components/automations/automations-page.tsx` sem saída
+- [x] 5.3 `git rm packages/frontend/src/components/automations/campaign-flow.tsx` depois de reconferir importadores. Verificar com `grep -rn "campaign-flow\|CampaignFlow" packages/frontend/src` sem saída e `yarn --cwd packages/frontend type-check` com saída 0
 
 ## 6. Cores semânticas
 
-- [ ] 6.1 Conferir que nada de paleta literal sobrou nos dois arquivos reescritos. Verificar com `grep -nE "(bg|text|border|from|to|via|ring)-(gray|slate|zinc|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+" packages/frontend/src/components/automations/dynamic-dashboard.tsx packages/frontend/src/components/automations/campaign-timeline.tsx` sem saída
+- [x] 6.1 Conferir que nada de paleta literal sobrou nos dois arquivos reescritos. Verificar com `grep -nE "(bg|text|border|from|to|via|ring)-(gray|slate|zinc|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+" packages/frontend/src/components/automations/dynamic-dashboard.tsx packages/frontend/src/components/automations/campaign-timeline.tsx` sem saída
 
 ## 7. Código morto: `social-connections.tsx`
 
