@@ -54,9 +54,20 @@ rejeitada.
 
 ## 7. Fechamento
 
-- [ ] 7.1 Conferir que nada de i18n, acessibilidade ou importadores mudou. Verificar com `git diff --stat origin/main...HEAD -- packages/frontend/messages` vazio e `git diff --name-only origin/main...HEAD` sem `connections-section.tsx`, `automations-page.tsx`, `app/register/page.tsx`, `app/products/page.tsx` e `app/admin/products/page.tsx`
-- [ ] 7.2 Rodar a suíte completa e registrar os novos tamanhos. Verificar com `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend test && yarn --cwd packages/frontend lint && yarn --cwd packages/frontend build` (saída 0; total de testes igual ao da 1.1 mais os novos) e `wc -l` nos arquivos de entrada
-- [ ] 7.3 Registrar na descrição do PR os arquivos que conflitaram com as alterações locais do dono e a resolução. Verificar com a seção "Conflitos" preenchida (ou "sem conflitos") na descrição do PR
+- [x] 7.1 Conferir que nada de i18n, acessibilidade ou importadores mudou. Verificar com `git diff --stat origin/main...HEAD -- packages/frontend/messages` vazio e `git diff --name-only origin/main...HEAD` sem `connections-section.tsx`, `automations-page.tsx`, `app/register/page.tsx`, `app/products/page.tsx` e `app/admin/products/page.tsx`
+- [x] 7.2 Rodar a suíte completa e registrar os novos tamanhos. Verificar com `yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend test && yarn --cwd packages/frontend lint && yarn --cwd packages/frontend build` (saída 0; total de testes igual ao da 1.1 mais os novos) e `wc -l` nos arquivos de entrada
+- [x] 7.3 Registrar na descrição do PR os arquivos que conflitaram com as alterações locais do dono e a resolução. Verificar com a seção "Conflitos" preenchida (ou "sem conflitos") na descrição do PR
+
+  Resultado final (para a descrição do PR):
+  - `type-check` saída 0; `test` 20 suítes e 221 testes passando (linha de base: 13 suítes, 72 testes); `build` saída 0;
+    `lint` (`eslint .`) continua com saída 1 por erros anteriores (issue #245): 74 erros (eram 75; um erro de
+    `prefer-read-only-props` em `automation-wizard.tsx` deixou de existir) e 613 avisos (eram 581; todo o aumento está
+    nos cinco testes novos, e nos arquivos de código divididos o total de avisos não subiu).
+  - Tamanhos antes e depois: `connection-form-dialog.tsx` 768 para 159, `automation-wizard.tsx` 593 para 265,
+    `app/status/page.tsx` 478 para 148, `register-form.tsx` 473 para 386, `products-list.tsx` 446 para 192.
+  - `git diff --stat origin/main...HEAD -- packages/frontend/messages` vazio e nenhum importador alterado.
+
+  Conflitos: sem conflitos. Não havia alteração local do dono nesta branch (base `origin/main`).
 
 ## Workflow follow-up
 

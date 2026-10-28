@@ -214,9 +214,8 @@ describe("ConnectionFormDialog", () => {
     });
 
     // Com um único campo obrigatório o caso acima já cobre "falta o último".
-    (Object.keys(required).length > 1 ? it : it.skip)(
-      "recusa quando falta apenas o último campo obrigatório",
-      async () => {
+    if (Object.keys(required).length > 1) {
+      it("recusa quando falta apenas o último campo obrigatório", async () => {
         await choosePlatform(platform);
         fill("Nome da conexão", "Canal de ofertas");
         const labels = Object.keys(required);
@@ -227,8 +226,8 @@ describe("ConnectionFormDialog", () => {
 
         expect(await screen.findByText(error)).toBeInTheDocument();
         expect(mockedPost).not.toHaveBeenCalled();
-      }
-    );
+      });
+    }
   });
 
   describe("campos opcionais", () => {
