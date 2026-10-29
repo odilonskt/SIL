@@ -5,6 +5,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { useRouter } from "next/navigation";
 
 import api from "@/lib/api";
+import { getApiErrorStatus } from "@/lib/errors";
 
 interface User {
   id: string;
@@ -38,6 +39,8 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** `/auth/me` falhou sem ser 401 (rede, timeout, 5xx): a sessão é desconhecida, não ausente. */
+  sessionCheckFailed: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
   verifyTwoFactorLogin: (pendingToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -53,6 +56,7 @@ const AUTH_ME_PATH = "/auth/me";
 export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
   const router = useRouter();
 
   const checkAuth = async (): Promise<void> => {
@@ -64,10 +68,13 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       // automaticamente na requisição, e um 401 já significa "sem sessão".
       const response = await api.get<User>(AUTH_ME_PATH);
       setUser(response.data);
-    } catch {
+      setSessionCheckFailed(false);
+    } catch (error) {
       // 401 é o caminho normal pra um visitante sem sessão — não é um erro
-      // de verdade, não precisa logar.
+      // de verdade, não precisa logar. Qualquer outra falha (rede, 5xx) deixa
+      // a sessão desconhecida: as telas oferecem "tentar novamente".
       setUser(null);
+      setSessionCheckFailed(getApiErrorStatus(error) !== 401);
     } finally {
       setIsLoading(false);
     }
@@ -135,9 +142,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     try {
       const response = await api.get<User>(AUTH_ME_PATH);
       setUser(response.data);
+      setSessionCheckFailed(false);
     } catch (error) {
       console.error("Failed to refresh user:", error);
       setUser(null);
+      setSessionCheckFailed(getApiErrorStatus(error) !== 401);
     }
   };
 
@@ -147,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
         user,
         isLoading,
         isAuthenticated: !!user,
+        sessionCheckFailed,
         login,
         verifyTwoFactorLogin,
         logout,

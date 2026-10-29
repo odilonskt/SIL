@@ -6,6 +6,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -147,20 +148,14 @@ export function AutomationsPage() {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para configurar automações.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para configurar automações." />;
   }
 
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Automações</h1>
+          <h2 className="text-3xl font-semibold tracking-tight">Campanhas</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Configure a divulgação automática de links de afiliado no Telegram e WhatsApp
           </p>

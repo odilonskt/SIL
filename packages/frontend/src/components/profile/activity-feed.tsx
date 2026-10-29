@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 
 import { BlurFade } from "@/components/magicui/blur-fade";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -53,8 +55,11 @@ export function ActivityFeed({ className }: { className?: string }) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
 
-  useEffect(() => {
+  const loadFirstPage = useCallback(() => {
+    setLoadError(false);
     api
       .get<ActivityPage>("/activity/me", { params: { page: 1, limit: PAGE_SIZE } })
       .then((res) => {
@@ -62,11 +67,16 @@ export function ActivityFeed({ className }: { className?: string }) {
         setPage(res.data.meta.page);
         setTotalPages(res.data.meta.totalPages);
       })
-      .catch(() => setItems([]));
+      .catch(() => setLoadError(true));
   }, []);
+
+  useEffect(() => {
+    loadFirstPage();
+  }, [loadFirstPage]);
 
   const loadMore = useCallback(async () => {
     setIsLoadingMore(true);
+    setLoadMoreError(false);
     try {
       const nextPage = page + 1;
       const res = await api.get<ActivityPage>("/activity/me", {
@@ -76,7 +86,8 @@ export function ActivityFeed({ className }: { className?: string }) {
       setPage(res.data.meta.page);
       setTotalPages(res.data.meta.totalPages);
     } catch {
-      // Sem dado novo — a lista atual continua exibida normalmente.
+      // A lista atual continua exibida; o aviso abaixo permite nova tentativa.
+      setLoadMoreError(true);
     } finally {
       setIsLoadingMore(false);
     }
@@ -89,6 +100,12 @@ export function ActivityFeed({ className }: { className?: string }) {
       </CardHeader>
       <CardContent>
         {renderItems()}
+
+        {loadMoreError && (
+          <Alert variant="destructive" className="mt-4">
+            <AlertDescription>Não foi possível carregar mais atividades.</AlertDescription>
+          </Alert>
+        )}
 
         {items && items.length > 0 && page < totalPages && (
           <Button
@@ -115,6 +132,11 @@ export function ActivityFeed({ className }: { className?: string }) {
   );
 
   function renderItems(): React.JSX.Element {
+    if (loadError) {
+      return (
+        <LoadError message="Não foi possível carregar sua atividade." onRetry={loadFirstPage} />
+      );
+    }
     if (items === null) {
       return (
         <div className="space-y-3">

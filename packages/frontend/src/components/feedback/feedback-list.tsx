@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Heart, Plus } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -127,11 +128,7 @@ export function FeedbackList() {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">Você precisa estar logado para ver os feedbacks.</p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver os feedbacks." />;
   }
 
   let feedbackListBody: React.JSX.Element;

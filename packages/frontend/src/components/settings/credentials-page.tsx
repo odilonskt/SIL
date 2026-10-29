@@ -7,6 +7,7 @@ import Link from "next/link";
 import { MarketplaceTagsCard } from "@/components/affiliate-links/marketplace-tags-card";
 import type { MarketplaceTag } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,6 +16,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 
 import { ApiKeysSection } from "./api-keys-section";
@@ -22,13 +24,15 @@ import { ApiKeysSection } from "./api-keys-section";
 export function CredentialsPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [tags, setTags] = useState<MarketplaceTag[]>([]);
+  const [tagsError, setTagsError] = useState(false);
 
   const loadTags = useCallback(async () => {
     try {
       const response = await api.get<MarketplaceTag[]>("/marketplace-tags");
       setTags(response.data);
+      setTagsError(false);
     } catch {
-      // Fica vazio — a seção de tags de afiliado orienta a configurar.
+      setTagsError(true);
     }
   }, []);
 
@@ -47,13 +51,7 @@ export function CredentialsPage() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto max-w-2xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para ver suas credenciais.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver suas credenciais." />;
   }
 
   return (
@@ -79,12 +77,21 @@ export function CredentialsPage() {
 
       <div className="mt-6 space-y-6">
         <ApiKeysSection />
-        <MarketplaceTagsCard
-          tags={tags}
-          onSaved={() => {
-            void loadTags();
-          }}
-        />
+        {tagsError ? (
+          <LoadError
+            message="Não foi possível carregar suas tags de afiliado."
+            onRetry={() => {
+              void loadTags();
+            }}
+          />
+        ) : (
+          <MarketplaceTagsCard
+            tags={tags}
+            onSaved={() => {
+              void loadTags();
+            }}
+          />
+        )}
       </div>
     </div>
   );

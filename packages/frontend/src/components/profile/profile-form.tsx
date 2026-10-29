@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -151,11 +152,7 @@ export function ProfileForm() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto max-w-2xl py-16 text-center">
-        <p className="text-muted-foreground">Você precisa estar logado para ver seu perfil.</p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver seu perfil." />;
   }
 
   return (

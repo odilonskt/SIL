@@ -3,6 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useAuth } from "./auth-provider";
+import { SessionRequired } from "./session-required";
 
 interface RequireRoleProps {
   roles: string[];
@@ -24,11 +25,7 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">Você precisa estar logado para ver esta página.</p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver esta página." />;
   }
 
   if (!roles.includes(user.role)) {

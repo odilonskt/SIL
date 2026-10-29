@@ -9,13 +9,14 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
-import { getApiErrorMessage } from "@/lib/errors";
+import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
 import { DiscordLinkCard } from "./discord-link-card";
 import { TelegramLinkCard } from "./telegram-link-card";
@@ -69,7 +70,11 @@ export function ChangePasswordForm() {
       setSuccess(true);
       reset();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao alterar a senha"));
+      setError(
+        getApiErrorStatus(err) === 401
+          ? "Senha atual incorreta."
+          : getApiErrorMessage(err, "Erro ao alterar a senha")
+      );
     } finally {
       setIsSaving(false);
     }
@@ -84,13 +89,7 @@ export function ChangePasswordForm() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto max-w-2xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa estar logado para acessar as configurações.
-        </p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para acessar as configurações." />;
   }
 
   return (

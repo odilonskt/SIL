@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -16,11 +17,7 @@ export function ReportsPage() {
   }
 
   if (!user) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">Você precisa estar logado para ver relatórios.</p>
-      </div>
-    );
+    return <SessionRequired message="Você precisa estar logado para ver relatórios." />;
   }
 
   const isAdmin = user.role === "ADMIN";
