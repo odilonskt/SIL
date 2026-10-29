@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { TrendingUp, Link2, Mouse, Zap } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
@@ -26,12 +27,10 @@ export function RealTimeStats() {
 
   if (error) {
     return (
-      <Card className="border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950">
-        <CardHeader>
-          <CardTitle className="text-red-900 dark:text-red-50">Erro ao carregar métricas</CardTitle>
-          <CardDescription className="text-red-800 dark:text-red-200">{error}</CardDescription>
-        </CardHeader>
-      </Card>
+      <Alert variant="destructive">
+        <AlertTitle>Erro ao carregar métricas</AlertTitle>
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
     );
   }
 
@@ -41,10 +40,10 @@ export function RealTimeStats() {
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}>
             <CardHeader className="pb-3">
-              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-5 w-24" />
             </CardHeader>
             <CardContent>
-              <Skeleton className="h-8 w-12" />
+              <Skeleton className="h-9 w-16" />
             </CardContent>
           </Card>
         ))}
@@ -57,29 +56,21 @@ export function RealTimeStats() {
       label: "Links Gerados",
       value: stats.totalLinks,
       icon: Link2,
-      color: "from-blue-500 to-cyan-500",
-      bgColor: "bg-blue-100 dark:bg-blue-950",
     },
     {
       label: "Total de Cliques",
       value: stats.totalClicks,
       icon: Mouse,
-      color: "from-purple-500 to-pink-500",
-      bgColor: "bg-purple-100 dark:bg-purple-950",
     },
     {
       label: "Campanhas",
       value: stats.totalCampaigns,
       icon: Zap,
-      color: "from-orange-500 to-red-500",
-      bgColor: "bg-orange-100 dark:bg-orange-950",
     },
     {
       label: "Campanhas Ativas",
       value: stats.activeCampaigns,
       icon: TrendingUp,
-      color: "from-green-500 to-emerald-500",
-      bgColor: "bg-green-100 dark:bg-green-950",
     },
   ];
 
@@ -89,23 +80,16 @@ export function RealTimeStats() {
         const Icon = metric.icon;
 
         return (
-          <Card
-            key={metric.label}
-            className="group overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
-          >
+          <Card key={metric.label}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">{metric.label}</CardTitle>
-                <div
-                  className={`${metric.bgColor} p-2 rounded-lg group-hover:scale-110 transition-transform`}
-                >
-                  <Icon className="h-4 w-4 text-foreground" />
-                </div>
+                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </div>
             </CardHeader>
 
             <CardContent className="space-y-2">
-              <div className="text-3xl font-bold">
+              <div className="text-3xl font-semibold">
                 {stats ? metric.value.toLocaleString("pt-BR") : "-"}
               </div>
 

@@ -63,15 +63,6 @@ export function MarketplaceBreakdown() {
       cliques: item.clickCount,
     }));
 
-  const colors = [
-    "#3b82f6", // blue
-    "#8b5cf6", // purple
-    "#ec4899", // pink
-    "#f59e0b", // amber
-    "#10b981", // emerald
-    "#06b6d4", // cyan
-  ];
-
   return (
     <Card>
       <CardHeader>
@@ -93,28 +84,24 @@ export function MarketplaceBreakdown() {
               }}
               formatter={(value) => [value, "Cliques"]}
             />
-            <Bar dataKey="cliques" fill="#3b82f6" radius={[8, 8, 0, 0]} />
+            <Bar dataKey="cliques" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
 
         {/* Tabela de detalhes */}
         <div className="mt-6 space-y-2">
-          <h4 className="font-semibold">Resumo</h4>
+          <h4 className="text-sm font-medium">Resumo</h4>
           <div className="space-y-2">
-            {data.map((item, idx) => {
+            {data.map((item) => {
               const total = data.reduce((acc, d) => acc + d.cliques, 0);
               const percentage = ((item.cliques / total) * 100).toFixed(1);
 
               return (
                 <div key={item.marketplace} className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 flex-1">
-                    <div
-                      className="h-3 w-3 rounded-full"
-                      style={{ backgroundColor: colors[idx % colors.length] }}
-                    />
+                  <div className="flex flex-1 items-center gap-2">
                     <span className="text-sm font-medium flex-1">{item.marketplace}</span>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <div className="text-sm font-semibold">
                       {item.cliques.toLocaleString("pt-BR")}
                     </div>

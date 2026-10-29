@@ -4,7 +4,7 @@ import { forwardRef, useRef } from "react";
 
 import { SiInstagram, SiTelegram, SiWhatsapp } from "react-icons/si";
 
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { AnimatedBeam } from "@/components/magicui/animated-beam";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ export function IntegrationFlowDiagram({ caption }: Readonly<{ caption?: string 
           label="FeedBack Pro"
           className="h-16 w-16 border-primary/30 bg-primary/10"
         >
-          <JellyfishIcon className="h-7 w-7 text-primary" aria-hidden="true" />
+          <BrandLogo variant="icon" iconClassName="h-7 w-7" />
         </Node>
 
         <div className="z-10 flex flex-col justify-center gap-6">

@@ -118,7 +118,10 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
+  /* Logo: única cor de marca (exceção só da logo; o resto do tema é neutro). */
+  --logo-accent: oklch(0.705 0.213 47.6);
+  --logo-line: oklch(0.21 0.006 56);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -199,6 +202,14 @@
     @apply bg-background text-foreground font-sans antialiased;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    font-size: 1rem; /* corpo 16 px; texto auxiliar usa text-sm (14 px) */
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.2;
   }
 }
 
@@ -254,4 +265,11 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
     black 92%,
     transparent
   );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-fade {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
 }

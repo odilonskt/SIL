@@ -160,3 +160,40 @@ Referência: `packages/frontend/src/components/layout/dashboard-shell.tsx` e `ap
 - **Landmarks**: o menu do `AppSidebar` fica em `<nav aria-label="Principal">`; o `SidebarInset` é um `div`, para que o
   `main#conteudo-principal` (`tabIndex={-1}`, `p-gutter`) seja o único `main` da tela.
 - **Skip link**: `SkipLink` ("Pular para o conteúdo principal") é o primeiro elemento do shell e leva ao `main`.
+
+## Minimalismo e Magic UI
+
+Regras da change `redesign-site-shadcn-style` (spec `site-minimalist-design`), verificadas por
+`packages/frontend/src/app/minimal-ui-source.test.ts` (tetos em constantes no topo do arquivo).
+
+| Regra | Teto |
+|---|---|
+| Seções na Landing (`main > section`) | 7 (6 sem Preços): Hero, Recursos, Como funciona, Integrações, Preços (opcional), FAQ, CTA |
+| Blocos na visão geral do dashboard | 5, um `Card` cada, sem `BlurFade` em bloco de dados |
+| Tamanhos `text-*` na Landing | 6 distintos; pesos 400/500/600; sem `text-[`, `py-[`, `px-[` |
+| Espaço entre seções | `py-section` (64 px, 96 px a partir de 768 px); sem `border-t`/`border-b` entre seções |
+| Cor | só tokens semânticos; sem gradiente, cor literal, sombra acima de `shadow-sm`, `backdrop-blur`, escala no hover |
+| Logos de integração | `text-muted-foreground` (hover `text-foreground`) |
+
+**Magic UI só como detalhe.** Uso pontual permitido: `Marquee` (única faixa contínua da Landing, integrações) e
+`BlurFade` (uma vez por seção, abaixo da primeira dobra, nunca no herói nem em dados). Saíram da Landing e da
+visão geral: `LightRays`, `MagicCard`, `AnimatedBeam` (os arquivos seguem em `magicui/` e `ui/` até a poda da change
+`clarify-design-system-boundary`). No máximo um efeito contínuo visível por viewport.
+
+**Alternativa estática obrigatória**, lida via `useMotionPreferences()` (`lib/motion.ts`) ou por CSS
+`motion-reduce:`: `BlurFade` nunca renderiza o conteúdo escondido no servidor nem em movimento reduzido (só esconde,
+depois de hidratar, o que está abaixo da janela); `Marquee` mostra cada item uma vez, em linha que quebra, com as
+cópias ocultas (`motion-reduce:hidden`) e sem `overflow-hidden`; a máscara `.marquee-fade` é desligada nesse modo.
+
+**Copiar um componente novo do Magic UI**: sem CLI que instale pacote (ela pode tocar `yarn.lock`). Colar o código da
+documentação em `src/components/magicui/<nome>.tsx`, revisar o diff, trocar cores por tokens, ramificar por
+`useMotionPreferences()`, não importar componentes de domínio e usar só pacotes já em `package.json`
+(`motion`, `clsx`, `tailwind-merge`). Se exigir pacote novo, parar e pedir ao dono o `yarn add`.
+
+## Marca
+
+A logo (tucano) é renderizada só por `components/brand/brand-logo.tsx` (`variant="icon"` ou `"horizontal"`: símbolo
+mais o nome em HTML, vindo de `Nav.brand`). O SVG é inline para herdar `currentColor` e as variáveis
+`--logo-accent` e `--logo-line` de `globals.css`; sem `#hex` em `.tsx`. O laranja do bico é a única cor de marca e é
+exceção só da logo: a paleta do restante da interface continua neutra. Fontes em `public/logos/tucano-*.svg`;
+detalhes em `public/LOGO_ACCESSIBILITY_GUIDE.md`.

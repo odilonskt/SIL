@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import api from "@/lib/api";
@@ -123,6 +123,15 @@ describe("DashboardShell", () => {
       expect(mains[0]).toHaveAttribute("tabindex", "-1");
       expect(mains[0]).toHaveClass("focus:outline-none");
       expect(mains[0]).toHaveTextContent("conteúdo");
+    });
+
+    it("a barra superior não usa backdrop-blur e traz título, busca, tema e notificações", async () => {
+      renderShell(0);
+      const header = screen.getByRole("banner");
+      expect(header.outerHTML).not.toContain("backdrop-blur");
+      expect(within(header).getByRole("heading", { level: 1 })).toBeInTheDocument();
+      expect(within(header).getAllByLabelText(SEARCH_LABEL)).toHaveLength(2);
+      expect(await within(header).findByRole("link", { name: "Notificações" })).toBeInTheDocument();
     });
 
     it("mantém o título h1", () => {

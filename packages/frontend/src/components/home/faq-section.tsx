@@ -21,13 +21,11 @@ export async function FaqSection() {
   const t = await getTranslations("FAQ");
 
   return (
-    <section className="border-t border-border/50 py-section">
+    <section className="py-section">
       <div className="mx-auto max-w-3xl px-gutter">
         <BlurFade inView>
           <div className="mb-8 text-center">
-            <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              {t("heading")}
-            </h2>
+            <h2 className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h2>
             <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
               {t("subheading")}
             </p>
@@ -35,7 +33,7 @@ export async function FaqSection() {
         </BlurFade>
 
         <BlurFade inView delay={0.1}>
-          <Accordion type="single" collapsible className="w-full space-y-6">
+          <Accordion type="single" collapsible className="w-full space-y-4">
             {FAQ_ITEMS.map(({ key }, index) => (
               <AccordionItem
                 key={key}
