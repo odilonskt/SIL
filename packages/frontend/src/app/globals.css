@@ -119,9 +119,6 @@
 
 :root {
   --radius: 0.625rem;
-  /* Logo: única cor de marca (exceção só da logo; o resto do tema é neutro). */
-  --logo-accent: oklch(0.705 0.213 47.6);
-  --logo-line: oklch(0.21 0.006 56);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);

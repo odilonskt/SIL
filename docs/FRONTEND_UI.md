@@ -192,8 +192,7 @@ documentação em `src/components/magicui/<nome>.tsx`, revisar o diff, trocar co
 
 ## Marca
 
-A logo (tucano) é renderizada só por `components/brand/brand-logo.tsx` (`variant="icon"` ou `"horizontal"`: símbolo
-mais o nome em HTML, vindo de `Nav.brand`). O SVG é inline para herdar `currentColor` e as variáveis
-`--logo-accent` e `--logo-line` de `globals.css`; sem `#hex` em `.tsx`. O laranja do bico é a única cor de marca e é
-exceção só da logo: a paleta do restante da interface continua neutra. Fontes em `public/logos/tucano-*.svg`;
-detalhes em `public/LOGO_ACCESSIBILITY_GUIDE.md`.
+A logo (SIL) é renderizada só por `components/brand/brand-logo.tsx` (`variant="icon"` ou `"horizontal"`: símbolo
+mais o nome em HTML, vindo de `Nav.brand`). O SVG é inline e monocromático: herda `currentColor`, sem `#hex` em
+`.tsx`, e a paleta da interface continua neutra. Fontes em `public/logos/sil/`; detalhes em
+`public/LOGO_ACCESSIBILITY_GUIDE.md`.
