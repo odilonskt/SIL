@@ -72,5 +72,21 @@
       "success": "¡Suscripción confirmada! Revisa tu correo.",
       "error": "No se pudo completar la suscripción. Inténtalo de nuevo."
     }
+  },
+  "RouteError": {
+    "title": "Algo salió mal",
+    "description": "No se pudo mostrar esta pantalla. Inténtalo de nuevo; si continúa, vuelve más tarde.",
+    "retry": "Intentar de nuevo",
+    "home": "Ir al inicio",
+    "dashboard": "Ir al panel"
+  },
+  "NotFound": {
+    "title": "Página no encontrada",
+    "description": "La dirección no existe o fue movida.",
+    "home": "Ir al inicio",
+    "dashboard": "Ir al panel"
+  },
+  "Loading": {
+    "label": "Cargando"
   }
 }

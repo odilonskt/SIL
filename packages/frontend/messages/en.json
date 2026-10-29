@@ -211,5 +211,21 @@
       "success": "Subscription confirmed! Check your email.",
       "error": "Couldn't complete the subscription. Try again."
     }
+  },
+  "RouteError": {
+    "title": "Something went wrong",
+    "description": "We couldn't display this screen. Try again; if it keeps happening, come back later.",
+    "retry": "Try again",
+    "home": "Go to home",
+    "dashboard": "Go to dashboard"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The address doesn't exist or has been moved.",
+    "home": "Go to home",
+    "dashboard": "Go to dashboard"
+  },
+  "Loading": {
+    "label": "Loading"
   }
 }

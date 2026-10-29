@@ -211,5 +211,21 @@
       "success": "Inscrição confirmada! Verifique seu e-mail.",
       "error": "Não foi possível concluir a inscrição. Tente novamente."
     }
+  },
+  "RouteError": {
+    "title": "Algo deu errado",
+    "description": "Não foi possível exibir esta tela. Tente novamente; se continuar, volte mais tarde.",
+    "retry": "Tentar novamente",
+    "home": "Ir para o início",
+    "dashboard": "Ir para o painel"
+  },
+  "NotFound": {
+    "title": "Página não encontrada",
+    "description": "O endereço não existe ou foi movido.",
+    "home": "Ir para o início",
+    "dashboard": "Ir para o painel"
+  },
+  "Loading": {
+    "label": "Carregando"
   }
 }
