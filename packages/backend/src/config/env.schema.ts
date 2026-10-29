@@ -28,7 +28,12 @@ const envSchema = z.object({
   SMTP_PORT: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
     // só decimal simples: Number() aceitaria 0x1F, 5e2, +587
-    z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).pipe(z.number().max(65535)).optional(),
+    z
+      .string()
+      .regex(/^[1-9]\d{0,4}$/)
+      .transform(Number)
+      .pipe(z.number().max(65535))
+      .optional(),
   ),
   SMTP_SECURE: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim().toLowerCase() || undefined : v),
