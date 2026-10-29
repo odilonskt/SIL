@@ -1,21 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
-import { ChevronDown, Eye, MessageSquare, Plus, Tags } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { Plus, Tags } from "lucide-react";
 
-import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -25,138 +15,41 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import api from "@/lib/api";
-import { getApiErrorMessage } from "@/lib/errors";
 
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
+import { ProductCard } from "./product-card";
 import { ProductFormDialog } from "./product-form-dialog";
-import type { Category, Product, ProductStats, ProductStatus, ProductsListResponse } from "./types";
-
-const STATUS_LABEL: Record<ProductStatus, string> = {
-  PENDING: "Pendente",
-  APPROVED: "Aprovado",
-  REJECTED: "Rejeitado",
-  ARCHIVED: "Arquivado",
-};
-
-const STATUS_VARIANT: Record<ProductStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  PENDING: "secondary",
-  APPROVED: "default",
-  REJECTED: "destructive",
-  ARCHIVED: "outline",
-};
-
-const PAGE_SIZE = 10;
-
-function formatPrice(value: number | null): string {
-  if (value === null) {
-    return "—";
-  }
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-}
+import { ProductStatsCards } from "./product-stats-cards";
+import { ProductsPagination } from "./products-pagination";
+import type { Product } from "./types";
+import { useProductsList } from "./use-products-list";
 
 export function ProductsList() {
-  const { user, isLoading: isAuthLoading } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
-  const searchParams = useSearchParams();
-  const initialSearch = searchParams.get("search") ?? "";
-
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [meta, setMeta] = useState<ProductsListResponse["meta"] | null>(null);
-  const [stats, setStats] = useState<ProductStats | null>(null);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
-  const [error, setError] = useState("");
-
-  const [search, setSearch] = useState(initialSearch);
-  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [page, setPage] = useState(1);
+  const {
+    user,
+    isAuthLoading,
+    isAdmin,
+    categories,
+    products,
+    meta,
+    stats,
+    isLoadingProducts,
+    error,
+    search,
+    setSearch,
+    categoryFilter,
+    handleCategoryChange,
+    page,
+    setPage,
+    loadCategories,
+    loadProducts,
+    handleDelete,
+    handleStatusChange,
+  } = useProductsList();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCategoriesDialogOpen, setIsCategoriesDialogOpen] = useState(false);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedSearch(search);
-      setPage(1);
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [search]);
-
-  const loadCategories = useCallback(async () => {
-    try {
-      const response = await api.get<Category[]>("/categories");
-      setCategories(response.data);
-    } catch {
-      // Filtro/form de categoria fica vazio — não é crítico pra listagem em si.
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!user) {
-      return;
-    }
-    void loadCategories();
-    api
-      .get<ProductStats>("/products/stats")
-      .then((response) => setStats(response.data))
-      .catch(() => {
-        // Sem dado real disponível — a tira de estatísticas simplesmente não aparece.
-      });
-  }, [user, loadCategories]);
-
-  const loadProducts = useCallback(async () => {
-    setIsLoadingProducts(true);
-    setError("");
-    try {
-      const response = await api.get<ProductsListResponse>("/products", {
-        params: {
-          page,
-          limit: PAGE_SIZE,
-          category: categoryFilter !== "all" ? categoryFilter : undefined,
-          search: debouncedSearch || undefined,
-        },
-      });
-      setProducts(response.data.products);
-      setMeta(response.data.meta);
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao carregar produtos"));
-    } finally {
-      setIsLoadingProducts(false);
-    }
-  }, [page, categoryFilter, debouncedSearch]);
-
-  useEffect(() => {
-    if (user) {
-      void loadProducts();
-    }
-  }, [user, loadProducts]);
-
-  const handleDelete = async (product: Product): Promise<void> => {
-    if (!window.confirm(`Excluir "${product.name}"? Essa ação não pode ser desfeita.`)) {
-      return;
-    }
-    try {
-      await api.delete(`/products/${product.id}`);
-      await loadProducts();
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao excluir o produto"));
-    }
-  };
-
-  const handleStatusChange = async (
-    product: Product,
-    action: "approve" | "reject" | "archive"
-  ): Promise<void> => {
-    try {
-      await api.patch(`/products/${product.id}/${action}`);
-      await loadProducts();
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao atualizar o status do produto"));
-    }
-  };
 
   if (isAuthLoading) {
     return <Skeleton className="h-64 rounded-lg" />;
@@ -198,32 +91,7 @@ export function ProductsList() {
         )}
       </div>
 
-      {stats && (
-        <div className="mt-6 grid grid-cols-3 gap-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Produtos aprovados
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-2xl font-bold">{stats.totalProducts}</CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Visualizações
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-2xl font-bold">{stats.totalViews}</CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Feedbacks</CardTitle>
-            </CardHeader>
-            <CardContent className="text-2xl font-bold">{stats.totalFeedbacks}</CardContent>
-          </Card>
-        </div>
-      )}
+      {stats && <ProductStatsCards stats={stats} />}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Input
@@ -233,13 +101,7 @@ export function ProductsList() {
           onChange={(e) => setSearch(e.target.value)}
           className="sm:max-w-sm"
         />
-        <Select
-          value={categoryFilter}
-          onValueChange={(value) => {
-            setCategoryFilter(value);
-            setPage(1);
-          }}
-        >
+        <Select value={categoryFilter} onValueChange={handleCategoryChange}>
           <SelectTrigger className="sm:w-56" aria-label="Filtrar por categoria">
             <SelectValue placeholder="Todas as categorias" />
           </SelectTrigger>
@@ -262,7 +124,9 @@ export function ProductsList() {
 
       <div className="mt-6">{renderProductsBody()}</div>
 
-      {meta && meta.totalPages > 1 && renderPagination()}
+      {meta && meta.totalPages > 1 && (
+        <ProductsPagination page={page} meta={meta} onPageChange={setPage} />
+      )}
 
       {isAdmin && (
         <>
@@ -306,141 +170,23 @@ export function ProductsList() {
       <ul className="space-y-3">
         {products.map((product) => (
           <li key={product.id}>
-            <Card>
-              <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex min-w-0 flex-1 gap-3">
-                  {product.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.imageUrl}
-                      alt=""
-                      className="h-12 w-12 shrink-0 rounded-md object-cover"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{product.name}</span>
-                      {isAdmin && (
-                        <Badge variant={STATUS_VARIANT[product.status]}>
-                          {STATUS_LABEL[product.status]}
-                        </Badge>
-                      )}
-                      <Badge variant="outline">{product.category.name}</Badge>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                      {product.description}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {formatPrice(product.price)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        {product._count.views}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                        {product._count.feedbacks}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {isAdmin && (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setEditingProduct(product);
-                        setIsFormOpen(true);
-                      }}
-                    >
-                      Editar
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm">
-                          Status
-                          <ChevronDown className="ml-1 h-3.5 w-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {product.status !== "APPROVED" && (
-                          <DropdownMenuItem
-                            onClick={() => {
-                              void handleStatusChange(product, "approve");
-                            }}
-                          >
-                            Aprovar
-                          </DropdownMenuItem>
-                        )}
-                        {product.status !== "REJECTED" && (
-                          <DropdownMenuItem
-                            onClick={() => {
-                              void handleStatusChange(product, "reject");
-                            }}
-                          >
-                            Rejeitar
-                          </DropdownMenuItem>
-                        )}
-                        {product.status !== "ARCHIVED" && (
-                          <DropdownMenuItem
-                            onClick={() => {
-                              void handleStatusChange(product, "archive");
-                            }}
-                          >
-                            Arquivar
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => {
-                        void handleDelete(product);
-                      }}
-                    >
-                      Excluir
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <ProductCard
+              product={product}
+              isAdmin={isAdmin}
+              onEdit={(selected) => {
+                setEditingProduct(selected);
+                setIsFormOpen(true);
+              }}
+              onStatusChange={(selected, action) => {
+                void handleStatusChange(selected, action);
+              }}
+              onDelete={(selected) => {
+                void handleDelete(selected);
+              }}
+            />
           </li>
         ))}
       </ul>
-    );
-  }
-
-  function renderPagination(): React.JSX.Element {
-    if (!meta || meta.totalPages <= 1) {
-      return <></>;
-    }
-    return (
-      <div className="mt-6 flex items-center justify-center gap-3">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
-        >
-          Anterior
-        </Button>
-        <span className="text-sm text-muted-foreground">
-          Página {meta.page} de {meta.totalPages}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page >= meta.totalPages}
-          onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-        >
-          Próxima
-        </Button>
-      </div>
     );
   }
 }
