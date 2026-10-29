@@ -1,92 +1,75 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import {
-  AnimatePresence,
-  motion,
-  useInView,
-  type MotionProps,
-  type UseInViewOptions,
-  type Variants,
-} from "motion/react";
+import { motion, useInView, type MotionProps, type UseInViewOptions } from "motion/react";
 
-type MarginType = UseInViewOptions["margin"];
+import { useMotionPreferences } from "@/lib/motion";
 
-interface BlurFadeProps extends MotionProps {
+interface BlurFadeProps extends Omit<MotionProps, "variants"> {
   children: React.ReactNode;
   className?: string;
-  variant?: {
-    hidden: { y: number };
-    visible: { y: number };
-  };
   duration?: number;
   delay?: number;
   offset?: number;
-  direction?: "up" | "down" | "left" | "right";
   inView?: boolean;
-  inViewMargin?: MarginType;
+  inViewMargin?: UseInViewOptions["margin"];
   blur?: string;
 }
 
-const getFilter = (v: Variants[string]) => (typeof v === "function" ? undefined : v.filter);
-
+/**
+ * Entrada suave de um bloco abaixo da dobra (uma vez por seção, nunca no herói).
+ * O conteúdo é sempre renderizado visível no servidor, na hidratação e em movimento
+ * reduzido; só depois de montar, e só se o bloco estiver abaixo da janela, ele é
+ * escondido (sem transição) para então entrar quando rolar até ele.
+ * Sem `inView` o bloco não anima: nunca nasce com opacity 0.
+ */
 export function BlurFade({
   children,
   className,
-  variant,
   duration = 0.4,
   delay = 0,
   offset = 6,
-  direction = "down",
   inView = false,
   inViewMargin = "-50px",
   blur = "6px",
   ...props
 }: BlurFadeProps) {
-  const ref = useRef(null);
-  const inViewResult = useInView(ref, { once: true, margin: inViewMargin });
-  const isInView = !inView || inViewResult;
-  const defaultVariants: Variants = {
-    hidden: {
-      [direction === "left" || direction === "right" ? "x" : "y"]:
-        direction === "right" || direction === "down" ? -offset : offset,
-      opacity: 0,
-      filter: `blur(${blur})`,
-    },
-    visible: {
-      [direction === "left" || direction === "right" ? "x" : "y"]: 0,
-      opacity: 1,
-      filter: `blur(0px)`,
-    },
-  };
-  const combinedVariants = variant ?? defaultVariants;
+  const { prefersReducedMotion } = useMotionPreferences();
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { once: true, margin: inViewMargin });
+  const [belowFold, setBelowFold] = useState(false);
 
-  const hiddenFilter = getFilter(combinedVariants.hidden);
-  const visibleFilter = getFilter(combinedVariants.visible);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.getBoundingClientRect().top > window.innerHeight) {
+      setBelowFold(true);
+    }
+  }, []);
 
-  const shouldTransitionFilter =
-    hiddenFilter != null && visibleFilter != null && hiddenFilter !== visibleFilter;
-
-  return (
-    <AnimatePresence>
-      <motion.div
-        ref={ref}
-        initial="hidden"
-        animate={isInView ? "visible" : "hidden"}
-        exit="hidden"
-        variants={combinedVariants}
-        transition={{
-          delay: 0.04 + delay,
-          duration,
-          ease: "easeOut",
-          ...(shouldTransitionFilter ? { filter: { duration } } : {}),
-        }}
-        className={className}
-        {...props}
-      >
+  if (prefersReducedMotion || !inView) {
+    return (
+      <div ref={ref} className={className}>
         {children}
-      </motion.div>
-    </AnimatePresence>
+      </div>
+    );
+  }
+
+  const hidden = belowFold && !seen;
+  return (
+    <motion.div
+      ref={ref}
+      initial={false}
+      animate={
+        hidden
+          ? { opacity: 0, y: offset, filter: `blur(${blur})` }
+          : { opacity: 1, y: 0, filter: "blur(0px)" }
+      }
+      transition={hidden ? { duration: 0 } : { delay: 0.04 + delay, duration, ease: "easeOut" }}
+      className={className}
+      {...props}
+    >
+      {children}
+    </motion.div>
   );
 }

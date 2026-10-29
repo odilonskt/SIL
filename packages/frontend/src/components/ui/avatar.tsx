@@ -34,7 +34,7 @@ const Avatar = React.forwardRef<React.ElementRef<typeof AvatarPrimitive.Root>, A
         <AvatarPrimitive.Root
           ref={ref}
           className={cn(
-            "relative flex shrink-0 overflow-hidden rounded-full border-2 border-background shadow-sm transition-transform duration-300 hover:scale-105",
+            "relative flex shrink-0 overflow-hidden rounded-full border border-background shadow-sm",
             sizeClasses[size],
             className
           )}
