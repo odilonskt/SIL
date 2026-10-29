@@ -1,0 +1,35 @@
+Comandos `yarn` rodam no Windows (ver `CLAUDE.md` da raiz); a partir do WSL use `cmd.exe /c "cd /d <caminho> && yarn ..."`.
+Teste antes do código: o teste deve **falhar** contra o código atual. Nenhum valor real de senha ou servidor entra em
+teste, exemplo ou doc: use valores sintéticos.
+Pré-requisito: o dono confirma a opção B (subir e registrar erro alto) em `design.md`. Se escolher A, parar e voltar ao
+`spec-writer` antes do grupo 1.3-1.4.
+Ordem entre changes: o grupo 1 não depende das outras (se `harden-credential-crypto-and-config` já criou
+`env.schema.spec.ts`, estender em vez de recriar); o grupo 2 vem **depois** do grupo 4 de
+`harden-credential-crypto-and-config` (mesmo `backend.environment`, mesmos exemplos e mesma doc).
+
+## 1. Backend: parse de SMTP_SECURE e erro alto em produção (executor: backend)
+
+- [x] 1.1 Criar (ou estender) `packages/backend/src/config/env.schema.spec.ts` com os cenários de "SMTP_SECURE tem parse booleano estrito" (`"false"`, `"0"`, `"true"`, `"1"`, `"TRUE"`, ausente, vazio, `"talvez"`, `"yes"`) e o de "o schema não passa a exigir e-mail em produção". Verificar com `yarn --cwd packages/backend test --testPathPattern=env.schema` e **confirmar que `"false"` e os inválidos FALHAM** contra o schema atual
+- [x] 1.2 Em `config/env.schema.ts:29`, trocar `z.coerce.boolean().optional()` por `z.preprocess` (trim, minúsculas, vazio vira `undefined`) sobre `z.enum(['true','false','1','0'])` com `.transform` para booleano e mensagem em pt-BR citando `SMTP_SECURE` e os valores aceitos; não tocar no resto do schema. Verificar com `yarn --cwd packages/backend test --testPathPattern=env.schema && yarn --cwd packages/backend type-check`
+- [x] 1.3 Criar `packages/backend/src/modules/shared/mail/mail.service.spec.ts` (ConfigService falso, `nodemailer.createTransport` e `Logger` espionados) com os cenários de "Produção sem e-mail utilizável gera erro alto no log" (sem `SMTP_HOST`, `MAIL_FROM` ausente e `example.com`, produção correta, desenvolvimento) e o de `secure: false` repassado ao transporte. Verificar com `yarn --cwd packages/backend test --testPathPattern=mail.service` e **confirmar que os cenários de `Logger.error` FALHAM** contra o código atual
+- [x] 1.4 Em `mail.service.ts` (`onModuleInit`), quando `NODE_ENV` (via `ConfigService`) for `production`, chamar `this.logger.error` para `SMTP_HOST` vazio e para `MAIL_FROM` ausente ou do domínio `example.com`/subdomínio, citando só nomes de variáveis e o impacto (reset de senha e avisos de segurança não serão enviados); não lançar erro, não alterar o fluxo de `warn` em desenvolvimento nem o fallback de `from`. Verificar com `yarn --cwd packages/backend test --testPathPattern="mail.service|env.schema" && yarn --cwd packages/backend type-check && yarn --cwd packages/backend lint:check`
+- [ ] 1.5 Prova de comportamento: subir `NODE_ENV=production` com as demais variáveis sintéticas válidas, sem `SMTP_HOST`, e conferir que o backend sobe, responde `200` em `/api/v1/status` e o log traz a linha `error` citando `SMTP_HOST`. Verificar com a saída do boot anexada ao PR, sem valores de variáveis
+
+## 2. Exemplos, compose e documentação (executor: devops)
+
+`docs/ENVIRONMENT_VARIABLES.md` fica com o **devops** (já está no grupo de docs de ambiente das changes vizinhas e o
+backend não precisa tocá-lo).
+
+- [x] 2.1 Nos quatro exemplos (`.env.example`, `packages/backend/.env.example`, `packages/backend/.env.docker.example`, `.env.production.example`): remover `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS` e `MAIL_SECURE`; deixar um único bloco `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` (`"false"` com comentário dos valores aceitos), `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (sem duplicata; em `packages/backend/.env.example` remover o `MAIL_FROM` das linhas 21 e 89 e manter um só); `MAIL_FROM` com placeholder `no-reply@seu-dominio.com`, não `example.com`; comentário de que sem `SMTP_HOST` o e-mail só é logado e que em produção isso gera erro no log. Verificar com `grep -rnE "MAIL_(HOST|PORT|USER|PASS|SECURE)" .env.example .env.production.example packages/backend/.env.example packages/backend/.env.docker.example` sem resultado e `for f in .env.example .env.production.example packages/backend/.env.example packages/backend/.env.docker.example; do grep -cE "^(SMTP_HOST|SMTP_PORT|SMTP_SECURE|SMTP_USER|SMTP_PASSWORD|MAIL_FROM)=" $f; done` imprimindo `6` quatro vezes
+- [x] 2.2 Em `docker-compose.prod.yml` (`backend.environment`), acrescentar `SMTP_HOST`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` e `MAIL_FROM` como `${VAR:-}` e `SMTP_PORT` como `${SMTP_PORT:-587}` (o schema rejeita `""`, pois `z.coerce.number().int().positive()` converte `""` em 0), nenhuma com `:?`, sem tocar em `ports`, senhas, `CORS_*`, cifra nem `REDIS_URL` (outras changes). Em `docker-compose.yml` não há nada a mudar (usa `env_file`); confirmar sem editar. Verificar com `docker compose -f docker-compose.prod.yml config` com `SMTP_HOST` e `MAIL_FROM` sintéticos no ambiente mostrando as seis em `services.backend.environment`, `SMTP_PORT` igual a `587` quando não definida, e sem as demais o comando não falhar por causa delas
+- [x] 2.3 Documentar em `docs/ENVIRONMENT_VARIABLES.md` as seis variáveis (descrição, padrão, valores aceitos de `SMTP_SECURE`, esperadas em produção, comportamento sem SMTP) e ajustar `docs/DEPLOY.md:548` para apontar para essa seção. Verificar com `for v in SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASSWORD MAIL_FROM; do grep -c "\`$v\`" docs/ENVIRONMENT_VARIABLES.md; done` com todas as contagens >= 1 e `grep -nE "MAIL_(HOST|PORT|USER|PASS|SECURE)" docs/ENVIRONMENT_VARIABLES.md docs/DEPLOY.md` sem resultado
+
+## 3. Fechamento
+
+- [ ] 3.1 [backend] Suíte inteira, tipos e lint sem `--fix`. Verificar com `yarn --cwd packages/backend test && yarn --cwd packages/backend type-check && yarn --cwd packages/backend lint:check`
+- [ ] 3.2 [devops] Prova de envio real (humano, fora do CI): com um SMTP de teste e `SMTP_SECURE="false"` na porta 587, disparar um reset de senha e confirmar a entrega (esta é a confirmação de que o nodemailer falhava com `secure: true`). Verificar com o registro do resultado, sem credenciais
+- [ ] 3.3 [devops] Verificação humana antes do deploy em produção: quem opera confere o `SMTP_SECURE` e a porta atuais de cada ambiente. Quem usa a porta 465 com `SMTP_SECURE="false"` ou `"0"` (hoje conecta com TLS implícito, por o valor virar `true`) deve passar a `SMTP_SECURE=true`, senão passa a STARTTLS na 465 e falha; quem usa valor como `yes`/`on`/`no`/`off` deve trocar por `true`/`false`, senão o boot falha na validação. Verificar com o registro, por ambiente, de "porta e `SMTP_SECURE` conformes" ou "ajustado" (sem credenciais)
+
+## Workflow follow-up
+
+`qa` confere os cenários do `email-config` (incluindo 1.5 e a prova real do 3.2); `devops` analisa a ordem de aplicação com `harden-credential-crypto-and-config` (e `fix-dev-environment`) sobre os mesmos exemplos, compose e doc; arquivar a change só depois da revisão (`openspec archive`).

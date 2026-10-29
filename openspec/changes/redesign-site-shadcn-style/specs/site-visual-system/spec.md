@@ -13,6 +13,19 @@ sistema.
 - **WHEN** uma tela exibe cartão, campo de texto e seletor lado a lado
 - **THEN** os três usam o mesmo raio e a mesma espessura de borda do sistema
 
+### Requirement: Controles com raio moderado e interação discreta
+Botões, campos, cartões e seletores SHALL usar o raio moderado do sistema (derivado de `--radius`) com borda de 1 px,
+e botões SHALL NOT ter formato de pílula (`rounded-full`) nem animação de escala no clique; a transição de hover e foco
+SHALL ser apenas de cor, com duração curta. Pílula fica reservada a `Badge`, chip e avatar.
+
+#### Scenario: Botão do sistema
+- **WHEN** `buttonVariants` é renderizado em todas as variantes e tamanhos
+- **THEN** a classe resultante não contém `rounded-full`, `active:scale` nem `transition-all`, e o botão mantém altura mínima de 44 px em ponteiro grosseiro
+
+#### Scenario: Pílula só onde permitido
+- **WHEN** os arquivos da Landing, da visão geral e do shell são varridos por `rounded-full`
+- **THEN** as correspondências estão apenas em `Badge`, avatar ou chip, e cada exceção restante está justificada em `final-audit.md`
+
 ### Requirement: Texto fácil de ler
 O corpo de texto SHALL ter pelo menos 16 px, o texto auxiliar pelo menos 14 px, entrelinha mínima de 1,5 no texto
 corrido e largura de linha entre 45 e 75 caracteres, nos dois temas e em todos os idiomas, inclusive árabe (RTL).
