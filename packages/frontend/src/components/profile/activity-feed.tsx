@@ -14,7 +14,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { BlurFade } from "@/components/magicui/blur-fade";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -156,27 +155,28 @@ export function ActivityFeed({ className }: { className?: string }) {
     }
     return (
       <ul className="space-y-1">
-        {items.map((item, index) => {
+        {items.map((item) => {
           const meta = ACTION_META[item.action] ?? {
             label: item.action,
             icon: Link2,
           };
           const Icon = meta.icon;
           return (
-            <BlurFade key={item.id} delay={index * 0.03} inView>
-              <li className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm">{meta.label}</span>
-                <time dateTime={item.createdAt} className="shrink-0 text-xs text-muted-foreground">
-                  {formatDistanceToNowStrict(new Date(item.createdAt), {
-                    locale: ptBR,
-                    addSuffix: true,
-                  })}
-                </time>
-              </li>
-            </BlurFade>
+            <li
+              key={item.id}
+              className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">{meta.label}</span>
+              <time dateTime={item.createdAt} className="shrink-0 text-xs text-muted-foreground">
+                {formatDistanceToNowStrict(new Date(item.createdAt), {
+                  locale: ptBR,
+                  addSuffix: true,
+                })}
+              </time>
+            </li>
           );
         })}
       </ul>

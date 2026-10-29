@@ -1,10 +1,8 @@
 import { BarChart3, Link2, SlidersHorizontal, Rocket } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
 import { BlurFade } from "@/components/magicui/blur-fade";
-import { MagicCard } from "@/components/magicui/magic-card";
-import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 
 const STEP_KEYS = [
   { key: "generateLink", icon: Link2 },
@@ -27,7 +25,7 @@ export async function HowItWorksSection() {
           <div className="mx-auto max-w-2xl text-center">
             <h2
               id="how-it-works-heading"
-              className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="text-balance text-3xl font-semibold tracking-tight"
             >
               {t("heading")}
             </h2>
@@ -35,40 +33,32 @@ export async function HowItWorksSection() {
               {t("subheading")}
             </p>
           </div>
-        </BlurFade>
 
-        <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {STEP_KEYS.map(({ key, icon: Icon }, index) => (
-            <li key={key} className="h-full">
-              <BlurFade inView delay={0.08 * index} className="h-full">
-                <MagicCard className="h-full rounded-2xl shadow-sm" gradientOpacity={0.12}>
-                  <CardHeader>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
-                        aria-hidden="true"
-                      >
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {t("stepLabel", { number: index + 1 })}
-                      </span>
-                    </div>
-                    <CardTitle className="pt-2 text-base font-semibold">
-                      {t(`steps.${key}.title`)}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription>{t(`steps.${key}.description`)}</CardDescription>
-                  </CardContent>
-                </MagicCard>
-              </BlurFade>
-            </li>
-          ))}
-        </ol>
-
-        <BlurFade inView delay={0.3} className="mt-8">
-          <IntegrationFlowDiagram caption="Do marketplace ao seu canal de divulgação, automaticamente." />
+          <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEP_KEYS.map(({ key, icon: Icon }, index) => (
+              <li key={key} className="h-full">
+                <Card className="flex h-full flex-col gap-4 p-card">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground"
+                      aria-hidden="true"
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="text-sm font-medium text-muted-foreground">
+                      {t("stepLabel", { number: index + 1 })}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold tracking-tight">{t(`steps.${key}.title`)}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {t(`steps.${key}.description`)}
+                    </p>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ol>
         </BlurFade>
       </div>
     </section>

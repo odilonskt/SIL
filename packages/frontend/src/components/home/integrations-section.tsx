@@ -39,37 +39,6 @@ import { Marquee } from "@/components/magicui/marquee";
 
 import { IntegrationBadge } from "./integration-badge";
 
-// Cores oficiais de cada marca (fonte: dataset da Simple Icons). Marcas cujo
-// logo oficial é preto/branco (X, TikTok Shop, Notion) ficam de fora de
-// propósito — pra elas usamos a cor do texto do tema, que já se adapta ao
-// dark mode.
-const BRAND_COLOR = {
-  aliexpress: "#FF4747",
-  shopee: "#EE4D2D",
-  ebay: "#E53238",
-  etsy: "#F16521",
-  rakuten: "#BF0000",
-  telegram: "#26A5E4",
-  discord: "#5865F2",
-  whatsapp: "#25D366",
-  instagram: "#FF0069",
-  postiz: "#612BD3",
-  wechat: "#07C160",
-  weibo: "#E6162D",
-  vk: "#0077FF",
-  line: "#00C300",
-  leroymerlin: "#78BE20",
-  ikea: "#0058A3",
-  samsung: "#1428A0",
-  expedia: "#191E3B",
-  tripdotcom: "#287DFA",
-  vodafone: "#E60000",
-  sky: "#0072C9",
-  nordvpn: "#4687FF",
-  bookingdotcom: "#003A9A",
-  hp: "#0096D6",
-} as const;
-
 // JD.com, Dafiti e Fast Shop não têm logo de marca disponível numa fonte
 // confiável (nem ícone vetorial na nossa biblioteca, nem arquivo de logo
 // licenciado pra uso) — usamos um ícone genérico de loja nesses casos, em
@@ -82,16 +51,16 @@ const BRAND_COLOR = {
 const marketplaces = [
   { imageSrc: "/logos/marketplaces/mercado-livre.svg", label: "Mercado Livre" },
   { imageSrc: "/logos/marketplaces/amazon.svg", label: "Amazon" },
-  { icon: SiAliexpress, color: BRAND_COLOR.aliexpress, label: "AliExpress" },
-  { icon: SiShopee, color: BRAND_COLOR.shopee, label: "Shopee" },
+  { icon: SiAliexpress, label: "AliExpress" },
+  { icon: SiShopee, label: "Shopee" },
   { imageSrc: "/logos/marketplaces/magazine-luiza.svg", label: "Magazine Luiza*" },
   { imageSrc: "/logos/marketplaces/americanas.svg", label: "Americanas*" },
   { imageSrc: "/logos/marketplaces/casas-bahia.svg", label: "Casas Bahia*" },
-  { icon: SiEbay, color: BRAND_COLOR.ebay, label: "eBay" },
-  { icon: SiEtsy, color: BRAND_COLOR.etsy, label: "Etsy" },
+  { icon: SiEbay, label: "eBay" },
+  { icon: SiEtsy, label: "Etsy" },
   { icon: SiTiktok, label: "TikTok Shop" },
   { icon: Store, label: "JD.com" },
-  { icon: SiRakuten, color: BRAND_COLOR.rakuten, label: "Rakuten" },
+  { icon: SiRakuten, label: "Rakuten" },
   { imageSrc: "/logos/marketplaces/kabum.png", label: "KaBuM!*" },
   { imageSrc: "/logos/marketplaces/natura.svg", label: "Natura*" },
   { imageSrc: "/logos/marketplaces/netshoes.svg", label: "Netshoes*" },
@@ -102,38 +71,38 @@ const marketplaces = [
   { imageSrc: "/logos/marketplaces/cea.svg", label: "C&A*" },
   { icon: Store, label: "Fast Shop*" },
   { imageSrc: "/logos/marketplaces/tok-stok.png", label: "Tok&Stok*" },
-  { icon: SiLeroymerlin, color: BRAND_COLOR.leroymerlin, label: "Leroy Merlin*" },
-  { icon: SiIkea, color: BRAND_COLOR.ikea, label: "Ikea*" },
+  { icon: SiLeroymerlin, label: "Leroy Merlin*" },
+  { icon: SiIkea, label: "Ikea*" },
   { icon: SiNike, label: "Nike*" },
   { icon: SiAdidas, label: "Adidas*" },
   { icon: SiUnderarmour, label: "Under Armour*" },
-  { icon: SiSamsung, color: BRAND_COLOR.samsung, label: "Samsung*" },
+  { icon: SiSamsung, label: "Samsung*" },
   { imageSrc: "/logos/marketplaces/dyson.svg", label: "Dyson*" },
-  { icon: SiExpedia, color: BRAND_COLOR.expedia, label: "Expedia*" },
+  { icon: SiExpedia, label: "Expedia*" },
   { icon: SiHilton, label: "Hilton*" },
-  { icon: SiTripdotcom, color: BRAND_COLOR.tripdotcom, label: "Trip.com*" },
+  { icon: SiTripdotcom, label: "Trip.com*" },
   { imageSrc: "/logos/marketplaces/sephora.svg", label: "Sephora*" },
   { icon: Store, label: "Lookfantastic*" },
   { imageSrc: "/logos/marketplaces/douglas.svg", label: "Douglas*" },
-  { icon: SiVodafone, color: BRAND_COLOR.vodafone, label: "Vodafone*" },
-  { icon: SiSky, color: BRAND_COLOR.sky, label: "Sky*" },
+  { icon: SiVodafone, label: "Vodafone*" },
+  { icon: SiSky, label: "Sky*" },
   { imageSrc: "/logos/marketplaces/wayfair.svg", label: "Wayfair*" },
-  { icon: SiNordvpn, color: BRAND_COLOR.nordvpn, label: "NordVPN*" },
-  { icon: SiBookingdotcom, color: BRAND_COLOR.bookingdotcom, label: "Booking.com*" },
-  { icon: SiHp, color: BRAND_COLOR.hp, label: "HP*" },
+  { icon: SiNordvpn, label: "NordVPN*" },
+  { icon: SiBookingdotcom, label: "Booking.com*" },
+  { icon: SiHp, label: "HP*" },
 ];
 
 const channels = [
-  { icon: SiTelegram, color: BRAND_COLOR.telegram, label: "Telegram" },
-  { icon: SiDiscord, color: BRAND_COLOR.discord, label: "Discord" },
-  { icon: SiWhatsapp, color: BRAND_COLOR.whatsapp, label: "WhatsApp" },
-  { icon: SiInstagram, color: BRAND_COLOR.instagram, label: "Instagram" },
+  { icon: SiTelegram, label: "Telegram" },
+  { icon: SiDiscord, label: "Discord" },
+  { icon: SiWhatsapp, label: "WhatsApp" },
+  { icon: SiInstagram, label: "Instagram" },
   { icon: SiX, label: "X" },
-  { icon: SiPostiz, color: BRAND_COLOR.postiz, label: "Postiz" },
-  { icon: SiWechat, color: BRAND_COLOR.wechat, label: "WeChat" },
-  { icon: SiSinaweibo, color: BRAND_COLOR.weibo, label: "Weibo" },
-  { icon: SiVk, color: BRAND_COLOR.vk, label: "VK" },
-  { icon: SiLine, color: BRAND_COLOR.line, label: "LINE" },
+  { icon: SiPostiz, label: "Postiz" },
+  { icon: SiWechat, label: "WeChat" },
+  { icon: SiSinaweibo, label: "Weibo" },
+  { icon: SiVk, label: "VK" },
+  { icon: SiLine, label: "LINE" },
   { icon: SiNotion, label: "Notion" },
 ];
 
@@ -151,7 +120,7 @@ export async function IntegrationsSection() {
           <div className="mx-auto max-w-2xl text-center">
             <h2
               id="integrations-heading"
-              className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="text-balance text-3xl font-semibold tracking-tight"
             >
               {t("heading")}
             </h2>
@@ -163,7 +132,7 @@ export async function IntegrationsSection() {
 
         <div className="mt-8 space-y-8">
           <div>
-            <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="mb-4 text-center text-sm font-medium text-muted-foreground">
               {t("marketplacesLabel")}
             </h3>
             <div className="marquee-fade">
@@ -173,13 +142,12 @@ export async function IntegrationsSection() {
                     key={item.label}
                     icon={item.icon}
                     imageSrc={"imageSrc" in item ? item.imageSrc : undefined}
-                    color={"color" in item ? item.color : undefined}
                     label={item.label}
                   />
                 ))}
               </Marquee>
             </div>
-            <p className="mx-auto mt-4 flex max-w-prose flex-wrap items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+            <p className="mx-auto mt-4 flex max-w-prose flex-wrap items-center justify-center gap-2 text-center text-sm text-muted-foreground">
               * geram link de afiliado através da{" "}
               <img
                 src="/logos/partners/awin.svg"
@@ -191,21 +159,16 @@ export async function IntegrationsSection() {
           </div>
 
           <div>
-            <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="mb-4 text-center text-sm font-medium text-muted-foreground">
               {t("channelsLabel")}
             </h3>
-            <div className="marquee-fade">
-              <Marquee reverse pauseOnHover className="[--duration:30s]">
-                {channels.map((item) => (
-                  <IntegrationBadge
-                    key={item.label}
-                    icon={item.icon}
-                    color={"color" in item ? item.color : undefined}
-                    label={item.label}
-                  />
-                ))}
-              </Marquee>
-            </div>
+            <ul className="flex flex-wrap justify-center gap-4">
+              {channels.map((item) => (
+                <li key={item.label}>
+                  <IntegrationBadge icon={item.icon} label={item.label} className="w-32" />
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>
