@@ -2,7 +2,14 @@ import { render, screen } from "@testing-library/react";
 
 import AutomationsRoutePage from "./page";
 
-jest.mock("@/components/Header/page", () => ({ Header: () => <header /> }));
+jest.mock("@/components/layout/dashboard-shell", () => ({
+  DashboardShell: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <main>
+      <h1>{title}</h1>
+      {children}
+    </main>
+  ),
+}));
 jest.mock("@/components/automations/dynamic-dashboard", () => ({
   DynamicDashboard: () => <h2>Dashboard</h2>,
 }));

@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 
-import { Header } from "@/components/Header/page";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ReportsPage } from "@/components/reports/reports-page";
 
 export const metadata: Metadata = {
@@ -10,11 +10,8 @@ export const metadata: Metadata = {
 
 export default function ReportsRoutePage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container mx-auto px-4 py-8">
-        <ReportsPage />
-      </main>
-    </div>
+    <DashboardShell title="Relatórios">
+      <ReportsPage />
+    </DashboardShell>
   );
 }
