@@ -1,7 +1,7 @@
 import { Github, Twitter, Linkedin, Mail } from "lucide-react";
 import Link from "next/link";
 
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 const footerLinks = {
   product: [
@@ -26,7 +26,7 @@ const footerLinks = {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-background/50 backdrop-blur-sm">
+    <footer className="border-t border-border bg-background">
       <div className="mx-auto max-w-6xl px-gutter">
         {/* Main footer content */}
         <div className="grid gap-8 py-section sm:grid-cols-2 lg:grid-cols-4">
@@ -36,10 +36,7 @@ export function SiteFooter() {
               href="/"
               className="flex items-center gap-2 font-semibold tracking-tight pointer-coarse:min-h-11"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <JellyfishIcon className="h-3 w-3" />
-              </span>
-              <span>FeedBack Pro</span>
+              <BrandLogo label="FeedBack Pro" iconClassName="h-6 w-6" />
             </Link>
             <p className="text-sm text-muted-foreground">
               Automação de afiliados com inteligência e transparência.

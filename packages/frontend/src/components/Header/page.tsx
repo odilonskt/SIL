@@ -23,8 +23,8 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -138,12 +138,9 @@ export function Header() {
           <div className="flex items-center gap-8">
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"
+              className="flex items-center gap-2 font-semibold tracking-tight"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary">
-                <JellyfishIcon className="h-3.5 w-3.5 text-primary-foreground" />
-              </div>
-              <span>FeedBack Pro</span>
+              <BrandLogo label="FeedBack Pro" />
             </Link>
 
             {/* Navegação Desktop */}

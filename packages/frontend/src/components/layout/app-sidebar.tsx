@@ -15,7 +15,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { JellyfishIcon } from "@/components/icons/jellyfish-icon";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import {
   Sidebar,
   SidebarContent,
@@ -49,11 +49,9 @@ export function AppSidebar() {
       <SidebarHeader>
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 px-2 py-1 text-[15px] font-semibold tracking-tight text-sidebar-foreground"
+          className="flex items-center gap-2 px-2 py-1 font-semibold tracking-tight text-sidebar-foreground"
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary">
-            <JellyfishIcon className="h-3.5 w-3.5 text-primary-foreground" />
-          </div>
+          <BrandLogo variant="icon" />
           <span className="truncate group-data-[collapsible=icon]:hidden">FeedBack Pro</span>
         </Link>
       </SidebarHeader>
@@ -83,7 +81,7 @@ export function AppSidebar() {
       {user && (
         <SidebarFooter>
           <div className="flex items-center gap-2.5 rounded-xl border border-sidebar-border p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:p-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sidebar-border text-xs font-bold text-sidebar-foreground">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sidebar-border text-xs font-semibold text-sidebar-foreground">
               {getInitials(user.name)}
             </div>
             <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
