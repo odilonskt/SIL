@@ -25,8 +25,20 @@ const envSchema = z.object({
   REDIS_URL: z.string().url().optional(),
 
   SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().int().positive().optional(),
-  SMTP_SECURE: z.coerce.boolean().optional(),
+  SMTP_PORT: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    // só decimal simples: Number() aceitaria 0x1F, 5e2, +587
+    z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).pipe(z.number().max(65535)).optional(),
+  ),
+  SMTP_SECURE: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim().toLowerCase() || undefined : v),
+    z
+      .enum(['true', 'false', '1', '0'], {
+        error: 'SMTP_SECURE deve ser um destes valores: true, false, 1, 0',
+      })
+      .transform((v) => v === 'true' || v === '1')
+      .optional(),
+  ),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),

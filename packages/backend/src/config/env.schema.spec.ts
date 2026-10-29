@@ -1,0 +1,100 @@
+import { validateEnv } from './env.schema';
+
+// Valores sintéticos; só as variáveis obrigatórias.
+const base = {
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+  JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+};
+
+describe('validateEnv', () => {
+  describe('SMTP_SECURE', () => {
+    it.each([
+      ['false', false],
+      ['0', false],
+      ['true', true],
+      ['1', true],
+      ['TRUE', true],
+      [' False ', false],
+    ])('converte %j para %s', (raw, expected) => {
+      expect(validateEnv({ ...base, SMTP_SECURE: raw }).SMTP_SECURE).toBe(expected);
+    });
+
+    it('ausente fica undefined', () => {
+      expect(validateEnv({ ...base }).SMTP_SECURE).toBeUndefined();
+    });
+
+    it('vazio fica undefined', () => {
+      expect(validateEnv({ ...base, SMTP_SECURE: '' }).SMTP_SECURE).toBeUndefined();
+    });
+
+    it.each(['talvez', 'yes'])('rejeita %j citando a variável e os valores aceitos', (raw) => {
+      expect(() => validateEnv({ ...base, SMTP_SECURE: raw })).toThrow(
+        /SMTP_SECURE.*true.*false.*1.*0/s,
+      );
+    });
+  });
+
+  describe('SMTP_PORT', () => {
+    it.each(['', ' ', undefined])('%j fica undefined', (raw) => {
+      expect(validateEnv({ ...base, SMTP_PORT: raw }).SMTP_PORT).toBeUndefined();
+    });
+
+    it('ausente fica undefined', () => {
+      expect(validateEnv({ ...base }).SMTP_PORT).toBeUndefined();
+    });
+
+    it.each([
+      ['587', 587],
+      ['465', 465],
+      [' 25 ', 25],
+    ])('converte %j para %d', (raw, expected) => {
+      expect(validateEnv({ ...base, SMTP_PORT: raw }).SMTP_PORT).toBe(expected);
+    });
+
+    it.each(['abc', '0', '-1', '25.5'])('rejeita %j citando a variável', (raw) => {
+      expect(() => validateEnv({ ...base, SMTP_PORT: raw })).toThrow(/SMTP_PORT/);
+    });
+
+    it.each(['\t', '\n', ' \t\r\n '])('só espaço em branco %j fica undefined', (raw) => {
+      expect(validateEnv({ ...base, SMTP_PORT: raw }).SMTP_PORT).toBeUndefined();
+    });
+
+    it('tab/newline ao redor são aparados', () => {
+      expect(validateEnv({ ...base, SMTP_PORT: '\t587\n' }).SMTP_PORT).toBe(587);
+    });
+
+    it.each(['65536', '99999999', '0x1F', '5e2', '+587', '0587'])(
+      'rejeita %j (fora de 1-65535 ou não decimal simples)',
+      (raw) => {
+        expect(() => validateEnv({ ...base, SMTP_PORT: raw })).toThrow(/SMTP_PORT/);
+      },
+    );
+
+    it('aceita 65535', () => {
+      expect(validateEnv({ ...base, SMTP_PORT: '65535' }).SMTP_PORT).toBe(65535);
+    });
+
+    it.each(['587abc', '5 87', '1_000', 'NaN', 'Infinity', '-0', ' -1 '])(
+      'rejeita %j citando a variável',
+      (raw) => {
+        expect(() => validateEnv({ ...base, SMTP_PORT: raw })).toThrow(/SMTP_PORT/);
+      },
+    );
+
+    it('SMTP_PORT vazio não afeta SMTP_SECURE nem derruba as demais variáveis', () => {
+      const env = validateEnv({ ...base, SMTP_PORT: '', SMTP_SECURE: 'true' });
+      expect(env.SMTP_PORT).toBeUndefined();
+      expect(env.SMTP_SECURE).toBe(true);
+    });
+
+    it('SMTP_PORT inválido com SMTP_SECURE inválido cita as duas variáveis', () => {
+      expect(() => validateEnv({ ...base, SMTP_PORT: 'abc', SMTP_SECURE: 'talvez' })).toThrow(
+        /SMTP_PORT[\s\S]*SMTP_SECURE|SMTP_SECURE[\s\S]*SMTP_PORT/,
+      );
+    });
+  });
+
+  it('não exige e-mail em produção', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).not.toThrow();
+  });
+});
