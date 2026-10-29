@@ -1,7 +1,7 @@
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
@@ -26,6 +26,7 @@ import { SupportModule } from './modules/support/support.module';
 import { TelegramBotModule } from './modules/telegram-bot/telegram-bot.module';
 import { UsersModule } from './modules/users/users.module';
 import { validateEnv } from './config/env.schema';
+import { AllExceptionsFilter } from './modules/shared/errors/all-exceptions.filter';
 
 @Module({
   imports: [
@@ -116,6 +117,12 @@ import { validateEnv } from './config/env.schema';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    // Filtro único de exceções: HttpException intacta, P2002/P2025/P2003 -> 409/404,
+    // o resto -> 500 genérico (detalhe só no log, com X-Request-Id).
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
     },
   ],
 })

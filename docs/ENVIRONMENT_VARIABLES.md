@@ -39,6 +39,38 @@ projeto-feedback-prod/
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 
+### E-mail (SMTP)
+
+Usado no reset de senha, no aviso de novo login e no aviso de senha alterada. Todas são opcionais para o backend
+subir (nenhuma é exigida pelo schema).
+
+| Variável        | Descrição                                       | Padrão                      | Em produção                             |
+| --------------- | ----------------------------------------------- | --------------------------- | --------------------------------------- |
+| `SMTP_HOST`     | Servidor SMTP                                   | vazio (e-mail só é logado)  | Esperada                                |
+| `SMTP_PORT`     | Porta do servidor SMTP                          | `587`                       | Conforme o provedor                     |
+| `SMTP_SECURE`   | TLS implícito (`true`) ou STARTTLS (`false`)    | `false`                     | Conforme a porta (465: `true`)          |
+| `SMTP_USER`     | Usuário de autenticação                         | vazio (sem autenticação)    | Se o servidor exigir autenticação       |
+| `SMTP_PASSWORD` | Senha de autenticação                           | vazio                       | Se o servidor exigir autenticação       |
+| `MAIL_FROM`     | Remetente (`no-reply@seu-dominio.com`)          | `no-reply@example.com`      | Esperada, com domínio próprio           |
+
+- `SMTP_PORT` vazio, só com espaços ou ausente equivale a não definido (o `MailService` usa `587`); valor não numérico,
+  `0`, negativo ou decimal derruba a validação de ambiente na subida.
+- `SMTP_SECURE` aceita `true`, `false`, `1` ou `0` (maiúsculas e minúsculas tanto faz); vazio equivale a não definido e
+  qualquer outro valor derruba a validação de ambiente na subida.
+- Sem `SMTP_HOST` o e-mail só é registrado no log e não é enviado. Em desenvolvimento isso é um aviso; em produção
+  (assim como `MAIL_FROM` ausente ou de `example.com`) o backend sobe normalmente e registra um `error`.
+- `docker-compose.prod.yml` repassa as seis ao backend; as que ficarem vazias no ambiente do host usam o padrão acima.
+
+**Atualização (mudança no parse de `SMTP_SECURE`):** antes, qualquer texto não vazio virava `true`, inclusive
+`"false"`. Agora `"false"` vale `false`. Ao atualizar:
+
+- Porta 465 com `SMTP_SECURE="false"` (ou `"0"`, que também virava `true`): funcionava por acidente (TLS implícito). Passa a usar STARTTLS e o envio falha;
+  defina `SMTP_SECURE=true`.
+- Porta 587 com `SMTP_SECURE="false"`: passa a funcionar como o esperado (antes tendia a falhar).
+- `SMTP_SECURE` vazio ou ausente já era `false`: nada muda.
+- `yes`, `on`, `no`, `off` e qualquer valor fora de `true`/`false`/`1`/`0` fazem o backend recusar a subida na
+  validação de ambiente (antes viravam `true`).
+
 ### Exemplo `.env` Backend
 
 ```bash

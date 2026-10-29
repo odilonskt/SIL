@@ -12,4 +12,11 @@ const config = {
   },
 };
 
-module.exports = createJestConfig(config);
+// next/jest ignora todo node_modules; next-intl e use-intl são ESM puro e precisam ser transformados.
+module.exports = async () => {
+  const resolved = await createJestConfig(config)();
+  resolved.transformIgnorePatterns = resolved.transformIgnorePatterns.map((pattern) =>
+    pattern.replace("(@shared|geist|", "(@shared|geist|next-intl|use-intl|@formatjs|intl-messageformat|")
+  );
+  return resolved;
+};

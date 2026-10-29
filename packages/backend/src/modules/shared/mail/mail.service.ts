@@ -14,6 +14,25 @@ export class MailService implements OnModuleInit {
     const host = this.config.get<string>('SMTP_HOST');
     this.from = this.config.get<string>('MAIL_FROM') || 'no-reply@example.com';
 
+    // Opção B (design.md): em produção só registra erro alto, não impede a subida.
+    // Para recusar o boot (opção A), troque os logger.error abaixo por throw.
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      const impact = 'reset de senha e avisos de segurança não serão enviados.';
+      if (!host) {
+        this.logger.error(`SMTP_HOST não configurado em produção — ${impact}`);
+      }
+      // Cobre `x@d`, `Nome <x@d>` e `"Nome" <x@d>`: tira o `>` final e espaços.
+      const fromDomain = this.config
+        .get<string>('MAIL_FROM')
+        ?.split('@')
+        .pop()
+        ?.replace(/[>\s]+$/, '')
+        .toLowerCase();
+      if (!fromDomain || fromDomain === 'example.com' || fromDomain.endsWith('.example.com')) {
+        this.logger.error(`MAIL_FROM ausente ou com domínio de exemplo em produção — ${impact}`);
+      }
+    }
+
     if (!host) {
       this.logger.warn('SMTP_HOST não configurado — e-mails serão apenas logados, não enviados.');
       return;

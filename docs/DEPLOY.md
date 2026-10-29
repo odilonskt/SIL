@@ -545,7 +545,7 @@ docker-compose -f docker-compose.prod.yml up -d
 1. **Monitoramento**: Configure alertas para falhas
 2. **Backup**: Automatize backups do banco de dados
 3. **CDN**: Configure CDN para assets estáticos
-4. **Email**: Configure SMTP para notificações
+4. **Email**: Configure SMTP para notificações (variáveis em [ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md#e-mail-smtp); ao atualizar, confira o `SMTP_SECURE` na nota de atualização dessa seção)
 5. **Analytics**: Integre Google Analytics ou alternativa
 6. **Logging**: Configure ELK Stack ou Datadog
 

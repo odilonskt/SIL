@@ -67,6 +67,7 @@ async function bootstrap() {
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+    exposedHeaders: ['X-Request-Id'],
   });
 
   // Documentação da API (desabilitada em produção por segurança)
