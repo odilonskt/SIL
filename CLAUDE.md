@@ -25,6 +25,13 @@ the limitation instead of building a workaround.
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
+- Planning and specialists, read-only, before the spec (triggers and blocks in the `agent-flow` skill): `planner`
+  (multi-issue or cross-package work), `business-rules` (domain rules, owns `docs/BUSINESS_RULES.md`), `architect`
+  (modules, adapters, boundaries), `metrics` (Google/GA4/Search Console measurement), `creative` (copy, locales,
+  automation flows), `media` (per-channel image/video limits and media performance analysis). Use one only when its
+  trigger is true; each costs tokens.
+- Telegram bot, Discord bot or the Telegram/Discord/WhatsApp publishers: delegate to `bots` (official APIs, webhook
+  signatures, opt-in; works only in those paths).
 - Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
   `spec-writer`; dev agents execute from the spec.
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The

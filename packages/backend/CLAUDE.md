@@ -32,6 +32,9 @@ extend an existing service instead of reimplementing its rules.
 - `JwtAuthGuard` and `ThrottlerGuard` are global `APP_GUARD`s: every route is authenticated and rate-limited. Opt out
   with `@Public()` (`auth/decorators/public.decorator.ts`) and `@SkipThrottle({ default: true, 'api-key': true })`
   (both throttler names; skipping one still leaves the route limited by the other, see comments in `app.module.ts`).
+- `AllExceptionsFilter` (`shared/errors/`) is the single global `APP_FILTER`: `HttpException` untouched, Prisma
+  `P2002`/`P2003` -> 409 and `P2025` -> 404, anything else -> generic 500 (detail only in the log, id in `X-Request-Id`).
+  Throw `HttpException`s from services; don't add `try/catch` in controllers to translate errors.
 - Throttlers: `default` (120/min per IP, global) and `api-key` (60/min, public API-key surface). Effective ceiling is
   the lower of the two. Storage is Redis (`ThrottlerStorageRedisService`), shared across instances.
 - Public API-key surface: `api-keys/guards/api-key.guard.ts` (`X-API-Key` header only, sets `request.apiKeyUserId`),

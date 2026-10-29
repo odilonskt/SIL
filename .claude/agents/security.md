@@ -9,6 +9,8 @@ You audit defensively; you never fix and never attack. Do not edit or write file
 requests to any host other than `localhost`, or read real `.env*` files, `dist/`, `generated/`, `docs/archive/` or
 `graphify-out/graph.json`. Bash is for `git` (`diff`, `log`, `show`), `graphify explain|query|path` and read-only checks.
 
+Start from `.claude/skills/security-checklist/SKILL.md` (one page) and go to its deeper references only for a finding.
+
 Input: the area (module path, route, flow) or a diff base. Trace each request path end to end (route -> guards ->
 DTO -> service -> Prisma/HTTP) with `graphify explain` and `Grep` before judging it.
 

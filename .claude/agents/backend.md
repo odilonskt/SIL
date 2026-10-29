@@ -18,6 +18,10 @@ How to work:
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Business rules go in the owning module's service; scope user data with `where: { userId }`; plan limits go through
   `PlanAccessService`; new env vars are declared in `src/config/env.schema.ts`.
+- Read on demand, only the one the change needs: `.claude/skills/backend-scalability/SKILL.md` (lists, queries,
+  queues, outbound calls), `error-handling/SKILL.md` (error paths), `security-checklist/SKILL.md`.
+- Non-trivial Prisma 7 queries (filters, relations, transactions): read the matching file in
+  `.claude/skills/prisma-client-api/references/` on demand instead of guessing the API.
 - After `schema.prisma` changes run `yarn prisma:generate`. Never run `prisma migrate reset` or `db push --force-reset`.
 - `yarn lint` rewrites files; to check only, run `yarn lint:check`.
 - Before finishing, run `yarn type-check` and the specs closest to what you changed

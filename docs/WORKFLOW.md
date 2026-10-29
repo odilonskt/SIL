@@ -64,6 +64,13 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIE
 | `reviewer` | Revisa o diff contra a spec e as regras do repo; devolve achados ordenados por gravidade | Corrigir qualquer coisa; abrir issue; commit |
 | `security` | Auditoria defensiva somente leitura de um módulo ou fluxo (authz, throttling, segredos, SSRF, sessões); `SECURITY VERDICT` | Corrigir qualquer coisa; testar contra hosts que não sejam `localhost` |
 | `migrations` | `schema.prisma` e migrations: ordem expand/contract, perda de dados, reverso; `MIGRATION VERDICT` | Editar migration já criada; `migrate reset`/`deploy`; tocar fora de `prisma/` |
+| `planner` | Plano ordenado de pacotes, agentes, paralelismo e decisões humanas; `PLAN READY` | Editar qualquer coisa; planejar mudança de um pacote que já tem spec |
+| `business-rules` | Dono das regras de negócio; confere spec/diff e mantém `docs/BUSINESS_RULES.md`; `RULES VERDICT` | Escrever fora desse arquivo; inventar regra sem evidência no código ou decisão sua |
+| `architect` | Fronteiras de módulo, direção de dependência, ponto de extensão para novo canal/marketplace; `ARCH VERDICT` | Editar qualquer coisa |
+| `metrics` | Medição com APIs oficiais do Google (GA4, Search Console), UTM, consentimento, conciliação de cliques; `METRICS VERDICT` | Editar; contar bot como clique; Google Ads sem spec |
+| `creative` | Copy por canal e locale, fluxos de automação, limites por canal; `CREATIVE READY` | Editar; publicar sem link e aviso de afiliado; contornar limite de API |
+| `media` | Imagem/vídeo por canal (formato, tamanho, alt), segurança da mídia e análise de desempenho por tipo; `MEDIA VERDICT` | Editar; baixar mídia da web; concluir causa com amostra pequena |
+| `bots` | Bot do Telegram, bot do Discord e publishers Telegram/Discord/WhatsApp (webhooks assinados, opt-in, templates, limites); bloco `READY FOR QA` | Tocar fora desses caminhos; automação de conta de pessoa; envio em massa |
 
 A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe
 em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contexto.
@@ -79,6 +86,13 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
 | `frontend` | `vercel-react-best-practices`, `openspec-apply-change` | Performance de React/Next; executar as tasks da change |
 | `devops` | `openspec-apply-change` | Executar as tasks da change |
 | `qa`, `verifier` | `playwright-cli` | Fluxos de navegador e E2E |
+| `frontend` (além das acima) | `frontend-quality` (~40 linhas) | Acessibilidade, responsividade, estados, i18n/RTL, segurança do cliente |
+| `qa` (além das acima) | `qa-checklist` (~35 linhas) | Matriz de testes: cenários, regras, bordas de API e UI, evidência, severidade |
+| `business-rules` | `business-rules-guide` (~35 linhas) | Formato da regra, onde aplicar, estados, limites, dinheiro, fuso, idempotência |
+| `backend`, `reviewer`, `security`, `architect` | leem sob demanda `backend-scalability`, `error-handling`, `security-checklist` (curtas) | Escalabilidade, tratamento de erro e segurança sem pré-carregar |
+| `bots` | `chat-bots` (~40 linhas), `openspec-apply-change` | Checklist de webhook, opt-in e limites do Telegram/Discord/WhatsApp |
+| `media` | `media-analysis` (~30 linhas) | Checklist de mídia por canal e de análise de desempenho |
+| `metrics`, `creative`, `backend` | nenhuma pré-carregada | Leem sob demanda `analytics`/`attribution`, `copywriting`/`social`/`seo-audit`, `prisma-client-api` (vindas de skills.sh, escondidas do modelo) |
 | Sessão principal | `agent-flow`, `openspec-explore`, `openspec-sync-specs`, `openspec-archive-change` | Rotear o pipeline, pensar uma ideia, sincronizar e arquivar (as specs principais só mudam ao arquivar) |
 
 - As `openspec-*` são geradas pela CLI (`generatedBy` no frontmatter): `openspec update` as regenera, não edite à mão.

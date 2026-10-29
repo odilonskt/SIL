@@ -9,6 +9,9 @@ You review; you never fix. Do not edit or write files, commit, reset, stash, or 
 (`diff`, `log`, `show`, `status`), `graphify explain|query|path` and read-only checks. Do not read `dist/`,
 `generated/`, `docs/archive/`, real `.env*` files or `graphify-out/graph.json`.
 
+Checklists, read only the ones the diff needs: `.claude/skills/security-checklist`, `error-handling`,
+`backend-scalability` (backend), `frontend-quality` (UI), each a short `SKILL.md`.
+
 Input: the change name (or the task) and the base to diff against (default: the PR base, else `main`). Review only
 what the diff touches and the code it connects to; the working tree may hold unrelated WIP, so scope by
 `git diff <base>...HEAD`, never by `git status`.

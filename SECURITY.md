@@ -436,6 +436,28 @@ tail -f /var/log/app/audit.log
 - [Next.js Security](https://nextjs.org/learn/seo/security)
 - [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
 
+## 🛰️ Alertas e varreduras do GitHub (ação do dono nas Settings)
+
+Estas chaves não são arquivos do repositório: só quem administra o repositório liga, em **Settings → Advanced Security**
+(antes "Code security and analysis"). Estado verificado em 2026-10-28 por `gh api` (apenas GET; repositório
+`odilonskt/projeto-feedback-prod`, **privado**, conta de usuário):
+
+| Recurso | Estado | Ação humana | Verificar |
+| --- | --- | --- | --- |
+| Dependabot alerts | ligado (204) | nenhuma | `gh api repos/odilonskt/projeto-feedback-prod/vulnerability-alerts -i` responde 204 |
+| Dependabot security updates | ligado (`enabled: true`) | nenhuma | `gh api repos/odilonskt/projeto-feedback-prod/automated-security-fixes` |
+| Dependabot version updates | só vale depois que `.github/dependabot.yml` chegar à `main` | mergear o PR que o traz; em Insights → Dependency graph → Dependabot conferir que `/` e os pacotes aparecem | aba Dependabot sem erro |
+| Secret scanning e push protection | **desligado** (404 "Secret scanning is disabled") | ligar ambos, se o plano oferecer | `gh api repos/odilonskt/projeto-feedback-prod/secret-scanning/alerts` responde 200 |
+| Code scanning (CodeQL) | **desligado** (403 "not enabled") | ligar (default setup) ou criar `codeql.yml`, se o plano oferecer | `gh api repos/odilonskt/projeto-feedback-prod/code-scanning/default-setup` responde 200 |
+| Private vulnerability reporting | não disponível/desligado (404) | ligar em Settings → Advanced Security, se existir a opção | `gh api repos/odilonskt/projeto-feedback-prod/private-vulnerability-reporting` responde 200 |
+
+**Ressalva do plano:** em repositório privado de conta de usuário no plano gratuito, secret scanning, push protection e
+code scanning são recursos pagos (GitHub Secret Protection / Code Security) ou exigem repositório público; a issue #27
+já registra o 403/404 de proteção de branch e secret scanning nesse plano. Se a opção não aparecer em Settings, é o plano,
+não um erro de configuração: a decisão (pagar, tornar público depois de rotacionar os segredos, ou compensar com o
+gate de CI e os hooks) é do dono e fica registrada em `openspec/changes/enable-github-repo-protections/design.md`.
+Dependabot alerts e security updates funcionam em qualquer plano. Não ligue nada por `gh api` com `PUT`/`PATCH`.
+
 ## 🤝 Reportar Vulnerabilidades
 
 Se encontrar uma vulnerabilidade:
@@ -449,3 +471,5 @@ Se encontrar uma vulnerabilidade:
    - Sua sugestão de fix (opcional)
 
 Responderemos em até 48 horas.
+
+> O relato privado pelo GitHub (Security → Report a vulnerability) **não está ativo hoje**; até ser ligado (tabela acima), o canal é o e-mail desta seção.

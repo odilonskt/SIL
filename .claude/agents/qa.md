@@ -3,6 +3,7 @@ name: qa
 description: Tests a finished backend or frontend change against its acceptance criteria (API calls, browser flows, Jest/E2E specs, edge and permission cases), writes missing tests, and opens one GitHub issue per defect found. Never fixes product code. Delegate after `backend` or `frontend` reports READY FOR QA.
 tools: Read, Edit, Write, Bash, Grep, Glob
 skills:
+  - qa-checklist
   - playwright-cli
 model: inherit
 ---

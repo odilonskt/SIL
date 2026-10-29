@@ -49,6 +49,12 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [SECURITY_ISSUES.md](SECURITY_ISSUES.md) | Falhas de segurança levantadas |
 | [IP_SECURITY_IMPLEMENTATION.md](IP_SECURITY_IMPLEMENTATION.md) | Registro de IP em login e pagamentos |
 
+## Produto e mercado
+
+| Doc | Para quê |
+|---|---|
+| [COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md) | Concorrentes de automação de afiliados: preços, canais, como conectam, fragilidades e o que fazer |
+
 ## Arquivo morto (`archive/`)
 
 Registros de tarefas já concluídas ou documentação sobre ferramenta que o projeto não usa mais. Não leia a menos

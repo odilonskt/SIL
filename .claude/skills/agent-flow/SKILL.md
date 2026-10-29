@@ -16,12 +16,31 @@ skill owns only the routing.
                                        devops (environment analysis) ──► READY | BLOCKED
 ```
 
+## Before the spec (only when the trigger is true)
+
+Each extra agent costs tokens: skip every one whose trigger is false. Run the independent ones in parallel.
+
+| Trigger | Agent | Block |
+|---|---|---|
+| Work spans several issues, both packages or more than one specialist | `planner` | `PLAN READY` (order, parallel, specialists, human decisions) |
+| New or changed domain rule, plan limit, compliance question | `business-rules` | `RULES VERDICT` (owns `docs/BUSINESS_RULES.md`) |
+| New module, new channel/marketplace adapter, cross-package seam | `architect` | `ARCH VERDICT` |
+| Feature emits events, clicks, conversions or reports (Google/GA4/Search Console) | `metrics` | `METRICS VERDICT` |
+| Post copy, locales, campaign or automation flow | `creative` | `CREATIVE READY` |
+| Images/video in posts, per-channel media limits, media performance analysis | `media` | `MEDIA VERDICT` |
+
+`GAPS`, `CONFLICT`, `CHANGES` or `BLOCKED` go to `spec-writer` (or the user) before any code. Pass their blocks to
+`spec-writer` so the spec carries the rules, the module layout, the tracking plan and the flow. Agents also see each
+other's blocks on their own: `.claude/hooks/handoff.js` keeps a per-branch board (`.claude/board/`, local) and gives
+every starting agent the last entries, so you relay the block once, not the whole reply.
+
 ## Steps
 
 0. **Spec.** Work is built from a spec. If `openspec/changes/<name>/` does not exist yet, delegate to `spec-writer` with
    the issue or the user's words and wait for `SPEC READY` with `validate: ok`. A trivial, obvious change skips this.
 1. **Scope.** Read the spec (or the task) and pick the dev agents:
-   backend only, frontend only, or both. Both: run `backend` first (route and DTO), then `frontend`, each followed by
+   backend only, frontend only, or both. Work confined to the Telegram/Discord bots or the Telegram, Discord and
+   WhatsApp publishers goes to `bots` (same `READY FOR QA` block as `backend`; it counts as the backend side). Both: run `backend` first (route and DTO), then `frontend`, each followed by
    its own QA pass; a cross-package criterion is tested once more at the end, with the real backend running.
 2. **Develop.** Delegate to the dev agent with the change name, its tasks and the rules it must keep; it ticks the
    tasks in `tasks.md` as it goes. The spec scenarios are the acceptance criteria. Wait for

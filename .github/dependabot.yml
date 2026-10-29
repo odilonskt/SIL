@@ -1,5 +1,6 @@
 # Mantém as actions pinadas por SHA atualizadas (o comentário "# vX" ao lado do hash é lido pelo Dependabot).
-# Outros ecossistemas (npm, docker) ficam na change enable-github-repo-protections.
+# npm e docker: changes fix-dependency-vulnerabilities e enable-github-repo-protections. Sem `ignore`: nenhuma change pede
+# adiar major de next, @nestjs/* ou prisma (major chega como PR separado, fora dos grupos).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +12,29 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # Yarn 1 workspaces: o Dependabot lê o yarn.lock da raiz e descobre os pacotes (backend, frontend, mcp) por "workspaces".
+  # Uma entrada por pacote abriria PRs duplicados sobre o mesmo yarn.lock.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: docker
+    directories:
+      - /packages/backend
+      - /packages/frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      docker-minor-patch:
+        update-types: ["minor", "patch"]

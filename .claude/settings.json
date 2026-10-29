@@ -44,6 +44,20 @@
   },
   "skillOverrides": {
     "nestjs-seguranca-solid": "user-invocable-only",
-    "vercel-react-best-practices": "user-invocable-only"
+    "vercel-react-best-practices": "user-invocable-only",
+    "analytics": "user-invocable-only",
+    "attribution": "user-invocable-only",
+    "copywriting": "user-invocable-only",
+    "social": "user-invocable-only",
+    "seo-audit": "user-invocable-only",
+    "prisma-client-api": "user-invocable-only",
+    "chat-bots": "user-invocable-only",
+    "media-analysis": "user-invocable-only",
+    "frontend-quality": "user-invocable-only",
+    "qa-checklist": "user-invocable-only",
+    "backend-scalability": "user-invocable-only",
+    "error-handling": "user-invocable-only",
+    "security-checklist": "user-invocable-only",
+    "business-rules-guide": "user-invocable-only"
   }
 }
