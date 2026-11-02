@@ -14,7 +14,7 @@ gh repo rule create \
 # Exigir que todos os testes passem
 gh repo rule create \
   --branch main \
-  --require-status-checks "Backend CI/CD - Testes e Build" "Frontend CI/CD - Build Produção" "Validação de PR"
+  --require-status-checks "Validação de PR" "Lint" "Type Check" "Testes" "Build" "Análise CodeQL"
 
 # Desabilitar force push
 gh repo rule create \
@@ -31,12 +31,12 @@ gh repo rule create \
      - ☑️ Require review from Code Owners
      - ☑️ Dismiss stale pull request approvals
    - ✅ Require status checks to pass
-     - Backend CI/CD - Testes e Build
-     - Frontend CI/CD - Build Produção
-     - Lint Backend
-     - Type Check Backend
-     - Lint Frontend
-     - Type Check Frontend
+     - Validação de PR
+     - Lint
+     - Type Check
+     - Testes
+     - Build
+     - Análise CodeQL
    - ✅ Require branches to be up to date
    - ✅ Require conversation resolution
    - ✅ Require code owner reviews
@@ -58,12 +58,13 @@ resource "github_branch_protection" "main" {
   required_status_checks {
     strict   = true
     contexts = [
-      "Backend CI/CD - Testes e Build",
-      "Frontend CI/CD - Build Produção",
-      "Lint Backend",
-      "Type Check Backend",
-      "Lint Frontend",
-      "Type Check Frontend",
+      "Validação de PR",
+      "Lint",
+      "Type Check",
+      "Testes",
+      "Build",
+     ,
+      "Análise CodeQL",
     ]
   }
 
@@ -96,12 +97,12 @@ branches:
       required_status_checks:
         strict: true
         contexts:
-          - 'Backend CI/CD - Testes e Build'
-          - 'Frontend CI/CD - Build Produção'
-          - 'Lint Backend'
-          - 'Type Check Backend'
-          - 'Lint Frontend'
-          - 'Type Check Frontend'
+          - 'Validação de PR'
+          - 'Lint'
+          - 'Type Check'
+          - 'Testes'
+          - 'Build'
+          - 'Análise CodeQL'
 
       enforce_admins: true
       required_signed_commits: true
@@ -168,6 +169,9 @@ gh api repos/seu-usuario/projeto-feedback-prod/rules --jq '.[] | select(.target=
 - ✅ **TODOS os testes devem passar antes do merge**
 - ✅ **UM aprobador mínimo é necessário**
 - ✅ **Commits devem ser assinados digitalmente** (recomendado)
+
+> `Testar Backend` (e2e) e `Lighthouse` só rodam quando o pacote muda (check obrigatório ficaria pendente em
+> outros PRs): fora da lista. `Auditoria de dependências` e `Revisão de dependências` são consultivas.
 
 ---
 
