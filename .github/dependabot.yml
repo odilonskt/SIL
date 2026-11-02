@@ -1,5 +1,5 @@
-# Mantém as actions pinadas por SHA atualizadas (o comentário "# vX" ao lado do hash é lido pelo Dependabot).
-# Outros ecossistemas (npm, docker) ficam na change enable-github-repo-protections.
+# Mantém as actions pinadas por SHA e as dependências npm (workspaces, yarn.lock na raiz) atualizadas.
+# O comentário "# vX" ao lado do hash das actions é lido pelo Dependabot.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +11,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
