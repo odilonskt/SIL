@@ -3011,50 +3011,100 @@
   resolved "https://registry.yarnpkg.com/@nx/nx-darwin-arm64/-/nx-darwin-arm64-23.2.1.tgz#852d655f0404559e4d5c5ec2bab2837b5a03c492"
   integrity sha512-majzvZlhlWL8MSDEKbQoGv3qM1u7v8Pk7X86srWsySbGDnCJ5BpMFyqMeroQ3AY4lxRjLYWACX5YXVPy2ttRtQ==
 
+"@nx/nx-darwin-arm64@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-darwin-arm64/-/nx-darwin-arm64-24.0.2.tgz#89ad564572e561ae5a2d30e5fcf0e3ad87d052eb"
+  integrity sha512-UXiD8QtdWPsoVXMkdFnuMtw2FoaF3kPiNcKvX4dv956YK6vuL8lafxvikADqjwlRlFhKAci+ePzpbjJDNsQBiA==
+
 "@nx/nx-darwin-x64@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-darwin-x64/-/nx-darwin-x64-23.2.1.tgz#03cab5700fbc74be1975774c6143a55579de7304"
   integrity sha512-C+KkJwGOZ3h2RjEoQk2SWBdMlKq4BdMfTtxCJ9YgCxjPKqT8V/57tn1Dzz9fnw76P8+PocsfRdjIS0cj9r7isA==
+
+"@nx/nx-darwin-x64@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-darwin-x64/-/nx-darwin-x64-24.0.2.tgz#ebb65d470cc5601b966a84cccaabd0a6f50622eb"
+  integrity sha512-7YnPf0OqiF1ph2y3bI5BDuO101Yg6rg8noT4bKFZxdMROJs3OKr1sKyRdqSl8vAxCa+NJ2A6IjB1FWf1GGL2VA==
 
 "@nx/nx-freebsd-x64@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-freebsd-x64/-/nx-freebsd-x64-23.2.1.tgz#d2c7d4263dc36dff328d4780103fd537a5f2ff88"
   integrity sha512-GxxMtUlZWy74b15iyHVw+c4a0V2pSHR6RKbvmaSJQ3BXJrJarIqaWys/JrvcV2I/AjtrN7Tq7cFxCEaxkwCsEA==
 
+"@nx/nx-freebsd-x64@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-freebsd-x64/-/nx-freebsd-x64-24.0.2.tgz#54ee4650762f3bf3bca7bc2b1f6d9a3e83ab9e15"
+  integrity sha512-iAzv/voFRCUNetQ22JkkdTsRwCv/fkhbPexnCioPs9Sc5cD65IdkJnnioNiaE482DhKJeVHIwABpe6soEDmS4w==
+
 "@nx/nx-linux-arm-gnueabihf@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm-gnueabihf/-/nx-linux-arm-gnueabihf-23.2.1.tgz#ebf4917d15e61b4ffa576b757bddf29c05bdb442"
   integrity sha512-Wr/VLZkPhEsDN7GGx0wOmvZ6v7yMrMf9WpLfrcTVe10NPUB/y6xYaoTDo8teKOBNLsPJ73C40bj2ZBmWtGPg7Q==
+
+"@nx/nx-linux-arm-gnueabihf@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm-gnueabihf/-/nx-linux-arm-gnueabihf-24.0.2.tgz#72f912518ce5fbfca9818477539ee46d192e9c86"
+  integrity sha512-SymvR6WFm61wGrosjzYb7PgzNPH0la/wWRM6uzh5DIBfQqDfVe7FsIWU2quZdPWkiuo3ZgDiA1qqbQ0L3y0sug==
 
 "@nx/nx-linux-arm64-gnu@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-gnu/-/nx-linux-arm64-gnu-23.2.1.tgz#b1fb6573b6dbb86654931fd9e956c107004fd7ff"
   integrity sha512-lGPhJYkJbIlTWj38FrHZ3qnaGkAfafPrK+6KjGdt+ubDOt9fp0lyUbEhfdg9JuIL++hOgcTHvz0FOA6S+7k3nA==
 
+"@nx/nx-linux-arm64-gnu@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-gnu/-/nx-linux-arm64-gnu-24.0.2.tgz#8be6f706937b66658776ad29cfc635e3d0a3f6a2"
+  integrity sha512-qq7JbQzpx1ZkwLP5fNWDNY8irgcHN5zdc7nnJ3wmrs42i9LmA8wqxQvXaZaKZCTRTVNNPNZhH90SpOceTMYGZg==
+
 "@nx/nx-linux-arm64-musl@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-musl/-/nx-linux-arm64-musl-23.2.1.tgz#0eb10d1708f46c93692d682cdf2937489f379eb3"
   integrity sha512-HrHBmBjh++NBE1p0DBjnc53Ech86/4gy4V1bAUJRViG1/FSJAopKE8qQqanYfShOUsHXk6ohPIhf6nlC8LsFFQ==
+
+"@nx/nx-linux-arm64-musl@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-musl/-/nx-linux-arm64-musl-24.0.2.tgz#3025b857ea2bd01a19429c41789fb17e3e328d4f"
+  integrity sha512-ddqQ/KMnjEdbkRVgG9o2myyJpsERV0+wOGPzBKRQc8GGac1gOIpP16dMpvxdGH8TV5gSk4PCNxbkeoEjyzsZ5A==
 
 "@nx/nx-linux-x64-gnu@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-gnu/-/nx-linux-x64-gnu-23.2.1.tgz#e1f72d24ae7f7a44ef29bc2201350bab9a0c3990"
   integrity sha512-D1mSU/kdC1N8aeo7RpmuXWOl77GR4QIbam4dpUmezAwdNkIHlIq7hwqec+4HDWum9nlNmQX/dZn0nZaBem0rRA==
 
+"@nx/nx-linux-x64-gnu@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-gnu/-/nx-linux-x64-gnu-24.0.2.tgz#a63cf54bdfe210afb0e0fd2476b0f7b4f521b1f3"
+  integrity sha512-kI5ee7+jIgRVghc5Mfo9LeCaukVCGx5k2ObRBpA76SP1NT22PmdZcB6LsNj4Syr0DWdCw+ldPp0MSQKqjq3W7w==
+
 "@nx/nx-linux-x64-musl@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-musl/-/nx-linux-x64-musl-23.2.1.tgz#c9079df99eca1992a05b5cdecf31fe0f02872eed"
   integrity sha512-p8Lc4RLu7cj4iP7NCnivLv4Qw+RorrLRO6s2J0LNIMH4nI1PAu5p5IztsCb3lsRo0f/ERCQ8DGwBn2BM1J8Blg==
+
+"@nx/nx-linux-x64-musl@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-musl/-/nx-linux-x64-musl-24.0.2.tgz#8f6e5a55bba7bef5889ded3650dfb6e7a462fefc"
+  integrity sha512-1PUtv4KDxgsEd7Uc/eNnFpFZ3RiN3sEyMQJ+sDJIGZedChY3qbJYgNfX/8WfEILGCSrRnGQuEvZo2+DV7pcZ9A==
 
 "@nx/nx-win32-arm64-msvc@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-win32-arm64-msvc/-/nx-win32-arm64-msvc-23.2.1.tgz#bc07f4ead474cdcb62b36e5393d2226f682ddc27"
   integrity sha512-XWYG+6P368xOZXU1z3QH4jXlaajQDxlXVGzYXogp+i09twEAhE7LV6fmv8gQptBta67EZy610KcKu38IVn6x7Q==
 
+"@nx/nx-win32-arm64-msvc@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-win32-arm64-msvc/-/nx-win32-arm64-msvc-24.0.2.tgz#76e64393b7f25ba5a09b7de4a60e483e34725e14"
+  integrity sha512-vuX8/T2wEJsQwks8kmGQhy+zFQfIRPIMJImifX+o5bPFd3fdHPsAvIjPVoBfq29S/RKqzYGZBevWDibqllIYyw==
+
 "@nx/nx-win32-x64-msvc@23.2.1":
   version "23.2.1"
   resolved "https://registry.yarnpkg.com/@nx/nx-win32-x64-msvc/-/nx-win32-x64-msvc-23.2.1.tgz#54a4b1cbabcef08ac2d85a30731b9bece5fe4f16"
   integrity sha512-qZQBNB4L/yljM81Fm5M/LoyCMoGJc7yc//KePQ5xiyhzZjJENooHsFkB8ps/pSv4cfHKfYJbvgBAMPOLXeHqqA==
+
+"@nx/nx-win32-x64-msvc@24.0.2":
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/@nx/nx-win32-x64-msvc/-/nx-win32-x64-msvc-24.0.2.tgz#18ee694949530147c3723e71169a111424a80b4e"
+  integrity sha512-bGfkGqJaD1diC85SF4Qjs6CR0pBDA0zklgF5iJk42EFhhOcxsDvvMUnb22iF12xPmsEM3Akpv4UoNXbn6t0NYw==
 
 "@nx/workspace@23.2.1":
   version "23.2.1"
@@ -6221,6 +6271,13 @@ body-parser@^2.2.1, body-parser@^2.3.0:
     raw-body "^3.0.2"
     type-is "^2.1.0"
 
+brace-expansion@5.0.12, brace-expansion@^5.0.5, brace-expansion@^5.0.8:
+  version "5.0.12"
+  resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.0.12.tgz#995fbb4750a77c4d16a7dc942ff2ca6ef8e675ec"
+  integrity sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==
+  dependencies:
+    balanced-match "^4.0.2"
+
 brace-expansion@5.0.9:
   version "5.0.9"
   resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.0.9.tgz#7c72438809b5fa5babf54199a1f1c281a6984fcf"
@@ -6242,13 +6299,6 @@ brace-expansion@^2.0.1, brace-expansion@^2.0.2:
   integrity sha512-uZbew1NqdmPDTMJ8ah1y+b+9QEJrfkXFk3RcTQw3X0jW/xRUvFKsg1CfQdSYGdTbXZWExtU3J3ccxtnfw1Fi0g==
   dependencies:
     balanced-match "^1.0.0"
-
-brace-expansion@^5.0.5, brace-expansion@^5.0.8:
-  version "5.0.12"
-  resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.0.12.tgz#995fbb4750a77c4d16a7dc942ff2ca6ef8e675ec"
-  integrity sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==
-  dependencies:
-    balanced-match "^4.0.2"
 
 braces@^3.0.3, braces@~3.0.2:
   version "3.0.3"
@@ -9235,6 +9285,11 @@ ieee754@1.2.1, ieee754@^1.1.13, ieee754@^1.2.1:
   resolved "https://registry.yarnpkg.com/ieee754/-/ieee754-1.2.1.tgz#8eb7a10a63fff25d15a57b001586d177d1b0d352"
   integrity sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==
 
+ignore@7.0.12:
+  version "7.0.12"
+  resolved "https://registry.yarnpkg.com/ignore/-/ignore-7.0.12.tgz#36048ce2e8d8e0f97fd87863a1cb595ea0a5c69f"
+  integrity sha512-/8UvqAPU9DGTI9k4mxtf49U37Isfwr8Uts96+SBHIkFxPJnHS0Ew4f00sM4Scd8V8EjM0jUNtVDdv1kPdt35lg==
+
 ignore@7.0.5:
   version "7.0.5"
   resolved "https://registry.yarnpkg.com/ignore/-/ignore-7.0.5.tgz#4cb5f6cd7d4c7ab0365738c7aea888baa6d7efd9"
@@ -12120,6 +12175,111 @@ nx@23.2.1:
     "@nx/nx-win32-arm64-msvc" "23.2.1"
     "@nx/nx-win32-x64-msvc" "23.2.1"
 
+nx@24.0.2:
+  version "24.0.2"
+  resolved "https://registry.yarnpkg.com/nx/-/nx-24.0.2.tgz#683db98def90caecc0465e14c9072dd3b924c114"
+  integrity sha512-8iM4TsVVVJBVgvEiPF4kYoiTB7W0TM+YO8SzPwTZOY+mRGz4lOF4gAJ/0uLIfMzbYGErHNVxG/DkxtO8ZE838g==
+  dependencies:
+    "@clack/core" "1.4.3"
+    "@clack/prompts" "1.7.0"
+    "@emnapi/core" "1.4.5"
+    "@emnapi/runtime" "1.4.5"
+    "@emnapi/wasi-threads" "1.0.4"
+    "@jest/diff-sequences" "30.0.1"
+    "@napi-rs/wasm-runtime" "0.2.4"
+    "@tybys/wasm-util" "0.9.0"
+    "@yarnpkg/lockfile" "1.1.0"
+    "@zkochan/js-yaml" "0.0.7"
+    ansi-regex "5.0.1"
+    ansi-styles "4.3.0"
+    argparse "2.0.1"
+    balanced-match "4.0.3"
+    base64-js "1.5.1"
+    bl "4.1.0"
+    brace-expansion "5.0.12"
+    buffer "5.7.1"
+    chalk "4.1.2"
+    cli-cursor "3.1.0"
+    cli-spinners "2.6.1"
+    cliui "8.0.1"
+    clone "1.0.4"
+    color-convert "2.0.1"
+    color-name "1.1.4"
+    defaults "1.0.4"
+    dotenv "16.4.7"
+    dotenv-expand "12.0.3"
+    ejs "5.0.1"
+    emoji-regex "8.0.0"
+    end-of-stream "1.4.5"
+    escalade "3.2.0"
+    escape-string-regexp "1.0.5"
+    fast-string-truncated-width "3.0.3"
+    fast-string-width "3.0.2"
+    fast-wrap-ansi "0.2.0"
+    figures "3.2.0"
+    fs-constants "1.0.0"
+    get-caller-file "2.0.5"
+    has-flag "4.0.0"
+    ieee754 "1.2.1"
+    ignore "7.0.12"
+    inherits "2.0.4"
+    is-fullwidth-code-point "3.0.0"
+    is-interactive "1.0.0"
+    is-unicode-supported "0.1.0"
+    isexe "2.0.0"
+    json5 "2.2.3"
+    jsonc-parser "3.3.1"
+    lines-and-columns "2.0.3"
+    log-symbols "4.1.0"
+    mimic-fn "2.1.0"
+    minimatch "10.2.5"
+    minimist "1.2.8"
+    npm-run-path "4.0.1"
+    once "1.4.0"
+    onetime "5.1.2"
+    ora "5.4.1"
+    path-key "3.1.1"
+    picocolors "1.1.1"
+    readable-stream "3.6.2"
+    require-directory "2.1.1"
+    resolve.exports "2.0.3"
+    restore-cursor "3.1.0"
+    safe-buffer "5.2.1"
+    semver "7.8.5"
+    signal-exit "3.0.7"
+    sisteransi "1.0.5"
+    smol-toml "1.9.0"
+    string-width "4.2.3"
+    string_decoder "1.3.0"
+    strip-ansi "6.0.1"
+    strip-bom "3.0.0"
+    supports-color "7.2.0"
+    tar-stream "2.2.0"
+    tmp "0.2.7"
+    tsconfig-paths "4.2.0"
+    tslib "2.8.1"
+    undici "7.29.0"
+    util-deprecate "1.0.2"
+    wcwidth "1.0.1"
+    which "3.0.1"
+    wrap-ansi "7.0.0"
+    wrappy "1.0.2"
+    y18n "5.0.8"
+    yaml "2.9.0"
+    yargs "17.7.2"
+    yargs-parser "21.1.1"
+  optionalDependencies:
+    "@nx/nx-darwin-arm64" "24.0.2"
+    "@nx/nx-darwin-x64" "24.0.2"
+    "@nx/nx-freebsd-x64" "24.0.2"
+    "@nx/nx-linux-arm-gnueabihf" "24.0.2"
+    "@nx/nx-linux-arm64-gnu" "24.0.2"
+    "@nx/nx-linux-arm64-musl" "24.0.2"
+    "@nx/nx-linux-x64-gnu" "24.0.2"
+    "@nx/nx-linux-x64-musl" "24.0.2"
+    "@nx/nx-win32-arm64-msvc" "24.0.2"
+    "@nx/nx-win32-x64-msvc" "24.0.2"
+
 oauth@0.10.x:
   version "0.10.2"
   resolved "https://registry.yarnpkg.com/oauth/-/oauth-0.10.2.tgz#fd7139b0ce1a1037bd11fa4e236afc588132418c"
@@ -13671,6 +13831,11 @@ smol-toml@1.6.1:
   resolved "https://registry.yarnpkg.com/smol-toml/-/smol-toml-1.6.1.tgz#4fceb5f7c4b86c2544024ef686e12ff0983465be"
   integrity sha512-dWUG8F5sIIARXih1DTaQAX4SsiTXhInKf1buxdY9DIg4ZYPZK5nGM1VRIYmEbDbsHt7USo99xSLFu5Q1IqTmsg==
 
+smol-toml@1.9.0:
+  version "1.9.0"
+  resolved "https://registry.yarnpkg.com/smol-toml/-/smol-toml-1.9.0.tgz#f36b8dc7eb621c541c48f9fba6925dab95172817"
+  integrity sha512-hpd+HLON7HdZXqYchMM/+LaTTbdK0AU3NngIJ4KVyWbY9bfQqdL9cD+4yf6dUoU2Ap4VsU0JkQi6FxAI1B2mXQ==
+
 source-map-js@^1.2.1, source-map-js@^1.2.2:
   version "1.2.2"
   resolved "https://registry.yarnpkg.com/source-map-js/-/source-map-js-1.2.2.tgz#79fb88d97535a21cb27162cb05d211b67acea4ab"
@@ -14511,6 +14676,11 @@ undici-types@~8.9.0:
   version "8.9.0"
   resolved "https://registry.yarnpkg.com/undici-types/-/undici-types-8.9.0.tgz#e240d97c8b5d85e5347ce73d25865c7906c1ec9f"
   integrity sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==
+
+undici@7.29.0:
+  version "7.29.0"
+  resolved "https://registry.yarnpkg.com/undici/-/undici-7.29.0.tgz#ae0f6f62e06e057a9cbb7b2b5fde2bb74f791b8f"
+  integrity sha512-IDxfleLmmbSskfWSUATiN1nfn2rDuvnMOqb5CWR92iIfojA0Ud+ulOAAEQ57LPr9rWmsreUyf5lwyao+7GNNVw==
 
 unicode-canonical-property-names-ecmascript@^2.0.0:
   version "2.0.1"
