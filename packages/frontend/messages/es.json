@@ -75,5 +75,115 @@
       "success": "¡Suscripción confirmada! Revisa tu correo.",
       "error": "No se pudo completar la suscripción. Inténtalo de nuevo."
     }
+  },
+  "Coupons": {
+    "title": "Cupones",
+    "subtitle": "Cupones activos de los marketplaces para compartir con tu enlace de afiliado.",
+    "limitNote": "El cupón es del marketplace: contamos los clics en tu enlace, pero no podemos saber si el cupón se usó en la tienda.",
+    "sessionRequired": "Debes iniciar sesión para ver los cupones.",
+    "filterLabel": "Marketplace",
+    "filterAll": "Todos",
+    "empty": "No hay cupones activos por ahora.",
+    "errorLoad": "Error al cargar los cupones.",
+    "forbiddenPlan": "Tu plan no permite generar enlaces de afiliado.",
+    "upgradePlan": "Ver planes",
+    "affiliateNotice": "Al generar tu enlace, el cupón se comparte con un enlace de afiliado.",
+    "card": {
+      "copy": "Copiar",
+      "copied": "Cupón {code} copiado",
+      "copyFailed": "No se pudo copiar",
+      "linkCopied": "Enlace copiado",
+      "validUntil": "Válido hasta {date}",
+      "minOrder": "Pedido mínimo {value}",
+      "terms": "Términos: {terms}",
+      "share": "Generar mi enlace",
+      "sharing": "Generando...",
+      "linkReady": "Enlace generado",
+      "myLink": "Mi enlace",
+      "shareError": "Error al generar el enlace",
+      "createPost": "Crear publicación con este cupón"
+    },
+    "discount": {
+      "percent": "{value}% de descuento",
+      "fixed": "{value} de descuento",
+      "freeShipping": "Envío gratis"
+    },
+    "clicks": {
+      "title": "Clics por cupón",
+      "description": "Clics en tus enlaces con cupón.",
+      "empty": "Aún no hay clics en enlaces de cupón.",
+      "count": "{count, plural, one {# clic} other {# clics}}",
+      "unknown": "Cupón finalizado",
+      "error": "Error al cargar los clics."
+    },
+    "admin": {
+      "title": "Cupones",
+      "new": "Nuevo cupón",
+      "empty": "Aún no hay cupones.",
+      "loadError": "Error al cargar los cupones.",
+      "forbidden": "No tienes permiso para gestionar cupones.",
+      "deleteError": "Error al eliminar el cupón.",
+      "deleteConfirm": "¿Eliminar el cupón {code}?",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "until": "hasta {date}",
+      "status": {
+        "ACTIVE": "Activo",
+        "PAUSED": "Pausado"
+      },
+      "editNamed": "Editar cupón {code}",
+      "deleteNamed": "Eliminar cupón {code}"
+    },
+    "form": {
+      "newTitle": "Nuevo cupón",
+      "editTitle": "Editar cupón",
+      "marketplace": "Marketplace",
+      "code": "Código",
+      "title": "Título",
+      "kind": "Tipo",
+      "value": "Valor",
+      "minOrder": "Pedido mínimo",
+      "terms": "Términos",
+      "targetUrl": "URL de destino (https)",
+      "startsAt": "Inicio de validez",
+      "expiresAt": "Fin de validez",
+      "status": "Estado",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "saveError": "Error al guardar el cupón.",
+      "kinds": {
+        "PERCENT": "Porcentaje",
+        "FIXED": "Valor fijo",
+        "FREE_SHIPPING": "Envío gratis"
+      },
+      "statuses": {
+        "ACTIVE": "Activo",
+        "PAUSED": "Pausado"
+      },
+      "errors": {
+        "required": "Obligatorio",
+        "urlHttps": "Usa una URL https",
+        "percentRange": "Indica de 1 a 100",
+        "fixedPositive": "Indica un valor mayor que 0",
+        "freeShippingNoValue": "El envío gratis no lleva valor",
+        "minOrderNegative": "No puede ser negativo",
+        "datesOrder": "El fin debe ser posterior al inicio"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "Referidos",
+    "description": "Invita con tu enlace: quien se registre por él obtiene descuento en la primera suscripción.",
+    "code": "Código",
+    "link": "Enlace",
+    "copy": "Copiar",
+    "copiedCode": "Código copiado",
+    "copiedLink": "Enlace copiado",
+    "copyFailed": "No se pudo copiar",
+    "signups": "Registros",
+    "conversions": "Suscripciones",
+    "noCommission": "La plataforma no paga comisión por referidos; el beneficio es el descuento de quien entra.",
+    "loadError": "Error al cargar tu programa de referidos.",
+    "applied": "Código de referido aplicado: descuento en la primera suscripción"
   }
 }

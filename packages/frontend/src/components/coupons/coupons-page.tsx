@@ -1,0 +1,132 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+
+import {
+  MARKETPLACE_LABEL,
+  SUPPORTED_MARKETPLACES,
+  type Marketplace,
+} from "@/components/affiliate-links/types";
+import { useAuth } from "@/components/auth/auth-provider";
+import { SessionRequired } from "@/components/auth/session-required";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LoadError } from "@/components/ui/load-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { listCoupons, type Coupon } from "@/lib/api";
+import { getApiErrorStatus } from "@/lib/errors";
+
+import { CouponCard } from "./coupon-card";
+import { CouponClicksCard } from "./coupon-clicks-card";
+
+export function CouponsPage() {
+  const t = useTranslations("Coupons");
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const [marketplace, setMarketplace] = useState<Marketplace | "">("");
+  const [coupons, setCoupons] = useState<Coupon[] | null>(null);
+  const [codes, setCodes] = useState<Record<string, string>>({});
+  const [isForbidden, setIsForbidden] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  const load = useCallback(async () => {
+    setCoupons(null);
+    setHasError(false);
+    try {
+      // O backend já devolve só os ativos e válidos, filtrados por marketplace.
+      const items = await listCoupons(marketplace ? { marketplace } : {});
+      setCoupons(items);
+      setCodes((prev) => ({ ...prev, ...Object.fromEntries(items.map((c) => [c.id, c.code])) }));
+    } catch (err) {
+      setCoupons([]);
+      if (getApiErrorStatus(err) === 403) {
+        setIsForbidden(true);
+      } else {
+        setHasError(true);
+      }
+    }
+  }, [marketplace]);
+
+  useEffect(() => {
+    if (user) {
+      void load();
+    }
+  }, [user, load]);
+
+  if (isAuthLoading) {
+    return <Skeleton className="h-64 rounded-lg" />;
+  }
+  if (!user) {
+    return <SessionRequired message={t("sessionRequired")} />;
+  }
+
+  let list;
+  if (hasError) {
+    list = <LoadError message={t("errorLoad")} onRetry={() => void load()} />;
+  } else if (coupons === null) {
+    list = (
+      <div className="space-y-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-40 w-full rounded-lg" />
+        ))}
+      </div>
+    );
+  } else if (coupons.length === 0) {
+    list = <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>;
+  } else {
+    list = (
+      <ul className="grid gap-4 lg:grid-cols-2">
+        {coupons.map((coupon) => (
+          <li key={coupon.id}>
+            <CouponCard coupon={coupon} onPlanBlocked={() => setIsForbidden(true)} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight">{t("title")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("limitNote")}</p>
+      </div>
+
+      {isForbidden && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("forbiddenPlan")}{" "}
+            <Link href="/settings/billing" className="underline">
+              {t("upgradePlan")}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex items-center gap-2">
+        <label htmlFor="coupon-marketplace" className="text-sm font-medium">
+          {t("filterLabel")}
+        </label>
+        <select
+          id="coupon-marketplace"
+          value={marketplace}
+          onChange={(e) => setMarketplace(e.target.value as Marketplace | "")}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        >
+          <option value="">{t("filterAll")}</option>
+          {SUPPORTED_MARKETPLACES.map((mp) => (
+            <option key={mp} value={mp}>
+              {MARKETPLACE_LABEL[mp]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {list}
+
+      <CouponClicksCard codes={codes} />
+    </div>
+  );
+}
