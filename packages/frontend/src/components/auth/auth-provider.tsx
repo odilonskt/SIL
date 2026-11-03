@@ -44,7 +44,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<LoginResult>;
   verifyTwoFactorLogin: (pendingToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, ref?: string) => Promise<void>;
   updateUser: (userData: Partial<User>) => void;
   refreshUser: () => Promise<void>;
 }
@@ -119,13 +119,19 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     router.push("/login");
   };
 
-  const register = async (name: string, email: string, password: string): Promise<void> => {
+  const register = async (
+    name: string,
+    email: string,
+    password: string,
+    ref?: string
+  ): Promise<void> => {
     setIsLoading(true);
     try {
       const response = await api.post<AuthUserApiResponse>("/auth/register", {
         name,
         email,
         password,
+        ...(ref && { ref }),
       });
       setUser(response.data.user);
       router.push("/dashboard");

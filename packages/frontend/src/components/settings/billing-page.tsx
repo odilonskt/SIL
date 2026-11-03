@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { ReferralCard } from "@/components/referrals/referral-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -248,6 +249,8 @@ export function BillingPage() {
               )}
             </CardContent>
           </Card>
+
+          <ReferralCard />
 
           <Card>
             <CardHeader>

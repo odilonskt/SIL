@@ -5,6 +5,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Check, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -25,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { getApiErrorMessage } from "@/lib/errors";
+import { useReferralRef } from "@/lib/referral";
 import { cn } from "@/lib/utils";
 
 import {
@@ -42,6 +44,8 @@ export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register: registerUser } = useAuth();
+  const t = useTranslations("Referrals");
+  const { ref, isValid: refIsValid, clear } = useReferralRef();
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -63,7 +67,10 @@ export function RegisterForm() {
     setError("");
 
     try {
-      await registerUser(data.name, data.email, data.password);
+      await (ref
+        ? registerUser(data.name, data.email, data.password, ref)
+        : registerUser(data.name, data.email, data.password));
+      clear();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao cadastrar"));
       form.resetField("password");
@@ -115,6 +122,12 @@ export function RegisterForm() {
               </CardHeader>
 
               <CardContent className="p-0">
+                {refIsValid && (
+                  <p role="status" className="mb-6 text-sm text-muted-foreground">
+                    {t("applied")}
+                  </p>
+                )}
+
                 {error && (
                   <Alert variant="destructive" className="mb-6">
                     <AlertDescription>{error}</AlertDescription>
