@@ -13,7 +13,10 @@ import { hashPassword } from './utils/password.util';
 type MockFn = jest.Mock;
 
 interface PrismaMock {
-  user: { findUnique: MockFn; update: MockFn };
+  user: { findUnique: MockFn; update: MockFn; create: MockFn };
+  referralCode: { findUnique: MockFn };
+  referralSignup: { create: MockFn };
+  oAuthAccount: { findUnique: MockFn; create: MockFn };
   session: { create: MockFn; findFirst: MockFn; deleteMany: MockFn };
   auditLog: { create: MockFn; findFirst: MockFn };
 }
@@ -27,7 +30,10 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     prisma = {
-      user: { findUnique: jest.fn(), update: jest.fn() },
+      user: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn() },
+      referralCode: { findUnique: jest.fn() },
+      referralSignup: { create: jest.fn() },
+      oAuthAccount: { findUnique: jest.fn(), create: jest.fn() },
       session: { create: jest.fn(), findFirst: jest.fn(), deleteMany: jest.fn() },
       auditLog: { create: jest.fn(), findFirst: jest.fn() },
     };
@@ -290,6 +296,84 @@ describe('AuthService', () => {
       await expect(
         service.register({ email: 'dup@example.com', password: 'x', name: 'Dup' }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    describe('indicação (ref)', () => {
+      const register = (ref?: string) =>
+        service.register({ email: 'new@example.com', password: 'secret1', name: 'New', ref });
+
+      beforeEach(() => {
+        prisma.user.findUnique.mockResolvedValue(null);
+        prisma.user.create.mockResolvedValue({ id: 'new-user', profile: null });
+        prisma.session.create.mockResolvedValue({});
+        prisma.auditLog.create.mockResolvedValue({});
+      });
+
+      it('grava ReferralSignup com ref de código ativo de outro usuário', async () => {
+        prisma.referralCode.findUnique.mockResolvedValue({
+          id: 'code-1',
+          userId: 'owner',
+          active: true,
+        });
+        await register('ABCDEFGH');
+        expect(prisma.referralSignup.create).toHaveBeenCalledWith({
+          data: { referredUserId: 'new-user', referralCodeId: 'code-1' },
+        });
+      });
+
+      it('bloqueia auto-indicação', async () => {
+        prisma.referralCode.findUnique.mockResolvedValue({
+          id: 'code-1',
+          userId: 'new-user',
+          active: true,
+        });
+        await register('ABCDEFGH');
+        expect(prisma.referralSignup.create).not.toHaveBeenCalled();
+      });
+
+      it.each([null, { id: 'code-1', userId: 'owner', active: false }])(
+        'ref inexistente ou inativo (%j) conclui o cadastro sem signup',
+        async (found) => {
+          prisma.referralCode.findUnique.mockResolvedValue(found);
+          await expect(register('ABCDEFGH')).resolves.toHaveProperty('access_token');
+          expect(prisma.referralSignup.create).not.toHaveBeenCalled();
+        },
+      );
+
+      it('falha ao gravar a indicação não quebra o cadastro', async () => {
+        prisma.referralCode.findUnique.mockRejectedValue(new Error('db'));
+        await expect(register('ABCDEFGH')).resolves.toHaveProperty('access_token');
+      });
+
+      it('sem ref não consulta indicação', async () => {
+        await register();
+        expect(prisma.referralCode.findUnique).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('oauthLogin', () => {
+    it('cria o usuário novo sem capturar ref: nenhum ReferralSignup (limite do v1)', async () => {
+      prisma.oAuthAccount.findUnique.mockResolvedValue(null);
+      prisma.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'oauth-user', profile: null });
+      prisma.user.create.mockResolvedValue({ id: 'oauth-user' });
+      prisma.session.create.mockResolvedValue({});
+      prisma.auditLog.create.mockResolvedValue({});
+
+      await expect(
+        service.oauthLogin({
+          provider: 'google',
+          providerAccountId: 'g-1',
+          email: 'o@example.com',
+          name: 'O',
+        } as never),
+      ).resolves.toHaveProperty('access_token');
+
+      expect(prisma.user.create).toHaveBeenCalled();
+      expect(prisma.referralCode.findUnique).not.toHaveBeenCalled();
+      expect(prisma.referralSignup.create).not.toHaveBeenCalled();
     });
   });
 

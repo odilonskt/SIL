@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ReferralsModule } from './modules/referrals/referrals.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -107,6 +108,7 @@ import { validateEnv } from './config/env.schema';
     DiscordBotModule,
     ActivityModule,
     SocialConnectionsModule,
+    ReferralsModule,
   ],
   providers: [
     {
