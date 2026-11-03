@@ -75,5 +75,115 @@
       "success": "订阅成功!请查收邮件。",
       "error": "订阅失败,请重试。"
     }
+  },
+  "Coupons": {
+    "title": "优惠券",
+    "subtitle": "各市场的有效优惠券，可搭配你的联盟链接分享。",
+    "limitNote": "优惠券属于市场平台：我们统计你链接的点击，但无法得知优惠券是否在店内被使用。",
+    "sessionRequired": "请先登录后查看优惠券。",
+    "filterLabel": "市场",
+    "filterAll": "全部",
+    "empty": "暂无有效优惠券。",
+    "errorLoad": "加载优惠券失败。",
+    "forbiddenPlan": "你的套餐不支持生成联盟链接。",
+    "upgradePlan": "查看套餐",
+    "affiliateNotice": "生成链接后，优惠券将以联盟链接的形式分享。",
+    "card": {
+      "copy": "复制",
+      "copied": "已复制优惠券 {code}",
+      "copyFailed": "无法复制",
+      "linkCopied": "链接已复制",
+      "validUntil": "有效期至 {date}",
+      "minOrder": "最低订单 {value}",
+      "terms": "条款：{terms}",
+      "share": "生成我的链接",
+      "sharing": "生成中...",
+      "linkReady": "链接已生成",
+      "myLink": "我的链接",
+      "shareError": "生成链接失败",
+      "createPost": "用此优惠券创建帖子"
+    },
+    "discount": {
+      "percent": "{value}% 折扣",
+      "fixed": "减 {value}",
+      "freeShipping": "免运费"
+    },
+    "clicks": {
+      "title": "各优惠券点击数",
+      "description": "你的优惠券链接的点击数。",
+      "empty": "优惠券链接暂无点击。",
+      "count": "{count, plural, other {# 次点击}}",
+      "unknown": "优惠券已结束",
+      "error": "加载点击数据失败。"
+    },
+    "admin": {
+      "title": "优惠券",
+      "new": "新建优惠券",
+      "empty": "暂无优惠券。",
+      "loadError": "加载优惠券失败。",
+      "forbidden": "你没有管理优惠券的权限。",
+      "deleteError": "删除优惠券失败。",
+      "deleteConfirm": "删除优惠券 {code}？",
+      "edit": "编辑",
+      "delete": "删除",
+      "until": "截至 {date}",
+      "status": {
+        "ACTIVE": "启用",
+        "PAUSED": "已暂停"
+      },
+      "editNamed": "编辑优惠券 {code}",
+      "deleteNamed": "删除优惠券 {code}"
+    },
+    "form": {
+      "newTitle": "新建优惠券",
+      "editTitle": "编辑优惠券",
+      "marketplace": "市场",
+      "code": "代码",
+      "title": "标题",
+      "kind": "类型",
+      "value": "数值",
+      "minOrder": "最低订单",
+      "terms": "条款",
+      "targetUrl": "目标网址 (https)",
+      "startsAt": "生效时间",
+      "expiresAt": "截止时间",
+      "status": "状态",
+      "save": "保存",
+      "saving": "保存中...",
+      "saveError": "保存优惠券失败。",
+      "kinds": {
+        "PERCENT": "百分比",
+        "FIXED": "固定金额",
+        "FREE_SHIPPING": "免运费"
+      },
+      "statuses": {
+        "ACTIVE": "启用",
+        "PAUSED": "已暂停"
+      },
+      "errors": {
+        "required": "必填",
+        "urlHttps": "请使用 https 网址",
+        "percentRange": "请输入 1 到 100",
+        "fixedPositive": "请输入大于 0 的数值",
+        "freeShippingNoValue": "免运费无需数值",
+        "minOrderNegative": "不能为负数",
+        "datesOrder": "截止时间必须晚于生效时间"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "邀请",
+    "description": "用你的链接邀请他人：通过该链接注册的用户首次订阅可享折扣。",
+    "code": "代码",
+    "link": "链接",
+    "copy": "复制",
+    "copiedCode": "代码已复制",
+    "copiedLink": "链接已复制",
+    "copyFailed": "无法复制",
+    "signups": "注册数",
+    "conversions": "订阅数",
+    "noCommission": "平台不支付邀请佣金；福利是新用户获得的折扣。",
+    "loadError": "加载邀请信息失败。",
+    "applied": "已应用邀请码：首次订阅享折扣"
   }
 }

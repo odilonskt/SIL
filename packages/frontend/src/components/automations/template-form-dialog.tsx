@@ -73,6 +73,7 @@ interface TemplateFormDialogProps {
   onOpenChange: (open: boolean) => void;
   previewProduct: ProductOption | undefined;
   template?: ContentTemplate | null;
+  initialPresetId?: string | null;
   onCreated: (template: ContentTemplate) => void;
 }
 
@@ -81,6 +82,7 @@ export function TemplateFormDialog({
   onOpenChange,
   previewProduct,
   template,
+  initialPresetId,
   onCreated,
 }: TemplateFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
@@ -116,6 +118,15 @@ export function TemplateFormDialog({
   }, [open, presets.length]);
 
   const body = watch("body");
+
+  // Chegando de outra tela com um preset (ex.: cupom), preenche o formulário novo com ele.
+  useEffect(() => {
+    const preset = presets.find((p) => p.id === initialPresetId);
+    if (open && !template && preset) {
+      setValue("body", preset.body, { shouldDirty: true, shouldValidate: true });
+      setValue("name", preset.name, { shouldDirty: true });
+    }
+  }, [open, template, initialPresetId, presets, setValue]);
 
   const applyPreset = (preset: ContentTemplatePreset) => {
     setValue("body", preset.body, { shouldDirty: true, shouldValidate: true });

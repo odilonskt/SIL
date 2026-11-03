@@ -30,6 +30,10 @@ export class EbayProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)ebay\.(com|com\.br|co\.uk|de)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   // Cache simples em memória do token de app (client_credentials) — evita
   // pedir um token novo a cada chamada; um novo é buscado só quando o
   // anterior expira. Suficiente pra uma instância só; num deploy com

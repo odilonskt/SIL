@@ -38,6 +38,7 @@ projeto-feedback-prod/
 | `API_VERSION`    | Prefixo de versão da API          | `v1`                    |
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
+| `REFERRAL_DISCOUNT_PERCENT` | Desconto (%) na primeira compra de quem se cadastrou com código de indicação; inteiro de 1 a 50, calculado só no servidor | `10` |
 
 ### Exemplo `.env` Backend
 

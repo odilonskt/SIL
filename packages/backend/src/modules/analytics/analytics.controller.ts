@@ -47,4 +47,9 @@ export class AnalyticsController {
   async getTopProducts(@CurrentUser() user: AuthenticatedUser) {
     return this.analyticsService.getUserTopProducts(user.userId);
   }
+
+  @Get('coupons')
+  async getCouponClicks(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getUserCouponClicks(user.userId);
+  }
 }

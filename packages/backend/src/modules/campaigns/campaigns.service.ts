@@ -1,6 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
-import { formatBRL, renderTemplate } from '../content/utils/render-template';
+import { renderTemplate, templateUsesCoupon } from '../content/utils/render-template';
+import { AFFILIATE_DISCLOSURE, buildTemplateFacts } from '../content/utils/template-facts';
+import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { SocialPublishResult } from '../automation/publishers/social-publisher.interface';
@@ -30,6 +32,8 @@ function isUniqueConstraintViolation(error: unknown): boolean {
 
 @Injectable()
 export class CampaignsService {
+  private readonly logger = new Logger(CampaignsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
@@ -170,32 +174,61 @@ export class CampaignsService {
     }
     await this.assertRunnable(userId, campaign);
 
-    const product = await this.selectBestOffer(campaign);
+    // Cupons válidos AGORA dos links do usuário (podem ter expirado desde o agendamento).
+    const userLink = <T extends { userId: string }>(product: { affiliateLinks: T[] }) =>
+      product.affiliateLinks.find((link) => link.userId === userId);
+    const couponIds = [
+      ...new Set(campaign.products.flatMap((cp) => userLink(cp.product)?.couponId ?? [])),
+    ];
+    const validCoupons = couponIds.length
+      ? await this.prisma.coupon.findMany({
+          where: { id: { in: couponIds }, ...activeCouponWhere(new Date()) },
+          select: { id: true, code: true, kind: true, value: true, expiresAt: true },
+        })
+      : [];
+    const couponById = new Map(validCoupons.map((c) => [c.id, c]));
+
+    // Template com variáveis de cupom: oferta sem cupom válido é pulada (nunca "Cupom : em").
+    let candidates = campaign;
+    if (templateUsesCoupon(campaign.template.body)) {
+      const products = campaign.products.filter((cp) => {
+        const couponId = userLink(cp.product)?.couponId;
+        return couponId != null && couponById.has(couponId);
+      });
+      if (products.length < campaign.products.length) {
+        this.logger.warn(
+          `Campanha ${id}: ${campaign.products.length - products.length} oferta(s) puladas por cupom ausente/inválido`,
+        );
+      }
+      if (products.length === 0) {
+        throw new NotFoundException(
+          'Nenhuma oferta da campanha tem cupom válido no momento (o template usa variáveis de cupom)',
+        );
+      }
+      candidates = { ...campaign, products };
+    }
+
+    const product = await this.selectBestOffer(candidates);
 
     // Reaproveita um link de afiliado já gerado pelo usuário pra esse
     // produto (se existir) — nunca inventamos marketplace/tag na hora.
-    const existingLink = product.affiliateLinks.find((link) => link.userId === userId);
+    const existingLink = userLink(product);
     const trackedLink = existingLink ? this.affiliateLinksService.shortUrlFor(existingLink.id) : '';
+    const coupon = existingLink?.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
-    const message = renderTemplate(campaign.template.body, {
-      productName: product.name,
-      productDescription: product.description,
-      link: trackedLink,
-      price: product.price !== null ? formatBRL(product.price) : '',
-      originalPrice: product.originalPrice !== null ? formatBRL(product.originalPrice) : '',
-      discountPercent:
-        product.price !== null && product.originalPrice !== null
-          ? `${Math.round(
-              discountPercent({
-                price: product.price,
-                originalPrice: product.originalPrice,
-                avgRating: null,
-                reviewCount: 0,
-              }),
-            )}%`
-          : '',
-      marketplace: existingLink?.marketplace ?? '',
-    });
+    let message = renderTemplate(
+      campaign.template.body,
+      buildTemplateFacts(product, {
+        link: trackedLink,
+        marketplace: existingLink?.marketplace ?? '',
+        coupon,
+      }),
+    );
+    if (coupon && !message.toLowerCase().includes(AFFILIATE_DISCLOSURE)) {
+      message += `
+
+(${AFFILIATE_DISCLOSURE})`;
+    }
 
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';

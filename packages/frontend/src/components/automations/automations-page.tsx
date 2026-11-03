@@ -54,6 +54,7 @@ export function AutomationsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tiktokStatus = searchParams.get("tiktok");
+  const presetId = searchParams.get("preset");
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -271,6 +272,7 @@ export function AutomationsPage() {
         <TemplatesSection
           templates={templates}
           previewProduct={products[0]}
+          initialPresetId={presetId}
           onChanged={() => void loadTemplates()}
         />
       </div>

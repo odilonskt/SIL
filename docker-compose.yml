@@ -55,6 +55,7 @@ services:
       DATABASE_URL: postgresql://${DB_USER:-admin}:${DB_PASSWORD:-secret}@postgres:5432/${DB_NAME:-monorepo_db}
       REDIS_URL: redis://redis:6379
       NODE_ENV: development
+      REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
       DEBUG: app:*
     volumes:
       - .:/app                                    # Source code (bind mount)

@@ -14,6 +14,10 @@ export class MagazineLuizaProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)magazineluiza\.com\.br$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

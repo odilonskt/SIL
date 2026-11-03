@@ -1,11 +1,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { useSearchParams } from "next/navigation";
+
 import { useAuth } from "@/components/auth/auth-provider";
+import { validateReferral } from "@/lib/api";
+import { clearRefCookie } from "@/lib/referral";
+import { intlMock as mockIntl } from "@/test-utils/intl-mock";
 
 import { RegisterForm } from "./register-form";
 
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
+jest.mock("next/navigation", () => ({ useSearchParams: jest.fn() }));
+jest.mock("@/lib/api", () => ({ validateReferral: jest.fn() }));
+jest.mock("next-intl", () => mockIntl);
 
 // jsdom não tem ResizeObserver, usado pelo checkbox do Radix.
 global.ResizeObserver ??= class {
@@ -44,6 +52,9 @@ function describedByTexts(el: HTMLElement) {
 describe("RegisterForm", () => {
   beforeEach(() => {
     mockedUseAuth.mockReturnValue({ register: registerUser });
+    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams());
+    (validateReferral as jest.Mock).mockResolvedValue(true);
+    clearRefCookie();
   });
 
   afterEach(() => {
@@ -196,5 +207,32 @@ describe("RegisterForm", () => {
 
     const label = screen.getByRole("checkbox", { name: /Eu concordo/ }).closest("label");
     expect(label).not.toBeNull();
+  });
+  describe("indicação (?ref=)", () => {
+    it("envia o ref normalizado, avisa que foi aplicado e limpa o cookie", async () => {
+      (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams("ref=abcd2345"));
+      registerUser.mockResolvedValue(undefined);
+      render(<RegisterForm />);
+
+      expect(await screen.findByText(/Código de indicação aplicado/)).toBeInTheDocument();
+      expect(document.cookie).toContain("ref=ABCD2345");
+
+      fillAll();
+      submit();
+
+      await waitFor(() =>
+        expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG, "ABCD2345")
+      );
+      await waitFor(() => expect(document.cookie).not.toContain("ref="));
+    });
+
+    it("ref que o servidor não reconhece não mostra o aviso", async () => {
+      (validateReferral as jest.Mock).mockResolvedValue(false);
+      (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams("ref=ABCD2345"));
+      render(<RegisterForm />);
+
+      await waitFor(() => expect(validateReferral).toHaveBeenCalled());
+      expect(screen.queryByText(/Código de indicação aplicado/)).not.toBeInTheDocument();
+    });
   });
 });

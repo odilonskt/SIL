@@ -47,4 +47,17 @@ describe("messages/*.json", () => {
     expect(Nav.skipToContent.length).toBeGreaterThan(0);
     expect(Nav.menu.length).toBeGreaterThan(0);
   });
+
+  // Namespaces novos já nascem com paridade total (Nav ainda é o escopo dos antigos).
+  describe.each(["Coupons", "Referrals"])("namespace %s", (ns) => {
+    const keys = (file: string) =>
+      keyPaths(load(file)[ns]).toSorted((a, b) => a.localeCompare(b));
+
+    it.each(files)("%s tem as mesmas chaves de pt.json, todas preenchidas", (file) => {
+      expect(keys(file)).toEqual(keys("pt.json"));
+      expect(keys("pt.json").length).toBeGreaterThan(0);
+      const flat = JSON.stringify(load(file)[ns]);
+      expect(flat).not.toContain('""');
+    });
+  });
 });

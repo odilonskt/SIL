@@ -14,6 +14,10 @@ export class KabumProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)kabum\.com\.br$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

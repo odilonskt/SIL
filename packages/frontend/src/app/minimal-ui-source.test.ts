@@ -19,8 +19,9 @@ const read = (rel: string) =>
 const body = (rel: string) => read(rel).replace(/^import[\s\S]*?from\s+"[^"]+";?$/gm, "");
 
 const isSource = (f: string) => f.endsWith(".tsx") && !f.includes(".test.");
+// Pasta ausente (ex.: components/referrals fora deste commit) não varre nada.
 const dir = (rel: string) =>
-  readdirSync(path.join(SRC, rel))
+  (existsSync(path.join(SRC, rel)) ? readdirSync(path.join(SRC, rel)) : [])
     .filter(isSource)
     .map((f) => `${rel}/${f}`);
 
@@ -50,7 +51,14 @@ const shellFiles = [
   "components/layout/app-sidebar.tsx",
   "components/layout/section-sidebar.tsx",
 ];
-const scanned = [...landingFiles, ...overviewFiles, ...shellFiles];
+// Cupons e indicação: dashboard/admin, sem estilo fora das regras do mínimo.
+const couponFiles = [
+  ...dir("components/coupons"),
+  ...dir("components/referrals"),
+  "components/ui/copy-button.tsx",
+  "components/ui/live-region.tsx",
+];
+const scanned = [...landingFiles, ...overviewFiles, ...shellFiles, ...couponFiles];
 
 const FORBIDDEN: Record<string, RegExp> = {
   gradient: /bg-gradient|\bfrom-[a-z]|\bvia-[a-z]|\bto-[a-z]/,

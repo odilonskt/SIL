@@ -14,6 +14,10 @@ export class TripComProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)trip\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

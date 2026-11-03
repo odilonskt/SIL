@@ -14,6 +14,10 @@ export class SkyProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)sky\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

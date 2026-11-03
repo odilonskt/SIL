@@ -14,6 +14,10 @@ export class AdidasProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)adidas\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

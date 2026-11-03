@@ -14,6 +14,10 @@ export class UnderArmourProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)underarmour\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

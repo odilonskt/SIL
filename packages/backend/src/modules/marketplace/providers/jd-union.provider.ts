@@ -47,6 +47,10 @@ export class JdUnionProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)jd\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly config: ConfigService) {}
 
   async generateAffiliateLink({

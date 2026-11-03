@@ -75,5 +75,115 @@
       "success": "登録が完了しました!メールをご確認ください。",
       "error": "登録を完了できませんでした。再度お試しください。"
     }
+  },
+  "Coupons": {
+    "title": "クーポン",
+    "subtitle": "各マーケットプレイスの有効なクーポンを、あなたのアフィリエイトリンクで共有できます。",
+    "limitNote": "クーポンはマーケットプレイスのものです。リンクのクリック数は計測しますが、店舗でクーポンが使われたかどうかは分かりません。",
+    "sessionRequired": "クーポンを見るにはログインが必要です。",
+    "filterLabel": "マーケットプレイス",
+    "filterAll": "すべて",
+    "empty": "現在有効なクーポンはありません。",
+    "errorLoad": "クーポンの読み込みに失敗しました。",
+    "forbiddenPlan": "現在のプランではアフィリエイトリンクを生成できません。",
+    "upgradePlan": "プランを見る",
+    "affiliateNotice": "リンクを生成すると、クーポンはアフィリエイトリンク付きで共有されます。",
+    "card": {
+      "copy": "コピー",
+      "copied": "クーポン {code} をコピーしました",
+      "copyFailed": "コピーできませんでした",
+      "linkCopied": "リンクをコピーしました",
+      "validUntil": "{date} まで有効",
+      "minOrder": "最低注文額 {value}",
+      "terms": "条件：{terms}",
+      "share": "自分のリンクを生成",
+      "sharing": "生成中...",
+      "linkReady": "リンクを生成しました",
+      "myLink": "自分のリンク",
+      "shareError": "リンクを生成できませんでした",
+      "createPost": "このクーポンで投稿を作成"
+    },
+    "discount": {
+      "percent": "{value}% オフ",
+      "fixed": "{value} オフ",
+      "freeShipping": "送料無料"
+    },
+    "clicks": {
+      "title": "クーポン別クリック数",
+      "description": "クーポン付きリンクのクリック数です。",
+      "empty": "クーポンリンクのクリックはまだありません。",
+      "count": "{count, plural, other {# クリック}}",
+      "unknown": "終了したクーポン",
+      "error": "クリック数の読み込みに失敗しました。"
+    },
+    "admin": {
+      "title": "クーポン",
+      "new": "新規クーポン",
+      "empty": "クーポンはまだありません。",
+      "loadError": "クーポンの読み込みに失敗しました。",
+      "forbidden": "クーポンを管理する権限がありません。",
+      "deleteError": "クーポンを削除できませんでした。",
+      "deleteConfirm": "クーポン {code} を削除しますか？",
+      "edit": "編集",
+      "delete": "削除",
+      "until": "{date} まで",
+      "status": {
+        "ACTIVE": "有効",
+        "PAUSED": "一時停止"
+      },
+      "editNamed": "クーポン {code} を編集",
+      "deleteNamed": "クーポン {code} を削除"
+    },
+    "form": {
+      "newTitle": "新規クーポン",
+      "editTitle": "クーポンを編集",
+      "marketplace": "マーケットプレイス",
+      "code": "コード",
+      "title": "タイトル",
+      "kind": "種類",
+      "value": "値",
+      "minOrder": "最低注文額",
+      "terms": "条件",
+      "targetUrl": "リンク先URL (https)",
+      "startsAt": "有効開始",
+      "expiresAt": "有効終了",
+      "status": "ステータス",
+      "save": "保存",
+      "saving": "保存中...",
+      "saveError": "クーポンを保存できませんでした。",
+      "kinds": {
+        "PERCENT": "パーセント",
+        "FIXED": "定額",
+        "FREE_SHIPPING": "送料無料"
+      },
+      "statuses": {
+        "ACTIVE": "有効",
+        "PAUSED": "一時停止"
+      },
+      "errors": {
+        "required": "必須です",
+        "urlHttps": "https のURLを入力してください",
+        "percentRange": "1〜100で入力してください",
+        "fixedPositive": "0より大きい値を入力してください",
+        "freeShippingNoValue": "送料無料には値を指定できません",
+        "minOrderNegative": "負の値にはできません",
+        "datesOrder": "終了は開始より後にしてください"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "紹介",
+    "description": "リンクで友達を招待：リンク経由で登録した人は初回のご契約が割引になります。",
+    "code": "コード",
+    "link": "リンク",
+    "copy": "コピー",
+    "copiedCode": "コードをコピーしました",
+    "copiedLink": "リンクをコピーしました",
+    "copyFailed": "コピーできませんでした",
+    "signups": "登録数",
+    "conversions": "契約数",
+    "noCommission": "プラットフォームは紹介手数料を支払いません。特典は新規ユーザーの割引です。",
+    "loadError": "紹介情報の読み込みに失敗しました。",
+    "applied": "紹介コードを適用しました：初回のご契約が割引になります"
   }
 }

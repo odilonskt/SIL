@@ -17,6 +17,7 @@ interface PrismaMock {
   salesPostTarget: { updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
   feedback: { groupBy: jest.Mock };
+  coupon: { findMany: jest.Mock };
   $transaction: jest.Mock;
 }
 
@@ -70,6 +71,7 @@ describe('CampaignsService', () => {
       salesPostTarget: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
       feedback: { groupBy: jest.fn() },
+      coupon: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };
     planAccess = {
@@ -263,6 +265,106 @@ describe('CampaignsService', () => {
 
       expect(result).toMatchObject({ deduped: true, salesPost: { id: 'existing-post' } });
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+    });
+
+    describe('cupom no envio', () => {
+      const withCouponLink = () => ({
+        ...BASE_CAMPAIGN,
+        template: { body: '{{productName}} {{couponCode}}' },
+        products: [
+          {
+            product: {
+              ...BASE_CAMPAIGN.products[0].product,
+              affiliateLinks: [
+                { id: 'l1', userId: 'user-1', marketplace: 'AMAZON', couponId: 'c1' },
+              ],
+            },
+          },
+        ],
+      });
+
+      it('cupom valido entra no texto com o aviso de link de afiliado', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(withCouponLink());
+        prisma.coupon.findMany.mockResolvedValue([
+          {
+            id: 'c1',
+            code: 'OFF10',
+            kind: 'PERCENT',
+            value: 10,
+            expiresAt: new Date('2027-01-01T00:00:00Z'),
+          },
+        ]);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
+        expect(message).toContain('OFF10');
+        expect(message).toContain('link de afiliado');
+        expect(prisma.coupon.findMany.mock.calls[0][0].where).toMatchObject({
+          id: { in: ['c1'] },
+          status: 'ACTIVE',
+          startsAt: { lte: expect.any(Date) },
+          expiresAt: { gt: expect.any(Date) },
+        });
+      });
+
+      it('template com variaveis de cupom e cupom expirado/pausado/removido: pula a oferta, sem SalesPost', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(withCouponLink());
+        prisma.coupon.findMany.mockResolvedValue([]);
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/cupom válido/);
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      });
+
+      it('pula a oferta sem cupom e segue para a proxima com cupom valido', async () => {
+        const c = withCouponLink();
+        const semCupom = {
+          product: { ...c.products[0].product, id: 'prod-2', affiliateLinks: [] },
+        };
+        prisma.campaign.findFirst.mockResolvedValue({ ...c, products: [semCupom, ...c.products] });
+        prisma.coupon.findMany.mockResolvedValue([
+          {
+            id: 'c1',
+            code: 'OFF10',
+            kind: 'PERCENT',
+            value: 10,
+            expiresAt: new Date('2027-01-01'),
+          },
+        ]);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+
+        const r = await service.runOnce('user-1', 'camp-1');
+        expect(r.product.id).toBe('prod-1');
+      });
+
+      // QA: renderTemplate aceita espacos em {{ couponCode }}; a deteccao da oferta sem cupom tambem deve.
+      it.each(['{{ couponCode }}', '{{couponDiscount }}', '{{ couponExpires}}', '{{couponCode}}'])(
+        'template com %s e cupom expirado: pula a oferta, sem SalesPost',
+        async (variable) => {
+          prisma.campaign.findFirst.mockResolvedValue({
+            ...withCouponLink(),
+            template: { body: `{{productName}} ${variable}` },
+          });
+          prisma.coupon.findMany.mockResolvedValue([]);
+
+          await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/cupom válido/);
+          expect(prisma.salesPost.create).not.toHaveBeenCalled();
+        },
+      );
+
+      it('template sem variaveis de cupom segue enviando mesmo com cupom invalido (sem aviso)', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...withCouponLink(),
+          template: { body: '{{productName}}' },
+        });
+        prisma.coupon.findMany.mockResolvedValue([]);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+        const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
+        expect(message).not.toContain('link de afiliado');
+      });
     });
 
     it('modo SEMI_AUTOMATIC cria um rascunho e nunca chama o publisher', async () => {

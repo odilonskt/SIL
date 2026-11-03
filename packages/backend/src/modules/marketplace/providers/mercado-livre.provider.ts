@@ -27,6 +27,10 @@ export class MercadoLivreProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)mercadolivre\.com\.br$|(^|\.)mercadolibre\.com(\.\w+)?$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   async generateAffiliateLink({
     productUrl,
     affiliateTag,

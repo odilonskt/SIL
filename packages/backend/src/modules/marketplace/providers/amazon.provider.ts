@@ -18,6 +18,10 @@ export class AmazonProvider implements MarketplaceProvider {
   private readonly hostPattern =
     /(^|\.)amazon\.(com|com\.br|com\.mx|com\.au|co\.uk|de|es|fr|it|ca|co\.jp)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   async generateAffiliateLink({
     productUrl,
     affiliateTag,

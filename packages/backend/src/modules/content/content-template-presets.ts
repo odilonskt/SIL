@@ -32,4 +32,9 @@ export const CONTENT_TEMPLATE_PRESETS: ContentTemplatePreset[] = [
     name: 'Recomendação pessoal',
     body: 'Andei usando e recomendo: {{productName}}.\n\n{{productDescription}}\n\nPor {{price}} vale muito a pena 👇\n{{link}}',
   },
+  {
+    id: 'cupom',
+    name: 'Cupom de desconto',
+    body: '🎟️ Cupom {{couponCode}}: {{couponDiscount}} em {{marketplace}}\n\nVálido até {{couponExpires}}\n\n👉 {{link}}\n\n(link de afiliado)',
+  },
 ];
