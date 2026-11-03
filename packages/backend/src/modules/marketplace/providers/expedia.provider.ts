@@ -14,6 +14,10 @@ export class ExpediaProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)expedia\.(com|co\.uk|mx|ca)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

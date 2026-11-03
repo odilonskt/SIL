@@ -25,7 +25,8 @@ export class AffiliateLinksService {
     private readonly marketplaceTags: MarketplaceTagsService,
   ) {}
 
-  async create(userId: string, dto: CreateAffiliateLinkDto) {
+  // couponId é parâmetro INTERNO (CouponsService.share); nunca vem do DTO HTTP.
+  async create(userId: string, dto: CreateAffiliateLinkDto, couponId?: string) {
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
     const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, dto.marketplace);
@@ -49,6 +50,7 @@ export class AffiliateLinksService {
         input: dto.productUrl,
         generatedUrl,
         productId: dto.productId,
+        couponId,
       },
       select: LINK_SELECT,
     });

@@ -14,6 +14,10 @@ export class NikeProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)nike\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

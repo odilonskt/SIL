@@ -14,6 +14,10 @@ export class DysonProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)dyson\.(com|co\.uk|de|fr|at)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

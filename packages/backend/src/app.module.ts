@@ -20,6 +20,7 @@ import { LegalModule } from './modules/legal/legal.module';
 import { MarketplaceModule } from './modules/marketplace/marketplace.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { CouponsModule } from './modules/coupons/coupons.module';
 import { ProductsModule } from './modules/products/products.module';
 import { SocialConnectionsModule } from './modules/social-connections/social-connections.module';
 import { SupportModule } from './modules/support/support.module';
@@ -86,6 +87,7 @@ import { validateEnv } from './config/env.schema';
     }),
     AuthModule,
     ProductsModule,
+    CouponsModule,
     CategoriesModule,
     FeedbackModule,
     AnalyticsModule,

@@ -14,6 +14,10 @@ export class DouglasProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)douglas\.(de|nl|pl|at|fr)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

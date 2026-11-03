@@ -27,6 +27,10 @@ export class EtsyProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)etsy\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly config: ConfigService) {}
 
   async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {

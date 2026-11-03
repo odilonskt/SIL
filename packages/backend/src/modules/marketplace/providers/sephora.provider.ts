@@ -14,6 +14,10 @@ export class SephoraProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)sephora\.(com|fr|de|it|es)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

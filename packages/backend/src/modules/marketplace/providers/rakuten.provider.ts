@@ -29,6 +29,10 @@ export class RakutenProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)rakuten\.co\.jp$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly config: ConfigService) {}
 
   async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {

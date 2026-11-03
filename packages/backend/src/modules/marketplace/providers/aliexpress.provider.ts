@@ -51,6 +51,10 @@ export class AliExpressProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)aliexpress\.(com|us|com\.br)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly config: ConfigService) {}
 
   async generateAffiliateLink({

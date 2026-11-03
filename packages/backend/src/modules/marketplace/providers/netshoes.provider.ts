@@ -14,6 +14,10 @@ export class NetshoesProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)netshoes\.com\.br$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({
