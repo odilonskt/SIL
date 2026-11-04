@@ -152,7 +152,8 @@
       "booking-com": "Booking.com",
       "hp": "HP"
     },
-    "awinNote": "* Enlaces generados mediante Awin, la red oficial de afiliados de estas tiendas."
+    "awinNote": "* Enlaces generados mediante Awin, la red oficial de afiliados de estas tiendas.",
+    "channelsPaidNote": "Algunos canales, como X y WhatsApp, pueden cobrar por el uso de su API. Ese cobro lo hace la plataforma del canal y es independiente de tu plan aquí."
   },
   "Plans": {
     "heading": "Empieza con el registro",
@@ -311,14 +312,6 @@
     "prev": "Ver ofertas anteriores",
     "next": "Ver ofertas siguientes",
     "marketplace": "Marketplace",
-    "sales": "Ventas",
-    "withGroup": "Con grupo",
-    "withoutGroup": "Sin grupo",
-    "withGroupText": "Los afiliados del grupo ofrecen un {pct}% de descuento al público.",
-    "withoutGroupText": "Sin grupo, el precio sigue completo, sin descuento.",
-    "advantage": "Ventaja: el descuento del grupo ayuda a convertir más clics.",
-    "automation": "Automatización",
-    "business": "Empresa",
     "offers": {
       "headphones": "Auriculares inalámbricos",
       "bottle": "Botella térmica",
@@ -329,18 +322,24 @@
       "mid": "Cientos al mes",
       "high": "Miles al mes"
     },
-    "automationText": {
-      "schedule": "Programa la publicación en tus canales.",
-      "link": "Genera el enlace oficial de afiliado en un clic.",
-      "report": "Recibe el informe de clics automáticamente."
-    },
-    "businessText": {
-      "team": "La empresa organiza al equipo de afiliados en un grupo.",
-      "coupon": "La empresa define el descuento de cada grupo.",
-      "report": "La empresa sigue los clics por grupo."
-    },
     "productsTitle": "Ejemplo de cómo pueden aparecer tus productos",
-    "productsHint": "Estas tarjetas son ilustrativas; tus productos reales están en la lista de abajo."
+    "productsHint": "Estas tarjetas son ilustrativas; tus productos reales están en la lista de abajo.",
+    "pauseMotion": "Pausar movimiento",
+    "offerDesc": {
+      "headphones": "Auriculares Bluetooth con cancelación de ruido y estuche de carga.",
+      "bottle": "Botella térmica de acero inoxidable que mantiene la bebida caliente o fría.",
+      "backpack": "Mochila urbana resistente al agua con compartimento para portátil."
+    },
+    "discountBadge": "{pct}% OFF",
+    "originalPrice": "Precio original",
+    "pixLine": "{price} con Pix",
+    "installmentsLine": "o {total} en {n}x de {parcel}",
+    "chanceLabel": "Probabilidad de venta:",
+    "chance": {
+      "high": "ALTA",
+      "mid": "MEDIA",
+      "low": "BAJA"
+    }
   },
   "ProblemSolution": {
     "heading": "Promociona sin copiar y pegar todo el tiempo",

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
@@ -11,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -27,6 +29,7 @@ import {
 
 export function AffiliateLinksList() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const tLive = useTranslations("Live");
 
   const [tags, setTags] = useState<MarketplaceTag[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
@@ -225,6 +228,10 @@ export function AffiliateLinksList() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      <LiveRegion>
+        {isLoadingLinks ? tLive("loading") : tLive("results", { count: links.length })}
+      </LiveRegion>
 
       <div className="mt-6">{renderLinksSection()}</div>
 

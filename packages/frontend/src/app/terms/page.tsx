@@ -21,21 +21,21 @@ import {
 } from "@/components/ui/breadcrumb";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso | FeedBack Pro",
-  description: "Termos de uso da plataforma FeedBack Pro",
+  title: "Termos de Uso | SIL",
+  description: "Termos de uso da plataforma SIL",
 };
 
 const sections: { title: string; paragraphs: string[] }[] = [
   {
     title: "1. Aceitação dos termos",
     paragraphs: [
-      "Ao criar uma conta ou utilizar a plataforma FeedBack Pro, você concorda com estes Termos de Uso e com nossa Política de Privacidade. Se você não concorda com algum ponto, não utilize o serviço.",
+      "Ao criar uma conta ou utilizar a plataforma SIL, você concorda com estes Termos de Uso e com nossa Política de Privacidade. Se você não concorda com algum ponto, não utilize o serviço.",
     ],
   },
   {
     title: "2. O que é o serviço",
     paragraphs: [
-      "A FeedBack Pro é uma plataforma de automação de marketing de afiliados: importação e cadastro de produtos a partir de marketplaces suportados, geração de links de afiliado através de integrações oficiais, criação de campanhas e conteúdo, automações agendadas e integração com canais de divulgação via API.",
+      "A SIL é uma plataforma de automação de marketing de afiliados: importação e cadastro de produtos a partir de marketplaces suportados, geração de links de afiliado através de integrações oficiais, criação de campanhas e conteúdo, automações agendadas e integração com canais de divulgação via API.",
     ],
   },
   {
@@ -72,7 +72,7 @@ const sections: { title: string; paragraphs: string[] }[] = [
   {
     title: "8. Propriedade intelectual",
     paragraphs: [
-      "A marca, o software e os materiais da FeedBack Pro são de nossa propriedade ou de nossos licenciadores. Você mantém os direitos sobre o conteúdo que criar ou importar, e nos concede a licença necessária para processá-lo e exibi-lo dentro do serviço.",
+      "A marca, o software e os materiais da SIL são de nossa propriedade ou de nossos licenciadores. Você mantém os direitos sobre o conteúdo que criar ou importar, e nos concede a licença necessária para processá-lo e exibi-lo dentro do serviço.",
     ],
   },
   {

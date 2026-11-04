@@ -152,7 +152,8 @@
       "booking-com": "Booking.com",
       "hp": "HP"
     },
-    "awinNote": "* 通过这些商店的官方联盟网络 Awin 生成链接。"
+    "awinNote": "* 通过这些商店的官方联盟网络 Awin 生成链接。",
+    "channelsPaidNote": "部分渠道（如 X 和 WhatsApp）可能会对其 API 的使用收费。该费用由该渠道的平台收取，与你在这里的套餐无关。"
   },
   "Plans": {
     "heading": "从注册开始",
@@ -311,14 +312,6 @@
     "prev": "查看上一批商品",
     "next": "查看下一批商品",
     "marketplace": "市场",
-    "sales": "销量",
-    "withGroup": "有分组",
-    "withoutGroup": "无分组",
-    "withGroupText": "分组联盟成员可向公众提供 {pct}% 的折扣。",
-    "withoutGroupText": "没有分组时按原价销售，没有折扣。",
-    "advantage": "优势：分组折扣有助于提高点击转化。",
-    "automation": "自动化",
-    "business": "企业",
     "offers": {
       "headphones": "无线耳机",
       "bottle": "保温瓶",
@@ -329,18 +322,24 @@
       "mid": "每月数百件",
       "high": "每月数千件"
     },
-    "automationText": {
-      "schedule": "为你的渠道安排定时发布。",
-      "link": "一键生成官方联盟链接。",
-      "report": "自动接收点击报告。"
-    },
-    "businessText": {
-      "team": "企业把联盟团队组织成一个分组。",
-      "coupon": "企业为每个分组设置折扣。",
-      "report": "企业按分组查看点击。"
-    },
     "productsTitle": "商品展示示例",
-    "productsHint": "这些卡片仅为示意，你的真实商品在下方列表中。"
+    "productsHint": "这些卡片仅为示意，你的真实商品在下方列表中。",
+    "pauseMotion": "暂停动画",
+    "offerDesc": {
+      "headphones": "带降噪功能和充电盒的蓝牙耳机。",
+      "bottle": "不锈钢保温瓶，饮品保热保冷。",
+      "backpack": "带笔记本隔层的防水都市背包。"
+    },
+    "discountBadge": "优惠 {pct}%",
+    "originalPrice": "原价",
+    "pixLine": "Pix 支付 {price}",
+    "installmentsLine": "或 {total}，分 {n} 期，每期 {parcel}",
+    "chanceLabel": "成交机会：",
+    "chance": {
+      "high": "高",
+      "mid": "中",
+      "low": "低"
+    }
   },
   "ProblemSolution": {
     "heading": "推广，不必反复复制粘贴",

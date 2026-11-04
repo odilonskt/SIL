@@ -6,7 +6,7 @@ import { HelpCenter } from "@/components/support/help-center";
 import { HelpForm } from "@/components/support/help-form";
 
 export const metadata: Metadata = {
-  title: "Ajuda | FeedBack Pro",
+  title: "Ajuda | SIL",
   description: "Central de ajuda: perguntas frequentes, documentação e chamados de suporte",
 };
 

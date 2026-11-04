@@ -6,7 +6,12 @@ const mockGet = jest.fn<Promise<unknown>, [string, unknown]>();
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
-  default: { get: (url: string, config: unknown) => mockGet(url, config) },
+  getMyActivity: async (pageNo: number, limit: number) =>
+    (
+      (await mockGet("/activity/me", { params: { page: pageNo, limit } })) as {
+        data: unknown;
+      }
+    ).data,
 }));
 jest.mock("@/components/magicui/blur-fade", () => ({
   BlurFade: ({ children }: { children: React.ReactNode }) => <>{children}</>,

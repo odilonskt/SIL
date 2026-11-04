@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -10,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { LiveRegion } from "@/components/ui/live-region";
 import {
   Select,
   SelectContent,
@@ -46,6 +49,7 @@ function describeAction(action: PendingAction): { title: string; description: st
 
 export function UsersList() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const tLive = useTranslations("Live");
 
   const [users, setUsers] = useState<AppUser[]>([]);
   const [meta, setMeta] = useState<UsersListResponse["meta"] | null>(null);
@@ -147,6 +151,10 @@ export function UsersList() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      <LiveRegion>
+        {isLoading ? tLive("loading") : tLive("results", { count: meta?.total ?? users.length })}
+      </LiveRegion>
 
       <div className="mt-6">
         {isLoading && users.length === 0 && (

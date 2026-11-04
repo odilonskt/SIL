@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { Download } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -19,6 +21,7 @@ function formatCompact(value: number): string {
 }
 
 export function BusinessOverviewReport() {
+  const tLive = useTranslations("Live");
   const [report, setReport] = useState<DashboardReport | null>(null);
   const [error, setError] = useState("");
 
@@ -59,7 +62,12 @@ export function BusinessOverviewReport() {
   }
 
   if (!report) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return (
+      <>
+        <LiveRegion>{tLive("loading")}</LiveRegion>
+        <Skeleton className="h-64 rounded-lg" />
+      </>
+    );
   }
 
   const { totals } = report;

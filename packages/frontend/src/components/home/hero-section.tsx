@@ -2,31 +2,29 @@ import { ArrowRight, Link2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { OfferShowcaseCard } from "@/components/products/offer-showcase-card";
+import { OfferShowcaseArticle } from "@/components/products/offer-showcase-card";
 import { buttonVariants } from "@/components/ui/button";
-import { ScrollCarousel } from "@/components/ui/scroll-carousel";
+import { OfferStack } from "@/components/ui/offer-stack";
 import { cn } from "@/lib/utils";
 
 import { SHOWCASE_OFFERS } from "./showcase-offers";
 
-// Camadas da pilha (md+), de trás para a frente; só a da frente é interativa. Rotação e deslocamento estáticos.
-const STACK_LAYERS = [
-  "translate-x-6 translate-y-6 rotate-6",
-  "-translate-x-3 translate-y-3 -rotate-3",
-  "rotate-1",
-] as const;
-
+// Texto à esquerda e pilha de cards de exemplo à direita (md+); no mobile, uma coluna. overflow-x-clip:
+// as cartas de trás deslocam alguns pixels para fora da coluna e não podem gerar rolagem horizontal.
 export async function HeroSection() {
   const t = await getTranslations("Hero");
   const show = await getTranslations("Showcase");
   const nav = await getTranslations("Nav");
   const guarantees = ["official", "noCard", "metrics"] as const;
-  const stack = SHOWCASE_OFFERS.slice(0, STACK_LAYERS.length).toReversed();
+  const items = SHOWCASE_OFFERS.map((offer) => ({
+    id: offer.id,
+    node: <OfferShowcaseArticle offer={offer} />,
+  }));
 
   return (
-    <section className="py-section">
+    <section className="overflow-x-clip py-section">
       <div className="mx-auto max-w-6xl px-gutter">
-        <div className="grid items-center gap-12 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2">
           <div className="text-center md:text-start">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 text-sm text-muted-foreground">
               <Link2 className="h-4 w-4" aria-hidden="true" />
@@ -37,7 +35,7 @@ export async function HeroSection() {
               {t("titleStart")} {t("titleHighlight")}
             </h1>
 
-            <p className="mt-6 max-w-prose text-balance text-lg text-muted-foreground mx-auto md:mx-0">
+            <p className="mx-auto mt-6 max-w-prose text-balance text-lg text-muted-foreground md:mx-0">
               {t("description")}
             </p>
 
@@ -61,32 +59,14 @@ export async function HeroSection() {
             </div>
           </div>
 
-          <div>
-            <div className="md:hidden">
-              <ScrollCarousel
-                label={show("carouselLabel")}
-                prevLabel={show("prev")}
-                nextLabel={show("next")}
-              >
-                {SHOWCASE_OFFERS.map((offer) => (
-                  <OfferShowcaseCard key={offer.id} offer={offer} />
-                ))}
-              </ScrollCarousel>
-            </div>
-            <ul
-              aria-label={show("carouselLabel")}
-              className="hidden justify-items-center pb-8 md:grid"
-            >
-              {stack.map((offer, i) => (
-                <OfferShowcaseCard
-                  key={offer.id}
-                  offer={offer}
-                  decorative={i < stack.length - 1}
-                  className={cn("col-start-1 row-start-1", STACK_LAYERS[i])}
-                />
-              ))}
-            </ul>
-            <p className="mt-2 text-center text-sm text-muted-foreground">{show("disclaimer")}</p>
+          <div className="min-w-0">
+            <OfferStack
+              items={items}
+              label={show("carouselLabel")}
+              prevLabel={show("prev")}
+              nextLabel={show("next")}
+              pauseLabel={show("pauseMotion")}
+            />
           </div>
         </div>
 

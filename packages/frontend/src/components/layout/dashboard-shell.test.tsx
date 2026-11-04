@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { DashboardShell } from "./dashboard-shell";
 
@@ -10,8 +11,10 @@ const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/avatar-dropdown", () => ({ AvatarDropdown: () => null }));
+jest.mock("@/components/home/language-switcher", () => ({ LanguageSwitcher: () => <div data-testid="lang" /> }));
 jest.mock("@/components/home/theme-toggle-button", () => ({ ThemeToggleButton: () => null }));
 jest.mock("./app-sidebar", () => ({ AppSidebar: () => null }));
+jest.mock("./mobile-dock", () => ({ MobileDock: () => <nav aria-label="Principal móvel" /> }));
 jest.mock("@/lib/api", () => ({ __esModule: true, default: { get: jest.fn() } }));
 
 // jsdom não tem matchMedia, usado pelo useIsMobile do SidebarProvider.
@@ -27,19 +30,37 @@ Object.defineProperty(window, "matchMedia", {
 
 const SEARCH_LABEL = "Buscar produtos, feedbacks...";
 
-function renderShell(unread: number) {
+function renderShell(unread: number, locale: "pt" | "en" = "pt") {
   (useAuth as jest.Mock).mockReturnValue({ user: { id: "1", name: "Ana" } });
   (api.get as jest.Mock).mockResolvedValue({ data: { count: unread } });
-  return render(
+  return renderWithIntl(
     <DashboardShell title="Painel">
       <p>conteúdo</p>
-    </DashboardShell>
+    </DashboardShell>,
+    locale
   );
 }
+
+describe("DashboardShell: idioma", () => {
+  it("oferece o seletor de idioma no cabeçalho", () => {
+    renderShell(0);
+    expect(screen.getByTestId("lang")).toBeInTheDocument();
+  });
+});
 
 describe("DashboardShell", () => {
   afterEach(() => {
     jest.resetAllMocks();
+  });
+
+  it("em en o skip link usa Nav.skipToContent e aponta para o main", () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: { id: "1", name: "Ana" } });
+    (api.get as jest.Mock).mockResolvedValue({ data: { count: 0 } });
+    renderShell(0, "en");
+    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute(
+      "href",
+      "#conteudo-principal"
+    );
   });
 
   describe("busca", () => {
@@ -132,6 +153,22 @@ describe("DashboardShell", () => {
       expect(within(header).getByRole("heading", { level: 1 })).toBeInTheDocument();
       expect(within(header).getAllByLabelText(SEARCH_LABEL)).toHaveLength(2);
       expect(await within(header).findByRole("link", { name: "Notificações" })).toBeInTheDocument();
+    });
+
+    it("mostra o dock móvel na navegação padrão e não com sidebar custom", () => {
+      renderShell(0);
+      expect(screen.getByRole("navigation", { name: "Principal móvel" })).toBeInTheDocument();
+      expect(screen.getByRole("main")).toHaveClass("pb-24", "lg:pb-0");
+
+      (useAuth as jest.Mock).mockReturnValue({ user: { id: "1", name: "Ana" } });
+      (api.get as jest.Mock).mockResolvedValue({ data: { count: 0 } });
+      renderWithIntl(
+        <DashboardShell title="Admin" sidebar={<aside>custom</aside>}>
+          <p>x</p>
+        </DashboardShell>,
+        "pt"
+      );
+      expect(screen.getAllByRole("navigation", { name: "Principal móvel" })).toHaveLength(1);
     });
 
     it("mantém o título h1", () => {

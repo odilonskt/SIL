@@ -5,7 +5,7 @@ import { Metadata } from "next";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata: Metadata = {
-  title: "Redefinir senha | FeedBack Pro",
+  title: "Redefinir senha | SIL",
   description: "Defina uma nova senha para sua conta",
 };
 

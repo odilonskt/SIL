@@ -5,9 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Bell, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
+import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,6 +19,7 @@ import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import { AppSidebar } from "./app-sidebar";
+import { MobileDock } from "./mobile-dock";
 import { SkipLink } from "./skip-link";
 
 interface DashboardShellProps {
@@ -27,6 +30,7 @@ interface DashboardShellProps {
 }
 
 export function DashboardShell({ title, children, sidebar }: DashboardShellProps) {
+  const t = useTranslations("Nav");
   const [unreadCount, setUnreadCount] = useState(0);
   const { user } = useAuth();
   const router = useRouter();
@@ -75,7 +79,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
 
   return (
     <SidebarProvider>
-      <SkipLink>Pular para o conteúdo principal</SkipLink>
+      <SkipLink>{t("skipToContent")}</SkipLink>
       {sidebar ?? <AppSidebar />}
       <SidebarInset>
         <header className="shrink-0 border-b border-border">
@@ -91,6 +95,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
             <div className="flex shrink-0 items-center gap-1 sm:gap-3">
               {searchForm("relative hidden items-center lg:flex", "w-72 ps-10")}
 
+              <LanguageSwitcher />
               <ThemeToggleButton />
 
               <Link
@@ -121,11 +126,12 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
         <main
           id="conteudo-principal"
           tabIndex={-1}
-          className="flex-1 overflow-y-auto p-gutter focus:outline-none"
+          className="flex-1 overflow-y-auto p-gutter pb-24 focus:outline-none lg:pb-0"
         >
           {children}
         </main>
       </SidebarInset>
+      {!sidebar && <MobileDock />}
     </SidebarProvider>
   );
 }

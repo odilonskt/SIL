@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -13,8 +14,16 @@ import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { LiveRegion } from "@/components/ui/live-region";
 import api from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
@@ -22,24 +31,29 @@ import { DiscordLinkCard } from "./discord-link-card";
 import { TelegramLinkCard } from "./telegram-link-card";
 import { TwoFactorCard } from "./two-factor-card";
 
-const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Informe sua senha atual"),
-    newPassword: z
-      .string()
-      .min(8, "Senha deve ter pelo menos 8 caracteres")
-      .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-      .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-      .regex(/\d/, "Deve conter pelo menos um número")
-      .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Senhas não coincidem",
-    path: ["confirmPassword"],
-  });
+const buildChangePasswordSchema = (mismatch: string) =>
+  z
+    .object({
+      currentPassword: z.string().min(1, "Informe sua senha atual"),
+      newPassword: z
+        .string()
+        .min(8, "Senha deve ter pelo menos 8 caracteres")
+        .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
+        .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
+        .regex(/\d/, "Deve conter pelo menos um número")
+        .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: mismatch,
+      path: ["confirmPassword"],
+    });
 
-type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
+type ChangePasswordFormData = {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+};
 
 export function ChangePasswordForm() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -47,13 +61,12 @@ export function ChangePasswordForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<ChangePasswordFormData>({
-    resolver: zodResolver(changePasswordSchema),
+  const tForms = useTranslations("Forms");
+  const tLive = useTranslations("Live");
+  const schema = useMemo(() => buildChangePasswordSchema(tForms("passwordMismatch")), [tForms]);
+
+  const form = useForm<ChangePasswordFormData>({
+    resolver: zodResolver(schema),
     defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
@@ -68,7 +81,7 @@ export function ChangePasswordForm() {
         newPassword: data.newPassword,
       });
       setSuccess(true);
-      reset();
+      form.reset();
     } catch (err) {
       setError(
         getApiErrorStatus(err) === 401
@@ -131,7 +144,9 @@ export function ChangePasswordForm() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-lg">Alterar senha</CardTitle>
+          <CardTitle role="heading" aria-level={2} className="text-lg">
+            Alterar senha
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
@@ -139,65 +154,81 @@ export function ChangePasswordForm() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
+          <LiveRegion>{success ? tLive("saved") : ""}</LiveRegion>
           {success && (
             <Alert>
               <AlertDescription>Senha alterada com sucesso.</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
-            <div>
-              <Label htmlFor="currentPassword" className="mb-2 block text-sm font-medium">
-                Senha atual
-              </Label>
-              <Input
-                id="currentPassword"
-                type="password"
-                autoComplete="current-password"
-                {...register("currentPassword")}
-                disabled={isSaving}
+          <Form {...form}>
+            <form
+              onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+              className="space-y-4"
+              noValidate
+            >
+              <FormField
+                control={form.control}
+                name="currentPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">Senha atual</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="password"
+                        autoComplete="current-password"
+                        {...field}
+                        disabled={isSaving}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              {errors.currentPassword && (
-                <p className="mt-1 text-sm text-destructive">{errors.currentPassword.message}</p>
-              )}
-            </div>
 
-            <div>
-              <Label htmlFor="newPassword" className="mb-2 block text-sm font-medium">
-                Nova senha
-              </Label>
-              <Input
-                id="newPassword"
-                type="password"
-                autoComplete="new-password"
-                {...register("newPassword")}
-                disabled={isSaving}
+              <FormField
+                control={form.control}
+                name="newPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">Nova senha</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="password"
+                        autoComplete="new-password"
+                        {...field}
+                        disabled={isSaving}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              {errors.newPassword && (
-                <p className="mt-1 text-sm text-destructive">{errors.newPassword.message}</p>
-              )}
-            </div>
 
-            <div>
-              <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
-                Confirmar nova senha
-              </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                {...register("confirmPassword")}
-                disabled={isSaving}
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">Confirmar nova senha</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="password"
+                        autoComplete="new-password"
+                        {...field}
+                        disabled={isSaving}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              {errors.confirmPassword && (
-                <p className="mt-1 text-sm text-destructive">{errors.confirmPassword.message}</p>
-              )}
-            </div>
 
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Alterar senha"}
-            </Button>
-          </form>
+              <Button type="submit" disabled={isSaving}>
+                {isSaving ? "Salvando..." : "Alterar senha"}
+              </Button>
+            </form>
+          </Form>
         </CardContent>
       </Card>
     </div>

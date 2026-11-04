@@ -12,4 +12,12 @@ const config = {
   },
 };
 
-module.exports = createJestConfig(config);
+// next/jest ignora todo node_modules; next-intl/use-intl sao ESM puro e precisam de transform.
+module.exports = async () => {
+  const resolved = await createJestConfig(config)();
+  resolved.transformIgnorePatterns = [
+    "/node_modules/(?!(next-intl|use-intl|intl-messageformat|@formatjs)/)",
+    "^.+\\.module\\.(css|sass|scss)$",
+  ];
+  return resolved;
+};

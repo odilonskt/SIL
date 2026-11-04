@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import type { PlanTier } from "@/components/settings/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +37,8 @@ import {
 import { PasswordToggle } from "./password-toggle";
 import { registerSchema, type RegisterFormData } from "./register-schema";
 
-export function RegisterForm() {
+/** `plan` já validado no servidor (parsePlanTier); leva o usuário à tela de assinatura, onde o preço vem do backend. */
+export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -63,7 +65,12 @@ export function RegisterForm() {
     setError("");
 
     try {
-      await registerUser(data.name, data.email, data.password);
+      await registerUser(
+        data.name,
+        data.email,
+        data.password,
+        plan ? `/settings/billing?plan=${plan}` : undefined
+      );
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao cadastrar"));
       form.resetField("password");

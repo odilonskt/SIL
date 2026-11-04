@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -13,30 +14,38 @@ import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-const resetPasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .min(8, "Senha deve ter pelo menos 8 caracteres")
-      .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-      .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-      .regex(/\d/, "Deve conter pelo menos um número")
-      .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Senhas não coincidem",
-    path: ["confirmPassword"],
-  });
+const buildResetPasswordSchema = (mismatch: string) =>
+  z
+    .object({
+      password: z
+        .string()
+        .min(8, "Senha deve ter pelo menos 8 caracteres")
+        .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
+        .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
+        .regex(/\d/, "Deve conter pelo menos um número")
+        .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: mismatch,
+      path: ["confirmPassword"],
+    });
 
-type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
+type ResetPasswordFormData = { password: string; confirmPassword: string };
 
 function checkPasswordStrength(password: string): number {
   if (!password) {
@@ -82,12 +91,11 @@ export function ResetPasswordForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordScore, setPasswordScore] = useState(0);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ResetPasswordFormData>({
-    resolver: zodResolver(resetPasswordSchema),
+  const t = useTranslations("Forms");
+  const schema = useMemo(() => buildResetPasswordSchema(t("passwordMismatch")), [t]);
+
+  const form = useForm<ResetPasswordFormData>({
+    resolver: zodResolver(schema),
     defaultValues: { password: "", confirmPassword: "" },
   });
 
@@ -171,103 +179,125 @@ export function ResetPasswordForm() {
           </Alert>
         )}
 
-        <form
-          onSubmit={(e) => {
-            void handleSubmit(onSubmit)(e);
-          }}
-          className="space-y-6"
-          noValidate
-        >
-          <div>
-            <Label htmlFor="password" className="mb-2 block text-sm font-medium">
-              Nova senha
-            </Label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="••••••••"
-                className="h-12 pl-10 pr-10"
-                autoComplete="new-password"
-                {...register("password", {
-                  onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-                    setPasswordScore(checkPasswordStrength(e.target.value)),
-                })}
-                disabled={isLoading}
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                onClick={() => setShowPassword((v) => !v)}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+        <Form {...form}>
+          <form
+            onSubmit={(e) => {
+              void form.handleSubmit(onSubmit)(e);
+            }}
+            className="space-y-6"
+            noValidate
+          >
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Nova senha</FormLabel>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <FormControl>
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        className="h-12 ps-10 pe-12"
+                        autoComplete="new-password"
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          setPasswordScore(checkPasswordStrength(e.target.value));
+                        }}
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-pressed={showPassword}
+                      className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+                      onClick={() => setShowPassword((v) => !v)}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
 
-            <div className="mt-2">
-              <div className="mb-1 flex justify-between">
-                <span className="text-xs text-muted-foreground">Força da senha</span>
-                <span className="text-xs font-medium">{passwordScore}%</span>
-              </div>
-              <Progress
-                value={passwordScore}
-                className="h-2"
-                indicatorClassName={getPasswordStrengthColor(passwordScore)}
-              />
-            </div>
+                  <div className="mt-2">
+                    <div className="mb-1 flex justify-between">
+                      <span className="text-xs text-muted-foreground">Força da senha</span>
+                      <span className="text-xs font-medium">{passwordScore}%</span>
+                    </div>
+                    <Progress
+                      aria-label="Força da senha"
+                      value={passwordScore}
+                      className="h-2"
+                      indicatorClassName={getPasswordStrengthColor(passwordScore)}
+                    />
+                  </div>
 
-            {errors.password && (
-              <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
-            )}
-          </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div>
-            <Label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
-              Confirmar nova senha
-            </Label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="••••••••"
-                className="h-12 pl-10 pr-10"
-                autoComplete="new-password"
-                {...register("confirmPassword")}
-                disabled={isLoading}
-              />
-              <button
-                type="button"
-                aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                onClick={() => setShowConfirmPassword((v) => !v)}
-              >
-                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {errors.confirmPassword && (
-              <p className={cn("mt-1 text-sm text-destructive")}>
-                {errors.confirmPassword.message}
-              </p>
-            )}
-          </div>
+            <FormField
+              control={form.control}
+              name="confirmPassword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Confirmar nova senha</FormLabel>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <FormControl>
+                      <Input
+                        type={showConfirmPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        className="h-12 ps-10 pe-12"
+                        autoComplete="new-password"
+                        {...field}
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-pressed={showConfirmPassword}
+                      className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <Button type="submit" className="h-12 w-full text-lg font-semibold" disabled={isLoading}>
-            {isLoading ? (
-              <div className="flex items-center gap-2">
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Redefinindo...
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                Redefinir senha
-                <ArrowRight className="h-4 w-4" />
-              </div>
-            )}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              className="h-12 w-full text-lg font-semibold"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Redefinindo...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  Redefinir senha
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              )}
+            </Button>
+          </form>
+        </Form>
       </>
     );
   }

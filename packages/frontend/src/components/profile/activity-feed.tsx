@@ -18,7 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
-import api from "@/lib/api";
+import { getMyActivity } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface ActivityItem {
@@ -27,11 +27,6 @@ interface ActivityItem {
   entity: string;
   entityId: string | null;
   createdAt: string;
-}
-
-interface ActivityPage {
-  items: ActivityItem[];
-  meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
 const PAGE_SIZE = 10;
@@ -59,12 +54,11 @@ export function ActivityFeed({ className }: { className?: string }) {
 
   const loadFirstPage = useCallback(() => {
     setLoadError(false);
-    api
-      .get<ActivityPage>("/activity/me", { params: { page: 1, limit: PAGE_SIZE } })
+    getMyActivity(1, PAGE_SIZE)
       .then((res) => {
-        setItems(res.data.items);
-        setPage(res.data.meta.page);
-        setTotalPages(res.data.meta.totalPages);
+        setItems(res.items);
+        setPage(res.meta.page);
+        setTotalPages(res.meta.totalPages);
       })
       .catch(() => setLoadError(true));
   }, []);
@@ -78,12 +72,10 @@ export function ActivityFeed({ className }: { className?: string }) {
     setLoadMoreError(false);
     try {
       const nextPage = page + 1;
-      const res = await api.get<ActivityPage>("/activity/me", {
-        params: { page: nextPage, limit: PAGE_SIZE },
-      });
-      setItems((prev) => [...(prev ?? []), ...res.data.items]);
-      setPage(res.data.meta.page);
-      setTotalPages(res.data.meta.totalPages);
+      const res = await getMyActivity(nextPage, PAGE_SIZE);
+      setItems((prev) => [...(prev ?? []), ...res.items]);
+      setPage(res.meta.page);
+      setTotalPages(res.meta.totalPages);
     } catch {
       // A lista atual continua exibida; o aviso abaixo permite nova tentativa.
       setLoadMoreError(true);

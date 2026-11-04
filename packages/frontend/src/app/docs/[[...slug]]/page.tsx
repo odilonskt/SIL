@@ -37,10 +37,10 @@ export async function generateMetadata({ params }: DocPageProps): Promise<Metada
   const { slug } = await params;
   const page = docsSource.getPage(slug);
   if (!page) {
-    return { title: "Página não encontrada | FeedBack Pro" };
+    return { title: "Página não encontrada | SIL" };
   }
   return {
-    title: `${page.data.title} | Documentação FeedBack Pro`,
+    title: `${page.data.title} | Documentação SIL`,
     description: page.data.description,
   };
 }

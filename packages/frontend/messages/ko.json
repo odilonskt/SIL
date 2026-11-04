@@ -152,7 +152,8 @@
       "booking-com": "Booking.com",
       "hp": "HP"
     },
-    "awinNote": "* 이 상점들의 공식 제휴 네트워크인 Awin을 통해 링크를 생성합니다."
+    "awinNote": "* 이 상점들의 공식 제휴 네트워크인 Awin을 통해 링크를 생성합니다.",
+    "channelsPaidNote": "X, WhatsApp 등 일부 채널은 API 사용에 요금을 부과할 수 있습니다. 이 요금은 해당 채널의 플랫폼에서 청구하며, 여기의 요금제와는 별개입니다."
   },
   "Plans": {
     "heading": "가입부터 시작하세요",
@@ -311,14 +312,6 @@
     "prev": "이전 상품 보기",
     "next": "다음 상품 보기",
     "marketplace": "마켓플레이스",
-    "sales": "판매",
-    "withGroup": "그룹 있음",
-    "withoutGroup": "그룹 없음",
-    "withGroupText": "그룹 제휴자는 {pct}% 할인을 고객에게 제공할 수 있습니다.",
-    "withoutGroupText": "그룹이 없으면 할인 없는 정가입니다.",
-    "advantage": "장점: 그룹 할인으로 클릭 전환이 늘어납니다.",
-    "automation": "자동화",
-    "business": "기업",
     "offers": {
       "headphones": "무선 헤드폰",
       "bottle": "보온 텀블러",
@@ -329,18 +322,24 @@
       "mid": "월 수백 건",
       "high": "월 수천 건"
     },
-    "automationText": {
-      "schedule": "채널 게시를 예약합니다.",
-      "link": "공식 제휴 링크를 한 번에 만듭니다.",
-      "report": "클릭 리포트를 자동으로 받습니다."
-    },
-    "businessText": {
-      "team": "기업이 제휴 팀을 그룹으로 구성합니다.",
-      "coupon": "기업이 그룹별 할인을 정합니다.",
-      "report": "기업이 그룹별 클릭을 확인합니다."
-    },
     "productsTitle": "상품 표시 예시",
-    "productsHint": "이 카드는 설명용이며 실제 상품은 아래 목록에 있습니다."
+    "productsHint": "이 카드는 설명용이며 실제 상품은 아래 목록에 있습니다.",
+    "pauseMotion": "움직임 멈추기",
+    "offerDesc": {
+      "headphones": "노이즈 캔슬링과 충전 케이스를 갖춘 블루투스 헤드폰.",
+      "bottle": "음료를 뜨겁게도 차갑게도 유지하는 스테인리스 보온병.",
+      "backpack": "노트북 수납칸이 있는 생활 방수 도시형 백팩."
+    },
+    "discountBadge": "{pct}% 할인",
+    "originalPrice": "정가",
+    "pixLine": "Pix 결제 시 {price}",
+    "installmentsLine": "또는 {total}, {n}회 분할 {parcel}씩",
+    "chanceLabel": "판매 가능성:",
+    "chance": {
+      "high": "높음",
+      "mid": "보통",
+      "low": "낮음"
+    }
   },
   "ProblemSolution": {
     "heading": "복사와 붙여넣기 없이 홍보하세요",

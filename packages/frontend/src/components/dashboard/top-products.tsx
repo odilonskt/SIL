@@ -1,117 +1,84 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
-/**
- * Top 10 produtos mais clicados
- */
+/** Produtos mais clicados (nome vem do backend; a API não filtra por período). */
 export function TopProducts() {
-  const { topProducts, isLoading } = useAnalytics();
-  const [mounted, setMounted] = useState(false);
+  const t = useTranslations("Dashboard");
+  const locale = useLocale();
+  const { topProducts, isLoading, error, refetch } = useAnalytics();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
+  const isEmpty = !error && !isLoading && (!topProducts || topProducts.length === 0);
+  let live = t("liveLoaded");
+  if (error) {
+    live = t("liveError");
+  } else if (isLoading) {
+    live = t("liveLoading");
+  } else if (isEmpty) {
+    live = t("liveEmpty");
   }
+  const total = (topProducts ?? []).reduce((acc, p) => acc + p.clickCount, 0);
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Top Produtos</CardTitle>
-          <CardDescription>Produtos mais clicados</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+  let body;
+  if (error) {
+    body = (
+      <LoadError message={t("loadError")} onRetry={() => void refetch()} retryLabel={t("retry")} />
     );
-  }
-
-  if (!topProducts || topProducts.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Top Produtos</CardTitle>
-          <CardDescription>Nenhum produto clicado ainda</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-40 items-center justify-center">
-            <p className="text-muted-foreground text-center">
-              Os produtos mais clicados aparecerão aqui
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+  } else if (isLoading) {
+    body = (
+      <div className="space-y-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
     );
-  }
-
-  const total = topProducts.reduce((acc, p) => acc + p.clickCount, 0);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Top Produtos</CardTitle>
-        <CardDescription>Produtos mais clicados neste mês</CardDescription>
-      </CardHeader>
-
-      <CardContent>
+  } else if (isEmpty) {
+    body = (
+      <div className="flex h-40 items-center justify-center">
+        <p className="text-muted-foreground text-center">{t("topProductsEmptyHint")}</p>
+      </div>
+    );
+  } else {
+    body = (
+      <>
         <div className="space-y-4">
-          {topProducts.map((product, idx) => {
-            const percentage = ((product.clickCount / total) * 100).toFixed(1);
-
-            return (
-              <div
-                key={product.productId}
-                className="flex items-center justify-between rounded-lg bg-muted p-3"
-              >
-                <div className="flex items-center gap-3 flex-1">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
-                    {idx + 1}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      Produto {product.productId.slice(0, 8)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">ID: {product.productId}</p>
-                  </div>
+          {(topProducts ?? []).map((product, idx) => (
+            <div
+              key={product.productId}
+              className="flex items-center justify-between rounded-lg bg-muted p-3"
+            >
+              <div className="flex items-center gap-3 flex-1">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
+                  {idx + 1}
                 </div>
-
-                <div className="text-end">
-                  <span className="text-sm font-semibold">
-                    {product.clickCount.toLocaleString("pt-BR")}
-                  </span>
-                  <p className="text-xs text-muted-foreground">{percentage}%</p>
-                </div>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium">{product.name}</p>
               </div>
-            );
-          })}
+              <div className="text-end">
+                <span className="text-sm font-semibold">
+                  {product.clickCount.toLocaleString(locale)}
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  {((product.clickCount / total) * 100).toFixed(1)}%
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Progress bars */}
         <div className="mt-6 space-y-3">
-          <h4 className="text-sm font-semibold">Distribuição</h4>
-          {topProducts.slice(0, 5).map((product) => {
+          <h4 className="text-sm font-semibold">{t("topProductsDistribution")}</h4>
+          {(topProducts ?? []).slice(0, 5).map((product) => {
             const percentage = ((product.clickCount / total) * 100).toFixed(0);
-
             return (
               <div key={product.productId}>
                 <div className="flex justify-between mb-1">
-                  <span className="text-xs text-muted-foreground">
-                    Produto {product.productId.slice(0, 8)}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{product.name}</span>
                   <span className="text-xs font-medium">{percentage}%</span>
                 </div>
                 <div className="h-2 rounded-full bg-muted overflow-hidden">
@@ -121,6 +88,21 @@ export function TopProducts() {
             );
           })}
         </div>
+      </>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("topProductsTitle")}</CardTitle>
+        <CardDescription>
+          {isEmpty ? t("topProductsEmptyTitle") : t("topProductsSubtitle")}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <LiveRegion>{live}</LiveRegion>
+        {body}
       </CardContent>
     </Card>
   );

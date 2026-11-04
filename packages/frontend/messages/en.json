@@ -213,7 +213,8 @@
       "booking-com": "Booking.com",
       "hp": "HP"
     },
-    "awinNote": "* Links generated through Awin, the official affiliate network of these stores."
+    "awinNote": "* Links generated through Awin, the official affiliate network of these stores.",
+    "channelsPaidNote": "Some channels, such as X and WhatsApp, may charge for use of their API. That charge is made by the channel's platform and is separate from your plan here."
   },
   "Plans": {
     "heading": "Start with a sign-up",
@@ -311,14 +312,6 @@
     "prev": "Show previous offers",
     "next": "Show next offers",
     "marketplace": "Marketplace",
-    "sales": "Sales",
-    "withGroup": "With group",
-    "withoutGroup": "Without group",
-    "withGroupText": "Group affiliates pass a {pct}% discount on to the public.",
-    "withoutGroupText": "Without a group, the price stays full, with no discount.",
-    "advantage": "Advantage: the group discount helps convert more clicks.",
-    "automation": "Automation",
-    "business": "Company",
     "offers": {
       "headphones": "Wireless headphones",
       "bottle": "Insulated bottle",
@@ -329,18 +322,24 @@
       "mid": "Hundreds per month",
       "high": "Thousands per month"
     },
-    "automationText": {
-      "schedule": "Schedule posting to your channels.",
-      "link": "Generate the official affiliate link in one click.",
-      "report": "Get the click report automatically."
-    },
-    "businessText": {
-      "team": "The company organizes its affiliate team in a group.",
-      "coupon": "The company sets the discount of each group.",
-      "report": "The company tracks clicks per group."
-    },
     "productsTitle": "Example of how your products can appear",
-    "productsHint": "These cards are illustrative; your real products are in the list below."
+    "productsHint": "These cards are illustrative; your real products are in the list below.",
+    "pauseMotion": "Pause motion",
+    "offerDesc": {
+      "headphones": "Bluetooth headphones with noise cancelling and a charging case.",
+      "bottle": "Stainless steel flask that keeps drinks hot or cold.",
+      "backpack": "Water-resistant urban backpack with a laptop compartment."
+    },
+    "discountBadge": "{pct}% OFF",
+    "originalPrice": "Original price",
+    "pixLine": "{price} with Pix",
+    "installmentsLine": "or {total} in {n}x of {parcel}",
+    "chanceLabel": "Sales chance:",
+    "chance": {
+      "high": "HIGH",
+      "mid": "MEDIUM",
+      "low": "LOW"
+    }
   },
   "ProblemSolution": {
     "heading": "Promote without constant copy and paste",

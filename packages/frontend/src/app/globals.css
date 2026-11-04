@@ -55,8 +55,14 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
+  /* Altura do header da Landing (h-14 = 3.5rem); scroll-padding-top usa o mesmo valor. */
+  --header-height: 3.5rem;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-ui: 300ms;
+
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
+  --animate-logo-nudge: logo-nudge 500ms var(--ease-out-soft);
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -76,20 +82,34 @@
       height: 0;
     }
   }
+  /* --marquee-dir: 1 (padrão) anda para a esquerda; -1 em RTL (Marquee), onde as cópias ancoram na direita. */
   @keyframes marquee {
     from {
-      transform: translateX(0);
+      transform: translate3d(0, 0, 0);
     }
     to {
-      transform: translateX(calc(-100% - var(--gap)));
+      transform: translate3d(calc((-100% - var(--gap)) * var(--marquee-dir, 1)), 0, 0);
     }
   }
   @keyframes marquee-vertical {
     from {
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0);
     }
     to {
-      transform: translateY(calc(-100% - var(--gap)));
+      transform: translate3d(0, calc(-100% - var(--gap)), 0);
+    }
+  }
+  /* Giro curto do logo ao passar o mouse no card (sem scale: o guard de minimalismo barra). */
+  @keyframes logo-nudge {
+    0%,
+    100% {
+      transform: rotate(0) translateY(0);
+    }
+    35% {
+      transform: rotate(-8deg) translateY(-2px);
+    }
+    70% {
+      transform: rotate(5deg) translateY(-1px);
     }
   }
 }
@@ -194,6 +214,7 @@
   }
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: var(--header-height);
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
@@ -216,7 +237,8 @@
   }
 
   .animate-marquee,
-  .animate-marquee-vertical {
+  .animate-marquee-vertical,
+  .animate-logo-nudge {
     animation: none;
   }
 
@@ -247,19 +269,24 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   animation-duration: var(--magicui-theme-toggle-vt-duration);
 }
 
+/* Bordas de 12% com parada intermediária (35% de alfa) para o fade ficar macio; a máscara usa só o alfa. */
 .marquee-fade {
   mask-image: linear-gradient(
     to right,
     transparent,
-    black 8%,
-    black 92%,
+    rgb(0 0 0 / 0.35) 6%,
+    black 12%,
+    black 88%,
+    rgb(0 0 0 / 0.35) 94%,
     transparent
   );
   -webkit-mask-image: linear-gradient(
     to right,
     transparent,
-    black 8%,
-    black 92%,
+    rgb(0 0 0 / 0.35) 6%,
+    black 12%,
+    black 88%,
+    rgb(0 0 0 / 0.35) 94%,
     transparent
   );
 }

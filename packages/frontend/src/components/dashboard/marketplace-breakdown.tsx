@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
+import { useLocale, useTranslations } from "next-intl";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
@@ -13,64 +14,72 @@ import { useAnalytics } from "@/hooks/useAnalytics";
  * Mostra a performance de cada marketplace
  */
 export function MarketplaceBreakdown() {
-  const { clicksByMarketplace, isLoading } = useAnalytics();
-  const [mounted, setMounted] = useState(false);
+  const t = useTranslations("Dashboard");
+  const locale = useLocale();
+  const { clicksByMarketplace, isLoading, error, refetch } = useAnalytics();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
+  const isEmpty =
+    !error && !isLoading && (!clicksByMarketplace || clicksByMarketplace.length === 0);
+  let live = t("liveLoaded");
+  if (error) {
+    live = t("liveError");
+  } else if (isLoading) {
+    live = t("liveLoading");
+  } else if (isEmpty) {
+    live = t("liveEmpty");
   }
 
-  if (isLoading) {
+  if (error || isLoading || isEmpty) {
+    let body;
+    if (error) {
+      body = (
+        <LoadError
+          message={t("loadError")}
+          onRetry={() => void refetch()}
+          retryLabel={t("retry")}
+        />
+      );
+    } else if (isLoading) {
+      body = <Skeleton className="h-80 w-full" />;
+    } else {
+      body = (
+        <div className="flex h-80 items-center justify-center">
+          <p className="text-muted-foreground">{t("marketplaceEmptyHint")}</p>
+        </div>
+      );
+    }
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Cliques por Marketplace</CardTitle>
-          <CardDescription>Distribuição de cliques entre marketplaces</CardDescription>
+          <CardTitle>{t("marketplaceTitle")}</CardTitle>
+          <CardDescription>
+            {isEmpty ? t("marketplaceEmptyTitle") : t("marketplaceSubtitle")}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-80 w-full" />
+          <LiveRegion>{live}</LiveRegion>
+          {body}
         </CardContent>
       </Card>
     );
   }
 
-  if (!clicksByMarketplace || clicksByMarketplace.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Cliques por Marketplace</CardTitle>
-          <CardDescription>Nenhum clique registrado ainda</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-80 items-center justify-center">
-            <p className="text-muted-foreground">
-              Crie campanhas e gere cliques para ver a análise
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const data = clicksByMarketplace
-    .sort((a, b) => b.clickCount - a.clickCount)
+  const data = (clicksByMarketplace ?? [])
+    .toSorted((a, b) => b.clickCount - a.clickCount)
     .map((item) => ({
-      marketplace: item.marketplace || "Desconhecido",
+      marketplace: item.marketplace || t("marketplaceUnknown"),
       cliques: item.clickCount,
     }));
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Cliques por Marketplace</CardTitle>
-        <CardDescription>Distribuição de cliques entre os marketplaces</CardDescription>
+        <CardTitle>{t("marketplaceTitle")}</CardTitle>
+        <CardDescription>{t("marketplaceSubtitle")}</CardDescription>
       </CardHeader>
 
       <CardContent>
+        <LiveRegion>{live}</LiveRegion>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--muted)" />
@@ -82,7 +91,7 @@ export function MarketplaceBreakdown() {
                 border: "1px solid var(--border)",
                 borderRadius: "8px",
               }}
-              formatter={(value) => [value, "Cliques"]}
+              formatter={(value) => [value, t("clicksLabel")]}
             />
             <Bar dataKey="cliques" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
           </BarChart>
@@ -90,7 +99,7 @@ export function MarketplaceBreakdown() {
 
         {/* Tabela de detalhes */}
         <div className="mt-6 space-y-2">
-          <h4 className="text-sm font-medium">Resumo</h4>
+          <h4 className="text-sm font-medium">{t("marketplaceSummary")}</h4>
           <div className="space-y-2">
             {data.map((item) => {
               const total = data.reduce((acc, d) => acc + d.cliques, 0);
@@ -103,7 +112,7 @@ export function MarketplaceBreakdown() {
                   </div>
                   <div className="text-end">
                     <div className="text-sm font-semibold">
-                      {item.cliques.toLocaleString("pt-BR")}
+                      {item.cliques.toLocaleString(locale)}
                     </div>
                     <div className="text-xs text-muted-foreground">{percentage}%</div>
                   </div>

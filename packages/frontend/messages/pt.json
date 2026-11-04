@@ -213,7 +213,8 @@
       "booking-com": "Booking.com",
       "hp": "HP"
     },
-    "awinNote": "* Links gerados pela Awin, rede oficial de afiliados dessas lojas."
+    "awinNote": "* Links gerados pela Awin, rede oficial de afiliados dessas lojas.",
+    "channelsPaidNote": "Alguns canais, como X e WhatsApp, podem cobrar pelo uso da API deles. Essa cobrança é feita pela plataforma do canal, separada do seu plano aqui."
   },
   "Plans": {
     "heading": "Comece pelo cadastro",
@@ -311,14 +312,6 @@
     "prev": "Ver ofertas anteriores",
     "next": "Ver próximas ofertas",
     "marketplace": "Marketplace",
-    "sales": "Vendas",
-    "withGroup": "Com grupo",
-    "withoutGroup": "Sem grupo",
-    "withGroupText": "Afiliados do grupo repassam {pct}% de desconto ao público.",
-    "withoutGroupText": "Sem grupo, o preço segue cheio, sem desconto.",
-    "advantage": "Vantagem: o desconto do grupo ajuda a converter mais cliques.",
-    "automation": "Automação",
-    "business": "Empresa",
     "offers": {
       "headphones": "Fone de ouvido sem fio",
       "bottle": "Garrafa térmica",
@@ -329,18 +322,24 @@
       "mid": "Centenas por mês",
       "high": "Milhares por mês"
     },
-    "automationText": {
-      "schedule": "Agende a publicação nos seus canais.",
-      "link": "Gere o link oficial de afiliado em um clique.",
-      "report": "Receba o relatório de cliques automaticamente."
-    },
-    "businessText": {
-      "team": "A empresa organiza a equipe de afiliados em um grupo.",
-      "coupon": "A empresa define o desconto de cada grupo.",
-      "report": "A empresa acompanha os cliques por grupo."
-    },
     "productsTitle": "Exemplo de como seus produtos podem aparecer",
-    "productsHint": "Estes cards são ilustrativos; seus produtos reais ficam na lista abaixo."
+    "productsHint": "Estes cards são ilustrativos; seus produtos reais ficam na lista abaixo.",
+    "pauseMotion": "Pausar movimento",
+    "offerDesc": {
+      "headphones": "Fone Bluetooth com cancelamento de ruído e estojo de carga.",
+      "bottle": "Garrafa térmica de aço inox que mantém a bebida quente ou gelada.",
+      "backpack": "Mochila urbana resistente à água com compartimento para notebook."
+    },
+    "discountBadge": "{pct}% OFF",
+    "originalPrice": "Preço original",
+    "pixLine": "{price} no Pix",
+    "installmentsLine": "ou {total} em {n}x de {parcel}",
+    "chanceLabel": "Chance de venda:",
+    "chance": {
+      "high": "ALTA",
+      "mid": "MÉDIA",
+      "low": "BAIXA"
+    }
   },
   "ProblemSolution": {
     "heading": "Divulgar sem copiar e colar o tempo todo",

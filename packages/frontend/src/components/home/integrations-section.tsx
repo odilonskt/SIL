@@ -36,6 +36,7 @@ import {
 import { Marquee } from "@/components/magicui/marquee";
 
 import { IntegrationBadge } from "./integration-badge";
+import { BRAND_COLORS } from "./integration-brands";
 
 // JD.com, Dafiti e Fast Shop não têm logo de marca disponível numa fonte
 // confiável (nem ícone vetorial na nossa biblioteca, nem arquivo de logo
@@ -90,17 +91,17 @@ const marketplaces = [
 ];
 
 const channels = [
-  { icon: SiTelegram, label: "Telegram" },
-  { icon: SiDiscord, label: "Discord" },
-  { icon: SiWhatsapp, label: "WhatsApp" },
-  { icon: SiInstagram, label: "Instagram" },
-  { icon: SiX, label: "X" },
-  { icon: SiPostiz, label: "Postiz" },
-  { icon: SiWechat, label: "WeChat" },
-  { icon: SiSinaweibo, label: "Weibo" },
-  { icon: SiVk, label: "VK" },
-  { icon: SiLine, label: "LINE" },
-  { icon: SiNotion, label: "Notion" },
+  { icon: SiTelegram, id: "telegram", label: "Telegram" },
+  { icon: SiDiscord, id: "discord", label: "Discord" },
+  { icon: SiWhatsapp, id: "whatsapp", label: "WhatsApp" },
+  { icon: SiInstagram, id: "instagram", label: "Instagram" },
+  { icon: SiX, id: "x", label: "X" },
+  { icon: SiPostiz, id: "postiz", label: "Postiz" },
+  { icon: SiWechat, id: "wechat", label: "WeChat" },
+  { icon: SiSinaweibo, id: "weibo", label: "Weibo" },
+  { icon: SiVk, id: "vk", label: "VK" },
+  { icon: SiLine, id: "line", label: "LINE" },
+  { icon: SiNotion, id: "notion", label: "Notion" },
 ];
 
 export async function IntegrationsSection() {
@@ -133,12 +134,15 @@ export async function IntegrationsSection() {
               {t("marketplacesLabel")}
             </h3>
             <div className="marquee-fade">
-              <Marquee pauseOnHover className="[--duration:40s]">
+              {/* shortcut: duração fixa para 40 itens (~65 px/s); recalcular se a lista crescer */}
+              {/* inertCopies={false}: os badges não têm nada focável nem clicável, e o inert tiraria o hover das cópias. */}
+              <Marquee pauseOnHover inertCopies={false} className="[--duration:110s]">
                 {marketplaces.map((item) => (
                   <IntegrationBadge
                     key={item.id}
                     icon={"icon" in item ? item.icon : undefined}
                     imageSrc={"imageSrc" in item ? item.imageSrc : undefined}
+                    brandColor={BRAND_COLORS[item.id]}
                     label={t(`stores.${item.id}`) + ("awin" in item ? "*" : "")}
                   />
                 ))}
@@ -160,11 +164,19 @@ export async function IntegrationsSection() {
             </h3>
             <ul className="flex flex-wrap justify-center gap-4">
               {channels.map((item) => (
-                <li key={item.label}>
-                  <IntegrationBadge icon={item.icon} label={item.label} className="w-32" />
+                <li key={item.id}>
+                  <IntegrationBadge
+                    icon={item.icon}
+                    brandColor={BRAND_COLORS[item.id]}
+                    label={item.label}
+                    className="w-32"
+                  />
                 </li>
               ))}
             </ul>
+            <p className="mx-auto mt-4 max-w-prose text-center text-sm text-muted-foreground">
+              {t("channelsPaidNote")}
+            </p>
           </div>
         </div>
       </div>

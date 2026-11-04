@@ -20,15 +20,15 @@ import {
 } from "@/components/ui/breadcrumb";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade | FeedBack Pro",
-  description: "Como a plataforma FeedBack Pro trata seus dados pessoais",
+  title: "Política de Privacidade | SIL",
+  description: "Como a plataforma SIL trata seus dados pessoais",
 };
 
 const sections: { title: string; paragraphs: string[] }[] = [
   {
     title: "1. Introdução",
     paragraphs: [
-      "Esta política descreve como a FeedBack Pro coleta, usa e protege os dados pessoais tratados na plataforma, em linha com a Lei Geral de Proteção de Dados (LGPD).",
+      "Esta política descreve como a SIL coleta, usa e protege os dados pessoais tratados na plataforma, em linha com a Lei Geral de Proteção de Dados (LGPD).",
     ],
   },
   {

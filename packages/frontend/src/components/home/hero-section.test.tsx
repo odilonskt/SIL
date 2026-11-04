@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { createTranslator } from "use-intl/core";
 
 import { renderWithIntl } from "@/test-utils/intl";
@@ -9,6 +9,7 @@ import { renderWithIntl } from "@/test-utils/intl";
 import pt from "../../../messages/pt.json";
 
 import { HeroSection } from "./hero-section";
+import { SHOWCASE_OFFERS } from "./showcase-offers";
 
 jest.mock("next-intl/server", () => ({
   getTranslations: (namespace: string) =>
@@ -26,25 +27,34 @@ describe("HeroSection", () => {
     expect(links[0]).toHaveAttribute("href", "/register");
   });
 
-  it("usa 2 colunas em md+ e o carrossel existente no mobile", async () => {
+  it("usa 2 colunas em md+ e uma só no mobile, com a pilha de ofertas à direita", async () => {
     const { container } = renderWithIntl(await HeroSection());
     expect(container.querySelector(".md\\:grid-cols-2")).not.toBeNull();
-    expect(screen.getAllByRole("region", { name: pt.Showcase.carouselLabel })).toHaveLength(1);
-    expect(screen.getAllByRole("list", { name: pt.Showcase.carouselLabel })).toHaveLength(1);
+    expect(screen.getByRole("region", { name: pt.Showcase.carouselLabel })).toBeInTheDocument();
   });
 
-  it("a pilha tem só a carta da frente interativa e todas rotuladas Exemplo", async () => {
-    renderWithIntl(await HeroSection());
-    const stack = screen.getByRole("list", { name: pt.Showcase.carouselLabel });
-    const cards = stack.querySelectorAll(":scope > li");
-    expect(cards).toHaveLength(3);
-    expect([...cards].filter((li) => li.hasAttribute("inert"))).toHaveLength(2);
-    expect(within(stack).getAllByText(pt.Showcase.example).length).toBeGreaterThan(0);
+  it("a pilha tem todas as ofertas e só a da frente acessível", async () => {
+    const { container } = renderWithIntl(await HeroSection());
+    const items = container.querySelectorAll("ul > li[data-front]");
+    expect(items).toHaveLength(SHOWCASE_OFFERS.length);
+    expect(
+      [...items].filter((li) => li.getAttribute("aria-hidden") === "true" && li.hasAttribute("inert"))
+    ).toHaveLength(SHOWCASE_OFFERS.length - 1);
+    expect(screen.getAllByRole("article")).toHaveLength(1);
   });
 
-  it("mantém o aviso de valores ilustrativos e a barra de garantias sem alegações", async () => {
+  it("tem botão visível de pausa e o selo Exemplo com o aviso de valores ilustrativos", async () => {
     renderWithIntl(await HeroSection());
-    expect(screen.getByText(pt.Showcase.disclaimer)).toBeInTheDocument();
+    const btn = screen.getByRole("button", { name: pt.Showcase.pauseMotion });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByText(pt.Showcase.example).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(pt.Showcase.disclaimer).length).toBeGreaterThan(0);
+  });
+
+  it("mantém a barra de garantias sem alegações", async () => {
+    renderWithIntl(await HeroSection());
     expect(screen.getByRole("list", { name: pt.Hero.guarantees.label })).toBeInTheDocument();
     expect(JSON.stringify(pt.Hero)).not.toMatch(/avalia|#1|em massa|\d\s?%/i);
   });

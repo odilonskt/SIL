@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBlogPosts } from "@/lib/source";
 
 export const metadata: Metadata = {
-  title: "Blog | FeedBack Pro",
+  title: "Blog | SIL",
   description: "Dicas e novidades sobre automação de marketing de afiliados",
 };
 

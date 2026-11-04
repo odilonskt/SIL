@@ -11,8 +11,9 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "FeedBack Pro | Sistema de Feedback",
-  description: "Sistema moderno de feedback com análise em tempo real",
+  title: "SIL | Automação de marketing de afiliados",
+  description:
+    "Plataforma de automação de marketing de afiliados: produtos, links, campanhas e automações de publicação",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

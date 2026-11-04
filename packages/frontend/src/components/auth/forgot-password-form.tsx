@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, Mail, MailCheck } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -12,28 +13,30 @@ import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
-const forgotPasswordSchema = z.object({
-  email: z.email("Email inválido"),
-});
-
-type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+type ForgotPasswordFormData = { email: string };
 
 export function ForgotPasswordForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ForgotPasswordFormData>({
-    resolver: zodResolver(forgotPasswordSchema),
+  const t = useTranslations("Forms");
+  const schema = useMemo(() => z.object({ email: z.email(t("emailInvalid")) }), [t]);
+
+  const form = useForm<ForgotPasswordFormData>({
+    resolver: zodResolver(schema),
     defaultValues: { email: "" },
   });
 
@@ -97,62 +100,67 @@ export function ForgotPasswordForm() {
                 </Alert>
               )}
 
-              <form
-                onSubmit={(e) => {
-                  void handleSubmit(onSubmit)(e);
-                }}
-                className="space-y-6"
-                noValidate
-              >
-                <div>
-                  <Label htmlFor="email" className="mb-2 block text-sm font-medium">
-                    Email
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="seu@email.com"
-                      className="h-12 pl-10"
-                      autoComplete="email"
-                      {...register("email")}
-                      disabled={isLoading}
-                    />
-                  </div>
-                  {errors.email && (
-                    <p className="mt-1 text-sm text-destructive">{errors.email.message}</p>
-                  )}
-                </div>
-
-                <Button
-                  type="submit"
-                  className="h-12 w-full text-lg font-semibold"
-                  disabled={isLoading}
+              <Form {...form}>
+                <form
+                  onSubmit={(e) => {
+                    void form.handleSubmit(onSubmit)(e);
+                  }}
+                  className="space-y-6"
+                  noValidate
                 >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Enviando...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Enviar link de redefinição
-                      <ArrowRight className="h-4 w-4" />
-                    </div>
-                  )}
-                </Button>
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium">Email</FormLabel>
+                        <div className="relative">
+                          <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <FormControl>
+                            <Input
+                              type="email"
+                              placeholder="seu@email.com"
+                              className="h-12 ps-10"
+                              autoComplete="email"
+                              {...field}
+                              disabled={isLoading}
+                            />
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <div className="text-center">
-                  <Link
-                    href="/login"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                  <Button
+                    type="submit"
+                    className="h-12 w-full text-lg font-semibold"
+                    disabled={isLoading}
                   >
-                    <ArrowLeft className="h-4 w-4" />
-                    Voltar para o login
-                  </Link>
-                </div>
-              </form>
+                    {isLoading ? (
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        Enviando...
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        Enviar link de redefinição
+                        <ArrowRight className="h-4 w-4" />
+                      </div>
+                    )}
+                  </Button>
+
+                  <div className="text-center">
+                    <Link
+                      href="/login"
+                      className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      Voltar para o login
+                    </Link>
+                  </div>
+                </form>
+              </Form>
             </>
           )}
         </CardContent>

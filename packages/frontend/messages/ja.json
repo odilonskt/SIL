@@ -152,7 +152,8 @@
       "booking-com": "Booking.com",
       "hp": "HP"
     },
-    "awinNote": "* これらの店舗の公式アフィリエイトネットワーク、Awin を通じてリンクを生成します。"
+    "awinNote": "* これらの店舗の公式アフィリエイトネットワーク、Awin を通じてリンクを生成します。",
+    "channelsPaidNote": "X や WhatsApp など一部のチャンネルでは、API の利用が有料になる場合があります。この料金はそのチャンネルのプラットフォームが請求するもので、こちらのプランとは別です。"
   },
   "Plans": {
     "heading": "まずは登録から",
@@ -311,14 +312,6 @@
     "prev": "前のオファーを表示",
     "next": "次のオファーを表示",
     "marketplace": "マーケットプレイス",
-    "sales": "販売",
-    "withGroup": "グループあり",
-    "withoutGroup": "グループなし",
-    "withGroupText": "グループのアフィリエイターは{pct}%の割引を一般向けに提供できます。",
-    "withoutGroupText": "グループなしでは割引のない通常価格です。",
-    "advantage": "メリット：グループ割引でクリックの成約率が上がります。",
-    "automation": "自動化",
-    "business": "企業",
     "offers": {
       "headphones": "ワイヤレスヘッドホン",
       "bottle": "保温ボトル",
@@ -329,18 +322,24 @@
       "mid": "月に数百件",
       "high": "月に数千件"
     },
-    "automationText": {
-      "schedule": "チャンネルへの投稿を予約します。",
-      "link": "公式アフィリエイトリンクをワンクリックで作成します。",
-      "report": "クリックレポートを自動で受け取ります。"
-    },
-    "businessText": {
-      "team": "企業はアフィリエイトチームをグループにまとめます。",
-      "coupon": "企業がグループごとの割引を設定します。",
-      "report": "企業はグループ別にクリックを確認します。"
-    },
     "productsTitle": "商品の表示例",
-    "productsHint": "これらのカードは説明用です。実際の商品は下の一覧にあります。"
+    "productsHint": "これらのカードは説明用です。実際の商品は下の一覧にあります。",
+    "pauseMotion": "動きを止める",
+    "offerDesc": {
+      "headphones": "ノイズキャンセリングと充電ケース付きのBluetoothヘッドホン。",
+      "bottle": "飲み物を温かくも冷たくも保てるステンレス製ボトル。",
+      "backpack": "ノートPC用ポケット付きの撥水アーバンバックパック。"
+    },
+    "discountBadge": "{pct}%オフ",
+    "originalPrice": "元の価格",
+    "pixLine": "Pixなら{price}",
+    "installmentsLine": "または{total}（{n}回払い、1回{parcel}）",
+    "chanceLabel": "販売の見込み：",
+    "chance": {
+      "high": "高",
+      "mid": "中",
+      "low": "低"
+    }
   },
   "ProblemSolution": {
     "heading": "コピー＆ペーストの繰り返しなしで発信",

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { UsersList } from "./users-list";
 
@@ -66,13 +67,24 @@ async function renderList(user: typeof ANA = ANA) {
   });
   mockGet.mockResolvedValue(listWith(user));
   mockPatch.mockResolvedValue({});
-  render(<UsersList />);
+  renderWithIntl(<UsersList />);
   await screen.findByText("Ana");
 }
 
 function chooseRole(role: string): void {
   fireEvent.change(screen.getByRole("combobox", { name: "Papel" }), { target: { value: role } });
 }
+
+describe("UsersList: região live", () => {
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("anuncia a contagem de resultados em role=status", async () => {
+    await renderList();
+    expect(screen.getByRole("status")).toHaveTextContent("1 resultados");
+  });
+});
 
 describe("UsersList: confirmação de ações", () => {
   afterEach(() => {

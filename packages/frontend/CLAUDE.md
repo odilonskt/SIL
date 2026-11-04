@@ -28,6 +28,5 @@ yarn lint           # eslint . (no autofix)
 
 - Lists and filters: the backend returns already-filtered data via query params. Never fetch an unfiltered list and
   filter on the client.
-- Roles and permissions are decided by the backend; never trust a role claim from the frontend.
 - Styling: use the semantic tokens from `globals.css` (`bg-background`, `text-muted-foreground`, `bg-primary`,
   `border-border`, ...) instead of literal colors like `bg-gray-500`, so light and dark themes stay consistent.

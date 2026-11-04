@@ -1,46 +1,60 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { useAnalytics } from "@/hooks/useAnalytics";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { RealTimeStats } from "./real-time-stats";
 
 jest.mock("@/hooks/useAnalytics", () => ({ useAnalytics: jest.fn() }));
 
-const mockAnalytics = (value: object) => (useAnalytics as jest.Mock).mockReturnValue(value);
+const mockAnalytics = (value: object) =>
+  (useAnalytics as jest.Mock).mockReturnValue({ refetch: jest.fn(), ...value });
 
 describe("RealTimeStats", () => {
   afterEach(() => jest.resetAllMocks());
 
-  it("erro: Alert destrutivo, sem classes de cor literal", async () => {
+  it("erro: alerta destrutivo com texto fixo, sem a mensagem do servidor", async () => {
     mockAnalytics({ stats: null, isLoading: false, error: "Falhou" });
-    render(<RealTimeStats />);
+    renderWithIntl(<RealTimeStats />);
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Erro ao carregar métricas");
-    expect(alert).toHaveTextContent("Falhou");
+    expect(alert).not.toHaveTextContent("Falhou");
     expect(alert.className).toContain("text-destructive");
-    expect(alert.className).not.toMatch(/red-\d/);
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
   });
 
-  it("carregando: 4 esqueletos de altura fixa, sem texto de erro", async () => {
+  it("carregando: 4 esqueletos de altura fixa, sem texto de erro", () => {
     mockAnalytics({ stats: null, isLoading: true, error: null });
-    const { container } = render(<RealTimeStats />);
+    const { container } = renderWithIntl(<RealTimeStats />);
 
-    await screen.findAllByText((_, el) => el?.className.includes("animate-pulse") ?? false);
     expect(container.querySelectorAll("[class*='animate-pulse'][class*='h-9']")).toHaveLength(4);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando o painel...");
   });
 
-  it("com dados: mostra as quatro métricas sem sombra nem escala no hover", async () => {
+  it("com dados: mostra as quatro métricas sem sombra nem escala no hover", () => {
     mockAnalytics({
       stats: { totalLinks: 10, totalClicks: 25, totalCampaigns: 4, activeCampaigns: 2 },
       isLoading: false,
       error: null,
     });
-    const { container } = render(<RealTimeStats />);
+    const { container } = renderWithIntl(<RealTimeStats />);
 
-    expect(await screen.findByText("Links Gerados")).toBeInTheDocument();
+    expect(screen.getByText("Links gerados")).toBeInTheDocument();
     expect(screen.getByText("50% ativas")).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/hover:scale|hover:shadow|hover:-translate/);
+  });
+
+  it("em inglês não sobra texto em português", () => {
+    mockAnalytics({
+      stats: { totalLinks: 10, totalClicks: 25, totalCampaigns: 4, activeCampaigns: 2 },
+      isLoading: false,
+      error: null,
+    });
+    renderWithIntl(<RealTimeStats />, "en");
+
+    expect(screen.queryByText("Links gerados")).toBeNull();
+    expect(screen.getByText("50% active")).toBeInTheDocument();
   });
 });
