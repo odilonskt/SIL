@@ -96,13 +96,13 @@ export class AffiliateLinksService {
       throw new NotFoundException('Link não encontrado');
     }
 
-    const ipHash = createHash('sha256')
-      .update(ip ?? 'unknown')
-      .digest('hex');
-    const firstClick = await this.redis.claimOnce(
-      `dedupe:affiliate-click:${id}:${ipHash}`,
-      CLICK_DEDUPE_SECONDS,
-    );
+    // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos): grava normalmente.
+    const firstClick = ip
+      ? await this.redis.claimOnce(
+          `dedupe:affiliate-click:${id}:${createHash('sha256').update(ip).digest('hex')}`,
+          CLICK_DEDUPE_SECONDS,
+        )
+      : true;
     if (firstClick) {
       await this.prisma.affiliateLinkClick.create({
         data: { affiliateLinkId: id, ip, userAgent },

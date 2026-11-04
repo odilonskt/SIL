@@ -11,16 +11,21 @@ function build() {
   const rows = new Map<string, Record<string, any>>();
   const prisma = {
     statusSubscriber: {
-      findUnique: jest.fn(async ({ where }: any) => rows.get(where.email) ?? null),
-      upsert: jest.fn(async ({ where, update, create }: any) => {
-        const row = {
-          ...(rows.get(where.email) ?? create),
-          ...(rows.has(where.email) ? update : {}),
-        };
-        rows.set(where.email, row);
-        return row;
+      create: jest.fn(async ({ data }: any) => {
+        if (rows.has(data.email)) throw Object.assign(new Error('unique'), { code: 'P2002' });
+        rows.set(data.email, data);
+        return data;
       }),
-      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      // Claim condicional do subscribe (where.email); confirm usa where por hash e só devolve count 1.
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const row = where.email ? rows.get(where.email) : undefined;
+        if (!where.email) return { count: 1 };
+        const sent = row?.confirmationSentAt as Date | undefined;
+        const lt = where.OR?.[1]?.confirmationSentAt?.lt as Date | undefined;
+        if (!row || row.confirmedAt || (sent && !(lt && sent < lt))) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       findMany: jest.fn().mockResolvedValue([]),
     },
@@ -86,13 +91,36 @@ describe('StatusSubscriptionService', () => {
       const fresh = await service.subscribe('novo@x.com');
       rows.set('ok@x.com', { email: 'ok@x.com', confirmedAt: new Date('2025-01-01') });
       mail.sendStatusSubscriptionConfirmationEmail.mockClear();
-      prisma.statusSubscriber.upsert.mockClear();
 
       const res = await service.subscribe('OK@x.com');
 
       expect(res).toEqual(fresh);
       expect(mail.sendStatusSubscriptionConfirmationEmail).not.toHaveBeenCalled();
-      expect(prisma.statusSubscriber.upsert).not.toHaveBeenCalled();
+      expect(rows.get('ok@x.com')).toEqual({
+        email: 'ok@x.com',
+        confirmedAt: new Date('2025-01-01'),
+      });
+      expect(prisma.statusSubscriber.create).toHaveBeenCalledTimes(2); // novo@ + tentativa em ok@ (P2002)
+    });
+
+    it('duas chamadas concorrentes para o mesmo endereço novo enviam 1 e-mail e respondem igual', async () => {
+      const { service, mail } = build();
+      const results = await Promise.all([
+        service.subscribe('a@x.com'),
+        service.subscribe('a@x.com'),
+      ]);
+      expect(mail.sendStatusSubscriptionConfirmationEmail).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(results[0])).toBe(JSON.stringify(results[1]));
+    });
+
+    it('duas chamadas concorrentes para pendente fora da janela enviam 1 e-mail', async () => {
+      const { service, mail, rows } = build();
+      rows.set('a@x.com', {
+        email: 'a@x.com',
+        confirmationSentAt: new Date(Date.now() - 2 * HOUR),
+      });
+      await Promise.all([service.subscribe('a@x.com'), service.subscribe('a@x.com')]);
+      expect(mail.sendStatusSubscriptionConfirmationEmail).toHaveBeenCalledTimes(1);
     });
 
     it('falha no envio do e-mail não muda a resposta (sem enumeração)', async () => {

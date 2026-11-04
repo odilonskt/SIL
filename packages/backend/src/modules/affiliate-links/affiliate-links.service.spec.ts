@@ -53,9 +53,12 @@ describe('AffiliateLinksService.registerClickAndGetTarget', () => {
     expect(ttl).toBe(600);
   });
 
-  it('ip ausente usa "unknown" na chave', async () => {
-    await service.registerClickAndGetTarget('l1');
-    expect(redis.claimOnce.mock.calls[0][0]).toMatch(/^dedupe:affiliate-click:l1:[0-9a-f]{64}$/);
+  it('ip ausente pula o dedupe, grava sempre e devolve generatedUrl', async () => {
+    for (let i = 0; i < 2; i++) {
+      await expect(service.registerClickAndGetTarget('l1')).resolves.toBe('https://t/x');
+    }
+    expect(redis.claimOnce).not.toHaveBeenCalled();
+    expect(prisma.affiliateLinkClick.create).toHaveBeenCalledTimes(2);
   });
 
   it('Redis falhando (claimOnce true) grava', async () => {

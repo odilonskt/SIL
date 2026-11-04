@@ -159,6 +159,14 @@ describe('ProductsService', () => {
       expect(ttl).toBe(1800);
     });
 
+    it('ip ausente (só userAgent) pula o dedupe e grava a cada visualização', async () => {
+      prisma.product.findUnique.mockResolvedValue(approved);
+      await service.findOne('prod-1', undefined, 'ua');
+      await service.findOne('prod-1', undefined, 'ua');
+      expect(redis.claimOnce).not.toHaveBeenCalled();
+      expect(prisma.productViewLog.create).toHaveBeenCalledTimes(2);
+    });
+
     it('Redis falhando (claimOnce true) grava e responde', async () => {
       prisma.product.findUnique.mockResolvedValue(approved);
       redis.claimOnce.mockResolvedValue(true);

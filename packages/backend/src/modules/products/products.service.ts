@@ -178,13 +178,13 @@ export class ProductsService {
 
     // Só depois de validar o produto: id inventado ou não aprovado não grava nada.
     if (ip || userAgent) {
-      const ipHash = createHash('sha256')
-        .update(ip ?? 'unknown')
-        .digest('hex');
-      const firstView = await this.redis.claimOnce(
-        `dedupe:product-view:${id}:${ipHash}`,
-        VIEW_DEDUPE_SECONDS,
-      );
+      // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos): grava normalmente.
+      const firstView = ip
+        ? await this.redis.claimOnce(
+            `dedupe:product-view:${id}:${createHash('sha256').update(ip).digest('hex')}`,
+            VIEW_DEDUPE_SECONDS,
+          )
+        : true;
       if (firstView) {
         await this.prisma.productViewLog.create({ data: { productId: id, ip, userAgent } });
       }

@@ -27,29 +27,38 @@ export class StatusSubscriptionService {
       message: 'Se o endereço for válido, enviamos um link de confirmação por e-mail',
     };
 
-    const existing = await this.prisma.statusSubscriber.findUnique({
-      where: { email },
-      select: { confirmedAt: true, confirmationSentAt: true },
-    });
-    if (existing?.confirmedAt) return response;
-    if (
-      existing?.confirmationSentAt &&
-      Date.now() - existing.confirmationSentAt.getTime() < CONFIRMATION_RESEND_WINDOW_MS
-    ) {
-      return response;
-    }
-
     const token = randomBytes(24).toString('hex');
+    const now = new Date();
     const pending = {
       confirmTokenHash: sha256(token),
-      confirmExpiresAt: new Date(Date.now() + CONFIRMATION_TTL_MS),
-      confirmationSentAt: new Date(),
+      confirmExpiresAt: new Date(now.getTime() + CONFIRMATION_TTL_MS),
+      confirmationSentAt: now,
     };
-    await this.prisma.statusSubscriber.upsert({
-      where: { email },
-      update: pending,
-      create: { email, unsubscribeToken: randomBytes(24).toString('hex'), ...pending },
+
+    // Reserva atômica do envio: só quem vence o updateMany condicional (pendente fora da janela
+    // de 1 h) ou o create (endereço novo, e-mail único -> P2002 para o perdedor) envia o e-mail.
+    const { count } = await this.prisma.statusSubscriber.updateMany({
+      where: {
+        email,
+        confirmedAt: null,
+        OR: [
+          { confirmationSentAt: null },
+          { confirmationSentAt: { lt: new Date(now.getTime() - CONFIRMATION_RESEND_WINDOW_MS) } },
+        ],
+      },
+      data: pending,
     });
+    if (count === 0) {
+      try {
+        await this.prisma.statusSubscriber.create({
+          data: { email, unsubscribeToken: randomBytes(24).toString('hex'), ...pending },
+        });
+      } catch (error) {
+        // Já existe (confirmado, dentro da janela ou corrida perdida): não envia.
+        if ((error as { code?: string }).code === 'P2002') return response;
+        throw error;
+      }
+    }
 
     try {
       await this.mailService.sendStatusSubscriptionConfirmationEmail(
