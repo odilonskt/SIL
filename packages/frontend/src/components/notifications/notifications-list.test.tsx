@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { NotificationsList } from "./notifications-list";
 
@@ -38,7 +39,7 @@ describe("NotificationsList", () => {
 
   it("falha na carga mostra alerta e não o estado vazio", async () => {
     mockGet.mockRejectedValue(new Error("Network Error"));
-    render(<NotificationsList />);
+    renderWithIntl(<NotificationsList />);
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Não foi possível carregar as notificações.");
@@ -47,9 +48,18 @@ describe("NotificationsList", () => {
     expect(screen.queryByText("Nenhuma notificação ainda.")).not.toBeInTheDocument();
   });
 
+  it("anuncia carregando e depois a contagem em role=status", async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    renderWithIntl(<NotificationsList />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando...");
+    await screen.findByText("Nenhuma notificação ainda.");
+    expect(screen.getByRole("status")).toHaveTextContent("0 resultados");
+  });
+
   it("resposta vazia mostra o estado vazio, sem alerta", async () => {
     mockGet.mockResolvedValue({ data: [] });
-    render(<NotificationsList />);
+    renderWithIntl(<NotificationsList />);
 
     expect(await screen.findByText("Nenhuma notificação ainda.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -58,7 +68,7 @@ describe("NotificationsList", () => {
   it("tentar novamente recupera e chama a rota duas vezes", async () => {
     mockGet.mockRejectedValueOnce(new Error("Network Error"));
     mockGet.mockResolvedValueOnce({ data: [NOTIFICATION] });
-    render(<NotificationsList />);
+    renderWithIntl(<NotificationsList />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
 
@@ -70,7 +80,7 @@ describe("NotificationsList", () => {
   it("falha em marcar todas como lidas mostra alerta e reabilita o botão", async () => {
     mockGet.mockResolvedValue({ data: [NOTIFICATION] });
     mockPost.mockRejectedValue(new Error("boom"));
-    render(<NotificationsList />);
+    renderWithIntl(<NotificationsList />);
 
     const button = await screen.findByRole("button", { name: "Marcar todas como lidas" });
     fireEvent.click(button);

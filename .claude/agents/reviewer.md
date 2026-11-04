@@ -30,7 +30,7 @@ Check, in this order:
 Report only findings you confirmed in the code; name the file and line. No style nits the linter already covers, no
 praise, no rewrites.
 
-Reply in at most ~25 lines: one line per finding, `[alta|média|baixa] path:line - problem and consequence`, most severe
+Reply in at most ~15 lines: one line per finding, `[alta|média|baixa] path:line - problem and consequence`, most severe
 first, then this block:
 
 ```

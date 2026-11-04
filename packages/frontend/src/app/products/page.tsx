@@ -6,7 +6,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ProductsList } from "@/components/products/products-list";
 
 export const metadata: Metadata = {
-  title: "Produtos | FeedBack Pro",
+  title: "Produtos | SIL",
   description: "Catálogo de produtos disponíveis para campanhas e links de afiliado",
 };
 

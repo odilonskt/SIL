@@ -29,7 +29,7 @@ Check, against `CLAUDE.md`, `packages/backend/CLAUDE.md` and `SECURITY.md`:
 Report only what you confirmed in the code, with file and line, the abuse path in one sentence, and the smallest fix
 direction. No theoretical findings, no style nits, no exploit payloads.
 
-Reply in at most ~25 lines: one line per finding, `[crítica|alta|média|baixa] path:line - problem -> consequence`, most
+Reply in at most ~15 lines: one line per finding, `[crítica|alta|média|baixa] path:line - problem -> consequence`, most
 severe first, then this block:
 
 ```

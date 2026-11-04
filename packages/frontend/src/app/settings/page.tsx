@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
 
 export const metadata: Metadata = {
-  title: "Configurações | FeedBack Pro",
+  title: "Configurações | SIL",
   description: "Gerencie as configurações da sua conta",
 };
 

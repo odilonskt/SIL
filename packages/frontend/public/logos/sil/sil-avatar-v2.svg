@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="SIL">
+  <defs>
+    <clipPath id="av"><circle cx="256" cy="256" r="256"/></clipPath>
+    <mask id="cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <path d="M41 14c3 6 3 13 0 20" stroke="#000" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M22 27c8 3 12 10 10 21" stroke="#000" stroke-width="2" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <g clip-path="url(#av)">
+    <rect width="512" height="512" fill="#0f766e"/>
+    <circle cx="256" cy="470" r="230" fill="#115e59"/>
+  </g>
+  <g transform="translate(32 36) scale(6.4)">
+    <ellipse cx="31" cy="61.500" rx="19" ry="2.300" fill="#042f2e" fill-opacity=".45"/>
+    <path d="M12 57q18-6 38 0" stroke="#92400e" stroke-width="3.200" stroke-linecap="round"/>
+    <g transform="rotate(-8 32 32)">
+      <path d="M28 12c10-2 15 4 15 13 0 10-6 19-16 25l-8 9-4-2 4-10C12 39 15 19 28 12Z" fill="#18181b" mask="url(#cut)"/>
+      <path d="M23 28c7 2 10 9 9 18-6-3-10-10-9-18Z" fill="#3f3f46"/>
+      <path d="M36 31c5 1 7 8 3 15-4-2-6-8-3-15Z" fill="#fafafa"/>
+      <path d="M40 15c9-5 20-1 22 11-4 3-12 4-22 3Z" fill="#f97316"/>
+      <path d="M41 25c7 1 14 0 21 1-4 3-12 4-22 3Z" fill="#c2410c"/>
+      <path d="M46 24c5-.6 10 .2 14 2.400" stroke="#7c2d12" stroke-width="1.500" stroke-linecap="round"/>
+      <circle cx="37" cy="22" r="4" fill="#fafafa"/>
+      <circle cx="37.800" cy="22.300" r="2.200" fill="#18181b"/>
+      <circle cx="38.600" cy="21.400" r=".8" fill="#fafafa"/>
+    </g>
+  </g>
+</svg>

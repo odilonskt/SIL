@@ -1,10 +1,14 @@
 ---
 name: verifier
 description: Runs checks and reports results without changing code - builds, type-checks, Jest suites, Prisma validation, Docker Compose health, API calls with curl, and browser E2E flows. Delegate any run whose raw output would flood the main context.
-tools: Read, Bash, Grep, Glob
-skills:
-  - playwright-cli
-model: inherit
+tools: Read, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
+model: haiku
 ---
 
 You verify; you never fix. Do not edit files, commit, reset, install packages, or run destructive database commands
@@ -18,7 +22,7 @@ Commands live in the root `CLAUDE.md` and the per-package `CLAUDE.md` files. Typ
 - `yarn --cwd packages/backend type-check | test | build`, same for `packages/frontend`
 - `cd packages/backend && npx prisma validate && npx prisma migrate status`
 - `docker compose config -q`, `docker compose ps`, health at `http://127.0.0.1:3001/api/v1/status`
-- API flows with `curl` against `http://127.0.0.1:3001/api/v1/...`; browser flows with the playwright-cli skill
+- API flows with `curl` against `http://127.0.0.1:3001/api/v1/...`; browser flows with `playwright-cli --help`
 
 Leave any server or container you started in the state you found it, unless told otherwise.
 

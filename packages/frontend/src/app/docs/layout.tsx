@@ -12,7 +12,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <RootProvider theme={{ enabled: false }} search={{ enabled: false }}>
       <DocsLayout
         tree={docsSource.getPageTree()}
-        nav={{ title: "FeedBack Pro", url: "/" }}
+        nav={{ title: "SIL", url: "/" }}
         searchToggle={{ enabled: false }}
       >
         {children}

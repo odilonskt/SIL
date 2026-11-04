@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { ProductsList } from "./products-list";
 import type { Product } from "./types";
@@ -96,7 +97,7 @@ describe("ProductsList", () => {
   });
 
   it("carrega categorias, estatísticas e a primeira página de produtos", async () => {
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     expect(await screen.findByText("Fone Bluetooth")).toBeInTheDocument();
     expect(getCallUrls()).toEqual(
@@ -111,8 +112,16 @@ describe("ProductsList", () => {
     expect(screen.getByText("33")).toBeInTheDocument();
   });
 
+  it("anuncia carregando e depois a contagem de resultados em role=status", async () => {
+    renderWithIntl(<ProductsList />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando...");
+    await screen.findByText("Fone Bluetooth");
+    expect(screen.getByRole("status")).toHaveTextContent("1 resultados");
+  });
+
   it("localiza os controles por papel e nome acessível", async () => {
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     await screen.findByText("Fone Bluetooth");
     expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
@@ -130,7 +139,7 @@ describe("ProductsList", () => {
       makeProduct({ id: "p1", price: 1234.5 }),
       makeProduct({ id: "p2", name: "Sem preço", price: null }),
     ]);
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     expect(await screen.findByText(/R\$\s*1\.234,50/)).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
@@ -138,7 +147,7 @@ describe("ProductsList", () => {
 
   it("mostra o estado vazio", async () => {
     mockGets([]);
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     expect(await screen.findByText("Nenhum produto encontrado.")).toBeInTheDocument();
   });
@@ -149,7 +158,7 @@ describe("ProductsList", () => {
         ? Promise.reject(new Error("falhou"))
         : Promise.resolve({ data: url === "/categories" ? CATEGORIES : STATS })
     );
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     const message = await screen.findByText("Erro ao carregar produtos");
     expect(message.closest('[role="alert"]')).toBeInTheDocument();
@@ -157,7 +166,7 @@ describe("ProductsList", () => {
 
   it("não mostra ações de admin nem o status para quem não é ADMIN", async () => {
     mockedUseAuth.mockReturnValue({ user: { role: "USER" }, isLoading: false });
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     await screen.findByText("Fone Bluetooth");
     expect(screen.queryByRole("button", { name: "Novo produto" })).not.toBeInTheDocument();
@@ -167,7 +176,7 @@ describe("ProductsList", () => {
 
   it("pede login e não chama a API sem usuário", () => {
     mockedUseAuth.mockReturnValue({ user: null, isLoading: false });
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     expect(screen.getByText("Você precisa estar logado para ver os produtos.")).toBeInTheDocument();
     expect(mockedApi.get).not.toHaveBeenCalled();
@@ -175,7 +184,7 @@ describe("ProductsList", () => {
 
   it("não mostra a lista enquanto a autenticação carrega", () => {
     mockedUseAuth.mockReturnValue({ user: null, isLoading: true });
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     expect(screen.queryByRole("heading", { name: "Produtos" })).not.toBeInTheDocument();
     expect(screen.queryByText(/precisa estar logado/)).not.toBeInTheDocument();
@@ -184,7 +193,7 @@ describe("ProductsList", () => {
 
   it("busca só 400 ms depois da última tecla, com search e page 1", async () => {
     jest.useFakeTimers();
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await act(async () => {
       await jest.advanceTimersByTimeAsync(500);
     });
@@ -214,7 +223,7 @@ describe("ProductsList", () => {
   });
 
   it("envia a categoria escolhida como query param, na página 1", async () => {
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Filtrar por categoria" }), {
@@ -234,7 +243,7 @@ describe("ProductsList", () => {
 
   it("pagina com Próxima e Anterior e volta à página 1 ao buscar", async () => {
     mockGets([makeProduct()], 3);
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     expect(await screen.findByText("Página 1 de 3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
@@ -253,7 +262,7 @@ describe("ProductsList", () => {
   });
 
   it("não mostra paginação com uma única página", async () => {
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
 
     await screen.findByText("Fone Bluetooth");
     expect(screen.queryByRole("button", { name: "Próxima" })).not.toBeInTheDocument();
@@ -262,7 +271,7 @@ describe("ProductsList", () => {
   it("exclui com confirmação: DELETE /products/:id e recarrega a lista", async () => {
     const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(true);
     mockedApi.delete.mockResolvedValue({});
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
@@ -277,7 +286,7 @@ describe("ProductsList", () => {
 
   it("não chama nada quando a confirmação da exclusão é cancelada", async () => {
     jest.spyOn(window, "confirm").mockReturnValue(false);
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
@@ -290,7 +299,7 @@ describe("ProductsList", () => {
   it("mostra o erro quando a exclusão falha", async () => {
     jest.spyOn(window, "confirm").mockReturnValue(true);
     mockedApi.delete.mockRejectedValue(new Error("falhou"));
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
@@ -300,7 +309,7 @@ describe("ProductsList", () => {
 
   it("aprova com PATCH /products/:id/approve e recarrega a lista", async () => {
     mockedApi.patch.mockResolvedValue({});
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
@@ -313,7 +322,7 @@ describe("ProductsList", () => {
 
   it("oferece só as ações diferentes do status atual", async () => {
     mockGets([makeProduct({ status: "APPROVED" })]);
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.keyDown(screen.getByRole("button", { name: "Status" }), { key: "Enter" });
@@ -324,7 +333,7 @@ describe("ProductsList", () => {
   });
 
   it("abre o formulário para criar e para editar", async () => {
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.click(screen.getByRole("button", { name: "Novo produto" }));
@@ -332,7 +341,7 @@ describe("ProductsList", () => {
   });
 
   it("abre o formulário de edição com o produto escolhido", async () => {
-    render(<ProductsList />);
+    renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));

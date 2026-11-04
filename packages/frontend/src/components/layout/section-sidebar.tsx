@@ -45,7 +45,7 @@ export function SectionSidebar({ brandLabel, homeHref, items }: SectionSidebarPr
         >
           <BrandLogo variant="icon" />
           <span className="truncate group-data-[collapsible=icon]:hidden">
-            FeedBack Pro — {brandLabel}
+            SIL — {brandLabel}
           </span>
         </Link>
       </SidebarHeader>

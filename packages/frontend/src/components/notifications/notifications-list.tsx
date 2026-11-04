@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
 import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -23,6 +26,7 @@ interface Notification {
 
 export function NotificationsList() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const tLive = useTranslations("Live");
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
@@ -113,6 +117,10 @@ export function NotificationsList() {
           <AlertDescription>Não foi possível marcar todas como lidas.</AlertDescription>
         </Alert>
       )}
+
+      <LiveRegion>
+        {isLoading ? tLive("loading") : tLive("results", { count: notifications.length })}
+      </LiveRegion>
 
       <Card className="mt-6">
         <CardHeader>

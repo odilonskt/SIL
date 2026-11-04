@@ -16,6 +16,7 @@ interface PlanSeed {
   maxApiRequestsPerMonth: number | null;
   maxPublicationsPerMonth: number | null;
   maxTeamMembers: number;
+  maxAiGenerationsPerMonth: number;
 }
 
 const plans: PlanSeed[] = [
@@ -29,6 +30,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
+    maxAiGenerationsPerMonth: 10,
   },
   {
     tier: 'STARTER',
@@ -40,6 +42,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'STARTER',
@@ -51,6 +54,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'PRO',
@@ -62,6 +66,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: 5000,
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'PRO',
@@ -73,6 +78,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: 5000,
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'BUSINESS',
@@ -84,6 +90,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: 50000,
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'BUSINESS',
@@ -95,6 +102,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: 50000,
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'ENTERPRISE',
@@ -106,6 +114,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
+    maxAiGenerationsPerMonth: 100,
   },
   {
     tier: 'ENTERPRISE',
@@ -117,6 +126,7 @@ const plans: PlanSeed[] = [
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
+    maxAiGenerationsPerMonth: 100,
   },
 ];
 

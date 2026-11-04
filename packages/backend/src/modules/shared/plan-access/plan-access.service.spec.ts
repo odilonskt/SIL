@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanAccessService } from './plan-access.service';
@@ -8,19 +9,127 @@ describe('PlanAccessService', () => {
   let prisma: {
     subscription: { findUnique: jest.Mock };
     salesPost: { count: jest.Mock };
+    user: { findUnique: jest.Mock };
+    aiGeneration: { count: jest.Mock; create: jest.Mock };
   };
+  let config: { get: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
       subscription: { findUnique: jest.fn() },
       salesPost: { count: jest.fn() },
+      user: { findUnique: jest.fn() },
+      aiGeneration: { count: jest.fn(), create: jest.fn() },
     };
+    config = { get: jest.fn((_key: string, def?: number) => def) };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [PlanAccessService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        PlanAccessService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: ConfigService, useValue: config },
+      ],
     }).compile();
 
     service = module.get<PlanAccessService>(PlanAccessService);
+  });
+
+  describe('assertCanGenerateAi', () => {
+    const sub = (max: number) => ({
+      status: 'ACTIVE',
+      expiresAt: null,
+      plan: { maxAiGenerationsPerMonth: max },
+    });
+    // count é chamado primeiro para o minuto (sem filtro cached), depois para o mês (cached=false)
+    const counts = (minute: number, month: number) =>
+      prisma.aiGeneration.count.mockImplementation(({ where }) =>
+        Promise.resolve('cached' in where ? month : minute),
+      );
+
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue({ isActive: true });
+      prisma.subscription.findUnique.mockResolvedValue(sub(10));
+      counts(0, 0);
+    });
+
+    it('FREE: 9 no mês passa, 10 bloqueia (11ª) com 403, contando só cached=false do usuário', async () => {
+      counts(0, 9);
+      await expect(service.assertCanGenerateAi('u1')).resolves.toBeUndefined();
+      counts(0, 10);
+      await expect(service.assertCanGenerateAi('u1')).rejects.toThrow(ForbiddenException);
+      const monthCall = prisma.aiGeneration.count.mock.calls.find(([a]) => 'cached' in a.where);
+      expect(monthCall?.[0].where).toMatchObject({ userId: 'u1', cached: false });
+      expect(monthCall?.[0].where.createdAt.gte).toBeInstanceOf(Date);
+    });
+
+    it('início do mês é UTC, mesmo na virada do mês', async () => {
+      jest.useFakeTimers({ now: new Date('2026-03-31T23:30:00Z') });
+      try {
+        await service.assertCanGenerateAi('u1');
+        const monthCall = prisma.aiGeneration.count.mock.calls.find(([a]) => 'cached' in a.where);
+        expect(monthCall?.[0].where.createdAt.gte).toEqual(new Date('2026-03-01T00:00:00Z'));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('plano pago: 99 passa, 100 bloqueia', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub(100));
+      counts(0, 99);
+      await expect(service.assertCanGenerateAi('u1')).resolves.toBeUndefined();
+      counts(0, 100);
+      await expect(service.assertCanGenerateAi('u1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('6ª no minuto (5 linhas, inclusive cached) responde 429 mesmo com cota livre', async () => {
+      counts(5, 0);
+      await expect(service.assertCanGenerateAi('u1')).rejects.toMatchObject({ status: 429 });
+      const minuteCall = prisma.aiGeneration.count.mock.calls.find(([a]) => !('cached' in a.where));
+      expect(minuteCall?.[0].where.userId).toBe('u1');
+    });
+
+    it('limite do minuto vem de AI_MAX_GENERATIONS_PER_MINUTE', async () => {
+      config.get.mockReturnValue(2);
+      counts(2, 0);
+      await expect(service.assertCanGenerateAi('u1')).rejects.toMatchObject({ status: 429 });
+    });
+
+    it('cache hit no minuto conta, mas não entra na cota mensal', async () => {
+      counts(5, 0);
+      await expect(service.assertCanGenerateAi('u1')).rejects.toMatchObject({ status: 429 });
+      counts(4, 0);
+      await expect(service.assertCanGenerateAi('u1')).resolves.toBeUndefined();
+    });
+
+    it('conta inativa é recusada sem contar nada', async () => {
+      prisma.user.findUnique.mockResolvedValue({ isActive: false });
+      await expect(service.assertCanGenerateAi('u1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.aiGeneration.count).not.toHaveBeenCalled();
+    });
+
+    it('sem assinatura válida recusa com 403', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.assertCanGenerateAi('u1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('não exige apiEnabled (plano sem apiEnabled passa)', async () => {
+      await expect(service.assertCanGenerateAi('u1')).resolves.toBeUndefined();
+      expect(prisma.subscription.findUnique.mock.calls[0][0].select.plan.select).toEqual({
+        maxAiGenerationsPerMonth: true,
+      });
+    });
+
+    it('usuário A não consome a cota de B (contagens sempre por userId)', async () => {
+      await service.assertCanGenerateAi('B');
+      for (const [a] of prisma.aiGeneration.count.mock.calls) expect(a.where.userId).toBe('B');
+    });
+
+    it('recordAiGeneration grava só userId, productId e cached', async () => {
+      await service.recordAiGeneration('u1', 'p1', true);
+      expect(prisma.aiGeneration.create).toHaveBeenCalledWith({
+        data: { userId: 'u1', productId: 'p1', cached: true },
+      });
+    });
   });
 
   describe('assertCanPublish', () => {

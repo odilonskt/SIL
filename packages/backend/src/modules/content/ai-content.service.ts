@@ -1,11 +1,22 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { formatBRL } from './utils/render-template';
 
 const MODEL = 'claude-opus-5';
 const MAX_OUTPUT_TOKENS = 512;
+const AI_TIMEOUT_MS = 20000;
+const MAX_NAME_CHARS = 500;
+const MAX_DESCRIPTION_CHARS = 2000;
 
 const PRODUCT_SELECT = {
   id: true,
@@ -18,11 +29,13 @@ const PRODUCT_SELECT = {
 
 @Injectable()
 export class AiContentService {
+  private readonly logger = new Logger(AiContentService.name);
   private client: Anthropic | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   private getClient(): Anthropic {
@@ -30,15 +43,35 @@ export class AiContentService {
 
     const apiKey = this.config.get<string>('ANTHROPIC_API_KEY');
     if (!apiKey) {
-      throw new BadRequestException(
-        'Geração de texto por IA ainda não está configurada nesta instância (ANTHROPIC_API_KEY ausente)',
-      );
+      this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
+      throw new BadRequestException('Serviço de geração indisponível no momento');
     }
-    this.client = new Anthropic({ apiKey });
+    // maxRetries 0: retentativa é cobrada e prolongaria a trava do usuário.
+    this.client = new Anthropic({ apiKey, timeout: AI_TIMEOUT_MS, maxRetries: 0 });
     return this.client;
   }
 
-  async generatePersuasiveCopy(productId: string): Promise<{ content: string }> {
+  // shortcut: trava em memória (1 geração simultânea por usuário por instância) contra
+  // estouro de cota por requisições paralelas; com várias instâncias o estouro é de no
+  // máximo uma geração por instância. Subir para lock no Redis se isso importar.
+  private readonly inFlight = new Set<string>();
+
+  async generatePersuasiveCopy(userId: string, productId: string): Promise<{ content: string }> {
+    if (this.inFlight.has(userId)) {
+      throw new HttpException(
+        'Já existe uma geração por IA em andamento. Aguarde.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    this.inFlight.add(userId);
+    try {
+      return await this.generate(userId, productId);
+    } finally {
+      this.inFlight.delete(userId);
+    }
+  }
+
+  private async generate(userId: string, productId: string): Promise<{ content: string }> {
     const product = await this.prisma.product.findUnique({
       where: { id: productId },
       select: PRODUCT_SELECT,
@@ -49,13 +82,14 @@ export class AiContentService {
     }
 
     const client = this.getClient();
+    await this.planAccess.assertCanGenerateAi(userId);
 
     // PRODUCT_FACTS: só dado real do banco. O prompt proíbe explicitamente
     // o modelo de inventar preço, desconto, disponibilidade ou avaliação —
     // ele só pode reescrever de forma persuasiva os fatos abaixo.
     const facts = [
-      `Nome: ${product.name}`,
-      `Descrição: ${product.description}`,
+      `Nome: ${product.name.slice(0, MAX_NAME_CHARS)}`,
+      `Descrição: ${product.description.slice(0, MAX_DESCRIPTION_CHARS)}`,
       product.price !== null ? `Preço: ${formatBRL(product.price)}` : null,
       product.originalPrice !== null ? `Preço original: ${formatBRL(product.originalPrice)}` : null,
     ]
@@ -86,6 +120,16 @@ export class AiContentService {
 
     if (!content) {
       throw new BadRequestException('Não foi possível gerar o texto. Tente novamente.');
+    }
+
+    // cached=false: o cache (limitar-ia-conteudo) chamará recordAiGeneration(..., true).
+    // A geração já foi paga: falha ao registrar não pode virar 500 nem descartar o texto.
+    try {
+      await this.planAccess.recordAiGeneration(userId, product.id, false);
+    } catch (err) {
+      this.logger.error(
+        `Falha ao registrar geração por IA (userId=${userId}, erro=${err instanceof Error ? err.name : typeof err})`,
+      );
     }
 
     return { content };

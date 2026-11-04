@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 
 import { Download } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -33,6 +35,7 @@ const STATUS_VARIANT: Record<CampaignStatus, "default" | "secondary" | "destruct
   };
 
 export function CampaignsReport() {
+  const tLive = useTranslations("Live");
   const [report, setReport] = useState<CampaignsOverviewReport | null>(null);
   const [error, setError] = useState("");
 
@@ -77,7 +80,12 @@ export function CampaignsReport() {
   }
 
   if (!report) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return (
+      <>
+        <LiveRegion>{tLive("loading")}</LiveRegion>
+        <Skeleton className="h-64 rounded-lg" />
+      </>
+    );
   }
 
   return (

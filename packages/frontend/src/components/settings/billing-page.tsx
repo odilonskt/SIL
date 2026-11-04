@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { parsePlanTier } from "@/lib/plan-tier";
 
 import {
   BILLING_CYCLE_LABEL,
@@ -67,6 +68,7 @@ export function BillingPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const searchParams = useSearchParams();
   const checkoutStatus = searchParams.get("status");
+  const chosenTier = parsePlanTier(searchParams.get("plan"));
 
   const [data, setData] = useState<MySubscriptionResponse | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -205,9 +207,15 @@ export function BillingPage() {
               ) : (
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {plans.map((plan) => (
-                    <li key={plan.id} className="rounded-lg border border-border p-4">
+                    <li
+                      key={plan.id}
+                      className={`rounded-lg border p-4 ${plan.tier === chosenTier ? "border-primary" : "border-border"}`}
+                    >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium">{PLAN_TIER_LABEL[plan.tier]}</span>
+                        <span className="font-medium">
+                          {PLAN_TIER_LABEL[plan.tier]}
+                          {plan.tier === chosenTier && " (plano escolhido)"}
+                        </span>
                         <Badge variant="secondary">{BILLING_CYCLE_LABEL[plan.billingCycle]}</Badge>
                       </div>
                       <p className="mt-2 text-2xl font-bold">

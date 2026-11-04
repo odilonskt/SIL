@@ -1,104 +1,77 @@
-import { Github, Twitter, Linkedin, Mail } from "lucide-react";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 
-const footerLinks = {
-  product: [
-    { href: "/docs", label: "Documentação" },
-    { href: "/blog", label: "Blog" },
-    { href: "/status", label: "Status" },
-    { href: "/roadmap", label: "Roadmap" },
-  ],
-  company: [
-    { href: "/help", label: "Suporte" },
-    { href: "/contact", label: "Contato" },
-    { href: "/privacy", label: "Privacidade" },
-    { href: "/terms", label: "Termos" },
-  ],
-  social: [
-    { href: "https://twitter.com", icon: Twitter, label: "Twitter" },
-    { href: "https://github.com", icon: Github, label: "GitHub" },
-    { href: "https://linkedin.com", icon: Linkedin, label: "LinkedIn" },
-    { href: "mailto:contact@example.com", icon: Mail, label: "Email" },
-  ],
-};
+import { LanguageSwitcher } from "./language-switcher";
 
-export function SiteFooter() {
+const linkClass =
+  "inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+export async function SiteFooter() {
+  const t = await getTranslations("Footer");
+  const nav = await getTranslations("Nav");
+
+  // Só rotas que existem em src/app (verificado por site-footer.test.tsx).
+  const columns = [
+    {
+      title: t("productTitle"),
+      links: [
+        { href: "/precos", label: nav("pricing") },
+        { href: "/docs", label: nav("docs") },
+        { href: "/blog", label: nav("blog") },
+        { href: "/status", label: t("status") },
+      ],
+    },
+    {
+      title: t("supportTitle"),
+      links: [
+        { href: "/help", label: t("help") },
+        { href: "/privacy", label: t("privacy") },
+        { href: "/terms", label: t("terms") },
+      ],
+    },
+    {
+      title: t("accountTitle"),
+      links: [
+        { href: "/login", label: nav("login") },
+        { href: "/register", label: nav("register") },
+      ],
+    },
+  ];
+
   return (
     <footer className="border-t border-border bg-background">
       <div className="mx-auto max-w-6xl px-gutter">
-        {/* Main footer content */}
-        <div className="grid gap-8 py-section sm:grid-cols-2 lg:grid-cols-4">
-          {/* Brand */}
-          <div className="flex flex-col gap-4">
+        <div className="grid gap-8 py-section sm:grid-cols-2 lg:grid-cols-5">
+          <div className="flex flex-col gap-4 lg:col-span-2">
             <Link
               href="/"
-              className="flex items-center gap-2 font-semibold tracking-tight pointer-coarse:min-h-11"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <BrandLogo label="FeedBack Pro" iconClassName="h-6 w-6" />
+              <BrandLogo label={nav("brand")} iconClassName="h-6 w-6" />
             </Link>
-            <p className="text-sm text-muted-foreground">
-              Automação de afiliados com inteligência e transparência.
-            </p>
-          </div>
-
-          {/* Product links */}
-          <div className="flex flex-col gap-4">
-            <h3 className="text-sm font-semibold">Produto</h3>
-            <nav aria-label="Produto" className="flex flex-col gap-2">
-              {footerLinks.product.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="inline-flex min-h-6 items-center text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Company links */}
-          <div className="flex flex-col gap-4">
-            <h3 className="text-sm font-semibold">Empresa</h3>
-            <nav aria-label="Empresa" className="flex flex-col gap-2">
-              {footerLinks.company.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="inline-flex min-h-6 items-center text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Social links */}
-          <div className="flex flex-col gap-4">
-            <h3 className="text-sm font-semibold">Siga-nos</h3>
-            <div className="flex gap-4">
-              {footerLinks.social.map(({ href, icon: Icon, label }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                  aria-label={label}
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
+            <p className="text-sm text-muted-foreground">{t("tagline")}</p>
+            <div className="flex flex-col items-start gap-1">
+              <span className="text-sm text-muted-foreground">{t("languageTitle")}</span>
+              <LanguageSwitcher showLabel />
             </div>
           </div>
+
+          {columns.map((col) => (
+            <nav key={col.title} aria-label={col.title} className="flex flex-col gap-2">
+              <h2 className="text-sm font-semibold">{col.title}</h2>
+              {col.links.map((link) => (
+                <Link key={link.href} href={link.href} className={linkClass}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          ))}
         </div>
 
-        {/* Footer bottom */}
-        <div className="border-t border-border/50 py-6 flex flex-col items-center gap-2 sm:flex-row sm:justify-between text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} FeedBack Pro. Todos os direitos reservados.</p>
-          <p>Feito com ❤️ para automadores de afiliados.</p>
+        <div className="border-t border-border py-6 text-sm text-muted-foreground">
+          <p>{t("rights", { year: new Date().getFullYear(), brand: nav("brand") })}</p>
         </div>
       </div>
     </footer>

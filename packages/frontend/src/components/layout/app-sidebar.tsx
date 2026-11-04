@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bot,
   Home,
+  LifeBuoy,
   Link2,
   Package,
   Settings,
@@ -11,9 +12,11 @@ import {
   Ticket,
   Users,
   Workflow,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { BrandLogo } from "@/components/brand/brand-logo";
@@ -22,6 +25,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -29,22 +33,51 @@ import {
 } from "@/components/ui/sidebar";
 import { getInitials } from "@/lib/utils";
 
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: Home },
-  { name: "Produtos", href: "/products", icon: Package },
-  { name: "Links de Afiliado", href: "/affiliate-links", icon: Link2 },
-  { name: "Cupons", href: "/dashboard/coupons", icon: Ticket },
-  { name: "Automações", href: "/automations", icon: Workflow },
-  { name: "Feedback", href: "/feedback", icon: Star },
-  { name: "Usuários", href: "/users", icon: Users },
-  { name: "Bots", href: "/bots", icon: Bot },
-  { name: "Relatórios", href: "/reports", icon: BarChart3 },
-  { name: "Configurações", href: "/settings", icon: Settings },
+// Só rotas que existem em src/app; itens de funções não entregues ficam de fora (sem "em breve").
+interface NavItem {
+  readonly key: string;
+  readonly href: string;
+  readonly icon: LucideIcon;
+  /** Papéis que veem o item; sem a lista, todos veem. Só evita beco sem saída: quem decide é o servidor. */
+  readonly roles?: readonly string[];
+}
+
+export const navGroups: readonly { readonly key: string; readonly items: readonly NavItem[] }[] = [
+  {
+    key: "promote",
+    items: [
+      { key: "affiliateLinks", href: "/affiliate-links", icon: Link2 },
+      { key: "coupons", href: "/dashboard/coupons", icon: Ticket },
+      { key: "automations", href: "/automations", icon: Workflow },
+      { key: "bots", href: "/bots", icon: Bot },
+    ],
+  },
+  { key: "offers", items: [{ key: "products", href: "/products", icon: Package }] },
+  {
+    key: "operation",
+    items: [
+      { key: "dashboard", href: "/dashboard", icon: Home },
+      { key: "reports", href: "/reports", icon: BarChart3 },
+      { key: "feedback", href: "/feedback", icon: Star },
+      { key: "users", href: "/users", icon: Users, roles: ["ADMIN"] },
+    ],
+  },
+  { key: "account", items: [{ key: "settings", href: "/settings", icon: Settings }] },
+  { key: "help", items: [{ key: "help", href: "/help", icon: LifeBuoy }] },
 ];
+
+export const navigation: readonly NavItem[] = navGroups.flatMap((g) => g.items);
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const t = useTranslations("Nav");
   const { user } = useAuth();
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.roles || (user && item.roles.includes(user.role))),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <Sidebar collapsible="icon">
@@ -54,30 +87,39 @@ export function AppSidebar() {
           className="flex items-center gap-2 px-2 py-1 font-semibold tracking-tight text-sidebar-foreground"
         >
           <BrandLogo variant="icon" />
-          <span className="truncate group-data-[collapsible=icon]:hidden">FeedBack Pro</span>
+          <span className="truncate group-data-[collapsible=icon]:hidden">SIL</span>
         </Link>
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <nav aria-label="Principal">
-            <SidebarMenu>
-              {navigation.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <SidebarMenuItem key={item.name}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.name}>
-                      <Link href={item.href}>
-                        <item.icon />
-                        <span>{item.name}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </nav>
-        </SidebarGroup>
+        <nav aria-label={t("mainNav")}>
+          {visibleGroups.map((group) => (
+            <SidebarGroup key={group.key}>
+              <SidebarGroupLabel id={`nav-group-${group.key}`}>
+                {t(`navGroups.${group.key}`)}
+              </SidebarGroupLabel>
+              <SidebarMenu aria-labelledby={`nav-group-${group.key}`}>
+                {group.items.map((item) => {
+                  const label = t(`navItems.${item.key}`);
+                  return (
+                    <SidebarMenuItem key={item.key}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={pathname === item.href}
+                        tooltip={label}
+                      >
+                        <Link href={item.href}>
+                          <item.icon />
+                          <span>{label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
       </SidebarContent>
 
       {user && (

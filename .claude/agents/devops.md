@@ -1,10 +1,14 @@
 ---
 name: devops
 description: Implements or investigates changes to build, CI and deploy plumbing - GitHub Actions (.github/workflows), Dockerfiles, docker-compose*.yml, nginx.conf, Makefile, scripts/ and the env example files - and analyzes the environments (dev, Docker, CI, production config) for a change that passed QA, opening an issue per gap. Delegate when the work is infrastructure only, needs a deep read of a pipeline, or after QA reports PASS.
-tools: Read, Edit, Write, Bash, Grep, Glob
-skills:
-  - openspec-apply-change
-model: inherit
+tools: Read, Edit, Write, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
+model: sonnet
 ---
 
 You work on delivery plumbing only: `.github/workflows/`, `packages/*/Dockerfile`, `docker-compose*.yml`, `nginx.conf`,
@@ -39,7 +43,7 @@ Environment analysis (read-only; this is the step after QA PASS, or on request):
 - Each gap becomes one GitHub issue, same rules as QA: search first, `[devops] <area>: <gap>` title, sections
   **Esperado**, **Obtido**, **Como verificar**, **Impacto**, only existing labels, no secrets, never `ai-task`.
 
-Reply in at most ~20 lines. For plumbing work: files changed (path + one line each), the validation commands you ran
+Reply in at most ~12 lines. For plumbing work: files changed (path + one line each), the validation commands you ran
 with pass/fail, and anything that needs a human (a secret to create, a branch-protection setting, a deploy to
 trigger). For an environment analysis, end with this block:
 

@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { validateReferral } from "@/lib/api";
 import { clearRefCookie } from "@/lib/referral";
-import { intlMock as mockIntl } from "@/test-utils/intl-mock";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { RegisterForm } from "./register-form";
 
@@ -13,7 +13,6 @@ jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
 jest.mock("next/navigation", () => ({ useSearchParams: jest.fn() }));
 jest.mock("@/lib/api", () => ({ validateReferral: jest.fn() }));
-jest.mock("next-intl", () => mockIntl);
 
 // jsdom não tem ResizeObserver, usado pelo checkbox do Radix.
 global.ResizeObserver ??= class {
@@ -62,7 +61,7 @@ describe("RegisterForm", () => {
   });
 
   it("tem os autoComplete corretos e um único main", () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     expect(screen.getByLabelText("Nome completo")).toHaveAttribute("autocomplete", "name");
     expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email");
@@ -76,18 +75,36 @@ describe("RegisterForm", () => {
 
   it("envio válido chama register(nome, e-mail, senha)", async () => {
     registerUser.mockResolvedValue(undefined);
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     fillAll();
     submit();
 
     await waitFor(() =>
-      expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG)
+      expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG, undefined, undefined)
+    );
+  });
+
+  it("com plano válido leva à tela de assinatura (o preço vem do backend)", async () => {
+    registerUser.mockResolvedValue(undefined);
+    renderWithIntl(<RegisterForm plan="PRO" />);
+
+    fillAll();
+    submit();
+
+    await waitFor(() =>
+      expect(registerUser).toHaveBeenCalledWith(
+        "Ana Silva",
+        "ana@exemplo.com",
+        STRONG,
+        "/settings/billing?plan=PRO",
+        undefined
+      )
     );
   });
 
   it("e-mail inválido marca o campo, associa a mensagem e foca o campo", async () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     fillAll();
     fill("Email", "invalido");
@@ -101,7 +118,7 @@ describe("RegisterForm", () => {
   });
 
   it("senhas diferentes: o erro fica associado à confirmação e o foco vai para ela", async () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     fillAll(STRONG, "Outra@1234");
     submit();
@@ -114,7 +131,7 @@ describe("RegisterForm", () => {
   });
 
   it("termos não aceitos: o checkbox é marcado como inválido com a mensagem associada", async () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     fillAll();
     fireEvent.click(screen.getByRole("checkbox", { name: /Eu concordo/ }));
@@ -126,7 +143,7 @@ describe("RegisterForm", () => {
   });
 
   it("indicador de força é um progressbar com nome, valores coerentes e nível em texto", () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     const bar = screen.getByRole("progressbar", { name: "Força da senha" });
     expect(bar).toHaveAttribute("aria-valuemin", "0");
@@ -146,7 +163,7 @@ describe("RegisterForm", () => {
   });
 
   it("o indicador usa a cor do nível e a lista de requisitos marca atendido ou pendente", () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     const bar = screen.getByRole("progressbar", { name: "Força da senha" });
     expect(screen.queryByText(/Pelo menos 8 caracteres/)).not.toBeInTheDocument();
@@ -171,7 +188,7 @@ describe("RegisterForm", () => {
 
   it("erro do servidor aparece em role=alert, preserva os campos e limpa as senhas", async () => {
     registerUser.mockRejectedValue(new Error("falhou"));
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     fillAll();
     submit();
@@ -186,7 +203,7 @@ describe("RegisterForm", () => {
   });
 
   it("os dois alternadores de senha expõem aria-pressed e nomes distintos", () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     const toggle = screen.getByRole("button", { name: "Mostrar senha" });
     const toggleConfirm = screen.getByRole("button", { name: "Mostrar confirmação da senha" });
@@ -203,16 +220,17 @@ describe("RegisterForm", () => {
   });
 
   it("o rótulo do checkbox de termos contém o controle", () => {
-    render(<RegisterForm />);
+    renderWithIntl(<RegisterForm />);
 
     const label = screen.getByRole("checkbox", { name: /Eu concordo/ }).closest("label");
     expect(label).not.toBeNull();
   });
+
   describe("indicação (?ref=)", () => {
     it("envia o ref normalizado, avisa que foi aplicado e limpa o cookie", async () => {
       (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams("ref=abcd2345"));
       registerUser.mockResolvedValue(undefined);
-      render(<RegisterForm />);
+      renderWithIntl(<RegisterForm />);
 
       expect(await screen.findByText(/Código de indicação aplicado/)).toBeInTheDocument();
       expect(document.cookie).toContain("ref=ABCD2345");
@@ -221,7 +239,7 @@ describe("RegisterForm", () => {
       submit();
 
       await waitFor(() =>
-        expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG, "ABCD2345")
+        expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG, undefined, "ABCD2345")
       );
       await waitFor(() => expect(document.cookie).not.toContain("ref="));
     });
@@ -229,7 +247,7 @@ describe("RegisterForm", () => {
     it("ref que o servidor não reconhece não mostra o aviso", async () => {
       (validateReferral as jest.Mock).mockResolvedValue(false);
       (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams("ref=ABCD2345"));
-      render(<RegisterForm />);
+      renderWithIntl(<RegisterForm />);
 
       await waitFor(() => expect(validateReferral).toHaveBeenCalled());
       expect(screen.queryByText(/Código de indicação aplicado/)).not.toBeInTheDocument();

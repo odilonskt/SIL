@@ -24,8 +24,10 @@ Contrato de requisitos: `openspec/changes/add-affiliate-mcp-server/specs/affilia
 | `GET /public-api/affiliate-links` | Links do dono da chave, com `shortUrl` rastreável | — |
 | `GET /public-api/analytics/stats` | Totais de links, cliques e campanhas do dono | — |
 | `GET /public-api/analytics/clicks-by-marketplace` | Cliques somados por marketplace, do maior ao menor | — |
-| `GET /public-api/analytics/top-products` | Os 10 produtos mais clicados (`productId`, `clickCount`) | — |
+| `GET /public-api/analytics/top-products` | Os 10 produtos mais clicados (`productId`, `name`, `clickCount`), somados por produto | — |
 | `GET /public-api/analytics/affiliate-links` | Cliques por link, do mais ao menos clicado | — |
+
+Em `top-products`, produto apagado ou sem nome é omitido da lista (a resposta pode ter menos de 10 itens).
 
 Links e métricas são sempre do dono da chave. Um `userId` enviado pelo cliente é ignorado. Valores inválidos de
 `page`/`limit` caem no padrão ou são limitados ao máximo, em vez de gerar erro.

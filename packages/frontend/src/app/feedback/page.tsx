@@ -4,7 +4,7 @@ import { FeedbackList } from "@/components/feedback/feedback-list";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export const metadata: Metadata = {
-  title: "Feedback | FeedBack Pro",
+  title: "Feedback | SIL",
   description: "Avaliações e comentários sobre os produtos",
 };
 

@@ -1,7 +1,7 @@
 {
   "Nav": {
-    "brand": "Feedback Pro",
-    "howItWorks": "How it works",
+    "brand": "SIL",
+    "features": "Features",
     "integrations": "Marketplaces & channels",
     "login": "Log in",
     "register": "Sign up",
@@ -11,183 +11,217 @@
     "blog": "Blog",
     "skipToContent": "Skip to main content",
     "menu": "Open menu",
-    "menuTitle": "Menu"
+    "menuTitle": "Menu",
+    "ctaPrimary": "Get started free",
+    "mainNav": "Main",
+    "navGroups": {
+      "promote": "Promote",
+      "offers": "Find offers",
+      "operation": "My operation",
+      "account": "Account",
+      "help": "Help"
+    },
+    "navItems": {
+      "dashboard": "Dashboard",
+      "products": "Products",
+      "affiliateLinks": "Affiliate links",
+      "coupons": "Coupons",
+      "automations": "Automations",
+      "bots": "Bots",
+      "reports": "Reports",
+      "feedback": "Feedback",
+      "users": "Users",
+      "settings": "Settings",
+      "help": "Help"
+    },
+    "more": "More",
+    "mobileNav": "Mobile main",
+    "pricing": "Pricing",
+    "faq": "FAQ"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",
     "titleStart": "Promote affiliate products",
     "titleHighlight": "with zero manual work",
     "description": "Generate official links for the top marketplaces, build campaigns with real offer filters, and publish automatically to your channels — with real click metrics, not estimates.",
-    "ctaPrimary": "Get started",
     "ctaSecondary": "I already have an account",
-    "noCardRequired": "No card required",
-    "freeForever": "Free forever"
-  },
-  "Benefits": {
-    "automation": {
-      "title": "Smart automation",
-      "description": "Publish to multiple channels in a single click. Save hours of manual work."
+    "exampleBadge": "Example",
+    "offersLabel": "Example offers",
+    "offerAria": "Example: {name}",
+    "offerStore": "Example store",
+    "offers": {
+      "headphones": "Wireless headphones",
+      "bottle": "Insulated bottle",
+      "backpack": "Travel backpack"
     },
-    "analytics": {
-      "title": "Real-time analytics",
-      "description": "Track clicks, impressions and authentic metrics from every link you share."
-    },
-    "integration": {
-      "title": "40+ integrations ready",
-      "description": "Connect your favorite marketplaces and channels without complications, using official APIs."
+    "guarantees": {
+      "label": "Guarantees",
+      "official": "Official marketplace integrations",
+      "noCard": "No card required",
+      "metrics": "Real click metrics"
     }
-  },
-  "CTA": {
-    "heading": "Ready to get started?",
-    "subheading": "Create your account in seconds and start promoting with intelligence.",
-    "primary": "Create free account",
-    "secondary": "Access account"
-  },
-  "Stats": {
-    "linksGenerated": "Links generated",
-    "trackedClicks": "Clicks tracked",
-    "activeUsers": "Active users",
-    "uptime": "Platform uptime"
   },
   "Features": {
     "heading": "Powerful features for affiliate automation",
     "subheading": "Everything you need in one integrated platform",
+    "single": {
+      "title": "Single post",
+      "description": "See in practice how a link becomes an ad ready to publish."
+    },
     "multiMarketplace": {
-      "title": "40+ Marketplaces",
-      "description": "Support for major stores and affiliate platforms globally"
+      "title": "Supported marketplaces",
+      "description": "Works with major stores and affiliate platforms"
     },
     "automation": {
-      "title": "Complete automation",
-      "description": "Publish to multiple channels with a single click, no manual effort"
+      "title": "Automation",
+      "description": "Schedule posts to your channels through official integrations"
     },
     "tracking": {
-      "title": "Accurate metrics",
-      "description": "Track clicks, impressions and performance of every link in real-time"
+      "title": "Click metrics",
+      "description": "Track the clicks of each link with real data"
     },
     "privacy": {
-      "title": "Privacy guaranteed",
-      "description": "Encrypted data, LGPD compliant and security protections"
+      "title": "Privacy",
+      "description": "Encrypted data and security protections"
+    },
+    "demo": {
+      "title": "See it in action",
+      "note": "Demo with sample data",
+      "step1": "1. Sample link",
+      "generate": "Generate ad",
+      "generated": "Ad generated: {name}. Choose a destination and time.",
+      "step3": "3. Choose destination and time",
+      "destinationLabel": "Destination",
+      "timeLabel": "Time",
+      "destinations": {
+        "telegram": "Telegram",
+        "discord": "Discord"
+      },
+      "times": {
+        "now": "Now",
+        "evening": "Today, 6:00 PM",
+        "tomorrow": "Tomorrow, 9:00 AM"
+      },
+      "scheduled": "Scheduled for {destination}, {time} (example).",
+      "cta": "Create an account to really publish"
     }
   },
-  "GettingStarted": {
-    "heading": "Get started in 4 simple steps",
-    "subheading": "You'll be publishing campaigns in minutes, not hours.",
-    "signup": {
-      "title": "1. Create your account",
-      "description": "Sign up for free and start using immediately.",
-      "item1": "Email or SSO",
-      "item2": "No card required"
-    },
-    "connect": {
-      "title": "2. Connect marketplaces",
-      "description": "Authorize access to your favorite marketplaces.",
-      "item1": "Secure OAuth",
-      "item2": "Protected data"
-    },
-    "create": {
-      "title": "3. Build your campaign",
-      "description": "Select products and configure offer filters.",
-      "item1": "Real filters",
-      "item2": "Auto preview"
-    },
-    "launch": {
-      "title": "4. Publish automatically",
-      "description": "Activate and let it run on your channels.",
-      "item1": "Scheduled times",
-      "item2": "Multi-channel"
-    },
-    "cta": "Create free account"
+  "CTA": {
+    "heading": "Ready to get started?",
+    "subheading": "Create your account and publish your first affiliate links.",
+    "secondary": "I already have an account"
   },
-  "Testimonials": {
-    "heading": "Loved by affiliate marketers",
-    "subheading": "See what our users say about the platform.",
-    "user1": {
-      "text": "FeedBack Pro saved me 20+ hours per month. My entire affiliate workflow is now 100% automated.",
-      "author": "Marcus Silva",
-      "role": "Digital Marketer"
-    },
-    "user2": {
-      "text": "Real metrics are a game-changer. Finally I know exactly how each link performs.",
-      "author": "Ana Costa",
-      "role": "Content Creator"
-    },
-    "user3": {
-      "text": "Exceptional support and intuitive interface. I recommend it to anyone doing affiliate marketing.",
-      "author": "Roberto Lima",
-      "role": "SEO Specialist"
-    },
-    "user4": {
-      "text": "No more manually updating links in all my posts. Automatic and efficient!",
-      "author": "Juliana Mendes",
-      "role": "Blogger"
-    },
-    "user5": {
-      "text": "Integration with Telegram and Discord is perfect. Instant and tracked posts.",
-      "author": "Felipe Santos",
-      "role": "Community Manager"
-    },
-    "user6": {
-      "text": "Best ROI I've had in marketing automation. FeedBack Pro is essential in my toolkit.",
-      "author": "Carla Oliveira",
-      "role": "Marketing Manager"
-    }
+  "Footer": {
+    "tagline": "Affiliate automation through official integrations.",
+    "productTitle": "Product",
+    "supportTitle": "Support and legal",
+    "accountTitle": "Account",
+    "languageTitle": "Language",
+    "status": "Status",
+    "help": "Help",
+    "privacy": "Privacy",
+    "terms": "Terms of use",
+    "rights": "© {year} {brand}. All rights reserved."
   },
   "FAQ": {
     "heading": "Frequently asked questions",
-    "subheading": "Quick answers to common questions.",
+    "subheading": "Straight answers about how the tool works.",
+    "beginners": {
+      "question": "Is it for beginners?",
+      "answer": "Yes. No technical experience is needed: create an account, connect a store and a channel, and follow the steps to generate your first link."
+    },
+    "affiliate": {
+      "question": "Do I need to be an affiliate?",
+      "answer": "Yes. Links are generated through the stores' official APIs, so you must be registered as an affiliate in the programs you want to use. The tool does not replace that registration."
+    },
     "pricing": {
-      "question": "How much does it cost?",
-      "answer": "We start with a free plan with essential features. Paid plans start from $10/month for small content creators, with scales for larger businesses. No setup fee or hidden charges."
+      "question": "How much does it cost? Is there a free plan?",
+      "answer": "There is a free plan to generate your first links. Prices and limits for each plan are on the plans page, always up to date."
+    },
+    "results": {
+      "question": "How soon will I see results?",
+      "answer": "We promise no timeline and no results. What you sell depends on the product, the audience and the frequency; the dashboard shows clicks and metrics for your links so you can track them."
     },
     "setup": {
-      "question": "How long does setup take?",
-      "answer": "You can be generating links in less than 5 minutes. Just create an account, connect a marketplace (via OAuth), and build your first campaign. For advanced integrations, we provide documentation and support."
+      "question": "How do I get started?",
+      "answer": "Create an account, connect a store and a channel, and add your first product. Then generate the affiliate link and schedule the post."
     },
-    "support": {
-      "question": "What's your support like?",
-      "answer": "We offer 24/7 email support, complete documentation, and a blog with tutorials. Pro plans get access to priority chat and monthly best practice webinars."
-    },
-    "data": {
-      "question": "Is my data secure?",
-      "answer": "Yes. We use end-to-end encryption, automatic backups, and are LGPD compliant. We never share your data with third parties without explicit consent."
-    },
-    "api": {
-      "question": "Do you have an API?",
-      "answer": "Yes, we have a complete REST API for programmatic integration. Swagger/OpenAPI documentation is available to all Pro and Enterprise users."
+    "channels": {
+      "question": "Can I post to Telegram and WhatsApp?",
+      "answer": "Publishing uses the official APIs of channels such as Telegram, Discord and Instagram. WhatsApp has no official API for posting to regular groups or monitoring them, so we do not offer that."
     },
     "integration": {
-      "question": "Which marketplaces and channels are supported?",
-      "answer": "We support 40+ marketplaces (Amazon, Mercado Livre, Shopee, etc.) and 11+ channels (Telegram, WhatsApp, Instagram, Discord, etc.). The list grows regularly based on user demand."
-    }
-  },
-  "HowItWorks": {
-    "heading": "How it works",
-    "subheading": "From the product URL to the click metric, in four steps.",
-    "stepLabel": "Step {number}",
-    "steps": {
-      "generateLink": {
-        "title": "Generate the official link",
-        "description": "Paste the product URL (or name) and we build the right affiliate link for each marketplace, using that store's official program."
-      },
-      "buildCampaign": {
-        "title": "Build a campaign with real filters",
-        "description": "Pick products, set a minimum discount and rating — the campaign picks the best offer based on real data, not guesswork."
-      },
-      "publish": {
-        "title": "Publish automatically",
-        "description": "Activate the campaign and it runs on its own at the interval you set, posting to Telegram, Discord, WhatsApp or Instagram."
-      },
-      "trackClicks": {
-        "title": "Track real clicks",
-        "description": "Every link is tracked — CTR and clicks come from real data. No estimating conversions we can't confirm."
-      }
+      "question": "Which stores and channels are supported?",
+      "answer": "Links are generated through the official APIs of the stores listed in the strip above. Publishing uses official channel integrations such as Telegram, Discord and Instagram, within each API's rules and limits. We do not do bulk sending."
+    },
+    "automatic": {
+      "question": "What is automatic mode?",
+      "answer": "In semi-automatic mode the tool drafts a post and you approve it before publishing; in automatic mode publishing follows the rule you set. Availability of automatic mode may depend on your plan; check the plans page."
+    },
+    "data": {
+      "question": "How are my data and credentials handled?",
+      "answer": "API keys and integration credentials are stored encrypted, and you choose which integrations to connect."
+    },
+    "supportApi": {
+      "question": "How do support and the API work?",
+      "answer": "There is a support area inside the dashboard where you can open requests. Yes. You can generate API keys in the dashboard to integrate programmatically."
     }
   },
   "Integrations": {
     "heading": "One place for every marketplace and channel",
     "subheading": "Generate the right link for each store and auto-publish where your audience already is.",
     "marketplacesLabel": "Supported marketplaces",
-    "channelsLabel": "Auto-publish to"
+    "channelsLabel": "Auto-publish to",
+    "stores": {
+      "mercado-livre": "Mercado Livre",
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "shopee": "Shopee",
+      "magazine-luiza": "Magazine Luiza",
+      "americanas": "Americanas",
+      "casas-bahia": "Casas Bahia",
+      "ebay": "eBay",
+      "etsy": "Etsy",
+      "jd": "JD.com",
+      "rakuten": "Rakuten",
+      "kabum": "KaBuM!",
+      "natura": "Natura",
+      "netshoes": "Netshoes",
+      "centauro": "Centauro",
+      "decathlon": "Decathlon",
+      "dafiti": "Dafiti",
+      "renner": "Renner",
+      "cea": "C&A",
+      "fast-shop": "Fast Shop",
+      "tok-stok": "Tok&Stok",
+      "leroy-merlin": "Leroy Merlin",
+      "ikea": "Ikea",
+      "nike": "Nike",
+      "adidas": "Adidas",
+      "under-armour": "Under Armour",
+      "samsung": "Samsung",
+      "dyson": "Dyson",
+      "expedia": "Expedia",
+      "hilton": "Hilton",
+      "trip-com": "Trip.com",
+      "sephora": "Sephora",
+      "lookfantastic": "Lookfantastic",
+      "douglas": "Douglas",
+      "vodafone": "Vodafone",
+      "sky": "Sky",
+      "wayfair": "Wayfair",
+      "nordvpn": "NordVPN",
+      "booking-com": "Booking.com",
+      "hp": "HP"
+    },
+    "awinNote": "* Links generated through Awin, the official affiliate network of these stores.",
+    "channelsPaidNote": "Some channels, such as X and WhatsApp, may charge for use of their API. That charge is made by the channel's platform and is separate from your plan here."
+  },
+  "Plans": {
+    "heading": "Start with a sign-up",
+    "description": "Create your account and use the free plan to generate your first links. Plans and their limits are available inside the platform.",
+    "seeAll": "Plans",
+    "startingAt": "From {price}/month"
   },
   "Status": {
     "heading": "Platform status",
@@ -213,6 +247,173 @@
       "submitting": "Sending...",
       "success": "Subscription confirmed! Check your email.",
       "error": "Couldn't complete the subscription. Try again."
+    }
+  },
+  "Forms": {
+    "emailInvalid": "Invalid email",
+    "passwordMismatch": "Passwords do not match",
+    "passwordRequired": "Password is required"
+  },
+  "Live": {
+    "loading": "Loading...",
+    "results": "{count} results",
+    "saved": "Changes saved"
+  },
+  "Dashboard": {
+    "statsErrorTitle": "Error loading metrics",
+    "linksGenerated": "Links generated",
+    "totalClicks": "Total clicks",
+    "campaigns": "Campaigns",
+    "activeCampaigns": "Active campaigns",
+    "activePercent": "{value}% active",
+    "clicksPerLink": "{value} clicks/link",
+    "marketplaceTitle": "Clicks by marketplace",
+    "marketplaceSubtitle": "Click distribution across marketplaces",
+    "marketplaceEmptyTitle": "No clicks recorded yet",
+    "marketplaceEmptyHint": "Create campaigns and generate clicks to see the analysis",
+    "marketplaceUnknown": "Unknown",
+    "marketplaceSummary": "Summary",
+    "clicksLabel": "Clicks",
+    "topProductsTitle": "Top products",
+    "topProductsSubtitle": "Most clicked products",
+    "topProductsEmptyTitle": "No clicked products yet",
+    "topProductsEmptyHint": "Your most clicked products will appear here",
+    "topProductsDistribution": "Distribution",
+    "loadError": "Could not load the data. Please try again.",
+    "retry": "Try again",
+    "planUnavailable": "Available on plans with automation.",
+    "planUpgrade": "View plans",
+    "automationTitle": "Automation",
+    "automationScheduled": "Scheduled",
+    "automationQueued": "Queued",
+    "automationPublished": "Published",
+    "automationFailed": "Failed",
+    "recentPosts": "Recent posts",
+    "noPosts": "No posts yet.",
+    "liveLoading": "Loading the dashboard...",
+    "liveError": "Could not load the dashboard.",
+    "liveEmpty": "No data to show.",
+    "liveLoaded": "Dashboard updated.",
+    "postStatus": {
+      "DRAFT": "Draft",
+      "SCHEDULED": "Scheduled",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "CANCELED": "Canceled"
+    }
+  },
+  "Showcase": {
+    "title": "See how a product becomes an automated sale",
+    "description": "Example cards show the affiliate group discount, the marketplace and where automation fits in.",
+    "disclaimer": "Illustrative values and tiers: not real sales data.",
+    "example": "Example",
+    "cta": "Get my link",
+    "trending": "Trending",
+    "carouselLabel": "Example offers",
+    "prev": "Show previous offers",
+    "next": "Show next offers",
+    "marketplace": "Marketplace",
+    "offers": {
+      "headphones": "Wireless headphones",
+      "bottle": "Insulated bottle",
+      "backpack": "Urban backpack"
+    },
+    "salesTier": {
+      "low": "Dozens per month",
+      "mid": "Hundreds per month",
+      "high": "Thousands per month"
+    },
+    "productsTitle": "Example of how your products can appear",
+    "productsHint": "These cards are illustrative; your real products are in the list below.",
+    "pauseMotion": "Pause motion",
+    "offerDesc": {
+      "headphones": "Bluetooth headphones with noise cancelling and a charging case.",
+      "bottle": "Stainless steel flask that keeps drinks hot or cold.",
+      "backpack": "Water-resistant urban backpack with a laptop compartment."
+    },
+    "discountBadge": "{pct}% OFF",
+    "originalPrice": "Original price",
+    "pixLine": "{price} with Pix",
+    "installmentsLine": "or {total} in {n}x of {parcel}",
+    "chanceLabel": "Sales chance:",
+    "chance": {
+      "high": "HIGH",
+      "mid": "MEDIUM",
+      "low": "LOW"
+    }
+  },
+  "ProblemSolution": {
+    "heading": "Promote without constant copy and paste",
+    "manualTitle": "The manual way",
+    "manual1": "Generate the affiliate link in each store",
+    "manual2": "Write the text of every post",
+    "manual3": "Post channel by channel at the right time",
+    "autoTitle": "With the tool",
+    "auto1": "Register the product and generate the link through the official integration",
+    "auto2": "Generate the text and schedule the post",
+    "auto3": "Track clicks in the same dashboard"
+  },
+  "Pricing": {
+    "title": "Plans",
+    "description": "Compare what each plan includes. Prices and limits come straight from our API.",
+    "currencyNote": "Prices in Brazilian reais (BRL), charged in reais.",
+    "cycleLabel": "Billing cycle",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "recommended": "Recommended",
+    "ctaPaid": "Subscribe",
+    "free": "Free",
+    "perMonth": "/month",
+    "perYear": "/year",
+    "feature": "Feature",
+    "caption": "Feature comparison by plan",
+    "linksPerMonth": "Links per month",
+    "publicationsPerMonth": "Posts per month",
+    "aiGenerationsPerMonth": "AI generations per month",
+    "api": "API access",
+    "teamMembers": "Team members",
+    "automaticMode": "Automatic mode",
+    "included": "Included",
+    "notIncluded": "Not included",
+    "unlimited": "Unlimited",
+    "loadError": "Could not load the plans right now.",
+    "retry": "Try again",
+    "empty": "No plans available right now.",
+    "tiers": {
+      "FREE": "Free",
+      "STARTER": "Starter",
+      "PRO": "Professional",
+      "BUSINESS": "Agency",
+      "ENTERPRISE": "Enterprise"
+    }
+  },
+  "Pending": {
+    "status": "Not available yet",
+    "note": "This feature is not available yet. When it is released it will show up here; nothing is simulated meanwhile.",
+    "back": "Back to dashboard",
+    "generations": {
+      "title": "Generation history",
+      "description": "Review the texts and links you generated before."
+    },
+    "coupons": {
+      "title": "Coupons",
+      "description": "Collect store discount coupons to use in your promotions."
+    },
+    "storyBackgrounds": {
+      "title": "Story backgrounds",
+      "description": "Pick background images for your promotion stories."
+    },
+    "affiliations": {
+      "title": "Affiliations",
+      "description": "See and manage your affiliate registrations in each store."
+    },
+    "redeem": {
+      "title": "Redeem code",
+      "description": "Use a promo code to activate a benefit on your account."
+    },
+    "referral": {
+      "title": "Refer and earn",
+      "description": "Invite other people and track your referrals."
     }
   },
   "Coupons": {

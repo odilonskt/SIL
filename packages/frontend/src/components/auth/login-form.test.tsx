@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { LoginForm } from "./login-form";
 
@@ -51,7 +52,7 @@ describe("LoginForm", () => {
 
   it("envio válido chama login(email, senha)", async () => {
     login.mockResolvedValue({ requires2FA: false });
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     fill("Email", "ana@exemplo.com");
     fill("Senha", "segredo123");
@@ -61,7 +62,7 @@ describe("LoginForm", () => {
   });
 
   it("e-mail inválido marca o campo, associa a mensagem e foca o campo", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     fill("Email", "invalido");
     fill("Senha", "segredo123");
@@ -78,7 +79,7 @@ describe("LoginForm", () => {
 
   it("401 aparece em role=alert como Credenciais inválidas, preserva o e-mail e limpa a senha", async () => {
     login.mockRejectedValue(httpError(401, "Credenciais inválidas"));
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     fill("Email", "ana@exemplo.com");
     fill("Senha", "errada123");
@@ -95,7 +96,7 @@ describe("LoginForm", () => {
     ["erro de rede", new AxiosError("Network Error", "ERR_NETWORK")],
   ])("%s mostra falha temporária e não 'Credenciais inválidas'", async (_name, failure) => {
     login.mockRejectedValue(failure);
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     fill("Email", "ana@exemplo.com");
     fill("Senha", "segredo123");
@@ -108,7 +109,7 @@ describe("LoginForm", () => {
 
   it("passo de 2FA mostra o campo de código com one-time-code e teclado numérico", async () => {
     login.mockResolvedValue({ requires2FA: true, pendingToken: "tok" });
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     fill("Email", "ana@exemplo.com");
     fill("Senha", "segredo123");
@@ -126,7 +127,7 @@ describe("LoginForm", () => {
   });
 
   it("mostrar senha expõe aria-pressed e o nome descreve a ação", () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     const password = screen.getByLabelText("Senha");
     expect(password).toHaveAttribute("type", "password");
@@ -143,7 +144,7 @@ describe("LoginForm", () => {
   });
 
   it("o rótulo do checkbox contém o controle (a linha inteira é o alvo de clique)", () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
 
     const checkbox = screen.getByRole("checkbox", { name: "Lembrar-me" });
     const label = checkbox.closest("label");

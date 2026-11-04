@@ -50,7 +50,7 @@ const CATEGORIES = [
 // os números de limite vêm do plano seedado em prisma/seed.ts.
 const FAQS = [
   {
-    question: "O FeedBack Pro faz scraping de produtos?",
+    question: "O SIL faz scraping de produtos?",
     answer:
       "Não. Toda importação e geração de link usa as APIs oficiais dos marketplaces suportados. Quando uma API não permite uma ação, propomos um fluxo manual em vez de contornar a restrição.",
   },

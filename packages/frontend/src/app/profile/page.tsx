@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ProfileForm } from "@/components/profile/profile-form";
 
 export const metadata: Metadata = {
-  title: "Meu Perfil | FeedBack Pro",
+  title: "Meu Perfil | SIL",
   description: "Gerencie suas informações pessoais",
 };
 

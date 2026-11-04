@@ -51,6 +51,21 @@ model User {
   twoFactorSecret  String?
   twoFactorEnabled Boolean @default(false)
   twoFactorBackupCodes TwoFactorBackupCode[]
+  aiGenerations    AiGeneration[]
+}
+
+// Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
+// minuto (todas as linhas). Sem prompt nem texto gerado: só quem, quando, produto.
+model AiGeneration {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String?
+  // true = servido do cache: não gasta cota mensal, conta no limite por minuto.
+  cached    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // Códigos de recuperação de uso único pra quem ativou 2FA e perdeu acesso
@@ -309,6 +324,9 @@ model Plan {
   maxApiRequestsPerMonth    Int?
   maxPublicationsPerMonth   Int?
   maxTeamMembers            Int          @default(1)
+  // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
+  // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
+  maxAiGenerationsPerMonth  Int          @default(30)
   isActive                  Boolean      @default(true)
   createdAt                 DateTime     @default(now())
   subscriptions             Subscription[]

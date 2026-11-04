@@ -1,7 +1,7 @@
 {
   "Nav": {
-    "brand": "Feedback Pro",
-    "howItWorks": "使い方",
+    "brand": "SIL",
+    "features": "機能",
     "integrations": "マーケットプレイスとチャンネル",
     "login": "ログイン",
     "register": "新規登録",
@@ -11,44 +11,156 @@
     "blog": "ブログ",
     "skipToContent": "メインコンテンツへスキップ",
     "menu": "メニューを開く",
-    "menuTitle": "メニュー"
+    "menuTitle": "メニュー",
+    "ctaPrimary": "無料で始める",
+    "mainNav": "メイン",
+    "navGroups": {
+      "promote": "発信",
+      "offers": "オファーを探す",
+      "operation": "運用",
+      "account": "アカウント",
+      "help": "ヘルプ"
+    },
+    "navItems": {
+      "dashboard": "ダッシュボード",
+      "products": "商品",
+      "affiliateLinks": "アフィリエイトリンク",
+      "coupons": "クーポン",
+      "automations": "自動化",
+      "bots": "ボット",
+      "reports": "レポート",
+      "feedback": "フィードバック",
+      "users": "ユーザー",
+      "settings": "設定",
+      "help": "ヘルプ"
+    },
+    "more": "その他",
+    "mobileNav": "モバイルメイン",
+    "pricing": "料金",
+    "faq": "よくある質問"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",
     "titleStart": "アフィリエイト商品を",
     "titleHighlight": "手間をかけずに紹介",
     "description": "主要マーケットプレイスの公式リンクを生成し、実際のオファーデータでキャンペーンを作成、チャンネルへ自動投稿——推定ではなく本当のクリックデータで計測します。",
-    "ctaPrimary": "今すぐ始める",
-    "ctaSecondary": "すでにアカウントをお持ちの方"
+    "ctaSecondary": "すでにアカウントをお持ちの方",
+    "exampleBadge": "例",
+    "offersLabel": "サンプルのオファー",
+    "offerAria": "例: {name}",
+    "offerStore": "サンプルストア",
+    "offers": {
+      "headphones": "ワイヤレスヘッドホン",
+      "bottle": "保温ボトル",
+      "backpack": "旅行用バックパック"
+    },
+    "guarantees": {
+      "label": "安心のポイント",
+      "official": "マーケットプレイス公式連携",
+      "noCard": "カード登録は不要",
+      "metrics": "実際のクリック計測"
+    }
   },
-  "HowItWorks": {
-    "heading": "使い方",
-    "subheading": "商品URLからクリック計測まで、4つのステップで。",
-    "stepLabel": "ステップ {number}",
-    "steps": {
-      "generateLink": {
-        "title": "公式リンクを生成",
-        "description": "商品のURL(または名前)を貼り付けるだけで、各マーケットプレイスの公式アフィリエイトプログラムを使って正しいリンクを作成します。"
+  "Features": {
+    "heading": "アフィリエイト自動化のための機能",
+    "subheading": "必要なものがすべて一つのプラットフォームに",
+    "single": {
+      "title": "個別投稿",
+      "description": "リンクが投稿できる広告になる流れを実際に確認できます。"
+    },
+    "multiMarketplace": {
+      "title": "対応マーケットプレイス",
+      "description": "主要なストアとアフィリエイトプラットフォームに対応"
+    },
+    "automation": {
+      "title": "自動化",
+      "description": "公式連携を通じてチャンネルへの投稿を予約"
+    },
+    "tracking": {
+      "title": "クリック指標",
+      "description": "各リンクのクリックを実データで追跡"
+    },
+    "privacy": {
+      "title": "プライバシー",
+      "description": "データの暗号化とセキュリティ保護"
+    },
+    "demo": {
+      "title": "実際に試す",
+      "note": "サンプルデータによるデモです",
+      "step1": "1. サンプルリンク",
+      "generate": "広告を生成",
+      "generated": "広告を生成しました: {name}。投稿先と時間を選んでください。",
+      "step3": "3. 投稿先と時間を選択",
+      "destinationLabel": "投稿先",
+      "timeLabel": "時間",
+      "destinations": {
+        "telegram": "Telegram",
+        "discord": "Discord"
       },
-      "buildCampaign": {
-        "title": "実データに基づくキャンペーンを作成",
-        "description": "商品を選び、最低割引率と最低評価を設定——キャンペーンは憶測ではなく実データに基づいて最適なオファーを選びます。"
+      "times": {
+        "now": "今すぐ",
+        "evening": "今日 18:00",
+        "tomorrow": "明日 9:00"
       },
-      "publish": {
-        "title": "自動で投稿",
-        "description": "キャンペーンを有効にすると、設定した間隔で自動実行され、Telegram、Discord、WhatsApp、Instagramに投稿されます。"
-      },
-      "trackClicks": {
-        "title": "実際のクリックを計測",
-        "description": "すべてのリンクは追跡され、CTRとクリック数は実データに基づきます。確認できないコンバージョンを推定することはありません。"
-      }
+      "scheduled": "{destination} に {time} で予約しました (例)。",
+      "cta": "アカウントを作成して実際に投稿"
     }
   },
   "Integrations": {
     "heading": "すべてのマーケットプレイスとチャンネルをひとつに",
     "subheading": "各ストアに合わせた正しいリンクを生成し、あなたのオーディエンスがいる場所へ自動投稿。",
     "marketplacesLabel": "対応マーケットプレイス",
-    "channelsLabel": "自動投稿先"
+    "channelsLabel": "自動投稿先",
+    "stores": {
+      "mercado-livre": "Mercado Livre",
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "shopee": "Shopee",
+      "magazine-luiza": "Magazine Luiza",
+      "americanas": "Americanas",
+      "casas-bahia": "Casas Bahia",
+      "ebay": "eBay",
+      "etsy": "Etsy",
+      "jd": "JD.com",
+      "rakuten": "Rakuten",
+      "kabum": "KaBuM!",
+      "natura": "Natura",
+      "netshoes": "Netshoes",
+      "centauro": "Centauro",
+      "decathlon": "Decathlon",
+      "dafiti": "Dafiti",
+      "renner": "Renner",
+      "cea": "C&A",
+      "fast-shop": "Fast Shop",
+      "tok-stok": "Tok&Stok",
+      "leroy-merlin": "Leroy Merlin",
+      "ikea": "Ikea",
+      "nike": "Nike",
+      "adidas": "Adidas",
+      "under-armour": "Under Armour",
+      "samsung": "Samsung",
+      "dyson": "Dyson",
+      "expedia": "Expedia",
+      "hilton": "Hilton",
+      "trip-com": "Trip.com",
+      "sephora": "Sephora",
+      "lookfantastic": "Lookfantastic",
+      "douglas": "Douglas",
+      "vodafone": "Vodafone",
+      "sky": "Sky",
+      "wayfair": "Wayfair",
+      "nordvpn": "NordVPN",
+      "booking-com": "Booking.com",
+      "hp": "HP"
+    },
+    "awinNote": "* これらの店舗の公式アフィリエイトネットワーク、Awin を通じてリンクを生成します。",
+    "channelsPaidNote": "X や WhatsApp など一部のチャンネルでは、API の利用が有料になる場合があります。この料金はそのチャンネルのプラットフォームが請求するもので、こちらのプランとは別です。"
+  },
+  "Plans": {
+    "heading": "まずは登録から",
+    "description": "アカウントを作成し、無料プランで最初のリンクを生成できます。各プランと上限はプラットフォーム内でご確認いただけます。",
+    "seeAll": "プラン",
+    "startingAt": "月額{price}から"
   },
   "Status": {
     "heading": "プラットフォームの状態",
@@ -74,6 +186,234 @@
       "submitting": "送信中...",
       "success": "登録が完了しました!メールをご確認ください。",
       "error": "登録を完了できませんでした。再度お試しください。"
+    }
+  },
+  "Forms": {
+    "emailInvalid": "メールアドレスが無効です",
+    "passwordMismatch": "パスワードが一致しません",
+    "passwordRequired": "パスワードは必須です"
+  },
+  "Live": {
+    "loading": "読み込み中...",
+    "results": "{count}件の結果",
+    "saved": "変更を保存しました"
+  },
+  "FAQ": {
+    "heading": "よくある質問",
+    "subheading": "このツールの仕組みについての簡潔な回答です。",
+    "beginners": {
+      "question": "初心者でも使えますか？",
+      "answer": "はい。技術的な経験は不要です。アカウントを作成し、ストアとチャンネルを接続して、手順に沿って最初のリンクを生成します。"
+    },
+    "affiliate": {
+      "question": "アフィリエイト登録は必要ですか？",
+      "answer": "はい。リンクは各ストアの公式APIで生成されるため、利用したいプログラムにアフィリエイトとして登録している必要があります。本ツールはその登録の代わりにはなりません。"
+    },
+    "pricing": {
+      "question": "料金は？無料プランはありますか？",
+      "answer": "最初のリンクを生成できる無料プランがあります。各プランの料金と上限はプランのページに常に最新の内容で表示されます。"
+    },
+    "results": {
+      "question": "どれくらいで成果が出ますか？",
+      "answer": "期間も成果もお約束しません。売上は商品、読者、頻度によって変わります。ダッシュボードでリンクのクリック数などの指標を確認できます。"
+    },
+    "setup": {
+      "question": "どのように始めますか？",
+      "answer": "アカウントを作成し、ストアとチャンネルを接続して、最初の商品を登録します。その後、アフィリエイトリンクを生成して投稿を予約します。"
+    },
+    "channels": {
+      "question": "TelegramやWhatsAppに投稿できますか？",
+      "answer": "投稿はTelegram、Discord、Instagramなどの公式APIを使います。WhatsAppには通常のグループへの投稿やその監視のための公式APIがないため、提供していません。"
+    },
+    "integration": {
+      "question": "どのストアとチャンネルに対応していますか？",
+      "answer": "リンクは、上の帯に表示しているストアの公式APIで生成します。投稿は、Telegram、Discord、Instagramなどの公式チャンネル連携を、各APIの規約と上限の範囲内で利用します。一斉送信は行いません。"
+    },
+    "automatic": {
+      "question": "自動モードとは何ですか？",
+      "answer": "半自動モードではツールが下書きを作り、公開前にあなたが承認します。自動モードでは設定したルールに従って公開されます。自動モードの利用可否はプランによる場合があります。プランのページをご確認ください。"
+    },
+    "data": {
+      "question": "データと認証情報はどう扱われますか？",
+      "answer": "APIキーと連携の認証情報は暗号化して保存され、接続する連携はご自身で選べます。"
+    },
+    "supportApi": {
+      "question": "サポートとAPIはどうなっていますか？",
+      "answer": "ダッシュボード内にサポート窓口があり、リクエストを送信できます。 はい。ダッシュボードでAPIキーを発行し、プログラムから連携できます。"
+    }
+  },
+  "CTA": {
+    "heading": "始める準備はできましたか？",
+    "subheading": "アカウントを作成して、最初のアフィリエイトリンクを公開しましょう。",
+    "secondary": "アカウントをお持ちの方"
+  },
+  "Footer": {
+    "tagline": "公式連携によるアフィリエイト自動化。",
+    "productTitle": "製品",
+    "supportTitle": "サポートと法務",
+    "accountTitle": "アカウント",
+    "languageTitle": "言語",
+    "status": "ステータス",
+    "help": "ヘルプ",
+    "privacy": "プライバシー",
+    "terms": "利用規約",
+    "rights": "© {year} {brand}. All rights reserved."
+  },
+  "Dashboard": {
+    "statsErrorTitle": "指標の読み込みに失敗しました",
+    "linksGenerated": "生成したリンク",
+    "totalClicks": "総クリック数",
+    "campaigns": "キャンペーン",
+    "activeCampaigns": "アクティブなキャンペーン",
+    "activePercent": "{value}% 稼働中",
+    "clicksPerLink": "{value} クリック/リンク",
+    "marketplaceTitle": "マーケットプレイス別クリック数",
+    "marketplaceSubtitle": "マーケットプレイス間のクリック分布",
+    "marketplaceEmptyTitle": "まだクリックが記録されていません",
+    "marketplaceEmptyHint": "キャンペーンを作成してクリックを集めると分析が表示されます",
+    "marketplaceUnknown": "不明",
+    "marketplaceSummary": "概要",
+    "clicksLabel": "クリック",
+    "topProductsTitle": "人気商品",
+    "topProductsSubtitle": "クリック数の多い商品",
+    "topProductsEmptyTitle": "まだクリックされた商品はありません",
+    "topProductsEmptyHint": "クリック数の多い商品がここに表示されます",
+    "topProductsDistribution": "分布",
+    "loadError": "データを読み込めませんでした。もう一度お試しください。",
+    "retry": "再試行",
+    "planUnavailable": "自動化対応プランで利用できます。",
+    "planUpgrade": "プランを見る",
+    "automationTitle": "自動化",
+    "automationScheduled": "予約済み",
+    "automationQueued": "待機中",
+    "automationPublished": "公開済み",
+    "automationFailed": "失敗",
+    "recentPosts": "最近の投稿",
+    "noPosts": "投稿はまだありません。",
+    "liveLoading": "ダッシュボードを読み込み中...",
+    "liveError": "ダッシュボードを読み込めませんでした。",
+    "liveEmpty": "表示するデータがありません。",
+    "liveLoaded": "ダッシュボードを更新しました。",
+    "postStatus": {
+      "DRAFT": "下書き",
+      "SCHEDULED": "予約済み",
+      "SENT": "送信済み",
+      "FAILED": "失敗",
+      "CANCELED": "キャンセル済み"
+    }
+  },
+  "Showcase": {
+    "title": "商品が自動化された販売になる流れ",
+    "description": "サンプルカードで、アフィリエイトグループの割引、マーケットプレイス、自動化の役割を紹介します。",
+    "disclaimer": "数値とレベルは説明用で、実際の販売データではありません。",
+    "example": "例",
+    "cta": "リンクを作成",
+    "trending": "急上昇",
+    "carouselLabel": "サンプルオファー",
+    "prev": "前のオファーを表示",
+    "next": "次のオファーを表示",
+    "marketplace": "マーケットプレイス",
+    "offers": {
+      "headphones": "ワイヤレスヘッドホン",
+      "bottle": "保温ボトル",
+      "backpack": "アーバンバックパック"
+    },
+    "salesTier": {
+      "low": "月に数十件",
+      "mid": "月に数百件",
+      "high": "月に数千件"
+    },
+    "productsTitle": "商品の表示例",
+    "productsHint": "これらのカードは説明用です。実際の商品は下の一覧にあります。",
+    "pauseMotion": "動きを止める",
+    "offerDesc": {
+      "headphones": "ノイズキャンセリングと充電ケース付きのBluetoothヘッドホン。",
+      "bottle": "飲み物を温かくも冷たくも保てるステンレス製ボトル。",
+      "backpack": "ノートPC用ポケット付きの撥水アーバンバックパック。"
+    },
+    "discountBadge": "{pct}%オフ",
+    "originalPrice": "元の価格",
+    "pixLine": "Pixなら{price}",
+    "installmentsLine": "または{total}（{n}回払い、1回{parcel}）",
+    "chanceLabel": "販売の見込み：",
+    "chance": {
+      "high": "高",
+      "mid": "中",
+      "low": "低"
+    }
+  },
+  "ProblemSolution": {
+    "heading": "コピー＆ペーストの繰り返しなしで発信",
+    "manualTitle": "手作業の場合",
+    "manual1": "ストアごとにアフィリエイトリンクを生成する",
+    "manual2": "投稿ごとに文章を書く",
+    "manual3": "チャンネルごとに適切な時間に投稿する",
+    "autoTitle": "このツールを使うと",
+    "auto1": "商品を登録し、公式連携でリンクを生成",
+    "auto2": "文章を生成して投稿を予約",
+    "auto3": "同じダッシュボードでクリックを確認"
+  },
+  "Pricing": {
+    "title": "プラン",
+    "description": "各プランの内容を比較できます。料金と上限はAPIから直接取得しています。",
+    "currencyNote": "料金はブラジルレアル（BRL）で、レアルで請求されます。",
+    "cycleLabel": "請求サイクル",
+    "monthly": "月払い",
+    "yearly": "年払い",
+    "recommended": "おすすめ",
+    "ctaPaid": "申し込む",
+    "free": "無料",
+    "perMonth": "/月",
+    "perYear": "/年",
+    "feature": "機能",
+    "caption": "プラン別の機能比較",
+    "linksPerMonth": "月あたりのリンク数",
+    "publicationsPerMonth": "月あたりの投稿数",
+    "aiGenerationsPerMonth": "月あたりのAI生成数",
+    "api": "APIアクセス",
+    "teamMembers": "チームメンバー",
+    "automaticMode": "自動モード",
+    "included": "含まれる",
+    "notIncluded": "含まれない",
+    "unlimited": "無制限",
+    "loadError": "現在プランを読み込めません。",
+    "retry": "再試行",
+    "empty": "現在利用できるプランはありません。",
+    "tiers": {
+      "FREE": "無料",
+      "STARTER": "スターター",
+      "PRO": "プロフェッショナル",
+      "BUSINESS": "エージェンシー",
+      "ENTERPRISE": "エンタープライズ"
+    }
+  },
+  "Pending": {
+    "status": "まだ利用できません",
+    "note": "この機能はまだ利用できません。公開されるとここに表示されます。それまで内容を擬似表示することはありません。",
+    "back": "ダッシュボードに戻る",
+    "generations": {
+      "title": "生成履歴",
+      "description": "これまでに生成した文章とリンクを確認します。"
+    },
+    "coupons": {
+      "title": "クーポン",
+      "description": "ストアの割引クーポンをまとめて発信に使います。"
+    },
+    "storyBackgrounds": {
+      "title": "ストーリー背景",
+      "description": "発信用ストーリーの背景画像を選びます。"
+    },
+    "affiliations": {
+      "title": "アフィリエイト登録",
+      "description": "各ストアでのアフィリエイト登録を確認・管理します。"
+    },
+    "redeem": {
+      "title": "コードの利用",
+      "description": "プロモーションコードでアカウントの特典を有効にします。"
+    },
+    "referral": {
+      "title": "紹介プログラム",
+      "description": "他の人を招待して紹介状況を確認します。"
     }
   },
   "Coupons": {

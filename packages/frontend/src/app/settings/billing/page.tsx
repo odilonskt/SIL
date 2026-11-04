@@ -6,7 +6,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { BillingPage } from "@/components/settings/billing-page";
 
 export const metadata: Metadata = {
-  title: "Assinatura e pagamentos | FeedBack Pro",
+  title: "Assinatura e pagamentos | SIL",
   description: "Gerencie seu plano e veja seu histórico de pagamentos",
 };
 

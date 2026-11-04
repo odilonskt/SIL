@@ -4,7 +4,7 @@ import { AffiliateLinksList } from "@/components/affiliate-links/affiliate-links
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export const metadata: Metadata = {
-  title: "Links de Afiliado | FeedBack Pro",
+  title: "Links de Afiliado | SIL",
   description: "Gere e acompanhe seus links de afiliado por marketplace",
 };
 

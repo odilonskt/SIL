@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { CredentialsPage } from "@/components/settings/credentials-page";
 
 export const metadata: Metadata = {
-  title: "Credenciais | FeedBack Pro",
+  title: "Credenciais | SIL",
   description: "Gerencie suas chaves de API e IDs de afiliado",
 };
 

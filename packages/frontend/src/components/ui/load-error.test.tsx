@@ -12,6 +12,12 @@ describe("LoadError", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("retryLabel troca o texto do botão", () => {
+    render(<LoadError message="Failed." onRetry={jest.fn()} retryLabel="Try again" />);
+
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
   it("desabilita o botão com isRetrying", () => {
     render(<LoadError message="Falhou." onRetry={jest.fn()} isRetrying />);
 

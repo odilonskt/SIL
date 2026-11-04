@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ReportsPage } from "@/components/reports/reports-page";
 
 export const metadata: Metadata = {
-  title: "Relatórios | FeedBack Pro",
+  title: "Relatórios | SIL",
   description: "Acompanhe o desempenho dos seus links de afiliado e da plataforma",
 };
 

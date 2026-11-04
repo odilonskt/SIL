@@ -13,9 +13,8 @@ interface BrandLogoProps {
 }
 
 /**
- * Único ponto de uso da logo (tucano). O SVG é inline para herdar `currentColor`
- * (tema claro/escuro) e as variáveis `--logo-accent` e `--logo-line` de globals.css.
- * Fonte: public/logos/tucano-icon.svg. O nome do produto não faz parte do desenho.
+ * Único ponto de uso da logo (SIL). O SVG é inline para herdar `currentColor`
+ * (tema claro/escuro). Fonte: public/logos/sil/sil-icon.svg. O nome do produto não faz parte do desenho.
  */
 export function BrandLogo({
   variant = "horizontal",
@@ -38,19 +37,16 @@ export function BrandLogo({
     >
       <mask id={maskId}>
         <rect width="64" height="64" fill="white" />
-        <circle cx="31.5" cy="30" r="6.5" fill="black" />
-        <path d="M24 22q6-5 13-2" stroke="black" strokeWidth="3" strokeLinecap="round" />
+        <path d="M41 14c3 6 3 13 0 20" stroke="black" strokeWidth="2" strokeLinecap="round" />
+        <path d="M47 27c5-.5 10 .5 14 3" stroke="black" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="37" cy="22" r="2.4" fill="black" />
+        <path d="M22 27c8 3 12 10 10 21" stroke="black" strokeWidth="2" strokeLinecap="round" />
       </mask>
-      <circle cx="26" cy="36" r="21" fill="currentColor" mask={`url(#${maskId})`} />
-      <circle cx="32.5" cy="30.5" r="3.4" fill="currentColor" />
-      <path d="M38 22C50 17 63 21 63 31C63 41 50 47 38 45Z" fill="var(--logo-accent)" />
-      <path
-        d="M40 35c8 1 16-1 21-5"
-        stroke="var(--logo-line)"
-        strokeOpacity=".6"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <g fill="currentColor" mask={`url(#${maskId})`} transform="rotate(-8 32 32)">
+        <path d="M28 12c10-2 15 4 15 13 0 10-6 19-16 25l-8 9-4-2 4-10C12 39 15 19 28 12Z" />
+        <path d="M40 15c9-5 20-1 22 11-4 3-12 4-22 3Z" />
+      </g>
+      <path d="M12 57q18-6 38 0" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 

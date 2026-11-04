@@ -20,3 +20,43 @@ describe("Marquee", () => {
     }
   });
 });
+
+describe("Marquee pausa", () => {
+  it("pauseOnHover pausa também no foco", () => {
+    const { container } = render(
+      <Marquee pauseOnHover>
+        <span>item</span>
+      </Marquee>
+    );
+    const first = (container.firstChild as HTMLElement).children[0] as HTMLElement;
+    expect(first.className).toContain("group-hover:[animation-play-state:paused]");
+    expect(first.className).toContain("group-focus-within:[animation-play-state:paused]");
+  });
+
+  it("copias duplicadas ficam inertes", () => {
+    const { container } = render(
+      <Marquee repeat={2}>
+        <button>x</button>
+      </Marquee>
+    );
+    const copies = (container.firstChild as HTMLElement).children;
+    expect(copies[0]).not.toHaveAttribute("inert");
+    expect(copies[1]).toHaveAttribute("inert");
+  });
+
+  it("inertCopies={false} tira só o inert: as cópias seguem aria-hidden", () => {
+    const { container } = render(
+      <Marquee repeat={3} inertCopies={false}>
+        <span>item</span>
+      </Marquee>
+    );
+    const copies = Array.from((container.firstChild as HTMLElement).children);
+    for (const copy of copies) {
+      expect(copy).not.toHaveAttribute("inert");
+    }
+    for (const copy of copies.slice(1)) {
+      expect(copy).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(copies[0]).not.toHaveAttribute("aria-hidden");
+  });
+});

@@ -33,8 +33,10 @@ export class ActivityService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getRecentActivity(userId: string, page = 1, limit = DEFAULT_PAGE_SIZE) {
-    const safePage = Math.max(1, page);
-    const safeLimit = Math.min(Math.max(1, limit), MAX_PAGE_SIZE);
+    const safePage = Number.isInteger(page) ? Math.max(1, page) : 1;
+    const safeLimit = Number.isInteger(limit)
+      ? Math.min(Math.max(1, limit), MAX_PAGE_SIZE)
+      : DEFAULT_PAGE_SIZE;
     const where = { userId, action: { in: [...FEED_ACTIONS] } };
 
     const [items, total] = await Promise.all([

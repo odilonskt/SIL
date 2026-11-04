@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const metadata: Metadata = {
-  title: "Automações | FeedBack Pro",
+  title: "Automações | SIL",
   description: "Configure a divulgação automática de links de afiliado no Telegram e WhatsApp",
 };
 
@@ -26,17 +26,17 @@ export default function AutomationsRoutePage() {
             <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="dashboard" className="space-y-6">
-            <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
-              <DynamicDashboard />
-            </Suspense>
-          </TabsContent>
+        <TabsContent value="dashboard" className="space-y-6">
+          <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
+            <DynamicDashboard />
+          </Suspense>
+        </TabsContent>
 
-          <TabsContent value="timeline" className="space-y-6">
-            <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
-              <CampaignTimeline />
-            </Suspense>
-          </TabsContent>
+        <TabsContent value="timeline" className="space-y-6">
+          <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
+            <CampaignTimeline />
+          </Suspense>
+        </TabsContent>
 
           <TabsContent value="campaigns" className="space-y-6">
             <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>

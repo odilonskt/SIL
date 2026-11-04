@@ -1,7 +1,7 @@
 {
   "Nav": {
-    "brand": "Feedback Pro",
-    "howItWorks": "Cómo funciona",
+    "brand": "SIL",
+    "features": "Recursos",
     "integrations": "Marketplaces y canales",
     "login": "Iniciar sesión",
     "register": "Registrarse",
@@ -11,44 +11,156 @@
     "blog": "Blog",
     "skipToContent": "Saltar al contenido principal",
     "menu": "Abrir menú",
-    "menuTitle": "Menú"
+    "menuTitle": "Menú",
+    "ctaPrimary": "Empezar gratis",
+    "mainNav": "Principal",
+    "navGroups": {
+      "promote": "Promocionar",
+      "offers": "Encontrar ofertas",
+      "operation": "Mi operación",
+      "account": "Cuenta",
+      "help": "Ayuda"
+    },
+    "navItems": {
+      "dashboard": "Panel",
+      "products": "Productos",
+      "affiliateLinks": "Enlaces de afiliado",
+      "coupons": "Cupones",
+      "automations": "Automatizaciones",
+      "bots": "Bots",
+      "reports": "Informes",
+      "feedback": "Feedback",
+      "users": "Usuarios",
+      "settings": "Configuración",
+      "help": "Ayuda"
+    },
+    "more": "Más",
+    "mobileNav": "Principal móvil",
+    "pricing": "Precios",
+    "faq": "Preguntas"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
     "titleStart": "Promociona productos de afiliado",
     "titleHighlight": "sin esfuerzo manual",
     "description": "Genera enlaces oficiales de los principales marketplaces, arma campañas con filtros reales de oferta y publica automáticamente en tus canales — con métricas de clic reales, no estimaciones.",
-    "ctaPrimary": "Empezar ahora",
-    "ctaSecondary": "Ya tengo una cuenta"
+    "ctaSecondary": "Ya tengo una cuenta",
+    "exampleBadge": "Ejemplo",
+    "offersLabel": "Ofertas de ejemplo",
+    "offerAria": "Ejemplo: {name}",
+    "offerStore": "Tienda de ejemplo",
+    "offers": {
+      "headphones": "Auriculares inalámbricos",
+      "bottle": "Botella térmica",
+      "backpack": "Mochila de viaje"
+    },
+    "guarantees": {
+      "label": "Garantías",
+      "official": "Integraciones oficiales de marketplaces",
+      "noCard": "No se requiere tarjeta",
+      "metrics": "Métricas de clic reales"
+    }
   },
-  "HowItWorks": {
-    "heading": "Cómo funciona",
-    "subheading": "Desde la URL del producto hasta la métrica de clic, en cuatro pasos.",
-    "stepLabel": "Paso {number}",
-    "steps": {
-      "generateLink": {
-        "title": "Genera el enlace oficial",
-        "description": "Pega la URL del producto (o el nombre) y armamos el enlace de afiliado correcto para cada marketplace, usando el programa oficial de cada tienda."
+  "Features": {
+    "heading": "Recursos para automatizar tu afiliación",
+    "subheading": "Todo lo que necesitas en una plataforma integrada",
+    "single": {
+      "title": "Publicación individual",
+      "description": "Mira en la práctica cómo un enlace se convierte en un anuncio listo para publicar."
+    },
+    "multiMarketplace": {
+      "title": "Marketplaces compatibles",
+      "description": "Compatible con las principales tiendas y plataformas de afiliados"
+    },
+    "automation": {
+      "title": "Automatización",
+      "description": "Programa publicaciones en tus canales mediante integraciones oficiales"
+    },
+    "tracking": {
+      "title": "Métricas de clics",
+      "description": "Sigue los clics de cada enlace con datos reales"
+    },
+    "privacy": {
+      "title": "Privacidad",
+      "description": "Datos cifrados y protecciones de seguridad"
+    },
+    "demo": {
+      "title": "Míralo en la práctica",
+      "note": "Demostración con datos de ejemplo",
+      "step1": "1. Enlace de ejemplo",
+      "generate": "Generar anuncio",
+      "generated": "Anuncio generado: {name}. Elige destino y horario.",
+      "step3": "3. Elige destino y horario",
+      "destinationLabel": "Destino",
+      "timeLabel": "Horario",
+      "destinations": {
+        "telegram": "Telegram",
+        "discord": "Discord"
       },
-      "buildCampaign": {
-        "title": "Arma una campaña con filtros reales",
-        "description": "Elige productos, define un descuento y una calificación mínima — la campaña elige la mejor oferta con datos reales, no suposiciones."
+      "times": {
+        "now": "Ahora",
+        "evening": "Hoy, 18:00",
+        "tomorrow": "Mañana, 09:00"
       },
-      "publish": {
-        "title": "Publica automáticamente",
-        "description": "Activa la campaña y se ejecuta sola en el intervalo que definas, publicando en Telegram, Discord, WhatsApp o Instagram."
-      },
-      "trackClicks": {
-        "title": "Sigue clics reales",
-        "description": "Cada enlace se rastrea — el CTR y los clics provienen de datos reales. Sin estimar conversiones que no podemos confirmar."
-      }
+      "scheduled": "Programado para {destination}, {time} (ejemplo).",
+      "cta": "Crea una cuenta para publicar de verdad"
     }
   },
   "Integrations": {
     "heading": "Un solo lugar para todos los marketplaces y canales",
     "subheading": "Genera el enlace correcto para cada tienda y publica automáticamente donde ya está tu audiencia.",
     "marketplacesLabel": "Marketplaces compatibles",
-    "channelsLabel": "Publica automáticamente en"
+    "channelsLabel": "Publica automáticamente en",
+    "stores": {
+      "mercado-livre": "Mercado Livre",
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "shopee": "Shopee",
+      "magazine-luiza": "Magazine Luiza",
+      "americanas": "Americanas",
+      "casas-bahia": "Casas Bahia",
+      "ebay": "eBay",
+      "etsy": "Etsy",
+      "jd": "JD.com",
+      "rakuten": "Rakuten",
+      "kabum": "KaBuM!",
+      "natura": "Natura",
+      "netshoes": "Netshoes",
+      "centauro": "Centauro",
+      "decathlon": "Decathlon",
+      "dafiti": "Dafiti",
+      "renner": "Renner",
+      "cea": "C&A",
+      "fast-shop": "Fast Shop",
+      "tok-stok": "Tok&Stok",
+      "leroy-merlin": "Leroy Merlin",
+      "ikea": "Ikea",
+      "nike": "Nike",
+      "adidas": "Adidas",
+      "under-armour": "Under Armour",
+      "samsung": "Samsung",
+      "dyson": "Dyson",
+      "expedia": "Expedia",
+      "hilton": "Hilton",
+      "trip-com": "Trip.com",
+      "sephora": "Sephora",
+      "lookfantastic": "Lookfantastic",
+      "douglas": "Douglas",
+      "vodafone": "Vodafone",
+      "sky": "Sky",
+      "wayfair": "Wayfair",
+      "nordvpn": "NordVPN",
+      "booking-com": "Booking.com",
+      "hp": "HP"
+    },
+    "awinNote": "* Enlaces generados mediante Awin, la red oficial de afiliados de estas tiendas.",
+    "channelsPaidNote": "Algunos canales, como X y WhatsApp, pueden cobrar por el uso de su API. Ese cobro lo hace la plataforma del canal y es independiente de tu plan aquí."
+  },
+  "Plans": {
+    "heading": "Empieza con el registro",
+    "description": "Crea tu cuenta y usa el plan gratuito para generar tus primeros enlaces. Los planes y sus límites están disponibles dentro de la plataforma.",
+    "seeAll": "Planes",
+    "startingAt": "Desde {price}/mes"
   },
   "Status": {
     "heading": "Estado de la plataforma",
@@ -74,6 +186,234 @@
       "submitting": "Enviando...",
       "success": "¡Suscripción confirmada! Revisa tu correo.",
       "error": "No se pudo completar la suscripción. Inténtalo de nuevo."
+    }
+  },
+  "Forms": {
+    "emailInvalid": "Correo no válido",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "passwordRequired": "La contraseña es obligatoria"
+  },
+  "Live": {
+    "loading": "Cargando...",
+    "results": "{count} resultados",
+    "saved": "Cambios guardados"
+  },
+  "FAQ": {
+    "heading": "Preguntas frecuentes",
+    "subheading": "Respuestas directas sobre cómo funciona la herramienta.",
+    "beginners": {
+      "question": "¿Sirve para quien empieza?",
+      "answer": "Sí. No necesitas experiencia técnica: crea la cuenta, conecta una tienda y un canal y sigue los pasos hasta generar tu primer enlace."
+    },
+    "affiliate": {
+      "question": "¿Necesito ser afiliado?",
+      "answer": "Sí. Los enlaces se generan con las APIs oficiales de las tiendas, así que debes estar registrado como afiliado en los programas que quieras usar. La herramienta no sustituye ese registro."
+    },
+    "pricing": {
+      "question": "¿Cuánto cuesta? ¿Hay plan gratuito?",
+      "answer": "Hay un plan gratuito para generar tus primeros enlaces. Los precios y límites de cada plan están en la página de planes, siempre actualizados."
+    },
+    "results": {
+      "question": "¿En cuánto tiempo veo resultados?",
+      "answer": "No prometemos plazo ni resultados. Lo que vendas depende del producto, del público y de la frecuencia; el panel muestra clics y métricas de tus enlaces para que los sigas."
+    },
+    "setup": {
+      "question": "¿Cómo empiezo?",
+      "answer": "Crea la cuenta, conecta una tienda y un canal y registra tu primer producto. Luego genera el enlace de afiliado y programa la publicación."
+    },
+    "channels": {
+      "question": "¿Puedo publicar en Telegram y WhatsApp?",
+      "answer": "La publicación usa las APIs oficiales de canales como Telegram, Discord e Instagram. WhatsApp no tiene API oficial para publicar en grupos comunes ni para monitorearlos, por eso no lo ofrecemos."
+    },
+    "integration": {
+      "question": "¿Qué tiendas y canales se admiten?",
+      "answer": "Los enlaces se generan mediante las API oficiales de las tiendas de la franja de arriba. La publicación usa integraciones oficiales de canales como Telegram, Discord e Instagram, respetando las reglas y los límites de cada API. No hacemos envíos masivos."
+    },
+    "automatic": {
+      "question": "¿Qué es el modo automático?",
+      "answer": "En el modo semiautomático la herramienta genera un borrador y tú lo apruebas antes de publicar; en el automático la publicación sigue la regla que configuraste. La disponibilidad del modo automático puede depender del plan; consulta la página de planes."
+    },
+    "data": {
+      "question": "¿Cómo se tratan mis datos y credenciales?",
+      "answer": "Las claves de API y las credenciales de integración se guardan cifradas, y tú eliges qué integraciones conectar."
+    },
+    "supportApi": {
+      "question": "¿Cómo funcionan el soporte y la API?",
+      "answer": "Hay un área de soporte dentro del panel donde puedes abrir solicitudes. Sí. Puedes generar claves de API en el panel para integrar de forma programática."
+    }
+  },
+  "CTA": {
+    "heading": "¿Listo para empezar?",
+    "subheading": "Crea tu cuenta y publica tus primeros enlaces de afiliado.",
+    "secondary": "Ya tengo cuenta"
+  },
+  "Footer": {
+    "tagline": "Automatización de afiliados con integraciones oficiales.",
+    "productTitle": "Producto",
+    "supportTitle": "Soporte y legal",
+    "accountTitle": "Cuenta",
+    "languageTitle": "Idioma",
+    "status": "Estado",
+    "help": "Ayuda",
+    "privacy": "Privacidad",
+    "terms": "Términos de uso",
+    "rights": "© {year} {brand}. Todos los derechos reservados."
+  },
+  "Dashboard": {
+    "statsErrorTitle": "Error al cargar las métricas",
+    "linksGenerated": "Enlaces generados",
+    "totalClicks": "Total de clics",
+    "campaigns": "Campañas",
+    "activeCampaigns": "Campañas activas",
+    "activePercent": "{value}% activas",
+    "clicksPerLink": "{value} clics/enlace",
+    "marketplaceTitle": "Clics por marketplace",
+    "marketplaceSubtitle": "Distribución de clics entre los marketplaces",
+    "marketplaceEmptyTitle": "Aún no hay clics registrados",
+    "marketplaceEmptyHint": "Crea campañas y genera clics para ver el análisis",
+    "marketplaceUnknown": "Desconocido",
+    "marketplaceSummary": "Resumen",
+    "clicksLabel": "Clics",
+    "topProductsTitle": "Productos principales",
+    "topProductsSubtitle": "Productos con más clics",
+    "topProductsEmptyTitle": "Aún no hay productos con clics",
+    "topProductsEmptyHint": "Los productos con más clics aparecerán aquí",
+    "topProductsDistribution": "Distribución",
+    "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "planUnavailable": "Disponible en los planes con automatización.",
+    "planUpgrade": "Ver planes",
+    "automationTitle": "Automatización",
+    "automationScheduled": "Programados",
+    "automationQueued": "En cola",
+    "automationPublished": "Publicados",
+    "automationFailed": "Con error",
+    "recentPosts": "Publicaciones recientes",
+    "noPosts": "Aún no hay publicaciones.",
+    "liveLoading": "Cargando el panel...",
+    "liveError": "No se pudo cargar el panel.",
+    "liveEmpty": "No hay datos para mostrar.",
+    "liveLoaded": "Panel actualizado.",
+    "postStatus": {
+      "DRAFT": "Borrador",
+      "SCHEDULED": "Programado",
+      "SENT": "Enviado",
+      "FAILED": "Fallido",
+      "CANCELED": "Cancelado"
+    }
+  },
+  "Showcase": {
+    "title": "Mira cómo un producto se convierte en venta automatizada",
+    "description": "Las tarjetas de ejemplo muestran el descuento del grupo de afiliados, el marketplace y dónde entra la automatización.",
+    "disclaimer": "Valores y niveles ilustrativos: no son datos reales de ventas.",
+    "example": "Ejemplo",
+    "cta": "Generar mi enlace",
+    "trending": "En alza",
+    "carouselLabel": "Ofertas de ejemplo",
+    "prev": "Ver ofertas anteriores",
+    "next": "Ver ofertas siguientes",
+    "marketplace": "Marketplace",
+    "offers": {
+      "headphones": "Auriculares inalámbricos",
+      "bottle": "Botella térmica",
+      "backpack": "Mochila urbana"
+    },
+    "salesTier": {
+      "low": "Decenas al mes",
+      "mid": "Cientos al mes",
+      "high": "Miles al mes"
+    },
+    "productsTitle": "Ejemplo de cómo pueden aparecer tus productos",
+    "productsHint": "Estas tarjetas son ilustrativas; tus productos reales están en la lista de abajo.",
+    "pauseMotion": "Pausar movimiento",
+    "offerDesc": {
+      "headphones": "Auriculares Bluetooth con cancelación de ruido y estuche de carga.",
+      "bottle": "Botella térmica de acero inoxidable que mantiene la bebida caliente o fría.",
+      "backpack": "Mochila urbana resistente al agua con compartimento para portátil."
+    },
+    "discountBadge": "{pct}% OFF",
+    "originalPrice": "Precio original",
+    "pixLine": "{price} con Pix",
+    "installmentsLine": "o {total} en {n}x de {parcel}",
+    "chanceLabel": "Probabilidad de venta:",
+    "chance": {
+      "high": "ALTA",
+      "mid": "MEDIA",
+      "low": "BAJA"
+    }
+  },
+  "ProblemSolution": {
+    "heading": "Promociona sin copiar y pegar todo el tiempo",
+    "manualTitle": "A mano",
+    "manual1": "Generar el enlace de afiliado en cada tienda",
+    "manual2": "Escribir el texto de cada publicación",
+    "manual3": "Publicar canal por canal, a la hora correcta",
+    "autoTitle": "Con la herramienta",
+    "auto1": "Registra el producto y genera el enlace con la integración oficial",
+    "auto2": "Genera el texto y programa la publicación",
+    "auto3": "Sigue los clics en el mismo panel"
+  },
+  "Pricing": {
+    "title": "Planes",
+    "description": "Compara lo que incluye cada plan. Los valores y límites vienen directo de nuestra API.",
+    "currencyNote": "Valores en reales brasileños (BRL), cobrados en reales.",
+    "cycleLabel": "Ciclo de cobro",
+    "monthly": "Mensual",
+    "yearly": "Anual",
+    "recommended": "Recomendado",
+    "ctaPaid": "Suscribirse",
+    "free": "Gratis",
+    "perMonth": "/mes",
+    "perYear": "/año",
+    "feature": "Función",
+    "caption": "Comparación de funciones por plan",
+    "linksPerMonth": "Enlaces por mes",
+    "publicationsPerMonth": "Publicaciones por mes",
+    "aiGenerationsPerMonth": "Generaciones de IA por mes",
+    "api": "Acceso a la API",
+    "teamMembers": "Miembros del equipo",
+    "automaticMode": "Modo automático",
+    "included": "Incluido",
+    "notIncluded": "No incluido",
+    "unlimited": "Ilimitado",
+    "loadError": "No se pudieron cargar los planes ahora.",
+    "retry": "Intentar de nuevo",
+    "empty": "No hay planes disponibles por ahora.",
+    "tiers": {
+      "FREE": "Gratis",
+      "STARTER": "Inicial",
+      "PRO": "Profesional",
+      "BUSINESS": "Agencia",
+      "ENTERPRISE": "Enterprise"
+    }
+  },
+  "Pending": {
+    "status": "Aún no disponible",
+    "note": "Esta función aún no está disponible. Cuando se libere aparecerá aquí; mientras tanto no se simula nada.",
+    "back": "Volver al panel",
+    "generations": {
+      "title": "Historial de generaciones",
+      "description": "Revisa los textos y enlaces que ya generaste."
+    },
+    "coupons": {
+      "title": "Cupones",
+      "description": "Reúne cupones de descuento de las tiendas para tus promociones."
+    },
+    "storyBackgrounds": {
+      "title": "Fondos para stories",
+      "description": "Elige imágenes de fondo para tus stories de promoción."
+    },
+    "affiliations": {
+      "title": "Afiliaciones",
+      "description": "Consulta y gestiona tus registros como afiliado en cada tienda."
+    },
+    "redeem": {
+      "title": "Canjear código",
+      "description": "Usa un código promocional para activar un beneficio en tu cuenta."
+    },
+    "referral": {
+      "title": "Invita y gana",
+      "description": "Invita a otras personas y sigue tus referidos."
     }
   },
   "Coupons": {

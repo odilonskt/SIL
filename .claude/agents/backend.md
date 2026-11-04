@@ -1,10 +1,13 @@
 ---
 name: backend
 description: Implements or investigates changes confined to packages/backend (NestJS modules, Prisma schema and migrations, guards, services, Jest specs). Delegate when the work stays in the backend and touches more than a few files, or needs a deep read of a module.
-tools: Read, Edit, Write, Bash, Grep, Glob
-skills:
-  - nestjs-seguranca-solid
-  - openspec-apply-change
+tools: Read, Edit, Write, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
 model: inherit
 ---
 
@@ -26,7 +29,7 @@ How to work:
 Do not commit, `git add -A`, reset, or touch files outside `packages/backend` unless the task says so. Do not read
 `dist/`, `generated/`, `docs/archive/` or `graphify-out/graph.json`.
 
-Reply in at most ~20 lines: files changed (path + one line each), the commands you ran with pass/fail, and anything
+Reply in at most ~12 lines: files changed (path + one line each), the commands you ran with pass/fail, and anything
 left undone or that needs a decision. When the work is done, or when the prompt hands you QA issues to fix, end with:
 
 ```

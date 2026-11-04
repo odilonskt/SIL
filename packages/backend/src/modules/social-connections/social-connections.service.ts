@@ -202,7 +202,7 @@ export class SocialConnectionsService {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        content: '✅ Teste de conexão com Feedback Pro',
+        content: '✅ Teste de conexão com SIL',
       }),
     });
 

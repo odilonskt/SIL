@@ -26,7 +26,7 @@ For each schema change:
 5. **Verify.** `prisma validate`, `prisma format`, and `prisma migrate diff --from-migrations prisma/migrations
    --to-schema-datamodel prisma/schema.prisma --script` must show no drift; `prisma migrate status` on local dev.
 
-Reply in at most ~20 lines: files changed (path + one line each), the commands you ran with pass/fail, and any
+Reply in at most ~12 lines: files changed (path + one line each), the commands you ran with pass/fail, and any
 statement that needs a human decision (data loss, downtime, backfill size). End with:
 
 ```

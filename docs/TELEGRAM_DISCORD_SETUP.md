@@ -1,6 +1,6 @@
 # Configurar Bots Telegram e Discord
 
-Guia passo-a-passo para conectar seus bots pessoais de Telegram e Discord ao Feedback Pro.
+Guia passo-a-passo para conectar seus bots pessoais de Telegram e Discord ao SIL.
 
 ## 📱 Telegram Bot
 
@@ -28,7 +28,7 @@ Para publicar em um grupo ou canal:
 **Para grupo público:**
 - Use o nome do grupo com `@` como chat_id (ex: `@meu_canal_de_afiliados`)
 
-### Passo 3: Conectar no Feedback Pro
+### Passo 3: Conectar no SIL
 
 1. Acesse **Configurações → Conexões Sociais**
 2. Clique em **+ Adicionar Conexão**
@@ -52,7 +52,7 @@ Para publicar em um grupo ou canal:
 3. Clique em ⚙️ (Configurações do canal)
 4. Vá em **Integrações → Webhooks**
 5. Clique em **Criar Webhook**
-6. Nomeie como "Feedback Pro"
+6. Nomeie como "SIL"
 7. Copie a **URL do Webhook** (formato: `https://discord.com/api/webhooks/123456789/ABCdefg123XYZ...`)
 
 ### Passo 2: Permissões do Webhook
@@ -62,7 +62,7 @@ Certifique-se de que o webhook tem permissão para:
 - ✅ Incorporar links (para rich embeds)
 - ✅ Anexar arquivos (se necessário)
 
-### Passo 3: Conectar no Feedback Pro
+### Passo 3: Conectar no SIL
 
 1. Acesse **Configurações → Conexões Sociais**
 2. Clique em **+ Adicionar Conexão**

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MobileNav } from "./mobile-nav";
 
 const links = [
-  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#recursos", label: "Recursos" },
   { href: "#integracoes", label: "Marketplaces e canais" },
   { href: "/docs", label: "Documentação" },
   { href: "/blog", label: "Blog" },
@@ -67,7 +67,7 @@ describe("MobileNav", () => {
   it("fechar pelo link de destino também fecha o painel", async () => {
     renderNav();
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    fireEvent.click(screen.getByRole("link", { name: "Como funciona" }));
+    fireEvent.click(screen.getByRole("link", { name: "Recursos" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 

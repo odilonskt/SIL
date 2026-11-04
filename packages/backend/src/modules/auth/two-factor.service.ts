@@ -6,7 +6,7 @@ import { CredentialCryptoService } from '../shared/crypto/credential-crypto.serv
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 const BACKUP_CODE_COUNT = 10;
-const ISSUER = 'FeedBack Pro';
+const ISSUER = 'SIL';
 
 @Injectable()
 export class TwoFactorService {

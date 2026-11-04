@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { UsersList } from "@/components/users/users-list";
 
 export const metadata: Metadata = {
-  title: "Usuários | FeedBack Pro",
+  title: "Usuários | SIL",
   description: "Gerencie contas, papéis e acesso à plataforma",
 };
 

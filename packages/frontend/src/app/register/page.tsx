@@ -2,6 +2,8 @@ import { Suspense } from "react";
 
 import { Metadata } from "next";
 
+import { parsePlanTier } from "@/lib/plan-tier";
+
 import { RegisterForm } from "../../components/auth/register-form";
 
 export const metadata: Metadata = {
@@ -9,10 +11,13 @@ export const metadata: Metadata = {
   description: "Faça Cadastro  no Site",
 };
 
-export default function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ plan?: string | string[] }> }>) {
+  const { plan } = await searchParams;
   return (
     <Suspense>
-      <RegisterForm />
+      <RegisterForm plan={parsePlanTier(plan)} />
     </Suspense>
   );
 }

@@ -25,10 +25,10 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const { slug } = await params;
   const page = blogSource.getPage([slug]);
   if (!page) {
-    return { title: "Post não encontrado | FeedBack Pro" };
+    return { title: "Post não encontrado | SIL" };
   }
   return {
-    title: `${page.data.title} | Blog FeedBack Pro`,
+    title: `${page.data.title} | Blog SIL`,
     description: page.data.description,
   };
 }

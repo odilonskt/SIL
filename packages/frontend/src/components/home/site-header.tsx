@@ -17,13 +17,15 @@ export async function SiteHeader() {
   const locale = (await getLocale()) as Locale;
 
   const navLinks = [
-    { href: "#como-funciona", label: t("howItWorks") },
-    { href: "#integracoes", label: t("integrations") },
+    { href: "/#recursos", label: t("features") },
+    { href: "/#integracoes", label: t("integrations") },
+    { href: "/precos", label: t("pricing") },
+    { href: "/#faq", label: t("faq") },
     { href: "/docs", label: t("docs") },
     { href: "/blog", label: t("blog") },
   ];
   const login = { href: "/login", label: t("login") };
-  const register = { href: "/register", label: t("register") };
+  const register = { href: "/register", label: t("ctaPrimary") };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
@@ -37,7 +39,7 @@ export async function SiteHeader() {
           <BrandLogo label={t("brand")} />
         </Link>
 
-        <nav aria-label="Principal" className="hidden items-center gap-8 lg:flex">
+        <nav aria-label={t("mainNav")} className="hidden items-center gap-8 lg:flex">
           {navLinks.map((link) =>
             link.href.startsWith("#") ? (
               <a key={link.href} href={link.href} className={navLinkClass}>

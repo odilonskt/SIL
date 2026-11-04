@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { AuthShell } from "./auth-shell";
 
 describe("AuthShell", () => {
   it("renderiza os filhos dentro de um único main com id e tabIndex -1", () => {
-    render(
+    renderWithIntl(
       <AuthShell>
         <p>formulário</p>
       </AuthShell>
@@ -18,7 +20,7 @@ describe("AuthShell", () => {
   });
 
   it("tem o skip link como primeiro focalizável, antes do main", () => {
-    const { container } = render(
+    const { container } = renderWithIntl(
       <AuthShell>
         <input aria-label="e-mail" />
       </AuthShell>
@@ -35,7 +37,15 @@ describe("AuthShell", () => {
   });
 
   it("o alternador de tema tem nome acessível", async () => {
-    render(<AuthShell>x</AuthShell>);
+    renderWithIntl(<AuthShell>x</AuthShell>);
     expect(await screen.findByRole("button", { name: "Tema" })).toBeInTheDocument();
+  });
+
+  it("em en o skip link usa Nav.skipToContent e aponta para o main", () => {
+    renderWithIntl(<AuthShell>x</AuthShell>, "en");
+    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute(
+      "href",
+      "#conteudo-principal"
+    );
   });
 });

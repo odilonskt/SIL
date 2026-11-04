@@ -1,41 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { TrendingUp, Link2, Mouse, Zap } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
-/**
- * Componente de stats em tempo real
- * Busca dados da API e mostra métricas principais
- */
+/** Métricas principais, lidas do AnalyticsProvider. */
 export function RealTimeStats() {
-  const { stats, isLoading, error } = useAnalytics();
-  const [mounted, setMounted] = useState(false);
+  const t = useTranslations("Dashboard");
+  const locale = useLocale();
+  const { stats, isLoading, error, refetch } = useAnalytics();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
-
+  let live = t("liveLoaded");
   if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Erro ao carregar métricas</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
-    );
+    live = t("liveError");
+  } else if (isLoading || !stats) {
+    live = t("liveLoading");
   }
 
-  if (isLoading || !stats) {
-    return (
+  let body;
+  if (error) {
+    body = (
+      <LoadError
+        message={t("statsErrorTitle")}
+        onRetry={() => void refetch()}
+        retryLabel={t("retry")}
+      />
+    );
+  } else if (isLoading || !stats) {
+    body = (
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}>
@@ -49,65 +46,56 @@ export function RealTimeStats() {
         ))}
       </div>
     );
-  }
-
-  const metrics = [
-    {
-      label: "Links Gerados",
-      value: stats.totalLinks,
-      icon: Link2,
-    },
-    {
-      label: "Total de Cliques",
-      value: stats.totalClicks,
-      icon: Mouse,
-    },
-    {
-      label: "Campanhas",
-      value: stats.totalCampaigns,
-      icon: Zap,
-    },
-    {
-      label: "Campanhas Ativas",
-      value: stats.activeCampaigns,
-      icon: TrendingUp,
-    },
-  ];
-
-  return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {metrics.map((metric) => {
-        const Icon = metric.icon;
-
-        return (
-          <Card key={metric.label}>
+  } else {
+    const metrics = [
+      { key: "links", label: t("linksGenerated"), value: stats.totalLinks, icon: Link2 },
+      { key: "clicks", label: t("totalClicks"), value: stats.totalClicks, icon: Mouse },
+      { key: "campaigns", label: t("campaigns"), value: stats.totalCampaigns, icon: Zap },
+      {
+        key: "active",
+        label: t("activeCampaigns"),
+        value: stats.activeCampaigns,
+        icon: TrendingUp,
+      },
+    ];
+    body = (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {metrics.map(({ key, label, value, icon: Icon }) => (
+          <Card key={key}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">{metric.label}</CardTitle>
+                <CardTitle className="text-sm font-medium">{label}</CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </div>
             </CardHeader>
 
             <CardContent className="space-y-2">
-              <div className="text-3xl font-semibold">
-                {stats ? metric.value.toLocaleString("pt-BR") : "-"}
-              </div>
+              <div className="text-3xl font-semibold">{value.toLocaleString(locale)}</div>
 
-              {metric.label === "Campanhas Ativas" && stats.totalCampaigns > 0 && (
+              {key === "active" && stats.totalCampaigns > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  {((stats.activeCampaigns / stats.totalCampaigns) * 100).toFixed(0)}% ativas
+                  {t("activePercent", {
+                    value: ((stats.activeCampaigns / stats.totalCampaigns) * 100).toFixed(0),
+                  })}
                 </p>
               )}
 
-              {metric.label === "Total de Cliques" && stats.totalLinks > 0 && (
+              {key === "clicks" && stats.totalLinks > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  {(stats.totalClicks / stats.totalLinks).toFixed(1)} cliques/link
+                  {t("clicksPerLink", { value: (stats.totalClicks / stats.totalLinks).toFixed(1) })}
                 </p>
               )}
             </CardContent>
           </Card>
-        );
-      })}
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <LiveRegion>{live}</LiveRegion>
+      {body}
     </div>
   );
 }

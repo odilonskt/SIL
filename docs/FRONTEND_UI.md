@@ -129,6 +129,18 @@ a camada de acessibilidade vem de `components/ui/form.tsx`.
 />
 ```
 
+## Regiões live e teste axe
+
+- `LiveRegion` (`components/ui/live-region.tsx`) anuncia mudanças sem navegação: renderiza `role="status"`,
+  `aria-live="polite"` e `aria-atomic="true"`, oculto visualmente por padrão (`visible` o mostra). Renderize-o sempre
+  (mesmo vazio) e troque só o texto, com as chaves `Live.loading`, `Live.results` (`{count}`) e `Live.saved` de
+  `messages/*.json`. Erros continuam em `Alert` (`role="alert"`); `FormMessage` já usa `role="alert"` quando há erro.
+- Em testes, `src/test-utils/intl.tsx` (`renderWithIntl(ui, "pt" | "en")`) fornece o `NextIntlClientProvider` e
+  `src/test-utils/axe.tsx` (`expectNoA11yViolations(container)`) roda o `axe-core` com `color-contrast` desligado, porque o
+  jsdom não calcula estilos. Contraste e layout continuam no navegador, em `scripts/a11y-audit.js`. Um teste por tela fica
+  em `src/test-utils/screens.a11y.test.tsx`; componentes de servidor (`getTranslations`) são chamados como função e o
+  resultado é renderizado.
+
 ## Cabeçalho responsivo e textos em telas traduzidas
 
 - **Ponto de corte em `lg` (1024 px), não em `md`.** O cabeçalho completo (links, idioma, tema, Entrar e Cadastrar,
@@ -192,8 +204,7 @@ documentação em `src/components/magicui/<nome>.tsx`, revisar o diff, trocar co
 
 ## Marca
 
-A logo (tucano) é renderizada só por `components/brand/brand-logo.tsx` (`variant="icon"` ou `"horizontal"`: símbolo
-mais o nome em HTML, vindo de `Nav.brand`). O SVG é inline para herdar `currentColor` e as variáveis
-`--logo-accent` e `--logo-line` de `globals.css`; sem `#hex` em `.tsx`. O laranja do bico é a única cor de marca e é
-exceção só da logo: a paleta do restante da interface continua neutra. Fontes em `public/logos/tucano-*.svg`;
-detalhes em `public/LOGO_ACCESSIBILITY_GUIDE.md`.
+A logo (SIL) é renderizada só por `components/brand/brand-logo.tsx` (`variant="icon"` ou `"horizontal"`: símbolo
+mais o nome em HTML, vindo de `Nav.brand`). O SVG é inline e monocromático: herda `currentColor`, sem `#hex` em
+`.tsx`, e a paleta da interface continua neutra. Fontes em `public/logos/sil/`; detalhes em
+`public/LOGO_ACCESSIBILITY_GUIDE.md`.
