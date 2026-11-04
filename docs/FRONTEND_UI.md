@@ -129,6 +129,18 @@ a camada de acessibilidade vem de `components/ui/form.tsx`.
 />
 ```
 
+## Regiões live e teste axe
+
+- `LiveRegion` (`components/ui/live-region.tsx`) anuncia mudanças sem navegação: renderiza `role="status"`,
+  `aria-live="polite"` e `aria-atomic="true"`, oculto visualmente por padrão (`visible` o mostra). Renderize-o sempre
+  (mesmo vazio) e troque só o texto, com as chaves `Live.loading`, `Live.results` (`{count}`) e `Live.saved` de
+  `messages/*.json`. Erros continuam em `Alert` (`role="alert"`); `FormMessage` já usa `role="alert"` quando há erro.
+- Em testes, `src/test-utils/intl.tsx` (`renderWithIntl(ui, "pt" | "en")`) fornece o `NextIntlClientProvider` e
+  `src/test-utils/axe.tsx` (`expectNoA11yViolations(container)`) roda o `axe-core` com `color-contrast` desligado, porque o
+  jsdom não calcula estilos. Contraste e layout continuam no navegador, em `scripts/a11y-audit.js`. Um teste por tela fica
+  em `src/test-utils/screens.a11y.test.tsx`; componentes de servidor (`getTranslations`) são chamados como função e o
+  resultado é renderizado.
+
 ## Cabeçalho responsivo e textos em telas traduzidas
 
 - **Ponto de corte em `lg` (1024 px), não em `md`.** O cabeçalho completo (links, idioma, tema, Entrar e Cadastrar,

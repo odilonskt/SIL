@@ -1,20 +1,40 @@
 name: Validação de PR
 
+# Portão único de qualidade: lint, type-check, test e build rodam UMA vez por PR (em paralelo, com cache do yarn).
+# backend.yml e frontend.yml guardam só os extras por caminho (e2e com Postgres, Lighthouse).
+
 on:
   pull_request:
     branches:
       - main
+      - develop
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Valores dummy: só para o prisma generate/validate carregar o config; nenhum banco real é acessado.
+  DATABASE_URL: postgresql://test:test@localhost:5432/test_db
 
 jobs:
-  validate-pr:
-    name: Validar Pull Request
+  commitlint:
+    name: Commits semânticos
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: 🔧 Configurar Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -25,56 +45,182 @@ jobs:
       - name: 📦 Instalar dependências
         run: yarn install --frozen-lockfile
 
-      - name: 🧾 Commits semânticos
+      - name: 🧾 Commitlint
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: yarn commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
 
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
+      # `lint` do backend usa --fix e reescreve arquivos; no CI só `lint:check`.
+      - name: 🔍 ESLint backend
+        run: yarn --cwd packages/backend lint:check
+
+      # Consulta explícita: o frontend tem 55 erros de ESLint hoje (dívida existente). Consultivo até zerar;
+      # depois remova o continue-on-error e inclua "Lint" nos checks obrigatórios.
+      - name: 🔍 ESLint frontend (consultivo)
+        continue-on-error: true
+        run: yarn --cwd packages/frontend lint
+
+  type-check:
+    name: Type Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
       - name: 🧹 Gerar Prisma Client
-        env:
-          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
         run: yarn --cwd packages/backend prisma:generate
 
+      - name: 🔤 Type check (backend, frontend, mcp)
+        run: yarn type-check
+
+  test:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
+      - name: 🧹 Gerar Prisma Client
+        run: yarn --cwd packages/backend prisma:generate
+
+      # test:cov roda os testes unitários de backend e frontend (nx) já com cobertura; mcp não tem test:cov.
+      - name: ✅ Testes unitários com cobertura
+        run: yarn test:cov
+
+      - name: ✅ Testes do mcp
+        run: yarn --cwd packages/mcp test
+
+      - name: 💾 Upload cobertura
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./packages/backend/coverage/coverage-final.json
+          flags: backend
+          fail_ci_if_error: false
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
+      - name: 🧹 Gerar Prisma Client
+        run: yarn --cwd packages/backend prisma:generate
+
+      - name: 🧬 Validar schema Prisma
+        run: yarn --cwd packages/backend prisma validate
+
       - name: 🏗️ Build completo
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.com
         run: yarn build
 
-      - name: ✅ Rodar testes
-        run: yarn test
-
-      - name: 🔍 Lint (somente verificação)
-        working-directory: packages/backend
-        run: npx eslint "src/**/*.ts"
-
-  comment-on-pr:
-    name: Comentar no PR
+  audit:
+    name: Auditoria de dependências (consultivo)
     runs-on: ubuntu-latest
-    if: always()
-
+    timeout-minutes: 10
     steps:
-      - name: 💬 Adicionar comentário de status
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          script: |
-            const prNumber = context.issue.number;
-            const status = "${{ job.status }}";
+          persist-credentials: false
 
-            const comment = `
-            ## ✅ Validação do PR
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
 
-            Status: **${status === 'success' ? '✅ Passou' : '❌ Falhou'}**
-
-            - Build: ${{ job.status }}
-            - Testes: Verifiados
-            - Lint: Verificado
-
-            > Todos os testes passaram! Pronto para merge na \`main\`.
-            `;
-
-            github.rest.issues.createComment({
-              issue_number: prNumber,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: comment,
-            });
+      # Hoje o audit já acusa vulnerabilidades high (exit 12): consultivo até a dívida ser zerada.
+      - name: 🛡️ yarn audit
         continue-on-error: true
+        run: yarn audit --groups dependencies --level high
+
+  dependency-review:
+    name: Revisão de dependências (consultivo)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Exige o Dependency graph habilitado no repositório; consultivo até confirmar.
+      - name: 🛡️ Dependency review
+        continue-on-error: true
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+
+  pr-gate:
+    name: Validação de PR
+    # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
+    if: always()
+    needs: [commitlint, lint, type-check, test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: ✅ Verificar resultados
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Resultados: $RESULTS"
+          # commitlint fica "skipped" em push; qualquer failure/cancelled reprova o gate.
+          case "$RESULTS" in *failure*|*cancelled*) exit 1 ;; esac

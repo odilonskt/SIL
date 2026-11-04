@@ -64,32 +64,41 @@ de `fix-prod-compose-runtime` e testes que derrubam dependência precisam espera
 limpo ou usar relógio injetável nos testes (`jest.useFakeTimers`), e os testes de `health.service.spec.ts` da change
 `add-specs-for-untested-modules` devem ser atualizados primeiro.
 
-### e) IA: guard de plano, mas limite por minuto e cota no `PlanAccessService`
-`PlanFeatureGuard` (hoje em `automation/guards/`, provido só por `AutomationModule`) cobre "tem plano com acesso"; o
-`ContentModule` importa `PlanAccessModule` e declara o guard em `providers` (o guard só depende de `PlanAccessService`).
-Ele checa `apiEnabled`; no seed isso é PRO e BUSINESS, então **IA passa a ser recurso de planos pagos altos**: é
-uma decisão de produto implícita no pedido, a confirmar. O frontend não chama `ai-generate` hoje (busca em
-`packages/frontend/src`), então nenhum fluxo da interface quebra.
+### e) IA: sem guard de apiEnabled; `assertCanGenerateAi` decide
+Decisão do usuário: a rota de IA **não** usa `PlanFeatureGuard`. Ele checa `apiEnabled` (no seed, PRO e BUSINESS) e
+bloquearia FREE e STARTER com 403, tornando inalcançável a cota FREE de 10. Em vez dele, `PlanAccessService.assertCanGenerateAi`
+verifica só conta ativa, cota mensal e limite por minuto. Este grupo é aplicado **antes** de `limitar-ia-conteudo` e é a
+base da cota; aquela change entra por cima só com cache, modelo menor e anti-injeção, sem schema próprio. O frontend não
+chama `ai-generate` hoje (busca em `packages/frontend/src`), então nenhum fluxo da interface quebra.
 O limite "por usuário" **não** usa `@Throttle`: o `ThrottlerGuard` global confere todos os throttlers nomeados em toda
 rota e todo guard de throttle lê o mesmo `@SkipThrottle`/`@Throttle`, então um limite por usuário via decorator acaba
 somado a um limite por IP (usuários atrás do mesmo NAT dividiriam o balde). Em vez disso, `assertCanGenerateAi`
-conta as linhas de `AiGeneration` dos últimos 60 s (máx. 5, constante `AI_MAX_GENERATIONS_PER_MINUTE`) e dos mês
-corrente (cota do plano) e lança 429/403. A mesma tabela serve aos dois limites. O uso é gravado **depois** do
+conta as linhas de `AiGeneration` dos últimos 60 s (todas, inclusive `cached = true`) e do mês corrente (só
+`cached = false`, a cota do plano) e lança 429/403. A mesma tabela serve aos dois limites. O uso é gravado **depois** do
 sucesso (falha do provedor não gasta cota); chamadas concorrentes podem exceder o limite em poucas unidades antes de a
 primeira gravar, aceitável porque o teto do minuto é pequeno e o limite global por IP continua valendo por cima.
-`Plan.maxAiGenerationsPerMonth` é `Int` com padrão 30 (e não `Int?` como as colunas vizinhas, onde `null` = ilimitado):
-com `null` a migration deixaria a chave da plataforma sem cota em todos os planos existentes. O valor 30 e os
-valores iniciais do seed (sugestão: PRO 100, BUSINESS 500; FREE e STARTER ficam no padrão, inalcançável porque o guard os
-bloqueia) são suposições a confirmar.
+Valores decididos: cota mensal FREE 10 e todos os demais planos 100 (STARTER, PRO, BUSINESS, ENTERPRISE e ciclos anuais);
+5 por minuto por usuário. **Origem dos valores**: a cota vem de `Plan.maxAiGenerationsPerMonth` (migration com backfill e
+`seed.ts`) e o limite por minuto da variável de ambiente `AI_MAX_GENERATIONS_PER_MINUTE` (Zod, padrão 5); nunca de constante
+em serviço. A coluna é `Int` com `DEFAULT 30` (e não `Int?` como as vizinhas, onde `null` = ilimitado): `null` deixaria a
+chave da plataforma sem cota nos planos existentes; o 30 é só fallback técnico, sobrescrito pelo backfill.
+`AiGeneration` guarda `id`, `userId`, `productId?`, `cached` e `createdAt`; nada de prompt, texto, IP nem user-agent.
+`cached` existe porque cache hit **não consome cota mensal** mas **conta no limite por minuto**: a cota conta
+`cached = false` e o minuto conta tudo. Cascade com o usuário.
 
 ## Migration (ordem e segurança)
 
-Uma migration nova (`prisma/migrations/<timestamp posterior a 20261008030000>_public_abuse_hardening`), só aditiva:
-colunas novas anuláveis em `StatusSubscriber` (`confirmedAt`, `confirmTokenHash` único, `confirmExpiresAt`,
-`confirmationSentAt`), seguida de `UPDATE "StatusSubscriber" SET "confirmedAt" = "createdAt"`; coluna `Plan.maxAiGenerationsPerMonth`
-com `DEFAULT 30`; tabela `AiGeneration`. Aplicar com `prisma migrate deploy`; nunca `migrate reset`, nunca apagar
-migrations. Tudo é compatível com a versão anterior do código (colunas extras são ignoradas), então o rollback de
-código não exige rollback de banco.
+Duas migrations, ambas só aditivas, aplicadas com `prisma migrate deploy` (nunca `migrate reset`, nunca apagar migrations):
+
+1. **IA, já criada** pelo agente `migrations`: `prisma/migrations/20261103000000_ai_generation_quota`. Só IA: coluna
+   `Plan.maxAiGenerationsPerMonth` (`DEFAULT 30`), backfill por tier (FREE 10, demais 100), tabela `AiGeneration`
+   (com `productId` e `cached`), índice (`userId`, `createdAt`) e FK com cascade.
+2. **StatusSubscriber, ainda a criar** (nome sugerido `<timestamp posterior a 20261103000000>_status_subscriber_double_optin`):
+   colunas novas anuláveis em `StatusSubscriber` (`confirmedAt`, `confirmTokenHash` único, `confirmExpiresAt`,
+   `confirmationSentAt`), seguida de `UPDATE "StatusSubscriber" SET "confirmedAt" = "createdAt"`.
+
+Tudo é compatível com a versão anterior do código (colunas extras são ignoradas), então o rollback de código não exige
+rollback de banco.
 
 ## Risks / Trade-offs
 
@@ -99,3 +108,5 @@ código não exige rollback de banco.
 - [Limites por IP inúteis atrás do nginx] → dependem de `fix-client-ip-trust-proxy`; os demais itens não.
 - [Link de e-mail do status depende de `FRONTEND_URL` correto] → já é env existente; sem ela cai em `http://localhost:3000`,
   como em `main.ts`, e o operador precisa configurá-la em produção (documentar).
+- [IA: gerar e registrar o uso não são atômicos; se `recordAiGeneration` falha após o sucesso do provedor, o texto é devolvido e a geração não conta] → limitação aceita e **atomicidade adiada** (reserva da cota antes da chamada ou transação ficam para outra change); o erro é logado sem PII.
+- [IA: a trava por usuário é em memória] → vale por instância, sem lock distribuído; com N instâncias pode haver até 1 geração extra por instância; cota e limite por minuto no banco continuam valendo.

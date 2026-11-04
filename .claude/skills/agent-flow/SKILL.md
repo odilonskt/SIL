@@ -27,7 +27,9 @@ skill owns only the routing.
    tasks in `tasks.md` as it goes. The spec scenarios are the acceptance criteria. Wait for
    its `READY FOR QA` block. No block means it is not done: send it back. If the change touches `schema.prisma`,
    run `migrations` first (`MIGRATION VERDICT: SAFE`) and give its migration names and deploy order to `backend`.
-3. **QA.** Delegate to `qa` with the criteria and the dev block. Read `QA VERDICT`.
+3. **QA.** Delegate to `qa` with the criteria and the dev block. Read `QA VERDICT`. QA is mandatory for auth/session,
+   user-scoped data, credentials and keys, public API, migrations/enums and payments; a change that is only text, style or
+   tests goes straight to `verifier`. Retest an open defect by continuing the same agent (`SendMessage`), not a new spawn.
 4. **Route.**
 
    | Verdict | Next |

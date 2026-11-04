@@ -53,9 +53,10 @@ opt-in, cache do `/status`, cota de IA por usuário) funcionam já.
 - **d)** `HealthService.check` guarda o relatório por 5 s em memória (e compartilha a sondagem em andamento), no
   máximo uma query e uma conexão Redis por janela, por instância. O código HTTP (200/503) continua refletindo o
   relatório.
-- **e)** `POST /content-templates/ai-generate` exige plano com acesso (`PlanFeatureGuard`), respeita um limite de
-  5 gerações por minuto **por usuário** e uma cota mensal por plano (`Plan.maxAiGenerationsPerMonth`), tudo por
-  `PlanAccessService`. Migração: coluna em `Plan` e tabela `AiGeneration` (uma linha por geração bem-sucedida).
+- **e)** `POST /content-templates/ai-generate` **não** usa `PlanFeatureGuard` (`apiEnabled` bloquearia FREE e STARTER); `PlanAccessService.assertCanGenerateAi`
+  verifica conta ativa, cota mensal (`Plan.maxAiGenerationsPerMonth`: FREE 10, demais planos 100) e limite de
+  5 gerações por minuto **por usuário** (`AI_MAX_GENERATIONS_PER_MINUTE`). Migration de IA já criada
+  (`20261103000000_ai_generation_quota`); `AiGeneration` tem `cached` (cache hit não consome cota, mas conta no minuto).
 - Fora de escopo (só registrado): detecção de bots/fraude distribuída (muitos IPs); retenção de `AuditLog`,
   `RequestLog` e `ApiKeyRequestLog`; guardar o `unsubscribeToken` com hash (hoje fica em texto no banco); captcha;
   paginação por cursor; ajustar o limite global de 120/60 por minuto; valores finais das cotas por plano (o seed
@@ -82,10 +83,11 @@ opt-in, cache do `/status`, cota de IA por usuário) funcionam já.
   `shared/mail/mail.service.ts` (e-mail de confirmação; links de cancelamento apontam ao frontend),
   `content/` (controller, módulo, `ai-content.service.ts`), `shared/plan-access/plan-access.service.ts`,
   `config/env.schema.ts` (`ANALYTICS_LOG_RETENTION_DAYS`).
-- **Banco**: migration nova (timestamp posterior a `20261008030000`): `StatusSubscriber` (`confirmedAt`,
-  `confirmTokenHash`, `confirmExpiresAt`, `confirmationSentAt`; linhas existentes viram confirmadas), `Plan`
-  (`maxAiGenerationsPerMonth`), tabela `AiGeneration`. `prisma migrate deploy`, nunca `migrate reset`.
-  `prisma/seed.ts` ganha a coluna nova.
+- **Banco**: duas migrations. IA, já criada: `20261103000000_ai_generation_quota` (`Plan.maxAiGenerationsPerMonth`
+  com backfill FREE 10 / demais 100, tabela `AiGeneration`). `StatusSubscriber`, a criar com timestamp posterior
+  (`confirmedAt`, `confirmTokenHash`, `confirmExpiresAt`, `confirmationSentAt`; linhas existentes viram confirmadas).
+  `prisma migrate deploy`, nunca `migrate reset`. `prisma/seed.ts` ganha a coluna nova; `AI_MAX_GENERATIONS_PER_MINUTE`
+  entra no `env.schema.ts`.
 - **Frontend** (grupo pequeno): `affiliate-links-list.tsx`, `automation-wizard.tsx`, `feedback-list.tsx` (`limit: 50`);
   páginas `app/status/confirm` e `app/status/unsubscribe`; textos em `messages/*.json` (7 idiomas).
 - **Env**: `ANALYTICS_LOG_RETENTION_DAYS` (opcional, padrão 90). Reutiliza `REDIS_URL` e `FRONTEND_URL`.

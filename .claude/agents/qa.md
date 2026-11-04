@@ -1,7 +1,13 @@
 ---
 name: qa
 description: Tests a finished backend or frontend change against its acceptance criteria (API calls, browser flows, Jest/E2E specs, edge and permission cases), writes missing tests, and opens one GitHub issue per defect found. Never fixes product code. Delegate after `backend` or `frontend` reports READY FOR QA.
-tools: Read, Edit, Write, Bash, Grep, Glob
+tools: Read, Edit, Write, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
 skills:
   - playwright-cli
 model: inherit

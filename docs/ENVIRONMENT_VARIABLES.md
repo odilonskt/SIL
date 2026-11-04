@@ -38,6 +38,11 @@ projeto-feedback-prod/
 | `API_VERSION`    | Prefixo de versão da API          | `v1`                    |
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
+| `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
+| `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
+
+> `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que
+> o virada de mês não dependa do fuso do host/container.
 
 ### Exemplo `.env` Backend
 

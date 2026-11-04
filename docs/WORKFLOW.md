@@ -42,7 +42,7 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIE
 | 2 | **Branch** | você | `feature/*`, `bugfix/*` ou `chore/*` a partir de `develop` (hotfix a partir de `main`). Commits em Conventional Commits (`commitlint.config.js`), validados pelo hook `commit-msg` (husky) e pela CI. |
 | 3 | **Implementa** | `backend` e/ou `frontend`, cada um no seu pacote (`devops` se tocar build/CI/Docker) | Código + specs Jest da parte, `type-check` e testes próximos, e o bloco `READY FOR QA`. |
 | 4 | **Contrato** | sessão principal | Mudança que cruza pacotes: o backend entrega primeiro a rota/DTO, o frontend consome depois. A sessão principal faz a costura (`lib/api.ts`). |
-| 5 | **QA** | `qa` | Testa cada critério de aceite e os casos de borda (permissão, ownership, limites). `FAIL`: abre uma issue por defeito e devolve ao agente dono (máx. 2 rodadas, depois pergunta a você). `PASS`: segue para o devops. |
+| 5 | **QA** | `qa` | Testa cada critério de aceite e os casos de borda (permissão, ownership, limites). `FAIL`: abre uma issue por defeito e devolve ao agente dono (máx. 2 rodadas, depois pergunta a você). `PASS`: segue para o devops. **Obrigatório** quando a mudança toca auth/sessão, dados escopados por usuário, credenciais ou chaves, API pública, migrations/enums ou pagamentos. Mudança só de texto, estilo ou teste vai direto para o `verifier` (type-check, test, build). Reteste de defeito: continue o mesmo agente (`SendMessage`), sem spawn novo. |
 | 5b | **Ambientes** | `devops` | Analisa dev, Docker, CI e config de produção (env vars, migrations, versões, health). Abre issue por lacuna e termina em `READY` ou `BLOCKED`. Não faz deploy. |
 | 5c | **Checagens brutas** | `verifier` (somente leitura) | Quando só se quer rodar e reportar: `build`, `type-check`, `test`, `prisma validate`, `docker compose config -q`, saúde em `/api/v1/status`. |
 | 6 | **Revisa** | `reviewer` (somente leitura) + skill `security-review` | Confere a spec, as regras do `CLAUDE.md`, segurança e testes no diff; termina em `REVIEW VERDICT: APPROVE` ou `CHANGES`. Achados são corrigidos pelo agente dono do pacote (conta na rodada máxima). Auth, pagamentos, chaves de API e credenciais de canais sempre passam também pelo agente `security`. |
@@ -75,9 +75,9 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
 | Quem | Skills | Para quê |
 |---|---|---|
 | `spec-writer` | `openspec-propose`, `openspec-update-change` | Escrever a change e revisá-la quando o plano muda |
-| `backend` | `nestjs-seguranca-solid`, `openspec-apply-change` | Segurança, SOLID e DDD no NestJS; executar as tasks da change |
-| `frontend` | `vercel-react-best-practices`, `openspec-apply-change` | Performance de React/Next; executar as tasks da change |
-| `devops` | `openspec-apply-change` | Executar as tasks da change |
+| `backend` | `nestjs-seguranca-solid` | Segurança, SOLID e DDD no NestJS (as tasks vêm de `openspec/changes/<nome>/tasks.md`, lido direto) |
+| `frontend` | `vercel-react-best-practices` | Performance de React/Next (as tasks vêm de `tasks.md`, lido direto) |
+| `devops` | (nenhuma) | As tasks vêm de `tasks.md`, lido direto |
 | `qa`, `verifier` | `playwright-cli` | Fluxos de navegador e E2E |
 | Sessão principal | `agent-flow`, `openspec-explore`, `openspec-sync-specs`, `openspec-archive-change` | Rotear o pipeline, pensar uma ideia, sincronizar e arquivar (as specs principais só mudam ao arquivar) |
 
@@ -87,26 +87,42 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
   na lista do modelo, só nos agentes que as pedem.
 - Só `agent-flow` e `nestjs-seguranca-solid` são do projeto; skill nova vai para o agente que a usa, não para todos.
 
+## MCP de desenvolvimento (`tools/dev-mcp`)
+
+Servidor MCP stdio, local e somente leitura, só para subagentes (não é o `packages/mcp` de afiliados). Fica fora de
+`packages/`, dos workspaces e das imagens Docker, sem dependência própria (usa SDK, `zod` e `typescript` da raiz).
+
+- `change_status(name?, next?)`: `x/y` de `tasks.md`, próximas tasks abertas com "Verificar com", agente executor do
+  grupo e próximo passo do agent-flow.
+- `run_check(package, kind, filter?)`: `type-check`/`test`/`lint`/`build` de `backend`/`frontend`/`mcp` (allowlist
+  fixa; o `lint` do backend roda `lint:check`); devolve exit code, só as falhas e o caminho do log em
+  `os.tmpdir()/dev-mcp/`.
+- `repo_outline(path)`: assinaturas de um `.ts`/`.tsx`, sem corpos. Recusa caminhos fora do repo, `.env*` e o resto da
+  denylist.
+
+Carregado por `mcpServers` no frontmatter de `backend`, `frontend`, `qa`, `verifier` e `devops`; a sessão principal não
+o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. Remover: apagar `tools/dev-mcp/`, o bloco
+`mcpServers` e os `mcp__dev-mcp__*` de `tools:` desses cinco agentes.
+
 ## CI por pacote
 
 | Workflow | Roda quando | O que faz hoje |
 |---|---|---|
-| `backend.yml` | push em `develop`/`feature/**`, PR para `main` | `prisma:generate`, testes, e2e, build; lint e `format:check` em job à parte (**não bloqueiam**, `\|\| true`) |
-| `frontend.yml` | idem | build de produção, Lighthouse; lint e `format:check` **não bloqueiam** |
-| `mcp.yml` | idem, só se `packages/mcp/**` mudou | type-check, testes e build do MCP |
-| `pr-validation.yml` | PR para `main` | Node 22, `prisma:generate`, build e testes do monorepo, lint do backend |
+| `pr-validation.yml` | PR para `main`/`develop`, push em `develop` | Portão único, jobs em paralelo com cache do yarn: `Commits semânticos`, `Lint` (backend `lint:check` bloqueia; frontend consultivo), `Type Check` (backend, frontend, mcp), `Testes` (cobertura + mcp), `Build` (+ `prisma validate`). `Validação de PR` agrega os bloqueantes. Consultivos: `yarn audit` e dependency review |
+| `backend.yml` | mudou `packages/backend/**`, `nx.json` | só o extra: testes e2e com Postgres |
+| `frontend.yml` | mudou `packages/frontend/**`, `nx.json` | só o extra: Lighthouse (consultivo) |
+| `codeql.yml` | PR, push em `main`, semanal | CodeQL `javascript-typescript` |
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
 | `ai-task.yml` | label `ai-task` numa issue | A IA lê a issue, escreve a spec, implementa e abre o PR (ver seção abaixo) |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
 
 ### Lacunas conhecidas (pauta do `devops`)
 
-- Lint do backend e do frontend não é porta de CI em `backend.yml`/`frontend.yml` (`|| true`).
+- ESLint do frontend tem 55 erros hoje (consultivo em `pr-validation.yml`); `yarn audit` acusa vulnerabilidades high;
+  `format:check` na raiz reprova 637 arquivos (não é porta). Zerar cada dívida e promover o job a bloqueante.
 - `backend-deploy.yml` roda `yarn lint`, que no backend usa `--fix`; trocar por `lint:check`.
-- `pr-validation.yml` usa `npx eslint`; padronizar em `yarn --cwd packages/backend lint:check`.
-- `backend.yml`/`frontend.yml` usam `yarn install` sem `--frozen-lockfile`; `continuous-tests.yml` usa `bun install`.
-- Três workflows cobrem o mesmo build (`backend.yml`, `pr-validation.yml`, `backend-deploy.yml`): candidatos a
-  consolidar em um workflow reutilizável.
+- `continuous-tests.yml` usa `bun install`; `backend-deploy.yml` repete o build do backend.
+- Sem varredura de segredos (gitleaks) e sem `openspec validate` (CLI não é devDependency).
 
 Branch protection recomendada: [../.github/BRANCH_PROTECTION.md](../.github/BRANCH_PROTECTION.md).
 

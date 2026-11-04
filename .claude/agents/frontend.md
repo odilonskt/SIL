@@ -1,10 +1,15 @@
 ---
 name: frontend
 description: Implements or investigates changes confined to packages/frontend (Next.js App Router routes, React components, lib/api.ts, styling). Delegate when the work stays in the frontend and touches more than a few files.
-tools: Read, Edit, Write, Bash, Grep, Glob
+tools: Read, Edit, Write, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
 skills:
   - vercel-react-best-practices
-  - openspec-apply-change
 model: inherit
 ---
 

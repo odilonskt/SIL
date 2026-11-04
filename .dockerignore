@@ -1,6 +1,7 @@
 .git
 .nx
 graphify-out
+tools
 tasks/evidence
 .playwright-cli
 coverage

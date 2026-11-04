@@ -1,10 +1,15 @@
 ---
 name: backend
 description: Implements or investigates changes confined to packages/backend (NestJS modules, Prisma schema and migrations, guards, services, Jest specs). Delegate when the work stays in the backend and touches more than a few files, or needs a deep read of a module.
-tools: Read, Edit, Write, Bash, Grep, Glob
+tools: Read, Edit, Write, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
 skills:
   - nestjs-seguranca-solid
-  - openspec-apply-change
 model: inherit
 ---
 

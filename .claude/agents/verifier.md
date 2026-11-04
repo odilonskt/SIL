@@ -1,7 +1,13 @@
 ---
 name: verifier
 description: Runs checks and reports results without changing code - builds, type-checks, Jest suites, Prisma validation, Docker Compose health, API calls with curl, and browser E2E flows. Delegate any run whose raw output would flood the main context.
-tools: Read, Bash, Grep, Glob
+tools: Read, Bash, Grep, Glob, mcp__dev-mcp__change_status, mcp__dev-mcp__run_check, mcp__dev-mcp__repo_outline
+mcpServers:
+  dev-mcp:
+    type: stdio
+    command: node
+    args:
+      - tools/dev-mcp/server.mjs
 skills:
   - playwright-cli
 model: inherit

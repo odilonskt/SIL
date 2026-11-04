@@ -10,6 +10,10 @@ Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit 
 unauthorized scraping. Every marketplace/channel integration must use an official API; if the API can't do it, flag
 the limitation instead of building a workaround.
 
+Competitor references (e.g. DivulgaNinja) inspire features and UX only: never copy their text, brand, images,
+pricing, metrics claims or testimonials, and never build their unofficial-API features (reading/monitoring WhatsApp
+groups, scraping offers). Every claim on our pages must be true for our product or labeled "Exemplo".
+
 ## Find things cheaply (read this before opening files)
 
 1. **Code map first:** `graphify explain "<Symbol>"`, `graphify query "<question>"`, `graphify path "A" "B"`
@@ -59,17 +63,11 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 
 ## Guardrails (enforced by `.claude/hooks/guard.js` and `.claude/settings.json`, not by trust)
 
-- Blocked: editing real `.env*` files, `yarn.lock` and migrations already created; force push, `specify init`, commit on
-  `main`/`develop`, `migrate reset`, `db push --force-reset`, `docker compose down -v`, `docker prune`, and applying the
-  `ai-task` label; reading real `.env*` files. If one is really needed, ask the user to run it with `! <command>`.
-- After an edit the hook reminds you: `schema.prisma` -> `prisma:generate` + migration; `openspec/changes/<name>/` ->
-  `openspec validate <name> --strict`; a workflow with actions not pinned to a commit SHA.
-- Subagent handoff (`.claude/hooks/handoff.js`): on start each agent gets the branch and a dirty-tree warning; `qa`,
-  `spec-writer`, `reviewer`, `security` and `migrations` can't stop without their verdict block (sent back once, never looped).
-- Issue triage (`.claude/hooks/triage-issues.js`, session start/resume/clear): open `[qa]`/`[devops]` defects go back to
-  the owning agent; issues with no `openspec/changes/<name>` link are listed as "pronta" (ordered by dependencies) or
-  "falta detalhe"; hand the ready ones to `spec-writer`. Needs `gh` logged in.
-- A blocked call is a rule, not an obstacle: change the approach, don't look for a way around it.
+- Blocked: real `.env*` (read or edit), `yarn.lock`, existing migrations, force push, `specify init`, commit on
+  `main`/`develop`, destructive Prisma/Docker resets and prunes, the `ai-task` label. If one is really needed, ask the
+  user to run it with `! <command>`. A blocked call is a rule, not an obstacle: change the approach.
+- The other hooks (edit reminders, subagent handoff and verdict blocks, the issue queue at session start, capped at 10
+  lines) are described in `docs/WORKFLOW.md` and the headers of `.claude/hooks/*.js`.
 
 ## Rules that always apply
 

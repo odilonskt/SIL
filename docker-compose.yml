@@ -55,6 +55,8 @@ services:
       DATABASE_URL: postgresql://${DB_USER:-admin}:${DB_PASSWORD:-secret}@postgres:5432/${DB_NAME:-monorepo_db}
       REDIS_URL: redis://redis:6379
       NODE_ENV: development
+      TZ: UTC
+      AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
       DEBUG: app:*
     volumes:
       - .:/app                                    # Source code (bind mount)
