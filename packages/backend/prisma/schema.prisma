@@ -451,6 +451,11 @@ model StatusSubscriber {
   email            String   @unique
   unsubscribeToken String   @unique
   createdAt        DateTime @default(now())
+
+  confirmedAt        DateTime?
+  confirmTokenHash   String?   @unique
+  confirmExpiresAt   DateTime?
+  confirmationSentAt DateTime?
 }
 
 model StatusIncident {
