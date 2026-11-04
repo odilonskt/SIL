@@ -60,15 +60,16 @@ export class StatusSubscriptionService {
       }
     }
 
-    try {
-      await this.mailService.sendStatusSubscriptionConfirmationEmail(
+    // Sem await: o tempo de resposta não pode depender do SMTP (revelaria o estado do endereço),
+    // e uma falha de SMTP também não muda a resposta.
+    void this.mailService
+      .sendStatusSubscriptionConfirmationEmail(
         email,
         `${this.frontendUrl()}/status/confirm?token=${token}`,
+      )
+      .catch((error: Error) =>
+        this.logger.error(`Falha ao enviar confirmação de status: ${error.message}`),
       );
-    } catch (error) {
-      // Falha de SMTP não pode mudar a resposta, senão revela o estado do endereço.
-      this.logger.error(`Falha ao enviar confirmação de status: ${(error as Error).message}`);
-    }
 
     return response;
   }

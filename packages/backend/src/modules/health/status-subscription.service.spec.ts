@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { StatusSubscriptionService } from './status-subscription.service';
 
@@ -123,10 +123,26 @@ describe('StatusSubscriptionService', () => {
       expect(mail.sendStatusSubscriptionConfirmationEmail).toHaveBeenCalledTimes(1);
     });
 
-    it('falha no envio do e-mail não muda a resposta (sem enumeração)', async () => {
+    it('falha no envio do e-mail não muda a resposta e o log não tem e-mail nem token', async () => {
       const { service, mail } = build();
+      const logSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
       mail.sendStatusSubscriptionConfirmationEmail.mockRejectedValue(new Error('smtp'));
       await expect(service.subscribe('a@x.com')).resolves.toHaveProperty('message');
+      await new Promise((r) => setImmediate(r)); // deixa o .catch rodar
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      expect(String(logSpy.mock.calls[0][0])).not.toContain('a@x.com');
+      logSpy.mockRestore();
+    });
+
+    it('responde sem esperar o SMTP (tempo independente do resultado)', async () => {
+      const { service, mail } = build();
+      mail.sendStatusSubscriptionConfirmationEmail.mockReturnValue(new Promise(() => undefined));
+      const res = await Promise.race([
+        service.subscribe('a@x.com'),
+        new Promise((r) => setTimeout(() => r('travou'), 200)),
+      ]);
+      expect(res).toHaveProperty('message');
+      expect(mail.sendStatusSubscriptionConfirmationEmail).toHaveBeenCalledTimes(1);
     });
   });
 
