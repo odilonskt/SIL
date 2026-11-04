@@ -26,9 +26,14 @@ export interface AnalyticsValue {
   clicksByMarketplace: ClicksByMarketplace[] | null;
   topProducts: TopProduct[] | null;
   isLoading: boolean;
+  /** Falha de /analytics/stats (cÛdigo fixo, nunca a mensagem do servidor). */
   error: string | null;
+  clicksError: string | null;
+  topProductsError: string | null;
   refetch: () => Promise<void>;
 }
+
+type Source = "stats" | "clicksByMarketplace" | "topProducts";
 
 export const AnalyticsContext = createContext<AnalyticsValue | null>(null);
 
@@ -38,43 +43,51 @@ export function AnalyticsProvider({ children }: { readonly children: ReactNode }
     Pick<AnalyticsValue, "stats" | "clicksByMarketplace" | "topProducts">
   >({ stats: null, clicksByMarketplace: null, topProducts: null });
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Record<Source, boolean>>({
+    stats: false,
+    clicksByMarketplace: false,
+    topProducts: false,
+  });
   const seq = useRef(0);
-  const hasData = useRef(false);
+  const has = useRef<Record<Source, boolean>>({
+    stats: false,
+    clicksByMarketplace: false,
+    topProducts: false,
+  });
   const run = useRef({ cancelled: false });
 
-  // `ctl` √© por execu√ß√£o do efeito (StrictMode); `id` descarta resposta antiga quando poll e retry se sobrep√µem.
+  // `ctl` È por execuÁ„o do efeito (StrictMode); `id` descarta resposta antiga quando poll e retry se sobrepıem.
+  // Cada endpoint falha sozinho: um 500 em /stats n„o esconde cliques nem top produtos v·lidos.
   const load = useCallback(async (isPoll: boolean, ctl: { cancelled: boolean }) => {
     const id = ++seq.current;
     if (!isPoll) {
       setIsLoading(true);
     }
-    try {
-      const [stats, clicksByMarketplace, topProducts] = await Promise.all([
-        getUserStats(),
-        getClicksByMarketplace(),
-        getTopProducts(),
-      ]);
-      if (ctl.cancelled || id !== seq.current) {
-        return;
-      }
-      setData({ stats, clicksByMarketplace, topProducts });
-      hasData.current = true;
-      setError(null);
-    } catch {
-      if (ctl.cancelled || id !== seq.current) {
-        return;
-      }
-      // Poll que falha com dados na tela mant√©m os n√∫meros e tenta no pr√≥ximo ciclo.
-      if (!(isPoll && hasData.current)) {
-        // C√≥digo fixo, nunca a mensagem do servidor; os componentes mostram o texto traduzido.
-        setError("load-failed");
-      }
-    } finally {
-      if (!ctl.cancelled && id === seq.current) {
-        setIsLoading(false);
-      }
+    const results = await Promise.allSettled([
+      getUserStats(),
+      getClicksByMarketplace(),
+      getTopProducts(),
+    ]);
+    if (ctl.cancelled || id !== seq.current) {
+      return;
     }
+    const keys: Source[] = ["stats", "clicksByMarketplace", "topProducts"];
+    const patch: Partial<Record<Source, unknown>> = {};
+    const nextFailed = {} as Record<Source, boolean>;
+    keys.forEach((key, i) => {
+      const r = results[i];
+      if (r.status === "fulfilled") {
+        patch[key] = r.value;
+        has.current[key] = true;
+        nextFailed[key] = false;
+      } else {
+        // Poll que falha com dados na tela mantÈm os n˙meros e tenta no prÛximo ciclo.
+        nextFailed[key] = !(isPoll && has.current[key]);
+      }
+    });
+    setData((prev) => ({ ...prev, ...(patch as Partial<typeof prev>) }));
+    setFailed(nextFailed);
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -89,10 +102,17 @@ export function AnalyticsProvider({ children }: { readonly children: ReactNode }
   }, [load]);
 
   const refetch = useCallback(() => load(false, run.current), [load]);
-  const value = useMemo(
-    () => ({ ...data, isLoading, error, refetch }),
-    [data, isLoading, error, refetch]
-  );
+  const value = useMemo(() => {
+    const code = (f: boolean) => (f ? "load-failed" : null);
+    return {
+      ...data,
+      isLoading,
+      error: code(failed.stats),
+      clicksError: code(failed.clicksByMarketplace),
+      topProductsError: code(failed.topProducts),
+      refetch,
+    };
+  }, [data, isLoading, failed, refetch]);
 
   return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;
 }

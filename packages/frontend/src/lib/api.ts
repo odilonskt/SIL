@@ -35,7 +35,9 @@ export function shouldRedirectToLogin(error: {
   response?: { status?: number };
   config?: { url?: string };
 }): boolean {
-  const isAuthCheck = error.config?.url?.includes("/auth/me") ?? false;
+  // /auth/me: visitante anônimo. /auth/login: credenciais erradas (o formulário mostra o erro, sem recarregar).
+  const url = error.config?.url ?? "";
+  const isAuthCheck = url.includes("/auth/me") || url.includes("/auth/login");
   return error.response?.status === 401 && !isAuthCheck;
 }
 

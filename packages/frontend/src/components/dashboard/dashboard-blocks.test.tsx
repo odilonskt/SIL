@@ -85,6 +85,8 @@ describe("blocos de analytics do dashboard", () => {
 
   it("erro 500: alerta com retry, sem texto de vazio; retry faz 1 chamada por endpoint", async () => {
     stats.mockRejectedValueOnce(new Error("boom 500"));
+    clicks.mockRejectedValueOnce(new Error("boom 500"));
+    top.mockRejectedValueOnce(new Error("boom 500"));
     const { container } = renderWithIntl(<Blocks />);
 
     expect(await screen.findAllByRole("alert")).toHaveLength(3);
@@ -103,6 +105,8 @@ describe("blocos de analytics do dashboard", () => {
 
   it("em inglês: título, retry e vazio em inglês", async () => {
     stats.mockRejectedValueOnce(new Error("x"));
+    clicks.mockRejectedValueOnce(new Error("x"));
+    top.mockRejectedValueOnce(new Error("x"));
     renderWithIntl(<Blocks />, "en");
 
     expect(await screen.findAllByRole("button", { name: "Try again" })).toHaveLength(3);

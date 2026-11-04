@@ -16,7 +16,7 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 export function MarketplaceBreakdown() {
   const t = useTranslations("Dashboard");
   const locale = useLocale();
-  const { clicksByMarketplace, isLoading, error, refetch } = useAnalytics();
+  const { clicksByMarketplace, isLoading, clicksError: error, refetch } = useAnalytics();
 
   const isEmpty =
     !error && !isLoading && (!clicksByMarketplace || clicksByMarketplace.length === 0);
