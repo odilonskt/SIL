@@ -1,32 +1,79 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 const SUBSCRIBER_BATCH_SIZE = 200;
+const CONFIRMATION_TTL_MS = 48 * 3600_000;
+const CONFIRMATION_RESEND_WINDOW_MS = 3600_000;
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
 @Injectable()
 export class StatusSubscriptionService {
+  private readonly logger = new Logger(StatusSubscriptionService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
   ) {}
 
-  async subscribe(email: string) {
-    const subscriber = await this.prisma.statusSubscriber.upsert({
+  async subscribe(rawEmail: string) {
+    const email = rawEmail.trim().toLowerCase();
+    // Mesma resposta para endereço novo, pendente ou confirmado (sem enumeração).
+    const response = {
+      message: 'Se o endereço for válido, enviamos um link de confirmação por e-mail',
+    };
+
+    const existing = await this.prisma.statusSubscriber.findUnique({
       where: { email },
-      update: {},
-      create: { email, unsubscribeToken: randomBytes(24).toString('hex') },
-      select: { unsubscribeToken: true },
+      select: { confirmedAt: true, confirmationSentAt: true },
+    });
+    if (existing?.confirmedAt) return response;
+    if (
+      existing?.confirmationSentAt &&
+      Date.now() - existing.confirmationSentAt.getTime() < CONFIRMATION_RESEND_WINDOW_MS
+    ) {
+      return response;
+    }
+
+    const token = randomBytes(24).toString('hex');
+    const pending = {
+      confirmTokenHash: sha256(token),
+      confirmExpiresAt: new Date(Date.now() + CONFIRMATION_TTL_MS),
+      confirmationSentAt: new Date(),
+    };
+    await this.prisma.statusSubscriber.upsert({
+      where: { email },
+      update: pending,
+      create: { email, unsubscribeToken: randomBytes(24).toString('hex'), ...pending },
     });
 
-    await this.mailService.sendStatusSubscriptionConfirmedEmail(
-      email,
-      this.unsubscribeUrl(subscriber.unsubscribeToken),
-    );
+    try {
+      await this.mailService.sendStatusSubscriptionConfirmationEmail(
+        email,
+        `${this.frontendUrl()}/status/confirm?token=${token}`,
+      );
+    } catch (error) {
+      // Falha de SMTP não pode mudar a resposta, senão revela o estado do endereço.
+      this.logger.error(`Falha ao enviar confirmação de status: ${(error as Error).message}`);
+    }
 
+    return response;
+  }
+
+  async confirm(token: string) {
+    const invalid = () => new BadRequestException('Link de confirmação inválido ou expirado');
+    if (!token) throw invalid();
+    // Busca pelo hash (único) em uma só operação atômica: não há comparação de segredo em memória.
+    const now = new Date();
+    const { count } = await this.prisma.statusSubscriber.updateMany({
+      where: { confirmTokenHash: sha256(token), confirmedAt: null, confirmExpiresAt: { gt: now } },
+      data: { confirmedAt: now, confirmTokenHash: null, confirmExpiresAt: null },
+    });
+    if (count === 0) throw invalid();
     return { message: 'Inscrição confirmada' };
   }
 
@@ -96,6 +143,7 @@ export class StatusSubscriptionService {
     let notified = 0;
     for (;;) {
       const subscribers = await this.prisma.statusSubscriber.findMany({
+        where: { confirmedAt: { not: null } },
         take: SUBSCRIBER_BATCH_SIZE,
         ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
         orderBy: { id: 'asc' },
@@ -121,8 +169,15 @@ export class StatusSubscriptionService {
     return { notified };
   }
 
-  private unsubscribeUrl(token: string): string {
-    const apiBaseUrl = this.configService.get<string>('API_BASE_URL') || 'http://localhost:3001';
-    return `${apiBaseUrl}/api/v1/status/unsubscribe?token=${token}`;
+  /** Página do frontend (GET não age; o clique faz o POST). */
+  unsubscribeUrl(token: string): string {
+    return `${this.frontendUrl()}/status/unsubscribe?token=${encodeURIComponent(token)}`;
+  }
+
+  private frontendUrl(): string {
+    return (this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(
+      /\/+$/,
+      '',
+    );
   }
 }

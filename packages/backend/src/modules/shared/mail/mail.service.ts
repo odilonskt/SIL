@@ -129,6 +129,15 @@ export class MailService implements OnModuleInit {
     await this.sendMail(to, 'Inscrição confirmada — status do serviço', html);
   }
 
+  async sendStatusSubscriptionConfirmationEmail(to: string, confirmUrl: string): Promise<void> {
+    const html = `
+      <p>Recebemos um pedido para avisar este endereço sobre atualizações no status do serviço.</p>
+      <p><a href="${confirmUrl}">Confirmar inscrição</a></p>
+      <p>O link expira em 48 horas. Se você não fez esse pedido, ignore este e-mail: nada será enviado.</p>
+    `;
+    await this.sendMail(to, 'Confirme sua inscrição — status do serviço', html);
+  }
+
   async sendStatusUpdateEmail(to: string, message: string, unsubscribeUrl: string): Promise<void> {
     const html = `
       <p>${this.escape(message)}</p>

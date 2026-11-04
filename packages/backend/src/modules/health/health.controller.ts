@@ -1,7 +1,9 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   Patch,
@@ -11,16 +13,18 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { ConfirmStatusDto } from './dto/confirm-status.dto';
 import { CreateIncidentDto } from './dto/create-incident.dto';
 import { NotifyStatusDto } from './dto/notify-status.dto';
 import { SubscribeStatusDto } from './dto/subscribe-status.dto';
+import { UnsubscribeStatusDto } from './dto/unsubscribe-status.dto';
 import { HealthService } from './health.service';
 import { StatusSubscriptionService } from './status-subscription.service';
 
@@ -47,15 +51,34 @@ export class HealthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('subscribe')
   subscribe(@Body() dto: SubscribeStatusDto) {
     return this.subscriptionService.subscribe(dto.email);
   }
 
   @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('confirm')
+  confirm(@Body() dto: ConfirmStatusDto) {
+    return this.subscriptionService.confirm(dto.token);
+  }
+
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('unsubscribe')
+  unsubscribe(@Body() dto: UnsubscribeStatusDto) {
+    return this.subscriptionService.unsubscribe(dto.token);
+  }
+
+  // Links de e-mails antigos: só redireciona (scanners de e-mail fazem GET); destino vem de FRONTEND_URL.
+  @Public()
   @Get('unsubscribe')
-  unsubscribe(@Query('token') token: string) {
-    return this.subscriptionService.unsubscribe(token);
+  unsubscribeRedirect(@Query('token') token: unknown, @Res() res: Response) {
+    if (typeof token !== 'string' || !token) {
+      throw new BadRequestException('Token de cancelamento inválido');
+    }
+    return res.redirect(HttpStatus.FOUND, this.subscriptionService.unsubscribeUrl(token));
   }
 
   @UseGuards(RolesGuard)
