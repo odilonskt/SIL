@@ -34,7 +34,7 @@ const DEFAULT_CAPTION =
 
 /**
  * Ilustra o caminho que um link de afiliado percorre: das marketplaces
- * suportadas, pelo FeedBack Pro, até os canais onde as automações publicam —
+ * suportadas, pelo SIL, até os canais onde as automações publicam —
  * puramente decorativo (a legenda já descreve o mesmo em texto). Reutilizado
  * na landing (mostrando o fluxo pra quem ainda não usa a ferramenta) e na
  * página de Links de Afiliado (pra quem já usa).
@@ -75,7 +75,7 @@ export function IntegrationFlowDiagram({ caption }: Readonly<{ caption?: string 
 
         <Node
           ref={hubRef}
-          label="FeedBack Pro"
+          label="SIL"
           className="h-16 w-16 border-primary/30 bg-primary/10"
         >
           <BrandLogo variant="icon" iconClassName="h-7 w-7" />

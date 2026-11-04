@@ -3,10 +3,14 @@
 import { useState } from "react";
 
 import { Plus, Tags } from "lucide-react";
+import { useTranslations } from "next-intl";
 
+import { SHOWCASE_OFFERS } from "@/components/home/showcase-offers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LiveRegion } from "@/components/ui/live-region";
+import { ScrollCarousel } from "@/components/ui/scroll-carousel";
 import {
   Select,
   SelectContent,
@@ -17,6 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
+import { OfferShowcaseCard } from "./offer-showcase-card";
 import { ProductCard } from "./product-card";
 import { ProductFormDialog } from "./product-form-dialog";
 import { ProductStatsCards } from "./product-stats-cards";
@@ -25,6 +30,8 @@ import type { Product } from "./types";
 import { useProductsList } from "./use-products-list";
 
 export function ProductsList() {
+  const tLive = useTranslations("Live");
+  const tShow = useTranslations("Showcase");
   const {
     user,
     isAuthLoading,
@@ -93,6 +100,24 @@ export function ProductsList() {
 
       {stats && <ProductStatsCards stats={stats} />}
 
+      <section aria-labelledby="showcase-title" className="mt-6">
+        <h2 id="showcase-title" className="text-lg font-semibold">
+          {tShow("productsTitle")}
+        </h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {tShow("productsHint")} {tShow("disclaimer")}
+        </p>
+        <ScrollCarousel
+          label={tShow("carouselLabel")}
+          prevLabel={tShow("prev")}
+          nextLabel={tShow("next")}
+        >
+          {SHOWCASE_OFFERS.map((offer) => (
+            <OfferShowcaseCard key={offer.id} offer={offer} />
+          ))}
+        </ScrollCarousel>
+      </section>
+
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Input
           placeholder="Buscar produtos..."
@@ -121,6 +146,12 @@ export function ProductsList() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      <LiveRegion>
+        {isLoadingProducts
+          ? tLive("loading")
+          : tLive("results", { count: meta?.total ?? products.length })}
+      </LiveRegion>
 
       <div className="mt-6">{renderProductsBody()}</div>
 

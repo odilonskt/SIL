@@ -8,24 +8,28 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-const FAQ_ITEMS = [
+export const FAQ_ITEMS = [
+  { key: "beginners" },
+  { key: "affiliate" },
   { key: "pricing" },
+  { key: "results" },
   { key: "setup" },
-  { key: "support" },
-  { key: "data" },
-  { key: "api" },
+  { key: "channels" },
   { key: "integration" },
+  { key: "automatic" },
+  { key: "data" },
+  { key: "supportApi" },
 ];
 
 export async function FaqSection() {
   const t = await getTranslations("FAQ");
 
   return (
-    <section className="py-section">
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 py-section">
       <div className="mx-auto max-w-3xl px-gutter">
         <BlurFade inView>
           <div className="mb-8 text-center">
-            <h2 className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h2>
+            <h2 id="faq-heading" className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h2>
             <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
               {t("subheading")}
             </p>
@@ -34,7 +38,7 @@ export async function FaqSection() {
 
         <BlurFade inView delay={0.1}>
           <Accordion type="single" collapsible className="w-full space-y-4">
-            {FAQ_ITEMS.map(({ key }, index) => (
+            {FAQ_ITEMS.map(({ key }) => (
               <AccordionItem
                 key={key}
                 value={key}

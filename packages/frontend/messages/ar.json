@@ -1,7 +1,7 @@
 {
   "Nav": {
-    "brand": "Feedback Pro",
-    "howItWorks": "كيف يعمل",
+    "brand": "SIL",
+    "features": "الميزات",
     "integrations": "المتاجر والقنوات",
     "login": "تسجيل الدخول",
     "register": "إنشاء حساب",
@@ -11,44 +11,154 @@
     "blog": "المدونة",
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
     "menu": "فتح القائمة",
-    "menuTitle": "القائمة"
+    "menuTitle": "القائمة",
+    "ctaPrimary": "ابدأ مجانًا",
+    "mainNav": "الرئيسية",
+    "navGroups": {
+      "promote": "الترويج",
+      "offers": "البحث عن عروض",
+      "operation": "عمليتي",
+      "account": "الحساب",
+      "help": "المساعدة"
+    },
+    "navItems": {
+      "dashboard": "لوحة التحكم",
+      "products": "المنتجات",
+      "affiliateLinks": "روابط الإحالة",
+      "automations": "الأتمتة",
+      "bots": "الروبوتات",
+      "reports": "التقارير",
+      "feedback": "الملاحظات",
+      "users": "المستخدمون",
+      "settings": "الإعدادات",
+      "help": "المساعدة"
+    },
+    "more": "المزيد",
+    "mobileNav": "الرئيسية للجوال",
+    "pricing": "الأسعار",
+    "faq": "الأسئلة الشائعة"
   },
   "Hero": {
     "eyebrow": "روابط الأفلييت والأتمتة والتحليلات في لوحة تحكم واحدة",
     "titleStart": "روّج لمنتجات الأفلييت",
     "titleHighlight": "دون أي جهد يدوي",
     "description": "أنشئ روابط رسمية لأكبر المتاجر الإلكترونية، وابنِ حملات باستخدام فلاتر عروض حقيقية، وانشر تلقائيًا في قنواتك — مع بيانات نقر حقيقية، وليست تقديرات.",
-    "ctaPrimary": "ابدأ الآن",
-    "ctaSecondary": "لدي حساب بالفعل"
+    "ctaSecondary": "لدي حساب بالفعل",
+    "exampleBadge": "مثال",
+    "offersLabel": "عروض توضيحية",
+    "offerAria": "مثال: {name}",
+    "offerStore": "متجر توضيحي",
+    "offers": {
+      "headphones": "سماعات لاسلكية",
+      "bottle": "زجاجة حرارية",
+      "backpack": "حقيبة سفر"
+    },
+    "guarantees": {
+      "label": "ضماناتنا",
+      "official": "تكاملات رسمية مع المتاجر",
+      "noCard": "لا حاجة لبطاقة",
+      "metrics": "مقاييس نقر حقيقية"
+    }
   },
-  "HowItWorks": {
-    "heading": "كيف يعمل",
-    "subheading": "من رابط المنتج إلى بيانات النقر، في أربع خطوات.",
-    "stepLabel": "الخطوة {number}",
-    "steps": {
-      "generateLink": {
-        "title": "أنشئ الرابط الرسمي",
-        "description": "الصق رابط المنتج (أو اسمه) وسنقوم بإنشاء رابط الأفلييت الصحيح لكل متجر، باستخدام البرنامج الرسمي لكل متجر."
+  "Features": {
+    "heading": "ميزات لأتمتة التسويق بالعمولة",
+    "subheading": "كل ما تحتاجه في منصة واحدة",
+    "single": {
+      "title": "نشر فردي",
+      "description": "شاهد عمليًا كيف يتحول الرابط إلى إعلان جاهز للنشر."
+    },
+    "multiMarketplace": {
+      "title": "الأسواق المدعومة",
+      "description": "يدعم المتاجر ومنصات التسويق بالعمولة الرئيسية"
+    },
+    "automation": {
+      "title": "الأتمتة",
+      "description": "جدولة المنشورات في قنواتك عبر التكاملات الرسمية"
+    },
+    "tracking": {
+      "title": "مقاييس النقرات",
+      "description": "تتبّع نقرات كل رابط ببيانات حقيقية"
+    },
+    "privacy": {
+      "title": "الخصوصية",
+      "description": "بيانات مشفّرة وحماية أمنية"
+    },
+    "demo": {
+      "title": "شاهد عمليًا",
+      "note": "عرض توضيحي ببيانات تجريبية",
+      "step1": "1. رابط تجريبي",
+      "generate": "إنشاء الإعلان",
+      "generated": "تم إنشاء الإعلان: {name}. اختر الوجهة والوقت.",
+      "step3": "3. اختر الوجهة والوقت",
+      "destinationLabel": "الوجهة",
+      "timeLabel": "الوقت",
+      "destinations": {
+        "telegram": "Telegram",
+        "discord": "Discord"
       },
-      "buildCampaign": {
-        "title": "ابنِ حملة بفلاتر حقيقية",
-        "description": "اختر المنتجات، وحدد أقل نسبة خصم وأقل تقييم — تختار الحملة أفضل عرض بناءً على بيانات حقيقية، وليس تخمينًا."
+      "times": {
+        "now": "الآن",
+        "evening": "اليوم 18:00",
+        "tomorrow": "غدًا 09:00"
       },
-      "publish": {
-        "title": "انشر تلقائيًا",
-        "description": "فعّل الحملة لتعمل تلقائيًا وفق الفاصل الزمني الذي تحدده، وتنشر على Telegram أو Discord أو WhatsApp أو Instagram."
-      },
-      "trackClicks": {
-        "title": "تتبّع النقرات الحقيقية",
-        "description": "يتم تتبع كل رابط — نسبة النقر إلى الظهور وعدد النقرات مستمدة من بيانات حقيقية. دون تقدير تحويلات لا يمكننا تأكيدها."
-      }
+      "scheduled": "تمت الجدولة إلى {destination}، {time} (مثال).",
+      "cta": "أنشئ حسابًا للنشر فعليًا"
     }
   },
   "Integrations": {
     "heading": "مكان واحد لكل المتاجر والقنوات",
     "subheading": "أنشئ الرابط الصحيح لكل متجر وانشر تلقائيًا حيث يتواجد جمهورك بالفعل.",
     "marketplacesLabel": "المتاجر المدعومة",
-    "channelsLabel": "النشر التلقائي على"
+    "channelsLabel": "النشر التلقائي على",
+    "stores": {
+      "mercado-livre": "Mercado Livre",
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "shopee": "Shopee",
+      "magazine-luiza": "Magazine Luiza",
+      "americanas": "Americanas",
+      "casas-bahia": "Casas Bahia",
+      "ebay": "eBay",
+      "etsy": "Etsy",
+      "jd": "JD.com",
+      "rakuten": "Rakuten",
+      "kabum": "KaBuM!",
+      "natura": "Natura",
+      "netshoes": "Netshoes",
+      "centauro": "Centauro",
+      "decathlon": "Decathlon",
+      "dafiti": "Dafiti",
+      "renner": "Renner",
+      "cea": "C&A",
+      "fast-shop": "Fast Shop",
+      "tok-stok": "Tok&Stok",
+      "leroy-merlin": "Leroy Merlin",
+      "ikea": "Ikea",
+      "nike": "Nike",
+      "adidas": "Adidas",
+      "under-armour": "Under Armour",
+      "samsung": "Samsung",
+      "dyson": "Dyson",
+      "expedia": "Expedia",
+      "hilton": "Hilton",
+      "trip-com": "Trip.com",
+      "sephora": "Sephora",
+      "lookfantastic": "Lookfantastic",
+      "douglas": "Douglas",
+      "vodafone": "Vodafone",
+      "sky": "Sky",
+      "wayfair": "Wayfair",
+      "nordvpn": "NordVPN",
+      "booking-com": "Booking.com",
+      "hp": "HP"
+    },
+    "awinNote": "* يتم إنشاء الروابط عبر Awin، شبكة التسويق بالعمولة الرسمية لهذه المتاجر."
+  },
+  "Plans": {
+    "heading": "ابدأ بالتسجيل",
+    "description": "أنشئ حسابك واستخدم الخطة المجانية لإنشاء أول روابطك. تتوفر الخطط وحدودها داخل المنصة.",
+    "seeAll": "الخطط",
+    "startingAt": "ابتداءً من {price}/شهر"
   },
   "Status": {
     "heading": "حالة المنصة",
@@ -74,6 +184,236 @@
       "submitting": "جارٍ الإرسال...",
       "success": "تم تأكيد الاشتراك! تحقق من بريدك الإلكتروني.",
       "error": "تعذّر إتمام الاشتراك. حاول مرة أخرى."
+    }
+  },
+  "Forms": {
+    "emailInvalid": "البريد الإلكتروني غير صالح",
+    "passwordMismatch": "كلمتا المرور غير متطابقتين",
+    "passwordRequired": "كلمة المرور مطلوبة"
+  },
+  "Live": {
+    "loading": "جارٍ التحميل...",
+    "results": "{count} نتيجة",
+    "saved": "تم حفظ التغييرات"
+  },
+  "FAQ": {
+    "heading": "الأسئلة الشائعة",
+    "subheading": "إجابات مباشرة حول طريقة عمل الأداة.",
+    "beginners": {
+      "question": "هل يناسب المبتدئين؟",
+      "answer": "نعم. لا تحتاج إلى خبرة تقنية: أنشئ حسابًا، واربط متجرًا وقناة، واتبع الخطوات لإنشاء أول رابط."
+    },
+    "affiliate": {
+      "question": "هل يجب أن أكون مسوّقًا بالعمولة؟",
+      "answer": "نعم. تُنشأ الروابط عبر واجهات برمجة التطبيقات الرسمية للمتاجر، لذا يجب أن تكون مسجلًا كمسوّق في البرامج التي تريد استخدامها. الأداة لا تحل محل هذا التسجيل."
+    },
+    "pricing": {
+      "question": "كم التكلفة؟ هل توجد خطة مجانية؟",
+      "answer": "توجد خطة مجانية لإنشاء أول روابطك. أسعار كل خطة وحدودها في صفحة الخطط ومحدّثة دائمًا."
+    },
+    "results": {
+      "question": "متى أرى النتائج؟",
+      "answer": "لا نعد بمدة ولا بنتائج. ما تبيعه يعتمد على المنتج والجمهور وتكرار النشر؛ وتعرض لوحة التحكم النقرات والمؤشرات الخاصة بروابطك لتتابعها."
+    },
+    "setup": {
+      "question": "كيف أبدأ؟",
+      "answer": "أنشئ حسابًا، واربط متجرًا وقناة، وأضف أول منتج. ثم أنشئ رابط الإحالة وجدول النشر."
+    },
+    "channels": {
+      "question": "هل يمكنني النشر على تيليجرام وواتساب؟",
+      "answer": "يستخدم النشر الواجهات الرسمية لقنوات مثل تيليجرام وديسكورد وإنستغرام. لا توجد واجهة رسمية في واتساب للنشر في المجموعات العادية أو مراقبتها، لذلك لا نقدم ذلك."
+    },
+    "integration": {
+      "question": "ما المتاجر والقنوات المدعومة؟",
+      "answer": "تُنشأ الروابط عبر واجهات API الرسمية للمتاجر المعروضة في الشريط أعلاه. يستخدم النشر تكاملات رسمية لقنوات مثل Telegram وDiscord وInstagram ضمن قواعد كل واجهة وحدودها. لا نرسل رسائل جماعية."
+    },
+    "automatic": {
+      "question": "ما هو الوضع التلقائي؟",
+      "answer": "في الوضع شبه التلقائي تُنشئ الأداة مسودة وتوافق عليها قبل النشر؛ وفي الوضع التلقائي يتبع النشر القاعدة التي حددتها. قد يعتمد توفر الوضع التلقائي على الخطة؛ راجع صفحة الخطط."
+    },
+    "data": {
+      "question": "كيف تُعالج بياناتي وبيانات اعتمادي؟",
+      "answer": "تُخزَّن مفاتيح API وبيانات اعتماد التكامل مشفرة، وأنت تختار التكاملات التي تربطها."
+    },
+    "supportApi": {
+      "question": "كيف يعمل الدعم وواجهة البرمجة؟",
+      "answer": "توجد منطقة دعم داخل لوحة التحكم يمكنك فيها فتح الطلبات. نعم. يمكنك إنشاء مفاتيح API من لوحة التحكم للتكامل برمجيًا."
+    }
+  },
+  "CTA": {
+    "heading": "هل أنت مستعد للبدء؟",
+    "subheading": "أنشئ حسابك وانشر أول روابط الإحالة الخاصة بك.",
+    "secondary": "لدي حساب بالفعل"
+  },
+  "Footer": {
+    "tagline": "أتمتة التسويق بالعمولة عبر تكاملات رسمية.",
+    "productTitle": "المنتج",
+    "supportTitle": "الدعم والشؤون القانونية",
+    "accountTitle": "الحساب",
+    "languageTitle": "اللغة",
+    "status": "الحالة",
+    "help": "المساعدة",
+    "privacy": "الخصوصية",
+    "terms": "شروط الاستخدام",
+    "rights": "© {year} {brand}. جميع الحقوق محفوظة."
+  },
+  "Dashboard": {
+    "statsErrorTitle": "تعذر تحميل المقاييس",
+    "linksGenerated": "الروابط المُنشأة",
+    "totalClicks": "إجمالي النقرات",
+    "campaigns": "الحملات",
+    "activeCampaigns": "الحملات النشطة",
+    "activePercent": "{value}% نشطة",
+    "clicksPerLink": "{value} نقرة/رابط",
+    "marketplaceTitle": "النقرات حسب المتجر",
+    "marketplaceSubtitle": "توزيع النقرات بين المتاجر",
+    "marketplaceEmptyTitle": "لم تُسجَّل أي نقرات بعد",
+    "marketplaceEmptyHint": "أنشئ حملات وولّد نقرات لعرض التحليل",
+    "marketplaceUnknown": "غير معروف",
+    "marketplaceSummary": "ملخص",
+    "clicksLabel": "النقرات",
+    "topProductsTitle": "أفضل المنتجات",
+    "topProductsSubtitle": "المنتجات الأكثر نقرًا",
+    "topProductsEmptyTitle": "لا توجد منتجات منقورة بعد",
+    "topProductsEmptyHint": "ستظهر المنتجات الأكثر نقرًا هنا",
+    "topProductsDistribution": "التوزيع",
+    "loadError": "تعذر تحميل البيانات. حاول مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "planUnavailable": "متاح في الباقات التي تتضمن الأتمتة.",
+    "planUpgrade": "عرض الباقات",
+    "automationTitle": "الأتمتة",
+    "automationScheduled": "مجدولة",
+    "automationQueued": "في الانتظار",
+    "automationPublished": "منشورة",
+    "automationFailed": "فاشلة",
+    "recentPosts": "المنشورات الأخيرة",
+    "noPosts": "لا توجد منشورات بعد.",
+    "liveLoading": "جارٍ تحميل لوحة التحكم...",
+    "liveError": "تعذر تحميل لوحة التحكم.",
+    "liveEmpty": "لا توجد بيانات للعرض.",
+    "liveLoaded": "تم تحديث لوحة التحكم.",
+    "postStatus": {
+      "DRAFT": "مسودة",
+      "SCHEDULED": "مجدول",
+      "SENT": "تم الإرسال",
+      "FAILED": "فشل",
+      "CANCELED": "ملغى"
+    }
+  },
+  "Showcase": {
+    "title": "شاهد كيف يتحول المنتج إلى بيع مؤتمت",
+    "description": "بطاقات توضيحية تعرض خصم مجموعة المسوّقين والمتجر وموضع الأتمتة.",
+    "disclaimer": "القيم والمستويات توضيحية وليست بيانات مبيعات حقيقية.",
+    "example": "مثال",
+    "cta": "أنشئ رابطي",
+    "trending": "رائج",
+    "carouselLabel": "عروض توضيحية",
+    "prev": "عرض العروض السابقة",
+    "next": "عرض العروض التالية",
+    "marketplace": "المتجر",
+    "sales": "المبيعات",
+    "withGroup": "مع مجموعة",
+    "withoutGroup": "بدون مجموعة",
+    "withGroupText": "يمنح مسوّقو المجموعة خصمًا بنسبة {pct}% للجمهور.",
+    "withoutGroupText": "بدون مجموعة يبقى السعر كاملًا دون خصم.",
+    "advantage": "الميزة: خصم المجموعة يساعد على تحويل المزيد من النقرات.",
+    "automation": "الأتمتة",
+    "business": "الشركة",
+    "offers": {
+      "headphones": "سماعات لاسلكية",
+      "bottle": "زجاجة حافظة للحرارة",
+      "backpack": "حقيبة ظهر عصرية"
+    },
+    "salesTier": {
+      "low": "عشرات شهريًا",
+      "mid": "مئات شهريًا",
+      "high": "آلاف شهريًا"
+    },
+    "automationText": {
+      "schedule": "جدول النشر على قنواتك.",
+      "link": "أنشئ رابط الإحالة الرسمي بنقرة واحدة.",
+      "report": "استلم تقرير النقرات تلقائيًا."
+    },
+    "businessText": {
+      "team": "تنظّم الشركة فريق المسوّقين في مجموعة.",
+      "coupon": "تحدد الشركة خصم كل مجموعة.",
+      "report": "تتابع الشركة النقرات لكل مجموعة."
+    },
+    "productsTitle": "مثال على ظهور منتجاتك",
+    "productsHint": "هذه البطاقات توضيحية؛ منتجاتك الحقيقية في القائمة أدناه."
+  },
+  "ProblemSolution": {
+    "heading": "روّج دون نسخ ولصق متكرر",
+    "manualTitle": "بالطريقة اليدوية",
+    "manual1": "إنشاء رابط الإحالة في كل متجر",
+    "manual2": "كتابة نص كل منشور",
+    "manual3": "النشر قناة بقناة في الوقت المناسب",
+    "autoTitle": "مع الأداة",
+    "auto1": "سجّل المنتج وأنشئ الرابط عبر التكامل الرسمي",
+    "auto2": "أنشئ النص وجدول النشر",
+    "auto3": "تابع النقرات في لوحة التحكم نفسها"
+  },
+  "Pricing": {
+    "title": "الخطط",
+    "description": "قارن ما تتضمنه كل خطة. الأسعار والحدود تأتي مباشرة من واجهتنا البرمجية.",
+    "currencyNote": "الأسعار بالريال البرازيلي (BRL) وتُحصَّل بالريال.",
+    "cycleLabel": "دورة الفوترة",
+    "monthly": "شهري",
+    "yearly": "سنوي",
+    "recommended": "موصى بها",
+    "ctaPaid": "اشترك",
+    "free": "مجانًا",
+    "perMonth": "/شهر",
+    "perYear": "/سنة",
+    "feature": "الميزة",
+    "caption": "مقارنة الميزات حسب الخطة",
+    "linksPerMonth": "الروابط شهريًا",
+    "publicationsPerMonth": "المنشورات شهريًا",
+    "aiGenerationsPerMonth": "توليدات الذكاء الاصطناعي شهريًا",
+    "api": "الوصول إلى واجهة البرمجة",
+    "teamMembers": "أعضاء الفريق",
+    "automaticMode": "الوضع التلقائي",
+    "included": "مشمول",
+    "notIncluded": "غير مشمول",
+    "unlimited": "غير محدود",
+    "loadError": "تعذر تحميل الخطط الآن.",
+    "retry": "حاول مرة أخرى",
+    "empty": "لا توجد خطط متاحة حاليًا.",
+    "tiers": {
+      "FREE": "مجانية",
+      "STARTER": "المبتدئ",
+      "PRO": "الاحترافية",
+      "BUSINESS": "الوكالات",
+      "ENTERPRISE": "المؤسسات"
+    }
+  },
+  "Pending": {
+    "status": "غير متاحة بعد",
+    "note": "هذه الميزة غير متاحة بعد. عند إطلاقها ستظهر هنا، ولا يتم عرض أي محتوى وهمي في الأثناء.",
+    "back": "العودة إلى لوحة التحكم",
+    "generations": {
+      "title": "سجل التوليد",
+      "description": "راجع النصوص والروابط التي أنشأتها سابقًا."
+    },
+    "coupons": {
+      "title": "القسائم",
+      "description": "اجمع قسائم خصم المتاجر لاستخدامها في ترويجك."
+    },
+    "storyBackgrounds": {
+      "title": "خلفيات القصص",
+      "description": "اختر صور الخلفية لقصص الترويج الخاصة بك."
+    },
+    "affiliations": {
+      "title": "الانتسابات",
+      "description": "اطّلع على تسجيلاتك كمسوّق في كل متجر وأدرها."
+    },
+    "redeem": {
+      "title": "استرداد الرمز",
+      "description": "استخدم رمزًا ترويجيًا لتفعيل ميزة في حسابك."
+    },
+    "referral": {
+      "title": "ادعُ واربح",
+      "description": "ادعُ الآخرين وتابع دعواتك."
     }
   }
 }

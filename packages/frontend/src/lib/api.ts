@@ -53,3 +53,73 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+// --- Cliente tipado do dashboard (única porta para esses endpoints) ---
+
+export interface UserStats {
+  totalLinks: number;
+  totalClicks: number;
+  totalCampaigns: number;
+  activeCampaigns: number;
+}
+
+export interface ClicksByMarketplace {
+  marketplace: string;
+  clickCount: number;
+}
+
+export interface TopProduct {
+  productId: string;
+  name: string;
+  clickCount: number;
+}
+
+export interface AutomationPipelineSummary {
+  scheduled: number;
+  queued: number;
+  published: number;
+  failed: number;
+}
+
+export interface SalesPost {
+  id: string;
+  message: string;
+  imageUrl: string | null;
+  status: string;
+  createdAt: string;
+  targets: {
+    status: string;
+    sentAt: string | null;
+    errorMessage: string | null;
+    connection: { platform: string; label: string };
+  }[];
+}
+
+export interface ActivityItem {
+  id: string;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  createdAt: string;
+}
+
+export interface ActivityPage {
+  items: ActivityItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export const getUserStats = async () => (await api.get<UserStats>("/analytics/stats")).data;
+
+export const getClicksByMarketplace = async () =>
+  (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace")).data;
+
+export const getTopProducts = async () =>
+  (await api.get<TopProduct[]>("/analytics/top-products")).data;
+
+export const getAutomationPipelineSummary = async () =>
+  (await api.get<AutomationPipelineSummary>("/automation/pipeline-summary")).data;
+
+export const getSalesPosts = async () => (await api.get<SalesPost[]>("/automation/posts")).data;
+
+export const getMyActivity = async (page: number, limit: number) =>
+  (await api.get<ActivityPage>("/activity/me", { params: { page, limit } })).data;

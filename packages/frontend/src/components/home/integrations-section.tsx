@@ -24,7 +24,6 @@ import {
   SiSky,
   SiSamsung,
   SiTelegram,
-  SiTiktok,
   SiTripdotcom,
   SiUnderarmour,
   SiVk,
@@ -34,7 +33,6 @@ import {
   SiX,
 } from "react-icons/si";
 
-import { BlurFade } from "@/components/magicui/blur-fade";
 import { Marquee } from "@/components/magicui/marquee";
 
 import { IntegrationBadge } from "./integration-badge";
@@ -49,47 +47,46 @@ import { IntegrationBadge } from "./integration-badge";
 // Armour e Hilton ficam sem cor fixa de propósito: a marca oficial deles é
 // preto/branco, então a cor do texto do tema já resolve isso sozinha.
 const marketplaces = [
-  { imageSrc: "/logos/marketplaces/mercado-livre.svg", label: "Mercado Livre" },
-  { imageSrc: "/logos/marketplaces/amazon.svg", label: "Amazon" },
-  { icon: SiAliexpress, label: "AliExpress" },
-  { icon: SiShopee, label: "Shopee" },
-  { imageSrc: "/logos/marketplaces/magazine-luiza.svg", label: "Magazine Luiza*" },
-  { imageSrc: "/logos/marketplaces/americanas.svg", label: "Americanas*" },
-  { imageSrc: "/logos/marketplaces/casas-bahia.svg", label: "Casas Bahia*" },
-  { icon: SiEbay, label: "eBay" },
-  { icon: SiEtsy, label: "Etsy" },
-  { icon: SiTiktok, label: "TikTok Shop" },
-  { icon: Store, label: "JD.com" },
-  { icon: SiRakuten, label: "Rakuten" },
-  { imageSrc: "/logos/marketplaces/kabum.png", label: "KaBuM!*" },
-  { imageSrc: "/logos/marketplaces/natura.svg", label: "Natura*" },
-  { imageSrc: "/logos/marketplaces/netshoes.svg", label: "Netshoes*" },
-  { imageSrc: "/logos/marketplaces/centauro.svg", label: "Centauro*" },
-  { imageSrc: "/logos/marketplaces/decathlon.svg", label: "Decathlon*" },
-  { icon: Store, label: "Dafiti*" },
-  { imageSrc: "/logos/marketplaces/renner.svg", label: "Renner*" },
-  { imageSrc: "/logos/marketplaces/cea.svg", label: "C&A*" },
-  { icon: Store, label: "Fast Shop*" },
-  { imageSrc: "/logos/marketplaces/tok-stok.png", label: "Tok&Stok*" },
-  { icon: SiLeroymerlin, label: "Leroy Merlin*" },
-  { icon: SiIkea, label: "Ikea*" },
-  { icon: SiNike, label: "Nike*" },
-  { icon: SiAdidas, label: "Adidas*" },
-  { icon: SiUnderarmour, label: "Under Armour*" },
-  { icon: SiSamsung, label: "Samsung*" },
-  { imageSrc: "/logos/marketplaces/dyson.svg", label: "Dyson*" },
-  { icon: SiExpedia, label: "Expedia*" },
-  { icon: SiHilton, label: "Hilton*" },
-  { icon: SiTripdotcom, label: "Trip.com*" },
-  { imageSrc: "/logos/marketplaces/sephora.svg", label: "Sephora*" },
-  { icon: Store, label: "Lookfantastic*" },
-  { imageSrc: "/logos/marketplaces/douglas.svg", label: "Douglas*" },
-  { icon: SiVodafone, label: "Vodafone*" },
-  { icon: SiSky, label: "Sky*" },
-  { imageSrc: "/logos/marketplaces/wayfair.svg", label: "Wayfair*" },
-  { icon: SiNordvpn, label: "NordVPN*" },
-  { icon: SiBookingdotcom, label: "Booking.com*" },
-  { icon: SiHp, label: "HP*" },
+  { imageSrc: "/logos/marketplaces/mercado-livre.svg", id: "mercado-livre" },
+  { imageSrc: "/logos/marketplaces/amazon.svg", id: "amazon" },
+  { icon: SiAliexpress, id: "aliexpress" },
+  { icon: SiShopee, id: "shopee" },
+  { imageSrc: "/logos/marketplaces/magazine-luiza.svg", id: "magazine-luiza", awin: true },
+  { imageSrc: "/logos/marketplaces/americanas.svg", id: "americanas", awin: true },
+  { imageSrc: "/logos/marketplaces/casas-bahia.svg", id: "casas-bahia", awin: true },
+  { icon: SiEbay, id: "ebay" },
+  { icon: SiEtsy, id: "etsy" },
+  { icon: Store, id: "jd" },
+  { icon: SiRakuten, id: "rakuten" },
+  { imageSrc: "/logos/marketplaces/kabum.png", id: "kabum", awin: true },
+  { imageSrc: "/logos/marketplaces/natura.svg", id: "natura", awin: true },
+  { imageSrc: "/logos/marketplaces/netshoes.svg", id: "netshoes", awin: true },
+  { imageSrc: "/logos/marketplaces/centauro.svg", id: "centauro", awin: true },
+  { imageSrc: "/logos/marketplaces/decathlon.svg", id: "decathlon", awin: true },
+  { icon: Store, id: "dafiti", awin: true },
+  { imageSrc: "/logos/marketplaces/renner.svg", id: "renner", awin: true },
+  { imageSrc: "/logos/marketplaces/cea.svg", id: "cea", awin: true },
+  { icon: Store, id: "fast-shop", awin: true },
+  { imageSrc: "/logos/marketplaces/tok-stok.png", id: "tok-stok", awin: true },
+  { icon: SiLeroymerlin, id: "leroy-merlin", awin: true },
+  { icon: SiIkea, id: "ikea", awin: true },
+  { icon: SiNike, id: "nike", awin: true },
+  { icon: SiAdidas, id: "adidas", awin: true },
+  { icon: SiUnderarmour, id: "under-armour", awin: true },
+  { icon: SiSamsung, id: "samsung", awin: true },
+  { imageSrc: "/logos/marketplaces/dyson.svg", id: "dyson", awin: true },
+  { icon: SiExpedia, id: "expedia", awin: true },
+  { icon: SiHilton, id: "hilton", awin: true },
+  { icon: SiTripdotcom, id: "trip-com", awin: true },
+  { imageSrc: "/logos/marketplaces/sephora.svg", id: "sephora", awin: true },
+  { icon: Store, id: "lookfantastic", awin: true },
+  { imageSrc: "/logos/marketplaces/douglas.svg", id: "douglas", awin: true },
+  { icon: SiVodafone, id: "vodafone", awin: true },
+  { icon: SiSky, id: "sky", awin: true },
+  { imageSrc: "/logos/marketplaces/wayfair.svg", id: "wayfair", awin: true },
+  { icon: SiNordvpn, id: "nordvpn", awin: true },
+  { icon: SiBookingdotcom, id: "booking-com", awin: true },
+  { icon: SiHp, id: "hp", awin: true },
 ];
 
 const channels = [
@@ -116,7 +113,7 @@ export async function IntegrationsSection() {
       className="scroll-mt-20 py-section"
     >
       <div className="mx-auto max-w-6xl px-gutter">
-        <BlurFade inView>
+        <div>
           <div className="mx-auto max-w-2xl text-center">
             <h2
               id="integrations-heading"
@@ -128,7 +125,7 @@ export async function IntegrationsSection() {
               {t("subheading")}
             </p>
           </div>
-        </BlurFade>
+        </div>
 
         <div className="mt-8 space-y-8">
           <div>
@@ -139,22 +136,21 @@ export async function IntegrationsSection() {
               <Marquee pauseOnHover className="[--duration:40s]">
                 {marketplaces.map((item) => (
                   <IntegrationBadge
-                    key={item.label}
-                    icon={item.icon}
+                    key={item.id}
+                    icon={"icon" in item ? item.icon : undefined}
                     imageSrc={"imageSrc" in item ? item.imageSrc : undefined}
-                    label={item.label}
+                    label={t(`stores.${item.id}`) + ("awin" in item ? "*" : "")}
                   />
                 ))}
               </Marquee>
             </div>
             <p className="mx-auto mt-4 flex max-w-prose flex-wrap items-center justify-center gap-2 text-center text-sm text-muted-foreground">
-              * geram link de afiliado através da{" "}
               <img
                 src="/logos/partners/awin.svg"
-                alt="Awin"
+                alt=""
                 className="inline-block h-3.5 w-auto align-text-bottom dark:invert"
               />
-              , rede oficial de afiliados dessas lojas.
+              {t("awinNote")}
             </p>
           </div>
 

@@ -13,7 +13,7 @@ interface MarqueeProps extends ComponentPropsWithoutRef<"div"> {
 
 /**
  * Faixa contínua (Magic UI), CSS puro. Duplica o conteúdo `repeat` vezes para o
- * loop. Só a primeira cópia é exposta a leitores de tela. Em movimento reduzido
+ * loop. Só a primeira cópia é exposta a leitores de tela e à ordem de tab (`inert`). Em movimento reduzido
  * a primeira cópia quebra linha e mostra cada item uma vez; as outras somem
  * (`motion-reduce:hidden`) e nenhum item fica escondido por overflow.
  */
@@ -25,7 +25,7 @@ export function Marquee({
   vertical = false,
   repeat = 3,
   ...props
-}: MarqueeProps) {
+}: Readonly<MarqueeProps>) {
   return (
     <div
       {...props}
@@ -42,11 +42,13 @@ export function Marquee({
         <div
           key={i}
           aria-hidden={i === 0 ? undefined : true}
+          {...(i === 0 ? {} : { inert: true })}
           className={cn("flex shrink-0 justify-around gap-(--gap)", {
             "animate-marquee flex-row motion-reduce:flex-wrap motion-reduce:justify-center":
               !vertical,
             "animate-marquee-vertical flex-col": vertical,
-            "group-hover:[animation-play-state:paused]": pauseOnHover,
+            "group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]":
+              pauseOnHover,
             "[animation-direction:reverse]": reverse,
             "motion-reduce:hidden": i > 0,
           })}

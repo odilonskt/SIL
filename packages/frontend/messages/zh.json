@@ -1,7 +1,7 @@
 {
   "Nav": {
-    "brand": "Feedback Pro",
-    "howItWorks": "使用方法",
+    "brand": "SIL",
+    "features": "功能",
     "integrations": "电商平台与渠道",
     "login": "登录",
     "register": "注册",
@@ -11,44 +11,154 @@
     "blog": "博客",
     "skipToContent": "跳到主要内容",
     "menu": "打开菜单",
-    "menuTitle": "菜单"
+    "menuTitle": "菜单",
+    "ctaPrimary": "免费开始",
+    "mainNav": "主导航",
+    "navGroups": {
+      "promote": "推广",
+      "offers": "寻找优惠",
+      "operation": "我的运营",
+      "account": "账户",
+      "help": "帮助"
+    },
+    "navItems": {
+      "dashboard": "仪表盘",
+      "products": "商品",
+      "affiliateLinks": "联盟链接",
+      "automations": "自动化",
+      "bots": "机器人",
+      "reports": "报表",
+      "feedback": "反馈",
+      "users": "用户",
+      "settings": "设置",
+      "help": "帮助"
+    },
+    "more": "更多",
+    "mobileNav": "移动主导航",
+    "pricing": "价格",
+    "faq": "常见问题"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
     "titleStart": "推广联盟商品",
     "titleHighlight": "无需手动操作",
     "description": "为各大电商平台生成官方链接,基于真实优惠数据搭建推广活动,并自动发布到你的渠道——提供真实点击数据,而非估算。",
-    "ctaPrimary": "立即开始",
-    "ctaSecondary": "我已有账号"
+    "ctaSecondary": "我已有账号",
+    "exampleBadge": "示例",
+    "offersLabel": "示例优惠",
+    "offerAria": "示例:{name}",
+    "offerStore": "示例店铺",
+    "offers": {
+      "headphones": "无线耳机",
+      "bottle": "保温杯",
+      "backpack": "旅行背包"
+    },
+    "guarantees": {
+      "label": "我们的保证",
+      "official": "电商平台官方集成",
+      "noCard": "无需绑定银行卡",
+      "metrics": "真实点击数据"
+    }
   },
-  "HowItWorks": {
-    "heading": "使用方法",
-    "subheading": "从商品链接到点击数据,只需四步。",
-    "stepLabel": "第 {number} 步",
-    "steps": {
-      "generateLink": {
-        "title": "生成官方链接",
-        "description": "粘贴商品链接(或名称),我们会使用每个平台的官方联盟计划,为你生成正确的联盟链接。"
+  "Features": {
+    "heading": "联盟营销自动化功能",
+    "subheading": "一个平台集齐所需功能",
+    "single": {
+      "title": "单条发布",
+      "description": "亲自查看链接如何变成可发布的广告。"
+    },
+    "multiMarketplace": {
+      "title": "支持的电商平台",
+      "description": "支持主要商店和联盟平台"
+    },
+    "automation": {
+      "title": "自动化",
+      "description": "通过官方集成定时发布到你的渠道"
+    },
+    "tracking": {
+      "title": "点击指标",
+      "description": "用真实数据追踪每个链接的点击"
+    },
+    "privacy": {
+      "title": "隐私",
+      "description": "数据加密与安全保护"
+    },
+    "demo": {
+      "title": "实际体验",
+      "note": "使用示例数据的演示",
+      "step1": "1. 示例链接",
+      "generate": "生成广告",
+      "generated": "广告已生成：{name}。请选择目的地和时间。",
+      "step3": "3. 选择目的地和时间",
+      "destinationLabel": "目的地",
+      "timeLabel": "时间",
+      "destinations": {
+        "telegram": "Telegram",
+        "discord": "Discord"
       },
-      "buildCampaign": {
-        "title": "用真实筛选条件搭建推广活动",
-        "description": "选择商品,设置最低折扣和最低评分——系统会根据真实数据选出最佳优惠,而非凭空猜测。"
+      "times": {
+        "now": "现在",
+        "evening": "今天 18:00",
+        "tomorrow": "明天 09:00"
       },
-      "publish": {
-        "title": "自动发布",
-        "description": "启用推广活动后,它会按你设定的时间间隔自动运行,发布到 Telegram、Discord、WhatsApp 或 Instagram。"
-      },
-      "trackClicks": {
-        "title": "追踪真实点击",
-        "description": "每个链接都会被追踪——点击率和点击数均来自真实数据。绝不估算无法确认的转化。"
-      }
+      "scheduled": "已安排发布到 {destination}，{time}（示例）。",
+      "cta": "创建账户以真正发布"
     }
   },
   "Integrations": {
     "heading": "所有电商平台和渠道,一站搞定",
     "subheading": "为每个平台生成正确的链接,并自动发布到你受众所在的渠道。",
     "marketplacesLabel": "支持的电商平台",
-    "channelsLabel": "自动发布至"
+    "channelsLabel": "自动发布至",
+    "stores": {
+      "mercado-livre": "Mercado Livre",
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "shopee": "Shopee",
+      "magazine-luiza": "Magazine Luiza",
+      "americanas": "Americanas",
+      "casas-bahia": "Casas Bahia",
+      "ebay": "eBay",
+      "etsy": "Etsy",
+      "jd": "JD.com",
+      "rakuten": "Rakuten",
+      "kabum": "KaBuM!",
+      "natura": "Natura",
+      "netshoes": "Netshoes",
+      "centauro": "Centauro",
+      "decathlon": "Decathlon",
+      "dafiti": "Dafiti",
+      "renner": "Renner",
+      "cea": "C&A",
+      "fast-shop": "Fast Shop",
+      "tok-stok": "Tok&Stok",
+      "leroy-merlin": "Leroy Merlin",
+      "ikea": "Ikea",
+      "nike": "Nike",
+      "adidas": "Adidas",
+      "under-armour": "Under Armour",
+      "samsung": "Samsung",
+      "dyson": "Dyson",
+      "expedia": "Expedia",
+      "hilton": "Hilton",
+      "trip-com": "Trip.com",
+      "sephora": "Sephora",
+      "lookfantastic": "Lookfantastic",
+      "douglas": "Douglas",
+      "vodafone": "Vodafone",
+      "sky": "Sky",
+      "wayfair": "Wayfair",
+      "nordvpn": "NordVPN",
+      "booking-com": "Booking.com",
+      "hp": "HP"
+    },
+    "awinNote": "* 通过这些商店的官方联盟网络 Awin 生成链接。"
+  },
+  "Plans": {
+    "heading": "从注册开始",
+    "description": "创建账户，使用免费方案生成您的第一批链接。各方案及其限额可在平台内查看。",
+    "seeAll": "方案",
+    "startingAt": "每月 {price} 起"
   },
   "Status": {
     "heading": "平台状态",
@@ -74,6 +184,236 @@
       "submitting": "发送中...",
       "success": "订阅成功!请查收邮件。",
       "error": "订阅失败,请重试。"
+    }
+  },
+  "Forms": {
+    "emailInvalid": "电子邮件无效",
+    "passwordMismatch": "两次输入的密码不一致",
+    "passwordRequired": "密码为必填项"
+  },
+  "Live": {
+    "loading": "加载中...",
+    "results": "{count} 条结果",
+    "saved": "更改已保存"
+  },
+  "FAQ": {
+    "heading": "常见问题",
+    "subheading": "关于工具如何运作的直接解答。",
+    "beginners": {
+      "question": "新手也能用吗？",
+      "answer": "可以。无需技术经验：创建账户，连接商店和渠道，按步骤生成第一个链接即可。"
+    },
+    "affiliate": {
+      "question": "我需要是联盟会员吗？",
+      "answer": "需要。链接通过各商店的官方 API 生成，因此你必须已在想使用的联盟计划中注册。本工具不能代替该注册。"
+    },
+    "pricing": {
+      "question": "费用是多少？有免费方案吗？",
+      "answer": "有免费方案，可用来生成你的第一批链接。各方案的价格和额度显示在方案页面，始终保持最新。"
+    },
+    "results": {
+      "question": "多久能看到结果？",
+      "answer": "我们不承诺时间，也不承诺结果。销量取决于商品、受众和发布频率；仪表盘会显示你链接的点击量等指标，方便你跟踪。"
+    },
+    "setup": {
+      "question": "如何开始？",
+      "answer": "创建账户，连接商店和渠道，添加第一件商品。然后生成联盟链接并安排发布。"
+    },
+    "channels": {
+      "question": "可以发布到 Telegram 和 WhatsApp 吗？",
+      "answer": "发布使用 Telegram、Discord 和 Instagram 等渠道的官方 API。WhatsApp 没有用于向普通群组发布或监控群组的官方 API，因此我们不提供该功能。"
+    },
+    "integration": {
+      "question": "支持哪些商店和渠道？",
+      "answer": "链接通过上方商店栏中各商店的官方 API 生成。发布使用 Telegram、Discord、Instagram 等渠道的官方集成，并遵守各 API 的规则和限额。我们不做群发。"
+    },
+    "automatic": {
+      "question": "什么是自动模式？",
+      "answer": "在半自动模式下，工具会生成草稿，由你审核后再发布；在自动模式下，则按你设置的规则发布。自动模式是否可用可能取决于方案，请查看方案页面。"
+    },
+    "data": {
+      "question": "我的数据和凭据如何处理？",
+      "answer": "API 密钥和集成凭据以加密方式存储，您可以自行选择要连接的集成。"
+    },
+    "supportApi": {
+      "question": "支持和 API 如何运作？",
+      "answer": "控制台内设有支持区域，您可以在其中提交请求。 有。您可以在控制台中生成 API 密钥，以编程方式集成。"
+    }
+  },
+  "CTA": {
+    "heading": "准备好开始了吗？",
+    "subheading": "创建账户，发布您的第一批联盟链接。",
+    "secondary": "我已有账户"
+  },
+  "Footer": {
+    "tagline": "通过官方集成实现联盟营销自动化。",
+    "productTitle": "产品",
+    "supportTitle": "支持与法律",
+    "accountTitle": "账户",
+    "languageTitle": "语言",
+    "status": "状态",
+    "help": "帮助",
+    "privacy": "隐私政策",
+    "terms": "使用条款",
+    "rights": "© {year} {brand}。保留所有权利。"
+  },
+  "Dashboard": {
+    "statsErrorTitle": "加载指标失败",
+    "linksGenerated": "已生成的链接",
+    "totalClicks": "总点击数",
+    "campaigns": "活动",
+    "activeCampaigns": "进行中的活动",
+    "activePercent": "{value}% 进行中",
+    "clicksPerLink": "{value} 次点击/链接",
+    "marketplaceTitle": "各市场点击数",
+    "marketplaceSubtitle": "各市场的点击分布",
+    "marketplaceEmptyTitle": "尚无点击记录",
+    "marketplaceEmptyHint": "创建活动并产生点击后即可查看分析",
+    "marketplaceUnknown": "未知",
+    "marketplaceSummary": "摘要",
+    "clicksLabel": "点击",
+    "topProductsTitle": "热门商品",
+    "topProductsSubtitle": "点击最多的商品",
+    "topProductsEmptyTitle": "尚无被点击的商品",
+    "topProductsEmptyHint": "点击最多的商品将显示在这里",
+    "topProductsDistribution": "分布",
+    "loadError": "无法加载数据，请重试。",
+    "retry": "重试",
+    "planUnavailable": "包含自动化的套餐可用。",
+    "planUpgrade": "查看套餐",
+    "automationTitle": "自动化",
+    "automationScheduled": "已计划",
+    "automationQueued": "排队中",
+    "automationPublished": "已发布",
+    "automationFailed": "失败",
+    "recentPosts": "最近的帖子",
+    "noPosts": "暂无帖子。",
+    "liveLoading": "正在加载仪表板...",
+    "liveError": "无法加载仪表板。",
+    "liveEmpty": "没有可显示的数据。",
+    "liveLoaded": "仪表板已更新。",
+    "postStatus": {
+      "DRAFT": "草稿",
+      "SCHEDULED": "已计划",
+      "SENT": "已发送",
+      "FAILED": "失败",
+      "CANCELED": "已取消"
+    }
+  },
+  "Showcase": {
+    "title": "看看商品如何变成自动化销售",
+    "description": "示例卡片展示联盟分组折扣、所在市场以及自动化的作用。",
+    "disclaimer": "数值和档位仅为示意，并非真实销售数据。",
+    "example": "示例",
+    "cta": "生成我的链接",
+    "trending": "热门",
+    "carouselLabel": "示例商品",
+    "prev": "查看上一批商品",
+    "next": "查看下一批商品",
+    "marketplace": "市场",
+    "sales": "销量",
+    "withGroup": "有分组",
+    "withoutGroup": "无分组",
+    "withGroupText": "分组联盟成员可向公众提供 {pct}% 的折扣。",
+    "withoutGroupText": "没有分组时按原价销售，没有折扣。",
+    "advantage": "优势：分组折扣有助于提高点击转化。",
+    "automation": "自动化",
+    "business": "企业",
+    "offers": {
+      "headphones": "无线耳机",
+      "bottle": "保温瓶",
+      "backpack": "城市背包"
+    },
+    "salesTier": {
+      "low": "每月数十件",
+      "mid": "每月数百件",
+      "high": "每月数千件"
+    },
+    "automationText": {
+      "schedule": "为你的渠道安排定时发布。",
+      "link": "一键生成官方联盟链接。",
+      "report": "自动接收点击报告。"
+    },
+    "businessText": {
+      "team": "企业把联盟团队组织成一个分组。",
+      "coupon": "企业为每个分组设置折扣。",
+      "report": "企业按分组查看点击。"
+    },
+    "productsTitle": "商品展示示例",
+    "productsHint": "这些卡片仅为示意，你的真实商品在下方列表中。"
+  },
+  "ProblemSolution": {
+    "heading": "推广，不必反复复制粘贴",
+    "manualTitle": "手动方式",
+    "manual1": "在每个商店生成联盟链接",
+    "manual2": "为每条发布撰写文案",
+    "manual3": "逐个渠道在合适的时间发布",
+    "autoTitle": "使用本工具",
+    "auto1": "登记商品，通过官方集成生成链接",
+    "auto2": "生成文案并安排发布",
+    "auto3": "在同一个仪表盘查看点击"
+  },
+  "Pricing": {
+    "title": "方案",
+    "description": "比较各方案包含的内容。价格和额度直接来自我们的 API。",
+    "currencyNote": "价格以巴西雷亚尔（BRL）计，以雷亚尔收费。",
+    "cycleLabel": "计费周期",
+    "monthly": "按月",
+    "yearly": "按年",
+    "recommended": "推荐",
+    "ctaPaid": "订阅",
+    "free": "免费",
+    "perMonth": "/月",
+    "perYear": "/年",
+    "feature": "功能",
+    "caption": "各方案功能对比",
+    "linksPerMonth": "每月链接数",
+    "publicationsPerMonth": "每月发布数",
+    "aiGenerationsPerMonth": "每月 AI 生成次数",
+    "api": "API 访问",
+    "teamMembers": "团队成员",
+    "automaticMode": "自动模式",
+    "included": "包含",
+    "notIncluded": "不包含",
+    "unlimited": "无限制",
+    "loadError": "暂时无法加载方案。",
+    "retry": "重试",
+    "empty": "目前没有可用方案。",
+    "tiers": {
+      "FREE": "免费",
+      "STARTER": "入门版",
+      "PRO": "专业版",
+      "BUSINESS": "机构版",
+      "ENTERPRISE": "企业版"
+    }
+  },
+  "Pending": {
+    "status": "暂不可用",
+    "note": "此功能暂未开放。开放后会显示在这里；在此之前不会显示任何模拟内容。",
+    "back": "返回仪表盘",
+    "generations": {
+      "title": "生成历史",
+      "description": "查看你之前生成的文案和链接。"
+    },
+    "coupons": {
+      "title": "优惠券",
+      "description": "汇集商店的折扣券，用于你的推广。"
+    },
+    "storyBackgrounds": {
+      "title": "快拍背景",
+      "description": "为你的推广快拍选择背景图片。"
+    },
+    "affiliations": {
+      "title": "联盟注册",
+      "description": "查看并管理你在各商店的联盟注册。"
+    },
+    "redeem": {
+      "title": "兑换码",
+      "description": "使用促销码为你的账户启用权益。"
+    },
+    "referral": {
+      "title": "邀请有礼",
+      "description": "邀请他人并跟踪你的邀请。"
     }
   }
 }
