@@ -8,8 +8,6 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-skills:
-  - vercel-react-best-practices
 model: inherit
 ---
 

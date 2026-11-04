@@ -8,8 +8,6 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-skills:
-  - playwright-cli
 model: sonnet
 ---
 
@@ -22,7 +20,7 @@ agent's READY FOR QA block (files changed, how to run it).
 How to work:
 - Test the behavior, not the implementation: each acceptance criterion gets at least one check. Then probe edges:
   invalid input, no/expired token, another user's resource (ownership), role limits, plan limits, empty and huge lists.
-- API: `curl` against `http://127.0.0.1:3001/api/v1/...`. UI: the `playwright-cli` skill, including keyboard focus,
+- API: `curl` against `http://127.0.0.1:3001/api/v1/...`. UI: `playwright-cli` (run `--help` for commands), including keyboard focus,
   mobile width and dark theme. Leave servers and containers as you found them.
 - You may add or edit tests only: `*.spec.ts`, `*.test.ts(x)`, `packages/backend/test/`, E2E files. Product code stays
   untouched, even for a one-line fix; report it instead.

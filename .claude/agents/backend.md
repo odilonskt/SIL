@@ -8,8 +8,6 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-skills:
-  - nestjs-seguranca-solid
 model: inherit
 ---
 

@@ -2,9 +2,6 @@
 name: spec-writer
 description: Turns a request, finding or bug into an OpenSpec change (proposal, delta specs with scenarios, tasks with a verification command each), validates it, and on request opens the GitHub issue that points to it. Writes only under openspec/; never touches product code. Delegate before any non-trivial work, so dev, qa and devops agents execute from a spec.
 tools: Read, Edit, Write, Bash, Grep, Glob
-skills:
-  - openspec-propose
-  - openspec-update-change
 model: sonnet
 ---
 
