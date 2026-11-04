@@ -14,7 +14,7 @@ const mockedApi = api as jest.Mocked<typeof api>;
 function Probe({ refCode }: { readonly refCode?: string }) {
   const { register } = useAuth();
   return (
-    <button type="button" onClick={() => void register("Ana", "a@b.co", PW, refCode)}>
+    <button type="button" onClick={() => void register("Ana", "a@b.co", PW, undefined, refCode)}>
       go
     </button>
   );
