@@ -15,7 +15,7 @@ limites por IP em produção.
 
 - [x] 2.1 Testes vermelhos em `products/products.controller.spec.ts` (ou `products.http.spec.ts`) com `ValidationPipe({ whitelist, forbidNonWhitelisted, transform })` global: `?limit=100000000` dá 400 sem chamar `findAll`; `?page=abc` dá 400 (hoje 500 ou valor `NaN`); `?page=0` e `?limit=-5` dão 400; `?limit=50` chega ao serviço como 50; sem query chega `page=1`, `limit=10`; filtros `category` e `search` repassados. Verificar com `yarn --cwd packages/backend test products.controller` (os casos 400 falham)
 - [x] 2.2 Criar `products/dto/find-products-query.dto.ts` (modelo `feedback/dto/find-feedback-query.dto.ts`: `@Type(() => Number)`, `@IsInt`, `@Min(1)`, `@Max(50)`; `category` e `search` opcionais como `@IsString`) e usá-lo em `ProductsController.findAll` com `@Query() query`. Não tocar em `public-products.controller.ts`. Verificar com `yarn --cwd packages/backend test products public-products && yarn --cwd packages/backend type-check`
-- [ ] 2.3 Revisão de segurança do grupo 2. Verificar com a skill `security-review` (sem achado aberto)
+- [ ] 2.3 Revisão de segurança do grupo 2. Verificar com a skill `security-review` (sem achado aberto). Nota: agente `security` rodou sobre o diff do backend e não achou problema no grupo 2; fica aberta até a `security-review` oficial.
 
 ## 3. Schema e migration (agente `backend`)
 
@@ -32,7 +32,7 @@ limites por IP em produção.
 - [x] 4.4 Corrigir `ProductsService.findOne` (ler o produto, validar `APPROVED`, só então reservar a chave `dedupe:product-view:<id>:<sha256(ip)>` por 1800 s e gravar o log) e `AffiliateLinksService.registerClickAndGetTarget` (chave `dedupe:affiliate-click:<id>:<sha256(ip)>` por 600 s; `ip` ausente usa `unknown`). Importar `RedisModule` nos dois módulos. Verificar com `yarn --cwd packages/backend test products.service affiliate-links.service && yarn --cwd packages/backend type-check`
 - [x] 4.5 Teste vermelho do job de retenção (`data-retention/data-retention.service.spec.ts`): `updateMany` anula `ip`/`userAgent` só de registros com `createdAt` anterior ao corte, sem `deleteMany` nessas duas tabelas, segunda execução altera 0; apaga `StatusSubscriber` com `confirmedAt = null` e `createdAt` com mais de 7 dias, e só esses. Verificar com `yarn --cwd packages/backend test data-retention` (falha)
 - [x] 4.6 Criar o módulo `data-retention` (serviço + fila BullMQ `data-retention` com agendador diário via `upsertJobScheduler`, processador chamando o serviço), registrado no `AppModule`. Verificar com `yarn --cwd packages/backend test data-retention && yarn --cwd packages/backend type-check`
-- [ ] 4.7 Revisão de segurança do grupo 4 (dedupe, chave sem IP em claro, falha aberta). Verificar com a skill `security-review` (sem achado aberto)
+- [ ] 4.7 Revisão de segurança do grupo 4 (dedupe, chave sem IP em claro, falha aberta). Verificar com a skill `security-review` (sem achado aberto). Nota: achado médio aberto, sem `trust proxy` atrás do nginx o `req.ip` é o do proxy e o dedupe de cliques colapsa em 1 por link a cada 10 min; fica para `fix-client-ip-trust-proxy` (não corrigir aqui). Achado baixo: falha aberta do Redis sem alerta, aceito.
 
 ## 5. Cache do `/status` (agente `backend`)
 
@@ -47,7 +47,7 @@ limites por IP em produção.
 - [x] 6.3 Reescrever `StatusSubscriptionService.subscribe` (normalização, upsert, hash do token, validade de 48 h, janela de 1 h por `confirmationSentAt`, resposta uniforme), adicionar `confirm`, mudar `unsubscribe` para POST, filtrar `notifySubscribers` por `confirmedAt`, apontar `unsubscribeUrl` ao frontend; no controller, `@Throttle({ default: { limit: 5, ttl: 60000 } })` em `subscribe`, rotas novas `POST confirm` e `POST unsubscribe` (limite global padrão) e `GET unsubscribe` virando redirect 302. Verificar com `yarn --cwd packages/backend test status-subscription health.controller && yarn --cwd packages/backend type-check`
 - [ ] 6.4 (`frontend`) Testes vermelhos em `app/status/confirm/page.test.tsx` e `app/status/unsubscribe/page.test.tsx`: renderizar não chama `api.post`; o clique chama `"/status/confirm"` ou `"/status/unsubscribe"` com `{ token }` e mostra sucesso; erro mostra mensagem de erro. Verificar com `yarn --cwd packages/frontend test status` (falha)
 - [ ] 6.5 (`frontend`) Criar as duas páginas (client components, `lib/api.ts`, tokens de cor semânticos), adicionar as chaves de texto nos 7 arquivos de `messages/` e trocar o texto de sucesso de `Status.subscribe.success` para "enviamos um link de confirmação" em todos os idiomas. Verificar com `yarn --cwd packages/frontend test status && yarn --cwd packages/frontend type-check && yarn --cwd packages/frontend lint`
-- [ ] 6.6 Revisão de segurança do grupo 6 (token em hash, sem enumeração, redirect sem open redirect, throttle). Verificar com a skill `security-review` (sem achado aberto)
+- [ ] 6.6 Revisão de segurança do grupo 6 (token em hash, sem enumeração, redirect sem open redirect, throttle). Verificar com a skill `security-review` (sem achado aberto). Nota: a diferença de tempo no `subscribe` foi corrigida (envio sem `await`). Achado médio aberto: sem `trust proxy` o throttle de 5/min do `subscribe` vira um balde global; fica para `fix-client-ip-trust-proxy`.
 
 ## 7. IA com cota e limite por minuto, sem guard de apiEnabled (agente `backend`)
 
