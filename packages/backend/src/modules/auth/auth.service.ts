@@ -183,12 +183,35 @@ export class AuthService {
 
     await this.planAccess.assignFreePlan(user.id);
     await this.logAuthEvent('USER_CREATED', user.id, meta);
+    await this.recordReferralSignup(user.id, registerDto.ref);
 
     const token = await this.issueSession(user);
     return {
       user: this.sanitizeUser(user),
       access_token: token,
     };
+  }
+
+  // Indicação nunca quebra nem revela nada no cadastro: ref inexistente,
+  // inativo ou auto-indicação são ignorados em silêncio.
+  private async recordReferralSignup(userId: string, ref?: string) {
+    if (!ref) {
+      return;
+    }
+    try {
+      const code = await this.prisma.referralCode.findUnique({
+        where: { code: ref },
+        select: { id: true, userId: true, active: true },
+      });
+      if (!code || !code.active || code.userId === userId) {
+        return;
+      }
+      await this.prisma.referralSignup.create({
+        data: { referredUserId: userId, referralCodeId: code.id },
+      });
+    } catch (error) {
+      this.logger.warn(`Falha ao registrar indicação: ${(error as Error).message}`);
+    }
   }
 
   async oauthLogin(profile: OAuthProfile, meta: RequestMeta = {}) {

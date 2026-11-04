@@ -20,4 +20,6 @@ export interface ProductData {
 export interface MarketplaceProvider {
   generateAffiliateLink(input: AffiliateLinkInput): Promise<AffiliateLinkResult>;
   validateProductUrl(url: string): Promise<ProductData>;
+  /** Host da URL pertence a este marketplace? Ausente = provider sem allow-list (ex.: Awin genérica). */
+  acceptsTargetUrl?(url: URL): boolean;
 }

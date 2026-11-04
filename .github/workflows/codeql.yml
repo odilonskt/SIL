@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   analyze:
+    # Repo privado precisa de GitHub Code Security (pago); ligue com a variavel CODEQL_ENABLED=true depois de ativar.
+    if: vars.CODEQL_ENABLED == 'true'
     name: Análise CodeQL
     runs-on: ubuntu-latest
     timeout-minutes: 30

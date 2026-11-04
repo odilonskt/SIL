@@ -14,6 +14,10 @@ export class BookingComProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)booking\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

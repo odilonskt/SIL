@@ -111,7 +111,7 @@ o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. R
 | `pr-validation.yml` | PR para `main`/`develop`, push em `develop` | Portão único, jobs em paralelo com cache do yarn: `Commits semânticos`, `Lint` (backend `lint:check` bloqueia; frontend consultivo), `Type Check` (backend, frontend, mcp), `Testes` (cobertura + mcp), `Build` (+ `prisma validate`). `Validação de PR` agrega os bloqueantes. Consultivos: `yarn audit` e dependency review |
 | `backend.yml` | mudou `packages/backend/**`, `nx.json` | só o extra: testes e2e com Postgres |
 | `frontend.yml` | mudou `packages/frontend/**`, `nx.json` | só o extra: Lighthouse (consultivo) |
-| `codeql.yml` | PR, push em `main`, semanal | CodeQL `javascript-typescript` |
+| `codeql.yml` | PR, push em `main`, semanal | CodeQL `javascript-typescript` | Só roda com a variável de repositório `CODEQL_ENABLED=true` (exige Code scanning ativo; em repo privado é o GitHub Code Security, pago).
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
 | `ai-task.yml` | label `ai-task` numa issue | A IA lê a issue, escreve a spec, implementa e abre o PR (ver seção abaixo) |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |

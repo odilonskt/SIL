@@ -14,6 +14,10 @@ export class HpProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)hp\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

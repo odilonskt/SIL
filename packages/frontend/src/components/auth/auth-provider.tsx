@@ -44,7 +44,13 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<LoginResult>;
   verifyTwoFactorLogin: (pendingToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
-  register: (name: string, email: string, password: string, next?: string) => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    next?: string,
+    ref?: string
+  ) => Promise<void>;
   updateUser: (userData: Partial<User>) => void;
   refreshUser: () => Promise<void>;
 }
@@ -123,7 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     name: string,
     email: string,
     password: string,
-    next = "/dashboard"
+    next = "/dashboard",
+    ref?: string
   ): Promise<void> => {
     setIsLoading(true);
     try {
@@ -131,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
         name,
         email,
         password,
+        ...(ref && { ref }),
       });
       setUser(response.data.user);
       router.push(next);

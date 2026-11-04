@@ -1,4 +1,4 @@
-import { Activity, Bot, LifeBuoy, Package, Users } from "lucide-react";
+import { Activity, Bot, LifeBuoy, Package, Ticket, Users } from "lucide-react";
 import Link from "next/link";
 
 import { StatsCards } from "@/components/dashboard/stats-cards";
@@ -11,6 +11,12 @@ const QUICK_LINKS = [
     href: "/admin/products",
     icon: Package,
     description: "Moderação e aprovação",
+  },
+  {
+    name: "Cupons",
+    href: "/admin/coupons",
+    icon: Ticket,
+    description: "Cupons dos marketplaces",
   },
   { name: "Bots", href: "/admin/bots", icon: Bot, description: "Canais e conexões sociais" },
   { name: "Suporte", href: "/admin/support", icon: LifeBuoy, description: "Tickets abertos" },

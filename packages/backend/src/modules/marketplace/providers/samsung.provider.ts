@@ -14,6 +14,10 @@ export class SamsungProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)samsung\.com$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

@@ -25,6 +25,7 @@
       "dashboard": "لوحة التحكم",
       "products": "المنتجات",
       "affiliateLinks": "روابط الإحالة",
+      "coupons": "القسائم",
       "automations": "الأتمتة",
       "bots": "الروبوتات",
       "reports": "التقارير",
@@ -414,5 +415,115 @@
       "title": "ادعُ واربح",
       "description": "ادعُ الآخرين وتابع دعواتك."
     }
+  },
+  "Coupons": {
+    "title": "القسائم",
+    "subtitle": "قسائم المتاجر النشطة لمشاركتها مع رابط الأفلييت الخاص بك.",
+    "limitNote": "القسيمة تخص المتجر: نحتسب النقرات على رابطك لكن لا يمكننا معرفة ما إذا استُخدمت القسيمة في المتجر.",
+    "sessionRequired": "يجب تسجيل الدخول لعرض القسائم.",
+    "filterLabel": "المتجر",
+    "filterAll": "الكل",
+    "empty": "لا توجد قسائم نشطة حاليًا.",
+    "errorLoad": "تعذّر تحميل القسائم.",
+    "forbiddenPlan": "باقتك لا تسمح بإنشاء روابط أفلييت.",
+    "upgradePlan": "عرض الباقات",
+    "affiliateNotice": "عند إنشاء رابطك تُشارَك القسيمة مع رابط أفلييت.",
+    "card": {
+      "copy": "نسخ",
+      "copied": "تم نسخ القسيمة {code}",
+      "copyFailed": "تعذّر النسخ",
+      "linkCopied": "تم نسخ الرابط",
+      "validUntil": "صالحة حتى {date}",
+      "minOrder": "الحد الأدنى للطلب {value}",
+      "terms": "الشروط: {terms}",
+      "share": "أنشئ رابطي",
+      "sharing": "جارٍ الإنشاء...",
+      "linkReady": "تم إنشاء الرابط",
+      "myLink": "رابطي",
+      "shareError": "تعذّر إنشاء الرابط",
+      "createPost": "أنشئ منشورًا بهذه القسيمة"
+    },
+    "discount": {
+      "percent": "خصم {value}%",
+      "fixed": "خصم {value}",
+      "freeShipping": "شحن مجاني"
+    },
+    "clicks": {
+      "title": "النقرات لكل قسيمة",
+      "description": "النقرات على روابط القسائم الخاصة بك.",
+      "empty": "لا توجد نقرات على روابط القسائم بعد.",
+      "count": "{count, plural, zero {# نقرة} one {نقرة واحدة} two {نقرتان} few {# نقرات} many {# نقرة} other {# نقرة}}",
+      "unknown": "قسيمة منتهية",
+      "error": "تعذّر تحميل النقرات."
+    },
+    "admin": {
+      "title": "القسائم",
+      "new": "قسيمة جديدة",
+      "empty": "لا توجد قسائم بعد.",
+      "loadError": "تعذّر تحميل القسائم.",
+      "forbidden": "ليست لديك صلاحية إدارة القسائم.",
+      "deleteError": "تعذّر حذف القسيمة.",
+      "deleteConfirm": "حذف القسيمة {code}؟",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "until": "حتى {date}",
+      "status": {
+        "ACTIVE": "نشطة",
+        "PAUSED": "متوقفة مؤقتًا"
+      },
+      "editNamed": "تعديل القسيمة {code}",
+      "deleteNamed": "حذف القسيمة {code}"
+    },
+    "form": {
+      "newTitle": "قسيمة جديدة",
+      "editTitle": "تعديل القسيمة",
+      "marketplace": "المتجر",
+      "code": "الرمز",
+      "title": "العنوان",
+      "kind": "النوع",
+      "value": "القيمة",
+      "minOrder": "الحد الأدنى للطلب",
+      "terms": "الشروط",
+      "targetUrl": "الرابط الوجهة (https)",
+      "startsAt": "بداية الصلاحية",
+      "expiresAt": "نهاية الصلاحية",
+      "status": "الحالة",
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ...",
+      "saveError": "تعذّر حفظ القسيمة.",
+      "kinds": {
+        "PERCENT": "نسبة مئوية",
+        "FIXED": "مبلغ ثابت",
+        "FREE_SHIPPING": "شحن مجاني"
+      },
+      "statuses": {
+        "ACTIVE": "نشطة",
+        "PAUSED": "متوقفة مؤقتًا"
+      },
+      "errors": {
+        "required": "مطلوب",
+        "urlHttps": "استخدم رابط https",
+        "percentRange": "أدخل من 1 إلى 100",
+        "fixedPositive": "أدخل قيمة أكبر من 0",
+        "freeShippingNoValue": "الشحن المجاني بلا قيمة",
+        "minOrderNegative": "لا يمكن أن تكون سالبة",
+        "datesOrder": "يجب أن تكون النهاية بعد البداية"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "الإحالة",
+    "description": "ادعُ الآخرين برابطك: من يسجّل عبره يحصل على خصم على أول اشتراك.",
+    "code": "الرمز",
+    "link": "الرابط",
+    "copy": "نسخ",
+    "copiedCode": "تم نسخ الرمز",
+    "copiedLink": "تم نسخ الرابط",
+    "copyFailed": "تعذّر النسخ",
+    "signups": "التسجيلات",
+    "conversions": "الاشتراكات",
+    "noCommission": "المنصة لا تدفع عمولة إحالة؛ الفائدة هي الخصم للمستخدم الجديد.",
+    "loadError": "تعذّر تحميل بيانات الإحالة.",
+    "applied": "تم تطبيق رمز الإحالة: خصم على أول اشتراك"
   }
 }

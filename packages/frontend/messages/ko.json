@@ -25,6 +25,7 @@
       "dashboard": "대시보드",
       "products": "상품",
       "affiliateLinks": "제휴 링크",
+      "coupons": "쿠폰",
       "automations": "자동화",
       "bots": "봇",
       "reports": "리포트",
@@ -414,5 +415,115 @@
       "title": "추천하기",
       "description": "다른 사람을 초대하고 추천 현황을 확인합니다."
     }
+  },
+  "Coupons": {
+    "title": "쿠폰",
+    "subtitle": "마켓플레이스의 유효한 쿠폰을 내 제휴 링크로 공유하세요.",
+    "limitNote": "쿠폰은 마켓플레이스의 것입니다. 내 링크의 클릭 수는 집계하지만, 매장에서 쿠폰이 사용되었는지는 알 수 없습니다.",
+    "sessionRequired": "쿠폰을 보려면 로그인해야 합니다.",
+    "filterLabel": "마켓플레이스",
+    "filterAll": "전체",
+    "empty": "현재 유효한 쿠폰이 없습니다.",
+    "errorLoad": "쿠폰을 불러오지 못했습니다.",
+    "forbiddenPlan": "현재 요금제로는 제휴 링크를 만들 수 없습니다.",
+    "upgradePlan": "요금제 보기",
+    "affiliateNotice": "링크를 만들면 쿠폰이 제휴 링크와 함께 공유됩니다.",
+    "card": {
+      "copy": "복사",
+      "copied": "쿠폰 {code} 복사됨",
+      "copyFailed": "복사하지 못했습니다",
+      "linkCopied": "링크 복사됨",
+      "validUntil": "{date}까지 유효",
+      "minOrder": "최소 주문 {value}",
+      "terms": "약관: {terms}",
+      "share": "내 링크 만들기",
+      "sharing": "만드는 중...",
+      "linkReady": "링크 생성됨",
+      "myLink": "내 링크",
+      "shareError": "링크를 만들지 못했습니다",
+      "createPost": "이 쿠폰으로 게시물 만들기"
+    },
+    "discount": {
+      "percent": "{value}% 할인",
+      "fixed": "{value} 할인",
+      "freeShipping": "무료 배송"
+    },
+    "clicks": {
+      "title": "쿠폰별 클릭 수",
+      "description": "쿠폰 링크의 클릭 수입니다.",
+      "empty": "쿠폰 링크 클릭이 아직 없습니다.",
+      "count": "{count, plural, other {#회 클릭}}",
+      "unknown": "종료된 쿠폰",
+      "error": "클릭 수를 불러오지 못했습니다."
+    },
+    "admin": {
+      "title": "쿠폰",
+      "new": "새 쿠폰",
+      "empty": "등록된 쿠폰이 없습니다.",
+      "loadError": "쿠폰을 불러오지 못했습니다.",
+      "forbidden": "쿠폰을 관리할 권한이 없습니다.",
+      "deleteError": "쿠폰을 삭제하지 못했습니다.",
+      "deleteConfirm": "쿠폰 {code}을(를) 삭제할까요?",
+      "edit": "편집",
+      "delete": "삭제",
+      "until": "{date}까지",
+      "status": {
+        "ACTIVE": "활성",
+        "PAUSED": "일시중지"
+      },
+      "editNamed": "쿠폰 {code} 편집",
+      "deleteNamed": "쿠폰 {code} 삭제"
+    },
+    "form": {
+      "newTitle": "새 쿠폰",
+      "editTitle": "쿠폰 편집",
+      "marketplace": "마켓플레이스",
+      "code": "코드",
+      "title": "제목",
+      "kind": "유형",
+      "value": "값",
+      "minOrder": "최소 주문",
+      "terms": "약관",
+      "targetUrl": "대상 URL (https)",
+      "startsAt": "유효 시작",
+      "expiresAt": "유효 종료",
+      "status": "상태",
+      "save": "저장",
+      "saving": "저장 중...",
+      "saveError": "쿠폰을 저장하지 못했습니다.",
+      "kinds": {
+        "PERCENT": "퍼센트",
+        "FIXED": "정액",
+        "FREE_SHIPPING": "무료 배송"
+      },
+      "statuses": {
+        "ACTIVE": "활성",
+        "PAUSED": "일시중지"
+      },
+      "errors": {
+        "required": "필수 항목입니다",
+        "urlHttps": "https URL을 사용하세요",
+        "percentRange": "1에서 100 사이로 입력하세요",
+        "fixedPositive": "0보다 큰 값을 입력하세요",
+        "freeShippingNoValue": "무료 배송에는 값이 없습니다",
+        "minOrderNegative": "음수일 수 없습니다",
+        "datesOrder": "종료는 시작 이후여야 합니다"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "추천",
+    "description": "내 링크로 초대하세요. 링크로 가입한 사람은 첫 구독이 할인됩니다.",
+    "code": "코드",
+    "link": "링크",
+    "copy": "복사",
+    "copiedCode": "코드 복사됨",
+    "copiedLink": "링크 복사됨",
+    "copyFailed": "복사하지 못했습니다",
+    "signups": "가입 수",
+    "conversions": "구독 수",
+    "noCommission": "플랫폼은 추천 수수료를 지급하지 않습니다. 혜택은 신규 사용자의 할인입니다.",
+    "loadError": "추천 정보를 불러오지 못했습니다.",
+    "applied": "추천 코드 적용됨: 첫 구독 할인"
   }
 }

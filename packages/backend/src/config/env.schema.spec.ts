@@ -108,4 +108,28 @@ describe('validateEnv', () => {
   it('não exige e-mail em produção', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).not.toThrow();
   });
+
+  describe('REFERRAL_DISCOUNT_PERCENT', () => {
+    it.each([undefined, '', ' '])('%j vale 10', (raw) => {
+      expect(
+        validateEnv({ ...base, REFERRAL_DISCOUNT_PERCENT: raw }).REFERRAL_DISCOUNT_PERCENT,
+      ).toBe(10);
+    });
+
+    it.each([
+      ['1', 1],
+      ['25', 25],
+      ['50', 50],
+    ])('aceita %j', (raw, expected) => {
+      expect(
+        validateEnv({ ...base, REFERRAL_DISCOUNT_PERCENT: raw }).REFERRAL_DISCOUNT_PERCENT,
+      ).toBe(expected);
+    });
+
+    it.each(['0', '51', 'abc', '10.5', '-5', '1e1'])('rejeita %j', (raw) => {
+      expect(() => validateEnv({ ...base, REFERRAL_DISCOUNT_PERCENT: raw })).toThrow(
+        /REFERRAL_DISCOUNT_PERCENT/,
+      );
+    });
+  });
 });

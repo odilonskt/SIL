@@ -57,6 +57,7 @@ services:
       NODE_ENV: development
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
+      REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
       DEBUG: app:*
     volumes:
       - .:/app                                    # Source code (bind mount)

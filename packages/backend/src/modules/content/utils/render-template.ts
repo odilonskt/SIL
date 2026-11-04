@@ -19,8 +19,16 @@ function escapeHtml(value: string): string {
 // Substitui placeholders {{campo}} por valores de PRODUCT_FACTS reais,
 // escapando o conteúdo — o template em si é GENERATED_CONTENT (escrito
 // pelo usuário), nunca inventa preço/desconto/disponibilidade/avaliação.
+const PLACEHOLDER = /\{\{\s*(\w+)\s*\}\}/g;
+const COUPON_FACTS = ['couponCode', 'couponDiscount', 'couponExpires'];
+
+// Mesma sintaxe de placeholder do renderTemplate (aceita espaços internos).
+export function templateUsesCoupon(body: string): boolean {
+  return [...body.matchAll(PLACEHOLDER)].some((m) => COUPON_FACTS.includes(m[1]));
+}
+
 export function renderTemplate(body: string, facts: Record<string, string>): string {
-  return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key: string) => {
+  return body.replace(PLACEHOLDER, (match, key: string) => {
     const value = facts[key];
     return value !== undefined ? escapeHtml(value) : match;
   });

@@ -25,6 +25,7 @@
       "dashboard": "Dashboard",
       "products": "Products",
       "affiliateLinks": "Affiliate links",
+      "coupons": "Coupons",
       "automations": "Automations",
       "bots": "Bots",
       "reports": "Reports",
@@ -414,5 +415,115 @@
       "title": "Refer and earn",
       "description": "Invite other people and track your referrals."
     }
+  },
+  "Coupons": {
+    "title": "Coupons",
+    "subtitle": "Active marketplace coupons you can share with your affiliate link.",
+    "limitNote": "The coupon belongs to the marketplace: we count clicks on your link, but we cannot tell whether the coupon was used in the store.",
+    "sessionRequired": "You need to be signed in to see coupons.",
+    "filterLabel": "Marketplace",
+    "filterAll": "All",
+    "empty": "No active coupons right now.",
+    "errorLoad": "Could not load coupons.",
+    "forbiddenPlan": "Your plan does not allow generating affiliate links.",
+    "upgradePlan": "See plans",
+    "affiliateNotice": "When you generate your link, the coupon is shared with an affiliate link.",
+    "card": {
+      "copy": "Copy",
+      "copied": "Coupon {code} copied",
+      "copyFailed": "Could not copy",
+      "linkCopied": "Link copied",
+      "validUntil": "Valid until {date}",
+      "minOrder": "Minimum order {value}",
+      "terms": "Terms: {terms}",
+      "share": "Generate my link",
+      "sharing": "Generating...",
+      "linkReady": "Link generated",
+      "myLink": "My link",
+      "shareError": "Could not generate the link",
+      "createPost": "Create post with this coupon"
+    },
+    "discount": {
+      "percent": "{value}% off",
+      "fixed": "{value} off",
+      "freeShipping": "Free shipping"
+    },
+    "clicks": {
+      "title": "Clicks per coupon",
+      "description": "Clicks on your coupon links.",
+      "empty": "No clicks on coupon links yet.",
+      "count": "{count, plural, one {# click} other {# clicks}}",
+      "unknown": "Coupon ended",
+      "error": "Could not load clicks."
+    },
+    "admin": {
+      "title": "Coupons",
+      "new": "New coupon",
+      "empty": "No coupons yet.",
+      "loadError": "Could not load coupons.",
+      "forbidden": "You do not have permission to manage coupons.",
+      "deleteError": "Could not delete the coupon.",
+      "deleteConfirm": "Delete coupon {code}?",
+      "edit": "Edit",
+      "delete": "Delete",
+      "until": "until {date}",
+      "status": {
+        "ACTIVE": "Active",
+        "PAUSED": "Paused"
+      },
+      "editNamed": "Edit coupon {code}",
+      "deleteNamed": "Delete coupon {code}"
+    },
+    "form": {
+      "newTitle": "New coupon",
+      "editTitle": "Edit coupon",
+      "marketplace": "Marketplace",
+      "code": "Code",
+      "title": "Title",
+      "kind": "Type",
+      "value": "Value",
+      "minOrder": "Minimum order",
+      "terms": "Terms",
+      "targetUrl": "Target URL (https)",
+      "startsAt": "Valid from",
+      "expiresAt": "Valid until",
+      "status": "Status",
+      "save": "Save",
+      "saving": "Saving...",
+      "saveError": "Could not save the coupon.",
+      "kinds": {
+        "PERCENT": "Percentage",
+        "FIXED": "Fixed amount",
+        "FREE_SHIPPING": "Free shipping"
+      },
+      "statuses": {
+        "ACTIVE": "Active",
+        "PAUSED": "Paused"
+      },
+      "errors": {
+        "required": "Required",
+        "urlHttps": "Use an https URL",
+        "percentRange": "Enter 1 to 100",
+        "fixedPositive": "Enter a value greater than 0",
+        "freeShippingNoValue": "Free shipping has no value",
+        "minOrderNegative": "Cannot be negative",
+        "datesOrder": "The end must be after the start"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "Referrals",
+    "description": "Invite people with your link: anyone who signs up through it gets a discount on the first subscription.",
+    "code": "Code",
+    "link": "Link",
+    "copy": "Copy",
+    "copiedCode": "Code copied",
+    "copiedLink": "Link copied",
+    "copyFailed": "Could not copy",
+    "signups": "Sign-ups",
+    "conversions": "Subscriptions",
+    "noCommission": "The platform does not pay referral commission; the benefit is the discount for the new user.",
+    "loadError": "Could not load your referral.",
+    "applied": "Referral code applied: discount on the first subscription"
   }
 }

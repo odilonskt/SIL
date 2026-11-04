@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { ReferralsService } from '../referrals/referrals.service';
 
 const SECRET = 'webhook-secret';
 const ACCESS_TOKEN = 'mp-access-token';
@@ -45,6 +46,13 @@ describe('PaymentsService', () => {
       providers: [
         PaymentsService,
         { provide: PrismaService, useValue: prisma },
+        {
+          provide: ReferralsService,
+          useValue: {
+            referralDiscountFor: jest.fn(),
+            recordConversion: jest.fn(),
+          },
+        },
         { provide: ConfigService, useValue: { get: jest.fn((key: string) => config[key]) } },
       ],
     }).compile();
@@ -53,6 +61,7 @@ describe('PaymentsService', () => {
     fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof fetch;
     prisma.webhookEvent.create.mockResolvedValue({});
+    prisma.payment.upsert.mockResolvedValue({ id: 'pay-1' });
   });
 
   describe('handleMercadoPagoWebhook', () => {
@@ -64,6 +73,17 @@ describe('PaymentsService', () => {
         providers: [
           PaymentsService,
           { provide: PrismaService, useValue: prisma },
+          {
+            provide: ReferralsService,
+            useValue: { referralDiscountFor: jest.fn(), recordConversion: jest.fn() },
+          },
+          {
+            provide: ReferralsService,
+            useValue: {
+              referralDiscountFor: jest.fn(),
+              recordConversion: jest.fn(),
+            },
+          },
           { provide: ConfigService, useValue: { get: jest.fn((key: string) => config[key]) } },
         ],
       }).compile();

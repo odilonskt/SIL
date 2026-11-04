@@ -9,6 +9,7 @@ import {
   Package,
   Settings,
   Star,
+  Ticket,
   Users,
   Workflow,
   type LucideIcon,
@@ -46,6 +47,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
     key: "promote",
     items: [
       { key: "affiliateLinks", href: "/affiliate-links", icon: Link2 },
+      { key: "coupons", href: "/dashboard/coupons", icon: Ticket },
       { key: "automations", href: "/automations", icon: Workflow },
       { key: "bots", href: "/bots", icon: Bot },
     ],

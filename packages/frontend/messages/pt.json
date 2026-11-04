@@ -25,6 +25,7 @@
       "dashboard": "Painel",
       "products": "Produtos",
       "affiliateLinks": "Links de afiliado",
+      "coupons": "Cupons",
       "automations": "Automações",
       "bots": "Bots",
       "reports": "Relatórios",
@@ -414,5 +415,115 @@
       "title": "Indique e ganhe",
       "description": "Convide outras pessoas e acompanhe suas indicações."
     }
+  },
+  "Coupons": {
+    "title": "Cupons",
+    "subtitle": "Cupons ativos dos marketplaces para você compartilhar com seu link de afiliado.",
+    "limitNote": "O cupom é do marketplace: contamos os cliques no seu link, mas não dá para saber se o cupom foi usado na loja.",
+    "sessionRequired": "Você precisa estar logado para ver os cupons.",
+    "filterLabel": "Marketplace",
+    "filterAll": "Todos",
+    "empty": "Nenhum cupom ativo no momento.",
+    "errorLoad": "Erro ao carregar os cupons.",
+    "forbiddenPlan": "Seu plano não permite gerar links de afiliado.",
+    "upgradePlan": "Ver planos",
+    "affiliateNotice": "Ao gerar seu link, o cupom é divulgado com um link de afiliado.",
+    "card": {
+      "copy": "Copiar",
+      "copied": "Cupom {code} copiado",
+      "copyFailed": "Não foi possível copiar",
+      "linkCopied": "Link copiado",
+      "validUntil": "Válido até {date}",
+      "minOrder": "Pedido mínimo {value}",
+      "terms": "Termos: {terms}",
+      "share": "Gerar meu link",
+      "sharing": "Gerando...",
+      "linkReady": "Link gerado",
+      "myLink": "Meu link",
+      "shareError": "Erro ao gerar o link",
+      "createPost": "Criar post com este cupom"
+    },
+    "discount": {
+      "percent": "{value}% de desconto",
+      "fixed": "{value} de desconto",
+      "freeShipping": "Frete grátis"
+    },
+    "clicks": {
+      "title": "Cliques por cupom",
+      "description": "Cliques nos seus links com cupom.",
+      "empty": "Nenhum clique em links de cupom ainda.",
+      "count": "{count, plural, one {# clique} other {# cliques}}",
+      "unknown": "Cupom encerrado",
+      "error": "Erro ao carregar os cliques."
+    },
+    "admin": {
+      "title": "Cupons",
+      "new": "Novo cupom",
+      "empty": "Nenhum cupom cadastrado.",
+      "loadError": "Erro ao carregar os cupons.",
+      "forbidden": "Você não tem permissão para gerenciar cupons.",
+      "deleteError": "Erro ao excluir o cupom.",
+      "deleteConfirm": "Excluir o cupom {code}?",
+      "edit": "Editar",
+      "delete": "Excluir",
+      "until": "até {date}",
+      "status": {
+        "ACTIVE": "Ativo",
+        "PAUSED": "Pausado"
+      },
+      "editNamed": "Editar cupom {code}",
+      "deleteNamed": "Excluir cupom {code}"
+    },
+    "form": {
+      "newTitle": "Novo cupom",
+      "editTitle": "Editar cupom",
+      "marketplace": "Marketplace",
+      "code": "Código",
+      "title": "Título",
+      "kind": "Tipo",
+      "value": "Valor",
+      "minOrder": "Pedido mínimo",
+      "terms": "Termos",
+      "targetUrl": "URL de destino (https)",
+      "startsAt": "Início da validade",
+      "expiresAt": "Fim da validade",
+      "status": "Status",
+      "save": "Salvar",
+      "saving": "Salvando...",
+      "saveError": "Erro ao salvar o cupom.",
+      "kinds": {
+        "PERCENT": "Percentual",
+        "FIXED": "Valor fixo",
+        "FREE_SHIPPING": "Frete grátis"
+      },
+      "statuses": {
+        "ACTIVE": "Ativo",
+        "PAUSED": "Pausado"
+      },
+      "errors": {
+        "required": "Obrigatório",
+        "urlHttps": "Use uma URL https",
+        "percentRange": "Informe de 1 a 100",
+        "fixedPositive": "Informe um valor maior que 0",
+        "freeShippingNoValue": "Frete grátis não tem valor",
+        "minOrderNegative": "Não pode ser negativo",
+        "datesOrder": "O fim deve ser depois do início"
+      }
+    }
+  },
+  "Referrals": {
+    "title": "Indicação",
+    "description": "Convide pessoas com seu link: quem se cadastrar por ele tem desconto na primeira assinatura.",
+    "code": "Código",
+    "link": "Link",
+    "copy": "Copiar",
+    "copiedCode": "Código copiado",
+    "copiedLink": "Link copiado",
+    "copyFailed": "Não foi possível copiar",
+    "signups": "Cadastros",
+    "conversions": "Assinaturas",
+    "noCommission": "A plataforma não paga comissão por indicação; o benefício é o desconto de quem entra.",
+    "loadError": "Erro ao carregar sua indicação.",
+    "applied": "Código de indicação aplicado: desconto na primeira assinatura"
   }
 }

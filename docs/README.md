@@ -41,6 +41,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | Doc | Para quê |
 |---|---|
 | [PUBLIC_API.md](PUBLIC_API.md) | Rotas de leitura por chave de API (`public-api/`), limites e erros |
+| [AFFILIATE_COUPONS.md](AFFILIATE_COUPONS.md) | Cupons de afiliado e indicação: modelo, endpoints, regras e limites do v1 |
 | [../packages/mcp/README.md](../packages/mcp/README.md) | Servidor MCP local (stdio) para o afiliado: ferramentas, chave, configuração do cliente |
 
 ## Segurança

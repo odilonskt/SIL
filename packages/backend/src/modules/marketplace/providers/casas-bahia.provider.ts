@@ -14,6 +14,10 @@ export class CasasBahiaProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)casasbahia\.com\.br$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

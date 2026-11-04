@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { Metadata } from "next";
 
 import { parsePlanTier } from "@/lib/plan-tier";
@@ -13,5 +15,9 @@ export default async function RegisterPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<{ plan?: string | string[] }> }>) {
   const { plan } = await searchParams;
-  return <RegisterForm plan={parsePlanTier(plan)} />;
+  return (
+    <Suspense>
+      <RegisterForm plan={parsePlanTier(plan)} />
+    </Suspense>
+  );
 }

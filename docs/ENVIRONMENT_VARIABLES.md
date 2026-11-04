@@ -43,6 +43,7 @@ projeto-feedback-prod/
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que
 > o virada de mês não dependa do fuso do host/container.
+| `REFERRAL_DISCOUNT_PERCENT` | Desconto (%) na primeira compra de quem se cadastrou com código de indicação; inteiro de 1 a 50, calculado só no servidor | `10` |
 
 ### Exemplo `.env` Backend
 

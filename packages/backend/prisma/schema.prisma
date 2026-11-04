@@ -24,6 +24,10 @@ model User {
   affiliateLinks AffiliateLink[]
   subscription   Subscription?
   payments       Payment[]
+  createdCoupons Coupon[]
+  referralCode   ReferralCode?
+  referralSignup ReferralSignup?
+  referralConversion ReferralConversion?
   supportTickets SupportTicket[]
   oauthAccounts  OAuthAccount[]
   socialConnections SocialConnection[]
@@ -273,9 +277,13 @@ model AffiliateLink {
   product      Product?    @relation(fields: [productId], references: [id])
   salesPosts   SalesPost[]
   clicks       AffiliateLinkClick[]
+  couponId     String?
+  coupon       Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, couponId])
   @@index([userId])
   @@index([productId])
+  @@index([couponId])
 }
 
 model AffiliateLinkClick {
@@ -338,8 +346,73 @@ model Payment {
   status            PaymentStatus @default(PENDING)
   createdAt         DateTime      @default(now())
   user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  referralConversion ReferralConversion?
 
   @@index([userId])
+}
+
+model Coupon {
+  id               String          @id @default(uuid())
+  marketplace      Marketplace
+  code             String
+  title            String
+  kind             CouponKind
+  value            Float?
+  minOrderValue    Float?
+  terms            String?
+  targetUrl        String
+  startsAt         DateTime
+  expiresAt        DateTime
+  status           CouponStatus    @default(ACTIVE)
+  createdByAdminId String
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  createdByAdmin   User            @relation(fields: [createdByAdminId], references: [id])
+  affiliateLinks   AffiliateLink[]
+
+  @@index([status])
+  @@index([expiresAt])
+  @@index([marketplace])
+  @@index([createdByAdminId])
+}
+
+model ReferralCode {
+  id          String               @id @default(uuid())
+  userId      String               @unique
+  code        String               @unique
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signups     ReferralSignup[]
+  conversions ReferralConversion[]
+}
+
+model ReferralSignup {
+  id             String       @id @default(uuid())
+  referredUserId String       @unique
+  referralCodeId String
+  createdAt      DateTime     @default(now())
+  referredUser   User         @relation(fields: [referredUserId], references: [id], onDelete: Cascade)
+  referralCode   ReferralCode @relation(fields: [referralCodeId], references: [id], onDelete: Cascade)
+
+  @@index([referralCodeId])
+}
+
+model ReferralConversion {
+  id             String       @id @default(uuid())
+  paymentId      String       @unique
+  referredUserId String       @unique
+  referralCodeId String
+  // Sem FK: Payment não guarda o plano; o id vem do external_reference.
+  planId         String
+  amountCents    Int
+  discountCents  Int
+  createdAt      DateTime     @default(now())
+  payment        Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  referredUser   User         @relation(fields: [referredUserId], references: [id], onDelete: Cascade)
+  referralCode   ReferralCode @relation(fields: [referralCodeId], references: [id], onDelete: Cascade)
+
+  @@index([referralCodeId])
 }
 
 model WebhookEvent {
@@ -566,6 +639,17 @@ enum ProductStatus {
   APPROVED
   REJECTED
   ARCHIVED
+}
+
+enum CouponKind {
+  PERCENT
+  FIXED
+  FREE_SHIPPING
+}
+
+enum CouponStatus {
+  ACTIVE
+  PAUSED
 }
 
 enum Marketplace {

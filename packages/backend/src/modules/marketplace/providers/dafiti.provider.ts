@@ -14,6 +14,10 @@ export class DafitiProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)dafiti\.com\.br$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

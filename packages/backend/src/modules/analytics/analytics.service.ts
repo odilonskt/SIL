@@ -189,6 +189,32 @@ export class AnalyticsService {
     });
   }
 
+  // Cliques por cupom só dos links do próprio usuário. "Usos" = cliques; uso real no marketplace não é observável.
+  async getUserCouponClicks(userId: string, limit = 10) {
+    const links = await this.prisma.affiliateLink.findMany({
+      where: { userId, couponId: { not: null } },
+      select: { id: true, couponId: true },
+    });
+    const linkToCoupon = new Map(links.map((l) => [l.id, l.couponId]));
+
+    const clicks = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: { affiliateLinkId: { in: [...linkToCoupon.keys()] } },
+      _count: { id: true },
+    });
+
+    const byCoupon = new Map<string, number>();
+    for (const c of clicks) {
+      const couponId = linkToCoupon.get(c.affiliateLinkId);
+      if (couponId) byCoupon.set(couponId, (byCoupon.get(couponId) ?? 0) + c._count.id);
+    }
+
+    return [...byCoupon.entries()]
+      .map(([couponId, clickCount]) => ({ couponId, clickCount }))
+      .sort((a, b) => b.clickCount - a.clickCount)
+      .slice(0, limit);
+  }
+
   async getFeedbackTrend(days = 30) {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);

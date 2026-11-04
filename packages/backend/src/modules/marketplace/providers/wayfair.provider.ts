@@ -14,6 +14,10 @@ export class WayfairProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)wayfair\.(com|co\.uk|de|ca)$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

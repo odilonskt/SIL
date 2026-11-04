@@ -14,6 +14,10 @@ export class VodafoneProvider implements MarketplaceProvider {
 
   private readonly hostPattern = /(^|\.)vodafone\.co\.uk$/;
 
+  acceptsTargetUrl(url: URL): boolean {
+    return this.hostPattern.test(url.hostname);
+  }
+
   constructor(private readonly awin: AwinLinkBuilderService) {}
 
   generateAffiliateLink({

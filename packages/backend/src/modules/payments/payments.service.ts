@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ReferralsService } from '../referrals/referrals.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { verifyMercadoPagoSignature } from './utils/verify-mercadopago-signature';
 
@@ -30,6 +31,15 @@ interface MercadoPagoPreference {
 
 const PROVIDER = 'mercadopago';
 
+// O unit_price (com desconto) fica gravado na preferência; validade curta evita
+// reaproveitar o mesmo init_point com desconto em compras futuras.
+const PREFERENCE_TTL_MS = 60 * 60 * 1000;
+// Tolerância a relógio adiantado: o Mercado Pago rejeita from no futuro.
+const PREFERENCE_CLOCK_SKEW_MS = 60 * 1000;
+
+// Formato do Checkout Pro: ISO 8601 com offset (yyyy-MM-ddTHH:mm:ss.SSS+00:00).
+const toMercadoPagoDate = (date: Date) => date.toISOString().replace('Z', '+00:00');
+
 const PLAN_SELECT = {
   id: true,
   tier: true,
@@ -48,6 +58,7 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly referrals: ReferralsService,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
@@ -152,12 +163,15 @@ export class PaymentsService {
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
     const apiBaseUrl = this.configService.get<string>('API_BASE_URL') ?? 'http://localhost:3001';
 
+    const { finalCents } = await this.referrals.referralDiscountFor(userId, plan);
+
+    const now = Date.now();
     const preference = await this.createPreference(accessToken, {
       items: [
         {
           title: plan.name,
           quantity: 1,
-          unit_price: plan.priceInCents / 100,
+          unit_price: finalCents / 100,
           currency_id: 'BRL',
         },
       ],
@@ -167,6 +181,9 @@ export class PaymentsService {
         failure: `${frontendUrl}/settings/billing?status=failure`,
         pending: `${frontendUrl}/settings/billing?status=pending`,
       },
+      expires: true,
+      expiration_date_from: toMercadoPagoDate(new Date(now - PREFERENCE_CLOCK_SKEW_MS)),
+      expiration_date_to: toMercadoPagoDate(new Date(now + PREFERENCE_TTL_MS)),
       auto_return: 'approved',
       notification_url: `${apiBaseUrl}/api/v1/payments/webhooks/mercadopago`,
     });
@@ -244,7 +261,7 @@ export class PaymentsService {
       },
     });
 
-    await this.prisma.payment.upsert({
+    const savedPayment = await this.prisma.payment.upsert({
       where: { externalReference: String(payment.id) },
       update: { status: 'CONFIRMED' },
       create: {
@@ -254,6 +271,14 @@ export class PaymentsService {
         amount: payment.transaction_amount,
         status: 'CONFIRMED',
       },
+    });
+
+    await this.referrals.recordConversion({
+      userId: reference.userId,
+      paymentId: savedPayment.id,
+      planId: plan.id,
+      planPriceInCents: plan.priceInCents,
+      paidCents: Math.round(payment.transaction_amount * 100),
     });
 
     await this.prisma.auditLog.create({

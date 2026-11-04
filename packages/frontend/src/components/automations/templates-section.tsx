@@ -16,11 +16,19 @@ import type { ContentTemplate, ProductOption } from "./types";
 interface TemplatesSectionProps {
   templates: ContentTemplate[];
   previewProduct: ProductOption | undefined;
+  /** Preset a aplicar ao abrir o formulário já na chegada (ex.: "cupom"). */
+  initialPresetId?: string | null;
   onChanged: () => void;
 }
 
-export function TemplatesSection({ templates, previewProduct, onChanged }: TemplatesSectionProps) {
-  const [isFormOpen, setIsFormOpen] = useState(false);
+export function TemplatesSection({
+  templates,
+  previewProduct,
+  initialPresetId,
+  onChanged,
+}: TemplatesSectionProps) {
+  const [isFormOpen, setIsFormOpen] = useState(!!initialPresetId);
+  const [presetId, setPresetId] = useState(initialPresetId ?? null);
   const [editingTemplate, setEditingTemplate] = useState<ContentTemplate | null>(null);
   const [error, setError] = useState("");
 
@@ -107,7 +115,13 @@ export function TemplatesSection({ templates, previewProduct, onChanged }: Templ
 
       <TemplateFormDialog
         open={isFormOpen}
-        onOpenChange={setIsFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) {
+            setPresetId(null);
+          }
+        }}
+        initialPresetId={presetId}
         previewProduct={previewProduct}
         template={editingTemplate}
         onCreated={() => onChanged()}
