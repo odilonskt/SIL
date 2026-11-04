@@ -7,6 +7,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
+import { ListSalesPostsQueryDto } from './dto/list-sales-posts-query.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostsService } from './sales-posts.service';
 
@@ -39,8 +40,8 @@ export class SalesPostsController {
 
   @UseGuards(PlanFeatureGuard)
   @Get()
-  findAll(@CurrentUser() user: AuthenticatedUser, @Query('status') status?: SalesPostStatus) {
-    return this.service.findAll(user.userId, status);
+  findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: ListSalesPostsQueryDto) {
+    return this.service.findAll(user.userId, query.status, query.limit);
   }
 
   @UseGuards(PlanFeatureGuard)

@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface SubscriptionValidity {
@@ -15,12 +16,15 @@ function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean
 
 function startOfCurrentMonth(): Date {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
 @Injectable()
 export class PlanAccessService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   /**
    * Assina automaticamente o plano FREE pra uma conta recém-criada, pra ela
@@ -106,6 +110,56 @@ export class PlanAccessService {
         `Limite de ${limit} links de afiliado por mês do seu plano atingido`,
       );
     }
+  }
+
+  /**
+   * Geração de texto por IA (custo na chave da plataforma): conta ativa, limite
+   * por minuto (todas as linhas, inclusive cache hit) e cota mensal do plano
+   * (só cached = false). Não exige apiEnabled.
+   */
+  async assertCanGenerateAi(userId: string): Promise<void> {
+    await this.assertUserActive(userId);
+
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxAiGenerationsPerMonth: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para gerar texto por IA');
+    }
+
+    const perMinute = this.config.get<number>('AI_MAX_GENERATIONS_PER_MINUTE', 5);
+    const lastMinute = await this.prisma.aiGeneration.count({
+      where: { userId, createdAt: { gte: new Date(Date.now() - 60_000) } },
+    });
+    if (lastMinute >= perMinute) {
+      throw new HttpException(
+        'Muitas gerações por IA em pouco tempo. Aguarde um minuto.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const limit = subscription?.plan.maxAiGenerationsPerMonth;
+    if (limit == null) {
+      return;
+    }
+    const usedThisMonth = await this.prisma.aiGeneration.count({
+      where: { userId, cached: false, createdAt: { gte: startOfCurrentMonth() } },
+    });
+    if (usedThisMonth >= limit) {
+      throw new ForbiddenException(
+        `Limite de ${limit} gerações por IA por mês do seu plano atingido`,
+      );
+    }
+  }
+
+  /** Sem prompt, texto, IP nem user-agent: só o necessário para a cota. */
+  async recordAiGeneration(userId: string, productId: string, cached: boolean): Promise<void> {
+    await this.prisma.aiGeneration.create({ data: { userId, productId, cached } });
   }
 
   /**

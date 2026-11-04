@@ -81,6 +81,7 @@ const envSchema = z.object({
   DISCORD_INVITE_URL: z.string().url().optional(),
 
   ANTHROPIC_API_KEY: z.string().optional(),
+  AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

@@ -7,6 +7,17 @@ const base = {
 };
 
 describe('validateEnv', () => {
+  describe('AI_MAX_GENERATIONS_PER_MINUTE', () => {
+    it('ausente vira 5', () => {
+      expect(validateEnv({ ...base }).AI_MAX_GENERATIONS_PER_MINUTE).toBe(5);
+    });
+    it.each(['0', 'abc'])('rejeita %j citando a variável', (raw) => {
+      expect(() => validateEnv({ ...base, AI_MAX_GENERATIONS_PER_MINUTE: raw })).toThrow(
+        /AI_MAX_GENERATIONS_PER_MINUTE/,
+      );
+    });
+  });
+
   describe('SMTP_SECURE', () => {
     it.each([
       ['false', false],

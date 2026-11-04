@@ -1,7 +1,6 @@
 # Backend (NestJS + Prisma + PostgreSQL)
 
-Loaded when working in `packages/backend`. Repo-wide rules are in the root `CLAUDE.md`. Look symbols up with
-`graphify explain "<Symbol>"` before opening files.
+Loaded when working in `packages/backend`. Repo-wide rules are in the root `CLAUDE.md`.
 
 ## Commands (`cd packages/backend`)
 
@@ -15,7 +14,7 @@ yarn test:e2e                              # jest --config ./test/jest-e2e.json 
 yarn prisma:generate                       # re-run after every schema.prisma change
 ```
 
-`yarn lint` here runs eslint with `--fix` and **rewrites files**. To only check: `yarn lint:check`.
+Use `yarn lint:check` (never `yarn lint`: it runs `--fix`, see the root `CLAUDE.md`).
 Specs (`*.spec.ts`) live next to the code they test, not in `test/`.
 
 ## Modules (`src/modules/`)

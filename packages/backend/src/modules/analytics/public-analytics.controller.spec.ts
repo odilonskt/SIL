@@ -70,6 +70,12 @@ describe('PublicAnalyticsController', () => {
       expect(service.getUserTopProducts).toHaveBeenCalledWith('owner-1');
     });
 
+    it('top-products devolve productId, clickCount e name', async () => {
+      const rows = [{ productId: 'p1', name: 'Produto 1', clickCount: 3 }];
+      service.getUserTopProducts.mockResolvedValueOnce(rows);
+      await expect(controller.getTopProducts(request)).resolves.toEqual(rows);
+    });
+
     it('affiliate-links -> getAffiliateLinkAnalytics(owner)', async () => {
       await controller.getAffiliateLinks(request);
       expect(service.getAffiliateLinkAnalytics).toHaveBeenCalledWith('owner-1');

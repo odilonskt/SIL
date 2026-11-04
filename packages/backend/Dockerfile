@@ -5,6 +5,8 @@ WORKDIR /app
 # Development stage
 FROM base AS development
 
+ENV TZ=UTC
+
 RUN apk add --no-cache curl
 
 COPY . .
@@ -29,6 +31,8 @@ RUN yarn install --frozen-lockfile && \
 FROM node:22-alpine AS production
 
 WORKDIR /app
+
+ENV TZ=UTC
 
 # Everything comes from the builder: the build context has no dist/, generated/ or Linux node_modules.
 COPY --from=builder /app/package.json /app/yarn.lock ./

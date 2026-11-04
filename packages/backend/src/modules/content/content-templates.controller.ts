@@ -25,8 +25,8 @@ export class ContentTemplatesController {
   }
 
   @Post('ai-generate')
-  generateAiCopy(@Body() dto: GenerateAiCopyDto) {
-    return this.aiContent.generatePersuasiveCopy(dto.productId);
+  generateAiCopy(@CurrentUser() user: AuthenticatedUser, @Body() dto: GenerateAiCopyDto) {
+    return this.aiContent.generatePersuasiveCopy(user.userId, dto.productId);
   }
 
   @Post()

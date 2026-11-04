@@ -150,29 +150,43 @@ export class AnalyticsService {
   }
 
   async getUserTopProducts(userId: string, limit = 10) {
-    const affiliateLinks = await this.prisma.affiliateLink.findMany({
-      where: { userId },
-      select: { id: true, productId: true },
-    });
-
-    const linkIds = affiliateLinks.map((l) => l.id);
-
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],
-      where: {
-        affiliateLinkId: { in: linkIds },
-      },
+      where: { affiliateLink: { userId } },
       _count: { id: true },
-      orderBy: { _count: { id: 'desc' } },
-      take: limit,
     });
+    if (clicks.length === 0) return [];
 
-    const linkIdToProductId = new Map(affiliateLinks.map((l) => [l.id, l.productId]));
+    const links = await this.prisma.affiliateLink.findMany({
+      where: { id: { in: clicks.map((c) => c.affiliateLinkId) }, userId },
+      select: { id: true, productId: true },
+    });
+    const linkToProduct = new Map(links.map((l) => [l.id, l.productId]));
 
-    return clicks.map((c) => ({
-      productId: linkIdToProductId.get(c.affiliateLinkId),
-      clickCount: c._count.id,
-    }));
+    // Soma por produto antes de cortar no limite (links sem produto ficam de fora).
+    const totals = new Map<string, number>();
+    for (const c of clicks) {
+      const productId = linkToProduct.get(c.affiliateLinkId);
+      if (!productId) continue;
+      totals.set(productId, (totals.get(productId) ?? 0) + c._count.id);
+    }
+
+    const top = [...totals.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, limit);
+    if (top.length === 0) return [];
+
+    // Product não tem userId: o escopo vem dos ids obtidos dos links do dono.
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: top.map(([id]) => id) } },
+      select: { id: true, name: true },
+    });
+    const names = new Map(products.map((p) => [p.id, p.name]));
+
+    return top.flatMap(([productId, clickCount]) => {
+      const name = names.get(productId);
+      return name === undefined ? [] : [{ productId, name, clickCount }];
+    });
   }
 
   async getFeedbackTrend(days = 30) {

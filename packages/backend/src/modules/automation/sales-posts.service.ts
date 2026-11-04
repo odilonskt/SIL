@@ -5,6 +5,7 @@ import { CredentialCryptoService } from '../shared/crypto/credential-crypto.serv
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
+import { DEFAULT_POSTS_LIMIT } from './dto/list-sales-posts-query.dto';
 import { SocialPublishResult } from './publishers/social-publisher.interface';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
@@ -93,11 +94,12 @@ export class SalesPostsService {
     return this.findOne(userId, salesPost.id);
   }
 
-  findAll(userId: string, status?: SalesPostStatus) {
+  findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
     return this.prisma.salesPost.findMany({
       where: { userId, ...(status ? { status } : {}) },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(1, limit), DEFAULT_POSTS_LIMIT),
     });
   }
 
