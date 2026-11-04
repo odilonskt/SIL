@@ -135,7 +135,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # mode=min: mode=max encheu o disco do runner; ignore-error: cache não pode derrubar um deploy já publicado
+          cache-to: type=gha,mode=min,ignore-error=true
 
   notify:
     name: Notify Deployment
