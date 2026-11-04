@@ -7,6 +7,17 @@ const base = {
 };
 
 describe('validateEnv', () => {
+  describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
+    it('ausente vira 90', () => {
+      expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);
+    });
+    it.each(['0', '-1', 'abc', '3651'])('rejeita %j citando a variável', (raw) => {
+      expect(() => validateEnv({ ...base, ANALYTICS_LOG_RETENTION_DAYS: raw })).toThrow(
+        /ANALYTICS_LOG_RETENTION_DAYS/,
+      );
+    });
+  });
+
   describe('AI_MAX_GENERATIONS_PER_MINUTE', () => {
     it('ausente vira 5', () => {
       expect(validateEnv({ ...base }).AI_MAX_GENERATIONS_PER_MINUTE).toBe(5);

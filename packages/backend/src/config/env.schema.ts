@@ -93,6 +93,8 @@ const envSchema = z.object({
 
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
+
+  ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
