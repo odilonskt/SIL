@@ -28,7 +28,7 @@ How to work:
 Do not commit, `git add -A`, reset, or touch files outside `packages/frontend` unless the task says so. Do not read
 `.next/`, `docs/archive/` or `graphify-out/graph.json`.
 
-Reply in at most ~20 lines: files changed (path + one line each), the commands you ran with pass/fail, and anything
+Reply in at most ~12 lines: files changed (path + one line each), the commands you ran with pass/fail, and anything
 left undone or that needs a decision. When the work is done, or when the prompt hands you QA issues to fix, end with:
 
 ```

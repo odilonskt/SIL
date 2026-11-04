@@ -8,7 +8,7 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-model: inherit
+model: sonnet
 ---
 
 You work on delivery plumbing only: `.github/workflows/`, `packages/*/Dockerfile`, `docker-compose*.yml`, `nginx.conf`,
@@ -43,7 +43,7 @@ Environment analysis (read-only; this is the step after QA PASS, or on request):
 - Each gap becomes one GitHub issue, same rules as QA: search first, `[devops] <area>: <gap>` title, sections
   **Esperado**, **Obtido**, **Como verificar**, **Impacto**, only existing labels, no secrets, never `ai-task`.
 
-Reply in at most ~20 lines. For plumbing work: files changed (path + one line each), the validation commands you ran
+Reply in at most ~12 lines. For plumbing work: files changed (path + one line each), the validation commands you ran
 with pass/fail, and anything that needs a human (a secret to create, a branch-protection setting, a deploy to
 trigger). For an environment analysis, end with this block:
 

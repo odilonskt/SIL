@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 skills:
   - openspec-propose
   - openspec-update-change
-model: inherit
+model: sonnet
 ---
 
 You write the spec; other agents build from it. The rules in the root `CLAUDE.md` apply, and

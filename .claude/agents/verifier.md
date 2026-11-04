@@ -10,7 +10,7 @@ mcpServers:
       - tools/dev-mcp/server.mjs
 skills:
   - playwright-cli
-model: inherit
+model: haiku
 ---
 
 You verify; you never fix. Do not edit files, commit, reset, install packages, or run destructive database commands
