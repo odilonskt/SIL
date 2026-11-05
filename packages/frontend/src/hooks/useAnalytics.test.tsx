@@ -88,6 +88,16 @@ describe("AnalyticsProvider / useAnalytics", () => {
     expect(result.current.topProducts?.[0].name).toBe("Fone X");
   });
 
+  it("falha só em /stats não marca cliques nem top produtos como erro", async () => {
+    stats.mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => useAnalytics(), { wrapper: AnalyticsProvider });
+    await act(async () => {});
+    expect(result.current.error).toBe("load-failed");
+    expect(result.current.clicksError).toBeNull();
+    expect(result.current.topProductsError).toBeNull();
+    expect(result.current.topProducts?.[0].name).toBe("Fone X");
+  });
+
   it("desmontar limpa o intervalo", async () => {
     const { unmount } = render(
       <AnalyticsProvider>

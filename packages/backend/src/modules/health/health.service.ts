@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
+const HEALTH_CACHE_TTL_MS = 5000;
+
 type ServiceStatus = 'up' | 'down';
 
 export interface HealthReport {
@@ -22,7 +24,26 @@ export class HealthService {
     private readonly configService: ConfigService,
   ) {}
 
-  async check(): Promise<HealthReport> {
+  private cached?: { report: HealthReport; at: number };
+  private inflight?: Promise<HealthReport>;
+
+  // Cache de 5 s + sondagem compartilhada: limita query e conexão Redis por instância.
+  check(): Promise<HealthReport> {
+    if (this.cached && Date.now() - this.cached.at < HEALTH_CACHE_TTL_MS) {
+      return Promise.resolve(this.cached.report);
+    }
+    this.inflight ??= this.probe()
+      .then((report) => {
+        this.cached = { report, at: Date.now() };
+        return report;
+      })
+      .finally(() => {
+        this.inflight = undefined;
+      });
+    return this.inflight;
+  }
+
+  private async probe(): Promise<HealthReport> {
     const [database, redis] = await Promise.all([this.checkDatabase(), this.checkRedis()]);
 
     const allUp = database === 'up' && redis === 'up';

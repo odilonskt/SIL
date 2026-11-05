@@ -12,7 +12,7 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 export function TopProducts() {
   const t = useTranslations("Dashboard");
   const locale = useLocale();
-  const { topProducts, isLoading, error, refetch } = useAnalytics();
+  const { topProducts, isLoading, topProductsError: error, refetch } = useAnalytics();
 
   const isEmpty = !error && !isLoading && (!topProducts || topProducts.length === 0);
   let live = t("liveLoaded");

@@ -14,6 +14,7 @@ import { AutomationModule } from './modules/automation/automation.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ContentModule } from './modules/content/content.module';
+import { DataRetentionModule } from './modules/data-retention/data-retention.module';
 import { DiscordBotModule } from './modules/discord-bot/discord-bot.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { HealthModule } from './modules/health/health.module';
@@ -109,6 +110,7 @@ import { validateEnv } from './config/env.schema';
     ActivityModule,
     SocialConnectionsModule,
     ReferralsModule,
+    DataRetentionModule,
   ],
   providers: [
     {

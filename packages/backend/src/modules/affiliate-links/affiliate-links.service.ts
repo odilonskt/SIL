@@ -1,9 +1,11 @@
+import { createHash } from 'crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
 
 const LINK_SELECT = {
@@ -15,6 +17,8 @@ const LINK_SELECT = {
   createdAt: true,
 } as const;
 
+const CLICK_DEDUPE_SECONDS = 10 * 60;
+
 @Injectable()
 export class AffiliateLinksService {
   constructor(
@@ -23,6 +27,7 @@ export class AffiliateLinksService {
     private readonly configService: ConfigService,
     private readonly planAccess: PlanAccessService,
     private readonly marketplaceTags: MarketplaceTagsService,
+    private readonly redis: RedisService,
   ) {}
 
   // couponId é parâmetro INTERNO (CouponsService.share); nunca vem do DTO HTTP.
@@ -91,9 +96,18 @@ export class AffiliateLinksService {
       throw new NotFoundException('Link não encontrado');
     }
 
-    await this.prisma.affiliateLinkClick.create({
-      data: { affiliateLinkId: id, ip, userAgent },
-    });
+    // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos): grava normalmente.
+    const firstClick = ip
+      ? await this.redis.claimOnce(
+          `dedupe:affiliate-click:${id}:${createHash('sha256').update(ip).digest('hex')}`,
+          CLICK_DEDUPE_SECONDS,
+        )
+      : true;
+    if (firstClick) {
+      await this.prisma.affiliateLinkClick.create({
+        data: { affiliateLinkId: id, ip, userAgent },
+      });
+    }
 
     return link.generatedUrl;
   }

@@ -1,7 +1,9 @@
+import { createHash } from 'crypto';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
 
 // Só os campos do autor de um feedback que a UI realmente usa (nome +
@@ -30,11 +32,14 @@ const PUBLIC_PRODUCT_SUMMARY_SELECT = {
   _count: { select: { feedbacks: true, views: true } },
 } as const;
 
+const VIEW_DEDUPE_SECONDS = 30 * 60;
+
 @Injectable()
 export class ProductsService {
   constructor(
     private prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly redis: RedisService,
   ) {}
 
   async create(userId: string, createProductDto: CreateProductDto) {
@@ -142,17 +147,6 @@ export class ProductsService {
   }
 
   async findOne(id: string, ip?: string, userAgent?: string) {
-    // Registrar visualização
-    if (ip || userAgent) {
-      await this.prisma.productViewLog.create({
-        data: {
-          productId: id,
-          ip,
-          userAgent,
-        },
-      });
-    }
-
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
@@ -180,6 +174,20 @@ export class ProductsService {
 
     if (!product || product.status !== 'APPROVED') {
       throw new NotFoundException('Produto não encontrado');
+    }
+
+    // Só depois de validar o produto: id inventado ou não aprovado não grava nada.
+    if (ip || userAgent) {
+      // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos): grava normalmente.
+      const firstView = ip
+        ? await this.redis.claimOnce(
+            `dedupe:product-view:${id}:${createHash('sha256').update(ip).digest('hex')}`,
+            VIEW_DEDUPE_SECONDS,
+          )
+        : true;
+      if (firstView) {
+        await this.prisma.productViewLog.create({ data: { productId: id, ip, userAgent } });
+      }
     }
 
     return product;

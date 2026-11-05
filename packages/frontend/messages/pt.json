@@ -245,8 +245,26 @@
       "emailPlaceholder": "seu@email.com",
       "submit": "Inscrever-se",
       "submitting": "Enviando...",
-      "success": "Inscrição confirmada! Verifique seu e-mail.",
+      "success": "Inscrição pendente! Enviamos um link de confirmação para o seu e-mail.",
       "error": "Não foi possível concluir a inscrição. Tente novamente."
+    },
+    "confirm": {
+      "heading": "Confirmar inscrição",
+      "description": "Confirme que você quer receber os avisos de status por e-mail.",
+      "button": "Confirmar",
+      "loading": "Confirmando...",
+      "success": "Inscrição confirmada. Você receberá os avisos de status.",
+      "error": "Link inválido ou expirado. Inscreva-se novamente.",
+      "missingToken": "Link incompleto: o token não foi encontrado."
+    },
+    "unsubscribe": {
+      "heading": "Cancelar inscrição",
+      "description": "Confirme que você não quer mais receber os avisos de status.",
+      "button": "Cancelar inscrição",
+      "loading": "Cancelando...",
+      "success": "Inscrição cancelada.",
+      "error": "Não foi possível cancelar. Tente novamente.",
+      "missingToken": "Link incompleto: o token não foi encontrado."
     }
   },
   "Forms": {

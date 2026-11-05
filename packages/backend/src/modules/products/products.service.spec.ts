@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProductsService } from './products.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 
 interface PrismaMock {
   product: {
@@ -24,6 +25,7 @@ describe('ProductsService', () => {
   let service: ProductsService;
   let prisma: PrismaMock;
   let notifications: { create: jest.Mock };
+  let redis: { claimOnce: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -42,12 +44,15 @@ describe('ProductsService', () => {
       auditLog: { create: jest.fn() },
     };
     notifications = { create: jest.fn() };
+    const seen = new Set<string>();
+    redis = { claimOnce: jest.fn(async (k: string) => !seen.has(k) && !!seen.add(k)) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProductsService,
         { provide: PrismaService, useValue: prisma },
         { provide: NotificationsService, useValue: notifications },
+        { provide: RedisService, useValue: redis },
       ],
     }).compile();
 
@@ -118,6 +123,54 @@ describe('ProductsService', () => {
       expect(prisma.productViewLog.create).not.toHaveBeenCalled();
 
       await service.findOne('prod-1', '127.0.0.1');
+      expect(prisma.productViewLog.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findOne: dedupe da view', () => {
+    const approved = { id: 'prod-1', status: 'APPROVED' };
+
+    it('id inexistente dá 404 sem gravar log nem reservar chave', async () => {
+      prisma.product.findUnique.mockResolvedValue(null);
+      await expect(service.findOne('x', '1.1.1.1', 'ua')).rejects.toThrow(NotFoundException);
+      expect(prisma.productViewLog.create).not.toHaveBeenCalled();
+    });
+
+    it.each(['PENDING', 'REJECTED'])('produto %s dá 404 sem gravar log', async (status) => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', status });
+      await expect(service.findOne('prod-1', '1.1.1.1', 'ua')).rejects.toThrow(NotFoundException);
+      expect(prisma.productViewLog.create).not.toHaveBeenCalled();
+    });
+
+    it('três chamadas do mesmo IP gravam uma vez; IP diferente grava de novo', async () => {
+      prisma.product.findUnique.mockResolvedValue(approved);
+      for (let i = 0; i < 3; i++) await service.findOne('prod-1', '1.1.1.1', 'ua');
+      expect(prisma.productViewLog.create).toHaveBeenCalledTimes(1);
+      await service.findOne('prod-1', '2.2.2.2', 'ua');
+      expect(prisma.productViewLog.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('chave usa sha256 do IP, nunca o IP em claro, com janela de 1800 s', async () => {
+      prisma.product.findUnique.mockResolvedValue(approved);
+      await service.findOne('prod-1', '1.1.1.1', 'ua');
+      const [key, ttl] = redis.claimOnce.mock.calls[0];
+      expect(key).toMatch(/^dedupe:product-view:prod-1:[0-9a-f]{64}$/);
+      expect(key).not.toContain('1.1.1.1');
+      expect(ttl).toBe(1800);
+    });
+
+    it('ip ausente (só userAgent) pula o dedupe e grava a cada visualização', async () => {
+      prisma.product.findUnique.mockResolvedValue(approved);
+      await service.findOne('prod-1', undefined, 'ua');
+      await service.findOne('prod-1', undefined, 'ua');
+      expect(redis.claimOnce).not.toHaveBeenCalled();
+      expect(prisma.productViewLog.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('Redis falhando (claimOnce true) grava e responde', async () => {
+      prisma.product.findUnique.mockResolvedValue(approved);
+      redis.claimOnce.mockResolvedValue(true);
+      await expect(service.findOne('prod-1', '1.1.1.1', 'ua')).resolves.toBeDefined();
       expect(prisma.productViewLog.create).toHaveBeenCalledTimes(1);
     });
   });

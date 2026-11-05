@@ -46,7 +46,7 @@ export function FeedbackList() {
       return;
     }
     api
-      .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
+      .get<{ products: ProductOption[] }>("/products", { params: { limit: 50 } })
       .then((r) => setProducts(r.data.products))
       .catch(() => {});
   }, [user]);

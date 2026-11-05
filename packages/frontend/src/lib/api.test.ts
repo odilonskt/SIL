@@ -18,6 +18,12 @@ describe("shouldRedirectToLogin", () => {
     ).toBe(false);
   });
 
+  it("não redireciona quando o 401 vem de /auth/login (credenciais erradas)", () => {
+    expect(
+      shouldRedirectToLogin({ response: { status: 401 }, config: { url: "/auth/login" } })
+    ).toBe(false);
+  });
+
   it("redireciona pra /login quando um 401 vem de qualquer outra rota (sessão expirada de fato)", () => {
     expect(
       shouldRedirectToLogin({

@@ -77,7 +77,7 @@ export function AffiliateLinksList() {
     void loadTags();
     void loadLinks();
     api
-      .get<{ products: ProductOption[] }>("/products", { params: { limit: 100 } })
+      .get<{ products: ProductOption[] }>("/products", { params: { limit: 50 } })
       .then((response) => setProducts(response.data.products))
       .catch(() => {
         // Select de produto fica vazio — link ainda pode ser gerado sem vincular a um produto.

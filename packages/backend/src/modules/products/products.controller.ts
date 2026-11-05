@@ -22,6 +22,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
+import { FindProductsQueryDto } from './dto/find-products-query.dto';
 import { ProductsService } from './products.service';
 
 @ApiTags('products')
@@ -50,13 +51,13 @@ export class ProductsController {
 
   @Public()
   @Get()
-  async findAll(
-    @Query('page') page = 1,
-    @Query('limit') limit = 10,
-    @Query('category') categoryId?: string,
-    @Query('search') search?: string,
-  ) {
-    return await this.productsService.findAll(Number(page), Number(limit), categoryId, search);
+  async findAll(@Query() query: FindProductsQueryDto) {
+    return await this.productsService.findAll(
+      query.page,
+      query.limit,
+      query.category,
+      query.search,
+    );
   }
 
   @Public()
