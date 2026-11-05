@@ -1,7 +1,4 @@
-import {
-  translateTemplateBody,
-  usesUnsupportedVariable,
-} from './template-syntax-migration';
+import { translateTemplateBody, usesUnsupportedVariable } from './template-syntax-migration';
 import { validateTemplateVariables } from './render-template';
 
 // Bodies REAIS que estavam em produção em content-template-presets.ts antes
@@ -34,7 +31,9 @@ describe('translateTemplateBody', () => {
     const out = translateTemplateBody(
       '{{productName}} {{price}} {{originalPrice}} {{discountPercent}} {{link}} {{marketplace}} {{couponCode}} {{couponExpires}}',
     );
-    expect(out).toBe('{nome} {preco} {preco_original} {desconto} {link} {marketplace} {cupom} {validade}');
+    expect(out).toBe(
+      '{nome} {preco} {preco_original} {desconto} {link} {marketplace} {cupom} {validade}',
+    );
   });
 
   it('aceita espaço interno da sintaxe antiga ({{ couponCode }})', () => {

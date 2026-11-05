@@ -49,6 +49,11 @@ function placeholdersIn(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER)].map((m) => m[1]);
 }
 
+/** Variáveis citadas num body, únicas, sem filtrar pelo conjunto fechado. */
+export function placeholdersUsedIn(body: string): string[] {
+  return [...new Set(placeholdersIn(body))];
+}
+
 /**
  * Lança `UnknownTemplateVariableError` se o body usar alguma variável fora
  * do conjunto fechado. Chamado ao salvar (create/update) um ContentTemplate
