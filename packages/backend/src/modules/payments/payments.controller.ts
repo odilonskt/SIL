@@ -8,6 +8,7 @@ import {
   HttpStatus,
   Post,
   Query,
+  RawBody,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -35,7 +36,7 @@ export class PaymentsController {
 
   @Post('checkout')
   createCheckout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCheckoutDto) {
-    return this.service.createCheckout(user.userId, dto.planId);
+    return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency);
   }
 
   // Sem limite por IP: notificações do Mercado Pago saem de um pool de IPs
@@ -65,5 +66,30 @@ export class PaymentsController {
       xSignature,
       xRequestId,
     });
+  }
+
+  // Mesmo raciocínio do webhook do Mercado Pago (e do Discord, ver
+  // DiscordBotController): os IPs da Stripe são compartilhados entre todos os
+  // lojistas que usam a plataforma deles, então throttlar por IP derrubaria
+  // webhooks legítimos por tráfego de outro lojista. A segurança vem da
+  // verificação de assinatura (Stripe-Signature) em PaymentsService, não de
+  // rate limiting. @RawBody() reaproveita o `rawBody: true` já ligado em
+  // main.ts para o Discord — nenhuma mudança em main.ts é necessária.
+  @SkipThrottle({ default: true, 'api-key': true })
+  @Public()
+  @Post('webhooks/stripe')
+  @HttpCode(HttpStatus.OK)
+  async stripeWebhook(
+    @Headers('stripe-signature') signature: string | undefined,
+    @RawBody() rawBody: Buffer | undefined,
+  ) {
+    if (!signature) {
+      throw new BadRequestException('Notificação inválida: falta o header Stripe-Signature');
+    }
+    if (!rawBody) {
+      throw new BadRequestException('Notificação inválida: corpo da requisição ausente');
+    }
+
+    return this.service.handleStripeWebhook(rawBody, signature);
   }
 }
