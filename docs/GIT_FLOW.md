@@ -248,6 +248,13 @@ Nossos GitHub Actions:
 - Rodam em PR para `main`: ✅ Validação completa
 - Rodam em PR para `develop`: ✅ Testes e Lint
 
+### Guard local de nome de branch (`pre-push`)
+
+O hook `.husky/pre-push` roda `scripts/check-branch-name.js` e recusa o push de uma branch fora do padrão: `main`,
+`develop` ou `<prefixo>/<descrição>` (prefixos em `scripts/check-branch-name.js`). Deleções e tags são ignoradas.
+Teste: `node scripts/check-branch-name.test.js`. Em emergência use `git push --no-verify`; o job de CI
+"Fluxo de branches" continua validando o nome no PR.
+
 ---
 
 ## 💾 Convenções de Commit
