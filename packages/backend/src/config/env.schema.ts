@@ -114,6 +114,10 @@ const envObjectSchema = z.object({
 
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
+  AI_CONTENT_MODEL: z.string().min(1).default('claude-opus-5'),
+  AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+  AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),

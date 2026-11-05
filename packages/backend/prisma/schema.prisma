@@ -72,6 +72,15 @@ model AiGeneration {
   productId String?
   // true = servido do cache: não gasta cota mensal, conta no limite por minuto.
   cached    Boolean  @default(false)
+  // Colunas de uso/auditoria (change gerar-copy-ia-por-canal-e-idioma):
+  // tokens de entrada/saida reportados pelo provedor, canal pedido e
+  // resultado final da geracao. Aditivas: nunca mudam a logica de cota em
+  // assertCanGenerateAi/recordAiGeneration, so adicionam dado para custo/auditoria.
+  inputTokens  Int?
+  outputTokens Int?
+  channel      SocialPlatform?
+  // ex.: "success", "validation_failed", "provider_error".
+  result       String?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -654,6 +663,20 @@ model Campaign {
   maxPrice           Float?
   minDiscountPercent Float?
   minRating          Float?
+  // TEMPLATE (padrao): runOnce renderiza template.body, comportamento atual
+  // inalterado. AI: runOnce tenta gerar texto por IA primeiro e cai no
+  // template normal (ainda obrigatorio via templateId) em qualquer falha
+  // (sem chave, timeout, erro do provedor, validacao reprovada nas 2
+  // tentativas) - ver design.md D6 da change gerar-copy-ia-por-canal-e-idioma.
+  contentStrategy    ContentStrategy @default(TEMPLATE)
+  // Opt-in explicito exigido para publicar texto de IA sem revisao humana em
+  // approvalMode = AUTOMATIC. Em SEMI_AUTOMATIC este campo nao importa: toda
+  // geracao de IA vira rascunho para aprovacao, como o fluxo atual de template.
+  aiAutoPublishOptIn Boolean        @default(false)
+  // Idioma/tom usados na geracao por IA quando contentStrategy = AI; nao
+  // afetam o fluxo TEMPLATE.
+  aiLocale           String?
+  aiTone             String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -943,6 +966,11 @@ enum CampaignApprovalMode {
   AUTOMATIC
   SEMI_AUTOMATIC
   MANUAL
+}
+
+enum ContentStrategy {
+  TEMPLATE
+  AI
 }
 
 // Request logging for audit trail and anomaly detection
