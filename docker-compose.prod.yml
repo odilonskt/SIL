@@ -49,6 +49,7 @@ services:
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
       REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      # NAO use 1 enquanto a porta 3001 abaixo estiver publicada: o cliente forja X-Forwarded-For (ver docs/DEPLOY.md).
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
     ports:
       - '${APP_PORT:-3001}:3001'

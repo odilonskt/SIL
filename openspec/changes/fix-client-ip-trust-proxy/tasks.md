@@ -15,7 +15,7 @@ correção, depois a revisão com a skill `security-review`. Node roda no Window
 - [x] 2.1 Em `config/env.schema.ts`, adicionar `TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0)`. Verificar com `yarn --cwd packages/backend test env.schema`
 - [x] 2.2 Criar `config/trust-proxy.ts` exportando `applyTrustProxy(app: NestExpressApplication, hops: number)` (um `app.set('trust proxy', hops)`) e chamá-lo em `main.ts` logo após `NestFactory.create`, lendo `configService.get('TRUST_PROXY_HOPS')`. Verificar com `yarn --cwd packages/backend test trust-proxy && yarn --cwd packages/backend type-check` (todos os testes do grupo 1 passam)
 - [x] 2.3 Rodar a suíte inteira do backend e o lint sem reescrever arquivos. Verificar com `yarn --cwd packages/backend test && yarn --cwd packages/backend lint:check`
-- [ ] 2.4 Revisão de segurança do diff (spoofing de `X-Forwarded-For`, padrão seguro, nenhum valor de segredo em log). Verificar com a skill `security-review` sobre o diff da branch (sem achado aberto)
+- [x] 2.4 Revisão de segurança do diff (spoofing de `X-Forwarded-For`, padrão seguro, nenhum valor de segredo em log). Verificar com a skill `security-review` sobre o diff da branch (sem achado aberto). Nota: agente `security` PASS, sem achado crítico, alto ou médio; baixo aberto e aceito: a precondição da porta 3001 não é imposta no startup (só documentada e avisada no compose); amarrar a 3001 a `127.0.0.1` vai na mesma PR do `TRUST_PROXY_HOPS=1` (`harden-compose-network-exposure`). Sugestão opcional: trocar `trust proxy: true` por `applyTrustProxy(app, 1)` em `public-api.http.spec.ts`.
 
 ## 3. Compose e documentação (agente `devops`)
 
