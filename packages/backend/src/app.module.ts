@@ -11,6 +11,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
 import { AutomationModule } from './modules/automation/automation.module';
+import { BillingEmailSchedulerModule } from './modules/payments/billing-email-scheduler/billing-email-scheduler.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ContentModule } from './modules/content/content.module';
@@ -100,6 +101,7 @@ import { validateEnv } from './config/env.schema';
     ContentModule,
     CampaignsModule,
     PaymentsModule,
+    BillingEmailSchedulerModule,
     HealthModule,
     SupportModule,
     NotificationsModule,

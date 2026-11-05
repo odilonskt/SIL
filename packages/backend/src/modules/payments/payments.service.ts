@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ReferralsService } from '../referrals/referrals.service';
+import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   NormalizedPaymentEvent,
@@ -43,6 +44,7 @@ export class PaymentsService {
     private readonly referrals: ReferralsService,
     private readonly mercadoPagoProvider: MercadoPagoProvider,
     private readonly providerRegistry: PaymentProviderRegistry,
+    private readonly mailService: MailService,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
@@ -73,6 +75,10 @@ export class PaymentsService {
 
     if (payment.status === 'approved') {
       await this.activateSubscriptionFromPayment(payment);
+    } else if (payment.status === 'rejected' || payment.status === 'cancelled') {
+      // Não grava Payment para esses status (ver #284/fix-payment-webhook-idempotency);
+      // o aviso usa só o id numérico do Mercado Pago + status como dedupeKey.
+      await this.sendPaymentFailedNotification(payment);
     }
 
     await this.prisma.webhookEvent.create({
@@ -227,6 +233,13 @@ export class PaymentsService {
       return;
     }
 
+    // Consultado ANTES do upsert para distinguir troca de plano de primeira assinatura/
+    // renovação (ver "Mudança de plano é distinguida..." em spec.md); nunca lido do evento.
+    const previousSubscription = await this.prisma.subscription.findUnique({
+      where: { userId: reference.userId },
+      select: { planId: true },
+    });
+
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
     expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
@@ -243,7 +256,7 @@ export class PaymentsService {
       },
     });
 
-    await this.prisma.payment.upsert({
+    const savedPayment = await this.prisma.payment.upsert({
       where: { externalReference: event.paymentExternalReference },
       update: { status: 'CONFIRMED' },
       create: {
@@ -263,6 +276,16 @@ export class PaymentsService {
         userId: reference.userId,
       },
     });
+
+    await this.notifyPaymentConfirmed({
+      userId: reference.userId,
+      paymentId: savedPayment.id,
+      amount: event.amount,
+      plan,
+      previousPlanId: previousSubscription?.planId,
+      paymentDate: startedAt,
+      provider: STRIPE,
+    });
   }
 
   private async activateSubscriptionFromPayment(payment: MercadoPagoPayment) {
@@ -277,6 +300,12 @@ export class PaymentsService {
     if (!plan) {
       return;
     }
+
+    // Consultado ANTES do upsert, mesmo motivo do caminho Stripe (ver acima).
+    const previousSubscription = await this.prisma.subscription.findUnique({
+      where: { userId: reference.userId },
+      select: { planId: true },
+    });
 
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
@@ -321,6 +350,97 @@ export class PaymentsService {
         entityId: reference.userId,
         userId: reference.userId,
       },
+    });
+
+    await this.notifyPaymentConfirmed({
+      userId: reference.userId,
+      paymentId: savedPayment.id,
+      amount: payment.transaction_amount,
+      plan,
+      previousPlanId: previousSubscription?.planId,
+      paymentDate: startedAt,
+      provider: PROVIDER,
+    });
+  }
+
+  /**
+   * Único ponto que decide entre `billing.payment-approved` e `billing.plan-changed`
+   * (planId anterior vs. novo, já consultado antes do upsert pelos dois caminhos de
+   * ativação) e dispara o e-mail — nunca duplicado entre Mercado Pago e Stripe.
+   * Fire-and-forget: `MailService` nunca lança (ver mail.service.ts).
+   */
+  private async notifyPaymentConfirmed(params: {
+    userId: string;
+    paymentId: string;
+    amount: number;
+    plan: { id: string; name: string; billingCycle: 'MONTHLY' | 'YEARLY' };
+    previousPlanId: string | undefined;
+    paymentDate: Date;
+    provider: PaymentProviderName;
+  }) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: params.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
+    }
+
+    const isPlanChange =
+      params.previousPlanId !== undefined && params.previousPlanId !== params.plan.id;
+
+    if (isPlanChange) {
+      const oldPlan = await this.prisma.plan.findUnique({
+        where: { id: params.previousPlanId as string },
+        select: { name: true },
+      });
+      await this.mailService.sendPlanChangedEmail({
+        to: user.email,
+        userId: params.userId,
+        paymentId: params.paymentId,
+        oldPlanId: params.previousPlanId as string,
+        oldPlanName: oldPlan?.name ?? 'anterior',
+        newPlanId: params.plan.id,
+        newPlanName: params.plan.name,
+      });
+      return;
+    }
+
+    await this.mailService.sendPaymentApprovedEmail({
+      to: user.email,
+      userId: params.userId,
+      paymentId: params.paymentId,
+      amount: params.amount,
+      planName: params.plan.name,
+      billingCycle: params.plan.billingCycle,
+      provider: params.provider === STRIPE ? 'stripe' : 'mercadopago',
+      paymentDate: params.paymentDate,
+    });
+  }
+
+  /**
+   * `billing.payment-failed` — só Mercado Pago (`fetchRealPayment` entrega `status` real);
+   * nenhum campo de cartão existe no shape de `MercadoPagoPayment`, nada a vazar.
+   */
+  private async sendPaymentFailedNotification(payment: MercadoPagoPayment) {
+    const reference = this.parseExternalReference(payment.external_reference);
+    if (!reference) {
+      return;
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: reference.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
+    }
+
+    await this.mailService.sendPaymentFailedEmail({
+      to: user.email,
+      userId: reference.userId,
+      mercadoPagoPaymentId: String(payment.id),
+      status: payment.status === 'cancelled' ? 'cancelled' : 'rejected',
     });
   }
 

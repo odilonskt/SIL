@@ -33,10 +33,10 @@ describe('validateEnv', () => {
     it('ausente vira 0', () => {
       expect(validateEnv({ ...base }).TRUST_PROXY_HOPS).toBe(0);
     });
-    it('"1" vira o número 1', () => {
+    it('"1" vira o nï¿½mero 1', () => {
       expect(validateEnv({ ...base, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
     });
-    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variável', (raw) => {
+    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variï¿½vel', (raw) => {
       expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: raw })).toThrow(/TRUST_PROXY_HOPS/);
     });
   });
@@ -152,6 +152,29 @@ describe('validateEnv', () => {
     it.each(['0', '51', 'abc', '10.5', '-5', '1e1'])('rejeita %j', (raw) => {
       expect(() => validateEnv({ ...base, REFERRAL_DISCOUNT_PERCENT: raw })).toThrow(
         /REFERRAL_DISCOUNT_PERCENT/,
+      );
+    });
+  });
+
+  describe('BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS', () => {
+    it('ausente vira 3', () => {
+      expect(validateEnv({ ...base }).BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS).toBe(3);
+    });
+
+    it.each([
+      ['1', 1],
+      ['7', 7],
+      ['30', 30],
+    ])('converte %j para %d', (raw, expected) => {
+      expect(
+        validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })
+          .BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS,
+      ).toBe(expected);
+    });
+
+    it.each(['0', '-1', 'abc', '1.5'])('rejeita %j citando a variï¿½vel', (raw) => {
+      expect(() => validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })).toThrow(
+        /BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS/,
       );
     });
   });

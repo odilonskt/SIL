@@ -224,3 +224,142 @@ describe('MailService — layout e conteúdo do HTML (compatibilidade com os tem
     expect(html).toContain('Confirmar inscrição');
   });
 });
+
+describe('MailService — e-mails de cobrança (billing-emails)', () => {
+  it('sendPaymentApprovedEmail: type/flow/userId/dedupeKey e conteúdo do recibo', async () => {
+    const { service, enqueue } = build();
+    const paymentDate = new Date('2026-06-15T10:00:00.000Z');
+
+    await service.sendPaymentApprovedEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      paymentId: 'pay-1',
+      amount: 49.9,
+      planName: 'Pro',
+      billingCycle: 'MONTHLY',
+      provider: 'mercadopago',
+      paymentDate,
+    });
+
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.payment-approved',
+        flow: 'transactional',
+        to: 'a@b.c',
+        userId: 'user-1',
+        dedupeKey: 'pay-1',
+      }),
+    );
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('Pro');
+    expect(html).toMatch(/R\$\s*49,90/);
+  });
+
+  it('sendPlanChangedEmail: dedupeKey = <paymentId>:<planId antigo>:<planId novo>', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendPlanChangedEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      paymentId: 'pay-1',
+      oldPlanId: 'plan-a',
+      oldPlanName: 'Básico',
+      newPlanId: 'plan-b',
+      newPlanName: 'Premium',
+    });
+
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.plan-changed',
+        userId: 'user-1',
+        dedupeKey: 'pay-1:plan-a:plan-b',
+      }),
+    );
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('Básico');
+    expect(html).toContain('Premium');
+  });
+
+  it('sendPaymentFailedEmail: dedupeKey = <id>:<status>, sem nenhum dado de cartão no corpo', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendPaymentFailedEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      mercadoPagoPaymentId: '999',
+      status: 'rejected',
+    });
+
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.payment-failed',
+        userId: 'user-1',
+        dedupeKey: '999:rejected',
+      }),
+    );
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html.toLowerCase()).not.toMatch(/cart[aã]o|cvv|bandeira|\d{4}\s*-\s*\d{4}/);
+  });
+
+  it('sendPaymentFailedEmail: status "cancelled" usa texto diferente de "rejected"', async () => {
+    const { service, enqueue } = build();
+    await service.sendPaymentFailedEmail({
+      to: 'a@b.c',
+      mercadoPagoPaymentId: '999',
+      status: 'cancelled',
+    });
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('cancelado');
+  });
+
+  it('sendSubscriptionExpiringEmail: dedupeKey = data ISO de expiresAt', async () => {
+    const { service, enqueue } = build();
+    await service.sendSubscriptionExpiringEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-06-20T23:59:59.000Z'),
+    });
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.subscription-expiring',
+        userId: 'user-1',
+        dedupeKey: '2026-06-20',
+      }),
+    );
+  });
+
+  it('sendSubscriptionExpiredEmail: dedupeKey = data ISO de expiresAt (vencimento, não a de aviso)', async () => {
+    const { service, enqueue } = build();
+    await service.sendSubscriptionExpiredEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-06-18T00:00:00.000Z'),
+    });
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.subscription-expired',
+        userId: 'user-1',
+        dedupeKey: '2026-06-18',
+      }),
+    );
+  });
+
+  it('e-mails de cobrança nunca lançam quando enqueue rejeita (Redis indisponível)', async () => {
+    const { service, enqueue } = build();
+    enqueue.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    await expect(
+      service.sendPaymentApprovedEmail({
+        to: 'a@b.c',
+        userId: 'user-1',
+        paymentId: 'pay-1',
+        amount: 10,
+        planName: 'Pro',
+        billingCycle: 'MONTHLY',
+        provider: 'mercadopago',
+        paymentDate: new Date(),
+      }),
+    ).resolves.toBeUndefined();
+  });
+});
