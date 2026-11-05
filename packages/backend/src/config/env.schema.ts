@@ -64,6 +64,7 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
 
