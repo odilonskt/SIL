@@ -60,6 +60,7 @@ describe('CampaignsService', () => {
   let campaignQueue: { upsertRepeatable: jest.Mock; removeRepeatable: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
+  let module: TestingModule;
 
   beforeEach(async () => {
     prisma = {
@@ -83,7 +84,7 @@ describe('CampaignsService', () => {
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
 
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       providers: [
         CampaignsService,
         { provide: PrismaService, useValue: prisma },
@@ -551,6 +552,69 @@ describe('CampaignsService', () => {
         data: expect.objectContaining({ action: 'AUTOMATION_FAILED' }),
       });
       expect(result.salesPost.status).toBe('FAILED');
+    });
+
+    // Critério (#106): "Dois alvos (canais) do mesmo post geram URLs com
+    // `t` diferentes" — a atribuição em si (validação do `t` e resolução de
+    // platform) é testada em affiliate-links.service.spec.ts; aqui só a
+    // geração do id de rastreio por target em runOnce.
+    describe('dado um produto com link de afiliado já gerado pelo usuário', () => {
+      const withExistingLink = () => ({
+        ...BASE_CAMPAIGN,
+        template: { body: '{{productName}} {{link}}' },
+        products: [
+          {
+            product: {
+              ...BASE_CAMPAIGN.products[0].product,
+              affiliateLinks: [
+                { id: 'link-1', userId: 'user-1', marketplace: 'AMAZON', couponId: null },
+              ],
+            },
+          },
+        ],
+      });
+
+      it('quando runOnce monta o post, gera um shortUrl com `?t=<salesPostTargetId>` e cria o target com esse mesmo id', async () => {
+        const shortUrlFor = module.get<{ shortUrlFor: jest.Mock }>(
+          AffiliateLinksService,
+        ).shortUrlFor;
+        shortUrlFor.mockImplementation(
+          (linkId: string, targetId: string) => `https://short/${linkId}?t=${targetId}`,
+        );
+        prisma.campaign.findFirst.mockResolvedValue(withExistingLink());
+        prisma.salesPost.create.mockResolvedValue({ id: 'p1', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        const createArgs = prisma.salesPost.create.mock.calls[0][0];
+        const targetCreate = createArgs.data.targets.create[0];
+        const [shortUrlLinkId, shortUrlTargetId] = shortUrlFor.mock.calls[0];
+
+        expect(shortUrlLinkId).toBe('link-1');
+        expect(shortUrlTargetId).toBe(targetCreate.id);
+        expect(createArgs.data.message).toContain(`?t=${targetCreate.id}`);
+      });
+
+      it('quando runOnce roda duas vezes pra mesma campanha/produto, gera ids de target (e URLs) diferentes', async () => {
+        const shortUrlFor = module.get<{ shortUrlFor: jest.Mock }>(
+          AffiliateLinksService,
+        ).shortUrlFor;
+        shortUrlFor.mockImplementation(
+          (linkId: string, targetId: string) => `https://short/${linkId}?t=${targetId}`,
+        );
+        prisma.campaign.findFirst.mockResolvedValue(withExistingLink());
+        prisma.salesPost.create
+          .mockResolvedValueOnce({ id: 'p1', message: '', status: 'DRAFT' })
+          .mockResolvedValueOnce({ id: 'p2', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+        await service.runOnce('user-1', 'camp-1');
+
+        const firstTargetId = prisma.salesPost.create.mock.calls[0][0].data.targets.create[0].id;
+        const secondTargetId = prisma.salesPost.create.mock.calls[1][0].data.targets.create[0].id;
+
+        expect(firstTargetId).not.toBe(secondTargetId);
+      });
     });
 
     it('publish que lança também fecha o post como FAILED', async () => {

@@ -95,6 +95,7 @@ export class AnalyticsService {
       this.prisma.affiliateLinkClick.count({
         where: {
           affiliateLink: { userId },
+          isBot: false,
         },
       }),
       this.prisma.campaign.count({
@@ -118,6 +119,7 @@ export class AnalyticsService {
       by: ['affiliateLinkId'],
       where: {
         affiliateLink: { userId },
+        isBot: false,
       },
       _count: { id: true },
       orderBy: { _count: { id: 'desc' } },
@@ -152,7 +154,7 @@ export class AnalyticsService {
   async getUserTopProducts(userId: string, limit = 10) {
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],
-      where: { affiliateLink: { userId } },
+      where: { affiliateLink: { userId }, isBot: false },
       _count: { id: true },
     });
     if (clicks.length === 0) return [];
@@ -199,7 +201,7 @@ export class AnalyticsService {
 
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],
-      where: { affiliateLinkId: { in: [...linkToCoupon.keys()] } },
+      where: { affiliateLinkId: { in: [...linkToCoupon.keys()] }, isBot: false },
       _count: { id: true },
     });
 
@@ -337,7 +339,7 @@ export class AnalyticsService {
         marketplace: true,
         createdAt: true,
         product: { select: { id: true, name: true } },
-        _count: { select: { clicks: true } },
+        _count: { select: { clicks: { where: { isBot: false } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -387,7 +389,7 @@ export class AnalyticsService {
     const clicksByLink = linkIds.length
       ? await this.prisma.affiliateLinkClick.groupBy({
           by: ['affiliateLinkId'],
-          where: { affiliateLinkId: { in: linkIds } },
+          where: { affiliateLinkId: { in: linkIds }, isBot: false },
           _count: { _all: true },
         })
       : [];
@@ -441,7 +443,7 @@ export class AnalyticsService {
 
     const clicks = linkIds.length
       ? await this.prisma.affiliateLinkClick.count({
-          where: { affiliateLinkId: { in: linkIds } },
+          where: { affiliateLinkId: { in: linkIds }, isBot: false },
         })
       : 0;
 
