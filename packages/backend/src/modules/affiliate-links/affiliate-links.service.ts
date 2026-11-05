@@ -1,8 +1,10 @@
 import { createHash } from 'crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SocialPlatform } from '../../../generated/prisma/client';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
+import { isBotUserAgent } from '../shared/http/is-bot-user-agent';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
@@ -17,7 +19,12 @@ const LINK_SELECT = {
   createdAt: true,
 } as const;
 
-const CLICK_DEDUPE_SECONDS = 10 * 60;
+// Origem resolvida de um clique a partir do `?t=<salesPostTargetId>` do
+// redirect — null quando não há origem válida (ver resolveClickOrigin).
+interface ClickOrigin {
+  salesPostTargetId: string;
+  platform: SocialPlatform;
+}
 
 @Injectable()
 export class AffiliateLinksService {
@@ -86,7 +93,18 @@ export class AffiliateLinksService {
   // isso, "cliques"/CTR na analytics seria um número inventado. Verifica
   // se link existe (sem ownership: qualquer um pode rastrear clicks em
   // qualquer link, porque isso é um redirect público acessível por URL).
-  async registerClickAndGetTarget(id: string, ip?: string, userAgent?: string): Promise<string> {
+  //
+  // `salesPostTargetId` (query `?t=`) é opcional e nunca derruba o redirect:
+  // ausente, inexistente ou de outro link é tratado como "sem origem" (clique
+  // gravado normalmente, sem platform/salesPostTargetId) — cada passo abaixo
+  // é isolado pra não misturar validação de origem, dedupe e classificação
+  // de robô numa função só.
+  async registerClickAndGetTarget(
+    id: string,
+    ip?: string,
+    userAgent?: string,
+    salesPostTargetId?: string,
+  ): Promise<string> {
     const link = await this.prisma.affiliateLink.findUnique({
       where: { id },
       select: { generatedUrl: true },
@@ -96,25 +114,75 @@ export class AffiliateLinksService {
       throw new NotFoundException('Link não encontrado');
     }
 
-    // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos): grava normalmente.
-    const firstClick = ip
-      ? await this.redis.claimOnce(
-          `dedupe:affiliate-click:${id}:${createHash('sha256').update(ip).digest('hex')}`,
-          CLICK_DEDUPE_SECONDS,
-        )
-      : true;
-    if (firstClick) {
-      await this.prisma.affiliateLinkClick.create({
-        data: { affiliateLinkId: id, ip, userAgent },
-      });
+    const origin = salesPostTargetId ? await this.resolveClickOrigin(id, salesPostTargetId) : null;
+
+    if (await this.claimClickForDedupe(id, ip)) {
+      await this.recordClick(id, { ip, userAgent, origin });
     }
 
     return link.generatedUrl;
   }
 
-  shortUrlFor(affiliateLinkId: string): string {
+  // `t` só é aceito quando o SalesPostTarget pertence a um SalesPost que
+  // aponta pro mesmo affiliateLink que está sendo clicado agora — nunca
+  // confiamos no id só porque ele "parece" válido (ownership via a própria
+  // cadeia do dado, não um `userId` do request: isto é um redirect público).
+  private async resolveClickOrigin(
+    affiliateLinkId: string,
+    salesPostTargetId: string,
+  ): Promise<ClickOrigin | null> {
+    const target = await this.prisma.salesPostTarget.findUnique({
+      where: { id: salesPostTargetId },
+      select: {
+        id: true,
+        salesPost: { select: { affiliateLinkId: true } },
+        connection: { select: { platform: true } },
+      },
+    });
+
+    if (!target || target.salesPost.affiliateLinkId !== affiliateLinkId) {
+      return null;
+    }
+
+    return { salesPostTargetId: target.id, platform: target.connection.platform };
+  }
+
+  // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos
+  // os cliques anônimos numa única chave): sempre considera "primeiro clique".
+  private async claimClickForDedupe(affiliateLinkId: string, ip?: string): Promise<boolean> {
+    if (!ip) {
+      return true;
+    }
+
+    const key = `dedupe:affiliate-click:${affiliateLinkId}:${createHash('sha256').update(ip).digest('hex')}`;
+    return this.redis.claimOnce(key, this.clickDedupSeconds());
+  }
+
+  private clickDedupSeconds(): number {
+    return this.configService.get<number>('CLICK_DEDUP_SECONDS', 600);
+  }
+
+  private recordClick(
+    affiliateLinkId: string,
+    params: { ip?: string; userAgent?: string; origin: ClickOrigin | null },
+  ) {
+    const { ip, userAgent, origin } = params;
+    return this.prisma.affiliateLinkClick.create({
+      data: {
+        affiliateLinkId,
+        ip,
+        userAgent,
+        salesPostTargetId: origin?.salesPostTargetId ?? null,
+        platform: origin?.platform ?? null,
+        isBot: isBotUserAgent(userAgent),
+      },
+    });
+  }
+
+  shortUrlFor(affiliateLinkId: string, salesPostTargetId?: string): string {
     const baseUrl = this.configService.get<string>('API_BASE_URL') || 'http://localhost:3001';
-    return `${baseUrl}/api/v1/r/${affiliateLinkId}`;
+    const base = `${baseUrl}/api/v1/r/${affiliateLinkId}`;
+    return salesPostTargetId ? `${base}?t=${salesPostTargetId}` : base;
   }
 
   private withShortUrl<T extends { id: string }>(link: T): T & { shortUrl: string } {

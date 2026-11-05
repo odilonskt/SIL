@@ -98,6 +98,9 @@ const envSchema = z.object({
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+
+  // Janela de deduplicacao de cliques por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez.
+  CLICK_DEDUP_SECONDS: z.coerce.number().int().min(1).default(600),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

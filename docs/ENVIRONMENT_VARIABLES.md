@@ -40,6 +40,7 @@ projeto-feedback-prod/
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
+| `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
 | `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |

@@ -144,7 +144,7 @@ describe('AnalyticsService.getUserTopProducts (QA)', () => {
       { productId: 'pA', name: 'A', clickCount: 1 },
     ]);
     expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { affiliateLink: { userId: 'A' } } }),
+      expect.objectContaining({ where: { affiliateLink: { userId: 'A' }, isBot: false } }),
     );
     expect(prisma.product.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: { in: ['pA'] } } }),

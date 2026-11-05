@@ -8,50 +8,50 @@ datasource db {
 }
 
 model User {
-  id             String          @id @default(uuid())
-  name           String
-  email          String          @unique
-  password       String?
-  role           Role            @default(USER)
-  isActive       Boolean         @default(true)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  logs           AuditLog[]
-  feedbacks      Feedback[]
-  likes          FeedbackLike[]
-  sessions       Session[]
-  profile        UserProfile?
-  affiliateLinks AffiliateLink[]
-  subscription   Subscription?
-  payments       Payment[]
-  createdCoupons Coupon[]
-  referralCode   ReferralCode?
-  referralSignup ReferralSignup?
-  referralConversion ReferralConversion?
-  supportTickets SupportTicket[]
-  oauthAccounts  OAuthAccount[]
-  socialConnections SocialConnection[]
-  salesPosts     SalesPost[]
-  apiKeys        ApiKey[]
-  marketplaceTags MarketplaceTag[]
-  contentTemplates ContentTemplate[]
-  campaigns      Campaign[]
-  passwordResetTokens PasswordResetToken[]
-  notifications  Notification[]
-  requestLogs    RequestLog[]
-  ipSessions     UserIpSession[]
-  telegramChatId String?    @unique
-  telegramLinkCodes TelegramLinkCode[]
-  discordUserId  String?    @unique
-  discordLinkCodes DiscordLinkCode[]
-  suggestedProducts Product[]
+  id                        String                     @id @default(uuid())
+  name                      String
+  email                     String                     @unique
+  password                  String?
+  role                      Role                       @default(USER)
+  isActive                  Boolean                    @default(true)
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  logs                      AuditLog[]
+  feedbacks                 Feedback[]
+  likes                     FeedbackLike[]
+  sessions                  Session[]
+  profile                   UserProfile?
+  affiliateLinks            AffiliateLink[]
+  subscription              Subscription?
+  payments                  Payment[]
+  createdCoupons            Coupon[]
+  referralCode              ReferralCode?
+  referralSignup            ReferralSignup?
+  referralConversion        ReferralConversion?
+  supportTickets            SupportTicket[]
+  oauthAccounts             OAuthAccount[]
+  socialConnections         SocialConnection[]
+  salesPosts                SalesPost[]
+  apiKeys                   ApiKey[]
+  marketplaceTags           MarketplaceTag[]
+  contentTemplates          ContentTemplate[]
+  campaigns                 Campaign[]
+  passwordResetTokens       PasswordResetToken[]
+  notifications             Notification[]
+  requestLogs               RequestLog[]
+  ipSessions                UserIpSession[]
+  telegramChatId            String?                    @unique
+  telegramLinkCodes         TelegramLinkCode[]
+  discordUserId             String?                    @unique
+  discordLinkCodes          DiscordLinkCode[]
+  suggestedProducts         Product[]
   telegramConversationState TelegramConversationState?
   // Segredo TOTP (RFC 6238) — sempre criptografado em repouso via
   // CredentialCryptoService, nunca guardado nem devolvido em texto puro.
-  twoFactorSecret  String?
-  twoFactorEnabled Boolean @default(false)
-  twoFactorBackupCodes TwoFactorBackupCode[]
-  aiGenerations    AiGeneration[]
+  twoFactorSecret           String?
+  twoFactorEnabled          Boolean                    @default(false)
+  twoFactorBackupCodes      TwoFactorBackupCode[]
+  aiGenerations             AiGeneration[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -83,26 +83,26 @@ model TwoFactorBackupCode {
 }
 
 model Product {
-  id             String           @id @default(uuid())
-  name           String
-  description    String
-  categoryId     String
-  status         ProductStatus    @default(PENDING)
-  price          Float?
-  originalPrice  Float?
-  imageUrl       String?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  feedbacks      Feedback[]
-  category       Category         @relation(fields: [categoryId], references: [id])
-  views          ProductViewLog[]
-  affiliateLinks AffiliateLink[]
-  campaignProducts CampaignProduct[]
+  id                String            @id @default(uuid())
+  name              String
+  description       String
+  categoryId        String
+  status            ProductStatus     @default(PENDING)
+  price             Float?
+  originalPrice     Float?
+  imageUrl          String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  feedbacks         Feedback[]
+  category          Category          @relation(fields: [categoryId], references: [id])
+  views             ProductViewLog[]
+  affiliateLinks    AffiliateLink[]
+  campaignProducts  CampaignProduct[]
   // Quem sugeriu este produto (ex.: via bot do Telegram) — null pra
   // cadastro direto de admin (RN04). Só proveniência/notificação; o
   // catálogo continua compartilhado, isso não é "dono" do produto.
   suggestedByUserId String?
-  suggestedBy       User?   @relation(fields: [suggestedByUserId], references: [id], onDelete: SetNull)
+  suggestedBy       User?             @relation(fields: [suggestedByUserId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([categoryId])
@@ -266,19 +266,19 @@ model UserProfile {
 }
 
 model AffiliateLink {
-  id           String      @id @default(uuid())
+  id           String               @id @default(uuid())
   marketplace  Marketplace
   input        String
   generatedUrl String
   userId       String
   productId    String?
-  createdAt    DateTime    @default(now())
-  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product      Product?    @relation(fields: [productId], references: [id])
+  createdAt    DateTime             @default(now())
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product      Product?             @relation(fields: [productId], references: [id])
   salesPosts   SalesPost[]
   clicks       AffiliateLinkClick[]
   couponId     String?
-  coupon       Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  coupon       Coupon?              @relation(fields: [couponId], references: [id], onDelete: SetNull)
 
   @@unique([userId, couponId])
   @@index([userId])
@@ -287,15 +287,24 @@ model AffiliateLink {
 }
 
 model AffiliateLinkClick {
-  id              String        @id @default(uuid())
-  affiliateLinkId String
-  ip              String?
-  userAgent       String?
-  createdAt       DateTime      @default(now())
-  affiliateLink   AffiliateLink @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  id                String           @id @default(uuid())
+  affiliateLinkId   String
+  ip                String?
+  userAgent         String?
+  createdAt         DateTime         @default(now())
+  // Origem do clique (vem de ?t=<salesPostTargetId> no redirect). Nullable: cliques antigos e
+  // sem parâmetro ficam "sem origem"; onDelete SetNull para o clique sobreviver à exclusão do post.
+  platform          SocialPlatform?
+  salesPostTargetId String?
+  // Classificação simples por userAgent (não bloqueia o clique, só marca pra excluir das contagens do usuário).
+  isBot             Boolean          @default(false)
+  affiliateLink     AffiliateLink    @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  salesPostTarget   SalesPostTarget? @relation(fields: [salesPostTargetId], references: [id], onDelete: SetNull)
 
-  @@index([affiliateLinkId])
+  // Composto cobre também filtros só por affiliateLinkId (prefixo), substituindo o índice simples que existia antes.
+  @@index([affiliateLinkId, createdAt])
   @@index([createdAt])
+  @@index([salesPostTargetId])
 }
 
 model Subscription {
@@ -314,39 +323,39 @@ model Subscription {
 }
 
 model Plan {
-  id                        String       @id @default(uuid())
+  id                        String         @id @default(uuid())
   tier                      PlanTier
   billingCycle              BillingCycle
   name                      String
   priceInCents              Int
   maxAffiliateLinksPerMonth Int?
-  apiEnabled                Boolean      @default(false)
-  automaticModeEnabled      Boolean      @default(false)
+  apiEnabled                Boolean        @default(false)
+  automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
   maxPublicationsPerMonth   Int?
-  maxTeamMembers            Int          @default(1)
+  maxTeamMembers            Int            @default(1)
   // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
   // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
-  maxAiGenerationsPerMonth  Int          @default(30)
-  isActive                  Boolean      @default(true)
-  createdAt                 DateTime     @default(now())
+  maxAiGenerationsPerMonth  Int            @default(30)
+  isActive                  Boolean        @default(true)
+  createdAt                 DateTime       @default(now())
   subscriptions             Subscription[]
 
   @@unique([tier, billingCycle])
 }
 
 model Payment {
-  id                String        @id @default(uuid())
+  id                 String              @id @default(uuid())
   // Opcional de propósito: registro financeiro precisa sobreviver à exclusão
   // da conta (retenção legal/fiscal) — perde só o vínculo com a pessoa,
   // nunca a linha em si (ver onDelete: SetNull abaixo).
-  userId            String?
-  provider          String
-  externalReference String        @unique
-  amount            Float
-  status            PaymentStatus @default(PENDING)
-  createdAt         DateTime      @default(now())
-  user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId             String?
+  provider           String
+  externalReference  String              @unique
+  amount             Float
+  status             PaymentStatus       @default(PENDING)
+  createdAt          DateTime            @default(now())
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 
   @@index([userId])
@@ -472,18 +481,18 @@ model StatusIncident {
 }
 
 model ApiKey {
-  id            String    @id @default(uuid())
+  id            String             @id @default(uuid())
   userId        String
   name          String
   keyPrefix     String
-  keyHash       String    @unique
+  keyHash       String             @unique
   lastUsedAt    DateTime?
-  requestsCount Int       @default(0)
+  requestsCount Int                @default(0)
   expiresAt     DateTime?
   revokedAt     DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   requestLogs   ApiKeyRequestLog[]
   ipRequestLogs RequestLog[]
 
@@ -517,10 +526,10 @@ model ContentTemplate {
 }
 
 model Campaign {
-  id                 String         @id @default(uuid())
+  id                 String               @id @default(uuid())
   userId             String
   name               String
-  status             CampaignStatus @default(DRAFT)
+  status             CampaignStatus       @default(DRAFT)
   approvalMode       CampaignApprovalMode @default(AUTOMATIC)
   templateId         String
   connectionId       String
@@ -529,11 +538,11 @@ model Campaign {
   maxPrice           Float?
   minDiscountPercent Float?
   minRating          Float?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
-  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  template           ContentTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  connection         SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template           ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   products           CampaignProduct[]
   posts              SalesPost[]
 
@@ -579,39 +588,39 @@ model OAuthAccount {
 }
 
 model SocialConnection {
-  id        String         @id @default(uuid())
-  userId    String
-  platform  SocialPlatform
-  label     String
+  id         String            @id @default(uuid())
+  userId     String
+  platform   SocialPlatform
+  label      String
   credential String
-  isActive  Boolean        @default(true)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  targets   SalesPostTarget[]
-  campaigns Campaign[]
+  isActive   Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets    SalesPostTarget[]
+  campaigns  Campaign[]
 
   @@index([userId])
 }
 
 model SalesPost {
-  id             String          @id @default(uuid())
-  userId         String
+  id              String            @id @default(uuid())
+  userId          String
   affiliateLinkId String?
-  campaignId     String?
+  campaignId      String?
   // Id do job do BullMQ que gerou este post (null pra publicações manuais via
   // run-once). Junto com a constraint única abaixo, garante que um retry do
   // mesmo job agendado nunca publica a mesma mensagem duas vezes.
-  jobId          String?
-  message        String
-  imageUrl       String?
-  status         SalesPostStatus @default(DRAFT)
-  scheduledAt    DateTime?
-  createdAt      DateTime        @default(now())
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  affiliateLink  AffiliateLink?  @relation(fields: [affiliateLinkId], references: [id])
-  campaign       Campaign?       @relation(fields: [campaignId], references: [id])
-  targets        SalesPostTarget[]
+  jobId           String?
+  message         String
+  imageUrl        String?
+  status          SalesPostStatus   @default(DRAFT)
+  scheduledAt     DateTime?
+  createdAt       DateTime          @default(now())
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  affiliateLink   AffiliateLink?    @relation(fields: [affiliateLinkId], references: [id])
+  campaign        Campaign?         @relation(fields: [campaignId], references: [id])
+  targets         SalesPostTarget[]
 
   @@unique([campaignId, jobId])
   @@index([userId])
@@ -620,14 +629,15 @@ model SalesPost {
 }
 
 model SalesPostTarget {
-  id           String           @id @default(uuid())
+  id           String               @id @default(uuid())
   salesPostId  String
   connectionId String
-  status       SalesPostStatus  @default(DRAFT)
+  status       SalesPostStatus      @default(DRAFT)
   sentAt       DateTime?
   errorMessage String?
-  salesPost    SalesPost        @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
-  connection   SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  salesPost    SalesPost            @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
+  connection   SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  clicks       AffiliateLinkClick[]
 
   @@index([salesPostId])
   @@index([connectionId])
@@ -795,32 +805,32 @@ enum CampaignApprovalMode {
 // Request logging for audit trail and anomaly detection
 // Tracks all authenticated API calls, their IPs, and response times
 model RequestLog {
-  id             String   @id @default(uuid())
+  id String @id @default(uuid())
 
   // Source identification (one of these must be set)
-  userId         String?
-  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  apiKeyId       String?
-  apiKey         ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  apiKeyId String?
+  apiKey   ApiKey? @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
 
-  botId          String?
+  botId String?
   // Note: Bot relationship would go here if TelegramBot model exists
 
   // Request metadata
-  ipAddress      String
-  userAgent      String?
-  endpoint       String
-  method         String   // GET, POST, PATCH, DELETE, PUT
+  ipAddress String
+  userAgent String?
+  endpoint  String
+  method    String // GET, POST, PATCH, DELETE, PUT
 
   // Response metadata
   statusCode     Int?
-  responseTimeMs Int?     // Milliseconds
+  responseTimeMs Int? // Milliseconds
 
   // Arbitrary metadata (JSON)
-  metadata       Json?
+  metadata Json?
 
-  createdAt      DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([apiKeyId, createdAt])
@@ -830,19 +840,19 @@ model RequestLog {
 
 // Track user sessions by IP (for anomaly detection)
 model UserIpSession {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  ipAddress      String
-  userAgent      String?
+  ipAddress String
+  userAgent String?
 
   isAnomalous    Boolean  @default(false)
   anomalyReasons String[] // e.g. ["impossible_travel", "new_ip"]
 
-  firstSeenAt    DateTime @default(now())
-  lastSeenAt     DateTime @updatedAt
-  requestCount   Int      @default(0)
+  firstSeenAt  DateTime @default(now())
+  lastSeenAt   DateTime @updatedAt
+  requestCount Int      @default(0)
 
   @@unique([userId, ipAddress])
   @@index([userId])
@@ -851,14 +861,14 @@ model UserIpSession {
 
 // Track login attempts for brute force detection
 model LoginAttempt {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  email     String   // Email que tentou fazer login
-  ipAddress String   // De onde veio a tentativa
+  email     String // Email que tentou fazer login
+  ipAddress String // De onde veio a tentativa
   userAgent String?
 
-  success   Boolean  // Sucesso ou falhou
-  reason    String?  // Por que falhou (invalid_password, user_not_found, etc)
+  success Boolean // Sucesso ou falhou
+  reason  String? // Por que falhou (invalid_password, user_not_found, etc)
 
   createdAt DateTime @default(now())
 

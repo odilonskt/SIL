@@ -57,7 +57,9 @@ describe('AnalyticsService', () => {
       await service.getUserClicksByMarketplace('user-1');
 
       expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { affiliateLink: { userId: 'user-1' } } }),
+        expect.objectContaining({
+          where: { affiliateLink: { userId: 'user-1' }, isBot: false },
+        }),
       );
       expect(prisma.affiliateLink.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: { in: ['link-1'] }, userId: 'user-1' } }),
@@ -102,6 +104,20 @@ describe('AnalyticsService', () => {
       expect(result.failedPublications).toBe(1);
       expect(result.clicks).toBe(4);
       expect(result.ctr).toBe(2);
+    });
+
+    // Critério (#106): "user-agent de robô conhecido ... fica fora das
+    // contagens do usuário".
+    it('dado que há cliques marcados como robô, quando calcula a contagem, então exclui isBot=true', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({ id: 'camp-1', name: 'Campanha' });
+      prisma.salesPost.findMany.mockResolvedValue([{ status: 'SENT', affiliateLinkId: 'link-1' }]);
+      prisma.affiliateLinkClick.count.mockResolvedValue(0);
+
+      await service.getCampaignAnalytics('user-1', 'camp-1');
+
+      expect(prisma.affiliateLinkClick.count).toHaveBeenCalledWith({
+        where: { affiliateLinkId: { in: ['link-1'] }, isBot: false },
+      });
     });
 
     it('nunca fabrica conversões/receita estimada sem uma fonte real', async () => {
