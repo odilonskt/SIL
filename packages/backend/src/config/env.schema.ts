@@ -99,6 +99,10 @@ const envSchema = z.object({
 
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
+  AI_CONTENT_MODEL: z.string().min(1).default('claude-opus-5'),
+  AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+  AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 });

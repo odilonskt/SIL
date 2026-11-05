@@ -29,14 +29,62 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('AI_CONTENT_MODEL', () => {
+    it('ausente vira claude-opus-5', () => {
+      expect(validateEnv({ ...base }).AI_CONTENT_MODEL).toBe('claude-opus-5');
+    });
+    it('aceita valor customizado', () => {
+      expect(validateEnv({ ...base, AI_CONTENT_MODEL: 'claude-sonnet-5' }).AI_CONTENT_MODEL).toBe(
+        'claude-sonnet-5',
+      );
+    });
+    it('rejeita string vazia citando a variavel', () => {
+      expect(() => validateEnv({ ...base, AI_CONTENT_MODEL: '' })).toThrow(/AI_CONTENT_MODEL/);
+    });
+  });
+
+  describe('AI_MAX_TOKENS', () => {
+    it('ausente vira 512', () => {
+      expect(validateEnv({ ...base }).AI_MAX_TOKENS).toBe(512);
+    });
+    it.each(['0', 'abc', '10000'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, AI_MAX_TOKENS: raw })).toThrow(/AI_MAX_TOKENS/);
+    });
+  });
+
+  describe('AI_TIMEOUT_MS', () => {
+    it('ausente vira 20000', () => {
+      expect(validateEnv({ ...base }).AI_TIMEOUT_MS).toBe(20000);
+    });
+    it.each(['500', 'abc', '999999'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, AI_TIMEOUT_MS: raw })).toThrow(/AI_TIMEOUT_MS/);
+    });
+  });
+
+  describe('AI_COST_CEILING_CENTS', () => {
+    it('ausente fica undefined (sem teto)', () => {
+      expect(validateEnv({ ...base }).AI_COST_CEILING_CENTS).toBeUndefined();
+    });
+    it('aceita inteiro positivo', () => {
+      expect(validateEnv({ ...base, AI_COST_CEILING_CENTS: '500' }).AI_COST_CEILING_CENTS).toBe(
+        500,
+      );
+    });
+    it.each(['0', 'abc'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, AI_COST_CEILING_CENTS: raw })).toThrow(
+        /AI_COST_CEILING_CENTS/,
+      );
+    });
+  });
+
   describe('TRUST_PROXY_HOPS', () => {
     it('ausente vira 0', () => {
       expect(validateEnv({ ...base }).TRUST_PROXY_HOPS).toBe(0);
     });
-    it('"1" vira o número 1', () => {
+    it('"1" vira o nï¿½mero 1', () => {
       expect(validateEnv({ ...base, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
     });
-    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variável', (raw) => {
+    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variï¿½vel', (raw) => {
       expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: raw })).toThrow(/TRUST_PROXY_HOPS/);
     });
   });

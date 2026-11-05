@@ -39,6 +39,10 @@ projeto-feedback-prod/
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
+| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-opus-5` |
+| `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
+| `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
+| `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
