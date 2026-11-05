@@ -6,8 +6,8 @@ name: Frontend CI/CD - Build Produção
 on:
   push:
     branches:
+      - main
       - develop
-      - feature/**
     paths:
       - 'packages/frontend/**'
       - 'nx.json'
