@@ -92,7 +92,7 @@ export function AutomationPipelineDiagram() {
           <Layers className="h-6 w-6 text-chart-4" aria-hidden="true" />
         </Node>
         <Node ref={workerRef} label="Worker" isStatic>
-          <ServerCog className="h-6 w-6 text-primary" aria-hidden="true" />
+          <ServerCog className="h-6 w-6 text-foreground" aria-hidden="true" />
         </Node>
         <Node ref={publishRef} label="Publicados" count={summary?.published}>
           <Send className="h-6 w-6 text-chart-3" aria-hidden="true" />

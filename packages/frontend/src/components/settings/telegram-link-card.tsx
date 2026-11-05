@@ -92,7 +92,7 @@ export function TelegramLinkCard() {
               href={deepLink.deepLink}
               target="_blank"
               rel="noreferrer"
-              className="block break-all text-sm font-medium text-primary hover:underline"
+              className="block break-all text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
             >
               {deepLink.deepLink}
             </a>

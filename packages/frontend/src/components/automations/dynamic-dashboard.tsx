@@ -85,7 +85,7 @@ export function DynamicDashboard() {
     void Promise.allSettled([loadStats(), loadPipeline()]);
   }, [loadStats, loadPipeline]);
 
-  const primary = "bg-primary/10 text-primary";
+  const primary = "bg-primary/10 font-medium text-foreground";
   const statsCards = [
     {
       label: "Campanhas ativas",
