@@ -170,7 +170,7 @@ export function MarketplaceCarousel() {
           size="icon"
           onClick={prev}
           aria-label="Marketplaces anteriores"
-          className="absolute -left-12 top-1/2 -translate-y-1/2 text-foreground hover:bg-primary/10 hover:text-primary z-10 hidden lg:flex"
+          className="absolute -left-12 top-1/2 -translate-y-1/2 text-foreground hover:bg-primary/10 hover:text-foreground z-10 hidden lg:flex"
         >
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </Button>
@@ -180,7 +180,7 @@ export function MarketplaceCarousel() {
           size="icon"
           onClick={next}
           aria-label="Próximos marketplaces"
-          className="absolute -right-12 top-1/2 -translate-y-1/2 text-foreground hover:bg-primary/10 hover:text-primary z-10 hidden lg:flex"
+          className="absolute -right-12 top-1/2 -translate-y-1/2 text-foreground hover:bg-primary/10 hover:text-foreground z-10 hidden lg:flex"
         >
           <ChevronRight className="h-6 w-6" aria-hidden="true" />
         </Button>

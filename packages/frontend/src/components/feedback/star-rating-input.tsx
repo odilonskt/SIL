@@ -40,7 +40,7 @@ export function StarRatingInput({ value, onChange, disabled }: Readonly<StarRati
             aria-hidden="true"
             className={cn(
               "h-6 w-6 transition-colors",
-              star <= value ? "fill-primary text-primary" : "text-muted-foreground"
+              star <= value ? "fill-primary text-foreground" : "text-muted-foreground"
             )}
           />
         </label>

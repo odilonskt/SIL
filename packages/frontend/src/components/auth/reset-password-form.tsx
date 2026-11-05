@@ -153,7 +153,7 @@ export function ResetPasswordForm() {
         <Alert variant="destructive">
           <AlertDescription>Link de redefinição inválido ou incompleto.</AlertDescription>
         </Alert>
-        <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+        <Link href="/forgot-password" className="text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline">
           Solicitar um novo link
         </Link>
       </div>
