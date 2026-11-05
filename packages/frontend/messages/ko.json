@@ -405,7 +405,8 @@
       "PRO": "프로페셔널",
       "BUSINESS": "에이전시",
       "ENTERPRISE": "엔터프라이즈"
-    }
+    },
+    "savings": "연간 결제 시 {percent}% 절약"
   },
   "Pending": {
     "status": "아직 이용할 수 없습니다",

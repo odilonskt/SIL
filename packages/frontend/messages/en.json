@@ -405,7 +405,8 @@
       "PRO": "Professional",
       "BUSINESS": "Agency",
       "ENTERPRISE": "Enterprise"
-    }
+    },
+    "savings": "Save {percent}% with yearly billing"
   },
   "Pending": {
     "status": "Not available yet",
