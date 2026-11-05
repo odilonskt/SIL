@@ -144,7 +144,7 @@ describe("AutomationWizard", () => {
     expect(mockedApi.get.mock.calls).toEqual([
       ["/automation/connections"],
       ["/content-templates"],
-      ["/products", { params: { limit: 100 } }],
+      ["/products", { params: { limit: 50 } }],
     ]);
     expect(screen.queryByText("Loja TikTok")).not.toBeInTheDocument();
     expect(title("Canal")).toBeInTheDocument();

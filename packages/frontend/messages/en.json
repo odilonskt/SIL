@@ -245,8 +245,26 @@
       "emailPlaceholder": "you@email.com",
       "submit": "Subscribe",
       "submitting": "Sending...",
-      "success": "Subscription confirmed! Check your email.",
+      "success": "Almost there! We sent a confirmation link to your email.",
       "error": "Couldn't complete the subscription. Try again."
+    },
+    "confirm": {
+      "heading": "Confirm subscription",
+      "description": "Confirm that you want to receive status alerts by email.",
+      "button": "Confirm",
+      "loading": "Confirming...",
+      "success": "Subscription confirmed. You will receive status alerts.",
+      "error": "Invalid or expired link. Please subscribe again.",
+      "missingToken": "Incomplete link: token not found."
+    },
+    "unsubscribe": {
+      "heading": "Unsubscribe",
+      "description": "Confirm that you no longer want to receive status alerts.",
+      "button": "Unsubscribe",
+      "loading": "Unsubscribing...",
+      "success": "You have been unsubscribed.",
+      "error": "Couldn't unsubscribe. Try again.",
+      "missingToken": "Incomplete link: token not found."
     }
   },
   "Forms": {

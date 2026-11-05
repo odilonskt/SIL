@@ -184,8 +184,26 @@
       "emailPlaceholder": "tu@correo.com",
       "submit": "Suscribirse",
       "submitting": "Enviando...",
-      "success": "¡Suscripción confirmada! Revisa tu correo.",
+      "success": "¡Casi listo! Te enviamos un enlace de confirmación por correo.",
       "error": "No se pudo completar la suscripción. Inténtalo de nuevo."
+    },
+    "confirm": {
+      "heading": "Confirmar suscripción",
+      "description": "Confirma que quieres recibir avisos de estado por correo.",
+      "button": "Confirmar",
+      "loading": "Confirmando...",
+      "success": "Suscripción confirmada. Recibirás los avisos de estado.",
+      "error": "Enlace inválido o caducado. Suscríbete de nuevo.",
+      "missingToken": "Enlace incompleto: no se encontró el token."
+    },
+    "unsubscribe": {
+      "heading": "Cancelar suscripción",
+      "description": "Confirma que ya no quieres recibir avisos de estado.",
+      "button": "Cancelar suscripción",
+      "loading": "Cancelando...",
+      "success": "Suscripción cancelada.",
+      "error": "No se pudo cancelar. Inténtalo de nuevo.",
+      "missingToken": "Enlace incompleto: no se encontró el token."
     }
   },
   "Forms": {

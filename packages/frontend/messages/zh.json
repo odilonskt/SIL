@@ -184,8 +184,26 @@
       "emailPlaceholder": "you@email.com",
       "submit": "订阅",
       "submitting": "发送中...",
-      "success": "订阅成功!请查收邮件。",
+      "success": "快完成了!我们已向你的邮箱发送确认链接。",
       "error": "订阅失败,请重试。"
+    },
+    "confirm": {
+      "heading": "确认订阅",
+      "description": "请确认你要通过邮件接收状态通知。",
+      "button": "确认",
+      "loading": "确认中...",
+      "success": "订阅已确认。你将收到状态通知。",
+      "error": "链接无效或已过期,请重新订阅。",
+      "missingToken": "链接不完整:未找到令牌。"
+    },
+    "unsubscribe": {
+      "heading": "取消订阅",
+      "description": "请确认你不再接收状态通知。",
+      "button": "取消订阅",
+      "loading": "取消中...",
+      "success": "已取消订阅。",
+      "error": "取消失败,请重试。",
+      "missingToken": "链接不完整:未找到令牌。"
     }
   },
   "Forms": {
