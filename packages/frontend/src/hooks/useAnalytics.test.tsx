@@ -88,7 +88,7 @@ describe("AnalyticsProvider / useAnalytics", () => {
     expect(result.current.topProducts?.[0].name).toBe("Fone X");
   });
 
-  it("falha só em /stats não marca cliques nem top produtos como erro", async () => {
+  it("falha sÃ³ em /stats nÃ£o marca cliques nem top produtos como erro", async () => {
     stats.mockRejectedValue(new Error("boom"));
     const { result } = renderHook(() => useAnalytics(), { wrapper: AnalyticsProvider });
     await act(async () => {});

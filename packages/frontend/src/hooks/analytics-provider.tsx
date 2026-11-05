@@ -26,7 +26,7 @@ export interface AnalyticsValue {
   clicksByMarketplace: ClicksByMarketplace[] | null;
   topProducts: TopProduct[] | null;
   isLoading: boolean;
-  /** Falha de /analytics/stats (código fixo, nunca a mensagem do servidor). */
+  /** Falha de /analytics/stats (cÃ³digo fixo, nunca a mensagem do servidor). */
   error: string | null;
   clicksError: string | null;
   topProductsError: string | null;
@@ -56,8 +56,8 @@ export function AnalyticsProvider({ children }: { readonly children: ReactNode }
   });
   const run = useRef({ cancelled: false });
 
-  // `ctl` é por execução do efeito (StrictMode); `id` descarta resposta antiga quando poll e retry se sobrepõem.
-  // Cada endpoint falha sozinho: um 500 em /stats não esconde cliques nem top produtos válidos.
+  // `ctl` Ã© por execuÃ§Ã£o do efeito (StrictMode); `id` descarta resposta antiga quando poll e retry se sobrepÃµem.
+  // Cada endpoint falha sozinho: um 500 em /stats nÃ£o esconde cliques nem top produtos vÃ¡lidos.
   const load = useCallback(async (isPoll: boolean, ctl: { cancelled: boolean }) => {
     const id = ++seq.current;
     if (!isPoll) {
@@ -81,7 +81,7 @@ export function AnalyticsProvider({ children }: { readonly children: ReactNode }
         has.current[key] = true;
         nextFailed[key] = false;
       } else {
-        // Poll que falha com dados na tela mantém os números e tenta no próximo ciclo.
+        // Poll que falha com dados na tela mantÃ©m os nÃºmeros e tenta no prÃ³ximo ciclo.
         nextFailed[key] = !(isPoll && has.current[key]);
       }
     });

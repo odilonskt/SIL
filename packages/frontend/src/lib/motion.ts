@@ -25,8 +25,8 @@ export const MOTION_EASE = {
  */
 export function useMotionPreferences() {
   const reduced = useReducedMotion();
-  // useReducedMotion já devolve a preferência real no 1º render do cliente, mas o servidor renderiza "sem
-  // preferência": só honrar depois de montar evita divergência de hidratação (BlurFade, ids do Radix).
+  // useReducedMotion jÃ¡ devolve a preferÃªncia real no 1Âº render do cliente, mas o servidor renderiza "sem
+  // preferÃªncia": sÃ³ honrar depois de montar evita divergÃªncia de hidrataÃ§Ã£o (BlurFade, ids do Radix).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return { prefersReducedMotion: mounted && Boolean(reduced) };

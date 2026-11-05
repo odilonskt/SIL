@@ -18,7 +18,7 @@ describe("shouldRedirectToLogin", () => {
     ).toBe(false);
   });
 
-  it("não redireciona quando o 401 vem de /auth/login (credenciais erradas)", () => {
+  it("nÃ£o redireciona quando o 401 vem de /auth/login (credenciais erradas)", () => {
     expect(
       shouldRedirectToLogin({ response: { status: 401 }, config: { url: "/auth/login" } })
     ).toBe(false);
