@@ -35,6 +35,7 @@ model User {
   apiKeys                   ApiKey[]
   marketplaceTags           MarketplaceTag[]
   contentTemplates          ContentTemplate[]
+  channelSignatures         ChannelSignature[]
   campaigns                 Campaign[]
   passwordResetTokens       PasswordResetToken[]
   notifications             Notification[]
@@ -329,6 +330,9 @@ model Plan {
   name                      String
   priceInCents              Int
   maxAffiliateLinksPerMonth Int?
+  // Nulo = ilimitado, mesmo padrão de maxAffiliateLinksPerMonth.
+  maxContentTemplates       Int?
+  maxChannelSignatures      Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -525,6 +529,30 @@ model ContentTemplate {
   @@index([userId])
 }
 
+// Assinatura opcional por usuário, amarrada a UMA SocialConnection específica
+// (connectionId) OU a toda uma platform (platform, connectionId nulo) — nunca
+// as duas, nunca nenhuma (checado no service e reforçado por CHECK no banco,
+// ver migration). As duas colunas são nullable, mas Postgres trata NULL como
+// distinto em índice único: `@@unique([userId, connectionId])` já restringe
+// só os valores não-nulos de connectionId (várias linhas com connectionId
+// nulo continuam permitidas), e o mesmo vale pra `@@unique([userId, platform])`
+// — não precisa de índice parcial pra isso (checado: #tasks.md 1.1).
+model ChannelSignature {
+  id           String          @id @default(uuid())
+  userId       String
+  connectionId String?
+  platform     SocialPlatform?
+  body         String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connection   SocialConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, connectionId])
+  @@unique([userId, platform])
+  @@index([userId])
+}
+
 model Campaign {
   id                 String               @id @default(uuid())
   userId             String
@@ -593,12 +621,13 @@ model SocialConnection {
   platform   SocialPlatform
   label      String
   credential String
-  isActive   Boolean           @default(true)
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
-  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isActive   Boolean            @default(true)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   targets    SalesPostTarget[]
   campaigns  Campaign[]
+  channelSignatures ChannelSignature[]
 
   @@index([userId])
 }

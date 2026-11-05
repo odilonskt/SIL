@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AiContentService } from './ai-content.service';
+import { ContentPreviewService } from './content-preview.service';
 import { CONTENT_TEMPLATE_PRESETS } from './content-template-presets';
 import { ContentTemplatesService } from './content-templates.service';
 import {
@@ -10,6 +11,7 @@ import {
   UpdateContentTemplateDto,
 } from './dto/create-content-template.dto';
 import { GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
+import { PreviewContentTemplateDto } from './dto/preview-content-template.dto';
 
 @ApiTags('content')
 @Controller('content-templates')
@@ -17,6 +19,7 @@ export class ContentTemplatesController {
   constructor(
     private readonly service: ContentTemplatesService,
     private readonly aiContent: AiContentService,
+    private readonly preview: ContentPreviewService,
   ) {}
 
   @Get('presets')
@@ -51,5 +54,10 @@ export class ContentTemplatesController {
   @Delete(':id')
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.remove(user.userId, id);
+  }
+
+  @Post('preview')
+  previewTemplate(@CurrentUser() user: AuthenticatedUser, @Body() dto: PreviewContentTemplateDto) {
+    return this.preview.preview(user.userId, dto);
   }
 }

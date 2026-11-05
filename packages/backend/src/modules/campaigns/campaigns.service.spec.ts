@@ -33,7 +33,7 @@ const BASE_CAMPAIGN = {
   minRating: null,
   connectionId: 'conn-1',
   connection: { platform: 'TELEGRAM', isActive: true, credential: 'enc' },
-  template: { body: '{{productName}}' },
+  template: { body: '{nome} {link}' },
   products: [
     {
       product: {
@@ -91,7 +91,10 @@ describe('CampaignsService', () => {
         { provide: PlanAccessService, useValue: planAccess },
         { provide: PublisherRegistryService, useValue: publisherRegistry },
         { provide: CampaignQueueService, useValue: campaignQueue },
-        { provide: AffiliateLinksService, useValue: { shortUrlFor: jest.fn() } },
+        {
+          provide: AffiliateLinksService,
+          useValue: { shortUrlFor: jest.fn().mockReturnValue('https://example.com/r/l1') },
+        },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
       ],
     }).compile();
@@ -252,6 +255,16 @@ describe('CampaignsService', () => {
       await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
+    it('recusa rodar quando o template não tem {link} (todo canal é canal de venda)', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({
+        ...BASE_CAMPAIGN,
+        template: { body: '{nome} sem link' },
+      });
+
+      await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/\{link\}/);
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+    });
+
     it('num retry do mesmo job do BullMQ (P2002), devolve o post já criado em vez de publicar de novo', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
       const conflictError = Object.assign(new Error('conflict'), { code: 'P2002' });
@@ -271,7 +284,7 @@ describe('CampaignsService', () => {
     describe('cupom no envio', () => {
       const withCouponLink = () => ({
         ...BASE_CAMPAIGN,
-        template: { body: '{{productName}} {{couponCode}}' },
+        template: { body: '{nome} {link} {cupom}' },
         products: [
           {
             product: {
@@ -339,13 +352,12 @@ describe('CampaignsService', () => {
         expect(r.product.id).toBe('prod-1');
       });
 
-      // QA: renderTemplate aceita espacos em {{ couponCode }}; a deteccao da oferta sem cupom tambem deve.
-      it.each(['{{ couponCode }}', '{{couponDiscount }}', '{{ couponExpires}}', '{{couponCode}}'])(
+      it.each(['{cupom}', '{validade}'])(
         'template com %s e cupom expirado: pula a oferta, sem SalesPost',
         async (variable) => {
           prisma.campaign.findFirst.mockResolvedValue({
             ...withCouponLink(),
-            template: { body: `{{productName}} ${variable}` },
+            template: { body: `{nome} {link} ${variable}` },
           });
           prisma.coupon.findMany.mockResolvedValue([]);
 
@@ -357,7 +369,7 @@ describe('CampaignsService', () => {
       it('template sem variaveis de cupom segue enviando mesmo com cupom invalido (sem aviso)', async () => {
         prisma.campaign.findFirst.mockResolvedValue({
           ...withCouponLink(),
-          template: { body: '{{productName}}' },
+          template: { body: '{nome} {link}' },
         });
         prisma.coupon.findMany.mockResolvedValue([]);
         prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
@@ -561,7 +573,7 @@ describe('CampaignsService', () => {
     describe('dado um produto com link de afiliado já gerado pelo usuário', () => {
       const withExistingLink = () => ({
         ...BASE_CAMPAIGN,
-        template: { body: '{{productName}} {{link}}' },
+        template: { body: '{nome} {link}' },
         products: [
           {
             product: {

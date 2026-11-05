@@ -30,6 +30,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:push": "prisma db push",
+    "migrate:content-template-syntax": "ts-node prisma/scripts/migrate-content-template-syntax.ts",
     "type-check": "tsc --noEmit",
     "clean": "rm -rf dist node_modules/.prisma node_modules/@prisma"
   },
