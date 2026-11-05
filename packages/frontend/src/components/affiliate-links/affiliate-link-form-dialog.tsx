@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { safeImageUrl } from "@/lib/image-url";
 
 import {
   MARKETPLACE_LABEL,
@@ -232,11 +233,12 @@ export function AffiliateLinkFormDialog({
 
                 {preview && (
                   <div className="mt-3 flex gap-3 rounded-lg border border-border p-3">
-                    {preview.imageUrl && (
+                    {safeImageUrl(preview.imageUrl) && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={preview.imageUrl}
+                        src={safeImageUrl(preview.imageUrl)}
                         alt={preview.title}
+                        referrerPolicy="no-referrer"
                         className="h-16 w-16 shrink-0 rounded-md object-cover"
                       />
                     )}

@@ -21,7 +21,17 @@ export function getAvatarUrl(imageUrl: string | null | undefined): string | unde
     return undefined;
   }
 
-  return imageUrl.startsWith("http") ? imageUrl : `${API_BASE_URL}${imageUrl}`;
+  if (imageUrl.startsWith("/") && !imageUrl.startsWith("//")) {
+    return `${API_BASE_URL}${imageUrl}`;
+  }
+  try {
+    const url = new URL(imageUrl);
+    return url.protocol === "https:" || url.origin === new URL(API_BASE_URL).origin
+      ? imageUrl
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
