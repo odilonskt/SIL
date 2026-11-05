@@ -14,8 +14,14 @@
  * Usa o Redis local do dev (`REDIS_URL` do `.env`, mesmo container 127.0.0.1:6379 usado pelo
  * resto da suíte), numa fila de nome único por execução para não colidir com execuções
  * concorrentes nem com a fila real `email-outbound`. Roda na suíte normal (não é `*.e2e-spec.ts`
- * nem exige variáveis `QA_E2E_*`) porque o Redis de dev já está disponível neste ambiente.
+ * nem exige variáveis `QA_E2E_*`) porque o Redis de dev já está disponível neste ambiente — mas
+ * o job "Testes" da CI (`pr-validation.yml`) NÃO sobe Postgres/Redis reais (só valores dummy pro
+ * Prisma carregar o schema), então sem a checagem de disponibilidade abaixo o BullMQ ficaria
+ * tentando conectar indefinidamente (`maxRetriesPerRequest` sem teto nos comandos de bloqueio
+ * internos) e estourava o timeout de 20min do job inteiro. A suíte pula com uma mensagem clara
+ * quando o Redis não responde em 2s, em vez de travar.
  */
+import Redis from 'ioredis';
 import { Queue, UnrecoverableError, Worker } from 'bullmq';
 import { randomUUID } from 'crypto';
 import { EmailProvider, EmailMessage } from '../interfaces/email-provider.interface';
@@ -40,19 +46,50 @@ function baseData(overrides: Partial<EmailJobData> = {}): EmailJobData {
   };
 }
 
+async function isRedisReachable(): Promise<boolean> {
+  const probe = new Redis(REDIS_URL, {
+    connectTimeout: 2_000,
+    maxRetriesPerRequest: 0,
+    retryStrategy: () => null, // nunca reconecta: um 'error'/timeout já basta pra decidir "indisponível".
+    lazyConnect: true,
+  });
+  try {
+    await probe.connect();
+    await probe.ping();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    probe.disconnect();
+  }
+}
+
 describe('email-outbound: idempotência e retry (Redis + BullMQ reais)', () => {
   jest.setTimeout(60_000);
 
+  let redisAvailable = false;
   let queueName: string;
   let queue: Queue<EmailJobData>;
   let worker: Worker<EmailJobData> | undefined;
 
+  beforeAll(async () => {
+    redisAvailable = await isRedisReachable();
+    if (!redisAvailable) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[email-outbound.integration] Redis indisponível em ${REDIS_URL} — pulando suíte (esperado em CI, que não sobe Redis real para o job "Testes").`,
+      );
+    }
+  });
+
   beforeEach(() => {
+    if (!redisAvailable) return;
     queueName = `email-outbound-qa-${randomUUID()}`;
     queue = new Queue<EmailJobData>(queueName, { connection });
   });
 
   afterEach(async () => {
+    if (!redisAvailable) return;
     await worker?.close();
     worker = undefined;
     await queue.obliterate({ force: true }).catch(() => undefined);
@@ -110,6 +147,7 @@ describe('email-outbound: idempotência e retry (Redis + BullMQ reais)', () => {
   }
 
   it('enfileirar o MESMO jobId duas vezes (duplicata/retry) resulta em exatamente UMA chamada a provider.send', async () => {
+    if (!redisAvailable) return;
     const send = jest.fn().mockResolvedValue({ providerMessageId: '<x@y>' });
     startWorker(send);
 
@@ -129,6 +167,7 @@ describe('email-outbound: idempotência e retry (Redis + BullMQ reais)', () => {
   });
 
   it('endereço mal formado falha imediatamente (UnrecoverableError), sem consumir as 5 tentativas', async () => {
+    if (!redisAvailable) return;
     const send = jest.fn().mockResolvedValue({ providerMessageId: '<x@y>' });
     startWorker(send);
 
@@ -151,6 +190,7 @@ describe('email-outbound: idempotência e retry (Redis + BullMQ reais)', () => {
   });
 
   it('falha transitória é retentada (mais de uma tentativa) até o provider aceitar', async () => {
+    if (!redisAvailable) return;
     let calls = 0;
     const send = jest.fn().mockImplementation(async () => {
       calls += 1;
