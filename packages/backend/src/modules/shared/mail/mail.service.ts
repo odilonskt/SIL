@@ -1,63 +1,50 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
+import { Injectable, Logger } from '@nestjs/common';
+import { EmailOutboundQueueService, EmailType } from './queue/email-outbound-queue.service';
+import { hashRecipient } from './pii/hash-recipient';
+import { textFromHtml } from './text-from-html';
 
+interface EnqueueParams {
+  type: EmailType;
+  to: string;
+  subject: string;
+  html: string;
+  dedupeKey: string;
+}
+
+/**
+ * API pública inalterada: cada método mantém a mesma assinatura e continua "fire-and-forget"
+ * — nunca lança, mesmo se o enfileiramento falhar (ex.: Redis fora do ar), só loga. O envio em
+ * si (SMTP, provider, retry) agora vive em `EmailOutboundProcessor`/`SmtpEmailProvider`; este
+ * serviço só monta o `EmailJobData` (assunto, HTML, texto, `dedupeKey`) e enfileira via
+ * `EmailOutboundQueueService`.
+ */
 @Injectable()
-export class MailService implements OnModuleInit {
+export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private transporter: nodemailer.Transporter | null = null;
-  private from = 'no-reply@example.com';
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(private readonly queueService: EmailOutboundQueueService) {}
 
-  onModuleInit() {
-    const host = this.config.get<string>('SMTP_HOST');
-    this.from = this.config.get<string>('MAIL_FROM') || 'no-reply@example.com';
-
-    // Opção B (design.md): em produção só registra erro alto, não impede a subida.
-    // Para recusar o boot (opção A), troque os logger.error abaixo por throw.
-    if (this.config.get<string>('NODE_ENV') === 'production') {
-      const impact = 'reset de senha e avisos de segurança não serão enviados.';
-      if (!host) {
-        this.logger.error(`SMTP_HOST não configurado em produção — ${impact}`);
-      }
-      // Cobre `x@d`, `Nome <x@d>` e `"Nome" <x@d>`: tira o `>` final e espaços.
-      const fromDomain = this.config
-        .get<string>('MAIL_FROM')
-        ?.split('@')
-        .pop()
-        ?.replace(/[>\s]+$/, '')
-        .toLowerCase();
-      if (!fromDomain || fromDomain === 'example.com' || fromDomain.endsWith('.example.com')) {
-        this.logger.error(`MAIL_FROM ausente ou com domínio de exemplo em produção — ${impact}`);
-      }
+  private async enqueue({ type, to, subject, html, dedupeKey }: EnqueueParams): Promise<void> {
+    try {
+      await this.queueService.enqueue({
+        type,
+        flow: 'transactional',
+        to,
+        subject,
+        html,
+        text: textFromHtml(html),
+        dedupeKey,
+      });
+    } catch (err) {
+      // Preserva o contrato "fire-and-forget" de hoje: chamadores sem try/catch
+      // (support.service.ts, legal.service.ts, status-subscription.service.ts) não podem
+      // quebrar se o Redis estiver indisponível. Nunca loga `to`/`subject`/`html`.
+      this.logger.error(
+        `Falha ao enfileirar e-mail (type=${type}, to=${hashRecipient(to)}): ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
     }
-
-    if (!host) {
-      this.logger.warn('SMTP_HOST não configurado — e-mails serão apenas logados, não enviados.');
-      return;
-    }
-
-    this.transporter = nodemailer.createTransport({
-      host,
-      port: this.config.get<number>('SMTP_PORT') || 587,
-      secure: this.config.get<boolean>('SMTP_SECURE') || false,
-      auth: this.config.get<string>('SMTP_USER')
-        ? {
-            user: this.config.get<string>('SMTP_USER'),
-            pass: this.config.get<string>('SMTP_PASSWORD'),
-          }
-        : undefined,
-    });
-  }
-
-  async sendMail(to: string, subject: string, html: string): Promise<void> {
-    if (!this.transporter) {
-      this.logger.log(`[mail não enviado — SMTP não configurado] to=${to} subject="${subject}"`);
-      return;
-    }
-
-    await this.transporter.sendMail({ from: this.from, to, subject, html });
   }
 
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
@@ -67,7 +54,15 @@ export class MailService implements OnModuleInit {
       <p>${this.escape(resetUrl)}</p>
       <p>Esse link expira em 30 minutos. Se você não fez essa solicitação, ignore este e-mail.</p>
     `;
-    await this.sendMail(to, 'Redefinição de senha', this.layout(html));
+    await this.enqueue({
+      type: 'auth.password-reset',
+      to,
+      subject: 'Redefinição de senha',
+      html: this.layout(html),
+      // resetUrl carrega o token gerado em auth.service.ts: único por pedido, então pedidos
+      // diferentes não colidem; reexecutar o mesmo pedido (mesmo token) usa o mesmo jobId.
+      dedupeKey: hashRecipient(resetUrl),
+    });
   }
 
   async sendNewDeviceLoginEmail(
@@ -80,7 +75,13 @@ export class MailService implements OnModuleInit {
       <p>Dispositivo: ${this.escape(meta.userAgent ?? 'desconhecido')}</p>
       <p>Se foi você, pode ignorar este e-mail. Se não reconhece esse acesso, troque sua senha imediatamente.</p>
     `;
-    await this.sendMail(to, 'Novo login detectado na sua conta', this.layout(html));
+    await this.enqueue({
+      type: 'auth.new-device-login',
+      to,
+      subject: 'Novo login detectado na sua conta',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(`${meta.ip ?? ''}:${meta.userAgent ?? ''}`),
+    });
   }
 
   async sendPasswordChangedEmail(to: string): Promise<void> {
@@ -89,7 +90,13 @@ export class MailService implements OnModuleInit {
       <p>Todas as outras sessões ativas foram desconectadas por segurança.</p>
       <p>Se não foi você, entre em contato com o suporte imediatamente e redefina sua senha.</p>
     `;
-    await this.sendMail(to, 'Sua senha foi alterada', this.layout(html));
+    await this.enqueue({
+      type: 'auth.password-changed',
+      to,
+      subject: 'Sua senha foi alterada',
+      html: this.layout(html),
+      dedupeKey: 'password-changed',
+    });
   }
 
   async sendSupportTicketCreatedEmail(to: string, subject: string): Promise<void> {
@@ -97,7 +104,15 @@ export class MailService implements OnModuleInit {
       <p>Recebemos seu chamado: <strong>${this.escape(subject)}</strong></p>
       <p>Nossa equipe vai analisar e responder em breve. Você pode acompanhar o status em qualquer momento na página de Ajuda.</p>
     `;
-    await this.sendMail(to, 'Chamado recebido', this.layout(html));
+    await this.enqueue({
+      type: 'support.ticket-created',
+      to,
+      subject: 'Chamado recebido',
+      html: this.layout(html),
+      // Sem ticketId disponível nesta assinatura (não pode mudar — ver tasks.md); o assunto
+      // do chamado é a chave natural mais próxima disponível aqui.
+      dedupeKey: hashRecipient(subject),
+    });
   }
 
   async sendSupportTicketUpdatedEmail(
@@ -111,7 +126,13 @@ export class MailService implements OnModuleInit {
       <p>Status: <strong>${this.escape(status)}</strong></p>
       ${reply ? `<p>Resposta da equipe:</p><p>${this.escape(reply)}</p>` : ''}
     `;
-    await this.sendMail(to, 'Atualização no seu chamado', this.layout(html));
+    await this.enqueue({
+      type: 'support.ticket-updated',
+      to,
+      subject: 'Atualização no seu chamado',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(`${subject}:${status}:${reply ?? ''}`),
+    });
   }
 
   async sendTermsUpdatedEmail(to: string, termsUrl: string): Promise<void> {
@@ -120,7 +141,13 @@ export class MailService implements OnModuleInit {
       <p><a href="${termsUrl}" style="word-break:break-all;color:#0b1f10;">Clique aqui para ler a versão atual</a></p>
       <p>${this.escape(termsUrl)}</p>
     `;
-    await this.sendMail(to, 'Atualização nos nossos Termos de Uso', this.layout(html));
+    await this.enqueue({
+      type: 'legal.terms-updated',
+      to,
+      subject: 'Atualização nos nossos Termos de Uso',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(termsUrl),
+    });
   }
 
   async sendStatusSubscriptionConfirmedEmail(to: string, unsubscribeUrl: string): Promise<void> {
@@ -129,7 +156,14 @@ export class MailService implements OnModuleInit {
       <p><a href="${unsubscribeUrl}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição</a></p>
       <p>${this.escape(unsubscribeUrl)}</p>
     `;
-    await this.sendMail(to, 'Inscrição confirmada — status do serviço', this.layout(html));
+    await this.enqueue({
+      type: 'status.subscription-confirmed',
+      to,
+      subject: 'Inscrição confirmada — status do serviço',
+      html: this.layout(html),
+      // unsubscribeUrl carrega um token único por assinante: já diferencia por destinatário.
+      dedupeKey: hashRecipient(unsubscribeUrl),
+    });
   }
 
   async sendStatusSubscriptionConfirmationEmail(to: string, confirmUrl: string): Promise<void> {
@@ -138,7 +172,14 @@ export class MailService implements OnModuleInit {
       <p><a href="${confirmUrl}">Confirmar inscrição</a></p>
       <p>O link expira em 48 horas. Se você não fez esse pedido, ignore este e-mail: nada será enviado.</p>
     `;
-    await this.sendMail(to, 'Confirme sua inscrição — status do serviço', html);
+    await this.enqueue({
+      type: 'status.subscription-confirmation',
+      to,
+      subject: 'Confirme sua inscrição — status do serviço',
+      html, // sem layout(): preservado igual ao comportamento atual (sem banner/rodapé).
+      // confirmUrl carrega um token único por pedido.
+      dedupeKey: hashRecipient(confirmUrl),
+    });
   }
 
   async sendStatusUpdateEmail(to: string, message: string, unsubscribeUrl: string): Promise<void> {
@@ -147,7 +188,15 @@ export class MailService implements OnModuleInit {
       <p><a href="${unsubscribeUrl}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição desses avisos</a></p>
       <p>${this.escape(unsubscribeUrl)}</p>
     `;
-    await this.sendMail(to, 'Atualização de status do serviço', this.layout(html));
+    await this.enqueue({
+      type: 'status.update',
+      to,
+      subject: 'Atualização de status do serviço',
+      html: this.layout(html),
+      // unsubscribeUrl (token por assinante) + message (conteúdo do incidente) juntos
+      // diferenciam reexecução do mesmo lote/incidente de um incidente novo.
+      dedupeKey: hashRecipient(`${message}:${unsubscribeUrl}`),
+    });
   }
 
   async sendTelegramLinkCodeEmail(to: string, code: string): Promise<void> {
@@ -156,7 +205,13 @@ export class MailService implements OnModuleInit {
       <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">${this.escape(code)}</p>
       <p>Esse código expira em 10 minutos. Se você não pediu isso, ignore este e-mail.</p>
     `;
-    await this.sendMail(to, 'Código para vincular o Telegram', this.layout(html));
+    await this.enqueue({
+      type: 'telegram.link-code',
+      to,
+      subject: 'Código para vincular o Telegram',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(code),
+    });
   }
 
   // Tabela + estilos inline: e-mail não suporta SVG/<style>. Neon ~ oklch(0.87 0.27 145) fora do gamut sRGB, aproximado em hex.

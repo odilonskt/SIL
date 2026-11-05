@@ -155,4 +155,18 @@ describe('validateEnv', () => {
       );
     });
   });
+
+  describe('EMAIL_PROVIDER', () => {
+    it('ausente vira "smtp"', () => {
+      expect(validateEnv({ ...base }).EMAIL_PROVIDER).toBe('smtp');
+    });
+
+    it('aceita "smtp" explicitamente', () => {
+      expect(validateEnv({ ...base, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
+    });
+
+    it.each(['ses', 'resend', 'sendgrid', ''])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, EMAIL_PROVIDER: raw })).toThrow(/EMAIL_PROVIDER/);
+    });
+  });
 });

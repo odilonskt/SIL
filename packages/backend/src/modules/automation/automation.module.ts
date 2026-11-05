@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
+import { QueueModule } from '../shared/queue/queue.module';
 import { AutomationPipelineController } from './automation-pipeline.controller';
 import { AutomationPipelineService } from './automation-pipeline.service';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
@@ -34,6 +35,10 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     PrismaModule,
     PlanAccessModule,
     CryptoModule,
+    // Conexão Redis do BullMQ vem de shared/queue/queue.module.ts (antes dependia
+    // implicitamente de CampaignsModule registrá-la primeiro); ver
+    // openspec/changes/unify-email-sending-layer.
+    QueueModule,
     BullModule.registerQueue({ name: 'sales-post-dispatch' }),
   ],
   controllers: [
