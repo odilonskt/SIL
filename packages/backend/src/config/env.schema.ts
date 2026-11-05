@@ -33,6 +33,9 @@ const envSchema = z.object({
       .default(10),
   ),
 
+  // Nº de proxies de confiança à frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+
   REDIS_URL: z.string().url().optional(),
 
   SMTP_HOST: z.string().optional(),
