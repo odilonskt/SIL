@@ -86,7 +86,7 @@ export function ForgotPasswordForm() {
               </p>
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Voltar para o login
@@ -153,7 +153,7 @@ export function ForgotPasswordForm() {
                   <div className="text-center">
                     <Link
                       href="/login"
-                      className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                      className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       Voltar para o login

@@ -405,7 +405,8 @@
       "PRO": "Profesional",
       "BUSINESS": "Agencia",
       "ENTERPRISE": "Enterprise"
-    }
+    },
+    "savings": "Ahorra {percent}% con el plan anual"
   },
   "Pending": {
     "status": "Aún no disponible",

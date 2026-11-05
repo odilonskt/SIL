@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import { PricingMatrix } from "@/components/pricing/pricing-matrix";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Pricing");
+  return {
+    title: `${t("title")} | SIL`,
+    description: t("description"),
+  };
+}
 
 export default async function PricingPage() {
   const t = await getTranslations("Pricing");

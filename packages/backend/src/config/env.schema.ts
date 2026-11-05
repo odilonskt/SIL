@@ -22,6 +22,9 @@ const envSchema = z.object({
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
 
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+
   // Desconto de primeira compra para indicados (%). Inteiro de 1 a 50.
   REFERRAL_DISCOUNT_PERCENT: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),

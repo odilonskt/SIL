@@ -29,7 +29,7 @@ export default function BlogPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="max-w-2xl">
-          <span className="text-sm font-bold tracking-wide text-primary">BLOG</span>
+          <span className="text-sm font-bold tracking-wide text-foreground">BLOG</span>
           <h1 className="mt-2 text-balance text-4xl font-semibold tracking-tight text-foreground">
             Dicas e novidades sobre automação de afiliados
           </h1>
@@ -60,7 +60,7 @@ export default function BlogPage() {
                       {featured.data.title}
                     </h2>
                     <p className="text-muted-foreground">{featured.data.description}</p>
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground">
                       Ler artigo <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </div>

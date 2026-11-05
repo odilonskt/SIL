@@ -34,7 +34,7 @@ export function StepProducts({
                 const checked = field.value.includes(product.id);
                 return (
                   <li key={product.id}>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm hover:bg-accent">
+                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm hover:bg-muted">
                       <Checkbox
                         checked={checked}
                         onCheckedChange={(value) => {

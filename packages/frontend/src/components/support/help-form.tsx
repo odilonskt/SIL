@@ -113,7 +113,7 @@ export function HelpForm() {
     return (
       <div id="chamado" className="mx-auto max-w-2xl scroll-mt-24 py-16 text-center">
         <p className="text-muted-foreground">
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link href="/login" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
             Faça login
           </Link>{" "}
           para abrir um chamado de suporte.

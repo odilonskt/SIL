@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { safeExternalRedirect } from "@/lib/safe-redirect";
 
 import { ConnectionFormDialog } from "./connection-form-dialog";
 import { TikTokShopPanel } from "./tiktok-shop-panel";
@@ -31,7 +32,7 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
     setError("");
     try {
       const response = await api.get<{ authorizeUrl: string }>("/automation/tiktok/connect");
-      window.location.href = response.data.authorizeUrl;
+      window.location.href = safeExternalRedirect(response.data.authorizeUrl);
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao iniciar a conexão com o TikTok Shop"));
       setIsConnectingTikTok(false);

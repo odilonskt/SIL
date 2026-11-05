@@ -2,6 +2,9 @@ import { getLocale } from "next-intl/server";
 
 import RootLayout from "./layout";
 
+jest.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ "x-nonce": "n1" })),
+}));
 jest.mock("next/font/google", () => ({ Inter: () => ({ variable: "inter" }) }));
 jest.mock("next-intl", () => ({ NextIntlClientProvider: () => null }));
 jest.mock("next-intl/server", () => ({ getLocale: jest.fn() }));

@@ -150,7 +150,7 @@ export default function TermsPage() {
         </Accordion>
 
         <div className="mt-12 border-t border-border pt-6 text-sm">
-          <Link href="/register" className="font-medium text-primary hover:underline">
+          <Link href="/register" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
             Voltar para o cadastro
           </Link>
         </div>

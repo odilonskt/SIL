@@ -17,6 +17,7 @@ describe('PaymentsController', () => {
     getMySubscription: jest.Mock;
     createCheckout: jest.Mock;
     handleMercadoPagoWebhook: jest.Mock;
+    handleStripeWebhook: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -24,6 +25,7 @@ describe('PaymentsController', () => {
       getMySubscription: jest.fn(),
       createCheckout: jest.fn(),
       handleMercadoPagoWebhook: jest.fn(),
+      handleStripeWebhook: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -45,9 +47,26 @@ describe('PaymentsController', () => {
   it('createCheckout usa o usuário autenticado e o planId do corpo, nunca um userId do corpo', async () => {
     service.createCheckout.mockResolvedValue({ checkoutUrl: 'https://mp.example/pref' });
 
-    await controller.createCheckout(user, { planId: 'plan-1' });
+    await controller.createCheckout(user, { planId: 'plan-1', provider: 'mercadopago' });
 
-    expect(service.createCheckout).toHaveBeenCalledWith('user-1', 'plan-1');
+    expect(service.createCheckout).toHaveBeenCalledWith(
+      'user-1',
+      'plan-1',
+      'mercadopago',
+      undefined,
+    );
+  });
+
+  it('createCheckout repassa provider e currency do DTO para o serviço', async () => {
+    service.createCheckout.mockResolvedValue({ checkoutUrl: 'https://checkout.stripe.com/x' });
+
+    await controller.createCheckout(user, {
+      planId: 'plan-1',
+      provider: 'stripe',
+      currency: 'usd',
+    });
+
+    expect(service.createCheckout).toHaveBeenCalledWith('user-1', 'plan-1', 'stripe', 'usd');
   });
 
   describe('mercadoPagoWebhook', () => {
@@ -68,6 +87,29 @@ describe('PaymentsController', () => {
         xSignature: 'ts=1,v1=abc',
         xRequestId: 'req-1',
       });
+    });
+  });
+
+  describe('stripeWebhook', () => {
+    it('WHEN falta o header Stripe-Signature THEN recusa com 400, sem chamar o serviço', async () => {
+      await expect(controller.stripeWebhook(undefined, Buffer.from('{}'))).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(service.handleStripeWebhook).not.toHaveBeenCalled();
+    });
+
+    it('WHEN falta o corpo bruto THEN recusa com 400, sem chamar o serviço', async () => {
+      await expect(controller.stripeWebhook('sig', undefined)).rejects.toThrow(BadRequestException);
+      expect(service.handleStripeWebhook).not.toHaveBeenCalled();
+    });
+
+    it('repassa rawBody e assinatura para o serviço quando ambos estão presentes', async () => {
+      service.handleStripeWebhook.mockResolvedValue({ received: true, duplicate: false });
+      const rawBody = Buffer.from('{"id":"evt_1"}');
+
+      await controller.stripeWebhook('sig-1', rawBody);
+
+      expect(service.handleStripeWebhook).toHaveBeenCalledWith(rawBody, 'sig-1');
     });
   });
 });

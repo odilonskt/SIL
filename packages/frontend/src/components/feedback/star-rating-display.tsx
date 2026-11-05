@@ -11,7 +11,7 @@ export function StarRatingDisplay({ rating }: { rating: number }) {
           aria-hidden="true"
           className={cn(
             "h-4 w-4",
-            star <= rating ? "fill-primary text-primary" : "text-muted-foreground"
+            star <= rating ? "fill-primary text-foreground" : "text-muted-foreground"
           )}
         />
       ))}

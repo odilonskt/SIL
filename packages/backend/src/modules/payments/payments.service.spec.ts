@@ -3,6 +3,9 @@ import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsService } from './payments.service';
+import { MercadoPagoProvider } from './providers/mercadopago.provider';
+import { PaymentProviderRegistry } from './payment-provider.registry';
+import { PaymentProvider } from './interfaces/payment-provider.interface';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
 
@@ -27,6 +30,7 @@ describe('PaymentsService', () => {
   let service: PaymentsService;
   let prisma: PrismaMock;
   let fetchMock: jest.Mock;
+  let stripeProvider: { createCheckout: jest.Mock; parseWebhookEvent: jest.Mock; name: 'stripe' };
 
   beforeEach(async () => {
     prisma = {
@@ -42,6 +46,17 @@ describe('PaymentsService', () => {
       MERCADOPAGO_ACCESS_TOKEN: ACCESS_TOKEN,
     };
 
+    const configService = {
+      get: jest.fn((key: string) => config[key]),
+    } as unknown as ConfigService;
+    const mercadoPagoProvider = new MercadoPagoProvider(configService);
+    stripeProvider = { name: 'stripe', createCheckout: jest.fn(), parseWebhookEvent: jest.fn() };
+    const providerRegistry = new PaymentProviderRegistry([
+      mercadoPagoProvider,
+      stripeProvider as unknown as PaymentProvider,
+    ]);
+    providerRegistry.onModuleInit();
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentsService,
@@ -53,7 +68,9 @@ describe('PaymentsService', () => {
             recordConversion: jest.fn(),
           },
         },
-        { provide: ConfigService, useValue: { get: jest.fn((key: string) => config[key]) } },
+        { provide: ConfigService, useValue: configService },
+        { provide: MercadoPagoProvider, useValue: mercadoPagoProvider },
+        { provide: PaymentProviderRegistry, useValue: providerRegistry },
       ],
     }).compile();
 
@@ -78,14 +95,19 @@ describe('PaymentsService', () => {
       const config: Record<string, string | undefined> = {
         MERCADOPAGO_WEBHOOK_SECRET: undefined,
       };
+      const configServiceWithoutSecret = {
+        get: jest.fn((key: string) => config[key]),
+      } as unknown as ConfigService;
+      const mercadoPagoProviderWithoutSecret = new MercadoPagoProvider(configServiceWithoutSecret);
+      const registryWithoutSecret = new PaymentProviderRegistry([
+        mercadoPagoProviderWithoutSecret,
+        stripeProvider as unknown as PaymentProvider,
+      ]);
+      registryWithoutSecret.onModuleInit();
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           PaymentsService,
           { provide: PrismaService, useValue: prisma },
-          {
-            provide: ReferralsService,
-            useValue: { referralDiscountFor: jest.fn(), recordConversion: jest.fn() },
-          },
           {
             provide: ReferralsService,
             useValue: {
@@ -93,7 +115,9 @@ describe('PaymentsService', () => {
               recordConversion: jest.fn(),
             },
           },
-          { provide: ConfigService, useValue: { get: jest.fn((key: string) => config[key]) } },
+          { provide: ConfigService, useValue: configServiceWithoutSecret },
+          { provide: MercadoPagoProvider, useValue: mercadoPagoProviderWithoutSecret },
+          { provide: PaymentProviderRegistry, useValue: registryWithoutSecret },
         ],
       }).compile();
       const serviceWithoutSecret = module.get<PaymentsService>(PaymentsService);
@@ -220,6 +244,126 @@ describe('PaymentsService', () => {
       });
 
       expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('handleStripeWebhook', () => {
+    const rawBody = Buffer.from('{}');
+    const confirmed = (overrides: Partial<Record<string, unknown>> = {}) => ({
+      externalEventId: 'evt_1',
+      externalReference: 'user-1:plan-1',
+      paymentExternalReference: 'cs_test_1',
+      amount: 99.9,
+      status: 'CONFIRMED' as const,
+      ...overrides,
+    });
+
+    it('WHEN o evento normalizado é CONFIRMED THEN grava Payment (provider "stripe") e ativa a Subscription', async () => {
+      stripeProvider.parseWebhookEvent.mockResolvedValue(confirmed());
+      prisma.webhookEvent.findUnique.mockResolvedValue(null);
+      prisma.plan.findUnique.mockResolvedValue({ id: 'plan-1', billingCycle: 'MONTHLY' });
+
+      const result = await service.handleStripeWebhook(rawBody, 'sig');
+
+      expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-1' },
+          update: expect.objectContaining({ planId: 'plan-1', status: 'ACTIVE' }),
+        }),
+      );
+      expect(prisma.payment.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { externalReference: 'cs_test_1' },
+          create: expect.objectContaining({
+            provider: 'stripe',
+            externalReference: 'cs_test_1',
+            amount: 99.9,
+            status: 'CONFIRMED',
+          }),
+        }),
+      );
+      expect(prisma.webhookEvent.create).toHaveBeenCalledWith({
+        data: { provider: 'stripe', externalEventId: 'evt_1' },
+      });
+      expect(result).toEqual({ received: true, duplicate: false });
+    });
+
+    it('WHEN o evento normalizado é IGNORED THEN não grava Payment nem WebhookEvent', async () => {
+      stripeProvider.parseWebhookEvent.mockResolvedValue(confirmed({ status: 'IGNORED' }));
+
+      const result = await service.handleStripeWebhook(rawBody, 'sig');
+
+      expect(prisma.payment.upsert).not.toHaveBeenCalled();
+      expect(prisma.webhookEvent.create).not.toHaveBeenCalled();
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+      expect(result).toEqual({ received: true, duplicate: false });
+    });
+
+    it('WHEN o externalEventId já foi processado THEN responde duplicate sem segundo efeito', async () => {
+      stripeProvider.parseWebhookEvent.mockResolvedValue(confirmed());
+      prisma.webhookEvent.findUnique.mockResolvedValue({ id: 'existing' });
+
+      const result = await service.handleStripeWebhook(rawBody, 'sig');
+
+      expect(result).toEqual({ received: true, duplicate: true });
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+      expect(prisma.payment.upsert).not.toHaveBeenCalled();
+    });
+
+    it('WHEN externalReference não segue "<userId>:<planId>" THEN não ativa nada, responde sucesso e audita', async () => {
+      stripeProvider.parseWebhookEvent.mockResolvedValue(confirmed({ externalReference: null }));
+      prisma.webhookEvent.findUnique.mockResolvedValue(null);
+
+      const result = await service.handleStripeWebhook(rawBody, 'sig');
+
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+      expect(result).toEqual({ received: true, duplicate: false });
+      expect(prisma.auditLog.create).toHaveBeenCalled();
+    });
+
+    it('WHEN o plano referenciado não existe THEN não ativa nada, responde sucesso e audita', async () => {
+      stripeProvider.parseWebhookEvent.mockResolvedValue(confirmed());
+      prisma.webhookEvent.findUnique.mockResolvedValue(null);
+      prisma.plan.findUnique.mockResolvedValue(null);
+
+      const result = await service.handleStripeWebhook(rawBody, 'sig');
+
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+      expect(result).toEqual({ received: true, duplicate: false });
+      expect(prisma.auditLog.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('createCheckout com provider explícito', () => {
+    const PLAN_ID = 'plan-1';
+
+    beforeEach(() => {
+      prisma.plan.findUnique.mockResolvedValue({
+        id: PLAN_ID,
+        isActive: true,
+        name: 'Pro',
+        priceInCents: 10000,
+      });
+      const referrals = service['referrals'] as unknown as { referralDiscountFor: jest.Mock };
+      referrals.referralDiscountFor.mockResolvedValue({ discountCents: 0, finalCents: 10000 });
+    });
+
+    it('WHEN provider é "stripe" sem currency THEN rejeita com 400 sem chamar nenhum provider', async () => {
+      await expect(service.createCheckout('user-1', PLAN_ID, 'stripe')).rejects.toThrow('currency');
+      expect(stripeProvider.createCheckout).not.toHaveBeenCalled();
+    });
+
+    it('WHEN provider é "stripe" com currency THEN cria checkout via StripeProvider', async () => {
+      stripeProvider.createCheckout.mockResolvedValue({
+        checkoutUrl: 'https://checkout.stripe.com/x',
+      });
+
+      const result = await service.createCheckout('user-1', PLAN_ID, 'stripe', 'usd');
+
+      expect(stripeProvider.createCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({ currency: 'usd', amount: 10000 }),
+      );
+      expect(result).toEqual({ checkoutUrl: 'https://checkout.stripe.com/x' });
     });
   });
 });

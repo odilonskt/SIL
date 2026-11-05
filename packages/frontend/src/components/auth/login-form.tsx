@@ -293,7 +293,7 @@ export function LoginForm() {
 
                         <Link
                           href="/forgot-password"
-                          className="inline-flex min-h-6 items-center text-sm font-medium text-primary hover:underline pointer-coarse:min-h-11"
+                          className="inline-flex min-h-6 items-center text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline pointer-coarse:min-h-11"
                         >
                           Esqueceu a senha?
                         </Link>
@@ -335,7 +335,7 @@ export function LoginForm() {
                   <div className="mt-8 text-center">
                     <p className="text-muted-foreground">
                       Não tem uma conta?{" "}
-                      <Link href="/register" className="font-semibold text-primary hover:underline">
+                      <Link href="/register" className="font-semibold text-foreground underline underline-offset-4 hover:no-underline">
                         Cadastre-se gratuitamente
                       </Link>
                     </p>

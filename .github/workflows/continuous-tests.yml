@@ -50,6 +50,10 @@ jobs:
         run: |
           yarn prisma migrate deploy
 
+      - name: 🧬 Generate Prisma Client
+        working-directory: packages/backend
+        run: yarn prisma:generate
+
       - name: 🧭 Run unit tests
         working-directory: packages/backend
         env:
