@@ -321,6 +321,7 @@ model Plan {
   priceInCents              Int
   maxAffiliateLinksPerMonth Int?
   apiEnabled                Boolean      @default(false)
+  automaticModeEnabled      Boolean      @default(false)
   maxApiRequestsPerMonth    Int?
   maxPublicationsPerMonth   Int?
   maxTeamMembers            Int          @default(1)

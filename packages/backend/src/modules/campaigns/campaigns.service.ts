@@ -365,8 +365,8 @@ export class CampaignsService {
   ) {
     await this.planAccess.assertUserActive(userId);
 
-    const hasApiAccess = await this.planAccess.hasApiAccess(userId);
-    if (!hasApiAccess) {
+    const hasAutomationAccess = await this.planAccess.hasAutomationAccess(userId);
+    if (!hasAutomationAccess) {
       throw new ForbiddenException('O plano atual não permite automações de divulgação');
     }
 

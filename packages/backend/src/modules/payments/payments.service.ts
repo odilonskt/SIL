@@ -48,6 +48,8 @@ const PLAN_SELECT = {
   priceInCents: true,
   maxAffiliateLinksPerMonth: true,
   apiEnabled: true,
+  automaticModeEnabled: true,
+  maxAiGenerationsPerMonth: true,
   maxApiRequestsPerMonth: true,
   maxPublicationsPerMonth: true,
   maxTeamMembers: true,

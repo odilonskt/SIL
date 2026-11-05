@@ -17,7 +17,7 @@ function buildSignature(dataId: string, xRequestId: string, secret: string, ts =
 
 interface PrismaMock {
   webhookEvent: { findUnique: jest.Mock; create: jest.Mock };
-  plan: { findUnique: jest.Mock };
+  plan: { findUnique: jest.Mock; findMany: jest.Mock };
   subscription: { upsert: jest.Mock };
   payment: { upsert: jest.Mock };
   auditLog: { create: jest.Mock };
@@ -31,7 +31,7 @@ describe('PaymentsService', () => {
   beforeEach(async () => {
     prisma = {
       webhookEvent: { findUnique: jest.fn(), create: jest.fn() },
-      plan: { findUnique: jest.fn() },
+      plan: { findUnique: jest.fn(), findMany: jest.fn() },
       subscription: { upsert: jest.fn() },
       payment: { upsert: jest.fn() },
       auditLog: { create: jest.fn() },
@@ -62,6 +62,15 @@ describe('PaymentsService', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     prisma.webhookEvent.create.mockResolvedValue({});
     prisma.payment.upsert.mockResolvedValue({ id: 'pay-1' });
+  });
+
+  describe('listPlans', () => {
+    it('seleciona automaticModeEnabled e maxAiGenerationsPerMonth', async () => {
+      prisma.plan.findMany.mockResolvedValue([]);
+      await service.listPlans();
+      const { select } = prisma.plan.findMany.mock.calls[0][0];
+      expect(select).toMatchObject({ automaticModeEnabled: true, maxAiGenerationsPerMonth: true });
+    });
   });
 
   describe('handleMercadoPagoWebhook', () => {
