@@ -131,6 +131,64 @@ texto maior ou ausente SHALL devolver o `fallback`.
 - **WHEN** o teste chama a função com um erro 500 com mensagem, e com um erro 400 cuja mensagem tem 201 caracteres
 - **THEN** ambos devolvem o `fallback`
 
+### Requirement: Cookies do frontend com Secure e SameSite
+Todo cookie definido pelo frontend SHALL declarar `SameSite=Lax` (ou mais estrito) e `Secure` em HTTPS. Alvos:
+`NEXT_LOCALE` (`src/proxy.ts`, `language-switcher.tsx:38`), `ref` (`lib/referral.ts:28`, já conforme) e sidebar
+(`ui/sidebar.tsx:79`, sem `SameSite`). O cookie de sessão é do backend (`auth.service.ts:287-289`) e o frontend SHALL NOT
+reescrevê-lo.
+
+#### Scenario: NEXT_LOCALE do proxy em produção
+- **WHEN** `yarn --cwd packages/frontend test proxy` roda com `NODE_ENV=production`, `TRUST_PROXY_HEADERS=true` e
+  `X-Real-IP` de IP brasileiro, sem cookie de idioma
+- **THEN** o `Set-Cookie` de `NEXT_LOCALE` contém `Secure`, `SameSite=lax` e `Path=/`
+
+#### Scenario: cookies definidos no navegador
+- **WHEN** `grep -rnE "document\.cookie *=" packages/frontend/src --include=*.tsx --include=*.ts` (sem testes) é executado
+- **THEN** cada atribuição traz `samesite`/`SameSite` e `Secure` condicional ao protocolo `https:`
+
+### Requirement: Redirecionamento só para destino interno
+Todo destino de navegação vindo de parâmetro, formulário ou API SHALL passar por `safeRedirect`
+(`src/lib/safe-redirect.ts`): só caminho interno com um único `/`; para `authorizeUrl` (`connections-section.tsx:34`) e
+`checkoutUrl` (`billing-page.tsx:109`), só `https:`. Valor recusado SHALL cair em `/dashboard`. Hoje nenhum componente lê
+`?next=` (o `register-form.tsx` não repassa `next`), então o helper é preventivo.
+
+#### Scenario: destinos externos recusados
+- **WHEN** roda `yarn --cwd packages/frontend test safe-redirect` com `https://evil.test`, `//evil.test`,
+  `/\evil.test`, `javascript:alert(1)` e `/%0d%0a/evil.test`
+- **THEN** todos devolvem `/dashboard`, e `/products?search=a` devolve a própria entrada
+
+#### Scenario: URL de provedor só https
+- **WHEN** o teste chama a variante de URL externa com `http://pay.test/x` e `javascript:alert(1)`
+- **THEN** ambas são recusadas, e `https://pay.test/x` é aceita
+
+### Requirement: Nenhum segredo em variável NEXT_PUBLIC_*
+Variáveis `NEXT_PUBLIC_*` são embutidas no JavaScript entregue ao navegador, então SHALL conter só valores públicos por
+natureza (URL da API, URL do app, IDs de cliente OAuth, chave publicável do Stripe, DSN do Sentry, ID do GA, flags).
+Chave secreta, `client_secret`, token ou senha SHALL NOT usar o prefixo `NEXT_PUBLIC_`. Lista verificada em
+`packages/frontend/.env.example:4-25`, `docker-compose.prod.yml:83-88` e `packages/frontend/Dockerfile:14,41`.
+
+#### Scenario: nenhum nome de segredo com prefixo público
+- **WHEN** se executa `grep -rniE "NEXT_PUBLIC_[A-Z_]*(SECRET|PASSWORD|PRIVATE|TOKEN|SERVICE_KEY)" packages/frontend docker-compose*.yml .github/workflows --include=* --exclude-dir=node_modules --exclude-dir=.next`
+- **THEN** a saída é vazia
+
+#### Scenario: chave Stripe é a publicável
+- **WHEN** se lê o valor de exemplo de `NEXT_PUBLIC_STRIPE_KEY` em `packages/frontend/.env.example:16`
+- **THEN** ele é vazio ou começa com `pk_`, nunca `sk_` nem `whsec_`
+
+### Requirement: Convivência com Cloudflare e nginx
+HSTS SHALL ser definido uma única vez, pelo nginx (`nginx.conf:79`) ou pela Cloudflare, nunca pelo Next. A CSP SHALL
+ficar só no Next; a Cloudflare SHALL NOT adicionar CSP, `Permissions-Policy` nem `X-Frame-Options` divergente. HTML com
+nonce SHALL NOT ser cacheado pela Cloudflare (nonce em cache anula a proteção); só `/_next/static/*` é cacheável.
+
+#### Scenario: HSTS só uma vez e fora do Next
+- **WHEN** se executa `curl -sI http://127.0.0.1:3000/login | grep -ci "^strict-transport-security:"` (Next direto) e
+  `curl -skI https://<host>/login | grep -ci "^strict-transport-security:"` (atrás de nginx/Cloudflare)
+- **THEN** o primeiro retorna `0` e o segundo retorna `1`
+
+#### Scenario: HTML com nonce não é cacheável
+- **WHEN** se executa `curl -skI https://<host>/login | grep -i "^cache-control:"`
+- **THEN** o valor contém `private` ou `no-store`, e `cf-cache-status` (se presente) não é `HIT`
+
 ### Requirement: Garantias atuais preservadas
 A mudança SHALL NOT introduzir `dangerouslySetInnerHTML` (além do `<style>` de `chart.tsx`), SHALL NOT mover o token para
 armazenamento acessível por script e SHALL manter `rel` em todo `target="_blank"`.

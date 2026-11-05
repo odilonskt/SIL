@@ -55,6 +55,18 @@ Pontos positivos a preservar (verificados): token em cookie httpOnly com `SameSi
   `Accept-Language`, que já é o fallback.
 - **Erros do backend:** `getApiErrorMessage` devolve o texto do backend só para resposta 4xx, com até 200 caracteres,
   e usa o fallback para 5xx ou texto maior.
+- **Cookies:** `NEXT_LOCALE` (proxy e `language-switcher.tsx`) e cookie do sidebar com `SameSite=lax` e `Secure` em HTTPS;
+  cookie de sessão é do backend (já `httpOnly`, `secure` em produção, `strict`) e não muda.
+- **Open redirect:** helper `safeRedirect` (só caminho interno; só `https:` para URLs de provedor). Hoje nenhum
+  componente lê `?next=`/`?redirect=`: é proteção preventiva do parâmetro `next` de `register` e de `authorizeUrl`/`checkoutUrl`.
+- **`NEXT_PUBLIC_*`:** auditoria sem segredos (só valores públicos) com grep verificável.
+- **Cloudflare/nginx:** HSTS uma vez só, fora do Next; CSP só no Next; HTML com nonce não cacheável pela Cloudflare.
+- **Decisões registradas (não inventadas):** (a) CSP em `Report-Only` primeiro, depois imposta: já é D6/tasks 5.x;
+  (b) HSTS não vai no Next: fica com nginx/Cloudflare (decisão do dono se será um ou outro); (c) o repositório não
+  documenta Cloudflare, então o que há na Cloudflare precisa ser conferido por humano (task 7.5).
+- **Nota de processo:** pedido original era a change `harden-nextjs-security`; como esta change já cobria CSP/headers,
+  foi estendida em vez de duplicada. Os docs do Next em `node_modules/next/dist/docs/` não foram localizados neste
+  ambiente (busca vazia): a leitura obrigatória do `AGENTS.md` deve ser feita pelo `frontend` antes da task 4.1.
 - Fora de escopo: proteção de rotas no servidor (checar o cookie no `proxy.ts`): é mudança de UX e o backend já protege os
   dados; lista de hosts permitidos para imagens (inviável sem um registro dos CDNs dos marketplaces); proxy de imagens
   pelo backend (SSRF e banda); HSTS e TLS (`harden-containers-and-nginx`); relatório de violação de CSP em endpoint

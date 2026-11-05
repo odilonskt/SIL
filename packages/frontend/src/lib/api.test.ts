@@ -1,4 +1,17 @@
-import { getOAuthUrl, shouldRedirectToLogin } from "./api";
+import { API_BASE_URL, getAvatarUrl, getOAuthUrl, shouldRedirectToLogin } from "./api";
+
+describe("getAvatarUrl", () => {
+  it("resolve caminho relativo contra a origem da API", () => {
+    expect(getAvatarUrl("/uploads/avatars/a.png")).toBe(`${API_BASE_URL}/uploads/avatars/a.png`);
+  });
+
+  it("aceita https absoluto e descarta http externo, vazio e esquemas perigosos", () => {
+    expect(getAvatarUrl("https://x.test/a.png")).toBe("https://x.test/a.png");
+    expect(getAvatarUrl("http://evil.test/a.png")).toBeUndefined();
+    expect(getAvatarUrl("javascript:alert(1)")).toBeUndefined();
+    expect(getAvatarUrl(null)).toBeUndefined();
+  });
+});
 
 describe("getOAuthUrl", () => {
   it("monta a URL de autorização OAuth pro provedor informado", () => {

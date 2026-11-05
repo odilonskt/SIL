@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { parsePlanTier } from "@/lib/plan-tier";
+import { safeExternalRedirect } from "@/lib/safe-redirect";
 
 import {
   BILLING_CYCLE_LABEL,
@@ -106,7 +107,7 @@ export function BillingPage() {
       const response = await api.post<{ checkoutUrl: string }>("/payments/checkout", {
         planId,
       });
-      window.location.href = response.data.checkoutUrl;
+      window.location.href = safeExternalRedirect(response.data.checkoutUrl);
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao iniciar o checkout"));
       setCheckingOutPlanId(null);

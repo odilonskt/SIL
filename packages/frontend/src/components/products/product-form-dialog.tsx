@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { safeImageUrl } from "@/lib/image-url";
 
 import {
   PREVIEW_MARKETPLACE_LABEL,
@@ -63,7 +64,11 @@ const productSchema = z.object({
   categoryId: z.string().min(1, "Selecione uma categoria"),
   price: positiveNumberString,
   originalPrice: positiveNumberString,
-  imageUrl: z.url("URL inválida").optional().or(z.literal("")),
+  imageUrl: z
+    .url("URL inválida")
+    .refine((v) => v.startsWith("https://"), "A URL da imagem deve usar https")
+    .optional()
+    .or(z.literal("")),
 });
 
 type ProductFormData = z.infer<typeof productSchema>;
@@ -343,11 +348,12 @@ export function ProductFormDialog({
               URL da imagem (opcional)
             </Label>
             <div className="flex items-center gap-3">
-              {watch("imageUrl") && (
+              {safeImageUrl(watch("imageUrl")) && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={watch("imageUrl")}
+                  src={safeImageUrl(watch("imageUrl"))}
                   alt=""
+                  referrerPolicy="no-referrer"
                   className="h-12 w-12 shrink-0 rounded-md object-cover"
                 />
               )}

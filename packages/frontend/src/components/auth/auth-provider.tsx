@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import api from "@/lib/api";
 import { getApiErrorStatus } from "@/lib/errors";
+import { safeRedirect } from "@/lib/safe-redirect";
 
 interface User {
   id: string;
@@ -141,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
         ...(ref && { ref }),
       });
       setUser(response.data.user);
-      router.push(next);
+      router.push(safeRedirect(next));
     } finally {
       setIsLoading(false);
     }

@@ -35,7 +35,7 @@ export function LanguageSwitcher({ showLabel = false }: Readonly<{ showLabel?: b
     if (next === locale) {
       return;
     }
-    document.cookie = `${localeCookieName}=${next};path=/;max-age=31536000;samesite=lax`;
+    document.cookie = `${localeCookieName}=${next};path=/;max-age=31536000;samesite=lax${location.protocol === "https:" ? ";secure" : ""}`;
     startTransition(() => {
       router.refresh();
     });
