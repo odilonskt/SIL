@@ -35,6 +35,7 @@ model User {
   apiKeys        ApiKey[]
   marketplaceTags MarketplaceTag[]
   contentTemplates ContentTemplate[]
+  channelSignatures ChannelSignature[]
   campaigns      Campaign[]
   passwordResetTokens PasswordResetToken[]
   notifications  Notification[]
@@ -287,15 +288,24 @@ model AffiliateLink {
 }
 
 model AffiliateLinkClick {
-  id              String        @id @default(uuid())
-  affiliateLinkId String
-  ip              String?
-  userAgent       String?
-  createdAt       DateTime      @default(now())
-  affiliateLink   AffiliateLink @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  id                String           @id @default(uuid())
+  affiliateLinkId   String
+  ip                String?
+  userAgent         String?
+  createdAt         DateTime         @default(now())
+  // Origem do clique (vem de ?t=<salesPostTargetId> no redirect). Nullable: cliques antigos e
+  // sem parâmetro ficam "sem origem"; onDelete SetNull para o clique sobreviver à exclusão do post.
+  platform          SocialPlatform?
+  salesPostTargetId String?
+  // Classificação simples por userAgent (não bloqueia o clique, só marca pra excluir das contagens do usuário).
+  isBot             Boolean          @default(false)
+  affiliateLink     AffiliateLink    @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  salesPostTarget   SalesPostTarget? @relation(fields: [salesPostTargetId], references: [id], onDelete: SetNull)
 
-  @@index([affiliateLinkId])
+  // Composto cobre também filtros só por affiliateLinkId (prefixo), substituindo o índice simples que existia antes.
+  @@index([affiliateLinkId, createdAt])
   @@index([createdAt])
+  @@index([salesPostTargetId])
 }
 
 model Subscription {
@@ -320,6 +330,9 @@ model Plan {
   name                      String
   priceInCents              Int
   maxAffiliateLinksPerMonth Int?
+  // Nulo = ilimitado, mesmo padrão de maxAffiliateLinksPerMonth.
+  maxContentTemplates       Int?
+  maxChannelSignatures      Int?
   apiEnabled                Boolean      @default(false)
   automaticModeEnabled      Boolean      @default(false)
   maxApiRequestsPerMonth    Int?
@@ -516,6 +529,30 @@ model ContentTemplate {
   @@index([userId])
 }
 
+// Assinatura opcional por usuário, amarrada a UMA SocialConnection específica
+// (connectionId) OU a toda uma platform (platform, connectionId nulo) — nunca
+// as duas, nunca nenhuma (checado no service e reforçado por CHECK no banco,
+// ver migration). As duas colunas são nullable, mas Postgres trata NULL como
+// distinto em índice único: `@@unique([userId, connectionId])` já restringe
+// só os valores não-nulos de connectionId (várias linhas com connectionId
+// nulo continuam permitidas), e o mesmo vale pra `@@unique([userId, platform])`
+// — não precisa de índice parcial pra isso (checado: #tasks.md 1.1).
+model ChannelSignature {
+  id           String          @id @default(uuid())
+  userId       String
+  connectionId String?
+  platform     SocialPlatform?
+  body         String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connection   SocialConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, connectionId])
+  @@unique([userId, platform])
+  @@index([userId])
+}
+
 model Campaign {
   id                 String         @id @default(uuid())
   userId             String
@@ -590,6 +627,7 @@ model SocialConnection {
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   targets   SalesPostTarget[]
   campaigns Campaign[]
+  channelSignatures ChannelSignature[]
 
   @@index([userId])
 }
@@ -628,6 +666,7 @@ model SalesPostTarget {
   errorMessage String?
   salesPost    SalesPost        @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
   connection   SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  clicks       AffiliateLinkClick[]
 
   @@index([salesPostId])
   @@index([connectionId])
