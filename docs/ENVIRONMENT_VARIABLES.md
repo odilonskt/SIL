@@ -42,6 +42,7 @@ projeto-feedback-prod/
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
+| `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que
 > o virada de mês não dependa do fuso do host/container.

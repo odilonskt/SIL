@@ -1,6 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
+import request from 'supertest';
+import { applyTrustProxy } from '../../config/trust-proxy';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { TwoFactorService } from './two-factor.service';
@@ -100,5 +103,32 @@ describe('AuthController', () => {
     await controller.logout(req as unknown as Request, res as unknown as Response);
 
     expect(authService.logout).toHaveBeenCalledWith(res, 'raw-token');
+  });
+
+  it('login via HTTP com hops=1 repassa o IP de X-Forwarded-For em meta.ip', async () => {
+    authService.login.mockResolvedValue({ user: { id: 'user-1' }, access_token: 'jwt-token' });
+    const app = (
+      await Test.createTestingModule({
+        controllers: [AuthController],
+        providers: [
+          { provide: AuthService, useValue: authService },
+          { provide: ConfigService, useValue: { get: jest.fn() } },
+          { provide: TwoFactorService, useValue: { setup: jest.fn(), enable: jest.fn() } },
+        ],
+      }).compile()
+    ).createNestApplication<NestExpressApplication>();
+    applyTrustProxy(app, 1);
+    await app.init();
+
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .set('X-Forwarded-For', '203.0.113.7')
+      .send({ email: 'user@example.com', password: 'senha' });
+    await app.close();
+
+    expect(authService.login).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ ip: '203.0.113.7' }),
+    );
   });
 });

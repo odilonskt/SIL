@@ -29,6 +29,18 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('TRUST_PROXY_HOPS', () => {
+    it('ausente vira 0', () => {
+      expect(validateEnv({ ...base }).TRUST_PROXY_HOPS).toBe(0);
+    });
+    it('"1" vira o número 1', () => {
+      expect(validateEnv({ ...base, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
+    });
+    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variável', (raw) => {
+      expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: raw })).toThrow(/TRUST_PROXY_HOPS/);
+    });
+  });
+
   describe('SMTP_SECURE', () => {
     it.each([
       ['false', false],
