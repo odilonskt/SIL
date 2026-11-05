@@ -13,6 +13,7 @@ interface PlanSeed {
   priceInCents: number;
   maxAffiliateLinksPerMonth: number | null;
   apiEnabled: boolean;
+  automaticModeEnabled: boolean;
   maxApiRequestsPerMonth: number | null;
   maxPublicationsPerMonth: number | null;
   maxTeamMembers: number;
@@ -27,6 +28,7 @@ const plans: PlanSeed[] = [
     priceInCents: 0,
     maxAffiliateLinksPerMonth: 10,
     apiEnabled: false,
+    automaticModeEnabled: false,
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
@@ -39,6 +41,7 @@ const plans: PlanSeed[] = [
     priceInCents: 1990,
     maxAffiliateLinksPerMonth: 100,
     apiEnabled: false,
+    automaticModeEnabled: false,
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
@@ -51,6 +54,7 @@ const plans: PlanSeed[] = [
     priceInCents: 19900,
     maxAffiliateLinksPerMonth: 100,
     apiEnabled: false,
+    automaticModeEnabled: false,
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
@@ -63,6 +67,7 @@ const plans: PlanSeed[] = [
     priceInCents: 4990,
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
+    automaticModeEnabled: true,
     maxApiRequestsPerMonth: 5000,
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
@@ -75,6 +80,7 @@ const plans: PlanSeed[] = [
     priceInCents: 49900,
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
+    automaticModeEnabled: true,
     maxApiRequestsPerMonth: 5000,
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
@@ -87,6 +93,7 @@ const plans: PlanSeed[] = [
     priceInCents: 12990,
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
+    automaticModeEnabled: true,
     maxApiRequestsPerMonth: 50000,
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
@@ -99,6 +106,7 @@ const plans: PlanSeed[] = [
     priceInCents: 129900,
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
+    automaticModeEnabled: true,
     maxApiRequestsPerMonth: 50000,
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
@@ -111,6 +119,7 @@ const plans: PlanSeed[] = [
     priceInCents: 29900,
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
+    automaticModeEnabled: true,
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
@@ -123,6 +132,7 @@ const plans: PlanSeed[] = [
     priceInCents: 299000,
     maxAffiliateLinksPerMonth: null,
     apiEnabled: true,
+    automaticModeEnabled: true,
     maxApiRequestsPerMonth: null,
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,

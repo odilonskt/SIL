@@ -47,6 +47,22 @@ describe("lógica da matriz", () => {
     const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
     expect(buildRows(withMode).map((r) => r.key)).toContain("automaticMode");
   });
+
+  it("linha marketplaces é informativa: texto igual em todos os planos, sem número", () => {
+    const row = buildRows([base, pro]).find((r) => r.key === "marketplaces");
+    expect(row?.cells).toEqual([{ kind: "text" }, { kind: "text" }]);
+  });
+
+  it("linha de automação mostra Incluído/Não incluído quando a API envia o campo", async () => {
+    const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
+    (api.get as jest.Mock).mockResolvedValue({ data: withMode });
+    renderWithIntl(<PricingMatrix />);
+    const label = await screen.findByRole("rowheader", { name: "Modo automático" });
+    const cells = label.closest("tr")!.querySelectorAll("td");
+    expect(cells[0]).toHaveTextContent("Não incluído");
+    expect(cells[1]).toHaveTextContent("Incluído");
+    expect(screen.getByRole("rowheader", { name: "Marketplaces" })).toBeInTheDocument();
+  });
 });
 
 describe("PricingMatrix", () => {

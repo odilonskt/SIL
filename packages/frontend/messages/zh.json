@@ -391,6 +391,8 @@
     "api": "API 访问",
     "teamMembers": "团队成员",
     "automaticMode": "自动模式",
+    "marketplaces": "电商平台",
+    "marketplacesValue": "已提供官方集成的平台",
     "included": "包含",
     "notIncluded": "不包含",
     "unlimited": "无限制",
