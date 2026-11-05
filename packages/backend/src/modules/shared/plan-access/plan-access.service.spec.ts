@@ -181,7 +181,7 @@ describe('PlanAccessService', () => {
       plan: { automaticModeEnabled: on },
     });
 
-    it('assinatura válida + flag ligada: true', async () => {
+    it('assinatura vï¿½lida + flag ligada: true', async () => {
       prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, true));
       await expect(service.hasAutomationAccess('u1')).resolves.toBe(true);
     });
@@ -196,6 +196,102 @@ describe('PlanAccessService', () => {
         sub('ACTIVE', new Date(Date.now() - 1000), true),
       );
       await expect(service.hasAutomationAccess('u1')).resolves.toBe(false);
+    });
+  });
+  describe('assertCanCreateTemplate', () => {
+    beforeEach(() => {
+      (prisma as unknown as { contentTemplate: { count: jest.Mock } }).contentTemplate = {
+        count: jest.fn(),
+      };
+    });
+
+    it('rejeita sem assinatura ativa', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      await expect(service.assertCanCreateTemplate('user-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('permite sem limitar quando o plano nao define maxContentTemplates', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxContentTemplates: null },
+      });
+
+      await expect(service.assertCanCreateTemplate('user-1')).resolves.toBeUndefined();
+      expect(
+        (prisma as unknown as { contentTemplate: { count: jest.Mock } }).contentTemplate.count,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejeita 403 quando o limite de templates do plano foi atingido', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxContentTemplates: 5 },
+      });
+      (
+        prisma as unknown as { contentTemplate: { count: jest.Mock } }
+      ).contentTemplate.count.mockResolvedValue(5);
+
+      await expect(service.assertCanCreateTemplate('user-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('permite quando ainda esta abaixo do limite', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxContentTemplates: 5 },
+      });
+      (
+        prisma as unknown as { contentTemplate: { count: jest.Mock } }
+      ).contentTemplate.count.mockResolvedValue(4);
+
+      await expect(service.assertCanCreateTemplate('user-1')).resolves.toBeUndefined();
+    });
+  });
+
+  describe('assertCanCreateChannelSignature', () => {
+    beforeEach(() => {
+      (prisma as unknown as { channelSignature: { count: jest.Mock } }).channelSignature = {
+        count: jest.fn(),
+      };
+    });
+
+    it('rejeita sem assinatura ativa', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      await expect(service.assertCanCreateChannelSignature('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('rejeita 403 quando o limite de assinaturas de canal do plano foi atingido', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxChannelSignatures: 2 },
+      });
+      (
+        prisma as unknown as { channelSignature: { count: jest.Mock } }
+      ).channelSignature.count.mockResolvedValue(2);
+
+      await expect(service.assertCanCreateChannelSignature('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('permite quando ainda esta abaixo do limite', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxChannelSignatures: 2 },
+      });
+      (
+        prisma as unknown as { channelSignature: { count: jest.Mock } }
+      ).channelSignature.count.mockResolvedValue(1);
+
+      await expect(service.assertCanCreateChannelSignature('user-1')).resolves.toBeUndefined();
     });
   });
 });

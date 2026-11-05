@@ -1,6 +1,16 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
-import { renderTemplate, templateUsesCoupon } from '../content/utils/render-template';
+import {
+  renderTemplate,
+  templateHasLink,
+  templateUsesCoupon,
+} from '../content/utils/render-template';
 import { AFFILIATE_DISCLOSURE, buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
@@ -171,6 +181,14 @@ export class CampaignsService {
 
     if (campaign.status !== 'ACTIVE') {
       throw new ForbiddenException('A campanha precisa estar ACTIVE para poder rodar');
+    }
+    // Todo SocialPlatform deste produto é canal de venda (design.md D2 da
+    // change validar-templates-de-conteudo): template sem {link} nunca pode
+    // ser usado pra publicar, nem nesta execução manual nem agendada.
+    if (!templateHasLink(campaign.template.body)) {
+      throw new BadRequestException(
+        'Template sem {link} não pode ser usado em campanha (todo canal é canal de venda)',
+      );
     }
     await this.assertRunnable(userId, campaign);
 

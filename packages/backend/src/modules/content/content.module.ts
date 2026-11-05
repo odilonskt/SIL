@@ -1,13 +1,22 @@
 import { Module } from '@nestjs/common';
+import { AffiliateLinksModule } from '../affiliate-links/affiliate-links.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { AiContentService } from './ai-content.service';
+import { ChannelSignatureController } from './channel-signature.controller';
+import { ChannelSignatureService } from './channel-signature.service';
+import { ContentPreviewService } from './content-preview.service';
 import { ContentTemplatesController } from './content-templates.controller';
 import { ContentTemplatesService } from './content-templates.service';
 
 @Module({
-  imports: [PrismaModule, PlanAccessModule],
-  controllers: [ContentTemplatesController],
-  providers: [ContentTemplatesService, AiContentService],
+  imports: [PrismaModule, PlanAccessModule, AffiliateLinksModule],
+  controllers: [ContentTemplatesController, ChannelSignatureController],
+  providers: [
+    ContentTemplatesService,
+    AiContentService,
+    ChannelSignatureService,
+    ContentPreviewService,
+  ],
 })
 export class ContentModule {}

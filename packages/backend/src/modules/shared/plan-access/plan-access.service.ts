@@ -196,4 +196,63 @@ export class PlanAccessService {
       throw new ForbiddenException(`Limite de ${limit} publicações por mês do seu plano atingido`);
     }
   }
+
+  /**
+   * Chamado por ContentTemplatesService.create — único ponto que limita a
+   * QUANTIDADE de ContentTemplate por usuário (nunca query ad hoc a
+   * Plan/Subscription fora daqui, ver content-templates.service.ts).
+   */
+  async assertCanCreateTemplate(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxContentTemplates: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para criar templates');
+    }
+
+    const limit = subscription?.plan.maxContentTemplates;
+    if (limit == null) {
+      return;
+    }
+
+    const used = await this.prisma.contentTemplate.count({ where: { userId } });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} templates do seu plano atingido`);
+    }
+  }
+
+  /**
+   * Chamado por ChannelSignatureService.create — único ponto que limita a
+   * QUANTIDADE de ChannelSignature por usuário.
+   */
+  async assertCanCreateChannelSignature(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxChannelSignatures: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para criar assinaturas de canal');
+    }
+
+    const limit = subscription?.plan.maxChannelSignatures;
+    if (limit == null) {
+      return;
+    }
+
+    const used = await this.prisma.channelSignature.count({ where: { userId } });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} assinaturas de canal do seu plano atingido`);
+    }
+  }
 }
