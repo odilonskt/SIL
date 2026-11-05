@@ -342,6 +342,19 @@ NEXT_PUBLIC_ENV=production
 LOG_LEVEL=info
 ```
 
+### `TRUST_PROXY_HOPS` (IP real do cliente)
+
+Padrão `0`: o backend vê o IP do nginx, e o rate limit por IP vira um balde único. Valores: `1` atrás do nginx;
+`2` com CDN/balanceador na frente do nginx (valor a menos devolve o IP do balanceador).
+
+**Precondição obrigatória:** só defina `TRUST_PROXY_HOPS=1` em produção **depois** de fechar a porta 3001 ao público
+(só o nginx alcança o backend). Com a 3001 publicada, o cliente forja `X-Forwarded-For` e ganha um balde de rate
+limit novo a cada requisição, furando todo limite por IP.
+
+Ordem: `fix-prod-compose-runtime` → `harden-compose-network-exposure` grupos 1-3 → `harden-containers-and-nginx` →
+`harden-compose-network-exposure` grupo 4 (só o nginx publica porta) → `TRUST_PROXY_HOPS=1`. Confira com
+`grep -n ports docker-compose.prod.yml` antes de ligar.
+
 ### Gerar Secrets Seguros
 
 ```bash

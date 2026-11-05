@@ -90,7 +90,7 @@ rotas por chave de API.
   recebem ambos o desconto; só uma conversão é registrada e o segundo caso fica auditado.
 - Auto-indicação por conta descartável é aceita no v1: a plataforma só rastreia e não paga comissão; o dano é um
   desconto único de `REFERRAL_DISCOUNT_PERCENT`.
-- Sem `trust proxy` (issue #25), o throttle de `/referrals/validate` vira um balde global por IP do proxy; o
+- Sem `trust proxy` (issue #25; ver `TRUST_PROXY_HOPS` em `docs/DEPLOY.md`), o throttle de `/referrals/validate` vira um balde global por IP do proxy; o
   cadastro não depende dele.
 - `Coupon.createdByAdminId` usa RESTRICT; revisar para SetNull quando existir fluxo de exclusão de conta.
 - Sem reversão da conversão em estorno.
