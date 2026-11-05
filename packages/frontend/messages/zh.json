@@ -403,7 +403,8 @@
       "PRO": "专业版",
       "BUSINESS": "机构版",
       "ENTERPRISE": "企业版"
-    }
+    },
+    "savings": "按年付费节省{percent}%"
   },
   "Pending": {
     "status": "暂不可用",

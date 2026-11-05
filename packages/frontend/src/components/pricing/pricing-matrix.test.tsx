@@ -7,7 +7,7 @@ import type { Plan } from "@/components/settings/types";
 import api from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
-import { PricingMatrix, buildRows, plansForCycle } from "./pricing-matrix";
+import { PricingMatrix, buildRows, plansForCycle, yearlySavingsPercent } from "./pricing-matrix";
 
 jest.mock("@/lib/api", () => ({ __esModule: true, default: { get: jest.fn() } }));
 
@@ -46,6 +46,14 @@ describe("lógica da matriz", () => {
     expect(buildRows([base, pro]).map((r) => r.key)).not.toContain("automaticMode");
     const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
     expect(buildRows(withMode).map((r) => r.key)).toContain("automaticMode");
+  });
+
+  it("calcula a economia do anual a partir dos preços, nunca digitada", () => {
+    expect(yearlySavingsPercent([pro, proYear], "PRO")).toBe(16);
+    expect(yearlySavingsPercent([base], "FREE")).toBeNull();
+    expect(yearlySavingsPercent([pro], "PRO")).toBeNull();
+    const noSavings = { ...proYear, priceInCents: pro.priceInCents * 12 };
+    expect(yearlySavingsPercent([pro, noSavings], "PRO")).toBeNull();
   });
 });
 

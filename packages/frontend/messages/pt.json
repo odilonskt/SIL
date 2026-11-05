@@ -403,7 +403,8 @@
       "PRO": "Profissional",
       "BUSINESS": "Agência",
       "ENTERPRISE": "Enterprise"
-    }
+    },
+    "savings": "Economize {percent}% no anual"
   },
   "Pending": {
     "status": "Ainda não disponível",

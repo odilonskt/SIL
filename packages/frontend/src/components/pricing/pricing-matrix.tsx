@@ -76,6 +76,19 @@ export function formatPlanPrice(locale: string, cents: number): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
+/**
+ * % de economia do anual vs. 12x o mensal do mesmo tier, arredondado pra baixo.
+ * Sem os dois ciclos pro tier (ou mensal grátis/zero), devolve null — quem chama não mostra nada.
+ */
+export function yearlySavingsPercent(plans: Plan[], tier: string): number | null {
+  const monthly = plans.find((p) => p.tier === tier && p.billingCycle === "MONTHLY");
+  const yearly = plans.find((p) => p.tier === tier && p.billingCycle === "YEARLY");
+  if (!monthly || !yearly || monthly.priceInCents <= 0) return null;
+  const monthlyAnnualized = monthly.priceInCents * 12;
+  if (yearly.priceInCents >= monthlyAnnualized) return null;
+  return Math.floor((1 - yearly.priceInCents / monthlyAnnualized) * 100);
+}
+
 export function PricingMatrix() {
   const t = useTranslations("Pricing");
   const nav = useTranslations("Nav");
@@ -176,6 +189,15 @@ export function PricingMatrix() {
                       </>
                     )}
                   </span>
+                  {p.billingCycle === "YEARLY" &&
+                    (() => {
+                      const savings = yearlySavingsPercent(plans, p.tier);
+                      return savings === null ? null : (
+                        <span className="mt-1 block text-xs font-medium text-emerald-600">
+                          {t("savings", { percent: savings })}
+                        </span>
+                      );
+                    })()}
                   <Link
                     href={p.tier === "FREE" ? "/register" : `/register?plan=${p.tier}`}
                     className={cn(buttonVariants({ size: "sm" }), "mt-3")}

@@ -403,7 +403,8 @@
       "PRO": "プロフェッショナル",
       "BUSINESS": "エージェンシー",
       "ENTERPRISE": "エンタープライズ"
-    }
+    },
+    "savings": "年払いで{percent}%お得"
   },
   "Pending": {
     "status": "まだ利用できません",
