@@ -10,6 +10,7 @@ on:
       - develop
   push:
     branches:
+      - main
       - develop
 
 permissions:
@@ -24,6 +25,26 @@ env:
   DATABASE_URL: postgresql://test:test@localhost:5432/test_db
 
 jobs:
+  branch-flow:
+    name: Fluxo de branches
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # head/base só entram por env: o nome do branch é controlado pelo autor do PR (injeção de script em run:).
+      - name: 🔀 Validar par head/base
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          case "$BASE_REF" in
+            main)
+              printf '%s' "$HEAD_REF" | grep -Eq '^(release|hotfix)/.+'                || { echo "::error::main só aceita PR de release/* ou hotfix/*"; exit 1; } ;;
+            develop)
+              printf '%s' "$HEAD_REF" | grep -Eq '^(feat|feature|fix|bugfix|chore|docs|ci|refactor|test|perf|build|style|ai|release|hotfix)/.+'                || { echo "::error::prefixo de branch inválido para develop"; exit 1; } ;;
+            *) echo "Base fora de main/develop: ignorada" ;;
+          esac
+
   commitlint:
     name: Commits semânticos
     if: github.event_name == 'pull_request'

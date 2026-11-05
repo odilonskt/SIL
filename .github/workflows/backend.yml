@@ -6,8 +6,8 @@ name: Backend CI/CD - Testes e Build
 on:
   push:
     branches:
+      - main
       - develop
-      - feature/**
     paths:
       - 'packages/backend/**'
       - 'nx.json'
