@@ -161,3 +161,116 @@ describe('MailService.onModuleInit', () => {
     );
   });
 });
+
+describe('MailService layout transacional', () => {
+  const URL = 'https://app.exemplo/x?t=abc';
+  function setup(smtp = true) {
+    const { service } = build({ NODE_ENV: 'development' });
+    const sendMail = jest.fn().mockResolvedValue(undefined);
+    (service as unknown as { transporter: unknown }).transporter = smtp ? { sendMail } : null;
+    return { service, sendMail };
+  }
+  type Svc = MailService;
+  const cases: [string, string, (s: Svc) => Promise<void>][] = [
+    [
+      'Redefinição de senha',
+      'Você solicitou a redefinição da sua senha.',
+      (s) => s.sendPasswordResetEmail('a@b.c', URL),
+    ],
+    [
+      'Novo login detectado na sua conta',
+      'Detectamos um login na sua conta',
+      (s) => s.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' }),
+    ],
+    [
+      'Sua senha foi alterada',
+      'A senha da sua conta foi alterada agora.',
+      (s) => s.sendPasswordChangedEmail('a@b.c'),
+    ],
+    [
+      'Chamado recebido',
+      'Recebemos seu chamado:',
+      (s) => s.sendSupportTicketCreatedEmail('a@b.c', 'Oi'),
+    ],
+    [
+      'Atualização no seu chamado',
+      'foi atualizado.',
+      (s) => s.sendSupportTicketUpdatedEmail('a@b.c', 'Oi', 'ABERTO', 'ok'),
+    ],
+    [
+      'Atualização nos nossos Termos de Uso',
+      'Nossos Termos de Uso foram atualizados.',
+      (s) => s.sendTermsUpdatedEmail('a@b.c', URL),
+    ],
+    [
+      'Inscrição confirmada — status do serviço',
+      'Você vai receber um e-mail sempre que houver',
+      (s) => s.sendStatusSubscriptionConfirmedEmail('a@b.c', URL),
+    ],
+    [
+      'Atualização de status do serviço',
+      'Cancelar inscrição desses avisos',
+      (s) => s.sendStatusUpdateEmail('a@b.c', 'msg', URL),
+    ],
+    [
+      'Código para vincular o Telegram',
+      'Use este código no bot do Telegram',
+      (s) => s.sendTelegramLinkCodeEmail('a@b.c', 'ABC123'),
+    ],
+  ];
+
+  it.each(cases)('%s: assunto, layout e compatibilidade', async (subject, phrase, call) => {
+    const { service, sendMail } = setup();
+    await call(service);
+    const arg = sendMail.mock.calls[0][0];
+    expect(arg.subject).toBe(subject);
+    expect(arg.html).toContain('<table');
+    expect(arg.html).toContain('SIL');
+    expect(arg.html).toContain(phrase);
+    expect(arg.html).toContain('max-width');
+    expect(arg.html).toContain('width="100%"');
+    expect(arg.html).not.toMatch(/<svg|<style|<link|@import/i);
+  });
+
+  it.each([
+    ['reset', (s: Svc) => s.sendPasswordResetEmail('a@b.c', URL)],
+    ['termos', (s: Svc) => s.sendTermsUpdatedEmail('a@b.c', URL)],
+    ['cancelar', (s: Svc) => s.sendStatusSubscriptionConfirmedEmail('a@b.c', URL)],
+  ])('%s: href e URL como texto visível', async (_n, call) => {
+    const { service, sendMail } = setup();
+    await call(service);
+    const html: string = sendMail.mock.calls[0][0].html;
+    expect(html).toContain(`<a href="${URL}"`);
+    expect(html).toContain(`>${URL}<`);
+  });
+
+  it('escapa dados do usuário', async () => {
+    const { service, sendMail } = setup();
+    await service.sendStatusUpdateEmail('a@b.c', '<script>alert(1)</script>', URL);
+    await service.sendNewDeviceLoginEmail('a@b.c', { userAgent: '<img src=x onerror=alert(1)>' });
+    for (const [a] of sendMail.mock.calls) {
+      expect(a.html).not.toContain('<script>');
+      expect(a.html).not.toContain('<img src=x');
+    }
+    expect(sendMail.mock.calls[0][0].html).toContain('&lt;script&gt;');
+    expect(sendMail.mock.calls[1][0].html).toContain('&lt;img');
+  });
+
+  it('sem SMTP só loga', async () => {
+    const { service } = setup(false);
+    const logger = (service as unknown as { logger: { log: jest.Mock } }).logger;
+    const log = jest.spyOn(logger, 'log').mockImplementation();
+    await expect(service.sendPasswordChangedEmail('a@b.c')).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('SMTP não configurado'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('a@b.c'));
+  });
+
+  it('quebra URLs longas (360px): estilo no corpo e nos links', async () => {
+    const { service, sendMail } = setup();
+    await service.sendPasswordResetEmail('a@b.c', `https://app.exemplo/reset?t=${'a'.repeat(64)}`);
+    const html: string = sendMail.mock.calls[0][0].html;
+    expect(html).toContain('overflow-wrap:anywhere');
+    expect(html).toContain('table-layout:fixed');
+    expect(html).toMatch(/<a href="[^"]+" style="[^"]*word-break:break-all/);
+  });
+});
