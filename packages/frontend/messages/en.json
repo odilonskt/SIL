@@ -391,6 +391,8 @@
     "api": "API access",
     "teamMembers": "Team members",
     "automaticMode": "Automatic mode",
+    "marketplaces": "Marketplaces",
+    "marketplacesValue": "Those with an official integration",
     "included": "Included",
     "notIncluded": "Not included",
     "unlimited": "Unlimited",

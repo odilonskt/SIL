@@ -26,7 +26,7 @@ export function ConnectionPlatformFields({
               href="https://core.telegram.org/bots#how-do-i-create-a-bot"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               @BotFather
             </a>
@@ -60,7 +60,7 @@ export function ConnectionPlatformFields({
               href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               WhatsApp Cloud API oficial
             </a>{" "}
@@ -116,7 +116,7 @@ export function ConnectionPlatformFields({
               href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               Meta for Developers
             </a>{" "}
@@ -145,7 +145,7 @@ export function ConnectionPlatformFields({
               href="https://developer.twitter.com/en/portal/dashboard"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               X Developer Portal
             </a>{" "}
@@ -191,7 +191,7 @@ export function ConnectionPlatformFields({
               href="https://docs.postiz.com/general/settings/developers"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               Postiz
             </a>{" "}
@@ -202,7 +202,7 @@ export function ConnectionPlatformFields({
               href="https://docs.postiz.com/public-api/posts/create"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               documentação do Postiz
             </a>
@@ -268,7 +268,7 @@ export function ConnectionPlatformFields({
               href="https://mp.weixin.qq.com/"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               WeChat Official Account
             </a>{" "}
@@ -315,7 +315,7 @@ export function ConnectionPlatformFields({
               href="https://open.weibo.com/"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               Weibo Open Platform
             </a>{" "}
@@ -339,7 +339,7 @@ export function ConnectionPlatformFields({
               href="https://dev.vk.com/"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               VK Apps
             </a>{" "}
@@ -368,7 +368,7 @@ export function ConnectionPlatformFields({
               href="https://developers.line.biz/console/"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               LINE Official Account
             </a>{" "}
@@ -396,7 +396,7 @@ export function ConnectionPlatformFields({
               href="https://www.notion.so/my-integrations"
               target="_blank"
               rel="noreferrer"
-              className="text-primary hover:underline"
+              className="text-foreground underline underline-offset-4 hover:no-underline"
             >
               notion.so/my-integrations
             </a>

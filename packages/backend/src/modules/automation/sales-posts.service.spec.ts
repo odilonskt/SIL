@@ -28,7 +28,7 @@ describe('SalesPostsService', () => {
   let planAccess: {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
-    hasApiAccess: jest.Mock;
+    hasAutomationAccess: jest.Mock;
   };
   let dispatchQueue: { enqueue: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
@@ -51,7 +51,7 @@ describe('SalesPostsService', () => {
     planAccess = {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
-      hasApiAccess: jest.fn().mockResolvedValue(true),
+      hasAutomationAccess: jest.fn().mockResolvedValue(true),
     };
     dispatchQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
     publisherRegistry = { resolve: jest.fn() };

@@ -82,7 +82,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       </div>
 
       <div className="mt-12 border-t border-border pt-6 text-sm">
-        <Link href="/blog" className="font-medium text-primary hover:underline">
+        <Link href="/blog" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
           Voltar pro blog
         </Link>
       </div>

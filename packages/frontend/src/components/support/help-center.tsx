@@ -97,7 +97,7 @@ export function HelpCenter() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex flex-col items-center gap-4 text-center">
-        <span className="text-sm font-bold tracking-wide text-primary">CENTRAL DE AJUDA</span>
+        <span className="text-sm font-bold tracking-wide text-foreground">CENTRAL DE AJUDA</span>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Como podemos ajudar?
         </h1>
@@ -171,7 +171,7 @@ export function HelpCenter() {
           </a>
           <Link
             href="/docs"
-            className="text-center text-sm font-semibold text-primary hover:underline"
+            className="text-center text-sm font-semibold text-foreground underline underline-offset-4 hover:no-underline"
           >
             ou consulte a documentação →
           </Link>

@@ -342,11 +342,11 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                             </FormControl>
                             <span>
                               Eu concordo com os{" "}
-                              <Link href="/terms" className="text-primary hover:underline">
+                              <Link href="/terms" className="text-foreground underline underline-offset-4 hover:no-underline">
                                 termos e condições
                               </Link>{" "}
                               e a{" "}
-                              <Link href="/privacy" className="text-primary hover:underline">
+                              <Link href="/privacy" className="text-foreground underline underline-offset-4 hover:no-underline">
                                 política de privacidade
                               </Link>
                             </span>
@@ -388,7 +388,7 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                     <div className="text-center">
                       <p className="text-muted-foreground">
                         Já tem uma conta?{" "}
-                        <Link href="/login" className="font-semibold text-primary hover:underline">
+                        <Link href="/login" className="font-semibold text-foreground underline underline-offset-4 hover:no-underline">
                           Faça login
                         </Link>
                       </p>

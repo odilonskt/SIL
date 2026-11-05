@@ -10,7 +10,7 @@ export class PlanFeatureGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { user: AuthenticatedUser }>();
 
-    const hasAccess = await this.planAccess.hasApiAccess(request.user.userId);
+    const hasAccess = await this.planAccess.hasAutomationAccess(request.user.userId);
 
     if (!hasAccess) {
       throw new ForbiddenException(

@@ -63,10 +63,11 @@ export class MailService implements OnModuleInit {
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
     const html = `
       <p>Você solicitou a redefinição da sua senha.</p>
-      <p><a href="${resetUrl}">Clique aqui para definir uma nova senha</a></p>
+      <p><a href="${resetUrl}" style="word-break:break-all;color:#0b1f10;">Clique aqui para definir uma nova senha</a></p>
+      <p>${this.escape(resetUrl)}</p>
       <p>Esse link expira em 30 minutos. Se você não fez essa solicitação, ignore este e-mail.</p>
     `;
-    await this.sendMail(to, 'Redefinição de senha', html);
+    await this.sendMail(to, 'Redefinição de senha', this.layout(html));
   }
 
   async sendNewDeviceLoginEmail(
@@ -79,7 +80,7 @@ export class MailService implements OnModuleInit {
       <p>Dispositivo: ${this.escape(meta.userAgent ?? 'desconhecido')}</p>
       <p>Se foi você, pode ignorar este e-mail. Se não reconhece esse acesso, troque sua senha imediatamente.</p>
     `;
-    await this.sendMail(to, 'Novo login detectado na sua conta', html);
+    await this.sendMail(to, 'Novo login detectado na sua conta', this.layout(html));
   }
 
   async sendPasswordChangedEmail(to: string): Promise<void> {
@@ -88,7 +89,7 @@ export class MailService implements OnModuleInit {
       <p>Todas as outras sessões ativas foram desconectadas por segurança.</p>
       <p>Se não foi você, entre em contato com o suporte imediatamente e redefina sua senha.</p>
     `;
-    await this.sendMail(to, 'Sua senha foi alterada', html);
+    await this.sendMail(to, 'Sua senha foi alterada', this.layout(html));
   }
 
   async sendSupportTicketCreatedEmail(to: string, subject: string): Promise<void> {
@@ -96,7 +97,7 @@ export class MailService implements OnModuleInit {
       <p>Recebemos seu chamado: <strong>${this.escape(subject)}</strong></p>
       <p>Nossa equipe vai analisar e responder em breve. Você pode acompanhar o status em qualquer momento na página de Ajuda.</p>
     `;
-    await this.sendMail(to, 'Chamado recebido', html);
+    await this.sendMail(to, 'Chamado recebido', this.layout(html));
   }
 
   async sendSupportTicketUpdatedEmail(
@@ -110,23 +111,25 @@ export class MailService implements OnModuleInit {
       <p>Status: <strong>${this.escape(status)}</strong></p>
       ${reply ? `<p>Resposta da equipe:</p><p>${this.escape(reply)}</p>` : ''}
     `;
-    await this.sendMail(to, 'Atualização no seu chamado', html);
+    await this.sendMail(to, 'Atualização no seu chamado', this.layout(html));
   }
 
   async sendTermsUpdatedEmail(to: string, termsUrl: string): Promise<void> {
     const html = `
       <p>Nossos Termos de Uso foram atualizados.</p>
-      <p><a href="${termsUrl}">Clique aqui para ler a versão atual</a></p>
+      <p><a href="${termsUrl}" style="word-break:break-all;color:#0b1f10;">Clique aqui para ler a versão atual</a></p>
+      <p>${this.escape(termsUrl)}</p>
     `;
-    await this.sendMail(to, 'Atualização nos nossos Termos de Uso', html);
+    await this.sendMail(to, 'Atualização nos nossos Termos de Uso', this.layout(html));
   }
 
   async sendStatusSubscriptionConfirmedEmail(to: string, unsubscribeUrl: string): Promise<void> {
     const html = `
       <p>Você vai receber um e-mail sempre que houver uma atualização no status do serviço.</p>
-      <p><a href="${unsubscribeUrl}">Cancelar inscrição</a></p>
+      <p><a href="${unsubscribeUrl}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição</a></p>
+      <p>${this.escape(unsubscribeUrl)}</p>
     `;
-    await this.sendMail(to, 'Inscrição confirmada — status do serviço', html);
+    await this.sendMail(to, 'Inscrição confirmada — status do serviço', this.layout(html));
   }
 
   async sendStatusSubscriptionConfirmationEmail(to: string, confirmUrl: string): Promise<void> {
@@ -141,9 +144,10 @@ export class MailService implements OnModuleInit {
   async sendStatusUpdateEmail(to: string, message: string, unsubscribeUrl: string): Promise<void> {
     const html = `
       <p>${this.escape(message)}</p>
-      <p><a href="${unsubscribeUrl}">Cancelar inscrição desses avisos</a></p>
+      <p><a href="${unsubscribeUrl}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição desses avisos</a></p>
+      <p>${this.escape(unsubscribeUrl)}</p>
     `;
-    await this.sendMail(to, 'Atualização de status do serviço', html);
+    await this.sendMail(to, 'Atualização de status do serviço', this.layout(html));
   }
 
   async sendTelegramLinkCodeEmail(to: string, code: string): Promise<void> {
@@ -152,7 +156,20 @@ export class MailService implements OnModuleInit {
       <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">${this.escape(code)}</p>
       <p>Esse código expira em 10 minutos. Se você não pediu isso, ignore este e-mail.</p>
     `;
-    await this.sendMail(to, 'Código para vincular o Telegram', html);
+    await this.sendMail(to, 'Código para vincular o Telegram', this.layout(html));
+  }
+
+  // Tabela + estilos inline: e-mail não suporta SVG/<style>. Neon ~ oklch(0.87 0.27 145) fora do gamut sRGB, aproximado em hex.
+  private layout(body: string): string {
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f4;margin:0;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:8px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f10;">
+<tr><td style="background:#3df572;color:#0b1f10;padding:16px 24px;font-size:24px;font-weight:bold;letter-spacing:4px;">SIL</td></tr>
+<tr><td style="padding:24px;font-size:16px;line-height:1.5;color:#0b1f10;word-break:break-word;overflow-wrap:anywhere;">${body}</td></tr>
+<tr><td style="padding:16px 24px;font-size:12px;color:#4a5a4e;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.</td></tr>
+</table>
+</td></tr>
+</table>`;
   }
 
   private escape(value: string): string {

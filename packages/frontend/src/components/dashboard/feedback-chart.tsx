@@ -91,7 +91,7 @@ export function FeedbackChart() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="rounded-2xl p-2 bg-primary/10">
-              <BarChart3 className="h-5 w-5 text-primary" />
+              <BarChart3 className="h-5 w-5 text-foreground" />
             </div>
             <CardTitle>Feedback ao Longo do Tempo</CardTitle>
           </div>

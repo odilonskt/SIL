@@ -112,7 +112,7 @@ export function ChangePasswordForm() {
 
       <Link
         href="/settings/credentials"
-        className="mt-6 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-accent"
+        className="mt-6 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-muted"
       >
         <span>
           <span className="block font-medium">Credenciais</span>
@@ -125,7 +125,7 @@ export function ChangePasswordForm() {
 
       <Link
         href="/settings/billing"
-        className="mt-3 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-accent"
+        className="mt-3 flex items-center justify-between rounded-lg border border-border p-4 text-sm transition-colors hover:bg-muted"
       >
         <span>
           <span className="block font-medium">Assinatura e pagamentos</span>

@@ -132,7 +132,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
                       href="https://ui.awin.com/awin-api"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-primary hover:underline"
+                      className="text-foreground underline underline-offset-4 hover:no-underline"
                     >
                       ui.awin.com/awin-api
                     </a>{" "}
@@ -148,7 +148,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
                       href="https://ui.awin.com/awin-api"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-primary hover:underline"
+                      className="text-foreground underline underline-offset-4 hover:no-underline"
                     >
                       ui.awin.com/awin-api
                     </a>{" "}

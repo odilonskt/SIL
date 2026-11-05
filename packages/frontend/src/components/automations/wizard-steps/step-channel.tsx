@@ -42,7 +42,7 @@ export function StepChannel({
                     className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       field.value === connection.id
                         ? "border-primary bg-primary/5"
-                        : "border-border hover:bg-accent"
+                        : "border-border hover:bg-muted"
                     }`}
                   >
                     <span className="font-medium">{connection.label}</span>

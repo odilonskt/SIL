@@ -173,4 +173,29 @@ describe('PlanAccessService', () => {
       await expect(service.assertCanPublish('user-1')).resolves.toBeUndefined();
     });
   });
+
+  describe('hasAutomationAccess', () => {
+    const sub = (status: string, expiresAt: Date | null, on: boolean) => ({
+      status,
+      expiresAt,
+      plan: { automaticModeEnabled: on },
+    });
+
+    it('assinatura válida + flag ligada: true', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, true));
+      await expect(service.hasAutomationAccess('u1')).resolves.toBe(true);
+    });
+
+    it('FREE (flag desligada): false', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, false));
+      await expect(service.hasAutomationAccess('u1')).resolves.toBe(false);
+    });
+
+    it('assinatura expirada: false mesmo com flag ligada', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(
+        sub('ACTIVE', new Date(Date.now() - 1000), true),
+      );
+      await expect(service.hasAutomationAccess('u1')).resolves.toBe(false);
+    });
+  });
 });
