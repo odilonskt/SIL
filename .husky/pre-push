@@ -1,0 +1,6 @@
+# Valida o nome da branch (Git Flow) antes do push; espelha o job de CI "Fluxo de branches". Node puro, sem yarn/npx.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-push: node não encontrado, nome da branch não validado" >&2
+  exit 0
+fi
+node scripts/check-branch-name.js
