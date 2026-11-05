@@ -19,6 +19,16 @@ interface TelegramCredential {
 
 const LABEL = 'Telegram';
 
+// A API do Telegram é chamada com parse_mode: 'HTML' — o texto PRECISA ser
+// HTML válido, senão a API recusa a mensagem inteira. `renderTemplate`
+// (módulo content) devolve texto puro de propósito (issue #72: escape de
+// canal é responsabilidade do publisher, depois da substituição de
+// variáveis) — este escape é essa responsabilidade pro Telegram
+// especificamente, não uma segunda engine de template.
+function escapeTelegramHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 @Injectable()
 export class TelegramPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
@@ -35,10 +45,11 @@ export class TelegramPublisher implements SocialPublisher {
       };
     }
 
+    const message = escapeTelegramHtml(payload.message);
     const method = payload.imageUrl ? 'sendPhoto' : 'sendMessage';
     const body = payload.imageUrl
-      ? { chat_id: chatId, photo: payload.imageUrl, caption: payload.message, parse_mode: 'HTML' }
-      : { chat_id: chatId, text: payload.message, parse_mode: 'HTML' };
+      ? { chat_id: chatId, photo: payload.imageUrl, caption: message, parse_mode: 'HTML' }
+      : { chat_id: chatId, text: message, parse_mode: 'HTML' };
 
     const response = await safeFetch(`https://api.telegram.org/bot${botToken}/${method}`, {
       method: 'POST',

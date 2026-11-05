@@ -33,7 +33,7 @@ const BASE_CAMPAIGN = {
   minRating: null,
   connectionId: 'conn-1',
   connection: { platform: 'TELEGRAM', isActive: true, credential: 'enc' },
-  template: { body: '{{productName}}' },
+  template: { body: '{nome} {link}' },
   products: [
     {
       product: {
@@ -60,6 +60,7 @@ describe('CampaignsService', () => {
   let campaignQueue: { upsertRepeatable: jest.Mock; removeRepeatable: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
+  let module: TestingModule;
 
   beforeEach(async () => {
     prisma = {
@@ -83,14 +84,17 @@ describe('CampaignsService', () => {
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
 
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       providers: [
         CampaignsService,
         { provide: PrismaService, useValue: prisma },
         { provide: PlanAccessService, useValue: planAccess },
         { provide: PublisherRegistryService, useValue: publisherRegistry },
         { provide: CampaignQueueService, useValue: campaignQueue },
-        { provide: AffiliateLinksService, useValue: { shortUrlFor: jest.fn() } },
+        {
+          provide: AffiliateLinksService,
+          useValue: { shortUrlFor: jest.fn().mockReturnValue('https://example.com/r/l1') },
+        },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
       ],
     }).compile();
@@ -251,6 +255,16 @@ describe('CampaignsService', () => {
       await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
+    it('recusa rodar quando o template não tem {link} (todo canal é canal de venda)', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({
+        ...BASE_CAMPAIGN,
+        template: { body: '{nome} sem link' },
+      });
+
+      await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/\{link\}/);
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+    });
+
     it('num retry do mesmo job do BullMQ (P2002), devolve o post já criado em vez de publicar de novo', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
       const conflictError = Object.assign(new Error('conflict'), { code: 'P2002' });
@@ -270,7 +284,7 @@ describe('CampaignsService', () => {
     describe('cupom no envio', () => {
       const withCouponLink = () => ({
         ...BASE_CAMPAIGN,
-        template: { body: '{{productName}} {{couponCode}}' },
+        template: { body: '{nome} {link} {cupom}' },
         products: [
           {
             product: {
@@ -338,13 +352,12 @@ describe('CampaignsService', () => {
         expect(r.product.id).toBe('prod-1');
       });
 
-      // QA: renderTemplate aceita espacos em {{ couponCode }}; a deteccao da oferta sem cupom tambem deve.
-      it.each(['{{ couponCode }}', '{{couponDiscount }}', '{{ couponExpires}}', '{{couponCode}}'])(
+      it.each(['{cupom}', '{validade}'])(
         'template com %s e cupom expirado: pula a oferta, sem SalesPost',
         async (variable) => {
           prisma.campaign.findFirst.mockResolvedValue({
             ...withCouponLink(),
-            template: { body: `{{productName}} ${variable}` },
+            template: { body: `{nome} {link} ${variable}` },
           });
           prisma.coupon.findMany.mockResolvedValue([]);
 
@@ -356,7 +369,7 @@ describe('CampaignsService', () => {
       it('template sem variaveis de cupom segue enviando mesmo com cupom invalido (sem aviso)', async () => {
         prisma.campaign.findFirst.mockResolvedValue({
           ...withCouponLink(),
-          template: { body: '{{productName}}' },
+          template: { body: '{nome} {link}' },
         });
         prisma.coupon.findMany.mockResolvedValue([]);
         prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
@@ -551,6 +564,69 @@ describe('CampaignsService', () => {
         data: expect.objectContaining({ action: 'AUTOMATION_FAILED' }),
       });
       expect(result.salesPost.status).toBe('FAILED');
+    });
+
+    // Critério (#106): "Dois alvos (canais) do mesmo post geram URLs com
+    // `t` diferentes" — a atribuição em si (validação do `t` e resolução de
+    // platform) é testada em affiliate-links.service.spec.ts; aqui só a
+    // geração do id de rastreio por target em runOnce.
+    describe('dado um produto com link de afiliado já gerado pelo usuário', () => {
+      const withExistingLink = () => ({
+        ...BASE_CAMPAIGN,
+        template: { body: '{nome} {link}' },
+        products: [
+          {
+            product: {
+              ...BASE_CAMPAIGN.products[0].product,
+              affiliateLinks: [
+                { id: 'link-1', userId: 'user-1', marketplace: 'AMAZON', couponId: null },
+              ],
+            },
+          },
+        ],
+      });
+
+      it('quando runOnce monta o post, gera um shortUrl com `?t=<salesPostTargetId>` e cria o target com esse mesmo id', async () => {
+        const shortUrlFor = module.get<{ shortUrlFor: jest.Mock }>(
+          AffiliateLinksService,
+        ).shortUrlFor;
+        shortUrlFor.mockImplementation(
+          (linkId: string, targetId: string) => `https://short/${linkId}?t=${targetId}`,
+        );
+        prisma.campaign.findFirst.mockResolvedValue(withExistingLink());
+        prisma.salesPost.create.mockResolvedValue({ id: 'p1', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        const createArgs = prisma.salesPost.create.mock.calls[0][0];
+        const targetCreate = createArgs.data.targets.create[0];
+        const [shortUrlLinkId, shortUrlTargetId] = shortUrlFor.mock.calls[0];
+
+        expect(shortUrlLinkId).toBe('link-1');
+        expect(shortUrlTargetId).toBe(targetCreate.id);
+        expect(createArgs.data.message).toContain(`?t=${targetCreate.id}`);
+      });
+
+      it('quando runOnce roda duas vezes pra mesma campanha/produto, gera ids de target (e URLs) diferentes', async () => {
+        const shortUrlFor = module.get<{ shortUrlFor: jest.Mock }>(
+          AffiliateLinksService,
+        ).shortUrlFor;
+        shortUrlFor.mockImplementation(
+          (linkId: string, targetId: string) => `https://short/${linkId}?t=${targetId}`,
+        );
+        prisma.campaign.findFirst.mockResolvedValue(withExistingLink());
+        prisma.salesPost.create
+          .mockResolvedValueOnce({ id: 'p1', message: '', status: 'DRAFT' })
+          .mockResolvedValueOnce({ id: 'p2', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+        await service.runOnce('user-1', 'camp-1');
+
+        const firstTargetId = prisma.salesPost.create.mock.calls[0][0].data.targets.create[0].id;
+        const secondTargetId = prisma.salesPost.create.mock.calls[1][0].data.targets.create[0].id;
+
+        expect(firstTargetId).not.toBe(secondTargetId);
+      });
     });
 
     it('publish que lança também fecha o post como FAILED', async () => {

@@ -1,5 +1,5 @@
-import { discountPercent } from '../../campaigns/utils/score-offer';
 import { formatBRL } from './render-template';
+import type { TemplateFacts } from './render-template';
 
 interface ProductFactsInput {
   name: string;
@@ -17,33 +17,33 @@ export interface CouponFactsInput {
 
 export const AFFILIATE_DISCLOSURE = 'link de afiliado';
 
-export function formatCouponDiscount(kind: CouponFactsInput['kind'], value: number | null): string {
-  if (kind === 'FREE_SHIPPING') return 'Frete grátis';
-  if (value === null) return '';
-  return kind === 'PERCENT' ? `${value}%` : formatBRL(value);
-}
-
-// Fonte única dos fatos de template (campanhas e cupons). `coupon` deve vir
-// já filtrado por validade: sem cupom, as variáveis ficam vazias.
+// Fonte única dos fatos de template (campanhas, preview). `coupon` deve vir
+// já filtrado por validade: sem cupom, as variáveis de cupom ficam ausentes
+// (renderTemplate remove a linha inteira, nunca "Cupom : em").
+//
+// `desconto` (issue #194) representaria um desconto VERIFICADO do produto —
+// conceito da issue #184, ainda não implementada. Enquanto #184 não existir,
+// não há fonte de verdade pra "desconto verificado": a chave fica sempre
+// ausente de propósito (nunca calculada a partir de price/originalPrice,
+// que seria um desconto não verificado), e toda linha com {desconto} some
+// do texto renderizado. Não remover este comentário ao implementar #184 sem
+// also revisar esta decisão.
 export function buildTemplateFacts(
   product: ProductFactsInput,
   extra: { link: string; marketplace: string; coupon?: CouponFactsInput | null },
-): Record<string, string> {
+): TemplateFacts {
   const { price, originalPrice } = product;
-  const hasBoth = price !== null && originalPrice !== null;
   const coupon = extra.coupon;
-  return {
-    productName: product.name,
-    productDescription: product.description,
+  const facts: TemplateFacts = {
+    nome: product.name,
     link: extra.link,
-    price: price !== null ? formatBRL(price) : '',
-    originalPrice: originalPrice !== null ? formatBRL(originalPrice) : '',
-    discountPercent: hasBoth
-      ? `${Math.round(discountPercent({ price, originalPrice, avgRating: null, reviewCount: 0 }))}%`
-      : '',
     marketplace: extra.marketplace,
-    couponCode: coupon?.code ?? '',
-    couponDiscount: coupon ? formatCouponDiscount(coupon.kind, coupon.value) : '',
-    couponExpires: coupon ? coupon.expiresAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '',
   };
+  if (price !== null) facts.preco = formatBRL(price);
+  if (originalPrice !== null) facts.preco_original = formatBRL(originalPrice);
+  if (coupon) {
+    facts.cupom = coupon.code;
+    facts.validade = coupon.expiresAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+  }
+  return facts;
 }

@@ -1,6 +1,17 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
-import { renderTemplate, templateUsesCoupon } from '../content/utils/render-template';
+import {
+  renderTemplate,
+  templateHasLink,
+  templateUsesCoupon,
+} from '../content/utils/render-template';
 import { AFFILIATE_DISCLOSURE, buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
@@ -172,6 +183,14 @@ export class CampaignsService {
     if (campaign.status !== 'ACTIVE') {
       throw new ForbiddenException('A campanha precisa estar ACTIVE para poder rodar');
     }
+    // Todo SocialPlatform deste produto é canal de venda (design.md D2 da
+    // change validar-templates-de-conteudo): template sem {link} nunca pode
+    // ser usado pra publicar, nem nesta execução manual nem agendada.
+    if (!templateHasLink(campaign.template.body)) {
+      throw new BadRequestException(
+        'Template sem {link} não pode ser usado em campanha (todo canal é canal de venda)',
+      );
+    }
     await this.assertRunnable(userId, campaign);
 
     // Cupons válidos AGORA dos links do usuário (podem ter expirado desde o agendamento).
@@ -213,7 +232,14 @@ export class CampaignsService {
     // Reaproveita um link de afiliado já gerado pelo usuário pra esse
     // produto (se existir) — nunca inventamos marketplace/tag na hora.
     const existingLink = userLink(product);
-    const trackedLink = existingLink ? this.affiliateLinksService.shortUrlFor(existingLink.id) : '';
+    // Id gerado aqui (em vez de deixar o Prisma gerar) pra poder embutir
+    // `?t=<salesPostTargetId>` na URL rastreada ANTES de criar a linha —
+    // sem isso, dois posts/canais do mesmo produto reaproveitariam o mesmo
+    // affiliateLinkId e ficariam indistinguíveis na atribuição de cliques.
+    const targetId = randomUUID();
+    const trackedLink = existingLink
+      ? this.affiliateLinksService.shortUrlFor(existingLink.id, targetId)
+      : '';
     const coupon = existingLink?.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
     let message = renderTemplate(
@@ -247,7 +273,7 @@ export class CampaignsService {
           jobId: jobId ?? null,
           affiliateLinkId: existingLink?.id,
           targets: {
-            create: [{ connectionId: campaign.connectionId, status: initialStatus }],
+            create: [{ id: targetId, connectionId: campaign.connectionId, status: initialStatus }],
           },
         },
         select: { id: true, message: true, status: true },

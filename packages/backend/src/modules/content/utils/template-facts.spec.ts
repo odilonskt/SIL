@@ -1,6 +1,4 @@
-import { CONTENT_TEMPLATE_PRESETS } from '../content-template-presets';
-import { renderTemplate } from './render-template';
-import { templateUsesCoupon } from './render-template';
+import { renderTemplate, templateUsesCoupon } from './render-template';
 import { buildTemplateFacts } from './template-facts';
 
 const product = { name: 'P', description: 'd', price: 80, originalPrice: 100 };
@@ -13,31 +11,41 @@ const coupon = {
 const extra = { link: 'L', marketplace: 'AMAZON' };
 
 describe('buildTemplateFacts', () => {
-  it('mantem as variaveis existentes', () => {
+  it('mantem as variaveis existentes (nome, preco, preco_original, link, marketplace)', () => {
     const f = buildTemplateFacts(product, extra);
-    expect(f).toMatchObject({ productName: 'P', link: 'L', discountPercent: '20%' });
-    expect(f.price).toContain('80');
+    expect(f).toMatchObject({ nome: 'P', link: 'L', marketplace: 'AMAZON' });
+    expect(f.preco).toContain('80');
+    expect(f.preco_original).toContain('100');
   });
 
-  it('cupom valido preenche codigo, desconto e validade', () => {
-    expect(buildTemplateFacts(product, { ...extra, coupon })).toMatchObject({
-      couponCode: 'OFF10',
-      couponDiscount: '10%',
-      couponExpires: '01/07/2026',
-    });
+  // #184 (desconto verificado) ainda não existe: {desconto} nunca tem fato
+  // resolvido, de propósito, mesmo com price/originalPrice presentes.
+  it('desconto nunca é preenchido (sem #184, conceito de desconto verificado)', () => {
+    const f = buildTemplateFacts(product, extra);
+    expect(f.desconto).toBeUndefined();
   });
 
-  it('sem cupom as variaveis ficam vazias', () => {
-    expect(buildTemplateFacts(product, { ...extra, coupon: null })).toMatchObject({
-      couponCode: '',
-      couponDiscount: '',
-      couponExpires: '',
-    });
+  it('cupom valido preenche cupom e validade', () => {
+    const f = buildTemplateFacts(product, { ...extra, coupon });
+    expect(f).toMatchObject({ cupom: 'OFF10', validade: '01/07/2026' });
+  });
+
+  it('sem cupom as variaveis de cupom ficam ausentes (nao vazias)', () => {
+    const f = buildTemplateFacts(product, { ...extra, coupon: null });
+    expect(f.cupom).toBeUndefined();
+    expect(f.validade).toBeUndefined();
+  });
+
+  it('produto sem preco/preco_original: chaves ficam ausentes', () => {
+    const f = buildTemplateFacts({ ...product, price: null, originalPrice: null }, extra);
+    expect(f.preco).toBeUndefined();
+    expect(f.preco_original).toBeUndefined();
   });
 
   it('preset cupom renderiza e traz o aviso de link de afiliado', () => {
-    const preset = CONTENT_TEMPLATE_PRESETS.find((p) => p.id === 'cupom');
-    const out = renderTemplate(preset!.body, buildTemplateFacts(product, { ...extra, coupon }));
+    const body =
+      '🎟️ Cupom {cupom} em {marketplace}\n\nVálido até {validade}\n\n👉 {link}\n\n(link de afiliado)';
+    const out = renderTemplate(body, buildTemplateFacts(product, { ...extra, coupon }));
     expect(out).toContain('OFF10');
     expect(out).toContain('link de afiliado');
   });
@@ -45,11 +53,10 @@ describe('buildTemplateFacts', () => {
 
 describe('templateUsesCoupon', () => {
   it.each([
-    ['{{couponCode}}', true],
-    ['a {{ couponDiscount }}', true],
-    ['{{couponExpires }}', true],
-    ['{{productName}} {{price}}', false],
-    ['couponCode', false],
+    ['{cupom}', true],
+    ['a {validade}', true],
+    ['{nome} {preco}', false],
+    ['cupom', false],
   ])('%s -> %s', (body, expected) => {
     expect(templateUsesCoupon(body)).toBe(expected);
   });

@@ -26,6 +26,7 @@ describe('AnalyticsService.getUserCouponClicks', () => {
     });
     expect(prisma.affiliateLinkClick.groupBy.mock.calls[0][0].where).toEqual({
       affiliateLinkId: { in: ['l1', 'l2', 'l3'] },
+      isBot: false,
     });
     expect(r).toEqual([
       { couponId: 'c2', clickCount: 7 },
@@ -42,6 +43,7 @@ describe('AnalyticsService.getUserCouponClicks', () => {
     await expect(svc.getUserCouponClicks('userB')).resolves.toEqual([]);
     expect(prisma.affiliateLinkClick.groupBy.mock.calls[0][0].where).toEqual({
       affiliateLinkId: { in: [] },
+      isBot: false,
     });
   });
 });

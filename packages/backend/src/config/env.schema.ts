@@ -106,6 +106,8 @@ const envSchema = z.object({
   // Dias de antecedencia para avisar que a assinatura vai vencer (job diario de
   // billing-email-scheduler). Inteiro positivo, padrao 3.
   BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: z.coerce.number().int().positive().default(3),
+  // Janela de deduplicacao de cliques por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez.
+  CLICK_DEDUP_SECONDS: z.coerce.number().int().min(1).default(600),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
