@@ -5,6 +5,8 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
+import { PaymentProviderRegistry } from './payment-provider.registry';
+import { MercadoPagoProvider } from './providers/mercadopago.provider';
 
 const SECRET = 'webhook-secret';
 const PLAN_ID = '3f1c2a52-8f3b-4f0e-9d58-0a6b1c2d3e4f';
@@ -34,7 +36,16 @@ function build() {
   };
   const config = { get: jest.fn((k: string) => env[k]) } as unknown as ConfigService;
   const referrals = new ReferralsService(prisma as unknown as PrismaService, config);
-  const service = new PaymentsService(prisma as unknown as PrismaService, config, referrals);
+  const mercadoPagoProvider = new MercadoPagoProvider(config);
+  const providerRegistry = new PaymentProviderRegistry([mercadoPagoProvider]);
+  providerRegistry.onModuleInit();
+  const service = new PaymentsService(
+    prisma as unknown as PrismaService,
+    config,
+    referrals,
+    mercadoPagoProvider,
+    providerRegistry,
+  );
   const fetchMock = jest.fn().mockResolvedValue({
     ok: true,
     json: async () => ({ id: 'pref', init_point: 'https://mp/checkout', sandbox_init_point: 's' }),

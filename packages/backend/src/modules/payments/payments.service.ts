@@ -1,14 +1,13 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
-import { verifyMercadoPagoSignature } from './utils/verify-mercadopago-signature';
+import {
+  NormalizedPaymentEvent,
+  PaymentProviderName,
+} from './interfaces/payment-provider.interface';
+import { PaymentProviderRegistry } from './payment-provider.registry';
+import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
 
 interface MercadoPagoWebhookParams {
   dataId: string;
@@ -16,29 +15,10 @@ interface MercadoPagoWebhookParams {
   xRequestId: string;
 }
 
-interface MercadoPagoPayment {
-  id: number;
-  status: string;
-  transaction_amount: number;
-  external_reference?: string | null;
-}
-
-interface MercadoPagoPreference {
-  id: string;
-  init_point: string;
-  sandbox_init_point: string;
-}
-
-const PROVIDER = 'mercadopago';
-
-// O unit_price (com desconto) fica gravado na preferência; validade curta evita
-// reaproveitar o mesmo init_point com desconto em compras futuras.
-const PREFERENCE_TTL_MS = 60 * 60 * 1000;
-// Tolerância a relógio adiantado: o Mercado Pago rejeita from no futuro.
-const PREFERENCE_CLOCK_SKEW_MS = 60 * 1000;
-
-// Formato do Checkout Pro: ISO 8601 com offset (yyyy-MM-ddTHH:mm:ss.SSS+00:00).
-const toMercadoPagoDate = (date: Date) => date.toISOString().replace('Z', '+00:00');
+const MERCADOPAGO: PaymentProviderName = 'mercadopago';
+const STRIPE: PaymentProviderName = 'stripe';
+// Compatibilidade com o nome usado antes da extração (ver seção 2 de tasks.md).
+const PROVIDER = MERCADOPAGO;
 
 const PLAN_SELECT = {
   id: true,
@@ -61,26 +41,18 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly referrals: ReferralsService,
+    private readonly mercadoPagoProvider: MercadoPagoProvider,
+    private readonly providerRegistry: PaymentProviderRegistry,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
-    const secret = this.configService.get<string>('MERCADOPAGO_WEBHOOK_SECRET');
-    if (!secret) {
-      throw new ServiceUnavailableException(
-        'Webhook do Mercado Pago não configurado (falta MERCADOPAGO_WEBHOOK_SECRET)',
-      );
-    }
-
-    const isValid = verifyMercadoPagoSignature({
+    // Lança 503/401 conforme o caso (comportamento preservado byte a byte: ver
+    // `MercadoPagoProvider.verifySignature`, extraído sem mudar nada aqui).
+    this.mercadoPagoProvider.verifySignature({
       xSignature: params.xSignature,
       xRequestId: params.xRequestId,
       dataId: params.dataId,
-      secret,
     });
-
-    if (!isValid) {
-      throw new UnauthorizedException('Assinatura do webhook inválida');
-    }
 
     // Idempotência: notificação já processada não é reprocessada.
     const alreadyProcessed = await this.prisma.webhookEvent.findUnique({
@@ -97,7 +69,7 @@ export class PaymentsService {
 
     // Nunca confiamos no corpo do webhook para saber o status — ele só
     // diz QUAL pagamento consultar. A verdade vem da API do Mercado Pago.
-    const payment = await this.fetchRealPayment(params.dataId);
+    const payment = await this.mercadoPagoProvider.fetchRealPayment(params.dataId);
 
     if (payment.status === 'approved') {
       await this.activateSubscriptionFromPayment(payment);
@@ -146,7 +118,19 @@ export class PaymentsService {
     return { subscription, payments };
   }
 
-  async createCheckout(userId: string, planId: string) {
+  async createCheckout(
+    userId: string,
+    planId: string,
+    providerName: PaymentProviderName = MERCADOPAGO,
+    currency?: string,
+  ) {
+    // Moeda não decidida para o Mercado Pago (issue #100 em aberto): nunca inferimos
+    // um padrão, só exigimos o parâmetro explicitamente para provedores que
+    // efetivamente cobram na moeda informada (ver stripe-checkout spec).
+    if (providerName === STRIPE && !currency) {
+      throw new BadRequestException('currency é obrigatório para checkout com provider "stripe"');
+    }
+
     const plan = await this.prisma.plan.findUnique({
       where: { id: planId },
       select: { id: true, isActive: true, name: true, priceInCents: true },
@@ -155,83 +139,130 @@ export class PaymentsService {
       throw new NotFoundException('Plano não encontrado');
     }
 
-    const accessToken = this.configService.get<string>('MERCADOPAGO_ACCESS_TOKEN');
-    if (!accessToken) {
-      throw new ServiceUnavailableException(
-        'MERCADOPAGO_ACCESS_TOKEN não configurado — checkout indisponível',
-      );
-    }
-
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
-    const apiBaseUrl = this.configService.get<string>('API_BASE_URL') ?? 'http://localhost:3001';
 
     const { finalCents } = await this.referrals.referralDiscountFor(userId, plan);
 
-    const now = Date.now();
-    const preference = await this.createPreference(accessToken, {
-      items: [
-        {
-          title: plan.name,
-          quantity: 1,
-          unit_price: finalCents / 100,
-          currency_id: 'BRL',
+    const provider = this.providerRegistry.resolve(providerName);
+    const result = await provider.createCheckout({
+      amount: finalCents,
+      // Para o Mercado Pago, este campo é ignorado de propósito (sempre cobra em
+      // BRL) — mantido explícito por ser parte do contrato comum `PaymentProvider`.
+      currency: currency ?? 'brl',
+      description: plan.name,
+      externalReference: `${userId}:${plan.id}`,
+      successUrl: `${frontendUrl}/settings/billing?status=success`,
+      failureUrl: `${frontendUrl}/settings/billing?status=failure`,
+      pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
+    });
+
+    return result;
+  }
+
+  /**
+   * Webhook da Stripe: `parseWebhookEvent` já verifica a assinatura e normaliza o
+   * evento antes de qualquer leitura de banco (`StripeProvider.parseWebhookEvent`).
+   * Idempotência por `WebhookEvent` (provider + externalEventId = `event.id` da
+   * Stripe, já único por mudança de estado — ver design.md). Evento `IGNORED`
+   * responde sucesso sem gravar nada, igual ao tratamento Stripe descrito no spec.
+   */
+  async handleStripeWebhook(rawBody: Buffer, signature: string | undefined) {
+    const provider = this.providerRegistry.resolve(STRIPE);
+    const event = await provider.parseWebhookEvent({
+      rawBody,
+      headers: { 'stripe-signature': signature ?? '' },
+      query: {},
+    });
+
+    if (event.status === 'IGNORED') {
+      return { received: true, duplicate: false };
+    }
+
+    const alreadyProcessed = await this.prisma.webhookEvent.findUnique({
+      where: {
+        provider_externalEventId: {
+          provider: STRIPE,
+          externalEventId: event.externalEventId,
         },
-      ],
-      external_reference: `${userId}:${plan.id}`,
-      back_urls: {
-        success: `${frontendUrl}/settings/billing?status=success`,
-        failure: `${frontendUrl}/settings/billing?status=failure`,
-        pending: `${frontendUrl}/settings/billing?status=pending`,
       },
-      expires: true,
-      expiration_date_from: toMercadoPagoDate(new Date(now - PREFERENCE_CLOCK_SKEW_MS)),
-      expiration_date_to: toMercadoPagoDate(new Date(now + PREFERENCE_TTL_MS)),
-      auto_return: 'approved',
-      notification_url: `${apiBaseUrl}/api/v1/payments/webhooks/mercadopago`,
+    });
+    if (alreadyProcessed) {
+      return { received: true, duplicate: true };
+    }
+
+    await this.activateSubscriptionFromNormalizedEvent(event);
+
+    await this.prisma.webhookEvent.create({
+      data: { provider: STRIPE, externalEventId: event.externalEventId },
     });
 
-    return { checkoutUrl: preference.init_point };
+    return { received: true, duplicate: false };
   }
 
-  private async createPreference(
-    accessToken: string,
-    body: Record<string, unknown>,
-  ): Promise<MercadoPagoPreference> {
-    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+  /**
+   * Caminho de ativação para providers que já entregam o evento normalizado
+   * (hoje só a Stripe). Não reaproveita `activateSubscriptionFromPayment` (lógica
+   * específica do Mercado Pago, incluindo desconto de indicação) para não alterar
+   * seu comportamento nem recriar a correção que `fix-payment-webhook-idempotency`
+   * está fazendo nela — ver nota de sobreposição em proposal.md.
+   */
+  private async activateSubscriptionFromNormalizedEvent(event: NormalizedPaymentEvent) {
+    const reference = this.parseExternalReference(event.externalReference);
+    const plan = reference
+      ? await this.prisma.plan.findUnique({ where: { id: reference.planId } })
+      : null;
+
+    if (!reference || !plan) {
+      // Referência não reconhecível ou plano inexistente: nunca descarta em
+      // silêncio (auditável), mas responde sucesso para não gerar reentrega
+      // infinita da Stripe (ver cenário "Sessão sem referência reconhecível").
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'PAYMENT_UNMATCHED_REFERENCE',
+          entity: 'Payment',
+          entityId: event.paymentExternalReference,
+          userId: reference?.userId,
+        },
+      });
+      return;
+    }
+
+    const startedAt = new Date();
+    const expiresAt = new Date(startedAt);
+    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+
+    await this.prisma.subscription.upsert({
+      where: { userId: reference.userId },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      create: {
+        userId: reference.userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
       },
-      body: JSON.stringify(body),
     });
 
-    if (!response.ok) {
-      throw new BadRequestException('Não foi possível criar o checkout no Mercado Pago');
-    }
-
-    return response.json() as Promise<MercadoPagoPreference>;
-  }
-
-  private async fetchRealPayment(paymentId: string): Promise<MercadoPagoPayment> {
-    const accessToken = this.configService.get<string>('MERCADOPAGO_ACCESS_TOKEN');
-    if (!accessToken) {
-      throw new ServiceUnavailableException(
-        'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível confirmar o pagamento com o Mercado Pago',
-      );
-    }
-
-    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+    await this.prisma.payment.upsert({
+      where: { externalReference: event.paymentExternalReference },
+      update: { status: 'CONFIRMED' },
+      create: {
+        userId: reference.userId,
+        provider: STRIPE,
+        externalReference: event.paymentExternalReference,
+        amount: event.amount,
+        status: 'CONFIRMED',
+      },
     });
 
-    if (!response.ok) {
-      throw new BadRequestException(
-        'Não foi possível consultar o pagamento na API do Mercado Pago',
-      );
-    }
-
-    return response.json() as Promise<MercadoPagoPayment>;
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'PAYMENT_CONFIRMED',
+        entity: 'Subscription',
+        entityId: reference.userId,
+        userId: reference.userId,
+      },
+    });
   }
 
   private async activateSubscriptionFromPayment(payment: MercadoPagoPayment) {
