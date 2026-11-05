@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -231,7 +232,14 @@ export class CampaignsService {
     // Reaproveita um link de afiliado já gerado pelo usuário pra esse
     // produto (se existir) — nunca inventamos marketplace/tag na hora.
     const existingLink = userLink(product);
-    const trackedLink = existingLink ? this.affiliateLinksService.shortUrlFor(existingLink.id) : '';
+    // Id gerado aqui (em vez de deixar o Prisma gerar) pra poder embutir
+    // `?t=<salesPostTargetId>` na URL rastreada ANTES de criar a linha —
+    // sem isso, dois posts/canais do mesmo produto reaproveitariam o mesmo
+    // affiliateLinkId e ficariam indistinguíveis na atribuição de cliques.
+    const targetId = randomUUID();
+    const trackedLink = existingLink
+      ? this.affiliateLinksService.shortUrlFor(existingLink.id, targetId)
+      : '';
     const coupon = existingLink?.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
     let message = renderTemplate(
@@ -265,7 +273,7 @@ export class CampaignsService {
           jobId: jobId ?? null,
           affiliateLinkId: existingLink?.id,
           targets: {
-            create: [{ connectionId: campaign.connectionId, status: initialStatus }],
+            create: [{ id: targetId, connectionId: campaign.connectionId, status: initialStatus }],
           },
         },
         select: { id: true, message: true, status: true },

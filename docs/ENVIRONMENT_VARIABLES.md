@@ -40,6 +40,7 @@ projeto-feedback-prod/
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
+| `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `STRIPE_SECRET_KEY` | Chave secreta da Stripe, **modo de teste** (`sk_test_*`); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
