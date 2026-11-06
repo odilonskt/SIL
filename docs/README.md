@@ -56,6 +56,13 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [SECURITY_ISSUES.md](SECURITY_ISSUES.md) | Falhas de segurança levantadas |
 | [IP_SECURITY_IMPLEMENTATION.md](IP_SECURITY_IMPLEMENTATION.md) | Registro de IP em login e pagamentos |
 
+## Prompts de agente (`prompts/`)
+
+| Documento | Conteúdo |
+|---|---|
+| [prompts/BACKEND_SECURITY_PROMPT.md](prompts/BACKEND_SECURITY_PROMPT.md) | Auditoria e remediação de segurança do backend, ancorada no catálogo `BR-*` |
+| [prompts/INFRA_OBSERVABILITY_PROMPT.md](prompts/INFRA_OBSERVABILITY_PROMPT.md) | Correlation ID / IP tracking, Docker, Nginx e Nx |
+
 ## Arquivo morto (`archive/`)
 
 Registros de tarefas já concluídas ou documentação sobre ferramenta que o projeto não usa mais. Não leia a menos
