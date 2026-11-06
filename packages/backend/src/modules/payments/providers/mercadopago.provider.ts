@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   CreateCheckoutParams,
   CreateCheckoutResult,
@@ -138,9 +139,12 @@ export class MercadoPagoProvider implements PaymentProvider {
       'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível confirmar o pagamento com o Mercado Pago',
     );
 
-    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await fetchWithTimeout(
+      `https://api.mercadopago.com/v1/payments/${paymentId}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
 
     if (!response.ok) {
       throw new BadRequestException(
@@ -155,7 +159,7 @@ export class MercadoPagoProvider implements PaymentProvider {
     accessToken: string,
     body: Record<string, unknown>,
   ): Promise<MercadoPagoPreference> {
-    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    const response = await fetchWithTimeout('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -57,7 +58,7 @@ export class EtsyProvider implements MarketplaceProvider {
       throw new BadRequestException('Não foi possível identificar o ID do produto na URL da Etsy');
     }
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `https://openapi.etsy.com/v3/application/listings/${listingId}?includes=Images`,
       { headers: { 'x-api-key': apiKey } },
     );

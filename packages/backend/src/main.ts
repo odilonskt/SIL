@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
 import { applyTrustProxy } from './config/trust-proxy';
+import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
 async function bootstrap() {
   // rawBody: true deixa req.rawBody disponível (Buffer) em toda rota sem
@@ -18,6 +19,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const configService = app.get(ConfigService);
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
+  configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
   // Avatares enviados via /auth/profile/avatar. Cross-Origin-Resource-Policy
   // liberado só aqui (não globalmente) porque o frontend roda em outra
