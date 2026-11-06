@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { CredentialCryptoService } from '../../shared/crypto/credential-crypto.service';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -111,7 +112,7 @@ export class TikTokShopService {
     // (API affiliate_creator) — nomes exatos de campo não confirmados contra
     // a doc ao vivo (SPA bloqueada pra leitura automática); testar contra o
     // sandbox do Partner Center antes de depender disso em produção.
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       'https://open-api.tiktokglobalshop.com/affiliate_creator/202405/collaborations/open/products/search',
       {
         method: 'POST',
@@ -153,7 +154,7 @@ export class TikTokShopService {
   ): Promise<{ link: string }> {
     const credential = await this.getOwnedCredential(userId, connectionId);
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       'https://open-api.tiktokglobalshop.com/affiliate_creator/202405/products/promotion_link',
       {
         method: 'POST',
@@ -206,7 +207,7 @@ export class TikTokShopService {
     }
 
     const url = `${TOKEN_URL}?app_key=${encodeURIComponent(appKey)}&app_secret=${encodeURIComponent(appSecret)}&auth_code=${encodeURIComponent(code)}&grant_type=authorized_code`;
-    const response = await fetch(url);
+    const response = await fetchWithTimeout(url);
     const body = (await response.json().catch(() => ({}))) as TikTokTokenResponse;
 
     if (!response.ok || !body.data?.access_token) {

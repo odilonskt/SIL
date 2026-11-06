@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 
 const DISCORD_API_BASE = 'https://discord.com/api/v10';
 
@@ -52,14 +53,17 @@ export class DiscordRestClient {
       return;
     }
 
-    const response = await fetch(`${DISCORD_API_BASE}/applications/${applicationId}/commands`, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bot ${token}`,
-        'Content-Type': 'application/json',
+    const response = await fetchWithTimeout(
+      `${DISCORD_API_BASE}/applications/${applicationId}/commands`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bot ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(COMMANDS),
       },
-      body: JSON.stringify(COMMANDS),
-    });
+    );
 
     if (!response.ok) {
       const body = await response.text().catch(() => '');

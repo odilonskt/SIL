@@ -40,6 +40,27 @@ export function describePublisherContract(
       expect(result.errorMessage).not.toContain('segredo-interno');
     });
 
+    it('requisição que nunca responde vira falha transitória sem lançar (timeout)', async () => {
+      jest.useFakeTimers();
+      try {
+        fetchSpy.mockImplementation(() => new Promise(() => {}));
+
+        const resultPromise = create().publish(credential, payload);
+        const assertion = expect(resultPromise).resolves.toMatchObject({
+          success: false,
+          retryable: true,
+        });
+
+        await jest.advanceTimersByTimeAsync(15_000);
+        await assertion;
+
+        const result = await resultPromise;
+        expect(result.errorMessage).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('credencial que não é JSON falha sem retry e sem chamar fetch', async () => {
       const result = await create().publish('nao-e-json', payload);
 

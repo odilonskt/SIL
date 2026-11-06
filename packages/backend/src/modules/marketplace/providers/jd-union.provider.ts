@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -151,9 +152,12 @@ export class JdUnionProvider implements MarketplaceProvider {
       .digest('hex')
       .toUpperCase();
 
-    const response = await fetch(`${GATEWAY_URL}?${new URLSearchParams(params).toString()}`, {
-      method: 'GET',
-    });
+    const response = await fetchWithTimeout(
+      `${GATEWAY_URL}?${new URLSearchParams(params).toString()}`,
+      {
+        method: 'GET',
+      },
+    );
 
     if (!response.ok) {
       throw new InternalServerErrorException('Falha ao chamar a API da JD Union');

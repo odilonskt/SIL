@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -60,7 +61,7 @@ export class EbayProvider implements MarketplaceProvider {
     }
 
     const token = await this.getAccessToken();
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=${legacyItemId}`,
       {
         headers: {
@@ -101,7 +102,7 @@ export class EbayProvider implements MarketplaceProvider {
     }
 
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-    const response = await fetch('https://api.ebay.com/identity/v1/oauth2/token', {
+    const response = await fetchWithTimeout('https://api.ebay.com/identity/v1/oauth2/token', {
       method: 'POST',
       headers: {
         Authorization: `Basic ${credentials}`,

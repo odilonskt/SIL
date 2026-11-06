@@ -105,6 +105,9 @@ const envSchema = z.object({
 
   // Janela de deduplicacao de cliques por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez.
   CLICK_DEDUP_SECONDS: z.coerce.number().int().min(1).default(600),
+
+  // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
+  HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
