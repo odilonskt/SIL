@@ -114,7 +114,9 @@ export function AutomationSummary() {
       <ul className="space-y-2">
         {posts.map((post) => (
           <li key={post.id} className="flex items-center justify-between gap-3 text-sm">
-            <span className="min-w-0 flex-1 truncate">{post.message}</span>
+            <span className="min-w-0 flex-1 truncate" title={post.message}>
+              {post.message}
+            </span>
             <span className="flex shrink-0 items-center gap-2">
               <span className="text-xs text-muted-foreground">
                 {post.targets.map((x) => x.connection.label).join(", ")}

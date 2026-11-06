@@ -10,6 +10,7 @@ import {
 } from "@radix-ui/react-dropdown-menu";
 import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getAvatarUrl } from "@/lib/api";
@@ -24,6 +25,7 @@ import { useAuth } from "./auth-provider";
 export function AvatarDropdown(): React.JSX.Element | null {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const t = useTranslations("Nav");
 
   if (!user) {
     return null;
@@ -52,7 +54,10 @@ export function AvatarDropdown(): React.JSX.Element | null {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="focus:outline-none">
+        <button
+          aria-label={t("userMenu")}
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
             {user.profile?.imageUrl ? (
               <AvatarImage

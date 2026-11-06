@@ -80,7 +80,10 @@ export function AutomationLogsSection() {
                 className="flex items-center justify-between gap-3 px-3 py-3 text-sm"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">
+                  <p
+                    className="truncate font-medium"
+                    title={`${log.connection.platform} — ${log.connection.label}`}
+                  >
                     {log.connection.platform} — {log.connection.label}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
