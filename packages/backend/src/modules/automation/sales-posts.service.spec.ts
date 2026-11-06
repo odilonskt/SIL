@@ -259,6 +259,7 @@ describe('SalesPostsService', () => {
 
   describe('dispatch (retry seguro)', () => {
     const target = (connectionId: string, platform = 'TELEGRAM', isActive = true) => ({
+      id: `target-${connectionId}`,
       connectionId,
       connection: { platform, credential: `enc-${connectionId}`, isActive },
     });
@@ -276,6 +277,16 @@ describe('SalesPostsService', () => {
       prisma.salesPostTarget.updateMany.mock.calls
         .map(([arg]) => arg)
         .find((arg) => arg.where.connectionId === connectionId);
+    const claimCallFor = (targetId: string) =>
+      prisma.salesPostTarget.updateMany.mock.calls
+        .map(([arg]) => arg)
+        .find((arg) => arg.where.id === targetId);
+
+    beforeEach(() => {
+      // Claim atômico (#67): por padrão todo alvo consegue ser reivindicado
+      // (count: 1) — os testes de corrida abaixo sobrescrevem isso por alvo.
+      prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 1 });
+    });
 
     it('consulta só alvos SCHEDULED', async () => {
       prisma.salesPost.findUnique.mockResolvedValue(post([]));
@@ -423,14 +434,16 @@ describe('SalesPostsService', () => {
       expect(planAccess.assertUserActive).not.toHaveBeenCalled();
     });
 
-    it('rejeita e não grava quando o post já está num estado final e o cálculo resultaria numa transição inválida', async () => {
+    it('post já num estado final (SENT): retorna sem publicar e sem gravar, em vez de tentar uma transição inválida (#67)', async () => {
+      // Antes do retorno antecipado do #67, isso chegava a chamar publish() e
+      // só então estourava InvalidSalesPostTransitionError ao tentar fechar o
+      // post de novo. Com o guard de status, nem chega a tentar.
       prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-2')], 'SENT'));
       publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: false }) });
-      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'FAILED' }]);
 
-      await expect(service.dispatch('post-1', 'job-1')).rejects.toThrow(
-        'Transição de status de post de venda não permitida',
-      );
+      await expect(service.dispatch('post-1', 'job-1')).resolves.toBeUndefined();
+
+      expect(publisherRegistry.resolve).not.toHaveBeenCalled();
       expect(prisma.salesPost.update).not.toHaveBeenCalled();
     });
 
@@ -441,6 +454,146 @@ describe('SalesPostsService', () => {
 
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
       expect(prisma.salesPost.update).not.toHaveBeenCalled();
+    });
+
+    describe('guarda de status e claim por alvo (#67)', () => {
+      it('post CANCELED: nenhum publish é chamado, nenhum alvo é gravado, retorna sem lançar', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')], 'CANCELED'));
+
+        await expect(service.dispatch('post-1', 'job-1')).resolves.toBeUndefined();
+
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      });
+
+      it('post DRAFT (nunca aprovado): nenhum publish é chamado e nada é gravado', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')], 'DRAFT'));
+
+        await expect(service.dispatch('post-1', 'job-1')).resolves.toBeUndefined();
+
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      });
+
+      it('dois dispatch concorrentes do mesmo post: o alvo já reivindicado por outra execução não é processado de novo', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-a'), target('conn-b')]),
+        );
+        publishers({
+          TELEGRAM: jest.fn().mockResolvedValue({ success: true }),
+        });
+        // conn-a ainda está livre (claim concede), conn-b já foi reivindicado
+        // por outra execução concorrente (claim nega: count 0).
+        prisma.salesPostTarget.updateMany.mockImplementation(({ where }) =>
+          Promise.resolve({ count: where.id === 'target-conn-b' ? 0 : 1 }),
+        );
+        prisma.salesPostTarget.findMany.mockResolvedValue([
+          { status: 'SENT' },
+          { status: 'SCHEDULED' },
+        ]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publisherRegistry.resolve).toHaveBeenCalledTimes(1);
+        expect(writtenFor('conn-b')).toBeUndefined();
+      });
+
+      it('claim concedido inclui status SCHEDULED e claimedAt nulo/expirado no where, e grava claimedAt', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')]));
+        publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        const claimCall = claimCallFor('target-conn-a');
+        expect(claimCall.where).toMatchObject({
+          id: 'target-conn-a',
+          status: 'SCHEDULED',
+          OR: [{ claimedAt: null }, { claimedAt: { lt: expect.any(Date) } }],
+        });
+        expect(claimCall.data.claimedAt).toBeInstanceOf(Date);
+      });
+
+      it('claim expirado por worker morto (updateMany concede de novo): dispatch reivindica e publica', async () => {
+        // Simula o Postgres concedendo o claim porque claimedAt está mais
+        // velho que o TTL (a avaliação real do OR fica a cargo do banco; aqui
+        // só provamos que, quando o updateMany concede (count: 1), o alvo é
+        // processado normalmente).
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')]));
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        expect(writtenFor('conn-a').data).toMatchObject({ status: 'SENT', claimedAt: null });
+      });
+
+      it('ao gravar o resultado do alvo, limpa claimedAt de volta a nulo', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')]));
+        publishers({
+          TELEGRAM: jest.fn().mockResolvedValue({ success: false, errorMessage: 'X falhou' }),
+        });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'FAILED' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(writtenFor('conn-a').data).toMatchObject({ status: 'FAILED', claimedAt: null });
+      });
+
+      it('post com mais alvos que o tamanho do lote: publish roda em ondas sucessivas, nunca tudo de uma vez', async () => {
+        const connectionIds = Array.from({ length: 7 }, (_, i) => `conn-${i}`);
+        const targets = connectionIds.map((id) => target(id));
+        prisma.salesPost.findUnique.mockResolvedValue(post(targets));
+        prisma.salesPostTarget.findMany.mockResolvedValue(
+          connectionIds.map(() => ({ status: 'SENT' })),
+        );
+
+        let inFlight = 0;
+        let maxInFlight = 0;
+        const resolvers: Array<() => void> = [];
+        const publish = jest.fn().mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              inFlight += 1;
+              maxInFlight = Math.max(maxInFlight, inFlight);
+              resolvers.push(() => {
+                inFlight -= 1;
+                resolve({ success: true });
+              });
+            }),
+        );
+        publishers({ TELEGRAM: publish });
+
+        // Espera toda a fila de microtasks pendente (claim por alvo + o
+        // trecho síncrono de cada handler do lote) esvaziar, sem depender de
+        // contar manualmente quantos "ticks" de Promise a implementação usa.
+        const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+        const dispatchPromise = service.dispatch('post-1', 'job-1');
+
+        // Primeira onda: só os primeiros 5 alvos chamam publish de imediato.
+        await flushMicrotasks();
+        expect(publish).toHaveBeenCalledTimes(5);
+        expect(maxInFlight).toBeLessThanOrEqual(5);
+
+        // Libera a primeira onda — a segunda onda (2 alvos restantes) só
+        // começa depois que a primeira termina.
+        resolvers.splice(0).forEach((resolve) => resolve());
+        await flushMicrotasks();
+        expect(publish).toHaveBeenCalledTimes(7);
+
+        resolvers.splice(0).forEach((resolve) => resolve());
+        await dispatchPromise;
+
+        expect(publish).toHaveBeenCalledTimes(7);
+        for (const id of connectionIds) {
+          expect(writtenFor(id).data).toMatchObject({ status: 'SENT' });
+        }
+      });
     });
   });
 });
