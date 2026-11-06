@@ -1,4 +1,10 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -156,9 +162,14 @@ export class SalesPostsService {
 
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
+    // Claim atômico (#67): o where inclui status: 'DRAFT', então duas
+    // aprovações concorrentes do mesmo post (as duas leram DRAFT em
+    // getOwnedDraft antes de qualquer escrita) só deixam uma delas gravar —
+    // count !== 1 significa que outra chamada (approve ou reject) já mudou o
+    // status, não que o post "sumiu".
     const [{ count }] = await this.prisma.$transaction([
       this.prisma.salesPost.updateMany({
-        where: { id, userId },
+        where: { id, userId, status: 'DRAFT' },
         data: { status: 'SCHEDULED' },
       }),
       this.prisma.salesPostTarget.updateMany({
@@ -168,7 +179,7 @@ export class SalesPostsService {
     ]);
 
     if (count !== 1) {
-      throw new NotFoundException('Post não encontrado');
+      throw new ConflictException('Este post já não está mais em rascunho');
     }
 
     await this.dispatchQueue.enqueue(id);
@@ -180,9 +191,12 @@ export class SalesPostsService {
     const salesPost = await this.getOwnedDraft(userId, id);
     assertValidSalesPostTransition(salesPost.status, 'CANCELED');
 
+    // Claim atômico (#67): mesmo raciocínio de approve — where com
+    // status: 'DRAFT', count !== 1 vira conflito (perdeu a corrida), nunca
+    // 404 (o post existe e é do usuário, só não está mais em DRAFT).
     const [{ count }] = await this.prisma.$transaction([
       this.prisma.salesPost.updateMany({
-        where: { id, userId },
+        where: { id, userId, status: 'DRAFT' },
         data: { status: 'CANCELED' },
       }),
       this.prisma.salesPostTarget.updateMany({
@@ -192,7 +206,7 @@ export class SalesPostsService {
     ]);
 
     if (count !== 1) {
-      throw new NotFoundException('Post não encontrado');
+      throw new ConflictException('Este post já não está mais em rascunho');
     }
 
     return this.findOne(userId, id);

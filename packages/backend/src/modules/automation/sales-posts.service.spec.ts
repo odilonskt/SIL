@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -157,19 +157,103 @@ describe('SalesPostsService', () => {
       await service.approve('user-1', 'post-1');
 
       expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
-        where: { id: 'post-1', userId: 'user-1' },
+        where: { id: 'post-1', userId: 'user-1', status: 'DRAFT' },
         data: { status: 'SCHEDULED' },
       });
       expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
     });
 
-    it('lança NotFoundException se a escrita escopada não afetar nenhuma linha (dono mudou nesse meio-tempo)', async () => {
+    it('lança ConflictException (claim atômico, #67) se a escrita condicionada a status DRAFT não afetar nenhuma linha', async () => {
       prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
       prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
 
-      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(NotFoundException);
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('o updateMany de approve inclui status: DRAFT no where (claim atômico, #67)', async () => {
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce({ id: 'post-1' });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'DRAFT' },
+        data: { status: 'SCHEDULED' },
+      });
+    });
+
+    it('duas aprovações concorrentes do mesmo post: só uma grava e enfileira, a outra recebe conflito', async () => {
+      // As duas chamadas leem DRAFT em getOwnedDraft antes de qualquer escrita
+      // (corrida simulada: a leitura da 2ª "aconteceu" antes da escrita da 1ª).
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce({ id: 'post-1' })
+        .mockResolvedValueOnce(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      prisma.$transaction
+        .mockResolvedValueOnce([{ count: 1 }])
+        .mockResolvedValueOnce([{ count: 0 }]);
+
+      await service.approve('user-1', 'post-1');
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
+
+      expect(dispatchQueue.enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it('aprovação depois de rejeição concorrente: approve perde a corrida e recebe conflito', async () => {
+      // reject já gravou CANCELED antes do updateMany de approve rodar: o
+      // where com status: 'DRAFT' não bate em nenhuma linha.
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reject (claim atômico, #67)', () => {
+    const draft = {
+      id: 'post-1',
+      message: 'oferta',
+      imageUrl: null,
+      status: 'DRAFT',
+      targets: [{ connectionId: 'conn-1' }],
+    };
+
+    it('rejeita e enfileira nada quando o post pertence ao usuário e está em DRAFT', async () => {
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce({ id: 'post-1' });
+
+      await service.reject('user-1', 'post-1');
+
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'DRAFT' },
+        data: { status: 'CANCELED' },
+      });
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('lança ConflictException se a escrita condicionada a status DRAFT não afetar nenhuma linha', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
+
+      await expect(service.reject('user-1', 'post-1')).rejects.toThrow(ConflictException);
+    });
+
+    it('rejeição depois de aprovação concorrente: reject perde a corrida e recebe conflito (post segue SCHEDULED)', async () => {
+      // approve já gravou SCHEDULED antes do updateMany de reject rodar: o
+      // where com status: 'DRAFT' não bate em nenhuma linha. Não há nada que
+      // "desfaça" o SCHEDULED gravado por approve — reject só falha.
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
+
+      await expect(service.reject('user-1', 'post-1')).rejects.toThrow(ConflictException);
     });
   });
 
