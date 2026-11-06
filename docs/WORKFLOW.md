@@ -149,6 +149,29 @@ issue (formulário) ──► label `ai-task` ──► ai-task.yml ──► op
 - Limite conhecido: PR aberto com o token padrão do Actions não dispara outros workflows. Se o CI não rodar no PR da IA,
   trocar por um GitHub App/PAT próprio.
 
+## Coordenação entre sessões simultâneas
+
+Mais de uma sessão do Claude Code (ou qualquer outro agente) pode estar trabalhando neste repositório ao mesmo
+tempo, cada uma em seu próprio worktree. Antes de começar um item do backlog:
+
+1. **Verificar se já tem gente nisso.** `git ls-remote --heads origin | grep -i "<slug-da-change>"` e
+   `gh pr list --search "<número-da-issue>"`. Achou branch ou PR com o mesmo tema: não duplique, continue a
+   conversa na issue/PR existente ou escolha outro item.
+2. **Avisar que começou.** `gh issue comment <n> --body "Em andamento, branch <nome>"` na issue do item antes de
+   investir tempo nele, para outra sessão não pegar o mesmo.
+3. **Nome de branch = slug da change/issue.** `hotfix/<slug>`, `feat/<slug>`, `fix/<slug>` etc. (prefixo conforme
+   `GIT_FLOW.md`), nunca um nome genérico — é o que torna a colisão visível no `git ls-remote`.
+4. **Um worktree por item**, em `/home/odilon/SIL/wt-<slug>` (convenção já usada neste repo). Nunca editar o
+   checkout principal (`projeto-feedback-prod/`) nem o worktree de outra sessão.
+5. **Bug ou CI quebrado que não é da sua mudança** (ex.: um teste já quebrado em `main` antes de qualquer PR):
+   corrija num hotfix pequeno e separado, e comente isso na issue/PR afetada, em vez de deixar cada sessão
+   redescobrir e tentar corrigir o mesmo problema em paralelo.
+6. **`git stash` é compartilhado** entre todos os worktrees da mesma árvore de repositório. Nunca `git stash` /
+   `git stash pop` crus; prefira um commit WIP, ou `git stash push -u -m "<tag-única>"` e restaure com
+   `git stash apply <sha>` (nunca `pop`).
+7. **Merge continua manual**, decidido pelo dono do produto. Nenhuma sessão roda `gh pr merge` por conta própria,
+   mesmo com CI verde.
+
 ## Regras que o fluxo não relaxa
 
 - Toda rota autenticada e com rate limit; autorização e escopo `where: { userId }` no servidor.

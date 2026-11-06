@@ -34,6 +34,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
 | [WORKFLOW.md](WORKFLOW.md) | Fluxo ponta a ponta: arquitetura, agentes backend/frontend/devops/verifier, CI e deploy |
 | [WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp](WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp) | `tools/dev-mcp`: MCP local só leitura (`change_status`, `run_check`, `repo_outline`) dos subagentes |
+| [WORKFLOW.md#coordenação-entre-sessões-simultâneas](WORKFLOW.md#coordenação-entre-sessões-simultâneas) | Mais de uma sessão/agente no mesmo repo ao mesmo tempo: como evitar duplicar trabalho |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
 
 ## API pública e MCP
