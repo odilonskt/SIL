@@ -373,6 +373,8 @@
     "api": "API 접근",
     "teamMembers": "팀 구성원",
     "automaticMode": "자동 모드",
+    "marketplaces": "마켓플레이스",
+    "marketplacesValue": "공식 연동이 있는 곳",
     "included": "포함",
     "notIncluded": "미포함",
     "unlimited": "무제한",

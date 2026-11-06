@@ -21,9 +21,13 @@ type FeatureKey =
   | "aiGenerationsPerMonth"
   | "api"
   | "teamMembers"
-  | "automaticMode";
+  | "automaticMode"
+  | "marketplaces";
 
-export type Cell = { kind: "bool"; value: boolean } | { kind: "limit"; value: number | null };
+export type Cell =
+  | { kind: "bool"; value: boolean }
+  | { kind: "limit"; value: number | null }
+  | { kind: "text" };
 
 /** Linha só existe se o backend expõe o campo em todos os planos; `null` num limite = ilimitado. */
 export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
@@ -49,6 +53,7 @@ export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
           ? undefined
           : { kind: "bool", value: p.automaticModeEnabled },
     },
+    { key: "marketplaces", read: () => ({ kind: "text" }) },
   ];
   return defs.flatMap(({ key, read }) => {
     const cells = plans.map(read);
@@ -119,6 +124,7 @@ export function PricingMatrix() {
   const tierName = (p: Plan) => (t.has(`tiers.${p.tier}`) ? t(`tiers.${p.tier}`) : p.name);
 
   const renderCell = (c: Cell) => {
+    if (c.kind === "text") return t("marketplacesValue");
     if (c.kind === "bool") {
       return c.value ? (
         <span className="inline-flex items-center gap-1">

@@ -58,7 +58,7 @@
 ## 10. Reviewer (agente: reviewer)
 
 - [x] 10.1 Revisão final contra os cenários dos dois specs e as regras do repo (guards globais, `where userId`, env no Zod, `PlanAccessService`). Verificar com o veredito do reviewer. Nota: reviewer: CHANGES na 1ª rodada, achados médios e baixos tratados (Suspense, testes de update/remove e de ref, auditoria de admin, plural, mensagem de campanha); não houve segunda rodada do reviewer. O build do Next passou após os ajustes de frontend (Suspense, plural).
-- [ ] 10.2 Pré-requisitos humanos registrados no PR: texto legal (termos/privacidade) cobrindo indicação e cupons, `MERCADOPAGO_*` no ambiente de teste, tags de afiliado do admin.
+- [x] 10.2 Pré-requisitos humanos registrados no PR: texto legal (termos/privacidade) cobrindo indicação e cupons, `MERCADOPAGO_*` no ambiente de teste, tags de afiliado do admin. Evidência: PR #285, seção "Antes de ir para produção (ação humana)".
 
 ## 11. Ajustes do reviewer: expiração, auditoria e limites (agente: backend)
 

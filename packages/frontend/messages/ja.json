@@ -373,6 +373,8 @@
     "api": "APIアクセス",
     "teamMembers": "チームメンバー",
     "automaticMode": "自動モード",
+    "marketplaces": "マーケットプレイス",
+    "marketplacesValue": "公式連携のあるもの",
     "included": "含まれる",
     "notIncluded": "含まれない",
     "unlimited": "無制限",

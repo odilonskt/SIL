@@ -69,17 +69,17 @@ export class PlanAccessService {
     }
   }
 
-  async hasApiAccess(userId: string): Promise<boolean> {
+  async hasAutomationAccess(userId: string): Promise<boolean> {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
         expiresAt: true,
-        plan: { select: { apiEnabled: true } },
+        plan: { select: { automaticModeEnabled: true } },
       },
     });
 
-    return isSubscriptionValid(subscription) && !!subscription?.plan.apiEnabled;
+    return isSubscriptionValid(subscription) && !!subscription?.plan.automaticModeEnabled;
   }
 
   async assertCanGenerateAffiliateLink(userId: string): Promise<void> {
@@ -115,7 +115,7 @@ export class PlanAccessService {
   /**
    * Geração de texto por IA (custo na chave da plataforma): conta ativa, limite
    * por minuto (todas as linhas, inclusive cache hit) e cota mensal do plano
-   * (só cached = false). Não exige apiEnabled.
+   * (só cached = false). Não exige automaticModeEnabled.
    */
   async assertCanGenerateAi(userId: string): Promise<void> {
     await this.assertUserActive(userId);

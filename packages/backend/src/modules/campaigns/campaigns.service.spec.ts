@@ -53,7 +53,7 @@ describe('CampaignsService', () => {
   let service: CampaignsService;
   let prisma: PrismaMock;
   let planAccess: {
-    hasApiAccess: jest.Mock;
+    hasAutomationAccess: jest.Mock;
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
   };
@@ -75,7 +75,7 @@ describe('CampaignsService', () => {
       $transaction: jest.fn(),
     };
     planAccess = {
-      hasApiAccess: jest.fn(),
+      hasAutomationAccess: jest.fn(),
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
     };
@@ -203,7 +203,7 @@ describe('CampaignsService', () => {
 
     it('rejeita quando o plano não tem acesso à API/automações', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
-      planAccess.hasApiAccess.mockResolvedValue(false);
+      planAccess.hasAutomationAccess.mockResolvedValue(false);
 
       await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
@@ -213,7 +213,7 @@ describe('CampaignsService', () => {
         ...BASE_CAMPAIGN,
         connection: { ...BASE_CAMPAIGN.connection, isActive: false },
       });
-      planAccess.hasApiAccess.mockResolvedValue(true);
+      planAccess.hasAutomationAccess.mockResolvedValue(true);
 
       await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
@@ -223,14 +223,14 @@ describe('CampaignsService', () => {
         ...BASE_CAMPAIGN,
         products: [{ product: { ...BASE_CAMPAIGN.products[0].product, status: 'PENDING' } }],
       });
-      planAccess.hasApiAccess.mockResolvedValue(true);
+      planAccess.hasAutomationAccess.mockResolvedValue(true);
 
       await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
     });
 
     it('rejeita quando o limite mensal de publicações do plano foi atingido', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
-      planAccess.hasApiAccess.mockResolvedValue(true);
+      planAccess.hasAutomationAccess.mockResolvedValue(true);
       planAccess.assertCanPublish.mockRejectedValue(
         new ForbiddenException('Limite de 500 publicações por mês do seu plano atingido'),
       );
@@ -241,7 +241,7 @@ describe('CampaignsService', () => {
 
   describe('runOnce (idempotência)', () => {
     beforeEach(() => {
-      planAccess.hasApiAccess.mockResolvedValue(true);
+      planAccess.hasAutomationAccess.mockResolvedValue(true);
       prisma.feedback.groupBy.mockResolvedValue([]);
     });
 

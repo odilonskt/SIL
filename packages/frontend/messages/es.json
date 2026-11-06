@@ -373,6 +373,8 @@
     "api": "Acceso a la API",
     "teamMembers": "Miembros del equipo",
     "automaticMode": "Modo automático",
+    "marketplaces": "Marketplaces",
+    "marketplacesValue": "Los que tienen integración oficial",
     "included": "Incluido",
     "notIncluded": "No incluido",
     "unlimited": "Ilimitado",
