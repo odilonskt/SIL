@@ -26,20 +26,20 @@ export default function AutomationsRoutePage() {
             <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
           </TabsList>
 
-        <TabsContent value="dashboard" className="space-y-6">
-          <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
-            <DynamicDashboard />
-          </Suspense>
-        </TabsContent>
+          <TabsContent value="dashboard" className="space-y-6">
+            <Suspense fallback={<Skeleton className="h-96 rounded-lg" />}>
+              <DynamicDashboard />
+            </Suspense>
+          </TabsContent>
 
-        <TabsContent value="timeline" className="space-y-6">
-          <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
-            <CampaignTimeline />
-          </Suspense>
-        </TabsContent>
+          <TabsContent value="timeline" className="space-y-6">
+            <Suspense fallback={<Skeleton className="h-96 rounded-lg" />}>
+              <CampaignTimeline />
+            </Suspense>
+          </TabsContent>
 
           <TabsContent value="campaigns" className="space-y-6">
-            <Suspense fallback={<div className="h-96 bg-muted animate-pulse rounded-lg" />}>
+            <Suspense fallback={<Skeleton className="h-96 rounded-lg" />}>
               <AutomationsPage />
             </Suspense>
           </TabsContent>

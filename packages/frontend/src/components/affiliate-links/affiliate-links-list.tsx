@@ -185,7 +185,7 @@ export function AffiliateLinksList() {
       </div>
 
       {!isLoadingTags && tags.length === 0 && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             Você ainda não configurou nenhum ID de afiliado. Configure abaixo antes de gerar links.

@@ -177,11 +177,11 @@ describe("RegisterForm", () => {
     expect(screen.getByText(/Pelo menos 8 caracteres/)).toHaveTextContent("(pendente)");
 
     fill("Senha", "Ab1");
-    expect(bar.firstElementChild).toHaveClass("bg-amber-500");
+    expect(bar.firstElementChild).toHaveClass("bg-warning");
     expect(valueText()).toBe("Média, 60%");
 
     fill("Senha", STRONG);
-    expect(bar.firstElementChild).toHaveClass("bg-emerald-500");
+    expect(bar.firstElementChild).toHaveClass("bg-success");
     expect(valueText()).toBe("Forte, 100%");
     expect(screen.getByText(/Pelo menos um caractere especial/)).toHaveTextContent("(atendido)");
   });

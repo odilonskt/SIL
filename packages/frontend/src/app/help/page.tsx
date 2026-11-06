@@ -14,7 +14,11 @@ export default function HelpPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="container mx-auto px-4 py-16">
+      <main
+        id="conteudo-principal"
+        tabIndex={-1}
+        className="container mx-auto px-4 py-16 focus:outline-none"
+      >
         <HelpCenter />
         <div className="mx-auto mt-20 max-w-4xl border-t border-border pt-16">
           <HelpForm />

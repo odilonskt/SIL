@@ -164,6 +164,7 @@
   },
   "Status": {
     "heading": "Estado de la plataforma",
+    "checking": "Comprobando...",
     "description": "Se actualiza cada 30 segundos. También puedes consultarlo directamente en {endpoint}.",
     "errorTitle": "No se pudo consultar el estado",
     "errorDescription": "La propia API no respondió. Inténtalo de nuevo en un momento.",
@@ -205,6 +206,15 @@
       "error": "No se pudo cancelar. Inténtalo de nuevo.",
       "missingToken": "Enlace incompleto: no se encontró el token."
     }
+  },
+  "States": {
+    "notFoundTitle": "Página no encontrada",
+    "notFoundDescription": "La dirección que abriste no existe o fue movida.",
+    "backHome": "Volver al inicio",
+    "errorTitle": "Algo salió mal",
+    "errorDescription": "No pudimos cargar esta página. Inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "loading": "Cargando..."
   },
   "Forms": {
     "emailInvalid": "Correo no válido",

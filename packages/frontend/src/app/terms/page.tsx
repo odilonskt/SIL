@@ -103,7 +103,11 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <main
+        id="conteudo-principal"
+        tabIndex={-1}
+        className="mx-auto max-w-3xl px-4 py-16 focus:outline-none sm:px-6"
+      >
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -120,7 +124,7 @@ export default function TermsPage() {
 
         <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">Termos de Uso</h1>
 
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             Este é um modelo genérico de Termos de Uso, ainda pendente de revisão jurídica. Não deve

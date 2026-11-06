@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -114,7 +115,7 @@ export function BotsAdminPage() {
   if (isAuthLoading) {
     return (
       <div className="mx-auto max-w-5xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
+        <Skeleton className="h-64 rounded-lg" />
       </div>
     );
   }
@@ -131,7 +132,7 @@ export function BotsAdminPage() {
 
   let connectionsBody: React.JSX.Element;
   if (isLoading) {
-    connectionsBody = <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    connectionsBody = <Skeleton className="h-24 rounded-lg" />;
   } else if (connections.length === 0) {
     connectionsBody = <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>;
   } else {
@@ -173,7 +174,7 @@ export function BotsAdminPage() {
 
   let logsBody: React.JSX.Element;
   if (isLoading) {
-    logsBody = <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    logsBody = <Skeleton className="h-24 rounded-lg" />;
   } else if (logs.length === 0) {
     logsBody = <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>;
   } else {

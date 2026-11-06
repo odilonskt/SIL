@@ -225,6 +225,7 @@
   },
   "Status": {
     "heading": "Platform status",
+    "checking": "Checking...",
     "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
     "errorTitle": "Couldn't check status",
     "errorDescription": "The API itself didn't respond. Try again shortly.",
@@ -266,6 +267,15 @@
       "error": "Couldn't unsubscribe. Try again.",
       "missingToken": "Incomplete link: token not found."
     }
+  },
+  "States": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The address you opened doesn't exist or has been moved.",
+    "backHome": "Back to home",
+    "errorTitle": "Something went wrong",
+    "errorDescription": "We couldn't load this page. Try again.",
+    "retry": "Try again",
+    "loading": "Loading..."
   },
   "Forms": {
     "emailInvalid": "Invalid email",
