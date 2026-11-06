@@ -53,6 +53,13 @@ describe("HeroSection", () => {
     expect(screen.getAllByText(pt.Showcase.disclaimer).length).toBeGreaterThan(0);
   });
 
+  it("tem um único destaque neon (glow-primary) com a logo decorativa", async () => {
+    const { container } = renderWithIntl(await HeroSection());
+    const glow = container.querySelectorAll(".glow-primary");
+    expect(glow).toHaveLength(1);
+    expect(glow[0].querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("mantém a barra de garantias sem alegações", async () => {
     renderWithIntl(await HeroSection());
     expect(screen.getByRole("list", { name: pt.Hero.guarantees.label })).toBeInTheDocument();

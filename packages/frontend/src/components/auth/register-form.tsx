@@ -271,13 +271,13 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                                         aria-hidden="true"
                                         className={cn(
                                           "h-2 w-2 rounded-full",
-                                          isValid ? "bg-emerald-500" : "bg-muted-foreground/40"
+                                          isValid ? "bg-success" : "bg-muted-foreground/40"
                                         )}
                                       />
                                       <span
                                         className={cn(
                                           "text-xs",
-                                          isValid ? "text-emerald-600" : "text-muted-foreground"
+                                          isValid ? "text-success" : "text-muted-foreground"
                                         )}
                                       >
                                         {req.label}

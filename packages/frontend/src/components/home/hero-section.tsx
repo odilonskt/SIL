@@ -2,6 +2,7 @@ import { ArrowRight, Link2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { OfferShowcaseArticle } from "@/components/products/offer-showcase-card";
 import { buttonVariants } from "@/components/ui/button";
 import { OfferStack } from "@/components/ui/offer-stack";
@@ -22,10 +23,15 @@ export async function HeroSection() {
   }));
 
   return (
-    <section className="overflow-x-clip py-section">
+    <section className="overflow-x-clip py-section gradient-primary-soft">
       <div className="mx-auto max-w-6xl px-gutter">
         <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2">
           <div className="text-center md:text-start">
+            <div className="mb-6">
+              <span className="glow-primary inline-flex rounded-2xl bg-primary p-3 text-primary-foreground">
+                <BrandLogo variant="icon" iconClassName="h-8 w-8" />
+              </span>
+            </div>
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 text-sm text-muted-foreground">
               <Link2 className="h-4 w-4" aria-hidden="true" />
               {t("eyebrow")}

@@ -44,7 +44,7 @@ export function getPasswordStrengthColor(score: number): string {
     return "bg-destructive";
   }
   if (score < 80) {
-    return "bg-amber-500";
+    return "bg-warning";
   }
-  return "bg-emerald-500";
+  return "bg-success";
 }

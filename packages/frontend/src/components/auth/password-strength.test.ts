@@ -48,10 +48,10 @@ describe("getPasswordStrengthColor", () => {
   it.each([
     [0, "bg-destructive"],
     [39, "bg-destructive"],
-    [40, "bg-amber-500"],
-    [79, "bg-amber-500"],
-    [80, "bg-emerald-500"],
-    [100, "bg-emerald-500"],
+    [40, "bg-warning"],
+    [79, "bg-warning"],
+    [80, "bg-success"],
+    [100, "bg-success"],
   ])("usa a classe do nível para %i", (score, className) => {
     expect(getPasswordStrengthColor(score)).toBe(className);
   });

@@ -164,6 +164,7 @@
   },
   "Status": {
     "heading": "平台状态",
+    "checking": "检查中...",
     "description": "每 30 秒刷新一次。你也可以直接访问 {endpoint} 查询。",
     "errorTitle": "无法查询状态",
     "errorDescription": "API 本身没有响应。请稍后重试。",
@@ -205,6 +206,15 @@
       "error": "取消失败,请重试。",
       "missingToken": "链接不完整:未找到令牌。"
     }
+  },
+  "States": {
+    "notFoundTitle": "页面未找到",
+    "notFoundDescription": "你访问的地址不存在或已被移动。",
+    "backHome": "返回首页",
+    "errorTitle": "出了点问题",
+    "errorDescription": "无法加载此页面。请重试。",
+    "retry": "重试",
+    "loading": "加载中..."
   },
   "Forms": {
     "emailInvalid": "电子邮件无效",

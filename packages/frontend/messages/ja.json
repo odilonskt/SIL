@@ -164,6 +164,7 @@
   },
   "Status": {
     "heading": "プラットフォームの状態",
+    "checking": "確認中...",
     "description": "30秒ごとに更新されます。{endpoint} で直接確認することもできます。",
     "errorTitle": "ステータスを確認できませんでした",
     "errorDescription": "APIから応答がありませんでした。しばらくしてから再度お試しください。",
@@ -205,6 +206,15 @@
       "error": "解除できませんでした。再度お試しください。",
       "missingToken": "リンクが不完全です:トークンが見つかりません。"
     }
+  },
+  "States": {
+    "notFoundTitle": "ページが見つかりません",
+    "notFoundDescription": "開いたアドレスは存在しないか、移動されました。",
+    "backHome": "ホームに戻る",
+    "errorTitle": "問題が発生しました",
+    "errorDescription": "このページを読み込めませんでした。もう一度お試しください。",
+    "retry": "もう一度試す",
+    "loading": "読み込み中..."
   },
   "Forms": {
     "emailInvalid": "メールアドレスが無効です",
