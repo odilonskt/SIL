@@ -40,6 +40,10 @@ Git Flow é um modelo de branching que proporciona um framework robusto para ger
 | `release/*` | Preparar release      | `develop` | `main` + `develop` |
 | `hotfix/*`  | Correção crítica      | `main`    | `main` + `develop` |
 
+Os prefixos curtos também valem para `develop`: `feat/`, `fix/`, `chore/`, `docs/`, `ci/`, `refactor/`, `test/`,
+`perf/`, `build/`, `style/` e `ai/`. O check "Fluxo de branches" reprova PR para `main` que não venha de `release/*` ou
+`hotfix/*`, e PR para `develop` com prefixo fora dessa lista.
+
 ---
 
 ## 🚀 Como Usar

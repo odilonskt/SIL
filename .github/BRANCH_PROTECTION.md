@@ -1,5 +1,15 @@
 # 🔒 Configuração de Branch Protection para Main
 
+## Git Flow: `main` e `develop`
+
+Duas branches protegidas, as mesmas regras de PR e checks nas duas:
+
+- `main`: só aceita PR de `release/*` e `hotfix/*` (produção).
+- `develop`: integração; aceita `feat/*`, `feature/*`, `fix/*`, `bugfix/*`, `chore/*`, `docs/*`, `ci/*`, `refactor/*`,
+  `test/*`, `perf/*`, `build/*`, `style/*`, `ai/*` e o back-merge de `release/*` e `hotfix/*`.
+- Check obrigatório em ambas, além da lista abaixo: **Fluxo de branches** (job `branch-flow` em `pr-validation.yml`).
+- Ative a proteção só depois de criar `develop`; antes disso o check bloqueia PRs de feature para `main`.
+
 Para configurar a proteção da branch `main`, execute os seguintes comandos:
 
 ## Via GitHub CLI
@@ -31,6 +41,7 @@ gh repo rule create \
      - ☑️ Require review from Code Owners
      - ☑️ Dismiss stale pull request approvals
    - ✅ Require status checks to pass
+     - Fluxo de branches
      - Validação de PR
      - Lint
      - Type Check
@@ -145,7 +156,7 @@ gh api repos/seu-usuario/projeto-feedback-prod/rules --jq '.[] | select(.target=
 4. **Abrir Pull Request**:
    - Ir para GitHub
    - Clicar em "New Pull Request"
-   - Selecionar `feature/nova-funcionalidade` → `main`
+   - Selecionar `feature/nova-funcionalidade` → `develop` (só `release/*` e `hotfix/*` vão para `main`)
 
 5. **Testes Automáticos Executam**:
    - Backend tests

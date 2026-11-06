@@ -1,3 +1,6 @@
+> **Superseded por adopt-gitflow-ci**: o mantenedor adotou Git Flow (`main` + `develop`); esta change (tronco único)
+> não será executada nem apagada. Ver `openspec/changes/adopt-gitflow-ci/`.
+
 ## Why
 
 O repositório só tem a branch `main` (mais branches de trabalho): `git ls-remote --heads origin develop staging` não
