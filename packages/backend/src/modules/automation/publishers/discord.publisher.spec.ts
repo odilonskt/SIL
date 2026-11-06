@@ -7,7 +7,7 @@ describePublisherContract(
   JSON.stringify({ webhookUrl: 'https://discord.example/webhook' }),
 );
 
-describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
+describe('DiscordPublisher — escape de canal (#72)', () => {
   const credential = JSON.stringify({ webhookUrl: 'https://discord.example/webhook' });
   let fetchSpy: jest.SpyInstance;
 
@@ -19,20 +19,36 @@ describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
     fetchSpy.mockRestore();
   });
 
-  // GAP CONHECIDO (não corrigido por esta change, ver relatório da change
-  // validar-templates-de-conteudo): a issue #72 (escape por canal) não tem
-  // nenhuma implementação pra Discord hoje. `renderTemplate` SHALL devolver
-  // texto puro (design.md "Escape de canal depois da substituição") e este
-  // teste prova só a ORDEM do contrato — o texto chega ao payload do
-  // webhook exatamente como renderizado, sem escapar `@everyone`/markdown.
-  // Quando #72 for implementado pra Discord, este teste deve passar a
-  // esperar `@​everyone` (ou equivalente) em vez do valor bruto.
-  it('hoje, @everyone e markdown chegam ao Discord sem neutralização (documentando o gap, não validando segurança)', async () => {
+  // O texto da oferta continua chegando cru ao embed (renderTemplate SHALL
+  // devolver texto puro, design.md da change validar-templates-de-conteudo —
+  // não redeclarado aqui). A mitigação de #72 pro Discord não é escapar o
+  // texto, é `allowed_mentions: { parse: [] }` no corpo do webhook: mesmo
+  // com `@everyone`/markdown cru na description, o Discord nunca notifica
+  // ninguém no canal por causa desse campo.
+  it('texto da oferta continua cru no embed (a mitigação é allowed_mentions, não escape de texto)', async () => {
     const publisher = new DiscordPublisher();
     await publisher.publish(credential, { message: '@everyone **oferta** <script>x</script>' });
 
     const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
     const sentBody = JSON.parse(init.body as string) as { embeds: [{ description: string }] };
     expect(sentBody.embeds[0].description).toBe('@everyone **oferta** <script>x</script>');
+  });
+
+  it('mensagem com @everyone/@here: o corpo enviado ao webhook inclui allowed_mentions: { parse: [] }', async () => {
+    const publisher = new DiscordPublisher();
+    await publisher.publish(credential, { message: '@everyone confira a oferta, @here' });
+
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const sentBody = JSON.parse(init.body as string) as { allowed_mentions?: { parse: string[] } };
+    expect(sentBody.allowed_mentions).toEqual({ parse: [] });
+  });
+
+  it('allowed_mentions: { parse: [] } é enviado mesmo sem menção no texto (sempre presente, não condicional)', async () => {
+    const publisher = new DiscordPublisher();
+    await publisher.publish(credential, { message: 'oferta normal, sem menção' });
+
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const sentBody = JSON.parse(init.body as string) as { allowed_mentions?: { parse: string[] } };
+    expect(sentBody.allowed_mentions).toEqual({ parse: [] });
   });
 });

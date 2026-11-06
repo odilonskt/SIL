@@ -46,6 +46,10 @@ export class DiscordPublisher implements SocialPublisher {
       body: JSON.stringify({
         content: payload.message.length > 0 ? undefined : '📢 Nova publicação',
         embeds: [embed],
+        // #72: nunca deixa `@everyone`/`@here`/menção de role no texto da
+        // oferta notificar ninguém no canal — sempre presente, independente
+        // do conteúdo da mensagem (defesa estrutural, não condicional).
+        allowed_mentions: { parse: [] },
       }),
     });
 
