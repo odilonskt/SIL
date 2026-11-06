@@ -51,6 +51,7 @@ export class ApiKeyGuard implements CanActivate {
             subscription: {
               select: {
                 status: true,
+                expiresAt: true,
                 plan: { select: { apiEnabled: true, maxApiRequestsPerMonth: true } },
               },
             },
@@ -72,7 +73,12 @@ export class ApiKeyGuard implements CanActivate {
     // Daqui em diante a chave está identificada: toda recusa entra no log de
     // uso da chave (o ApiKeyAuditInterceptor não roda quando o guard recusa).
     const subscription = apiKey.user.subscription;
-    if (!subscription || subscription.status !== 'ACTIVE' || !subscription.plan.apiEnabled) {
+    if (
+      !subscription ||
+      subscription.status !== 'ACTIVE' ||
+      (subscription.expiresAt && subscription.expiresAt.getTime() <= Date.now()) ||
+      !subscription.plan.apiEnabled
+    ) {
       await this.usageLog.record(apiKey.id, request, HttpStatus.FORBIDDEN);
       throw new ForbiddenException('O plano atual da conta não inclui acesso à API');
     }

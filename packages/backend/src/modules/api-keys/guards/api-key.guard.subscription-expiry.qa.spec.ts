@@ -1,10 +1,8 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { ApiKeyGuard } from './api-key.guard';
 
-// DEFEITO CONHECIDO (issue [qa] api-keys: guard ignora vencimento da assinatura).
-// Ao corrigir, troque `it.failing` por `it`.
 describe('ApiKeyGuard com assinatura vencida (QA)', () => {
-  it.failing('recusa (403) quando a assinatura esta ACTIVE mas expiresAt ja passou', async () => {
+  it('recusa (403) quando a assinatura esta ACTIVE mas expiresAt ja passou', async () => {
     const prisma = {
       apiKey: {
         findUnique: jest.fn().mockResolvedValue({
