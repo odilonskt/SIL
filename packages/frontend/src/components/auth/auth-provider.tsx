@@ -43,7 +43,11 @@ interface AuthContextType {
   /** `/auth/me` falhou sem ser 401 (rede, timeout, 5xx): a sessão é desconhecida, não ausente. */
   sessionCheckFailed: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
-  verifyTwoFactorLogin: (pendingToken: string, code: string) => Promise<void>;
+  // pendingToken ausente: veio de um login social, cujo callback é um
+  // redirect — o token viaja num cookie httpOnly que o navegador já manda
+  // sozinho (api.ts tem `withCredentials: true`), nunca em JS
+  // (fix-oauth-account-takeover, design.md Decisão 4).
+  verifyTwoFactorLogin: (pendingToken: string | undefined, code: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (
     name: string,
@@ -106,11 +110,14 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     }
   };
 
-  const verifyTwoFactorLogin = async (pendingToken: string, code: string): Promise<void> => {
+  const verifyTwoFactorLogin = async (
+    pendingToken: string | undefined,
+    code: string
+  ): Promise<void> => {
     setIsLoading(true);
     try {
       const response = await api.post<AuthUserApiResponse>("/auth/2fa/login", {
-        pendingToken,
+        ...(pendingToken ? { pendingToken } : {}),
         code,
       });
       setUser(response.data.user);
