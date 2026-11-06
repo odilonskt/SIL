@@ -56,6 +56,7 @@ describe('CampaignsService', () => {
     hasAutomationAccess: jest.Mock;
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
+    assertPublishCadence: jest.Mock;
   };
   let campaignQueue: { upsertRepeatable: jest.Mock; removeRepeatable: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
@@ -79,6 +80,7 @@ describe('CampaignsService', () => {
       hasAutomationAccess: jest.fn(),
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
+      assertPublishCadence: jest.fn().mockResolvedValue(undefined),
     };
     campaignQueue = { upsertRepeatable: jest.fn(), removeRepeatable: jest.fn() };
     publisherRegistry = { resolve: jest.fn() };
@@ -253,6 +255,48 @@ describe('CampaignsService', () => {
       prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
 
       await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    describe('cadência por canal (#68)', () => {
+      it('run-once manual (sem jobId) chama assertPublishCadence com a conexão e intervalMinutes*60, e propaga o erro', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        planAccess.assertPublishCadence.mockRejectedValue(
+          new ForbiddenException('Aguarde o intervalo da campanha'),
+        );
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+
+        expect(planAccess.assertPublishCadence).toHaveBeenCalledWith(
+          'user-1',
+          ['conn-1'],
+          BASE_CAMPAIGN.intervalMinutes * 60,
+        );
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      });
+
+      it('run-once manual prossegue normalmente quando o intervalo já passou', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.salesPost.create.mockResolvedValue({ id: 'post-1', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(planAccess.assertPublishCadence).toHaveBeenCalledWith(
+          'user-1',
+          ['conn-1'],
+          BASE_CAMPAIGN.intervalMinutes * 60,
+        );
+        expect(prisma.salesPost.create).toHaveBeenCalled();
+      });
+
+      it('run-once do worker agendado (COM jobId) NÃO chama assertPublishCadence', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.salesPost.create.mockResolvedValue({ id: 'post-1', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1', 'bullmq-job-1');
+
+        expect(planAccess.assertPublishCadence).not.toHaveBeenCalled();
+        expect(prisma.salesPost.create).toHaveBeenCalled();
+      });
     });
 
     it('recusa rodar quando o template não tem {link} (todo canal é canal de venda)', async () => {

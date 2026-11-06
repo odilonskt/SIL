@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -69,11 +70,24 @@ export class SalesPostsService {
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
+    private readonly config: ConfigService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
     await this.planAccess.assertUserActive(userId);
     await this.planAccess.assertCanPublish(userId);
+    // Intervalo mínimo por canal (#68), independente da cota mensal acima:
+    // nunca publica de novo no MESMO canal antes desse intervalo, mesmo que a
+    // cota mensal ainda tenha folga.
+    const minChannelIntervalSeconds = this.config.get<number>(
+      'SALES_POST_MIN_CHANNEL_INTERVAL_SECONDS',
+      60,
+    );
+    await this.planAccess.assertPublishCadence(
+      userId,
+      dto.connectionIds,
+      minChannelIntervalSeconds,
+    );
 
     if (dto.affiliateLinkId) {
       await this.assertAffiliateLinkUsable(userId, dto.affiliateLinkId);

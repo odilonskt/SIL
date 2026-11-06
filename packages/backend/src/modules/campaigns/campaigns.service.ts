@@ -193,6 +193,18 @@ export class CampaignsService {
     }
     await this.assertRunnable(userId, campaign);
 
+    // Intervalo mínimo por canal (#68), só pra disparo manual: o worker
+    // agendado (jobId presente) já respeita o próprio intervalMinutes pelo
+    // agendamento repetível do BullMQ e nunca deveria ser barrado aqui — isso
+    // travaria a campanha inteira por engano.
+    if (jobId === undefined) {
+      await this.planAccess.assertPublishCadence(
+        userId,
+        [campaign.connectionId],
+        campaign.intervalMinutes * 60,
+      );
+    }
+
     // Cupons válidos AGORA dos links do usuário (podem ter expirado desde o agendamento).
     const userLink = <T extends { userId: string }>(product: { affiliateLinks: T[] }) =>
       product.affiliateLinks.find((link) => link.userId === userId);

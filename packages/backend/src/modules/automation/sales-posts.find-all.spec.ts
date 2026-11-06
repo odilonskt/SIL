@@ -1,4 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -19,6 +20,7 @@ describe('SalesPostsService.findAll (limit)', () => {
         { provide: PublisherRegistryService, useValue: {} },
         { provide: CredentialCryptoService, useValue: {} },
         { provide: SalesPostDispatchQueueService, useValue: {} },
+        { provide: ConfigService, useValue: { get: jest.fn() } },
       ],
     }).compile();
     return { service: mod.get(SalesPostsService), prisma };

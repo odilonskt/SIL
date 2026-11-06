@@ -198,6 +198,46 @@ export class PlanAccessService {
   }
 
   /**
+   * Intervalo mínimo por canal (#68), independente da cota mensal de
+   * `assertCanPublish`: "não antes de N segundos nesta conexão" vs. "não mais
+   * que L por mês" — nenhum dos dois substitui o outro. Chamado por
+   * `SalesPostsService.create` (post manual) e por `CampaignsService.runOnce`
+   * só quando é um disparo manual (sem `jobId`); o worker agendado de
+   * campanha já respeita o próprio `intervalMinutes` pelo agendamento do
+   * BullMQ e nunca chama isto.
+   *
+   * O "momento" de um `SalesPostTarget` é aproximado pelo `createdAt` do
+   * `SalesPost` dono (o alvo é criado junto, na mesma escrita) — o alvo em si
+   * não tem campo de criação próprio.
+   */
+  async assertPublishCadence(
+    userId: string,
+    connectionIds: string[],
+    minIntervalSeconds: number,
+  ): Promise<void> {
+    if (minIntervalSeconds <= 0 || connectionIds.length === 0) {
+      return;
+    }
+
+    const since = new Date(Date.now() - minIntervalSeconds * 1000);
+    const recentTarget = await this.prisma.salesPostTarget.findFirst({
+      where: {
+        connectionId: { in: connectionIds },
+        status: { in: ['SENT', 'SCHEDULED'] },
+        salesPost: { userId, createdAt: { gte: since } },
+      },
+      select: { id: true },
+    });
+
+    if (recentTarget) {
+      throw new HttpException(
+        'Intervalo mínimo entre publicações deste canal ainda não passou. Aguarde antes de publicar de novo.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /**
    * Chamado por ContentTemplatesService.create — único ponto que limita a
    * QUANTIDADE de ContentTemplate por usuário (nunca query ad hoc a
    * Plan/Subscription fora daqui, ver content-templates.service.ts).

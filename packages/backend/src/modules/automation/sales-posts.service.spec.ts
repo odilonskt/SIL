@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -28,11 +29,13 @@ describe('SalesPostsService', () => {
   let planAccess: {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
+    assertPublishCadence: jest.Mock;
     hasAutomationAccess: jest.Mock;
   };
   let dispatchQueue: { enqueue: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
+  let config: { get: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -51,11 +54,13 @@ describe('SalesPostsService', () => {
     planAccess = {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
+      assertPublishCadence: jest.fn().mockResolvedValue(undefined),
       hasAutomationAccess: jest.fn().mockResolvedValue(true),
     };
     dispatchQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
+    config = { get: jest.fn((_key: string, def?: number) => def) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -65,6 +70,7 @@ describe('SalesPostsService', () => {
         { provide: PublisherRegistryService, useValue: publisherRegistry },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
         { provide: SalesPostDispatchQueueService, useValue: dispatchQueue },
+        { provide: ConfigService, useValue: config },
       ],
     }).compile();
 
@@ -126,6 +132,34 @@ describe('SalesPostsService', () => {
       });
 
       expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
+    });
+  });
+
+  describe('create (cadência por canal, #68)', () => {
+    it('chama assertPublishCadence com os connectionIds do dto e o intervalo configurado, antes de criar o post', async () => {
+      config.get.mockImplementation((key: string, def?: number) =>
+        key === 'SALES_POST_MIN_CHANNEL_INTERVAL_SECONDS' ? 60 : def,
+      );
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+
+      await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
+
+      expect(planAccess.assertPublishCadence).toHaveBeenCalledWith('user-1', ['conn-1'], 60);
+    });
+
+    it('propaga o erro de assertPublishCadence e não cria o post nem enfileira', async () => {
+      planAccess.assertPublishCadence.mockRejectedValue(
+        new ForbiddenException('Aguarde antes de publicar de novo neste canal'),
+      );
+
+      await expect(
+        service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
     });
   });
 

@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,6 +9,7 @@ describe('PlanAccessService', () => {
   let prisma: {
     subscription: { findUnique: jest.Mock };
     salesPost: { count: jest.Mock };
+    salesPostTarget: { findFirst: jest.Mock };
     user: { findUnique: jest.Mock };
     aiGeneration: { count: jest.Mock; create: jest.Mock };
   };
@@ -18,6 +19,7 @@ describe('PlanAccessService', () => {
     prisma = {
       subscription: { findUnique: jest.fn() },
       salesPost: { count: jest.fn() },
+      salesPostTarget: { findFirst: jest.fn() },
       user: { findUnique: jest.fn() },
       aiGeneration: { count: jest.fn(), create: jest.fn() },
     };
@@ -171,6 +173,61 @@ describe('PlanAccessService', () => {
       prisma.salesPost.count.mockResolvedValue(499);
 
       await expect(service.assertCanPublish('user-1')).resolves.toBeUndefined();
+    });
+  });
+
+  describe('assertPublishCadence (#68)', () => {
+    it('lança quando alguma conexão tem um SalesPostTarget SENT/SCHEDULED recente', async () => {
+      prisma.salesPostTarget.findFirst.mockResolvedValue({ connectionId: 'conn-1' });
+
+      await expect(
+        service.assertPublishCadence('user-1', ['conn-1', 'conn-2'], 60),
+      ).rejects.toBeInstanceOf(HttpException);
+      await expect(
+        service.assertPublishCadence('user-1', ['conn-1', 'conn-2'], 60),
+      ).rejects.toMatchObject({ status: 429 });
+    });
+
+    it('não lança quando nenhuma conexão tem publicação recente (todas livres)', async () => {
+      prisma.salesPostTarget.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assertPublishCadence('user-1', ['conn-1', 'conn-2'], 60),
+      ).resolves.toBeUndefined();
+    });
+
+    it('consulta só SENT/SCHEDULED, as conexões informadas, o dono, e a janela pelo intervalo dado', async () => {
+      jest.useFakeTimers({ now: new Date('2026-01-01T00:10:00Z') });
+      try {
+        prisma.salesPostTarget.findFirst.mockResolvedValue(null);
+
+        await service.assertPublishCadence('user-1', ['conn-1'], 60);
+
+        expect(prisma.salesPostTarget.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              connectionId: { in: ['conn-1'] },
+              status: { in: ['SENT', 'SCHEDULED'] },
+              salesPost: expect.objectContaining({
+                userId: 'user-1',
+                createdAt: { gte: new Date('2026-01-01T00:09:00Z') },
+              }),
+            }),
+          }),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('sem conexões, não consulta nada (lista vazia é um no-op)', async () => {
+      await expect(service.assertPublishCadence('user-1', [], 60)).resolves.toBeUndefined();
+      expect(prisma.salesPostTarget.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('intervalo zero/negativo é um no-op (cadência desligada)', async () => {
+      await expect(service.assertPublishCadence('user-1', ['conn-1'], 0)).resolves.toBeUndefined();
+      expect(prisma.salesPostTarget.findFirst).not.toHaveBeenCalled();
     });
   });
 

@@ -105,6 +105,16 @@ const envSchema = z.object({
 
   // Janela de deduplicacao de cliques por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez.
   CLICK_DEDUP_SECONDS: z.coerce.number().int().min(1).default(600),
+
+  // Intervalo minimo (segundos) entre publicacoes no MESMO canal (#68):
+  // SalesPostsService.create (post manual) e CampaignsService.runOnce
+  // (disparo manual via run-once, nunca o worker agendado) chamam
+  // PlanAccessService.assertPublishCadence com isto.
+  SALES_POST_MIN_CHANNEL_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
+
+  // Posts SCHEDULED mais velhos que isso (minutos) sem job ativo sao
+  // reenfileirados pelo sweeper do #60 (SalesPostSweepService).
+  SALES_POST_SWEEP_AFTER_MINUTES: z.coerce.number().int().min(1).default(15),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
