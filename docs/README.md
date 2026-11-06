@@ -37,6 +37,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp](WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp) | `tools/dev-mcp`: MCP local só leitura (`change_status`, `run_check`, `repo_outline`) dos subagentes |
 | [WORKFLOW.md#coordenação-entre-sessões-simultâneas](WORKFLOW.md#coordenação-entre-sessões-simultâneas) | Mais de uma sessão/agente no mesmo repo ao mesmo tempo: como evitar duplicar trabalho |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
+| [ISSUES.md](ISSUES.md) | Labels, milestones e triagem das issues (e por que `ai-task` não é label de organização) |
 
 ## API pública e MCP
 
