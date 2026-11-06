@@ -87,7 +87,10 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
             {/* min-w-0 + truncate: o título cede espaço em vez de empurrar o cabeçalho para fora da janela. */}
             <div className="flex min-w-0 items-center gap-3">
               <SidebarTrigger />
-              <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">
+              <h1
+                title={title}
+                className="truncate text-lg font-semibold tracking-tight text-foreground"
+              >
                 {title}
               </h1>
             </div>

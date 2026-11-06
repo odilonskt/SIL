@@ -4,7 +4,7 @@ import type { ProductStats } from "./types";
 
 export function ProductStatsCards({ stats }: Readonly<{ stats: ProductStats }>): React.JSX.Element {
   return (
-    <div className="mt-6 grid grid-cols-3 gap-4">
+    <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">

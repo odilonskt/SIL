@@ -102,8 +102,12 @@ export function StaffUserSearch() {
                 className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{target.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{target.email}</p>
+                  <p className="truncate text-sm font-medium" title={target.name}>
+                    {target.name}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground" title={target.email}>
+                    {target.email}
+                  </p>
                 </div>
                 {!target.isActive && <Badge variant="destructive">Inativo</Badge>}
               </li>

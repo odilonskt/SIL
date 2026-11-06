@@ -138,8 +138,12 @@ export function AffiliateLinksList() {
                       {clicksById.get(link.id) ?? 0} cliques
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-sm text-muted-foreground">{link.input}</p>
-                  <p className="mt-1 truncate text-sm font-medium">{link.shortUrl}</p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground" title={link.input}>
+                    {link.input}
+                  </p>
+                  <p className="mt-1 truncate text-sm font-medium" title={link.shortUrl}>
+                    {link.shortUrl}
+                  </p>
                   {copyError === link.id && (
                     <p className="mt-1 text-xs text-destructive">
                       Não foi possível copiar automaticamente — selecione o link acima.
@@ -194,7 +198,7 @@ export function AffiliateLinksList() {
       )}
 
       {analytics && (
-        <div className="mt-6 grid grid-cols-2 gap-4">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
