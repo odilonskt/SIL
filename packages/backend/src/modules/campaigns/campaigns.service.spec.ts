@@ -434,6 +434,13 @@ describe('CampaignsService', () => {
         publish: jest.fn().mockResolvedValue({ success: false, errorMessage: 'timeout' }),
       };
       publisherRegistry.resolve.mockReturnValue(publisher);
+      // As operações do $transaction são as promessas devolvidas por update/updateMany: sem retorno
+      // elas seriam `undefined` e o `toHaveBeenCalledWith` abaixo não provaria nada (Jest 30 recusa
+      // `objectContaining({})` contra undefined).
+      const updatePost = { op: 'salesPost.update' };
+      const updateTargets = { op: 'salesPostTarget.updateMany' };
+      prisma.salesPost.update.mockReturnValue(updatePost);
+      prisma.salesPostTarget.updateMany.mockReturnValue(updateTargets);
       prisma.$transaction.mockResolvedValue([
         { id: 'post-1', message: 'Produto', status: 'FAILED' },
       ]);
@@ -441,10 +448,7 @@ describe('CampaignsService', () => {
       const result = await service.runOnce('user-1', 'camp-1');
 
       expect(publisher.publish).toHaveBeenCalledTimes(1);
-      expect(prisma.$transaction).toHaveBeenCalledWith([
-        expect.objectContaining({}),
-        expect.objectContaining({}),
-      ]);
+      expect(prisma.$transaction).toHaveBeenCalledWith([updatePost, updateTargets]);
       expect(prisma.salesPost.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'FAILED' } }),
       );
