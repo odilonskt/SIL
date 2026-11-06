@@ -664,6 +664,12 @@ model SalesPostTarget {
   status       SalesPostStatus      @default(DRAFT)
   sentAt       DateTime?
   errorMessage String?
+  // Claim atômico do dispatch (#67): não nulo enquanto um worker está
+  // publicando este alvo (compare-and-set via updateMany), limpo de volta a
+  // nulo na mesma transação que grava o resultado. TTL de segurança contra
+  // worker morto (CLAIM_TTL_MS em sales-posts.service.ts) permite reclamar um
+  // claim velho — ver design.md da change harden-automation-dispatch-claim-and-safety.
+  claimedAt    DateTime?
   salesPost    SalesPost            @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
   connection   SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   clicks       AffiliateLinkClick[]
