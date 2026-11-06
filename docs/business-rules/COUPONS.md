@@ -1,0 +1,52 @@
+# Cupons de afiliado (BR-COUP)
+
+Cupom aqui é **cupom de loja** (marketplace) que o afiliado divulga. Nenhum cupom dá desconto no plano do SIL: os
+pagamentos não leem `Coupon` (o único desconto do SIL é o de indicação, [REFERRALS.md](REFERRALS.md)).
+
+Modelo, endpoints e limites do v1 já estão em [../AFFILIATE_COUPONS.md](../AFFILIATE_COUPONS.md); este arquivo só
+dá IDs às regras, aponta a evidência e registra o que diverge. Código: `modules/coupons/`. Modelo: `Coupon`
+(`prisma/schema.prisma:368-391`); `AffiliateLink.couponId` (`:281-287`).
+
+## Regra crítica (forma completa)
+
+### BR-COUP-001 — Só cupom válido é listado, compartilhado ou publicado
+
+- **Domínio:** Cupons · **Tipo:** comercial (honestidade) + técnica · **Status:** implementada · **Prioridade:** P0
+- **Descrição:** cupom só aparece, gera link ou entra num post se `status = ACTIVE` e `startsAt ≤ agora < expiresAt`.
+- **Objetivo de negócio:** não divulgar cupom vencido (propaganda enganosa e frustração do comprador).
+- **Ator:** usuário (listar, compartilhar), sistema (campanha).
+- **Validações obrigatórias:** filtro único `coupon-validity.ts`; revalidação na hora do envio da campanha.
+- **Fluxos alternativos:** `share` de cupom vencido, pausado ou futuro → 404; template com `{cupom}`/`{validade}` e
+  oferta sem cupom válido → oferta pulada; nenhuma sobra → 404 sem post.
+- **Restrição conhecida:** rascunho `SEMI_AUTOMATIC` aprovado depois do vencimento sai com o texto antigo (não
+  revalida na aprovação, BR-PUB-004).
+- **Impacto no banco:** leitura de `Coupon`; `AffiliateLink(userId, couponId)` único.
+- **Impacto na API:** `GET /coupons`, `POST /coupons/:id/share`, execução de campanha.
+- **Evidência:** `coupons/coupon-validity.ts:2-4`; `coupons.service.ts:117-165`; `campaigns/campaigns.service.ts:196-257`.
+- **Cenários de teste:** existentes `coupons.service.spec.ts:88,102-161,184`; `campaigns.service.spec.ts:326,334,369`;
+  `affiliate-coupons.realdb.qa.spec.ts:90,186`. Falta: aprovar rascunho com cupom vencido → recusado ou texto
+  atualizado (depende de decisão).
+
+## Demais regras (forma compacta)
+
+| ID | Nome | Status | Prior. | Regra / comportamento | Evidência | Testes |
+|---|---|---|---|---|---|---|
+| BR-COUP-002 | Cupom é curado pelo ADMIN | implementada | P1 | CRUD em `/admin/coupons` com `@Roles('ADMIN')`; USER → 403; auditoria sem o código | `coupons.controller.ts:23-54`; `coupons.service.ts:81-111` | `coupons.service.spec.ts:193,202` |
+| BR-COUP-003 | Validação do cupom | implementada | P1 | `expiresAt > startsAt`; PERCENT 1-100; FIXED > 0; FREE_SHIPPING sem valor; `targetUrl` https aceita pelo provider da loja (sem provider → 400); `code` 1-64, `title` 1-120, `terms` ≤ 500 | `coupons.service.ts:39-74`; `dto/coupon.dto.ts:16-62` | `coupons.service.spec.ts:65-80,210-243` |
+| BR-COUP-004 | Compartilhar é idempotente | implementada | P1 | Um link por (usuário, cupom); corrida resolvida pelo `P2002`; passa por cota de links e tag do usuário; `couponId` nunca vem do corpo | `coupons.service.ts:137-165`; `prisma/schema.prisma:284` | `coupons.service.spec.ts:102-161` |
+| BR-COUP-005 | "Usos" = cliques | implementada | P0 | Uso real no marketplace não é observável; métrica = cliques nos links do cupom (BR-ANLT-007) | `analytics/analytics.service.ts:197-215` | `analytics.coupons.spec.ts:4,37` |
+| BR-COUP-006 | Excluir cupom preserva links | implementada | P3 | FK `SetNull` | `coupons.service.ts:100-106` | `coupons.service.spec.ts:250,263` |
+| BR-COUP-007 | Aviso "link de afiliado" em post com cupom | implementada | P1 | Acrescentado se ausente | `campaigns.service.ts:253-257` | `campaigns.service.spec.ts:300` |
+| BR-COUP-008 | Ingestão por API oficial | ausente | P3 | Só cadastro manual (#182) | — | — |
+
+## Divergências com `AFFILIATE_COUPONS.md`
+
+- O doc cita `{{couponCode}}`, `{{couponDiscount}}`, `{{couponExpires}}`; o código usa `{cupom}` e `{validade}` e não
+  tem variável de desconto (`content/utils/template-syntax-migration.ts:18-24`). Atualizar o doc.
+- `Coupon.code` não é único: o mesmo código pode ser cadastrado duas vezes.
+
+## Dúvidas para decisão humana
+
+- `code` deve ser único por loja?
+- Rascunho aprovado após o vencimento do cupom: recusar, ou reenviar sem a linha do cupom?
+- Algum cupom vai dar desconto no plano do SIL? (hoje nunca; códigos de resgate são #191)
