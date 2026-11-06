@@ -14,6 +14,8 @@ Competitor references (e.g. DivulgaNinja) inspire features and UX only: never co
 pricing, metrics claims or testimonials, and never build their unofficial-API features (reading/monitoring WhatsApp
 groups, scraping offers). Every claim on our pages must be true for our product or labeled "Exemplo".
 
+Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econômico/padrão/profundo).
+
 ## Find things cheaply (read this before opening files)
 
 1. **Code map first:** `graphify explain "<Symbol>"`, `graphify query "<question>"`, `graphify path "A" "B"`
