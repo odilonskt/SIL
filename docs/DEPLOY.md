@@ -3,6 +3,14 @@
 Este documento descreve o deploy do backend com Docker e CI/CD. O frontend não tem deploy automático desde a
 remoção da Vercel; a hospedagem virá do Terraform (`infra/`).
 
+## 🧪 Staging (homologação)
+
+Antes de produção existe um ambiente de staging: `.github/workflows/staging.yml` builda e valida o compose a cada
+push em `develop` e, se o host estiver configurado, implanta por SSH. É um ambiente separado (compose, rede, portas e
+dados próprios, nunca dados reais de cliente) — ver **[STAGING.md](STAGING.md)** para o fluxo completo, os secrets
+necessários e como provisionar o host. O merge para `main`/`develop` continua sempre manual; staging não aprova nem
+mergeia nada.
+
 ## 📋 Requisitos
 
 - Repositório GitHub

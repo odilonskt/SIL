@@ -1,0 +1,177 @@
+# Staging / homologação. NÃO é um override de docker-compose.prod.yml: arquivo completo e isolado
+# (rede, volumes, portas e dados próprios), pensado para dados descartáveis. NUNCA copiar dump ou
+# segredo de produção para este ambiente. Ver docs/STAGING.md para o fluxo completo e
+# openspec/changes/add-staging-homologation-environment/design.md para as decisões (D1-D6).
+#
+# Uso local (sem o workflow de CI): copie .env.staging.example para .env.staging, exporte as
+# variáveis e rode:
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging build
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging up -d
+#
+# O workflow .github/workflows/staging.yml builda e publica as imagens em ghcr.io a cada push em
+# develop; um host de staging configurado faz só `pull` + `up -d` (ver design.md D3).
+
+services:
+  # ============ DATABASE (dados descartáveis) ============
+  postgres:
+    image: postgres:16-alpine
+    container_name: feedback-staging-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-feedback_staging_db}
+      POSTGRES_USER: ${POSTGRES_USER:-staging}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em .env.staging (nunca a senha de produção)}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    # Sem `ports`: nenhuma porta de banco publicada no host. Inspecionar com
+    # `docker compose -f docker-compose.staging.yml exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB`.
+    volumes:
+      - postgres_staging_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-staging} -d ${POSTGRES_DB:-feedback_staging_db}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - feedback-staging-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+
+  # ============ CACHE / FILAS (BullMQ, rate limit) ============
+  redis:
+    image: redis:7-alpine
+    container_name: feedback-staging-redis
+    command: ['redis-server', '--appendonly', 'yes']
+    # Sem `ports`: só alcançável de dentro da rede feedback-staging-network.
+    volumes:
+      - redis_staging_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - feedback-staging-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  # ============ BACKEND (NestJS) ============
+  backend:
+    # `image`: o host de staging faz só pull desta tag (publicada por staging.yml a cada push em
+    # develop). `build`: mesmo Dockerfile/alvo de produção, para quem quiser buildar localmente sem
+    # depender do ghcr.io (`docker compose -f docker-compose.staging.yml build backend`).
+    image: ${STAGING_BACKEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-backend:staging}
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+      target: production
+    container_name: feedback-staging-backend
+    environment:
+      # NODE_ENV continua 'production' (o schema Zod do backend só aceita development|production|test;
+      # ver design.md D1). A distinção staging-vs-produção é de infraestrutura, não de código.
+      NODE_ENV: production
+      APP_PORT: 3001
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-staging}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em .env.staging}@postgres:5432/${POSTGRES_DB:-feedback_staging_db}'
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em .env.staging (nunca o secret de produção)}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3100}
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      TZ: UTC
+      AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
+      REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      # Igual à nota de docker-compose.prod.yml: só suba para 1 depois que o nginx for o único ponto
+      # de entrada público (hoje nginx é opcional aqui também, ver o serviço `nginx` abaixo).
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    ports:
+      - '${STAGING_BACKEND_PORT:-3101}:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - feedback-staging-network
+    restart: unless-stopped
+    healthcheck:
+      # wget (busybox) em vez do utilitário HTTP que só o estágio de desenvolvimento da imagem instala
+      # (ver Dockerfile do backend): o estágio `production` (node:22-alpine) não o tem, só wget.
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/api/v1/status']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 768M
+
+  # ============ FRONTEND (Next.js) ============
+  frontend:
+    image: ${STAGING_FRONTEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-frontend:staging}
+    build:
+      context: .
+      dockerfile: packages/frontend/Dockerfile
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3101/api}
+        NEXT_PUBLIC_ENV: staging
+    container_name: feedback-staging-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3101/api}
+      NEXT_PUBLIC_ENV: staging
+      NODE_ENV: production
+    ports:
+      - '${STAGING_FRONTEND_PORT:-3100}:3000'
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - feedback-staging-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 768M
+
+  # ============ NGINX (opcional; HTTP só, sem TLS — ver design.md D5) ============
+  nginx:
+    image: nginx:latest
+    container_name: feedback-staging-nginx
+    ports:
+      - '${STAGING_HTTP_PORT:-8080}:80'
+    volumes:
+      - ./nginx.staging.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - feedback-staging-network
+    restart: unless-stopped
+    profiles: ['nginx-optional']
+
+volumes:
+  postgres_staging_data:
+    name: postgres_staging_data
+  redis_staging_data:
+    name: redis_staging_data
+
+networks:
+  feedback-staging-network:
+    name: feedback-staging-network
+    driver: bridge
