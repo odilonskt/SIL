@@ -27,8 +27,8 @@ export class SocialConnectionsService {
     private readonly credentialCrypto: CredentialCryptoService,
   ) {}
 
-  create(userId: string, dto: CreateSocialConnectionDto) {
-    return this.prisma.socialConnection.create({
+  async create(userId: string, dto: CreateSocialConnectionDto) {
+    const connection = await this.prisma.socialConnection.create({
       data: {
         userId,
         platform: dto.platform,
@@ -37,6 +37,17 @@ export class SocialConnectionsService {
       },
       select: CONNECTION_SUMMARY_SELECT,
     });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'SOCIAL_CONNECTION_CREATED',
+        entity: 'SocialConnection',
+        entityId: connection.id,
+        userId,
+      },
+    });
+
+    return connection;
   }
 
   findAll(userId: string) {
@@ -67,6 +78,19 @@ export class SocialConnectionsService {
       },
     });
 
+    // AuditLog só na rotação de credencial (#74), não em toda atualização
+    // (trocar só o label não é um evento de segurança).
+    if (dto.credential !== undefined) {
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'SOCIAL_CONNECTION_UPDATED',
+          entity: 'SocialConnection',
+          entityId: id,
+          userId,
+        },
+      });
+    }
+
     return this.prisma.socialConnection.findFirst({
       where: { id, userId },
       select: CONNECTION_SUMMARY_SELECT,
@@ -78,6 +102,15 @@ export class SocialConnectionsService {
       id,
       userId,
       notFoundMessage: 'Conexão não encontrada',
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'SOCIAL_CONNECTION_REVOKED',
+        entity: 'SocialConnection',
+        entityId: id,
+        userId,
+      },
     });
 
     return { message: 'Conexão removida com sucesso' };

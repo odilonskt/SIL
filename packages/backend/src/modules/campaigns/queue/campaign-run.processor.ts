@@ -1,4 +1,4 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { CampaignsService } from '../campaigns.service';
@@ -34,5 +34,20 @@ export class CampaignRunProcessor extends WorkerHost {
     );
 
     return this.campaignsService.runOnce(owner.userId, campaignId, job.id);
+  }
+
+  /**
+   * Falha final depois de esgotar as tentativas (#74). `error` pode trazer
+   * uma mensagem de terceiro com segredo embutido — nunca loga
+   * `error.message` nem `job.data` além do id. `job` pode vir `undefined` se
+   * o job estourou o limite de "stalled" e já foi removido pelo
+   * `removeOnFail`.
+   */
+  @OnWorkerEvent('failed')
+  onFailed(job: Job<CampaignRunJobData> | undefined, error: Error) {
+    this.logger.error(
+      `[${job?.id}] campanha ${job?.data.campaignId} falhou definitivamente ` +
+        `(tentativas: ${job?.attemptsMade}, erro: ${error.name})`,
+    );
   }
 }

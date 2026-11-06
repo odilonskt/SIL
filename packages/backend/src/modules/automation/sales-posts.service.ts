@@ -206,6 +206,10 @@ export class SalesPostsService {
       throw new ConflictException('Este post já não está mais em rascunho');
     }
 
+    await this.prisma.auditLog.create({
+      data: { action: 'SALES_POST_APPROVED', entity: 'SalesPost', entityId: id, userId },
+    });
+
     await this.dispatchQueue.enqueue(id);
 
     return this.findOne(userId, id);
@@ -232,6 +236,10 @@ export class SalesPostsService {
     if (count !== 1) {
       throw new ConflictException('Este post já não está mais em rascunho');
     }
+
+    await this.prisma.auditLog.create({
+      data: { action: 'SALES_POST_REJECTED', entity: 'SalesPost', entityId: id, userId },
+    });
 
     return this.findOne(userId, id);
   }
@@ -381,29 +389,33 @@ export class SalesPostsService {
       const batch = claimedTargets.slice(i, i + DISPATCH_BATCH_SIZE);
       const batchResults = await Promise.all(
         batch.map(async ({ connectionId, connection }) => {
+          let result: SocialPublishResult;
           try {
             if (!connection.isActive) {
-              return {
-                connectionId,
-                result: { success: false, errorMessage: 'Canal desativado' },
-              };
+              result = { success: false, errorMessage: 'Canal desativado' };
+            } else {
+              const publisher = this.publisherRegistry.resolve(connection.platform);
+              const credential = this.credentialCrypto.decrypt(connection.credential);
+              result = await publisher.publish(credential, {
+                message: salesPost.message,
+                imageUrl: salesPost.imageUrl ?? undefined,
+              });
             }
-
-            const publisher = this.publisherRegistry.resolve(connection.platform);
-            const credential = this.credentialCrypto.decrypt(connection.credential);
-            const result: SocialPublishResult = await publisher.publish(credential, {
-              message: salesPost.message,
-              imageUrl: salesPost.imageUrl ?? undefined,
-            });
-            return { connectionId, result };
           } catch {
             // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
             // para saber se o canal recebeu a mensagem, então é permanente (sem retry).
-            return {
-              connectionId,
-              result: { success: false, errorMessage: 'Erro inesperado ao publicar' },
-            };
+            result = { success: false, errorMessage: 'Erro inesperado ao publicar' };
           }
+
+          // Log por alvo (#74): uma linha por alvo processado, não só o
+          // fechamento final do post — nunca o errorMessage (pode vir de um
+          // publisher de terceiro com detalhe sensível).
+          this.logger.log(
+            `[${correlationId}] alvo ${connectionId} (${connection.platform}): ` +
+              `success=${result.success} retryable=${!!result.retryable}`,
+          );
+
+          return { connectionId, result };
         }),
       );
       results.push(...batchResults);

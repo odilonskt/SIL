@@ -25,6 +25,13 @@ export function Processor(_name: string): ClassDecorator {
   return () => {};
 }
 
+// Decorator de método no-op (#74, @OnWorkerEvent('failed')): nos testes de
+// unidade/e2e o handler é chamado diretamente (nunca via emissão real de
+// evento do BullMQ), então só precisa existir e não lançar ao decorar.
+export function OnWorkerEvent(_eventName: string): MethodDecorator {
+  return () => {};
+}
+
 export class WorkerHost {}
 
 function createFakeQueue() {

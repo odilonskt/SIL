@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -20,6 +20,7 @@ interface PrismaMock {
     updateMany: jest.Mock;
   };
   salesPostTarget: { findMany: jest.Mock; updateMany: jest.Mock };
+  auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
 }
 
@@ -49,6 +50,7 @@ describe('SalesPostsService', () => {
         updateMany: jest.fn(),
       },
       salesPostTarget: { findMany: jest.fn(), updateMany: jest.fn() },
+      auditLog: { create: jest.fn().mockResolvedValue(undefined) },
       $transaction: jest.fn().mockResolvedValue([{ count: 1 }]),
     };
     planAccess = {
@@ -248,6 +250,32 @@ describe('SalesPostsService', () => {
       await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
     });
+
+    it('grava um AuditLog quando a aprovação é bem-sucedida (#74)', async () => {
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce({ id: 'post-1' });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          entity: 'SalesPost',
+          entityId: 'post-1',
+          userId: 'user-1',
+        }),
+      });
+    });
+
+    it('não grava AuditLog quando a aprovação perde a corrida (conflito)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('reject (claim atômico, #67)', () => {
@@ -273,11 +301,28 @@ describe('SalesPostsService', () => {
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
     });
 
+    it('grava um AuditLog quando a rejeição é bem-sucedida (#74)', async () => {
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValueOnce({ id: 'post-1' });
+
+      await service.reject('user-1', 'post-1');
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          entity: 'SalesPost',
+          entityId: 'post-1',
+          userId: 'user-1',
+        }),
+      });
+    });
+
     it('lança ConflictException se a escrita condicionada a status DRAFT não afetar nenhuma linha', async () => {
       prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
       prisma.$transaction.mockResolvedValueOnce([{ count: 0 }]);
 
       await expect(service.reject('user-1', 'post-1')).rejects.toThrow(ConflictException);
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
     });
 
     it('rejeição depois de aprovação concorrente: reject perde a corrida e recebe conflito (post segue SCHEDULED)', async () => {
@@ -627,6 +672,42 @@ describe('SalesPostsService', () => {
         for (const id of connectionIds) {
           expect(writtenFor(id).data).toMatchObject({ status: 'SENT' });
         }
+      });
+    });
+
+    describe('log por alvo (#74)', () => {
+      it('post com dois alvos, um de cada resultado: há uma linha de log por alvo com platform, connectionId, success e retryable', async () => {
+        const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-a', 'TELEGRAM'), target('conn-b', 'DISCORD')]),
+        );
+        publishers({
+          TELEGRAM: jest.fn().mockResolvedValue({ success: true }),
+          DISCORD: jest
+            .fn()
+            .mockResolvedValue({ success: false, retryable: true, errorMessage: 'falhou' }),
+        });
+        prisma.salesPostTarget.findMany.mockResolvedValue([
+          { status: 'SENT' },
+          { status: 'SCHEDULED' },
+        ]);
+
+        // Um alvo retryable faz dispatch lançar RetryableDispatchError (depois
+        // de gravar tudo) pro BullMQ retentar — comportamento existente,
+        // ortogonal ao log por alvo que este teste verifica.
+        await expect(service.dispatch('post-1', 'job-1', false)).rejects.toThrow(
+          RetryableDispatchError,
+        );
+
+        const logged = logSpy.mock.calls.flat().map(String).join('\n');
+        expect(logged).toContain('conn-a');
+        expect(logged).toMatch(/TELEGRAM/);
+        expect(logged).toMatch(/success.*true|true.*success/i);
+        expect(logged).toContain('conn-b');
+        expect(logged).toMatch(/DISCORD/);
+        expect(logged).toMatch(/retryable.*true|true.*retryable/i);
+
+        logSpy.mockRestore();
       });
     });
   });

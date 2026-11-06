@@ -1,11 +1,11 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SocialPlatform, SalesPostStatus } from '../../../generated/prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { AdminLogsQueryDto } from './dto/admin-logs-query.dto';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { ListSalesPostsQueryDto } from './dto/list-sales-posts-query.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
@@ -25,11 +25,8 @@ export class SalesPostsController {
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'ANALYST')
   @Get('admin/logs')
-  findAllLogsForAdmin(
-    @Query('platform') platform?: SocialPlatform,
-    @Query('status') status?: SalesPostStatus,
-  ) {
-    return this.service.findAllLogsForAdmin(platform, status);
+  findAllLogsForAdmin(@Query() query: AdminLogsQueryDto) {
+    return this.service.findAllLogsForAdmin(query.platform, query.status);
   }
 
   @UseGuards(PlanFeatureGuard)
