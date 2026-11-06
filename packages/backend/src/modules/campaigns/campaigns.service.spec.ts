@@ -434,6 +434,12 @@ describe('CampaignsService', () => {
         publish: jest.fn().mockResolvedValue({ success: false, errorMessage: 'timeout' }),
       };
       publisherRegistry.resolve.mockReturnValue(publisher);
+      prisma.salesPost.update.mockReturnValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'FAILED',
+      });
+      prisma.salesPostTarget.updateMany.mockReturnValue({ count: 1 });
       prisma.$transaction.mockResolvedValue([
         { id: 'post-1', message: 'Produto', status: 'FAILED' },
       ]);
