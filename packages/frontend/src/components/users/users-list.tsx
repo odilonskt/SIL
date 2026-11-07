@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLatestRequest } from "@/hooks/use-latest-request";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -58,6 +59,7 @@ export function UsersList() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
+  const startUsersRequest = useLatestRequest();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<PendingAction | null>(null);
 
@@ -70,20 +72,31 @@ export function UsersList() {
   }, [search]);
 
   const loadUsers = useCallback(async () => {
+    // Só a requisição mais recente vale: a anterior é abortada e uma resposta velha nunca sobrescreve a nova.
+    const { signal } = startUsersRequest();
     setIsLoading(true);
     setError("");
     try {
       const response = await api.get<UsersListResponse>("/users", {
         params: { page, limit: PAGE_SIZE, search: debouncedSearch || undefined },
+        signal,
       });
+      if (signal.aborted) {
+        return;
+      }
       setUsers(response.data.users);
       setMeta(response.data.meta);
     } catch (err) {
+      if (signal.aborted) {
+        return;
+      }
       setError(getApiErrorMessage(err, "Erro ao carregar usuários"));
     } finally {
-      setIsLoading(false);
+      if (!signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, startUsersRequest]);
 
   useEffect(() => {
     if (user?.role === "ADMIN") {
