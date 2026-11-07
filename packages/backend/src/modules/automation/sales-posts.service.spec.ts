@@ -1,4 +1,9 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -127,6 +132,53 @@ describe('SalesPostsService', () => {
 
       expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
     });
+
+    describe('falha ao enfileirar o envio (#60)', () => {
+      const input = { message: 'oferta', connectionIds: ['conn-1'] };
+      let errorLog: jest.SpyInstance;
+
+      beforeEach(() => {
+        // O serviço loga o erro de propósito; sem isso a saída do Jest fica poluída.
+        errorLog = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+        prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
+        prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+        dispatchQueue.enqueue.mockRejectedValue(new Error('redis fora: segredo-interno'));
+      });
+
+      afterEach(() => {
+        errorLog.mockRestore();
+      });
+
+      it('fecha o post e os alvos como FAILED, com o motivo, e devolve 503', async () => {
+        await expect(service.create('user-1', input)).rejects.toBeInstanceOf(
+          ServiceUnavailableException,
+        );
+
+        expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith({
+          where: { salesPostId: 'post-1', status: 'SCHEDULED' },
+          data: { status: 'FAILED', errorMessage: 'Falha ao enfileirar o envio' },
+        });
+        expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+          where: { id: 'post-1', status: 'SCHEDULED' },
+          data: { status: 'FAILED' },
+        });
+      });
+
+      it('não vaza o erro original na mensagem devolvida ao usuário', async () => {
+        await expect(service.create('user-1', input)).rejects.toThrow(
+          'Não foi possível enfileirar o envio agora. Tente novamente em instantes.',
+        );
+        await expect(service.create('user-1', input)).rejects.not.toThrow('segredo-interno');
+      });
+
+      it('devolve o mesmo 503 mesmo quando marcar como FAILED também falha', async () => {
+        prisma.$transaction.mockRejectedValue(new Error('banco fora'));
+
+        await expect(service.create('user-1', input)).rejects.toBeInstanceOf(
+          ServiceUnavailableException,
+        );
+      });
+    });
   });
 
   describe('approve (revalidação de canais na execução)', () => {
@@ -170,6 +222,23 @@ describe('SalesPostsService', () => {
 
       await expect(service.approve('user-1', 'post-1')).rejects.toThrow(NotFoundException);
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('falha ao enfileirar depois de aprovar: fecha como FAILED e devolve 503 (#60)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      dispatchQueue.enqueue.mockRejectedValue(new Error('redis fora'));
+      const errorLog = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+
+      errorLog.mockRestore();
+      expect(prisma.salesPost.updateMany).toHaveBeenLastCalledWith({
+        where: { id: 'post-1', status: 'SCHEDULED' },
+        data: { status: 'FAILED' },
+      });
     });
   });
 

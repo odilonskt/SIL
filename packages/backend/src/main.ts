@@ -91,6 +91,10 @@ async function bootstrap() {
     SwaggerModule.setup('docs', app, swaggerDocument);
   }
 
+  // Sem isto o SIGTERM de um deploy mata o processo na hora: o @nestjs/bullmq só fecha os workers (esperando o job
+  // em andamento terminar) e o Prisma e o Redis só desconectam pelos hooks de encerramento do Nest (#60).
+  app.enableShutdownHooks();
+
   const port = configService.get('PORT') || 3001; // ← Porta 3001
   await app.listen(port);
   console.log(`🚀 Servidor rodando em: http://localhost:${port}`);

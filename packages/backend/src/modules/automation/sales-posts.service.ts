@@ -1,4 +1,10 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -42,6 +48,9 @@ const ADMIN_LOG_SELECT = {
     },
   },
 } as const;
+
+// Motivo gravado nos alvos quando o envio não chegou a ser enfileirado (mensagem fixa, sem detalhe do erro).
+const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
 
 @Injectable()
 export class SalesPostsService {
@@ -89,9 +98,43 @@ export class SalesPostsService {
       select: { id: true },
     });
 
-    await this.dispatchQueue.enqueue(salesPost.id);
+    await this.enqueueOrFail(salesPost.id);
 
     return this.findOne(userId, salesPost.id);
+  }
+
+  /**
+   * Se o enfileiramento falhar (ex.: Redis fora do ar), o post já está SCHEDULED no banco e ficaria assim para
+   * sempre, sem nenhum job para enviá-lo (#60). Fecha como FAILED, com o motivo, e devolve um erro claro: o
+   * usuário vê que não saiu e pode tentar de novo. O erro original só vai para o log.
+   */
+  private async enqueueOrFail(salesPostId: string): Promise<void> {
+    try {
+      await this.dispatchQueue.enqueue(salesPostId);
+    } catch (error) {
+      this.logger.error(
+        `sales post ${salesPostId}: falha ao enfileirar o envio: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      try {
+        await this.prisma.$transaction([
+          this.prisma.salesPostTarget.updateMany({
+            where: { salesPostId, status: 'SCHEDULED' },
+            data: { status: 'FAILED', errorMessage: ENQUEUE_FAILED_MESSAGE },
+          }),
+          this.prisma.salesPost.updateMany({
+            where: { id: salesPostId, status: 'SCHEDULED' },
+            data: { status: 'FAILED' },
+          }),
+        ]);
+      } catch (markError) {
+        this.logger.error(
+          `sales post ${salesPostId}: também falhou ao marcar como FAILED: ${markError instanceof Error ? markError.message : String(markError)}`,
+        );
+      }
+      throw new ServiceUnavailableException(
+        'Não foi possível enfileirar o envio agora. Tente novamente em instantes.',
+      );
+    }
   }
 
   findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
@@ -171,7 +214,7 @@ export class SalesPostsService {
       throw new NotFoundException('Post não encontrado');
     }
 
-    await this.dispatchQueue.enqueue(id);
+    await this.enqueueOrFail(id);
 
     return this.findOne(userId, id);
   }
