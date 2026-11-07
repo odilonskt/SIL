@@ -57,6 +57,25 @@ services:
           cpus: '0.25'
           memory: 256M
 
+  # ============ MIGRATIONS (Prisma) ============
+  # Roda `prisma migrate deploy` uma vez e sai. O backend só inicia depois que ele termina com sucesso
+  # (depends_on: service_completed_successfully); se a migração falhar, `up` retorna erro e o backend não sobe.
+  migrate:
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+      target: production
+    container_name: feedback-migrate-prod
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-feedback_db}'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - feedback-network
+    restart: 'no'
+
   # ============ BACKEND (NestJS) ============
   backend:
     build:
@@ -93,6 +112,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      # Avatares enviados (avatar-storage.service.ts grava em process.cwd()/uploads/avatars): sem volume somem a cada recriação.
+      - backend_uploads:/app/packages/backend/uploads
     networks:
       - feedback-network
     restart: unless-stopped
@@ -120,11 +144,12 @@ services:
       dockerfile: packages/frontend/Dockerfile
       target: production
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001/api}
+        # Sem sufixo /api: packages/frontend/src/lib/api.ts já acrescenta /api/v1 à origem.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
         NEXT_PUBLIC_ENV: production
     container_name: feedback-frontend-prod
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001/api}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
       NEXT_PUBLIC_ENV: production
       NODE_ENV: production
     ports:
@@ -174,6 +199,8 @@ volumes:
   postgres_data:
     driver: local
   redis_data:
+    driver: local
+  backend_uploads:
     driver: local
 
 networks:
