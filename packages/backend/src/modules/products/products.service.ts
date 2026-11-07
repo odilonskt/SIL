@@ -1,10 +1,22 @@
 import { createHash } from 'crypto';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
+
+// Teto de sugestões por usuário em 24 h (#81): sem ele qualquer conta autenticada enche a fila de moderação.
+// Janela móvel (não o dia do calendário), então não depende de fuso. É um freio anti-abuso, não uma regra de
+// plano: a contagem e o `create` não são atômicos, e uma rajada paralela pode passar do teto por poucas unidades.
+export const MAX_SUGGESTIONS_PER_DAY = 10;
+const SUGGESTION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // Só os campos do autor de um feedback que a UI realmente usa (nome +
 // avatar) — nunca o hash de senha, e nunca o resto do UserProfile
@@ -77,6 +89,19 @@ export class ProductsService {
    * de `create()`, que é ação de admin e já entra aprovada.
    */
   async suggest(userId: string, createProductDto: CreateProductDto) {
+    const recentSuggestions = await this.prisma.product.count({
+      where: {
+        suggestedByUserId: userId,
+        createdAt: { gte: new Date(Date.now() - SUGGESTION_WINDOW_MS) },
+      },
+    });
+    if (recentSuggestions >= MAX_SUGGESTIONS_PER_DAY) {
+      throw new HttpException(
+        'Limite diário de sugestões de produto atingido. Tente novamente mais tarde.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const product = await this.prisma.product.create({
       data: {
         ...createProductDto,
