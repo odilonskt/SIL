@@ -109,7 +109,7 @@ export class ComposerService {
     if (key) {
       const replay = await this.findReplay(this.prisma, userId, key, requestHash);
       if (replay) {
-        return replay;
+        return this.reenqueueIfScheduled(replay);
       }
     }
     const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
@@ -207,7 +207,7 @@ export class ComposerService {
         return tx.salesPost.create({ data: createData(), select });
       });
       if ('replayed' in created) {
-        return created;
+        return this.reenqueueIfScheduled(created);
       }
       salesPost = created;
       await this.enqueueOrCleanUp(userId, salesPost.id, scheduledAt);
@@ -345,6 +345,30 @@ export class ComposerService {
         })),
       });
     }
+  }
+
+  /**
+   * Replay de um post ainda SCHEDULED: o 1º pedido pode ter morrido entre o commit e o enqueue (ou o Redis caiu e a
+   * limpeza também falhou), e sem isto a chave repetida devolveria 200 e o post nunca sairia. O `jobId` é
+   * determinístico: se o job já existe o BullMQ ignora, se sumiu ele volta. Em falha NÃO apaga o post (o 1º pedido
+   * pode ter dado certo): responde 503 e o cliente repete a mesma chave.
+   */
+  private async reenqueueIfScheduled(replay: ComposeReplay): Promise<ComposeReplay> {
+    const { id, status, scheduledAt } = replay.salesPost;
+    if (status !== 'SCHEDULED') {
+      return replay;
+    }
+    try {
+      await this.dispatchQueue.enqueue(id, scheduledAt ?? undefined);
+    } catch (error) {
+      this.logger.error(
+        `Falha ao reenfileirar o sales post ${id}: ${error instanceof Error ? error.message : 'erro'}`,
+      );
+      throw new ServiceUnavailableException(
+        'Não foi possível confirmar o agendamento agora. Repita a mesma requisição, com a mesma Idempotency-Key.',
+      );
+    }
+    return replay;
   }
 
   /**

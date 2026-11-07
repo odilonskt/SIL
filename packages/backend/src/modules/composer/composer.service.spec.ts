@@ -556,7 +556,7 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
   });
 
   describe('idempotência', () => {
-    it('segunda chamada com a mesma Idempotency-Key devolve o mesmo post e não cria, não consulta provider, não enfileira', async () => {
+    it('segunda chamada com a mesma Idempotency-Key devolve o mesmo post e não cria nem consulta provider; só reenfileira o mesmo job (idempotente)', async () => {
       const ctx = build();
       ctx.connections(CONN_A);
 
@@ -566,7 +566,7 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       expect(second.replayed).toBe(true);
       expect(second.salesPost.id).toBe(first.salesPost.id);
       expect(ctx.prisma.salesPost.create).toHaveBeenCalledTimes(1);
-      expect(ctx.dispatchQueue.enqueue).toHaveBeenCalledTimes(1);
+      expect(ctx.dispatchQueue.enqueue.mock.calls.map(([id]) => id)).toEqual(['post-1', 'post-1']);
       expect(ctx.validateProductUrl).toHaveBeenCalledTimes(1);
       expect(ctx.affiliateLinks.create).toHaveBeenCalledTimes(1);
       expect(ctx.posts).toHaveLength(1);
@@ -582,9 +582,55 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       ]);
 
       expect(ctx.posts).toHaveLength(1);
-      expect(ctx.dispatchQueue.enqueue).toHaveBeenCalledTimes(1);
+      expect(ctx.dispatchQueue.enqueue.mock.calls.map(([id]) => id)).toEqual(['post-1', 'post-1']);
       expect(a.salesPost.id).toBe(b.salesPost.id);
       expect([a.replayed, b.replayed].sort()).toEqual([false, true]);
+    });
+
+    it('replay de post ainda SCHEDULED reenfileira: o 1º pedido morreu antes do enqueue e a limpeza também falhou', async () => {
+      const ctx = build();
+      ctx.connections(CONN_A);
+      const when = inMinutes(30);
+      const input = dto({ mode: 'schedule', scheduledAt: when.toISOString() });
+      ctx.dispatchQueue.enqueue.mockRejectedValueOnce(new Error('redis fora'));
+      ctx.prisma.salesPost.deleteMany.mockRejectedValueOnce(new Error('banco fora'));
+
+      await expect(ctx.service.compose(U1, input, KEY)).rejects.toThrow('banco fora');
+      expect(ctx.posts).toHaveLength(1); // órfão: SCHEDULED e sem job
+
+      const retry = await ctx.service.compose(U1, input, KEY);
+
+      expect(retry.replayed).toBe(true);
+      expect(ctx.dispatchQueue.enqueue).toHaveBeenLastCalledWith('post-1', when);
+      expect(ctx.posts).toHaveLength(1);
+    });
+
+    it('replay: se o reenfileiramento falhar responde 503 e NÃO apaga o post; repetir a chave de novo funciona', async () => {
+      const ctx = build();
+      ctx.connections(CONN_A);
+      await composed(ctx, publish(), KEY);
+      ctx.dispatchQueue.enqueue.mockRejectedValueOnce(new Error('redis fora'));
+
+      const error = await rejection(ctx.service.compose(U1, publish(), KEY));
+
+      expect(error.getStatus()).toBe(503);
+      expect(ctx.prisma.salesPost.deleteMany).not.toHaveBeenCalled();
+      expect(ctx.posts).toHaveLength(1);
+
+      const again = await ctx.service.compose(U1, publish(), KEY);
+      expect(again.replayed).toBe(true);
+    });
+
+    it('replay de post que já saiu do SCHEDULED (ex.: SENT) não reenfileira', async () => {
+      const ctx = build();
+      ctx.connections(CONN_A);
+      await composed(ctx, publish(), KEY);
+      ctx.posts[0].status = 'SENT';
+
+      const again = await ctx.service.compose(U1, publish(), KEY);
+
+      expect(again.replayed).toBe(true);
+      expect(ctx.dispatchQueue.enqueue).toHaveBeenCalledTimes(1);
     });
 
     it('replay vale mesmo depois que o scheduledAt ficou perto ou no passado', async () => {
