@@ -52,6 +52,9 @@ const ADMIN_LOG_SELECT = {
 // Motivo gravado nos alvos quando o envio não chegou a ser enfileirado (mensagem fixa, sem detalhe do erro).
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
 
+// 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
+const POST_ALREADY_HANDLED_MESSAGE = 'Este post já foi aprovado, rejeitado ou enviado';
+
 @Injectable()
 export class SalesPostsService {
   private readonly logger = new Logger(SalesPostsService.name);
@@ -201,20 +204,7 @@ export class SalesPostsService {
 
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
-    const [{ count }] = await this.prisma.$transaction([
-      this.prisma.salesPost.updateMany({
-        where: { id, userId },
-        data: { status: 'SCHEDULED' },
-      }),
-      this.prisma.salesPostTarget.updateMany({
-        where: { salesPostId: id },
-        data: { status: 'SCHEDULED' },
-      }),
-    ]);
-
-    if (count !== 1) {
-      throw new NotFoundException('Post não encontrado');
-    }
+    await this.leaveDraft(userId, id, 'SCHEDULED');
 
     await this.enqueueOrFail(id);
 
@@ -225,20 +215,7 @@ export class SalesPostsService {
     const salesPost = await this.getOwnedDraft(userId, id);
     assertValidSalesPostTransition(salesPost.status, 'CANCELED');
 
-    const [{ count }] = await this.prisma.$transaction([
-      this.prisma.salesPost.updateMany({
-        where: { id, userId },
-        data: { status: 'CANCELED' },
-      }),
-      this.prisma.salesPostTarget.updateMany({
-        where: { salesPostId: id },
-        data: { status: 'CANCELED' },
-      }),
-    ]);
-
-    if (count !== 1) {
-      throw new NotFoundException('Post não encontrado');
-    }
+    await this.leaveDraft(userId, id, 'CANCELED');
 
     return this.findOne(userId, id);
   }
@@ -259,10 +236,35 @@ export class SalesPostsService {
       throw new NotFoundException('Post não encontrado');
     }
     if (salesPost.status !== 'DRAFT') {
-      throw new NotFoundException('Este post já foi aprovado, rejeitado ou enviado');
+      throw new NotFoundException(POST_ALREADY_HANDLED_MESSAGE);
     }
 
     return salesPost;
+  }
+
+  /**
+   * Sai de DRAFT com compare-and-set (#67): `status: 'DRAFT'` no `where` faz quem perde a corrida (duas aprovações, ou
+   * aprovar e rejeitar ao mesmo tempo) levar 404 sem enfileirar nada. Post e alvos mudam na mesma transação, e os
+   * alvos só se o post foi de fato reivindicado: o estado nunca fica pela metade.
+   */
+  private async leaveDraft(
+    userId: string,
+    id: string,
+    next: 'SCHEDULED' | 'CANCELED',
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.salesPost.updateMany({
+        where: { id, userId, status: 'DRAFT' },
+        data: { status: next },
+      });
+      if (count !== 1) {
+        throw new NotFoundException(POST_ALREADY_HANDLED_MESSAGE);
+      }
+      await tx.salesPostTarget.updateMany({
+        where: { salesPostId: id, status: 'DRAFT' },
+        data: { status: next },
+      });
+    });
   }
 
   /**
@@ -341,6 +343,15 @@ export class SalesPostsService {
 
     if (!salesPost) {
       this.logger.warn(`[${correlationId}] sales post ${salesPostId} não existe mais`);
+      return;
+    }
+
+    // Rejeitado (ou já finalizado) depois de enfileirado: não publica nada. Sem esta guarda um post cancelado ainda
+    // sairia, porque o job já estava na fila (#67).
+    if (salesPost.status !== 'SCHEDULED') {
+      this.logger.warn(
+        `[${correlationId}] sales post ${salesPostId} está ${salesPost.status}, não SCHEDULED; nada a publicar`,
+      );
       return;
     }
 
