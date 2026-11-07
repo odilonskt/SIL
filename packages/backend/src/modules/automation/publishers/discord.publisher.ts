@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
+  isHttpUrl,
   networkFailure,
   parseCredential,
+  readJson,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -14,6 +18,10 @@ import {
 
 interface DiscordCredential {
   webhookUrl: string;
+}
+
+interface DiscordMessageResponse {
+  id?: string;
 }
 
 const LABEL = 'Discord';
@@ -30,6 +38,13 @@ export class DiscordPublisher implements SocialPublisher {
       return {
         success: false,
         errorMessage: 'Credencial de Discord inválida (webhookUrl ausente)',
+      };
+    }
+    // Texto que não é URL http/https faria o fetch lançar (virava falha de rede com 3 tentativas à toa).
+    if (!isHttpUrl(cred.webhookUrl)) {
+      return {
+        success: false,
+        errorMessage: 'Credencial de Discord inválida (webhookUrl não é uma URL http/https)',
       };
     }
 
@@ -56,6 +71,13 @@ export class DiscordPublisher implements SocialPublisher {
       return httpFailure(LABEL, response.status);
     }
 
-    return { success: true };
+    // Sem `?wait=true` a API responde 204 sem corpo; com `wait` devolve a mensagem criada (id). Um 200 sem id
+    // (ex.: HTML de gateway) não confirma nada. A própria doc avisa que, sem `wait`, mensagem não salva não gera
+    // erro: o 204 é a melhor confirmação possível sem mudar a requisição.
+    if (response.status === 204) {
+      return { success: true };
+    }
+    const body = await readJson<DiscordMessageResponse>(response);
+    return hasId(body.id) ? { success: true } : unconfirmedFailure(LABEL);
   }
 }

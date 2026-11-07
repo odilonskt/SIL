@@ -5,7 +5,65 @@ describePublisherContract(
   'DiscordPublisher',
   () => new DiscordPublisher(),
   JSON.stringify({ webhookUrl: 'https://discord.example/webhook' }),
+  undefined,
+  {
+    nonJson200Succeeds: false,
+    unconfirmed200Succeeds: false,
+    confirmation: { status: 204, body: '' },
+  },
 );
+
+describe('DiscordPublisher: webhookUrl e confirmação (#97)', () => {
+  const publish = (webhookUrl: unknown) =>
+    new DiscordPublisher().publish(JSON.stringify({ webhookUrl }), { message: 'oferta' });
+  let fetchSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    fetchSpy = jest.spyOn(global, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it.each([
+    ['texto que não é URL', 'nao-e-url'],
+    ['esquema ftp', 'ftp://servidor/webhook'],
+    ['sem esquema', 'discord.com/api/webhooks/1/x'],
+    ['vazia', ''],
+    ['só espaços', '   '],
+    ['que não é texto', 123],
+  ])(
+    'webhookUrl %s: falha permanente sem chamar fetch nem repetir a URL na mensagem',
+    async (_nome, webhookUrl) => {
+      const result = await publish(webhookUrl);
+
+      expect(result).toMatchObject({ success: false });
+      expect(result.retryable).not.toBe(true);
+      expect(result.errorMessage).not.toContain('nao-e-url');
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['https://discord.com/api/webhooks/1/x', 'http://localhost:9000/hook'])(
+    'webhookUrl http/https válida (%s) chega ao fetch',
+    async (webhookUrl) => {
+      fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
+
+      await expect(publish(webhookUrl)).resolves.toEqual({ success: true });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('200 com o id da mensagem (resposta de `?wait=true`) também confirma', async () => {
+    fetchSpy.mockResolvedValue(new Response('{"id":"1234567890"}', { status: 200 }));
+
+    await expect(publish('https://discord.com/api/webhooks/1/x')).resolves.toEqual({
+      success: true,
+    });
+  });
+});
 
 describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
   const credential = JSON.stringify({ webhookUrl: 'https://discord.example/webhook' });
