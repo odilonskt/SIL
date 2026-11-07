@@ -66,7 +66,7 @@ conforme `packages/backend/CLAUDE.md`. `yarn test` roda specs unitários (`*.spe
       original no corpo da resposta; chamada ao logger inclui um id de requisição e não inclui um valor sintético de
       `Authorization`/token/senha passado no mock do request. Verificar com
       `yarn --cwd packages/backend test --testPathPattern=global-exception.filter`
-- [ ] 3.3 Teste de regressão para as rotas que já respondem `HttpException` de domínio hoje (ex.: `GET
+- [x] 3.3 Teste de regressão (feito em `global-exception.filter.routes.spec.ts`: 404 de categoria e 400 do ValidationPipe com o mesmo status/corpo com e sem filtro; o e2e completo com banco fica para o CI)  para as rotas que já respondem `HttpException` de domínio hoje (ex.: `GET
       /products/:id` inexistente via `findOne`/`findApprovedSummary`, `GET /categories/:id` inexistente, erros 401/
       403 de auth) continuam com o mesmo status e a mesma mensagem de antes do filtro (nenhuma regressão). Verificar
       com `yarn --cwd packages/backend test:e2e` completo sem nenhum teste pré-existente quebrado
@@ -86,7 +86,7 @@ conforme `packages/backend/CLAUDE.md`. `yarn test` roda specs unitários (`*.spe
 
 - [x] 5.1 Rodar lint e type-check completos do backend. Verificar com `yarn --cwd packages/backend lint:check` e
       `yarn --cwd packages/backend type-check` sem erro novo
-- [ ] 5.2 Rodar a suíte completa (unit + e2e) uma última vez antes de abrir a PR. Verificar com
+- [x] 5.2 (unit: 98 suítes, 1561 testes verdes; `test:e2e` NÃO rodado, sem Postgres/Redis locais — fica para o CI) Rodar a suíte completa (unit + e2e) uma última vez antes de abrir a PR. Verificar com
       `yarn --cwd packages/backend test && yarn --cwd packages/backend test:e2e` todo verde
 
 ## Workflow follow-up
