@@ -346,7 +346,15 @@ export class SalesPostsService {
     const hasPending = allTargets.some((target) => target.status === 'SCHEDULED');
 
     if (!hasPending) {
-      const allSent = allTargets.every((target) => target.status === 'SENT');
+      // `every` sobre lista vazia é `true`: sem nenhum alvo (ex.: canal removido entre agendar e despachar) nada foi
+      // enviado, então nunca pode virar SENT (#70).
+      if (allTargets.length === 0) {
+        this.logger.warn(
+          `[${correlationId}] sales post ${salesPostId} não tem nenhum alvo; fechando como FAILED`,
+        );
+      }
+      const allSent =
+        allTargets.length > 0 && allTargets.every((target) => target.status === 'SENT');
       const nextStatus: SalesPostStatus = allSent ? 'SENT' : 'FAILED';
 
       assertValidSalesPostTransition(salesPost.status, nextStatus);
