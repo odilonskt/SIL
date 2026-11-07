@@ -57,7 +57,11 @@ describe('CampaignsService', () => {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
   };
-  let campaignQueue: { upsertRepeatable: jest.Mock; removeRepeatable: jest.Mock };
+  let campaignQueue: {
+    upsertRepeatable: jest.Mock;
+    removeRepeatable: jest.Mock;
+    enqueueRunNow: jest.Mock;
+  };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
   let module: TestingModule;
@@ -80,7 +84,11 @@ describe('CampaignsService', () => {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
     };
-    campaignQueue = { upsertRepeatable: jest.fn(), removeRepeatable: jest.fn() };
+    campaignQueue = {
+      upsertRepeatable: jest.fn(),
+      removeRepeatable: jest.fn(),
+      enqueueRunNow: jest.fn().mockResolvedValue('manual-camp-1-uuid'),
+    };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
 
@@ -240,6 +248,38 @@ describe('CampaignsService', () => {
       );
 
       await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('requestRunOnce (execução manual na fila)', () => {
+    beforeEach(() => {
+      planAccess.hasAutomationAccess.mockResolvedValue(true);
+    });
+
+    it('valida e enfileira sem publicar na requisição', async () => {
+      prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+
+      const result = await service.requestRunOnce('user-1', 'camp-1');
+
+      expect(result).toEqual({ queued: true, jobId: 'manual-camp-1-uuid' });
+      expect(campaignQueue.enqueueRunNow).toHaveBeenCalledWith('camp-1');
+      expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+    });
+
+    it('campanha pausada devolve 403 na hora e não enfileira', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+
+      await expect(service.requestRunOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+      expect(campaignQueue.enqueueRunNow).not.toHaveBeenCalled();
+    });
+
+    it('plano sem automação devolve 403 na hora e não enfileira', async () => {
+      planAccess.hasAutomationAccess.mockResolvedValue(false);
+      prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+
+      await expect(service.requestRunOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+      expect(campaignQueue.enqueueRunNow).not.toHaveBeenCalled();
     });
   });
 

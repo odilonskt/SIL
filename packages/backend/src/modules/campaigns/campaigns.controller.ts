@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -45,7 +55,8 @@ export class CampaignsController {
   }
 
   @Post(':id/run-once')
+  @HttpCode(HttpStatus.ACCEPTED)
   runOnce(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.service.runOnce(user.userId, id);
+    return this.service.requestRunOnce(user.userId, id);
   }
 }

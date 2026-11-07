@@ -4,6 +4,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
 import { RespondTicketDto } from './dto/respond-ticket.dto';
+import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 
 const TICKET_SELECT = {
   id: true,
@@ -65,6 +66,7 @@ export class SupportService {
       where: { userId },
       select: TICKET_SELECT,
       orderBy: { createdAt: 'desc' },
+      take: MAX_LIST_ITEMS,
     });
   }
 
