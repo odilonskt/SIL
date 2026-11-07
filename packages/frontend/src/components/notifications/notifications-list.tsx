@@ -55,7 +55,7 @@ export function NotificationsList() {
 
   const markAsRead = async (id: string): Promise<void> => {
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)),
+      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
     );
     try {
       await api.patch(`/notifications/${id}/read`);
@@ -157,7 +157,7 @@ export function NotificationsList() {
             key={notification.id}
             className={cn(
               "flex items-start justify-between gap-3 py-3",
-              !notification.readAt && "font-medium",
+              !notification.readAt && "font-medium"
             )}
           >
             <div>

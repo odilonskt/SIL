@@ -32,7 +32,9 @@ function setup(
   role = "USER"
 ) {
   (usePathname as jest.Mock).mockReturnValue(pathname);
-  (useAuth as jest.Mock).mockReturnValue({ user: { name: "Ana Silva", email: "ana@exemplo.com", role } });
+  (useAuth as jest.Mock).mockReturnValue({
+    user: { name: "Ana Silva", email: "ana@exemplo.com", role },
+  });
   return renderWithIntl(<SidebarProvider>{sidebar}</SidebarProvider>, locale);
 }
 

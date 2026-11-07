@@ -67,7 +67,7 @@ export function AutomationsPage() {
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [tiktokMessage, setTiktokMessage] = useState<{ text: string; destructive: boolean } | null>(
-    null,
+    null
   );
 
   const loadCampaigns = useCallback(async () => {

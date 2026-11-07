@@ -67,7 +67,7 @@ export function CampaignsReport() {
         failedPublications: campaign.failedPublications,
         clicks: campaign.clicks,
         ctr: campaign.ctr ?? "",
-      })),
+      }))
     );
   };
 

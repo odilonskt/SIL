@@ -32,7 +32,7 @@ describe("SkeletonRegion", () => {
         <SkeletonStatGrid count={3} />
         <SkeletonList count={2} action />
         <SkeletonTable rows={2} columns={3} />
-      </SkeletonRegion>,
+      </SkeletonRegion>
     );
     const region = screen.getByRole("status");
     expect(region).toHaveAttribute("aria-busy", "true");
@@ -52,7 +52,7 @@ describe("SkeletonRegion", () => {
         <SkeletonCard />
         <SkeletonText />
         <SkeletonList variant="divided" />
-      </SkeletonRegion>,
+      </SkeletonRegion>
     );
     const pulsing = container.querySelectorAll(".animate-pulse");
     expect(pulsing.length).toBeGreaterThan(5);

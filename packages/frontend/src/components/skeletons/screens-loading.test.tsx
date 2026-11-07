@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 
-import { RequireRole } from "@/components/auth/require-role";
 import { useAuth } from "@/components/auth/auth-provider";
+import { RequireRole } from "@/components/auth/require-role";
 import { renderWithIntl } from "@/test-utils/intl";
 
 import { AffiliateLinksList } from "../affiliate-links/affiliate-links-list";
@@ -132,12 +132,12 @@ describe("API pendente: o esqueleto aparece e some quando resolve", () => {
     mockGet.mockImplementation((url: string) =>
       url.includes("campaign") || url.includes("automation")
         ? Promise.resolve({ data: [] })
-        : new Promise(() => undefined),
+        : new Promise(() => undefined)
     );
     const { container } = renderWithIntl(<AutomationsPage />);
     expect(container.querySelector("[role='status'][aria-busy='true']")).not.toBeNull();
     await waitFor(() =>
-      expect(screen.getByText("Nenhuma automação configurada ainda.")).toBeInTheDocument(),
+      expect(screen.getByText("Nenhuma automação configurada ainda.")).toBeInTheDocument()
     );
   });
 });

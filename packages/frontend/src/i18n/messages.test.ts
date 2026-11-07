@@ -44,18 +44,23 @@ describe("messages/*.json", () => {
     expect(navKeys(file)).toEqual(ptKeys);
   });
 
-  describe.each(["Forms", "Live", "Hero", "Features", "Footer", "Showcase", "Composer"])("namespace %s", (ns) => {
-    const keys = (file: string): string[] =>
-      keyPaths((load(file) as Record<string, unknown>)[ns]).toSorted((a, b) => a.localeCompare(b));
+  describe.each(["Forms", "Live", "Hero", "Features", "Footer", "Showcase", "Composer"])(
+    "namespace %s",
+    (ns) => {
+      const keys = (file: string): string[] =>
+        keyPaths((load(file) as Record<string, unknown>)[ns]).toSorted((a, b) =>
+          a.localeCompare(b)
+        );
 
-    it("existe em pt.json com chaves", () => {
-      expect(keys("pt.json").length).toBeGreaterThan(1);
-    });
+      it("existe em pt.json com chaves", () => {
+        expect(keys("pt.json").length).toBeGreaterThan(1);
+      });
 
-    it.each(files)("%s tem as mesmas chaves de pt.json", (file) => {
-      expect(keys(file)).toEqual(keys("pt.json"));
-    });
-  });
+      it.each(files)("%s tem as mesmas chaves de pt.json", (file) => {
+        expect(keys(file)).toEqual(keys("pt.json"));
+      });
+    }
+  );
 
   it.each(files)("%s tem Nav.skipToContent e Nav.menu não vazios", (file) => {
     const { Nav } = load(file);
@@ -67,8 +72,7 @@ describe("messages/*.json", () => {
 
   // Namespaces novos já nascem com paridade total (Nav ainda é o escopo dos antigos).
   describe.each(["Coupons", "Referrals"])("namespace %s", (ns) => {
-    const keys = (file: string) =>
-      keyPaths(load(file)[ns]).toSorted((a, b) => a.localeCompare(b));
+    const keys = (file: string) => keyPaths(load(file)[ns]).toSorted((a, b) => a.localeCompare(b));
 
     it.each(files)("%s tem as mesmas chaves de pt.json, todas preenchidas", (file) => {
       expect(keys(file)).toEqual(keys("pt.json"));
@@ -80,7 +84,17 @@ describe("messages/*.json", () => {
 });
 
 // Varredura final da Landing (spec landing-conversion): alegações, "em massa" e preço literal.
-const LANDING_NS = ["Nav", "Hero", "Features", "Integrations", "Plans", "FAQ", "CTA", "Footer", "Showcase"];
+const LANDING_NS = [
+  "Nav",
+  "Hero",
+  "Features",
+  "Integrations",
+  "Plans",
+  "FAQ",
+  "CTA",
+  "Footer",
+  "Showcase",
+];
 const ORPHANS = ["integration-flow"];
 const homeDir = join(__dirname, "..", "components", "home");
 const homeSources = readdirSync(homeDir)

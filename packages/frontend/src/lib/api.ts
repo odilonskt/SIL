@@ -274,8 +274,7 @@ export const shareCoupon = async (id: string) =>
 export const getCouponClicks = async () =>
   (await api.get<CouponClicks[]>("/analytics/coupons")).data;
 
-export const listAdminCoupons = async () =>
-  (await api.get<AdminCoupon[]>("/admin/coupons")).data;
+export const listAdminCoupons = async () => (await api.get<AdminCoupon[]>("/admin/coupons")).data;
 
 export const createAdminCoupon = async (input: AdminCouponInput) =>
   (await api.post<AdminCoupon>("/admin/coupons", input)).data;

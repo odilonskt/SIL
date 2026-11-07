@@ -49,7 +49,7 @@ export function BusinessOverviewReport() {
         category: product.category?.name ?? "",
         feedbacks: product._count.feedbacks,
         views: product._count.views,
-      })),
+      }))
     );
   };
 

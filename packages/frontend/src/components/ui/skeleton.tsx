@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * Bloco decorativo de carregamento. Fica oculto para leitor de tela: o anúncio é um só,
  * feito por `SkeletonRegion` (ou por uma `LiveRegion` da própria tela).
  */
-function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+function Skeleton({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDivElement>>) {
   return (
     <div
       aria-hidden="true"
@@ -60,7 +60,7 @@ function SkeletonPageHeader({
       aria-hidden="true"
       className={cn(
         "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",
-        className,
+        className
       )}
     >
       <div className="min-w-0">
@@ -188,9 +188,9 @@ function SkeletonTable({
         ))}
       </div>
       <div className="divide-y divide-border">
-        {Array.from({ length: rows }, (_, r) => (
+        {Array.from({ length: rows }, (_row, r) => (
           <div key={r} className="grid gap-3 py-2" style={template}>
-            {Array.from({ length: columns }, (_, c) => (
+            {Array.from({ length: columns }, (_cell, c) => (
               <Skeleton key={c} className="h-5 w-full" />
             ))}
           </div>

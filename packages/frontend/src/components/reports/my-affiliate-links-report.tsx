@@ -45,7 +45,7 @@ export function MyAffiliateLinksReport() {
         product: link.product?.name ?? "",
         clicks: link.clicks,
         createdAt: new Date(link.createdAt).toLocaleDateString("pt-BR"),
-      })),
+      }))
     );
   };
 

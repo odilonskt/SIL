@@ -47,7 +47,7 @@ function formatAmountToBRL(amount: number): string {
 function getPlanButtonLabel(
   planId: string,
   currentPlanId: string | undefined,
-  checkingOutPlanId: string | null,
+  checkingOutPlanId: string | null
 ): string {
   if (currentPlanId === planId) {
     return "Plano atual";

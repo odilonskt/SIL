@@ -17,7 +17,7 @@ interface RequireRoleProps {
  * — um usuário que chegasse aqui sem o papel ainda levaria 403 de qualquer
  * endpoint que chamasse.
  */
-export function RequireRole({ roles, children }: RequireRoleProps) {
+export function RequireRole({ roles, children }: Readonly<RequireRoleProps>) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {

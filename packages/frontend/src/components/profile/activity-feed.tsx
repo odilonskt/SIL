@@ -45,7 +45,7 @@ const ACTION_META: Record<string, { label: string; icon: LucideIcon }> = {
   SUPPORT_TICKET_UPDATED: { label: "Chamado atualizado", icon: MessageCircle },
 };
 
-export function ActivityFeed({ className }: { className?: string }) {
+export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);

@@ -87,7 +87,7 @@ export function ChangePasswordForm() {
       setError(
         getApiErrorStatus(err) === 401
           ? "Senha atual incorreta."
-          : getApiErrorMessage(err, "Erro ao alterar a senha"),
+          : getApiErrorMessage(err, "Erro ao alterar a senha")
       );
     } finally {
       setIsSaving(false);

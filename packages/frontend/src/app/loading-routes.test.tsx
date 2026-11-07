@@ -8,12 +8,12 @@ import Notifications from "./notifications/loading";
 import Products from "./products/loading";
 import Profile from "./profile/loading";
 import Reports from "./reports/loading";
-import Settings from "./settings/loading";
 import Billing from "./settings/billing/loading";
 import Credentials from "./settings/credentials/loading";
+import Settings from "./settings/loading";
 
 jest.mock("next-intl/server", () => ({
-  getTranslations: async () => (key: string) => (key === "loading" ? "Carregando…" : key),
+  getTranslations: () => Promise.resolve((key: string) => (key === "loading" ? "Carregando…" : key)),
 }));
 jest.mock("@/components/layout/dashboard-shell", () => ({
   DashboardShell: ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -56,6 +56,6 @@ describe("loading.tsx das rotas autenticadas", () => {
       expect(region).toHaveAttribute("aria-busy", "true");
       expect(region).toHaveTextContent(/^Carregando…$/);
       expect(screen.getByRole("main").textContent).toBe("Carregando…");
-    },
+    }
   );
 });

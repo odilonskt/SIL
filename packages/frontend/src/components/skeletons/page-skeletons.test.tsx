@@ -42,7 +42,7 @@ describe("esqueletos de página", () => {
         .querySelectorAll(".animate-pulse")
         .forEach((el) => expect(el.closest("[aria-hidden='true']")).not.toBeNull());
       expect(container.innerHTML).not.toMatch(/(?:bg|text|border)-(?:gray|slate|zinc|neutral)\b/);
-    },
+    }
   );
 
   it("aceita o rótulo traduzido", () => {

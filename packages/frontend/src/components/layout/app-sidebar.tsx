@@ -105,11 +105,7 @@ export function AppSidebar() {
                   const label = t(`navItems.${item.key}`);
                   return (
                     <SidebarMenuItem key={item.key}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={pathname === item.href}
-                        tooltip={label}
-                      >
+                      <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={label}>
                         <Link href={item.href}>
                           <item.icon />
                           <span>{label}</span>
