@@ -27,6 +27,33 @@ export class RedisService implements OnModuleDestroy {
     }
   }
 
+  /** Valor atual de um contador (0 se não existe). Falha aberta: erro vira 0. */
+  async getCounter(key: string): Promise<number> {
+    try {
+      return Number((await this.client.get(key)) ?? 0) || 0;
+    } catch (error) {
+      this.logger.warn(`Redis indisponível ao ler contador: ${(error as Error).message}`);
+      return 0;
+    }
+  }
+
+  /**
+   * Soma 1 ao contador com janela fixa. INCR e EXPIRE ... NX vão na mesma transação (MULTI): o TTL é definido
+   * só se a chave ainda não tem um e nunca fica de fora, então um contador não vira banimento eterno se o
+   * processo cair entre os dois comandos. Falha aberta: erro vira 0.
+   */
+  async incrementCounter(key: string, ttlSeconds: number): Promise<number> {
+    try {
+      const results = await this.client.multi().incr(key).expire(key, ttlSeconds, 'NX').exec();
+      const [error, count] = results?.[0] ?? [new Error('transação vazia'), 0];
+      if (error) throw error;
+      return Number(count) || 0;
+    } catch (error) {
+      this.logger.warn(`Redis indisponível ao somar contador: ${(error as Error).message}`);
+      return 0;
+    }
+  }
+
   async onModuleDestroy() {
     await this.client.quit().catch(() => this.client.disconnect());
   }
