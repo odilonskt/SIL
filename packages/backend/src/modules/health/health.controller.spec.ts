@@ -99,8 +99,32 @@ describe('HealthController (HTTP)', () => {
     await request(app.getHttpServer()).post('/status/unsubscribe').send({}).expect(400);
   });
 
-  it('/status continua isento dos dois throttlers', () => {
-    const keys = Reflect.getMetadataKeys(HealthController.prototype.check);
-    expect(keys.some((k: string) => String(k).includes('THROTTLER:SKIP'))).toBe(true);
+  it('/status é público mas limitado nos dois throttlers (sem SkipThrottle)', () => {
+    const keys = Reflect.getMetadataKeys(HealthController.prototype.check).map(String);
+    expect(keys.some((k) => k.includes('THROTTLER:SKIP'))).toBe(false);
+    expect(keys).toEqual(
+      expect.arrayContaining(['THROTTLER:LIMITdefault', 'THROTTLER:LIMITapi-key']),
+    );
+  });
+
+  it('GET /status: 120 chamadas passam e a 121a recebe 429', async () => {
+    (app.get(HealthService).check as jest.Mock).mockResolvedValue({
+      status: 'ok',
+      timestamp: 't',
+      services: { api: 'up', database: 'up', redis: 'up' },
+    });
+    const http = request(app.getHttpServer());
+    for (let i = 0; i < 120; i++) await http.get('/status').expect(200);
+    await http.get('/status').expect(429);
+  });
+
+  it('GET /status com Redis fora responde 503 com o relatório, sem lançar', async () => {
+    (app.get(HealthService).check as jest.Mock).mockResolvedValue({
+      status: 'degraded',
+      timestamp: 't',
+      services: { api: 'up', database: 'up', redis: 'down' },
+    });
+    const res = await request(app.getHttpServer()).get('/status').expect(503);
+    expect(res.body.services.redis).toBe('down');
   });
 });
