@@ -27,6 +27,15 @@ export class RedisService implements OnModuleDestroy {
     }
   }
 
+  /** Libera uma chave reservada por `claimOnce` (ex.: o processamento falhou e a reentrega deve valer). Falha aberta. */
+  async release(key: string): Promise<void> {
+    try {
+      await this.client.del(key);
+    } catch (error) {
+      this.logger.warn(`Redis indisponível ao liberar chave: ${(error as Error).message}`);
+    }
+  }
+
   /** Valor atual de um contador (0 se não existe). Falha aberta: erro vira 0. */
   async getCounter(key: string): Promise<number> {
     try {

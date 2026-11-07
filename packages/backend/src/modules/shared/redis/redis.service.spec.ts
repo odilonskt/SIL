@@ -6,6 +6,7 @@ const clients: Array<{
   multi: jest.Mock;
   quit: jest.Mock;
   on: jest.Mock;
+  del: jest.Mock;
 }> = [];
 const ctor = jest.fn();
 
@@ -19,6 +20,7 @@ jest.mock('ioredis', () => ({
       multi: jest.fn(),
       quit: jest.fn().mockResolvedValue('OK'),
       on: jest.fn(),
+      del: jest.fn(),
     };
     clients.push(client);
     return client;
@@ -45,6 +47,15 @@ describe('RedisService', () => {
   it('erro do Redis devolve true sem lançar (falha aberta)', async () => {
     clients[0].set.mockRejectedValue(new Error('down'));
     await expect(service.claimOnce('k', 60)).resolves.toBe(true);
+  });
+
+  it('release apaga a chave e não lança se o Redis cair (falha aberta)', async () => {
+    clients[0].del.mockResolvedValueOnce(1);
+    await expect(service.release('k')).resolves.toBeUndefined();
+    expect(clients[0].del).toHaveBeenCalledWith('k');
+
+    clients[0].del.mockRejectedValue(new Error('down'));
+    await expect(service.release('k')).resolves.toBeUndefined();
   });
 
   it('usa uma conexão sem fila offline e encerra no destroy', async () => {

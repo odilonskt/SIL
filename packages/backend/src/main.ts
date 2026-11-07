@@ -17,6 +17,10 @@ async function bootstrap() {
   // DiscordInteractionsController), que uma checagem sobre o objeto já
   // parseado não reproduziria byte a byte.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // Sem isto o Nest não escuta SIGTERM, e o Node como PID 1 do container o ignora: o `docker stop` espera o
+  // prazo e mata com SIGKILL no meio de jobs do BullMQ. Com os hooks, o Nest fecha os workers (que esperam
+  // o job atual terminar) e as conexões antes de sair.
+  app.enableShutdownHooks();
   const configService = app.get(ConfigService);
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
