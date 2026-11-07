@@ -176,6 +176,42 @@ describe('PlanAccessService', () => {
 
       await expect(service.assertCanPublish('user-1')).resolves.toBeUndefined();
     });
+
+    it('não conta rascunho: a contagem exclui DRAFT, só do usuário e do mês', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxPublicationsPerMonth: 10 },
+      });
+      prisma.salesPost.count.mockResolvedValue(0);
+
+      await service.assertCanPublish('user-1');
+
+      expect(prisma.salesPost.count).toHaveBeenCalledWith({
+        where: { userId: 'user-1', status: { not: 'DRAFT' }, createdAt: { gte: expect.any(Date) } },
+      });
+    });
+
+    it('usa o cliente da transação quando informado (checagem sob a trava do composer)', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({
+            status: 'ACTIVE',
+            expiresAt: null,
+            plan: { maxPublicationsPerMonth: 1 },
+          }),
+        },
+        salesPost: { count: jest.fn().mockResolvedValue(1) },
+      };
+
+      await expect(
+        service.assertCanPublish('user-1', tx as unknown as PrismaService),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(tx.salesPost.count).toHaveBeenCalledTimes(1);
+      expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
+      expect(prisma.salesPost.count).not.toHaveBeenCalled();
+    });
   });
 
   describe('hasAutomationAccess', () => {

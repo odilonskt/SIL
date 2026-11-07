@@ -136,6 +136,8 @@ export class SalesPostsService {
   async approve(userId: string, id: string) {
     await this.planAccess.assertUserActive(userId);
     const salesPost = await this.getOwnedDraft(userId, id);
+    // A cota é consumida ao sair de DRAFT (o rascunho não conta, ver PlanAccessService.assertCanPublish).
+    await this.planAccess.assertCanPublish(userId);
 
     // Reverifica no momento da aprovação (não só na criação do rascunho):
     // um canal pode ter sido desconectado/desativado nesse meio-tempo.
@@ -285,6 +287,7 @@ export class SalesPostsService {
           where: { status: 'SCHEDULED' },
           select: {
             connectionId: true,
+            message: true,
             connection: {
               select: { platform: true, credential: true, isActive: true },
             },
@@ -299,7 +302,7 @@ export class SalesPostsService {
     }
 
     const results = await Promise.all(
-      salesPost.targets.map(async ({ connectionId, connection }) => {
+      salesPost.targets.map(async ({ connectionId, message, connection }) => {
         try {
           if (!connection.isActive) {
             return { connectionId, result: { success: false, errorMessage: 'Canal desativado' } };
@@ -308,7 +311,8 @@ export class SalesPostsService {
           const publisher = this.publisherRegistry.resolve(connection.platform);
           const credential = this.credentialCrypto.decrypt(connection.credential);
           const result: SocialPublishResult = await publisher.publish(credential, {
-            message: salesPost.message,
+            // Texto por alvo (composer, #208: assinatura e ?t= do destino); nulo = a mensagem do post.
+            message: message ?? salesPost.message,
             imageUrl: salesPost.imageUrl ?? undefined,
           });
           return { connectionId, result };

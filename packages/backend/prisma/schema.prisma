@@ -678,6 +678,10 @@ model SalesPost {
   imageUrl        String?
   status          SalesPostStatus   @default(DRAFT)
   scheduledAt     DateTime?
+  // Idempotency-Key do composer (#208) e hash do corpo da requisição: mesma chave + mesmo corpo devolve o
+  // mesmo post. Nulo nos posts sem chave (manual, campanha, rascunho); nulos não colidem no índice único.
+  idempotencyKey  String?
+  idempotencyHash String?
   createdAt       DateTime          @default(now())
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   affiliateLink   AffiliateLink?    @relation(fields: [affiliateLinkId], references: [id])
@@ -685,6 +689,7 @@ model SalesPost {
   targets         SalesPostTarget[]
 
   @@unique([campaignId, jobId])
+  @@unique([userId, idempotencyKey])
   @@index([userId])
   @@index([campaignId])
   @@index([affiliateLinkId])
@@ -697,6 +702,9 @@ model SalesPostTarget {
   status       SalesPostStatus      @default(DRAFT)
   sentAt       DateTime?
   errorMessage String?
+  // Texto final deste destino (corpo + assinatura + link ?t=) gravado pelo composer (#208). Nulo = o dispatch
+  // publica SalesPost.message, como sempre.
+  message      String?
   salesPost    SalesPost            @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
   connection   SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   clicks       AffiliateLinkClick[]
