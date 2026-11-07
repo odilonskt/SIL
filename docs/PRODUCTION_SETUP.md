@@ -219,6 +219,16 @@ openssl rand -base64 32
               └──────────┘
 ```
 
+### Migrations, uploads e backup
+
+- O `docker-compose.prod.yml` tem um serviço `migrate` (`prisma migrate deploy`, roda uma vez e sai). O `backend` só
+  inicia depois dele terminar com sucesso; se a migração falhar, `up -d` (e `scripts/prod.sh docker:up`) saem com erro.
+- Avatares enviados ficam no volume nomeado `backend_uploads` (`/app/packages/backend/uploads`) e sobrevivem a
+  recriações do container. O banco fica em `postgres_data`.
+- Backup/restore do Postgres: `make backup ARQUIVO=...` / `make restore ARQUIVO=... CONFIRM_RESTORE=yes`
+  (`scripts/db-backup.sh`); teste primeiro num banco descartável, veja [DEPLOY.md](DEPLOY.md).
+- Postgres 15 em dev, staging, CI e produção.
+
 ## ✅ Checklist Pré-Deploy
 
 - [ ] Clonar repositório

@@ -1,6 +1,6 @@
 # 🏗️  Makefile - Produção & Desenvolvimento
 
-.PHONY: help build start docker-up docker-down docker-logs deploy clean test lint
+.PHONY: help build start docker-up docker-down docker-logs deploy clean test lint backup restore
 
 # 🎯 Default
 help:
@@ -32,6 +32,8 @@ help:
 	@echo "  make health           - Health check"
 	@echo "  make db-migrate       - Executar migrations"
 	@echo "  make db-studio        - Abrir Prisma Studio"
+	@echo "  make backup ARQUIVO=f - pg_dump do Postgres de produção"
+	@echo "  make restore ARQUIVO=f CONFIRM_RESTORE=yes - pg_restore (cuidado)"
 	@echo ""
 
 # ============ DESENVOLVIMENTO ============
@@ -144,6 +146,16 @@ db-migrate:
 db-push:
 	@echo "📊 Fazendo push do schema..."
 	@cd packages/backend && npx prisma db push
+
+# Backup/restore do Postgres de produção (pg_dump -Fc / pg_restore). Teste antes contra um banco descartável:
+# docs/DEPLOY.md, seção "Backup e restauração".
+backup:
+	@test -n "$(ARQUIVO)" || { echo "Uso: make backup ARQUIVO=backups/db-AAAAMMDD.dump"; exit 1; }
+	@bash scripts/db-backup.sh backup "$(ARQUIVO)"
+
+restore:
+	@test -n "$(ARQUIVO)" || { echo "Uso: make restore ARQUIVO=backups/db-AAAAMMDD.dump CONFIRM_RESTORE=yes"; exit 1; }
+	@bash scripts/db-backup.sh restore "$(ARQUIVO)"
 
 db-studio:
 	@echo "📊 Abrindo Prisma Studio..."

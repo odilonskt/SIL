@@ -148,7 +148,7 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/db"
 JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}ABC123XYZ789..."
 DATABASE_URL="postgresql://prod_user:very_secure_password@db.example.com:5432/feedback_prod"
 CORS_ORIGIN="https://app.example.com"
-NEXT_PUBLIC_API_URL="https://api.example.com/api"
+NEXT_PUBLIC_API_URL="https://api.example.com"
 ```
 
 ### Build e Start
@@ -182,8 +182,10 @@ cp .env.production.example .env.production
 docker-compose -f docker-compose.prod.yml build
 docker-compose -f docker-compose.prod.yml up -d
 
-# 3. Executar migrations
-docker-compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy
+# 3. Migrations: já rodam no `up -d` (serviço `migrate`, que o backend aguarda). Se falharem, o `up` sai com
+#    erro e o backend não sobe. Para ver o resultado / checar sem aplicar:
+docker-compose -f docker-compose.prod.yml logs migrate
+docker-compose -f docker-compose.prod.yml run --rm migrate npx prisma migrate status
 
 # 4. Ver status
 docker-compose -f docker-compose.prod.yml ps
@@ -342,7 +344,7 @@ JWT_EXPIRATION="7d"
 
 # URLs
 CORS_ORIGIN="https://app.example.com"
-NEXT_PUBLIC_API_URL="https://api.example.com/api"
+NEXT_PUBLIC_API_URL="https://api.example.com"
 
 # Environment
 NODE_ENV=production
@@ -434,6 +436,53 @@ NEW_RELIC_LICENSE_KEY="your_key"
 DD_API_KEY="your_key"
 ```
 
+## 💾 Dados persistentes, backup e restauração
+
+> **Versão do Postgres: 15 em todo lugar** (dev, staging, produção e CI). Quem já tinha o volume de dev criado com
+> Postgres 16 não consegue subir o 15 sobre ele (`database files are incompatible with server`): faça um
+> `pg_dump` do banco de dev, recrie o volume de dev (`docker compose down -v` é decisão sua, só em dev) e restaure.
+> Subir produção para 16 exigiria `pg_upgrade` ou dump/restore planejado; não é só trocar a tag.
+
+Volumes nomeados do `docker-compose.prod.yml` (sobrevivem a `up --build` e à recriação dos containers):
+
+| Volume            | Conteúdo                                                                 |
+| ----------------- | ------------------------------------------------------------------------ |
+| `postgres_data`   | banco de dados                                                           |
+| `backend_uploads` | avatares enviados (`/app/packages/backend/uploads`, usado por `avatar-storage.service.ts`) |
+
+Perder o volume (ou `down -v`) apaga os dados; por isso o banco precisa de backup restaurável.
+
+```bash
+# Backup (pg_dump -Fc dentro do container `postgres`)
+make backup ARQUIVO=backups/db-$(date +%Y%m%d-%H%M).dump
+# ou: bash scripts/db-backup.sh backup backups/db-AAAAMMDD.dump
+
+# Restauração (pg_restore --clean --if-exists: SOBRESCREVE o banco alvo)
+make restore ARQUIVO=backups/db-AAAAMMDD.dump CONFIRM_RESTORE=yes
+```
+
+O script lê `POSTGRES_USER`/`POSTGRES_DB` do próprio container e descarta o arquivo se o `pg_dump` falhar ou sair
+vazio. Os uploads não entram no `pg_dump`: copie o volume `backend_uploads` à parte (por exemplo
+`docker run --rm -v <projeto>_backend_uploads:/data -v "$PWD/backups":/out alpine tar czf /out/uploads.tgz -C /data .`).
+
+**Teste o procedimento contra um banco descartável, nunca contra produção:**
+
+```bash
+# 1. Postgres descartável de teste (mesma versão maior do compose: 15)
+docker run -d --rm --name pg-backup-test -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test postgres:15-alpine
+docker exec pg-backup-test sh -c 'until pg_isready -U test -d test; do sleep 1; done'
+docker exec pg-backup-test psql -U test -d test -c "CREATE TABLE t(id int); INSERT INTO t VALUES (1),(2),(3);"
+
+# 2. Backup e restore apontando o script para o container de teste
+DB_BACKUP_CONTAINER=pg-backup-test bash scripts/db-backup.sh backup /tmp/pg-test.dump
+docker exec pg-backup-test psql -U test -d test -c "DROP TABLE t;"
+CONFIRM_RESTORE=yes DB_BACKUP_CONTAINER=pg-backup-test bash scripts/db-backup.sh restore /tmp/pg-test.dump
+
+# 3. Esperado: 3 linhas de volta
+docker exec pg-backup-test psql -U test -d test -c "SELECT count(*) FROM t;"
+docker stop pg-backup-test
+```
+
 ## 🔄 Atualizar Produção
 
 ### Deploy de Nova Versão
@@ -454,12 +503,40 @@ docker-compose -f docker-compose.prod.yml down
 docker-compose -f docker-compose.prod.yml build
 docker-compose -f docker-compose.prod.yml up -d
 
-# 5. Migrations (se houver)
-docker-compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy
+# 5. Migrations: o serviço `migrate` já rodou `prisma migrate deploy` antes do backend subir (passo 4).
+#    Falha de migração = `up -d` com código de saída diferente de zero e backend parado.
+docker-compose -f docker-compose.prod.yml logs migrate
 
 # 6. Verificar status
 docker-compose -f docker-compose.prod.yml ps
 ```
+
+### Rodar a partir de uma imagem publicada e rollback manual
+
+O workflow `backend-deploy.yml` publica a imagem do backend no GHCR (`ghcr.io/<owner>/<repo>-backend`, tags de
+branch, `<branch>-<sha>`, semver e `latest` na `main`). Por padrão o `docker-compose.prod.yml` continua buildando do
+código-fonte; o override `docker-compose.prod.image.yml` troca `backend` **e** `migrate` por uma imagem publicada
+(os dois usam a mesma imagem; o frontend não tem imagem publicada e continua com `build:`). Requer Docker Compose
+2.24 ou mais novo.
+
+```bash
+# Subir uma versão publicada (use a tag imutável <branch>-<sha> ou um digest, não `latest`)
+export BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:main-<sha>
+docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml pull backend migrate
+docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d
+
+# Rollback: aponte BACKEND_IMAGE para a tag/digest anterior conhecida e suba de novo
+export BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:main-<sha-anterior>
+docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d
+```
+
+- Anote a tag/digest em uso a cada deploy (é o que torna o rollback possível). Tags anteriores ficam na página de
+  Packages do repositório no GitHub ou em `gh api /user/packages/container/<nome>/versions`.
+- `migrate` roda `prisma migrate deploy` com o código da imagem escolhida. Migrations são só para frente: voltar a
+  imagem **não** desfaz uma migration já aplicada. Se a versão nova tiver uma migration destrutiva, restaure o
+  backup do banco (seção acima) em vez de apenas trocar a tag.
+- O deploy automático em si (CI conectando num host, trocando a tag e rodando healthcheck) **não existe**: depende de
+  o dono definir host, secrets e ambiente com aprovação (#55).
 
 ### Zero-Downtime Deploy (Avançado)
 
@@ -553,7 +630,7 @@ docker-compose -f docker-compose.prod.yml up -d
 - [ ] DATABASE_URL correto e testado
 - [ ] CORS_ORIGIN configurado corretamente
 - [ ] SSL/TLS certificado válido
-- [ ] Backup automático configurado
+- [ ] Backup configurado (comando manual `make backup` disponível; agendamento automático ainda é item futuro) e restauração testada em banco descartável
 - [ ] Logs centralizados
 - [ ] Monitoramento ativo
 - [ ] Health checks configurados
