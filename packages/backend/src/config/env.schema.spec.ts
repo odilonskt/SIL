@@ -4,9 +4,24 @@ import { validateEnv } from './env.schema';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+  NODE_ENV: 'test',
 };
 
 describe('validateEnv', () => {
+  describe('NODE_ENV', () => {
+    it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
+      const withoutNodeEnv: Record<string, unknown> = { ...base };
+      delete withoutNodeEnv.NODE_ENV;
+      expect(() => validateEnv(withoutNodeEnv)).toThrow(/NODE_ENV/);
+    });
+    it.each(['development', 'production', 'test'])('aceita %s', (value) => {
+      expect(validateEnv({ ...base, NODE_ENV: value }).NODE_ENV).toBe(value);
+    });
+    it.each(['staging', ''])('rejeita %j citando a variavel', (value) => {
+      expect(() => validateEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
+    });
+  });
+
   describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
     it('ausente vira 90', () => {
       expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);

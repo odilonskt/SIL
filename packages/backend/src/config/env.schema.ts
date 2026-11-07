@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 const envObjectSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Obrigatorio (sem default): um deploy sem a variavel nao pode subir com configuracao de desenvolvimento
+  // (Swagger ligado, CSP desligada, cookie sem `secure`).
+  NODE_ENV: z.enum(['development', 'production', 'test']),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
   // Pool de conexoes do Postgres (por instancia). Total no banco = instancias x DATABASE_POOL_MAX.
   DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).default(2),
