@@ -321,6 +321,24 @@ describe('CampaignsService', () => {
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
     });
 
+    // #72: o texto vai cru ao publisher. O escape de HTML existe só no Telegram e acontece no próprio publisher;
+    // se o runOnce escapasse, "AT&T" apareceria como "AT&amp;T" no Discord e nos demais canais.
+    it("a mensagem do rascunho leva o nome cru do produto (AT&T Men's), sem entidades HTML", async () => {
+      prisma.campaign.findFirst.mockResolvedValue({
+        ...BASE_CAMPAIGN,
+        template: { body: '{nome}\n{link}' },
+        products: [{ product: { ...BASE_CAMPAIGN.products[0].product, name: "AT&T Men's" } }],
+      });
+      prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+
+      await service.runOnce('user-1', 'camp-1');
+
+      const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
+      expect(message).toBe("AT&T Men's");
+      expect(message).not.toContain('&amp;');
+      expect(message).not.toContain('&#39;');
+    });
+
     describe('cupom no envio', () => {
       const withCouponLink = () => ({
         ...BASE_CAMPAIGN,
