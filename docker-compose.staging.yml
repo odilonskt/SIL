@@ -89,6 +89,15 @@ services:
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
       REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      # SMTP do provedor escolhido (#161): valores só do ambiente, nenhum real no repositório. Vazio = o
+      # MailService apenas loga o destinatário e o assunto (ver docs/EMAIL_DNS.md). Em staging prefira um provedor
+      # de sandbox ou um domínio de teste: nunca enviar a clientes reais.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       # Igual à nota de docker-compose.prod.yml: só suba para 1 depois que o nginx for o único ponto
       # de entrada público (hoje nginx é opcional aqui também, ver o serviço `nginx` abaixo).
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
