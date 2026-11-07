@@ -61,6 +61,10 @@ docker compose exec postgres psql -U admin -d monorepo_db
 # Connect to redis
 docker compose exec redis redis-cli
 
+# Conferir a política do Redis (filas BullMQ): esperado noeviction e appendonly yes
+docker compose exec redis redis-cli config get maxmemory-policy
+docker compose exec redis redis-cli config get appendonly
+
 # Generate Prisma client
 docker compose exec backend yarn prisma:generate
 
@@ -199,3 +203,18 @@ docker compose up -d
 - `Makefile.docker` - Convenient make commands
 - `packages/backend/Dockerfile` - Backend image
 - `packages/frontend/Dockerfile` - Frontend image
+
+## Redis: política de memória e persistência
+
+O mesmo Redis guarda as filas BullMQ (`sales-post-dispatch`, `campaign-runs`) e as chaves do throttler. A política
+fica escrita no `command:` do compose, não herdada de um padrão da imagem:
+
+- `--maxmemory-policy noeviction`: com a memória cheia o Redis recusa novas escritas (erro visível) em vez de
+  descartar chaves. Com `allkeys-lru` ele poderia evictar jobs de retry antes de rodarem.
+- `--appendonly yes`: o AOF faz os jobs pendentes sobreviverem a reinício do container (o snapshot RDB padrão
+  perderia minutos de jobs).
+- `--maxmemory`: dev 256mb; staging 192mb (container de 256M). Em produção use cerca de 75% do limite do container
+  (ex.: 384mb para 512M) para o Redis recusar escrita antes de o kernel matar o processo.
+
+Verificação: `docker compose exec redis redis-cli config get maxmemory-policy` (`noeviction`) e `config get appendonly`
+(`yes`). Fora de escopo: senha do Redis e separar o Redis de fila do de throttler.

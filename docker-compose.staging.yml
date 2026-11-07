@@ -44,7 +44,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: feedback-staging-redis
-    command: ['redis-server', '--appendonly', 'yes']
+    # noeviction: filas BullMQ não podem perder jobs por falta de memória. maxmemory (192mb) fica abaixo do
+    # limite do container (256M) para o Redis recusar escrita antes de o kernel matar o processo.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '192mb', '--maxmemory-policy', 'noeviction']
     # Sem `ports`: só alcançável de dentro da rede feedback-staging-network.
     volumes:
       - redis_staging_data:/data

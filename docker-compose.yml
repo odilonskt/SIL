@@ -25,6 +25,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: projeto_redis
+    # Guarda as filas BullMQ (jobs de retry) e o throttler: nunca evictar chaves (noeviction: sem memória,
+    # a escrita falha de forma visível em vez de sumir com jobs) e AOF para sobreviver a reinício. Ver docs/DOCKER.md.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '256mb', '--maxmemory-policy', 'noeviction']
     ports:
       # Host port only; the backend container uses redis:6379. Set REDIS_HOST_PORT (e.g. 6380) when a local Redis
       # already listens on 6379.
