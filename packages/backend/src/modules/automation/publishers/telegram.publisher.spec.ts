@@ -30,4 +30,13 @@ describe('TelegramPublisher — escape de canal (#72) depois da substituição d
     expect(sentBody.text).toBe('&lt;script&gt;alert(1)&lt;/script&gt; &amp; "aspas" @everyone');
     expect(sentBody.text).not.toContain('<script>');
   });
+
+  // #72: só <, > e & precisam de escape no parse_mode HTML do Telegram; o apóstrofo não.
+  it("escapa só o necessário: AT&T vira AT&amp;T e Men's continua intacto", async () => {
+    await new TelegramPublisher().publish(credential, { message: "AT&T Men's" });
+
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const sentBody = JSON.parse(init.body as string) as { text: string };
+    expect(sentBody.text).toBe("AT&amp;T Men's");
+  });
 });

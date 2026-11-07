@@ -19,20 +19,34 @@ describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
     fetchSpy.mockRestore();
   });
 
-  // GAP CONHECIDO (não corrigido por esta change, ver relatório da change
-  // validar-templates-de-conteudo): a issue #72 (escape por canal) não tem
-  // nenhuma implementação pra Discord hoje. `renderTemplate` SHALL devolver
-  // texto puro (design.md "Escape de canal depois da substituição") e este
-  // teste prova só a ORDEM do contrato — o texto chega ao payload do
-  // webhook exatamente como renderizado, sem escapar `@everyone`/markdown.
-  // Quando #72 for implementado pra Discord, este teste deve passar a
-  // esperar `@​everyone` (ou equivalente) em vez do valor bruto.
-  it('hoje, @everyone e markdown chegam ao Discord sem neutralização (documentando o gap, não validando segurança)', async () => {
-    const publisher = new DiscordPublisher();
-    await publisher.publish(credential, { message: '@everyone **oferta** <script>x</script>' });
-
+  // #72 resolvida para o Discord: o payload leva `allowed_mentions: { parse: [] }` e o texto segue cru, porque o
+  // Discord não usa HTML (o escape de entidades fica só no TelegramPublisher).
+  const sentBody = (): {
+    content?: string;
+    embeds: [{ description: string }];
+    allowed_mentions?: { parse: string[] };
+  } => {
     const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    const sentBody = JSON.parse(init.body as string) as { embeds: [{ description: string }] };
-    expect(sentBody.embeds[0].description).toBe('@everyone **oferta** <script>x</script>');
+    return JSON.parse(init.body as string) as ReturnType<typeof sentBody>;
+  };
+
+  it('envia allowed_mentions com parse vazio: @everyone, @here, cargo e usuário não notificam ninguém', async () => {
+    await new DiscordPublisher().publish(credential, { message: '@everyone @here <@&123> oferta' });
+
+    expect(sentBody().allowed_mentions).toEqual({ parse: [] });
+  });
+
+  it('também bloqueia menções quando cai no content de reserva (mensagem vazia)', async () => {
+    await new DiscordPublisher().publish(credential, { message: '' });
+
+    expect(sentBody().content).toBe('📢 Nova publicação');
+    expect(sentBody().allowed_mentions).toEqual({ parse: [] });
+  });
+
+  // Sem escape de HTML aqui, senão "AT&T" apareceria como "AT&amp;T" no Discord.
+  it("não escapa HTML: AT&T e Men's chegam intactos, markdown incluído", async () => {
+    await new DiscordPublisher().publish(credential, { message: "AT&T Men's **oferta** <b>x</b>" });
+
+    expect(sentBody().embeds[0].description).toBe("AT&T Men's **oferta** <b>x</b>");
   });
 });

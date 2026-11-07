@@ -46,6 +46,9 @@ export class DiscordPublisher implements SocialPublisher {
       body: JSON.stringify({
         content: payload.message.length > 0 ? undefined : '📢 Nova publicação',
         embeds: [embed],
+        // O texto vem de template ou do usuário: nenhuma menção (@everyone, @here, cargo ou usuário) deve notificar
+        // ninguém. Dentro de embed o Discord já não notifica; isto cobre também o `content` e qualquer mudança futura.
+        allowed_mentions: { parse: [] },
       }),
     });
 
