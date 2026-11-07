@@ -13,7 +13,8 @@ import Credentials from "./settings/credentials/loading";
 import Settings from "./settings/loading";
 
 jest.mock("next-intl/server", () => ({
-  getTranslations: () => Promise.resolve((key: string) => (key === "loading" ? "Carregando…" : key)),
+  getTranslations: () =>
+    Promise.resolve((key: string) => (key === "loading" ? "Carregando…" : key)),
 }));
 jest.mock("@/components/layout/dashboard-shell", () => ({
   DashboardShell: ({ title, children }: { title: string; children: React.ReactNode }) => (
