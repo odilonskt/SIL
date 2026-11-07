@@ -13,6 +13,7 @@ describe('PlanAccessService', () => {
     aiGeneration: { count: jest.Mock; create: jest.Mock };
     channelList: { count: jest.Mock };
     channelListItem: { count: jest.Mock };
+    marketplacePreviewUsage: { count: jest.Mock; create: jest.Mock };
   };
   let config: { get: jest.Mock };
 
@@ -24,6 +25,7 @@ describe('PlanAccessService', () => {
       aiGeneration: { count: jest.fn(), create: jest.fn() },
       channelList: { count: jest.fn() },
       channelListItem: { count: jest.fn() },
+      marketplacePreviewUsage: { count: jest.fn(), create: jest.fn() },
     };
     config = { get: jest.fn((_key: string, def?: number) => def) };
 
@@ -429,6 +431,71 @@ describe('PlanAccessService', () => {
       await expect(service.assertCanAddChannelListItem('u1', 'l1')).rejects.toThrow(
         ForbiddenException,
       );
+    });
+  });
+
+  describe('assertCanPreviewMarketplace (#79, #209)', () => {
+    const sub = (max: number, over: Record<string, unknown> = {}) => ({
+      status: 'ACTIVE',
+      expiresAt: null,
+      plan: { maxMarketplacePreviewsPerMonth: max },
+      ...over,
+    });
+    // count: primeiro o minuto (sem filtro cached), depois o mês (cached=false)
+    const counts = (minute: number, month: number) =>
+      prisma.marketplacePreviewUsage.count.mockImplementation(({ where }) =>
+        Promise.resolve('cached' in where ? month : minute),
+      );
+
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue({ isActive: true });
+      prisma.subscription.findUnique.mockResolvedValue(sub(20));
+      counts(0, 0);
+    });
+
+    it('plano com cota 0 recebe 403 sem contar uso', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub(0));
+      await expect(service.assertCanPreviewMarketplace('u1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.marketplacePreviewUsage.count).not.toHaveBeenCalled();
+    });
+
+    it('sem assinatura válida recebe 403', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub(20, { status: 'CANCELED' }));
+      await expect(service.assertCanPreviewMarketplace('u1')).rejects.toThrow(ForbiddenException);
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.assertCanPreviewMarketplace('u1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('19 no mês passa; 20 bloqueia com 429, contando só cached=false do usuário', async () => {
+      counts(0, 19);
+      await expect(service.assertCanPreviewMarketplace('u1')).resolves.toBeUndefined();
+      counts(0, 20);
+      const err = await service.assertCanPreviewMarketplace('u1').catch((e) => e);
+      expect(err.getStatus()).toBe(429);
+      const monthCall = prisma.marketplacePreviewUsage.count.mock.calls.find(
+        ([a]) => 'cached' in a.where,
+      );
+      expect(monthCall?.[0].where).toMatchObject({ userId: 'u1', cached: false });
+    });
+
+    it('limite por minuto (padrão 10) bloqueia com 429, inclusive cache hit', async () => {
+      counts(10, 0);
+      const err = await service.assertCanPreviewMarketplace('u1').catch((e) => e);
+      expect(err.getStatus()).toBe(429);
+      const minuteCall = prisma.marketplacePreviewUsage.count.mock.calls.find(
+        ([a]) => !('cached' in a.where),
+      );
+      expect(minuteCall?.[0].where).toMatchObject({ userId: 'u1' });
+    });
+
+    it('recordMarketplacePreview grava só userId, loja e resultado', async () => {
+      await service.recordMarketplacePreview('u1', 'AMAZON' as never, {
+        cached: false,
+        success: true,
+      });
+      expect(prisma.marketplacePreviewUsage.create).toHaveBeenCalledWith({
+        data: { userId: 'u1', marketplace: 'AMAZON', cached: false, success: true },
+      });
     });
   });
 });

@@ -61,6 +61,7 @@ model User {
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
   channelLists              ChannelList[]
+  marketplacePreviewUsages  MarketplacePreviewUsage[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -73,6 +74,23 @@ model AiGeneration {
   cached    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Uso de POST /marketplace/preview por usuário (#79, #209): cada chamada consome as
+// credenciais de app da plataforma nos marketplaces. Base da cota mensal (cached=false)
+// e do limite por minuto (todas as linhas). Sem URL, IP nem corpo do provedor.
+model MarketplacePreviewUsage {
+  id          String      @id @default(uuid())
+  userId      String
+  marketplace Marketplace
+  // true = servido do cache: não chamou o provider nem gasta cota mensal, conta no limite por minuto.
+  cached      Boolean     @default(false)
+  // Resultado da chamada ao provider: true = devolveu dados; false = erro (também gasta cota).
+  success     Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
@@ -353,6 +371,9 @@ model Plan {
   // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
   // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
   maxAiGenerationsPerMonth  Int            @default(30)
+  // Cota mensal de previews de marketplace (credenciais da plataforma). 0 = plano sem direito (403);
+  // Int, não Int?: null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
+  maxMarketplacePreviewsPerMonth Int         @default(30)
   isActive                  Boolean        @default(true)
   createdAt                 DateTime       @default(now())
   subscriptions             Subscription[]

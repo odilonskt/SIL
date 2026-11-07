@@ -1,5 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Marketplace } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface SubscriptionValidity {
@@ -188,6 +189,65 @@ export class PlanAccessService {
   /** Sem prompt, texto, IP nem user-agent: só o necessário para a cota. */
   async recordAiGeneration(userId: string, productId: string, cached: boolean): Promise<void> {
     await this.prisma.aiGeneration.create({ data: { userId, productId, cached } });
+  }
+
+  /**
+   * Preview de marketplace (POST /marketplace/preview) consome as credenciais de app da
+   * plataforma nas APIs oficiais: conta ativa, assinatura válida, plano com direito
+   * (maxMarketplacePreviewsPerMonth > 0 -> senão 403), limite por minuto (todas as linhas,
+   * inclusive cache hit) e cota mensal (só cached = false) -> 429. Ver #79 e #209.
+   */
+  async assertCanPreviewMarketplace(userId: string): Promise<void> {
+    await this.assertUserActive(userId);
+
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxMarketplacePreviewsPerMonth: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para pré-visualizar produtos');
+    }
+
+    const limit = subscription?.plan.maxMarketplacePreviewsPerMonth ?? 0;
+    if (limit <= 0) {
+      throw new ForbiddenException('Seu plano não inclui a pré-visualização de produtos');
+    }
+
+    const perMinute = this.config.get<number>('MARKETPLACE_PREVIEW_MAX_PER_MINUTE', 10);
+    const lastMinute = await this.prisma.marketplacePreviewUsage.count({
+      where: { userId, createdAt: { gte: new Date(Date.now() - 60_000) } },
+    });
+    if (lastMinute >= perMinute) {
+      throw new HttpException(
+        'Muitas pré-visualizações em pouco tempo. Aguarde um minuto.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const usedThisMonth = await this.prisma.marketplacePreviewUsage.count({
+      where: { userId, cached: false, createdAt: { gte: startOfCurrentMonth() } },
+    });
+    if (usedThisMonth >= limit) {
+      throw new HttpException(
+        `Limite de ${limit} pré-visualizações por mês do seu plano atingido`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /** Sem URL, IP nem corpo do provedor: só quem, quando, qual loja e o resultado. */
+  async recordMarketplacePreview(
+    userId: string,
+    marketplace: Marketplace,
+    outcome: { cached: boolean; success: boolean },
+  ): Promise<void> {
+    await this.prisma.marketplacePreviewUsage.create({
+      data: { userId, marketplace, cached: outcome.cached, success: outcome.success },
+    });
   }
 
   /**
