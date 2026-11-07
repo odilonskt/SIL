@@ -265,6 +265,8 @@ export class SalesPostsService {
         data: { status: next },
       });
       // Trilha de quem aprovou ou rejeitou (#74), na mesma transação: não existe mudança sem registro nem o inverso.
+      // Registra a decisão do usuário; se o enqueue falhar depois, o post vira FAILED com o motivo (`enqueueOrFail`) e a
+      // aprovação continua sendo um fato.
       await tx.auditLog.create({
         data: {
           action: next === 'SCHEDULED' ? 'SALES_POST_APPROVED' : 'SALES_POST_REJECTED',
@@ -355,8 +357,10 @@ export class SalesPostsService {
       return;
     }
 
-    // Rejeitado (ou já finalizado) depois de enfileirado: não publica nada. Sem esta guarda um post cancelado ainda
-    // sairia, porque o job já estava na fila (#67).
+    // Só post SCHEDULED publica (#67). Com approve e reject em compare-and-set um post cancelado não chega a ter job,
+    // mas ainda existe job de post que já saiu de SCHEDULED: duplicado depois de finalizar, ou fechado como FAILED por
+    // `enqueueOrFail` quando o add chegou ao Redis mesmo assim. Publicar nesses casos contradiria o que a API já
+    // respondeu ao usuário.
     if (salesPost.status !== 'SCHEDULED') {
       this.logger.warn(
         `[${correlationId}] sales post ${salesPostId} está ${salesPost.status}, não SCHEDULED; nada a publicar`,
@@ -390,13 +394,18 @@ export class SalesPostsService {
       }),
     );
 
+    // Decisão única de retry, usada no log e no que fica gravado: na última tentativa nada continua agendado, mesmo
+    // que o publisher tenha marcado a falha como transitória.
+    const willRetry = (result: { success: boolean; retryable?: boolean }): boolean =>
+      !result.success && Boolean(result.retryable) && !isLastAttempt;
+
     // Uma linha por alvo (#74): plataforma, conexão, resultado e se vai retentar. Nada do texto de erro, que pode
     // trazer detalhe do canal; o motivo por alvo continua só no banco.
     const platformByConnection = new Map(
       salesPost.targets.map(({ connectionId, connection }) => [connectionId, connection.platform]),
     );
     for (const { connectionId, result } of results) {
-      const line = `[${correlationId}] alvo ${connectionId} (${platformByConnection.get(connectionId)}): success=${result.success} retryable=${Boolean(result.retryable)}`;
+      const line = `[${correlationId}] alvo ${connectionId} (${platformByConnection.get(connectionId)}): success=${result.success} retryable=${Boolean(result.retryable)} willRetry=${willRetry(result)}`;
       if (result.success) {
         this.logger.log(line);
       } else {
@@ -407,7 +416,7 @@ export class SalesPostsService {
     if (results.length > 0) {
       await this.prisma.$transaction(
         results.map(({ connectionId, result }) => {
-          const keepScheduled = !result.success && result.retryable && !isLastAttempt;
+          const keepScheduled = willRetry(result);
           return this.prisma.salesPostTarget.updateMany({
             where: { salesPostId, connectionId },
             data: {

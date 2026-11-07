@@ -90,8 +90,9 @@ export class SocialConnectionsService {
               : undefined,
         },
       });
-      // Só a troca de credencial é rastreada (#74); mudar o rótulo, por exemplo, não.
-      if (dto.credential !== undefined) {
+      // Rastreia o que muda quem publica e como (#74): trocar a credencial e ativar ou desativar o canal (o dispatch
+      // pula canal inativo). Mudar só o rótulo não.
+      if (dto.credential !== undefined || dto.isActive !== undefined) {
         await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_UPDATED', id, userId);
       }
     });

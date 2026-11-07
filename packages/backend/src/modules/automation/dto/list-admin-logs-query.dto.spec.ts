@@ -11,6 +11,10 @@ describe('ListAdminLogsQueryDto (#74)', () => {
     await expect(check({})).resolves.toEqual({});
   });
 
+  it('filtro vazio (?platform=&status=) vale como sem filtro, como antes', async () => {
+    await expect(check({ platform: '', status: '' })).resolves.toEqual({});
+  });
+
   it('aceita plataforma e status válidos', async () => {
     await expect(check({ platform: 'TELEGRAM', status: 'SENT' })).resolves.toMatchObject({
       platform: 'TELEGRAM',

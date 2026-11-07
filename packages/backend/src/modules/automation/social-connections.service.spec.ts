@@ -152,6 +152,15 @@ describe('SocialConnectionsService', () => {
       expect(prisma.auditLog.create).toHaveBeenCalledWith(audit('SOCIAL_CONNECTION_UPDATED', 'c1'));
     });
 
+    it('ativar ou desativar o canal também grava SOCIAL_CONNECTION_UPDATED', async () => {
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+      prisma.socialConnection.findFirst.mockResolvedValue({ id: 'c1' });
+
+      await service.update('user-1', 'c1', { isActive: false });
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(audit('SOCIAL_CONNECTION_UPDATED', 'c1'));
+    });
+
     it('mudar só o rótulo não grava auditoria', async () => {
       prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
       prisma.socialConnection.findFirst.mockResolvedValue({ id: 'c1' });

@@ -464,6 +464,31 @@ describe('SalesPostsService', () => {
       expect(lines.join('\n')).not.toContain('SEGREDO');
     });
 
+    it.each([
+      [false, 'willRetry=true'],
+      [true, 'willRetry=false'],
+    ])(
+      'falha transitória com última tentativa=%s: o log diz %s, igual ao que fica gravado (#74)',
+      async (isLastAttempt, expected) => {
+        const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('c-1', 'TELEGRAM')]));
+        publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: false, retryable: true }) });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SCHEDULED' }]);
+
+        await expect(service.dispatch('post-1', 'job-1', isLastAttempt)).rejects.toBeInstanceOf(
+          RetryableDispatchError,
+        );
+
+        const lines = warn.mock.calls.map(([line]) => String(line));
+        warn.mockRestore();
+        expect(
+          lines.some((line) => line.includes('c-1 (TELEGRAM)') && line.includes(expected)),
+        ).toBe(true);
+        // O que fica gravado concorda com o log: só continua SCHEDULED quando ainda há retry.
+        expect(writtenFor('c-1').data.status).toBe(isLastAttempt ? 'FAILED' : 'SCHEDULED');
+      },
+    );
+
     it('consulta só alvos SCHEDULED', async () => {
       prisma.salesPost.findUnique.mockResolvedValue(post([]));
       prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);

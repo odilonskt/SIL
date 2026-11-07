@@ -16,8 +16,10 @@ export function logFailedJob(
 ): void {
   const attempts = job?.opts.attempts ?? 1;
   const made = job?.attemptsMade ?? 0;
-  // Sem o job (removido ou perdido) não há como saber se haverá retry: trata como definitiva para não passar em silêncio.
-  const final = job === undefined || made >= attempts;
+  // `finishedOn` só é preenchido pelo BullMQ na falha definitiva: cobre o que a conta de tentativas não vê
+  // (UnrecoverableError, maxStartedAttempts, backoff que desiste, job travado). Sem o job (removido ou perdido) não
+  // há como saber se haverá retry: trata como definitiva para não passar em silêncio.
+  const final = job === undefined || typeof job.finishedOn === 'number' || made >= attempts;
   const line = `[${job?.id ?? 'sem-job'}] ${subject} falhou na tentativa ${made}/${attempts} (${
     final ? 'definitiva' : 'vai retentar'
   }): ${error.name}`;
