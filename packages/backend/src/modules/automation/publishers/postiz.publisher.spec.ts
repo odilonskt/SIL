@@ -6,7 +6,11 @@ describePublisherContract(
   () => new PostizPublisher(),
   JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x' }),
   undefined,
-  { nonJson200Succeeds: false },
+  {
+    nonJson200Succeeds: false,
+    unconfirmed200Succeeds: false,
+    confirmation: { body: '[{"postId":"p1","integration":"i"}]' },
+  },
 );
 
 describe('PostizPublisher (baseUrl inválida)', () => {

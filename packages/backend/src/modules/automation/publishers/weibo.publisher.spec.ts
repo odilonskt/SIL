@@ -5,4 +5,10 @@ describePublisherContract(
   'WeiboPublisher',
   () => new WeiboPublisher(),
   JSON.stringify({ accessToken: 'tok' }),
+  undefined,
+  {
+    nonJson200Succeeds: false,
+    unconfirmed200Succeeds: false,
+    confirmation: { body: '{"idstr":"4297000000000000","text":"oferta"}' },
+  },
 );

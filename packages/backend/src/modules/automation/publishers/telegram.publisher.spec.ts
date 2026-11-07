@@ -5,7 +5,34 @@ describePublisherContract(
   'TelegramPublisher',
   () => new TelegramPublisher(),
   JSON.stringify({ botToken: 'tok', chatId: '1' }),
+  undefined,
+  {
+    nonJson200Succeeds: false,
+    unconfirmed200Succeeds: false,
+    confirmation: { body: '{"ok":true,"result":{"message_id":1}}' },
+  },
 );
+
+describe('TelegramPublisher: confirmação (#97)', () => {
+  const credential = JSON.stringify({ botToken: 'tok', chatId: '1' });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['ok: false', '{"ok":false,"description":"corpo-de-terceiro"}'],
+    ['ok sem result.message_id', '{"ok":true,"result":{}}'],
+  ])('200 com %s não confirma a publicação, sem retry', async (_nome, body) => {
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(body, { status: 200 }));
+
+    const result = await new TelegramPublisher().publish(credential, { message: 'oferta' });
+
+    expect(result).toMatchObject({ success: false });
+    expect(result.retryable).not.toBe(true);
+    expect(result.errorMessage).not.toContain('corpo-de-terceiro');
+  });
+});
 
 describe('TelegramPublisher — escape de canal (#72) depois da substituição de variáveis', () => {
   const credential = JSON.stringify({ botToken: 'tok', chatId: '1' });
