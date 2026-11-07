@@ -9,6 +9,8 @@ import { AutomationPipelineService } from './automation-pipeline.service';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { SalesPostDispatchProcessor } from './queue/sales-post-dispatch.processor';
+import { SalesPostSweepProcessor } from './queue/sales-post-sweep.processor';
+import { SalesPostSweepService } from './queue/sales-post-sweep.service';
 import { DiscordPublisher } from './publishers/discord.publisher';
 import { InstagramPublisher } from './publishers/instagram.publisher';
 import { LinePublisher } from './publishers/line.publisher';
@@ -39,7 +41,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     // implicitamente de CampaignsModule registrá-la primeiro); ver
     // openspec/changes/unify-email-sending-layer.
     QueueModule,
-    BullModule.registerQueue({ name: 'sales-post-dispatch' }),
+    BullModule.registerQueue({ name: 'sales-post-dispatch' }, { name: 'sales-post-sweep' }),
   ],
   controllers: [
     SocialConnectionsController,
@@ -53,6 +55,8 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     AutomationPipelineService,
     SalesPostDispatchQueueService,
     SalesPostDispatchProcessor,
+    SalesPostSweepService,
+    SalesPostSweepProcessor,
     PlanFeatureGuard,
     PublisherRegistryService,
     TelegramPublisher,

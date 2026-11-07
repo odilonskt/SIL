@@ -16,6 +16,8 @@ async function bootstrap() {
   // DiscordInteractionsController), que uma checagem sobre o objeto já
   // parseado não reproduziria byte a byte.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // SIGTERM (deploy, restart) dispara onModuleDestroy: workers do BullMQ e Prisma fecham (#60).
+  app.enableShutdownHooks();
   const configService = app.get(ConfigService);
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
 

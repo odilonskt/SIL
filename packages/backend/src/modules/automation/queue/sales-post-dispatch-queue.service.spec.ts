@@ -4,10 +4,10 @@ import { SalesPostDispatchQueueService } from './sales-post-dispatch-queue.servi
 
 describe('SalesPostDispatchQueueService', () => {
   let service: SalesPostDispatchQueueService;
-  let queue: { add: jest.Mock };
+  let queue: { add: jest.Mock; getJob: jest.Mock };
 
   beforeEach(async () => {
-    queue = { add: jest.fn().mockResolvedValue(undefined) };
+    queue = { add: jest.fn().mockResolvedValue(undefined), getJob: jest.fn().mockResolvedValue(null) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -39,5 +39,25 @@ describe('SalesPostDispatchQueueService', () => {
 
     const jobIds = queue.add.mock.calls.map(([, , opts]) => opts.jobId);
     expect(jobIds).toEqual(['sales-post-dispatch:post-1', 'sales-post-dispatch:post-2']);
+  });
+
+  it('remove um job concluído/falho com o mesmo jobId antes de reenfileirar (#60: senão o BullMQ ignora o add)', async () => {
+    const remove = jest.fn().mockResolvedValue(undefined);
+    queue.getJob.mockResolvedValue({ getState: jest.fn().mockResolvedValue('failed'), remove });
+
+    await service.enqueue('post-1');
+
+    expect(queue.getJob).toHaveBeenCalledWith('sales-post-dispatch:post-1');
+    expect(remove).toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalledTimes(1);
+  });
+
+  it('mantém um job ativo/esperando (a dedupe do BullMQ é o que queremos)', async () => {
+    const remove = jest.fn();
+    queue.getJob.mockResolvedValue({ getState: jest.fn().mockResolvedValue('waiting'), remove });
+
+    await service.enqueue('post-1');
+
+    expect(remove).not.toHaveBeenCalled();
   });
 });

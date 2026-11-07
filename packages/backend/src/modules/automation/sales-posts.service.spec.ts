@@ -1,4 +1,10 @@
-import { ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -162,6 +168,48 @@ describe('SalesPostsService', () => {
 
       expect(prisma.salesPost.create).not.toHaveBeenCalled();
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('falha de enqueue (#60)', () => {
+    it('create: se o enqueue falhar, marca post e alvos FAILED e lança 503', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      dispatchQueue.enqueue.mockRejectedValue(new Error('redis down'));
+
+      await expect(
+        service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] }),
+      ).rejects.toThrow(ServiceUnavailableException);
+
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'SCHEDULED' },
+        data: { status: 'FAILED' },
+      });
+      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith({
+        where: { salesPostId: 'post-1', status: 'SCHEDULED' },
+        data: { status: 'FAILED', errorMessage: expect.any(String) },
+      });
+    });
+
+    it('approve: se o enqueue falhar, marca post e alvos FAILED e lança 503', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce({
+        id: 'post-1',
+        message: 'oferta',
+        imageUrl: null,
+        status: 'DRAFT',
+        targets: [{ connectionId: 'conn-1' }],
+      });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
+      dispatchQueue.enqueue.mockRejectedValue(new Error('redis down'));
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'SCHEDULED' },
+        data: { status: 'FAILED' },
+      });
     });
   });
 

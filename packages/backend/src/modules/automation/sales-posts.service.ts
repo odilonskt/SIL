@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
@@ -119,9 +120,36 @@ export class SalesPostsService {
       select: { id: true },
     });
 
-    await this.dispatchQueue.enqueue(salesPost.id);
+    await this.enqueueOrFail(userId, salesPost.id);
 
     return this.findOne(userId, salesPost.id);
+  }
+
+  /**
+   * Enfileira o dispatch; se o Redis falhar o post já está SCHEDULED no banco
+   * sem job (#60). Em vez de deixá-lo órfão, fecha post e alvos como FAILED e
+   * devolve 503 claro: o usuário pode tentar de novo, e nada fica "agendado"
+   * sem que nada vá enviá-lo.
+   */
+  private async enqueueOrFail(userId: string, salesPostId: string) {
+    try {
+      await this.dispatchQueue.enqueue(salesPostId);
+    } catch (error) {
+      this.logger.error(
+        `falha ao enfileirar sales post ${salesPostId}: ${error instanceof Error ? error.name : 'erro'}`,
+      );
+      await this.prisma.salesPost.updateMany({
+        where: { id: salesPostId, userId, status: 'SCHEDULED' },
+        data: { status: 'FAILED' },
+      });
+      await this.prisma.salesPostTarget.updateMany({
+        where: { salesPostId, status: 'SCHEDULED' },
+        data: { status: 'FAILED', errorMessage: 'Não foi possível enfileirar o envio' },
+      });
+      throw new ServiceUnavailableException(
+        'Não foi possível enfileirar o envio agora. Tente novamente em instantes.',
+      );
+    }
   }
 
   findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
@@ -210,7 +238,7 @@ export class SalesPostsService {
       data: { action: 'SALES_POST_APPROVED', entity: 'SalesPost', entityId: id, userId },
     });
 
-    await this.dispatchQueue.enqueue(id);
+    await this.enqueueOrFail(userId, id);
 
     return this.findOne(userId, id);
   }
