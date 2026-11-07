@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ReportBodySkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
-import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -67,7 +67,7 @@ export function CampaignsReport() {
         failedPublications: campaign.failedPublications,
         clicks: campaign.clicks,
         ctr: campaign.ctr ?? "",
-      }))
+      })),
     );
   };
 
@@ -83,7 +83,7 @@ export function CampaignsReport() {
     return (
       <>
         <LiveRegion>{tLive("loading")}</LiveRegion>
-        <Skeleton className="h-64 rounded-lg" />
+        <ReportBodySkeleton />
       </>
     );
   }

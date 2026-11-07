@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { ReferralCard } from "@/components/referrals/referral-card";
+import { BillingSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { parsePlanTier } from "@/lib/plan-tier";
@@ -45,7 +47,7 @@ function formatAmountToBRL(amount: number): string {
 function getPlanButtonLabel(
   planId: string,
   currentPlanId: string | undefined,
-  checkingOutPlanId: string | null
+  checkingOutPlanId: string | null,
 ): string {
   if (currentPlanId === planId) {
     return "Plano atual";
@@ -115,11 +117,7 @@ export function BillingPage() {
   };
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <BillingSkeleton />;
   }
 
   if (!user) {
@@ -163,7 +161,9 @@ export function BillingPage() {
       )}
 
       {isLoading ? (
-        <div className="mt-6 h-40 animate-pulse rounded-lg bg-muted" />
+        <SkeletonRegion className="mt-6">
+          <SkeletonCard lines={3} />
+        </SkeletonRegion>
       ) : (
         <div className="mt-6 space-y-6">
           <Card>

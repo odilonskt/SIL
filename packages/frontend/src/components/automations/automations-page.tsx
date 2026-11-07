@@ -7,11 +7,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { AutomationsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -66,7 +67,7 @@ export function AutomationsPage() {
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [tiktokMessage, setTiktokMessage] = useState<{ text: string; destructive: boolean } | null>(
-    null
+    null,
   );
 
   const loadCampaigns = useCallback(async () => {
@@ -145,7 +146,7 @@ export function AutomationsPage() {
   };
 
   if (isAuthLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return <AutomationsSkeleton />;
   }
 
   if (!user) {
@@ -190,11 +191,9 @@ export function AutomationsPage() {
 
       <div className="mt-6">
         {isLoading && (
-          <div className="space-y-3">
-            {Array.from({ length: 2 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 rounded-lg" />
-            ))}
-          </div>
+          <SkeletonRegion>
+            <SkeletonList count={2} />
+          </SkeletonRegion>
         )}
         {!isLoading && campaigns.length === 0 && (
           <p className="py-8 text-center text-sm text-muted-foreground">

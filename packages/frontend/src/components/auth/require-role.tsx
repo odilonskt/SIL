@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList, SkeletonPageHeader, SkeletonRegion } from "@/components/ui/skeleton";
 
 import { useAuth } from "./auth-provider";
 import { SessionRequired } from "./session-required";
@@ -21,7 +21,12 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return (
+      <SkeletonRegion>
+        <SkeletonPageHeader />
+        <SkeletonList className="mt-6" count={3} />
+      </SkeletonRegion>
+    );
   }
 
   if (!user) {
