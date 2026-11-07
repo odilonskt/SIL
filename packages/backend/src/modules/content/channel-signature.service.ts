@@ -59,6 +59,14 @@ export class ChannelSignatureService {
   findAll(userId: string) {
     return this.prisma.channelSignature.findMany({
       where: { userId },
+      select: {
+        id: true,
+        connectionId: true,
+        platform: true,
+        body: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

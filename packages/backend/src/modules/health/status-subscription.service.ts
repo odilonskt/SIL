@@ -101,6 +101,15 @@ export class StatusSubscriptionService {
 
   listIncidents() {
     return this.prisma.statusIncident.findMany({
+      select: {
+        id: true,
+        title: true,
+        message: true,
+        severity: true,
+        resolvedAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });

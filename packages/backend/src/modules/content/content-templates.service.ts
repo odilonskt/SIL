@@ -43,6 +43,7 @@ export class ContentTemplatesService {
   findAll(userId: string) {
     return this.prisma.contentTemplate.findMany({
       where: { userId },
+      select: { id: true, name: true, body: true, createdAt: true, updatedAt: true },
       orderBy: { createdAt: 'desc' },
     });
   }
