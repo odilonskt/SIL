@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { CacheService } from '../shared/redis/cache.service';
 import {
   NormalizedPaymentEvent,
   PaymentProviderName,
@@ -35,6 +36,9 @@ const PLAN_SELECT = {
   maxTeamMembers: true,
 } as const;
 
+const ACTIVE_PLANS_CACHE_KEY = 'cache:plans:active';
+const ACTIVE_PLANS_CACHE_TTL_SECONDS = 300;
+
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -43,6 +47,7 @@ export class PaymentsService {
     private readonly referrals: ReferralsService,
     private readonly mercadoPagoProvider: MercadoPagoProvider,
     private readonly providerRegistry: PaymentProviderRegistry,
+    private readonly cache: CacheService,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
@@ -82,12 +87,15 @@ export class PaymentsService {
     return { received: true, duplicate: false };
   }
 
+  // Catalogo publico e igual para todos; so muda por seed/DB, entao TTL curto dispensa invalidacao.
   async listPlans() {
-    return this.prisma.plan.findMany({
-      where: { isActive: true },
-      select: PLAN_SELECT,
-      orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
-    });
+    return this.cache.remember(ACTIVE_PLANS_CACHE_KEY, ACTIVE_PLANS_CACHE_TTL_SECONDS, () =>
+      this.prisma.plan.findMany({
+        where: { isActive: true },
+        select: PLAN_SELECT,
+        orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
+      }),
+    );
   }
 
   async getMySubscription(userId: string) {

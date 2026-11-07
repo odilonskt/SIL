@@ -54,6 +54,36 @@ export class RedisService implements OnModuleDestroy {
     }
   }
 
+  /** Lê um JSON do cache. Falha aberta: erro, ausência ou JSON inválido viram null (cai no loader). */
+  async getJson<T>(key: string): Promise<T | null> {
+    try {
+      const raw = await this.client.get(key);
+      return raw === null ? null : (JSON.parse(raw) as T);
+    } catch (error) {
+      this.logger.warn(`Redis indisponível ao ler cache: ${(error as Error).message}`);
+      return null;
+    }
+  }
+
+  /** Grava um JSON com TTL. Falha aberta: erro só é logado, o dado segue vindo do banco. */
+  async setJson(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+    try {
+      await this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+    } catch (error) {
+      this.logger.warn(`Redis indisponível ao gravar cache: ${(error as Error).message}`);
+    }
+  }
+
+  /** Remove chaves do cache (invalidação). Falha aberta. */
+  async deleteKeys(...keys: string[]): Promise<void> {
+    if (keys.length === 0) return;
+    try {
+      await this.client.del(...keys);
+    } catch (error) {
+      this.logger.warn(`Redis indisponível ao invalidar cache: ${(error as Error).message}`);
+    }
+  }
+
   async onModuleDestroy() {
     await this.client.quit().catch(() => this.client.disconnect());
   }

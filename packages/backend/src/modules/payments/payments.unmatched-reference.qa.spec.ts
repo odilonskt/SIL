@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { PaymentsService } from './payments.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
 
 // DEFEITO CONHECIDO (issue [qa] payments: pagamento aprovado sem plano casado e descartado em silencio).
@@ -37,6 +38,13 @@ describe('PaymentsService webhook com pagamento aprovado sem plano correspondent
           { provide: PrismaService, useValue: prisma },
           { provide: ConfigService, useValue: configService },
           { provide: MercadoPagoProvider, useValue: new MercadoPagoProvider(configService) },
+          {
+            provide: CacheService,
+            useValue: {
+              remember: (_k: string, _t: number, load: () => unknown) => load(),
+              invalidate: jest.fn(),
+            },
+          },
         ],
       }).compile();
       const original = global.fetch;

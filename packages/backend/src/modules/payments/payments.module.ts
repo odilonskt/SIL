@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { ReferralsModule } from '../referrals/referrals.module';
+import { RedisModule } from '../shared/redis/redis.module';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { PaymentProviderRegistry } from './payment-provider.registry';
@@ -14,7 +15,7 @@ import { StripeProvider } from './providers/stripe.provider';
 const PAYMENT_PROVIDER_CLASSES = [MercadoPagoProvider, StripeProvider] as const;
 
 @Module({
-  imports: [PrismaModule, ReferralsModule],
+  imports: [PrismaModule, ReferralsModule, RedisModule],
   controllers: [PaymentsController],
   providers: [
     PaymentsService,
