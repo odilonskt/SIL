@@ -18,6 +18,7 @@ interface PlanSeed {
   maxPublicationsPerMonth: number | null;
   maxTeamMembers: number;
   maxAiGenerationsPerMonth: number;
+  maxMarketplacePreviewsPerMonth: number;
 }
 
 const plans: PlanSeed[] = [
@@ -33,6 +34,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 10,
+    maxMarketplacePreviewsPerMonth: 20,
   },
   {
     tier: 'STARTER',
@@ -46,6 +48,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'STARTER',
@@ -59,6 +62,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -72,6 +76,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -85,6 +90,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -98,6 +104,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -111,6 +118,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -124,6 +132,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -137,6 +146,7 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
     maxAiGenerationsPerMonth: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
 ];
 
