@@ -44,7 +44,7 @@ describe("messages/*.json", () => {
     expect(navKeys(file)).toEqual(ptKeys);
   });
 
-  describe.each(["Forms", "Live", "Hero", "Features", "Footer", "Showcase"])("namespace %s", (ns) => {
+  describe.each(["Forms", "Live", "Hero", "Features", "Footer", "Showcase", "Composer"])("namespace %s", (ns) => {
     const keys = (file: string): string[] =>
       keyPaths((load(file) as Record<string, unknown>)[ns]).toSorted((a, b) => a.localeCompare(b));
 

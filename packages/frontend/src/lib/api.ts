@@ -137,6 +137,74 @@ export const getSalesPosts = async () => (await api.get<SalesPost[]>("/automatio
 
 export const getMyActivity = async (page: number, limit: number) =>
   (await api.get<ActivityPage>("/activity/me", { params: { page, limit } })).data;
+// --- Composer rápido e listas de canais (contratos dos PRs #381 e #376) ---
+
+export interface ChannelListConnection {
+  id: string;
+  label: string;
+  platform: string;
+  isActive: boolean;
+}
+
+export interface ChannelList {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  items: { createdAt: string; socialConnection: ChannelListConnection }[];
+}
+
+export interface ComposeInput {
+  productUrl: string;
+  templateId: string;
+  channelListId?: string;
+  targetIds?: string[];
+}
+
+export interface ComposePreview {
+  connectionId: string;
+  platform: string;
+  label: string;
+  text: string;
+  charCount: number;
+  warnings: string[];
+}
+
+export interface ComposeResult {
+  salesPost: { id: string; status: string; message: string; imageUrl?: string | null };
+  affiliateLink: { id: string; marketplace: string; shortUrl: string };
+  product: {
+    title: string;
+    price: number | null;
+    originalPrice: number | null;
+    imageUrl?: string | null;
+    source: string;
+  };
+  warnings: string[];
+  previews: ComposePreview[];
+}
+
+export const composeSalesPost = async (input: ComposeInput) =>
+  (await api.post<ComposeResult>("/sales-posts/compose", input)).data;
+
+export const listChannelLists = async () => (await api.get<ChannelList[]>("/channel-lists")).data;
+
+export const createChannelList = async (name: string) =>
+  (await api.post<ChannelList>("/channel-lists", { name })).data;
+
+export const renameChannelList = async (id: string, name: string) =>
+  (await api.patch<ChannelList>(`/channel-lists/${id}`, { name })).data;
+
+export const deleteChannelList = async (id: string) => {
+  await api.delete(`/channel-lists/${id}`);
+};
+
+export const addChannelListItem = async (id: string, connectionId: string) =>
+  (await api.post<ChannelList>(`/channel-lists/${id}/items`, { connectionId })).data;
+
+export const removeChannelListItem = async (id: string, connectionId: string) =>
+  (await api.delete<ChannelList>(`/channel-lists/${id}/items/${connectionId}`)).data;
+
 export type CouponKind = "PERCENT" | "FIXED" | "FREE_SHIPPING";
 export type CouponStatus = "ACTIVE" | "PAUSED";
 
