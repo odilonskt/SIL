@@ -170,3 +170,45 @@ describe('validateEnv', () => {
     });
   });
 });
+
+describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
+  const token = { TELEGRAM_BOT_TOKEN: '123456:synthetic-token' };
+  const strong = 'a'.repeat(32);
+
+  it('sem bot configurado, não exige o segredo (mesmo em produção)', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).not.toThrow();
+  });
+
+  it('com bot, rejeita segredo de 31 caracteres citando a variável', () => {
+    expect(() =>
+      validateEnv({ ...base, ...token, TELEGRAM_WEBHOOK_SECRET: 'a'.repeat(31) }),
+    ).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
+  });
+
+  it('com bot, aceita segredo de 32 caracteres', () => {
+    expect(
+      validateEnv({ ...base, ...token, TELEGRAM_WEBHOOK_SECRET: strong }).TELEGRAM_WEBHOOK_SECRET,
+    ).toBe(strong);
+  });
+
+  it('em produção com bot, falha sem segredo', () => {
+    expect(() => validateEnv({ ...base, ...token, NODE_ENV: 'production' })).toThrow(
+      /TELEGRAM_WEBHOOK_SECRET/,
+    );
+  });
+
+  it('em produção com bot e segredo curto, o boot falha', () => {
+    expect(() =>
+      validateEnv({
+        ...base,
+        ...token,
+        NODE_ENV: 'production',
+        TELEGRAM_WEBHOOK_SECRET: 'curto',
+      }),
+    ).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
+  });
+
+  it('em desenvolvimento com bot, permite ficar sem segredo', () => {
+    expect(() => validateEnv({ ...base, ...token })).not.toThrow();
+  });
+});
