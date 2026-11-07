@@ -32,10 +32,10 @@ Fonte: `openspec/changes/rotate-leaked-env-secrets/` (tasks 1.x a 4.x).
 Fonte: vereditos do devops em `.claude/board/ci-mcp-workflow.md`, `openspec/changes/enable-github-repo-protections/`.
 
 - [ ] **[HUMANO] Cobrança do GitHub Actions (bloqueia todo o CI/CD).** Em 2026-11-07 todos os jobs de todos os PRs
-      falharam sem iniciar (0 passos, sem runner): `The job was not started because recent account payments have
-      failed or your spending limit needs to be increased`. Sem isso nenhum check roda (type-check, testes, build,
-      commits semânticos, fluxo de branches) e o deploy automático de staging também não. Resolver em Settings,
-      Billing & plans, e re-executar os checks dos PRs abertos. Até lá, a única validação é a feita localmente.
+      falharam sem iniciar (0 passos, sem runner), com a mensagem abaixo. Sem isso nenhum check roda (type-check,
+      testes, build, commits semânticos, fluxo de branches) e o deploy automático de staging também não. Resolver em
+      Settings, Billing & plans, e re-executar os checks dos PRs abertos. Até lá, a única validação é a feita localmente.
+      `The job was not started because recent account payments have failed or your spending limit needs to be increased`
 - [ ] **[HUMANO]** Mergear `dependabot.yml` na `main`.
 - [ ] **[HUMANO]** Em Settings do GitHub: proteção de branch, secret scanning, push protection, code scanning e
       private vulnerability reporting (se o plano permitir).
