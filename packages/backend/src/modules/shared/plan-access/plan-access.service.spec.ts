@@ -198,6 +198,52 @@ describe('PlanAccessService', () => {
       await expect(service.hasAutomationAccess('u1')).resolves.toBe(false);
     });
   });
+  describe('hasApiAccess', () => {
+    const sub = (
+      status: string,
+      expiresAt: Date | null,
+      apiEnabled: boolean,
+      max: number | null,
+    ) => ({
+      status,
+      expiresAt,
+      plan: { apiEnabled, maxApiRequestsPerMonth: max },
+    });
+
+    it('assinatura vigente + apiEnabled: hasAccess true com o limite do plano', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, true, 1000));
+      await expect(service.hasApiAccess('u1')).resolves.toEqual({
+        hasAccess: true,
+        maxApiRequestsPerMonth: 1000,
+      });
+    });
+
+    it('assinatura vencida (ACTIVE mas expiresAt no passado): hasAccess false', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(
+        sub('ACTIVE', new Date(Date.now() - 1000), true, 1000),
+      );
+      await expect(service.hasApiAccess('u1')).resolves.toMatchObject({ hasAccess: false });
+    });
+
+    it('status diferente de ACTIVE: hasAccess false mesmo sem expiresAt vencido', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('CANCELED', null, true, 1000));
+      await expect(service.hasApiAccess('u1')).resolves.toMatchObject({ hasAccess: false });
+    });
+
+    it('plano sem apiEnabled: hasAccess false mesmo com assinatura vigente', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, false, 1000));
+      await expect(service.hasApiAccess('u1')).resolves.toMatchObject({ hasAccess: false });
+    });
+
+    it('sem assinatura: hasAccess false e maxApiRequestsPerMonth null', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.hasApiAccess('u1')).resolves.toEqual({
+        hasAccess: false,
+        maxApiRequestsPerMonth: null,
+      });
+    });
+  });
+
   describe('assertCanCreateTemplate', () => {
     beforeEach(() => {
       (prisma as unknown as { contentTemplate: { count: jest.Mock } }).contentTemplate = {

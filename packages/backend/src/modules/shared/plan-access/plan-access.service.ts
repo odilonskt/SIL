@@ -82,6 +82,31 @@ export class PlanAccessService {
     return isSubscriptionValid(subscription) && !!subscription?.plan.automaticModeEnabled;
   }
 
+  /**
+   * Chamado por ApiKeyGuard — único ponto que decide se a conta pode usar a
+   * API pública por chave (nunca query ad hoc a Subscription/Plan fora
+   * daqui, ver api-key.guard.ts). `maxApiRequestsPerMonth` vem sempre que
+   * existir assinatura, independente de `hasAccess`, porque o guard usa esse
+   * número para a cota mensal mesmo quando quem chama já tem acesso.
+   */
+  async hasApiAccess(
+    userId: string,
+  ): Promise<{ hasAccess: boolean; maxApiRequestsPerMonth: number | null }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { apiEnabled: true, maxApiRequestsPerMonth: true } },
+      },
+    });
+
+    return {
+      hasAccess: isSubscriptionValid(subscription) && !!subscription?.plan.apiEnabled,
+      maxApiRequestsPerMonth: subscription?.plan.maxApiRequestsPerMonth ?? null,
+    };
+  }
+
   async assertCanGenerateAffiliateLink(userId: string): Promise<void> {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
