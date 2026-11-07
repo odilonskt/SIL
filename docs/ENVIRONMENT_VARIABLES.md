@@ -26,7 +26,7 @@ projeto-feedback-prod/
 | -------------- | ---------------------------- | --------------------------------------------------- |
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:secret@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
-| `NODE_ENV`     | Ambiente de execução         | `development`, `production`                         |
+| `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 | `PORT`         | Porta da API                 | `3001`                                              |
 
 ### Variáveis Opcionais

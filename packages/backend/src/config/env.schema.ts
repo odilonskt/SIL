@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Obrigatorio (sem default): um deploy sem a variavel nao pode subir com configuracao de desenvolvimento
+  // (Swagger ligado, CSP desligada, cookie sem `secure`).
+  NODE_ENV: z.enum(['development', 'production', 'test']),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
   FRONTEND_URL: z.string().url().optional(),
