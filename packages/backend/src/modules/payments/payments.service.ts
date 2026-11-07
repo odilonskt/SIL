@@ -191,6 +191,11 @@ export class PaymentsService {
         this.logger.error(
           `Falha ao registrar conversão de indicação do pagamento ${payment.id}: ${this.errorMessage(error)}`,
         );
+        // O evento já está PROCESSED e o Payment CONFIRMED: sem isto a reentrega não refaria a conversão e a
+        // comissão sumiria. O evento volta a FAILED e o erro sobe, então o provedor reentrega (ou o admin
+        // reprocessa) e `conversionOf` devolve a mesma conversão. O plano já ativo não é desfeito.
+        await this.markWebhookEventFailed(event.id, error);
+        throw error;
       }
     }
 
@@ -438,7 +443,9 @@ export class PaymentsService {
     // recalcula startedAt/expiresAt.
     const existing = await tx.payment.findUnique({ where: { externalReference } });
     if (existing?.status === 'CONFIRMED') {
-      return {};
+      // Sem reativar. Mas a conversão de indicação pode ter falhado depois do commit da primeira entrega:
+      // devolvê-la aqui deixa a reentrega refazê-la (`recordConversion` é idempotente).
+      return this.conversionOf(tx, payment, existing.id);
     }
 
     const reference = this.parseExternalReference(payment.external_reference);
@@ -514,6 +521,29 @@ export class PaymentsService {
     };
   }
 
+  // Só a conversão de indicação de um approved já aplicado; sem referência ou plano não há o que refazer
+  // (e nada é auditado: o approved original já passou pelas checagens).
+  private async conversionOf(
+    tx: Prisma.TransactionClient,
+    payment: MercadoPagoPayment,
+    paymentId: string,
+  ): Promise<TerminalOutcome> {
+    const reference = this.parseExternalReference(payment.external_reference);
+    const plan = reference ? await tx.plan.findUnique({ where: { id: reference.planId } }) : null;
+    if (!reference || !plan) {
+      return {};
+    }
+    return {
+      conversion: {
+        userId: reference.userId,
+        paymentId,
+        planId: plan.id,
+        planPriceInCents: plan.priceInCents,
+        paidCents: Math.round(payment.transaction_amount * 100),
+      },
+    };
+  }
+
   /**
    * `refunded`/`charged_back`: o Payment confirmado vira REFUNDED (o enum não tem
    * CHARGED_BACK; a distinção fica na auditoria) e o plano pago é revogado, salvo
@@ -531,6 +561,13 @@ export class PaymentsService {
       return {};
     }
 
+    // Trava a assinatura ANTES de decidir pela revogação (mesma ordem do approved: assinatura, depois
+    // pagamento, então sem deadlock). Uma renovação concorrente ou espera este commit, ou já commitou e a
+    // checagem de renovação abaixo a enxerga; sem a trava ela podia ser revogada logo após pagar.
+    if (local.userId) {
+      await tx.$queryRaw`SELECT 1 FROM "Subscription" WHERE "userId" = ${local.userId} FOR UPDATE`;
+    }
+
     await tx.payment.update({ where: { id: local.id }, data: { status: 'REFUNDED' } });
     await tx.auditLog.create({
       data: {
@@ -545,12 +582,19 @@ export class PaymentsService {
       return {};
     }
 
+    // A ordem é a da CONFIRMAÇÃO, não a do checkout: a linha PENDING nasce ao abrir o checkout. Com os
+    // checkouts A e B abertos nessa ordem, B pago antes de A, o `createdAt` de A é menor que o de B e o
+    // reembolso de B rebaixaria quem tem A válido. Linhas antigas sem `confirmedAt` caem no `createdAt`.
+    const confirmedAt = local.confirmedAt ?? local.createdAt;
     const newerConfirmed = await tx.payment.findFirst({
       where: {
         userId: local.userId,
         status: 'CONFIRMED',
         id: { not: local.id },
-        createdAt: { gt: local.createdAt },
+        OR: [
+          { confirmedAt: { gt: confirmedAt } },
+          { confirmedAt: null, createdAt: { gt: confirmedAt } },
+        ],
       },
       select: { id: true },
     });
@@ -600,6 +644,7 @@ export class PaymentsService {
             externalReference: input.externalReference,
             amount: input.amount,
             status: 'CONFIRMED',
+            confirmedAt: new Date(),
           },
         });
       }
@@ -607,13 +652,14 @@ export class PaymentsService {
 
     return db.payment.upsert({
       where: { externalReference: input.externalReference },
-      update: { status: 'CONFIRMED' },
+      update: { status: 'CONFIRMED', confirmedAt: new Date() },
       create: {
         userId: input.userId,
         provider: input.provider,
         externalReference: input.externalReference,
         amount: input.amount,
         status: 'CONFIRMED',
+        confirmedAt: new Date(),
       },
     });
   }

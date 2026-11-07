@@ -11,7 +11,9 @@
   estado é tratado sob a chave nova.
 - **Reconciliação só registra.** Sem correção automática: dinheiro é decisão humana. Registro em `AuditLog` (sem
   `userId`, só id do provedor e tipo), deduplicado por `action + entityId` para não renotificar todo dia; uma
-  notificação por execução a cada `ADMIN` ativo, com ids e tipos (nunca e-mail, valor ou referência).
+  notificação por execução a cada `ADMIN` ativo, com ids e tipos (nunca e-mail, valor ou referência). A notificação
+  sai ANTES de gravar o `AuditLog` (que é o dedupe): se ela falhar, o retry do job ainda vê a divergência como nova;
+  no pior caso um aviso se repete (ou só parte dos `ADMIN` o recebeu duas vezes).
 - **Período de carência de 30 min.** Divergência de pagamento atualizado há menos de 30 min pode ser webhook em trânsito
   (reentrega a cada 15 min); só depois disso vira achado.
 - **Só cobranças deste sistema.** Pagamentos do provedor cujo `external_reference` não segue `<userId>:<planId>[:<id>]`

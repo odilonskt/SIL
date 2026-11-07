@@ -184,6 +184,8 @@ export function createFakePrisma() {
       ),
     },
     auditLog: { create: jest.fn() },
+    // Trava de linha (SELECT ... FOR UPDATE) da revogação: o fake serializa tudo, então só registra a chamada.
+    $queryRaw: jest.fn(),
     // Rollback de verdade: se o callback lança, o estado volta ao snapshot.
     $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) => {
       const snapshot = { events: clone(events), payments: clone(payments) };
