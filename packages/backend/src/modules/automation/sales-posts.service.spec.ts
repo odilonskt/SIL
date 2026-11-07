@@ -193,6 +193,19 @@ describe('SalesPostsService', () => {
         .map(([arg]) => arg)
         .find((arg) => arg.where.connectionId === connectionId);
 
+    it('post sem nenhum alvo fecha como FAILED, nunca SENT (canal removido entre agendar e despachar, #70)', async () => {
+      prisma.salesPost.findUnique.mockResolvedValue(post([]));
+      prisma.salesPostTarget.findMany.mockResolvedValue([]);
+
+      await expect(service.dispatch('post-1', 'job-1')).resolves.toBeUndefined();
+
+      expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      expect(prisma.salesPost.update).toHaveBeenCalledWith({
+        where: { id: 'post-1' },
+        data: { status: 'FAILED' },
+      });
+    });
+
     it('consulta só alvos SCHEDULED', async () => {
       prisma.salesPost.findUnique.mockResolvedValue(post([]));
       prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
