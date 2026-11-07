@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { resolveLogLevels } from './config/log-levels';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
@@ -18,6 +19,7 @@ async function bootstrap() {
   // parseado não reproduziria byte a byte.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const configService = app.get(ConfigService);
+  app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
@@ -91,7 +93,7 @@ async function bootstrap() {
     SwaggerModule.setup('docs', app, swaggerDocument);
   }
 
-  const port = configService.get('PORT') || 3001; // ← Porta 3001
+  const port = configService.get<number>('PORT') ?? 3001;
   await app.listen(port);
   console.log(`🚀 Servidor rodando em: http://localhost:${port}`);
 }

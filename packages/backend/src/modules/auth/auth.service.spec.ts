@@ -27,6 +27,7 @@ describe('AuthService', () => {
   let mailService: { sendPasswordChangedEmail: MockFn; sendNewDeviceLoginEmail: MockFn };
   let twoFactorService: { verifyCode: MockFn };
   let jwtService: { sign: MockFn; verify: MockFn };
+  let configGet: MockFn;
 
   beforeEach(async () => {
     prisma = {
@@ -42,6 +43,7 @@ describe('AuthService', () => {
       sendNewDeviceLoginEmail: jest.fn(),
     };
     twoFactorService = { verifyCode: jest.fn() };
+    configGet = jest.fn().mockReturnValue('test-secret');
     jwtService = {
       sign: jest.fn().mockReturnValue('signed.jwt.token'),
       verify: jest.fn().mockReturnValue({ sub: 'user-1', purpose: '2fa-pending' }),
@@ -52,7 +54,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: prisma },
         { provide: JwtService, useValue: jwtService },
-        { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('test-secret') } },
+        { provide: ConfigService, useValue: { get: configGet } },
         { provide: MailService, useValue: mailService },
         { provide: PlanAccessService, useValue: { assignFreePlan: jest.fn() } },
         {
@@ -236,6 +238,35 @@ describe('AuthService', () => {
       const hashes = storedSessionHashes();
       expect(hashes).toHaveLength(2);
       expect(hashes[0]).not.toBe(hashes[1]);
+    });
+
+    it('sem JWT_EXPIRATION o JWT e a sessao duram 7 dias', async () => {
+      jest.useFakeTimers({
+        now: new Date('2026-10-26T12:00:00.000Z'),
+        doNotFake: ['setImmediate', 'nextTick'],
+      });
+      await loginToken();
+
+      expect(jwtService.sign.mock.calls[0][1]).toMatchObject({ expiresIn: '7d' });
+      expect(prisma.session.create.mock.calls[0][0].data.expiresAt).toEqual(
+        new Date('2026-11-02T12:00:00.000Z'),
+      );
+    });
+
+    it('JWT_EXPIRATION customizada vale para o JWT e para a sessao', async () => {
+      configGet.mockImplementation((key: string) =>
+        key === 'JWT_EXPIRATION' ? '1h' : 'test-secret',
+      );
+      jest.useFakeTimers({
+        now: new Date('2026-10-26T12:00:00.000Z'),
+        doNotFake: ['setImmediate', 'nextTick'],
+      });
+      await loginToken();
+
+      expect(jwtService.sign.mock.calls[0][1]).toMatchObject({ expiresIn: '1h' });
+      expect(prisma.session.create.mock.calls[0][0].data.expiresAt).toEqual(
+        new Date('2026-10-26T13:00:00.000Z'),
+      );
     });
 
     it('com o JwtService real, dois logins no mesmo segundo geram tokens diferentes', async () => {

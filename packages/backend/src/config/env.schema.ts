@@ -4,6 +4,24 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
+  // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
+  JWT_EXPIRATION: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z
+      .string()
+      .regex(/^[1-9]\d*[smhdw]$/, 'JWT_EXPIRATION deve ser um numero inteiro com unidade s, m, h, d ou w (ex.: 7d)')
+      .default('7d'),
+  ),
+  // Nivel minimo do logger do Nest (error < warn < info < debug < verbose).
+  LOG_LEVEL: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.enum(['error', 'warn', 'info', 'debug', 'verbose']).default('info'),
+  ),
+  // Porta HTTP da API (o mapeamento da porta do host no compose usa APP_PORT, que o backend nao le).
+  PORT: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.coerce.number().int().min(1).max(65535).default(3001),
+  ),
   FRONTEND_URL: z.string().url().optional(),
   API_BASE_URL: z.string().url().optional(),
 

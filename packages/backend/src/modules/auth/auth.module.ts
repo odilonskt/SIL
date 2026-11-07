@@ -15,6 +15,7 @@ import { GoogleStrategy } from './strategies/google.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { MicrosoftStrategy } from './strategies/microsoft.strategy';
 import { TwoFactorService } from './two-factor.service';
+import { resolveJwtExpiration } from './utils/jwt-expiration';
 
 @Module({
   imports: [
@@ -27,7 +28,7 @@ import { TwoFactorService } from './two-factor.service';
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get('JWT_SECRET'),
-        signOptions: { expiresIn: '7d' },
+        signOptions: { expiresIn: resolveJwtExpiration(configService.get('JWT_EXPIRATION')).value },
       }),
       inject: [ConfigService],
     }),
