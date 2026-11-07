@@ -29,6 +29,18 @@ projeto-feedback-prod/
 | `NODE_ENV`     | Ambiente de execução         | `development`, `production`                         |
 | `PORT`         | Porta da API                 | `3001`                                              |
 
+### Pool de conexões do banco
+
+Por instância do backend. Total de conexões no Postgres = instâncias x `DATABASE_POOL_MAX`; mantenha abaixo do
+`max_connections` do banco (com margem para migrations e ferramentas).
+
+| Variável                              | Padrão  | Descrição                                                 |
+| ------------------------------------- | ------- | --------------------------------------------------------- |
+| `DATABASE_POOL_MAX`                   | `10`    | Máximo de conexões abertas (1–100)                        |
+| `DATABASE_POOL_MIN`                   | `2`     | Conexões mantidas abertas (nunca acima do máximo)         |
+| `DATABASE_POOL_IDLE_TIMEOUT_MS`       | `30000` | Fecha conexão ociosa após este tempo                      |
+| `DATABASE_POOL_CONNECTION_TIMEOUT_MS` | `5000`  | Falha a requisição se o pool não entregar conexão a tempo |
+
 ### Variáveis Opcionais
 
 | Variável         | Descrição                         | Valor Padrão            |

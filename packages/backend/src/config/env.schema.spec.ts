@@ -18,6 +18,21 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('pool do banco (DATABASE_POOL_*)', () => {
+    it('ausentes viram os defaults', () => {
+      const env = validateEnv({ ...base });
+      expect(env.DATABASE_POOL_MAX).toBe(10);
+      expect(env.DATABASE_POOL_MIN).toBe(2);
+      expect(env.DATABASE_POOL_CONNECTION_TIMEOUT_MS).toBe(5000);
+    });
+    it('converte strings do .env em numero', () => {
+      expect(validateEnv({ ...base, DATABASE_POOL_MAX: '25' }).DATABASE_POOL_MAX).toBe(25);
+    });
+    it.each(['0', 'abc', '101'])('rejeita DATABASE_POOL_MAX=%j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, DATABASE_POOL_MAX: raw })).toThrow(/DATABASE_POOL_MAX/);
+    });
+  });
+
   describe('AI_MAX_GENERATIONS_PER_MINUTE', () => {
     it('ausente vira 5', () => {
       expect(validateEnv({ ...base }).AI_MAX_GENERATIONS_PER_MINUTE).toBe(5);
