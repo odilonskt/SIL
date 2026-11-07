@@ -11,6 +11,7 @@ import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { SettingsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,7 +87,7 @@ export function ChangePasswordForm() {
       setError(
         getApiErrorStatus(err) === 401
           ? "Senha atual incorreta."
-          : getApiErrorMessage(err, "Erro ao alterar a senha")
+          : getApiErrorMessage(err, "Erro ao alterar a senha"),
       );
     } finally {
       setIsSaving(false);
@@ -94,11 +95,7 @@ export function ChangePasswordForm() {
   };
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <SettingsSkeleton />;
   }
 
   if (!user) {

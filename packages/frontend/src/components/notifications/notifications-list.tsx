@@ -6,12 +6,14 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { NotificationsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
 import { LoadError } from "@/components/ui/load-error";
+import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +55,7 @@ export function NotificationsList() {
 
   const markAsRead = async (id: string): Promise<void> => {
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
+      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)),
     );
     try {
       await api.patch(`/notifications/${id}/read`);
@@ -78,11 +80,7 @@ export function NotificationsList() {
   const unreadCount = notifications.filter((n) => !n.readAt).length;
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <NotificationsSkeleton />;
   }
 
   if (!user) {
@@ -129,14 +127,14 @@ export function NotificationsList() {
             {!loadError && (unreadCount > 0 ? `${unreadCount} não lida(s)` : "Tudo em dia")}
           </CardTitle>
         </CardHeader>
-        <CardContent>{renderNotifications()}</CardContent>
+        <CardContent aria-busy={isLoading}>{renderNotifications()}</CardContent>
       </Card>
     </div>
   );
 
   function renderNotifications(): React.JSX.Element {
     if (isLoading) {
-      return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+      return <SkeletonList variant="divided" count={3} />;
     }
     if (loadError) {
       return (
@@ -159,7 +157,7 @@ export function NotificationsList() {
             key={notification.id}
             className={cn(
               "flex items-start justify-between gap-3 py-3",
-              !notification.readAt && "font-medium"
+              !notification.readAt && "font-medium",
             )}
           >
             <div>
