@@ -8,6 +8,7 @@ import {
   UpdateChannelSignatureDto,
 } from './dto/create-channel-signature.dto';
 import { placeholdersUsedIn } from './utils/render-template';
+import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 
 // ChannelSignature SHALL NOT conter {link} nem variáveis de preço (spec
 // "Assinatura por canal") — ela nunca carrega o CTA/link de afiliado nem
@@ -68,6 +69,7 @@ export class ChannelSignatureService {
         updatedAt: true,
       },
       orderBy: { createdAt: 'desc' },
+      take: MAX_LIST_ITEMS,
     });
   }
 

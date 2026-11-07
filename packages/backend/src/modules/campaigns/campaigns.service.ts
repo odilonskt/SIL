@@ -25,6 +25,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CampaignQueueService } from './queue/campaign-queue.service';
 import { discountPercent, scoreOffer } from './utils/score-offer';
+import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 
 const CAMPAIGN_DETAIL_INCLUDE = {
   template: true,
@@ -91,6 +92,7 @@ export class CampaignsService {
       where: { userId },
       include: CAMPAIGN_DETAIL_INCLUDE,
       orderBy: { createdAt: 'desc' },
+      take: MAX_LIST_ITEMS,
     });
   }
 

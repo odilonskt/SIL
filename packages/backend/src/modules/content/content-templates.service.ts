@@ -11,6 +11,7 @@ import {
   templateHasLink,
   validateTemplateVariables,
 } from './utils/render-template';
+import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 
 /** Converte o erro de domínio de variável desconhecida num 400 limpo pro cliente. */
 function assertValidBody(body: string): void {
@@ -45,6 +46,7 @@ export class ContentTemplatesService {
       where: { userId },
       select: { id: true, name: true, body: true, createdAt: true, updatedAt: true },
       orderBy: { createdAt: 'desc' },
+      take: MAX_LIST_ITEMS,
     });
   }
 
