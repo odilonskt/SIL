@@ -113,6 +113,10 @@ const envObjectSchema = z.object({
 
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+
+  // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
+  COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 });
 
 // Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres

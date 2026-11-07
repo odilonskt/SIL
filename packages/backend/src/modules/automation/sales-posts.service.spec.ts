@@ -215,6 +215,18 @@ describe('SalesPostsService', () => {
       expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
     });
 
+    it('cota estourada: aprovar rascunho devolve 403 e o post continua DRAFT (rascunho não consumiu cota)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      planAccess.assertCanPublish.mockRejectedValueOnce(new ForbiddenException('limite'));
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ForbiddenException);
+
+      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1');
+      expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
     it('lança NotFoundException se a escrita escopada não afetar nenhuma linha (dono mudou nesse meio-tempo)', async () => {
       prisma.salesPost.findFirst.mockResolvedValueOnce(draft);
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
@@ -284,6 +296,31 @@ describe('SalesPostsService', () => {
       expect(prisma.salesPost.findUnique.mock.calls[0][0].select.targets.where).toEqual({
         status: 'SCHEDULED',
       });
+    });
+
+    it('texto por alvo (composer, #208): publica target.message e cai em salesPost.message quando nulo', async () => {
+      const publishA = jest.fn().mockResolvedValue({ success: true });
+      const publishB = jest.fn().mockResolvedValue({ success: true });
+      prisma.salesPost.findUnique.mockResolvedValue(
+        post([
+          { ...target('conn-a', 'TELEGRAM'), message: 'texto do A\n\n— assinatura' },
+          { ...target('conn-b', 'DISCORD'), message: null },
+        ]),
+      );
+      publishers({ TELEGRAM: publishA, DISCORD: publishB });
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }, { status: 'SENT' }]);
+
+      await service.dispatch('post-1', 'job-1');
+
+      expect(publishA).toHaveBeenCalledWith(
+        'decrypted',
+        expect.objectContaining({ message: 'texto do A\n\n— assinatura' }),
+      );
+      expect(publishB).toHaveBeenCalledWith(
+        'decrypted',
+        expect.objectContaining({ message: 'oferta' }),
+      );
+      expect(prisma.salesPost.findUnique.mock.calls[0][0].select.targets.select.message).toBe(true);
     });
 
     it('grava SENT do alvo A mesmo quando o decrypt do alvo B lança', async () => {

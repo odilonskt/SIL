@@ -14,6 +14,9 @@ function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean
   return !subscription.expiresAt || subscription.expiresAt > new Date();
 }
 
+/** Cliente Prisma (ou transação) que `assertCanPublish` precisa: assinatura e contagem de posts. */
+export type PublishQuotaClient = Pick<PrismaService, 'subscription' | 'salesPost'>;
+
 function startOfCurrentMonth(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -193,9 +196,12 @@ export class PlanAccessService {
    * CampaignsService.runOnce) — único ponto central que limita o VOLUME de
    * publicações por mês, já que o intervalo mínimo de uma campanha só limita
    * a frequência, não quantas publicações no total ela gera no mês.
+   *
+   * Rascunho (DRAFT) não conta: a cota é consumida ao sair de DRAFT (SalesPostsService.approve chama esta
+   * checagem). `db` permite rodar dentro de uma transação já serializada pelo chamador (composer, #208).
    */
-  async assertCanPublish(userId: string): Promise<void> {
-    const subscription = await this.prisma.subscription.findUnique({
+  async assertCanPublish(userId: string, db: PublishQuotaClient = this.prisma): Promise<void> {
+    const subscription = await db.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
@@ -213,8 +219,8 @@ export class PlanAccessService {
       return;
     }
 
-    const usedThisMonth = await this.prisma.salesPost.count({
-      where: { userId, createdAt: { gte: startOfCurrentMonth() } },
+    const usedThisMonth = await db.salesPost.count({
+      where: { userId, status: { not: 'DRAFT' }, createdAt: { gte: startOfCurrentMonth() } },
     });
 
     if (usedThisMonth >= limit) {

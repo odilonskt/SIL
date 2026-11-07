@@ -1,7 +1,20 @@
-import { randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Marketplace, SocialPlatform } from '../../../generated/prisma/client';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import {
+  Marketplace,
+  Prisma,
+  SalesPostStatus,
+  SocialPlatform,
+} from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
 import { getChannelCharLimit } from '../content/channel-char-limits';
 import { ChannelSignatureService } from '../content/channel-signature.service';
 import { ContentTemplatesService } from '../content/content-templates.service';
@@ -11,10 +24,15 @@ import { ProductData } from '../marketplace/interfaces/marketplace-provider.inte
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
-import { ComposeSalesPostDto } from './dto/compose-sales-post.dto';
+import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
+import { PublishGuardService } from './publish-guard.service';
 
 const URL_NOT_SUPPORTED =
   'Não reconhecemos essa loja pela URL. Use o endereço da página do produto em uma loja suportada (https).';
+
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,128}$/;
+const MIN_SCHEDULE_LEAD_MS = 60_000;
+const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface ComposePreview {
   connectionId: string;
@@ -22,6 +40,7 @@ export interface ComposePreview {
   label: string;
   text: string;
   charCount: number;
+  charLimit: number;
   warnings: string[];
 }
 
@@ -31,13 +50,41 @@ interface Target {
   label: string;
 }
 
+/** Texto final de um destino, com o id que o SalesPostTarget terá (o `?t=` do link aponta para ele). */
+interface TargetText {
+  postTargetId: string;
+  target: Target;
+  text: string;
+}
+
+interface SalesPostSummary {
+  id: string;
+  status: SalesPostStatus;
+  message: string;
+  imageUrl: string | null;
+  scheduledAt: Date | null;
+}
+
+export interface ComposeReplay {
+  replayed: true;
+  salesPost: SalesPostSummary;
+  targets: { id: string; connectionId: string; status: SalesPostStatus }[];
+}
+
 /**
- * Compose rápido em modo rascunho (#207): da URL ao anúncio pronto, SEM publicar. Detecta a loja pelo host,
- * lê preço/imagem só do provider oficial, gera (ou reaproveita) o link de afiliado do próprio usuário,
- * monta o texto a partir do template e cria um SalesPost DRAFT com os destinos. Publicar e agendar é #208.
+ * Compose rápido (#207 rascunho, #208 publicar e agendar): da URL ao anúncio pronto. Detecta a loja pelo host,
+ * lê preço/imagem só do provider oficial, gera (ou reaproveita) o link de afiliado do próprio usuário e monta o
+ * texto POR DESTINO (template + assinatura do canal + `?t=` do alvo).
+ *
+ * - `draft`: cria um SalesPost DRAFT; nada é publicado, não consome cota.
+ * - `publish`/`schedule`: cria o SalesPost direto como SCHEDULED (nunca existe rascunho órfão) e enfileira o
+ *   dispatch existente. Sob uma trava por usuário na transação: idempotência, cota, dedupe e cadência são
+ *   conferidas e o post é criado, então dois pedidos simultâneos não furam a cota nem o intervalo do canal.
  */
 @Injectable()
 export class ComposerService {
+  private readonly logger = new Logger(ComposerService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
@@ -45,10 +92,27 @@ export class ComposerService {
     private readonly affiliateLinks: AffiliateLinksService,
     private readonly templates: ContentTemplatesService,
     private readonly signatures: ChannelSignatureService,
+    private readonly guard: PublishGuardService,
+    private readonly dispatchQueue: SalesPostDispatchQueueService,
   ) {}
 
-  async compose(userId: string, dto: ComposeSalesPostDto) {
+  async compose(userId: string, dto: ComposeSalesPostDto, idempotencyKey?: string) {
     await this.planAccess.assertUserActive(userId);
+
+    const mode: ComposeMode = dto.mode ?? 'draft';
+    const publishing = mode !== 'draft';
+    const key = publishing ? this.requireIdempotencyKey(idempotencyKey) : undefined;
+    const requestHash = this.requestHash(dto, mode);
+
+    // Replay ANTES de qualquer validação de horário ou chamada externa: repetir uma requisição já aceita
+    // devolve o mesmo post, mesmo que o `scheduledAt` já esteja perto ou passado.
+    if (key) {
+      const replay = await this.findReplay(this.prisma, userId, key, requestHash);
+      if (replay) {
+        return this.reenqueueIfScheduled(replay);
+      }
+    }
+    const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
 
     // Tudo que é barato e do próprio usuário vem ANTES de qualquer chamada externa ou escrita.
     const url = this.parseHttpsUrl(dto.productUrl);
@@ -59,6 +123,15 @@ export class ComposerService {
     const targets = await this.resolveTargets(userId, dto);
     const template = await this.templates.getOwnedForUse(userId, dto.templateId);
 
+    const existingLink = await this.findAffiliateLink(userId, marketplace, url.toString());
+    if (publishing) {
+      // Falha cedo, sem trava e sem efeito colateral (a checagem que vale roda de novo dentro da transação).
+      await this.planAccess.assertCanPublish(userId);
+      if (existingLink) {
+        await this.assertSlotFree(this.prisma, userId, existingLink.id, targets, dto, scheduledAt);
+      }
+    }
+
     // Cada compose lê a API oficial com as credenciais da plataforma: o teto de links do plano limita isso
     // (mesmo reaproveitando um link existente), no mesmo espírito do #79.
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
@@ -66,45 +139,88 @@ export class ComposerService {
     const provider = this.registry.resolve(marketplace);
     const product = await provider.validateProductUrl(url.toString());
 
-    const link = await this.getOrCreateAffiliateLink(userId, marketplace, url.toString());
-
-    const singleTarget = targets.length === 1 ? targets[0] : undefined;
-    const singleTargetId = singleTarget ? randomUUID() : undefined;
-    // Atribuição por canal (?t=) só cabe quando há um único destino: a mensagem do SalesPost é uma só.
-    const trackedLink = this.affiliateLinks.shortUrlFor(link.id, singleTargetId);
+    const link =
+      existingLink ??
+      (await this.affiliateLinks.create(userId, { marketplace, productUrl: url.toString() }));
 
     const facts = this.productFacts(product);
-    const baseText = renderTemplate(
-      template.body,
-      buildTemplateFacts(facts.product, { link: trackedLink, marketplace }),
+    const renderFor = (trackedLink: string) =>
+      renderTemplate(
+        template.body,
+        buildTemplateFacts(facts.product, { link: trackedLink, marketplace }),
+      );
+    // SalesPost.message é o texto base (link sem ?t=); cada alvo guarda o próprio texto final.
+    const baseText = renderFor(this.affiliateLinks.shortUrlFor(link.id));
+    const items = await Promise.all(
+      targets.map(async (target): Promise<TargetText> => {
+        const postTargetId = randomUUID();
+        const body = renderFor(this.affiliateLinks.shortUrlFor(link.id, postTargetId));
+        return { postTargetId, target, text: await this.withSignature(userId, target, body) };
+      }),
     );
+    const previews = items.map((item) => this.previewFor(item));
+    if (publishing) {
+      this.assertWithinCharLimits(previews);
+    }
 
     const imageUrl = this.safeImageUrl(product.imageUrl);
-    const salesPost = await this.prisma.salesPost.create({
-      data: {
-        userId,
-        affiliateLinkId: link.id,
-        message: baseText,
-        imageUrl,
-        status: 'DRAFT',
-        targets: {
-          create: targets.map((target) => ({
-            ...(target === singleTarget && singleTargetId ? { id: singleTargetId } : {}),
-            connectionId: target.id,
-            status: 'DRAFT' as const,
-          })),
-        },
+    const status = publishing ? ('SCHEDULED' as const) : ('DRAFT' as const);
+    const createData = (): Prisma.SalesPostUncheckedCreateInput => ({
+      userId,
+      affiliateLinkId: link.id,
+      message: baseText,
+      imageUrl,
+      status,
+      scheduledAt: publishing ? scheduledAt : undefined,
+      idempotencyKey: key,
+      idempotencyHash: key ? requestHash : undefined,
+      targets: {
+        create: items.map((item) => ({
+          id: item.postTargetId,
+          connectionId: item.target.id,
+          status,
+          message: item.text,
+        })),
       },
-      select: { id: true, status: true, message: true, imageUrl: true },
     });
+    const select = {
+      id: true,
+      status: true,
+      message: true,
+      imageUrl: true,
+      scheduledAt: true,
+    } as const;
 
-    const previews = await Promise.all(
-      targets.map((target) => this.previewFor(userId, target, baseText)),
-    );
+    let salesPost: SalesPostSummary;
+    if (!publishing) {
+      salesPost = await this.prisma.salesPost.create({ data: createData(), select });
+    } else {
+      const created = await this.prisma.$transaction(async (tx) => {
+        // Trava de transação por usuário: serializa compose do mesmo usuário (solta no commit/rollback).
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`composer-publish:${userId}`}::text, 0))`;
+        const replay = await this.findReplay(tx, userId, key as string, requestHash);
+        if (replay) {
+          return replay;
+        }
+        await this.planAccess.assertCanPublish(userId, tx);
+        await this.assertSlotFree(tx, userId, link.id, targets, dto, scheduledAt);
+        return tx.salesPost.create({ data: createData(), select });
+      });
+      if ('replayed' in created) {
+        return this.reenqueueIfScheduled(created);
+      }
+      salesPost = created;
+      await this.enqueueOrCleanUp(userId, salesPost.id, scheduledAt);
+    }
 
     return {
+      replayed: false as const,
       salesPost,
-      affiliateLink: { id: link.id, marketplace, shortUrl: trackedLink },
+      affiliateLink: {
+        id: link.id,
+        marketplace,
+        shortUrl: this.affiliateLinks.shortUrlFor(link.id),
+      },
       product: {
         title: product.title,
         price: facts.product.price,
@@ -115,6 +231,164 @@ export class ComposerService {
       warnings: facts.warnings,
       previews,
     };
+  }
+
+  /** Publicar/agendar sem chave de idempotência é recusado: sem ela um clique duplo publicaria duas vezes. */
+  private requireIdempotencyKey(key: string | undefined): string {
+    if (!key || !IDEMPOTENCY_KEY_PATTERN.test(key)) {
+      throw new BadRequestException(
+        'Informe o header Idempotency-Key (8 a 128 caracteres: letras, números, _ . : -) para publicar ou agendar',
+      );
+    }
+    return key;
+  }
+
+  /** `scheduledAt` só existe (e é obrigatório) em `schedule`, entre agora + 1 minuto e agora + 30 dias. */
+  private resolveSchedule(mode: ComposeMode, raw: string | undefined): Date | undefined {
+    if (mode !== 'schedule') {
+      if (raw !== undefined) {
+        throw new BadRequestException('scheduledAt só vale com mode: schedule');
+      }
+      return undefined;
+    }
+    if (raw === undefined) {
+      throw new BadRequestException('Informe scheduledAt para agendar');
+    }
+    const at = new Date(raw);
+    const ahead = at.getTime() - Date.now();
+    if (Number.isNaN(ahead) || ahead < MIN_SCHEDULE_LEAD_MS || ahead > MAX_SCHEDULE_AHEAD_MS) {
+      throw new BadRequestException(
+        'scheduledAt deve estar entre 1 minuto e 30 dias a partir de agora',
+      );
+    }
+    return at;
+  }
+
+  /** Hash estável do que define a requisição (sem `confirmDuplicate`, que só destrava um 409 sem criar nada). */
+  private requestHash(dto: ComposeSalesPostDto, mode: ComposeMode): string {
+    const scheduled = dto.scheduledAt ? new Date(dto.scheduledAt).getTime() : null;
+    const canonical = JSON.stringify({
+      url: dto.productUrl.trim(),
+      template: dto.templateId,
+      mode,
+      scheduledAt: scheduled !== null && !Number.isNaN(scheduled) ? scheduled : null,
+      list: dto.channelListId ?? null,
+      targets: dto.targetIds ? [...new Set(dto.targetIds)].sort() : null,
+    });
+    return createHash('sha256').update(canonical).digest('hex');
+  }
+
+  /** Post já criado com esta chave (escopado por usuário): mesmo corpo = replay; corpo diferente = 422. */
+  private async findReplay(
+    db: Pick<PrismaService, 'salesPost'>,
+    userId: string,
+    key: string,
+    requestHash: string,
+  ): Promise<ComposeReplay | null> {
+    const existing = await db.salesPost.findFirst({
+      where: { userId, idempotencyKey: key },
+      select: {
+        id: true,
+        status: true,
+        message: true,
+        imageUrl: true,
+        scheduledAt: true,
+        idempotencyHash: true,
+        targets: { select: { id: true, connectionId: true, status: true } },
+      },
+    });
+    if (!existing) {
+      return null;
+    }
+    if (existing.idempotencyHash !== requestHash) {
+      throw new UnprocessableEntityException(
+        'Esta Idempotency-Key já foi usada com outra requisição. Use uma chave nova.',
+      );
+    }
+    const { targets, idempotencyHash: _hash, ...salesPost } = existing;
+    return { replayed: true, salesPost, targets };
+  }
+
+  /** Dedupe (a menos que `confirmDuplicate`) e depois cadência, para o horário pedido. */
+  private async assertSlotFree(
+    db: Pick<PrismaService, 'salesPostTarget'>,
+    userId: string,
+    affiliateLinkId: string,
+    targets: Target[],
+    dto: ComposeSalesPostDto,
+    scheduledAt: Date | undefined,
+  ): Promise<void> {
+    const guardTargets = targets.map((target) => ({ id: target.id, label: target.label }));
+    if (!dto.confirmDuplicate) {
+      await this.guard.assertNoDuplicate(db, { userId, affiliateLinkId, targets: guardTargets });
+    }
+    await this.guard.assertCadence(db, {
+      userId,
+      targets: guardTargets,
+      when: scheduledAt ?? new Date(),
+    });
+  }
+
+  private assertWithinCharLimits(previews: ComposePreview[]): void {
+    const over = previews.filter((preview) => preview.charCount > preview.charLimit);
+    if (over.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        code: 'TEXT_TOO_LONG',
+        message: 'O texto excede o limite de caracteres de um ou mais canais. Encurte o template.',
+        channels: over.map((preview) => ({
+          connectionId: preview.connectionId,
+          label: preview.label,
+          charCount: preview.charCount,
+          charLimit: preview.charLimit,
+        })),
+      });
+    }
+  }
+
+  /**
+   * Replay de um post ainda SCHEDULED: o 1º pedido pode ter morrido entre o commit e o enqueue (ou o Redis caiu e a
+   * limpeza também falhou), e sem isto a chave repetida devolveria 200 e o post nunca sairia. O `jobId` é
+   * determinístico: se o job já existe o BullMQ ignora, se sumiu ele volta. Em falha NÃO apaga o post (o 1º pedido
+   * pode ter dado certo): responde 503 e o cliente repete a mesma chave.
+   */
+  private async reenqueueIfScheduled(replay: ComposeReplay): Promise<ComposeReplay> {
+    const { id, status, scheduledAt } = replay.salesPost;
+    if (status !== 'SCHEDULED') {
+      return replay;
+    }
+    try {
+      await this.dispatchQueue.enqueue(id, scheduledAt ?? undefined);
+    } catch (error) {
+      this.logger.error(
+        `Falha ao reenfileirar o sales post ${id}: ${error instanceof Error ? error.message : 'erro'}`,
+      );
+      throw new ServiceUnavailableException(
+        'Não foi possível confirmar o agendamento agora. Repita a mesma requisição, com a mesma Idempotency-Key.',
+      );
+    }
+    return replay;
+  }
+
+  /**
+   * O job tem `jobId` determinístico (retry-safe). Se o enqueue falhar, o post nunca será enviado: apaga
+   * (escopado por usuário e ainda SCHEDULED) para não consumir cota nem prender a chave de idempotência.
+   */
+  private async enqueueOrCleanUp(userId: string, salesPostId: string, runAt: Date | undefined) {
+    try {
+      await this.dispatchQueue.enqueue(salesPostId, runAt);
+    } catch (error) {
+      this.logger.error(
+        `Falha ao enfileirar o sales post ${salesPostId}: ${error instanceof Error ? error.message : 'erro'}`,
+      );
+      await this.prisma.salesPost.deleteMany({
+        where: { id: salesPostId, userId, status: 'SCHEDULED' },
+      });
+      throw new ServiceUnavailableException(
+        'Não foi possível enfileirar a publicação agora. Nada foi criado; tente novamente.',
+      );
+    }
   }
 
   /** Só https, sem credenciais embutidas na URL; a loja é conferida depois pelo host exato do provider. */
@@ -175,15 +449,11 @@ export class ComposerService {
     return rows;
   }
 
-  private async getOrCreateAffiliateLink(userId: string, marketplace: Marketplace, url: string) {
-    const existing = await this.prisma.affiliateLink.findFirst({
+  private findAffiliateLink(userId: string, marketplace: Marketplace, url: string) {
+    return this.prisma.affiliateLink.findFirst({
       where: { userId, marketplace, input: url },
       select: { id: true },
     });
-    if (existing) {
-      return existing;
-    }
-    return this.affiliateLinks.create(userId, { marketplace, productUrl: url });
   }
 
   /**
@@ -218,16 +488,15 @@ export class ComposerService {
     }
   }
 
-  private async previewFor(
-    userId: string,
-    target: Target,
-    baseText: string,
-  ): Promise<ComposePreview> {
+  private async withSignature(userId: string, target: Target, baseText: string): Promise<string> {
     const signature = await this.signatures.resolveForTarget(userId, {
       connectionId: target.id,
       platform: target.platform,
     });
-    const text = signature ? `${baseText}\n\n${signature}` : baseText;
+    return signature ? `${baseText}\n\n${signature}` : baseText;
+  }
+
+  private previewFor({ target, text }: TargetText): ComposePreview {
     const limit = getChannelCharLimit(target.platform);
     const warnings =
       text.length > limit
@@ -241,6 +510,7 @@ export class ComposerService {
       label: target.label,
       text,
       charCount: text.length,
+      charLimit: limit,
       warnings,
     };
   }

@@ -54,6 +54,8 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
+| `COMPOSER_DEDUPE_WINDOW_HOURS` | Janela (horas) em que o mesmo produto no mesmo canal pede `confirmDuplicate` no compose (inteiro 1 a 720) | `24` |
+| `COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES` | Intervalo mínimo (minutos) entre publicações do mesmo canal no compose; conflito responde 429 com `nextAvailableAt` (inteiro 1 a 1440) | `15` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |
