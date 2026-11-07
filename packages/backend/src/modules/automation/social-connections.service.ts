@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
@@ -74,6 +75,9 @@ export class SocialConnectionsService {
   }
 
   async remove(userId: string, id: string) {
+    // Com envio agendado ou campanha ativa a remoção é recusada (409); conexão de outro usuário segue para o 404.
+    await assertConnectionNotInUse(this.prisma, userId, id);
+
     await deleteOwned(this.prisma.socialConnection, {
       id,
       userId,

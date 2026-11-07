@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { SocialConnectionsService } from './social-connections.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -11,6 +11,8 @@ interface PrismaMock {
     updateMany: jest.Mock;
     deleteMany: jest.Mock;
   };
+  salesPostTarget: { count: jest.Mock };
+  campaign: { count: jest.Mock };
 }
 
 describe('SocialConnectionsService', () => {
@@ -27,6 +29,8 @@ describe('SocialConnectionsService', () => {
         updateMany: jest.fn(),
         deleteMany: jest.fn(),
       },
+      salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
+      campaign: { count: jest.fn().mockResolvedValue(0) },
     };
     credentialCrypto = {
       encrypt: jest.fn((value: string) => `enc(${value})`),
@@ -94,6 +98,29 @@ describe('SocialConnectionsService', () => {
       await expect(service.remove('user-1', 'inexistente')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    describe('conexão em uso (#70)', () => {
+      it('devolve 409 e não apaga nada quando o canal tem envio agendado ou campanha ativa', async () => {
+        prisma.salesPostTarget.count.mockResolvedValue(2);
+
+        await expect(service.remove('user-1', 'c1')).rejects.toBeInstanceOf(ConflictException);
+
+        expect(prisma.socialConnection.deleteMany).not.toHaveBeenCalled();
+      });
+
+      it('a checagem é feita com o usuário e o canal da requisição (regra completa em connection-usage.spec)', async () => {
+        prisma.socialConnection.deleteMany.mockResolvedValue({ count: 1 });
+
+        await service.remove('user-1', 'c1');
+
+        expect(prisma.salesPostTarget.count).toHaveBeenCalledWith(
+          expect.objectContaining({ where: expect.objectContaining({ connectionId: 'c1' }) }),
+        );
+        expect(prisma.campaign.count).toHaveBeenCalledWith({
+          where: { connectionId: 'c1', userId: 'user-1', status: 'ACTIVE' },
+        });
+      });
     });
   });
 });
