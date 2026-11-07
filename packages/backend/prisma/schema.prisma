@@ -53,6 +53,7 @@ model User {
   twoFactorEnabled          Boolean                    @default(false)
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
+  channelLists              ChannelList[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -333,6 +334,9 @@ model Plan {
   // Nulo = ilimitado, mesmo padrão de maxAffiliateLinksPerMonth.
   maxContentTemplates       Int?
   maxChannelSignatures      Int?
+  // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
+  maxChannelLists           Int?
+  maxChannelListItems       Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -574,6 +578,34 @@ model ChannelSignature {
   @@index([userId])
 }
 
+// Lista nomeada de conexões de canal onde o composer rápido publica (#206, pai #174). Sempre escopada por
+// userId; teto de listas e de itens por plano (Plan.maxChannelLists / maxChannelListItems, null = ilimitado).
+model ChannelList {
+  id        String            @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     ChannelListItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+// Apagar a conexão (ou a lista) remove só o item: a outra ponta e o histórico de envios (SalesPostTarget) ficam.
+model ChannelListItem {
+  id                 String           @id @default(uuid())
+  channelListId      String
+  socialConnectionId String
+  createdAt          DateTime         @default(now())
+  channelList        ChannelList      @relation(fields: [channelListId], references: [id], onDelete: Cascade)
+  socialConnection   SocialConnection @relation(fields: [socialConnectionId], references: [id], onDelete: Cascade)
+
+  @@unique([channelListId, socialConnectionId])
+  @@index([socialConnectionId])
+}
+
 model Campaign {
   id                 String               @id @default(uuid())
   userId             String
@@ -649,6 +681,7 @@ model SocialConnection {
   targets    SalesPostTarget[]
   campaigns  Campaign[]
   channelSignatures ChannelSignature[]
+  channelListItems  ChannelListItem[]
 
   @@index([userId])
 }

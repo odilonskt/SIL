@@ -20,6 +20,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [STAGING.md](STAGING.md) | Ambiente de homologação: `develop` → build/validação automáticos, deploy condicional a secrets, sempre com merge manual |
+| [EMAIL_DNS.md](EMAIL_DNS.md) | E-mail: captura em dev (Mailpit), variáveis `SMTP_*` e runbook de SPF, DKIM e DMARC |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
@@ -55,6 +56,13 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [../SECURITY.md](../SECURITY.md) | Guia de segurança (fica na raiz) |
 | [SECURITY_ISSUES.md](SECURITY_ISSUES.md) | Falhas de segurança levantadas |
 | [IP_SECURITY_IMPLEMENTATION.md](IP_SECURITY_IMPLEMENTATION.md) | Registro de IP em login e pagamentos |
+
+## Prompts de agente (`prompts/`)
+
+| Documento | Conteúdo |
+|---|---|
+| [prompts/BACKEND_SECURITY_PROMPT.md](prompts/BACKEND_SECURITY_PROMPT.md) | Auditoria e remediação de segurança do backend, ancorada no catálogo `BR-*` |
+| [prompts/INFRA_OBSERVABILITY_PROMPT.md](prompts/INFRA_OBSERVABILITY_PROMPT.md) | Correlation ID / IP tracking, Docker, Nginx e Nx |
 
 ## Arquivo morto (`archive/`)
 

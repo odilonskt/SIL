@@ -1,31 +1,15 @@
-import { AlertTriangle } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { SiteFooter } from "@/components/home/site-footer";
-import { SiteHeader } from "@/components/home/site-header";
+import { LegalDocumentLayout } from "@/components/legal/legal-document-layout";
+import type { LegalSection } from "@/components/legal/legal-sections";
 import { TermsAdminNotice } from "@/components/legal/terms-admin-notice";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 
 export const metadata: Metadata = {
   title: "Termos de Uso | SIL",
   description: "Termos de uso da plataforma SIL",
 };
 
-const sections: { title: string; paragraphs: string[] }[] = [
+const sections: LegalSection[] = [
   {
     title: "1. Aceitação dos termos",
     paragraphs: [
@@ -101,65 +85,12 @@ const sections: { title: string; paragraphs: string[] }[] = [
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader />
-      <main
-        id="conteudo-principal"
-        tabIndex={-1}
-        className="mx-auto max-w-3xl px-4 py-16 focus:outline-none sm:px-6"
-      >
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link href="/">Início</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>Termos de Uso</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">Termos de Uso</h1>
-
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>
-            Este é um modelo genérico de Termos de Uso, ainda pendente de revisão jurídica. Não deve
-            ser tratado como versão final ou juridicamente vinculante até essa revisão.
-          </p>
-        </div>
-
-        <TermsAdminNotice />
-
-        <Accordion type="multiple" defaultValue={[sections[0].title]} className="mt-10">
-          {sections.map((section) => (
-            <AccordionItem key={section.title} value={section.title}>
-              <AccordionTrigger className="text-left text-base font-semibold">
-                {section.title}
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-3">
-                  {section.paragraphs.map((paragraph, index) => (
-                    <p key={index} className="text-sm leading-relaxed text-muted-foreground">
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-
-        <div className="mt-12 border-t border-border pt-6 text-sm">
-          <Link href="/register" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
-            Voltar para o cadastro
-          </Link>
-        </div>
-      </main>
-      <SiteFooter />
-    </div>
+    <LegalDocumentLayout
+      title="Termos de Uso"
+      documentName="Termos de Uso"
+      sections={sections}
+      showLastUpdated
+      extra={<TermsAdminNotice />}
+    />
   );
 }
