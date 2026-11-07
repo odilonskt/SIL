@@ -12,6 +12,7 @@ import {
   Put,
   Req,
   Res,
+  UnauthorizedException,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -45,6 +46,14 @@ import { TwoFactorService } from './two-factor.service';
 import { detectImageType } from './utils/image-signature.util';
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
+
+// O callback OAuth é um redirect de navegador: não dá pra devolver JSON nem
+// pôr o pendingToken do 2FA na URL (vazaria em histórico/logs). Ele viaja
+// num cookie httpOnly de curta duração, só pro endpoint que o consome
+// (fix-oauth-account-takeover, design.md Decisão 4).
+const TWO_FACTOR_PENDING_COOKIE = 'oauth_2fa_pending';
+const TWO_FACTOR_PENDING_COOKIE_PATH = '/api/v1/auth/2fa/login';
+const TWO_FACTOR_PENDING_COOKIE_TTL_MS = 5 * 60 * 1000;
 
 @ApiTags('auth')
 @Controller('auth')
@@ -108,11 +117,19 @@ export class AuthController {
     @Res() res: Response,
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
+    @Req() req: Request,
   ) {
-    const result = await this.authService.completeTwoFactorLogin(dto.pendingToken, dto.code, {
+    // O login social manda o pendingToken só por cookie (nunca na URL do
+    // redirect); o login por senha continua mandando no corpo. Sem nenhum
+    // dos dois, `completeTwoFactorLogin` recusa com a mesma mensagem de
+    // sessão de verificação expirada.
+    const pendingToken = dto.pendingToken ?? req.cookies?.[TWO_FACTOR_PENDING_COOKIE] ?? '';
+
+    const result = await this.authService.completeTwoFactorLogin(pendingToken, dto.code, {
       ip,
       userAgent,
     });
+    res.clearCookie(TWO_FACTOR_PENDING_COOKIE, { path: TWO_FACTOR_PENDING_COOKIE_PATH });
     this.setAuthCookie(res, result.access_token);
 
     return res.json({
@@ -284,13 +301,37 @@ export class AuthController {
   }
 
   private async handleOAuthCallback(req: Request, res: Response) {
-    const result = await this.authService.oauthLogin(req.user as OAuthProfile, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
-    this.setAuthCookie(res, result.access_token);
-
     const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
+
+    let result: Awaited<ReturnType<typeof this.authService.oauthLogin>>;
+    try {
+      result = await this.authService.oauthLogin(req.user as OAuthProfile, {
+        ip: req.ip,
+        userAgent: req.headers['user-agent'],
+      });
+    } catch (err) {
+      // Vínculo recusado (pré-sequestro, provedor não verificado, perfil
+      // sem e-mail) nunca aparece pro navegador como um 401 cru: vira um
+      // redirect genérico, como qualquer outra recusa do fluxo — não revela
+      // por que foi recusado (fix-oauth-account-takeover).
+      if (err instanceof UnauthorizedException) {
+        return res.redirect(`${frontendUrl}/login?error=oauth_unavailable`);
+      }
+      throw err;
+    }
+
+    if ('requires2FA' in result) {
+      res.cookie(TWO_FACTOR_PENDING_COOKIE, result.pendingToken, {
+        httpOnly: true,
+        secure: this.configService.get('NODE_ENV') === 'production',
+        sameSite: 'strict',
+        path: TWO_FACTOR_PENDING_COOKIE_PATH,
+        maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
+      });
+      return res.redirect(`${frontendUrl}/login?requires2fa=1`);
+    }
+
+    this.setAuthCookie(res, result.access_token);
     return res.redirect(`${frontendUrl}/dashboard`);
   }
 }

@@ -491,6 +491,19 @@ docker-compose -f docker-compose.prod.yml exec backend env | grep DATABASE_URL
 docker-compose -f docker-compose.prod.yml exec postgres pg_isready
 ```
 
+### Erro: "redis: down" no `/api/v1/status`
+
+```bash
+# Verificar se o Redis está rodando e saudável
+docker-compose -f docker-compose.prod.yml ps redis
+
+# Ver logs do Redis
+docker-compose -f docker-compose.prod.yml logs redis
+
+# Testar diretamente (Redis não tem porta publicada no host; use exec)
+docker-compose -f docker-compose.prod.yml exec redis redis-cli ping
+```
+
 ### Erro: "Port 3000/3001 already in use"
 
 ```bash

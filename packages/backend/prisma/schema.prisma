@@ -14,6 +14,13 @@ model User {
   password                  String?
   role                      Role                       @default(USER)
   isActive                  Boolean                    @default(true)
+  // Preenchido quando um provedor OAuth que afirma e-mail verificado cria a
+  // conta, ou quando o dono prova a posse do e-mail redefinindo a senha pelo
+  // link enviado a ele (resetPassword). Sem backfill: usuários existentes
+  // ficam null até uma dessas duas provas acontecerem. Usado por
+  // AuthService.oauthLogin para decidir se um login social pode se vincular
+  // a uma conta já existente pelo e-mail (fix-oauth-account-takeover).
+  emailVerifiedAt           DateTime?
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
   logs                      AuditLog[]

@@ -51,6 +51,7 @@ make deploy
 4. ✅ Frontend disponível em http://localhost:3000
 5. ✅ Backend disponível em http://localhost:3001
 6. ✅ Database PostgreSQL rodando
+7. ✅ Redis rodando (cache/rate limit + filas BullMQ, sem porta publicada no host)
 
 ### 🔧 Opção 2: Passo a Passo
 
@@ -210,14 +211,19 @@ openssl rand -base64 32
               │ Backend  │
               │ NestJS   │
               │ :3001    │
-              └────┬─────┘
-                   │
-              ┌────▼────┐
-              │ Database │
-              │ Postgres │
-              │ :5432    │
-              └──────────┘
+              └──┬────┬──┘
+                 │    │
+         ┌───────▼┐ ┌─▼────────┐
+         │Database│ │  Redis   │
+         │Postgres│ │ (cache + │
+         │ :5432  │ │ BullMQ)  │
+         └────────┘ └──────────┘
 ```
+
+O `docker-compose.prod.yml` também sobe um serviço `redis` (`redis:7-alpine`, com persistência AOF). Ele não publica
+porta no host: só é acessível dentro da rede `feedback-network` do Compose, em `redis:6379`. O backend usa o Redis
+no rate limit (`ThrottlerStorageRedisService`) e nas filas BullMQ (`campaigns`, `automation`); sem ele, `GET
+/api/v1/status` responde 503 com `services.redis: "down"`.
 
 ## ✅ Checklist Pré-Deploy
 
