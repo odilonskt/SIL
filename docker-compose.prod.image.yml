@@ -1,0 +1,21 @@
+# Override opcional: roda backend (e a migração) a partir de uma imagem já publicada no GHCR
+# em vez de buildar do código-fonte. A imagem é publicada por .github/workflows/backend-deploy.yml.
+#
+#   BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:<tag-ou-@sha256:digest> \
+#     docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d
+#
+# Rollback manual: aponte BACKEND_IMAGE para uma tag/digest anterior conhecida e rode o mesmo comando
+# (veja "Rollback manual" em docs/DEPLOY.md). Sem este arquivo nada muda: o compose continua com `build:`.
+# Requer Docker Compose >= 2.24 (tag YAML `!reset`).
+#
+# `backend` e `migrate` usam a MESMA imagem (a migração roda `prisma migrate deploy` com o código/migrations
+# da versão que vai subir), então as duas precisam trocar juntas.
+services:
+  backend:
+    image: ${BACKEND_IMAGE:?defina BACKEND_IMAGE com a imagem do GHCR e a tag}
+    build: !reset null
+    pull_policy: always
+  migrate:
+    image: ${BACKEND_IMAGE:?defina BACKEND_IMAGE com a imagem do GHCR e a tag}
+    build: !reset null
+    pull_policy: always

@@ -28,7 +28,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:15-alpine
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
@@ -70,7 +70,7 @@ jobs:
           DATABASE_URL: postgresql://test:test@localhost:5432/teste_db
         run: |
           yarn prisma:generate
-          yarn prisma:push
+          yarn prisma migrate deploy
 
       - name: Run type check
         working-directory: packages/backend
