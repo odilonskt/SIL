@@ -5,7 +5,9 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpException,
   HttpStatus,
+  Ip,
   Post,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -15,8 +17,14 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { timingSafeStringEqual } from '../shared/crypto/timing-safe-equal';
+import { RedisService } from '../shared/redis/redis.service';
 import { TelegramUpdate } from './interfaces/telegram-update.interface';
 import { TelegramBotService } from './telegram-bot.service';
+
+/** Falhas de segredo por IP toleradas antes de passar a responder 429 (#80). */
+export const TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS = 10;
+/** Janela fixa (segundos) do contador de falhas por IP. */
+export const TELEGRAM_WEBHOOK_INVALID_WINDOW_SECONDS = 15 * 60;
 
 @ApiTags('telegram-bot')
 @Controller('telegram-bot')
@@ -24,13 +32,16 @@ export class TelegramBotController {
   constructor(
     private readonly service: TelegramBotService,
     private readonly config: ConfigService,
+    private readonly redis: RedisService,
   ) {}
 
   // Webhook público do Telegram: sem JWT (é o Telegram batendo aqui, não um
   // usuário logado) e sem rate limit por IP (os updates vêm dos IPs do
   // próprio Telegram, compartilhados entre todos os bots — como no webhook
   // do Mercado Pago). A autenticidade da chamada é garantida pelo secret
-  // token abaixo, não pelo rate limit.
+  // token abaixo, não pelo rate limit. Para o segredo não ser adivinhável por
+  // força bruta, as tentativas inválidas são contadas por IP no Redis: ao
+  // passar do teto o IP recebe 429 sem nem comparar o segredo.
   @SkipThrottle({ default: true, 'api-key': true })
   @Public()
   @Post('webhook')
@@ -38,9 +49,16 @@ export class TelegramBotController {
   async webhook(
     @Body() update: TelegramUpdate,
     @Headers('x-telegram-bot-api-secret-token') secretToken: string | undefined,
+    @Ip() ip: string,
   ) {
+    const failuresKey = `telegram-webhook:invalid:${ip}`;
+    if ((await this.redis.getCounter(failuresKey)) >= TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS) {
+      throw new HttpException('Muitas tentativas inválidas', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
     const expectedSecret = this.config.get<string>('TELEGRAM_WEBHOOK_SECRET');
     if (!expectedSecret || !secretToken || !timingSafeStringEqual(secretToken, expectedSecret)) {
+      await this.redis.incrementCounter(failuresKey, TELEGRAM_WEBHOOK_INVALID_WINDOW_SECONDS);
       throw new ForbiddenException('Assinatura inválida');
     }
 
