@@ -18,7 +18,7 @@ jest.mock("@/lib/api", () => ({
   removeChannelListItem: jest.fn(),
 }));
 
-const mockedGet = api.get as jest.Mock;
+const mockedGet = (api as unknown as { get: jest.Mock }).get;
 const mockedCompose = composeSalesPost as jest.Mock;
 const mockedLists = listChannelLists as jest.Mock;
 
@@ -271,14 +271,21 @@ describe("ComposePage", () => {
 
   it("desabilita o botão durante o envio", async () => {
     mockLoad();
-    let resolve: (value: ComposeResult) => void = () => undefined;
-    mockedCompose.mockReturnValue(new Promise<ComposeResult>((r) => (resolve = r)));
+    let finish: () => void = () => undefined;
+    mockedCompose.mockReturnValue(
+      new Promise<ComposeResult>((resolve) => {
+        finish = () => resolve(RESULT);
+      })
+    );
     await renderReady();
     fillValid();
     fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
 
     expect(await screen.findByRole("button", { name: "Gerando prévia..." })).toBeDisabled();
-    await act(async () => resolve(RESULT));
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
     expect(await screen.findByText("Prévia em Grupo Teste")).toBeInTheDocument();
   });
 

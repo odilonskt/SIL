@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { PLATFORM_LABEL, type SocialPlatform } from "@/components/automations/types";
 import { formatPrice } from "@/components/products/product-format";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
