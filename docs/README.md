@@ -19,6 +19,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | Doc | Para quê |
 |---|---|
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
+| [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
 | [STAGING.md](STAGING.md) | Ambiente de homologação: `develop` → build/validação automáticos, deploy condicional a secrets, sempre com merge manual |
 | [EMAIL_DNS.md](EMAIL_DNS.md) | E-mail: captura em dev (Mailpit), variáveis `SMTP_*` e runbook de SPF, DKIM e DMARC |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
