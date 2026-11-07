@@ -1,5 +1,4 @@
 import { randomUUID } from 'crypto';
-import { STATUS_CODES } from 'http';
 import {
   ArgumentsHost,
   BadRequestException,
@@ -43,7 +42,6 @@ interface HttpRequestLike {
 interface HttpErrorLike {
   statusCode: number;
   message: string;
-  expose?: boolean;
 }
 
 /** Remove de um texto livre o que não pode ir para o log: e-mail, JWT, Bearer e pares senha/token. */
@@ -59,13 +57,21 @@ export function redactSensitive(text: string): string {
     .replace(/\b[0-9a-f]{32,}\b/gi, '[hex]');
 }
 
-function isHttpErrorLike(error: unknown): error is HttpErrorLike {
+const isPrismaClientError = (error: Error): boolean => error.name.startsWith('PrismaClient');
+
+/**
+ * Só confia no contrato do http-errors (body-parser: JSON inválido, payload grande): 4xx com
+ * `expose === true`. Erro de SDK/terceiro também traz `statusCode` e `message`, mas a mensagem
+ * pode carregar segredo (ex.: chave de API) e o 401 dele não pode virar 401 para o usuário.
+ */
+function isExposableHttpError(error: unknown): error is HttpErrorLike {
   if (typeof error !== 'object' || error === null) return false;
-  const candidate = error as { statusCode?: unknown; message?: unknown };
+  const candidate = error as { statusCode?: unknown; message?: unknown; expose?: unknown };
   return (
+    candidate.expose === true &&
     typeof candidate.statusCode === 'number' &&
     candidate.statusCode >= 400 &&
-    candidate.statusCode < 600 &&
+    candidate.statusCode < 500 &&
     typeof candidate.message === 'string' &&
     candidate.message.length > 0
   );
@@ -108,14 +114,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       }
     }
 
-    // Erros HTTP de bibliotecas (ex.: body-parser: JSON inválido, payload grande)
-    // já tinham status próprio no comportamento padrão do Nest; mantém.
-    if (isHttpErrorLike(exception)) {
-      const message =
-        exception.expose === false || exception.statusCode >= 500
-          ? (STATUS_CODES[exception.statusCode] ?? INTERNAL_ERROR_MESSAGE)
-          : exception.message;
-      return { status: exception.statusCode, body: { statusCode: exception.statusCode, message } };
+    // Erro 4xx de biblioteca que se declara exposto (body-parser: JSON inválido, payload
+    // grande) mantém o status e a mensagem do comportamento padrão do Nest.
+    if (isExposableHttpError(exception)) {
+      return {
+        status: exception.statusCode,
+        body: { statusCode: exception.statusCode, message: exception.message },
+      };
     }
 
     return { status: 500, body: { statusCode: 500, message: INTERNAL_ERROR_MESSAGE } };
@@ -170,13 +175,19 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     };
 
     if (status >= 500) {
-      this.logger.error(
-        entry,
-        exception instanceof Error ? redactSensitive(exception.stack ?? '') : undefined,
-      );
+      this.logger.error(entry, this.stackOf(exception));
     } else {
       this.logger.warn(entry);
     }
+  }
+
+  /**
+   * O stack abre com a `message`, e a do Prisma embute os valores enviados (nome, CPF, telefone),
+   * que `redactSensitive` não reconhece. Erro do Prisma loga só código e meta (ver `describe`).
+   */
+  private stackOf(exception: unknown): string | undefined {
+    if (!(exception instanceof Error) || isPrismaClientError(exception)) return undefined;
+    return redactSensitive(exception.stack ?? '');
   }
 
   /** Rota pelo padrão (`/products/:id`), não pela URL: URL pode carregar token e id de usuário. */
@@ -194,11 +205,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       return { error: exception.name, prismaCode: exception.code, prismaMeta: exception.meta };
     }
     if (exception instanceof Error) {
-      const isPrismaOther = exception.name.startsWith('PrismaClient');
       return {
         error: exception.name,
         // Erros do Prisma carregam os argumentos da consulta na mensagem: não loga.
-        message: isPrismaOther ? undefined : redactSensitive(exception.message),
+        message: isPrismaClientError(exception) ? undefined : redactSensitive(exception.message),
       };
     }
     return { error: 'NonErrorThrown' };

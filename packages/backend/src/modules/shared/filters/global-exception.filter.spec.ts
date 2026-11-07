@@ -23,6 +23,9 @@ import {
 const SECRET_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2lnbmF0dXJlLXNlY3JldA';
 const SECRET_PASSWORD = 'S3nh@-Sint3tica-9';
 const PERSONAL_EMAIL = 'maria.silva@example.com';
+// Dado pessoal que `redactSensitive` não reconhece por padrão: só some se o texto nem for logado.
+const PERSONAL_NAME = 'Maria Aparecida Sintética';
+const PERSONAL_CPF = '000.000.000-00';
 
 function prismaError(code: string, meta?: Record<string, unknown>) {
   return new Prisma.PrismaClientKnownRequestError(
@@ -110,7 +113,7 @@ describe('GlobalExceptionFilter', () => {
 
       expect(sent().status).toBe(500);
       expect(JSON.stringify(sent().body)).not.toContain(PERSONAL_EMAIL);
-      expect(JSON.stringify(errorSpy.mock.calls[0]?.[0])).not.toContain(PERSONAL_EMAIL);
+      expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(PERSONAL_EMAIL);
     });
   });
 
@@ -175,7 +178,7 @@ describe('GlobalExceptionFilter', () => {
       expect(second.sent().status).toBe(500);
     });
 
-    it('erro HTTP de biblioteca (body-parser: JSON inválido) mantém o status 4xx de hoje', () => {
+    it('erro 4xx de biblioteca que se declara exposto (body-parser: JSON inválido) mantém status e mensagem', () => {
       const { run, sent } = setup();
 
       run(
@@ -186,17 +189,25 @@ describe('GlobalExceptionFilter', () => {
       );
 
       expect(sent().status).toBe(400);
-      expect(sent().body).toMatchObject({ statusCode: 400 });
+      expect(sent().body).toEqual({ statusCode: 400, message: 'Unexpected token } in JSON' });
     });
 
-    it('erro HTTP 5xx de biblioteca não vaza a mensagem original', () => {
-      const { run, sent } = setup();
+    it.each<[string, { statusCode: number; expose?: boolean }]>([
+      ['401 de SDK de terceiro, sem expose', { statusCode: 401 }],
+      ['4xx com expose=false', { statusCode: 400, expose: false }],
+      ['5xx sem expose', { statusCode: 502 }],
+      ['5xx com expose=true (expose só vale para 4xx)', { statusCode: 502, expose: true }],
+    ])(
+      'erro com statusCode (%s) -> 500 genérico, sem a mensagem nem o status dele',
+      (_label, props) => {
+        const { run, sent } = setup();
 
-      run(Object.assign(new Error(`upstream said: token=${SECRET_TOKEN}`), { statusCode: 502 }));
+        run(Object.assign(new Error(`upstream said: token=${SECRET_TOKEN}`), props));
 
-      expect(sent().status).toBe(502);
-      expect(JSON.stringify(sent().body)).not.toContain(SECRET_TOKEN);
-    });
+        expect(sent().status).toBe(500);
+        expect(sent().body).toEqual({ statusCode: 500, message: INTERNAL_ERROR_MESSAGE });
+      },
+    );
   });
 
   describe('log', () => {
@@ -269,6 +280,31 @@ describe('GlobalExceptionFilter', () => {
       const text = loggedText();
       expect(text).not.toContain(PERSONAL_EMAIL);
       expect(text).not.toContain(SECRET_PASSWORD);
+    });
+
+    it('erro do Prisma que vira 500: o stack não vai para o log (ele abre com a mensagem que embute os valores enviados)', () => {
+      const { run } = setup();
+      const error = new Prisma.PrismaClientKnownRequestError(
+        `Invalid \`prisma.lead.create()\` invocation: data: { name: "${PERSONAL_NAME}", cpf: "${PERSONAL_CPF}" }`,
+        { code: 'P2024', clientVersion: 'test' },
+      );
+
+      run(error);
+
+      expect(errorSpy.mock.calls[0]?.[0]).toMatchObject({ prismaCode: 'P2024', statusCode: 500 });
+      const text = loggedText();
+      expect(text).not.toContain(PERSONAL_NAME);
+      expect(text).not.toContain(PERSONAL_CPF);
+    });
+
+    it('erro comum que vira 500 continua logando o stack, com a redação aplicada', () => {
+      const { run } = setup();
+
+      run(new Error(`falha para ${PERSONAL_EMAIL}`));
+
+      const stack = errorSpy.mock.calls[0]?.[1] as string;
+      expect(stack).toContain('    at ');
+      expect(stack).not.toContain(PERSONAL_EMAIL);
     });
 
     it('a rota logada é o padrão da rota, não a URL com query string', () => {
