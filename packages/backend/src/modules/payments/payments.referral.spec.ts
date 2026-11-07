@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
@@ -25,8 +26,17 @@ function build() {
     payment: {
       upsert: jest.fn().mockResolvedValue({ id: 'pay-1' }),
       findFirst: jest.fn().mockResolvedValue(null),
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({}),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    webhookEvent: {
+      upsert: jest.fn().mockResolvedValue({ id: 'evt-1', status: 'RECEIVED' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      update: jest.fn(),
     },
     auditLog: { create: jest.fn() },
+    $transaction: jest.fn(),
     referralSignup: { findUnique: jest.fn().mockResolvedValue(null) },
     referralConversion: { findUnique: jest.fn().mockResolvedValue(null), upsert: jest.fn() },
   };
@@ -35,6 +45,7 @@ function build() {
     REFERRAL_DISCOUNT_PERCENT: 10,
   };
   const config = { get: jest.fn((k: string) => env[k]) } as unknown as ConfigService;
+  prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) => cb(prisma));
   const referrals = new ReferralsService(prisma as unknown as PrismaService, config);
   const mercadoPagoProvider = new MercadoPagoProvider(config);
   const providerRegistry = new PaymentProviderRegistry([mercadoPagoProvider]);
@@ -45,6 +56,7 @@ function build() {
     referrals,
     mercadoPagoProvider,
     providerRegistry,
+    { revokePaidPlan: jest.fn() } as unknown as PlanAccessService,
   );
   const fetchMock = jest.fn().mockResolvedValue({
     ok: true,
@@ -69,7 +81,7 @@ describe('checkout com indicação', () => {
     await service.createCheckout('u1', PLAN_ID);
     const body = sentBody(fetchMock);
     expect(body.items[0].unit_price).toBe(90);
-    expect(body.external_reference).toBe(`u1:${PLAN_ID}`);
+    expect(body.external_reference).toMatch(new RegExp(`^u1:${PLAN_ID}:[0-9a-f-]{36}$`));
   });
 
   it('segunda compra (pagamento confirmado) volta ao preço cheio', async () => {
@@ -115,7 +127,7 @@ describe('validade da preferência', () => {
     expect(body.expiration_date_from).toMatch(/\.\d{3}\+00:00$/);
     expect(Date.parse(body.expiration_date_from)).toBe(NOW - 60 * 1000);
     expect(Date.parse(body.expiration_date_to)).toBe(NOW + 60 * 60 * 1000);
-    expect(body.external_reference).toBe(`u1:${PLAN_ID}`);
+    expect(body.external_reference).toMatch(new RegExp(`^u1:${PLAN_ID}:[0-9a-f-]{36}$`));
   });
 });
 
@@ -124,13 +136,14 @@ describe('conversão no webhook', () => {
     id: 999,
     status: 'approved',
     transaction_amount: amount,
+    currency_id: 'BRL',
     external_reference: `u1:${PLAN_ID}`,
   });
 
   async function activate(service: PaymentsService, payment: unknown) {
     await (
-      service as unknown as { activateSubscriptionFromPayment: (p: unknown) => Promise<void> }
-    ).activateSubscriptionFromPayment(payment);
+      service as unknown as { processMercadoPagoPayment: (p: unknown) => Promise<unknown> }
+    ).processMercadoPagoPayment(payment);
   }
 
   it('pagamento aprovado de indicado gera conversão com o desconto pago', async () => {
@@ -188,12 +201,13 @@ describe('conversão no webhook', () => {
     });
   });
 
-  it('pago abaixo do preço sem ReferralSignup também é auditado, sem conversão', async () => {
+  it('pago abaixo do preço sem ReferralSignup não ativa o plano: divergência auditada, sem conversão', async () => {
     const { prisma, service } = build();
     await activate(service, approved(90));
+    expect(prisma.subscription.upsert).not.toHaveBeenCalled();
     expect(prisma.referralConversion.upsert).not.toHaveBeenCalled();
     expect(prisma.auditLog.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'REFERRAL_DISCOUNT_REUSED' }),
+      data: expect.objectContaining({ action: 'PAYMENT_AMOUNT_MISMATCH' }),
     });
   });
 
@@ -221,18 +235,12 @@ describe('conversão no webhook', () => {
     'pagamento %s via webhook nunca gera conversão',
     async (status) => {
       const { prisma, service, fetchMock } = build();
-      Object.assign(prisma, {
-        webhookEvent: {
-          findUnique: jest.fn().mockResolvedValue(null),
-          create: jest.fn().mockResolvedValue({}),
-        },
-      });
       (service as unknown as { configService: { get: unknown } }).configService.get = (
         k: string,
       ) => (k === 'MERCADOPAGO_WEBHOOK_SECRET' ? SECRET : 'tok');
       prisma.referralSignup.findUnique.mockResolvedValue({ referralCodeId: 'c1' });
       fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ...approved(90), status }) });
-      const ts = '1700000000';
+      const ts = String(Math.floor(Date.now() / 1000));
       const hash = createHmac('sha256', SECRET)
         .update(`id:p1;request-id:r1;ts:${ts};`)
         .digest('hex');

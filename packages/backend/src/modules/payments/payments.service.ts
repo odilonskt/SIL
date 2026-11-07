@@ -1,6 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   NormalizedPaymentEvent,
@@ -20,6 +23,31 @@ const STRIPE: PaymentProviderName = 'stripe';
 // Compatibilidade com o nome usado antes da extração (ver seção 2 de tasks.md).
 const PROVIDER = MERCADOPAGO;
 
+// Só estes status do Mercado Pago têm efeito a registrar. `pending`, `in_process`,
+// `authorized`, `rejected`, `cancelled`... respondem 200 sem gravar evento, para o
+// `approved` seguinte do mesmo pagamento nunca ser descartado como duplicado.
+const TERMINAL_STATUSES = ['approved', 'refunded', 'charged_back'] as const;
+type TerminalStatus = (typeof TERMINAL_STATUSES)[number];
+const isTerminalStatus = (status: string): status is TerminalStatus =>
+  (TERMINAL_STATUSES as readonly string[]).includes(status);
+
+// A preferência é criada com `currency_id: 'BRL'` (ver MercadoPagoProvider.createCheckout).
+const EXPECTED_CURRENCY = 'BRL';
+const PENDING_REFERENCE_PREFIX = 'pending:';
+const LAST_ERROR_MAX_LENGTH = 500;
+
+interface ReferralConversionInput {
+  userId: string;
+  paymentId: string;
+  planId: string;
+  planPriceInCents: number;
+  paidCents: number;
+}
+
+interface TerminalOutcome {
+  conversion?: ReferralConversionInput;
+}
+
 const PLAN_SELECT = {
   id: true,
   tier: true,
@@ -37,12 +65,15 @@ const PLAN_SELECT = {
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly referrals: ReferralsService,
     private readonly mercadoPagoProvider: MercadoPagoProvider,
     private readonly providerRegistry: PaymentProviderRegistry,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
@@ -54,32 +85,136 @@ export class PaymentsService {
       dataId: params.dataId,
     });
 
-    // Idempotência: notificação já processada não é reprocessada.
-    const alreadyProcessed = await this.prisma.webhookEvent.findUnique({
-      where: {
-        provider_externalEventId: {
-          provider: PROVIDER,
-          externalEventId: params.dataId,
-        },
+    // Nunca confiamos no corpo do webhook para saber o status: ele só diz QUAL
+    // pagamento consultar. A verdade vem da API do Mercado Pago. A consulta é
+    // sempre feita (mesmo para reentrega): a idempotência é por id + status
+    // REAL, que só se conhece depois dela.
+    const payment = await this.mercadoPagoProvider.fetchRealPayment(params.dataId);
+
+    return this.processMercadoPagoPayment(payment);
+  }
+
+  /**
+   * Admin reprocessa um evento FAILED: reconsulta o estado real do pagamento e
+   * roda o mesmo pipeline do webhook. Os efeitos são idempotentes (Payment já
+   * CONFIRMED vira no-op; o claim do evento é atômico), então reprocessar nunca
+   * duplica ativação, revogação nem auditoria de pagamento.
+   */
+  async reprocessWebhookEvent(eventId: string, adminUserId: string) {
+    const event = await this.prisma.webhookEvent.findUnique({ where: { id: eventId } });
+    if (!event) {
+      throw new NotFoundException('Evento de webhook não encontrado');
+    }
+    if (event.provider !== PROVIDER) {
+      throw new BadRequestException('Só eventos do Mercado Pago podem ser reprocessados aqui');
+    }
+    if (event.status !== 'FAILED') {
+      throw new BadRequestException('Só eventos com status FAILED podem ser reprocessados');
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'WEBHOOK_EVENT_REPROCESSED',
+        entity: 'WebhookEvent',
+        entityId: event.id,
+        userId: adminUserId,
       },
     });
-    if (alreadyProcessed) {
+
+    const providerPaymentId = event.externalEventId.split(':')[0];
+    const payment = await this.mercadoPagoProvider.fetchRealPayment(providerPaymentId);
+    await this.processMercadoPagoPayment(payment);
+
+    // Se o estado real mudou desde a falha, o evento antigo não tem mais o que
+    // reprocessar: o novo estado já foi tratado sob a chave nova.
+    const stillSameKey = `${payment.id}:${payment.status}` === event.externalEventId;
+    if (!stillSameKey) {
+      await this.prisma.webhookEvent.update({
+        where: { id: event.id },
+        data: { status: 'IGNORED', lastError: `Estado real mudou para ${payment.status}` },
+      });
+    }
+
+    const after = await this.prisma.webhookEvent.findUnique({ where: { id: event.id } });
+    return { reprocessed: true, status: after?.status ?? 'FAILED' };
+  }
+
+  private async processMercadoPagoPayment(payment: MercadoPagoPayment) {
+    if (!isTerminalStatus(payment.status)) {
+      return { received: true, duplicate: false };
+    }
+
+    // Registro ANTES dos efeitos (upsert atômico): uma falha no meio deixa rastro
+    // (RECEIVED/FAILED) em vez de sumir. A chave é "<id>:<status real>".
+    const externalEventId = `${payment.id}:${payment.status}`;
+    const event = await this.prisma.webhookEvent.upsert({
+      where: { provider_externalEventId: { provider: PROVIDER, externalEventId } },
+      create: { provider: PROVIDER, externalEventId, status: 'RECEIVED', attempts: 1 },
+      update: { attempts: { increment: 1 } },
+    });
+    if (event.status === 'PROCESSED' || event.status === 'IGNORED') {
       return { received: true, duplicate: true };
     }
 
-    // Nunca confiamos no corpo do webhook para saber o status — ele só
-    // diz QUAL pagamento consultar. A verdade vem da API do Mercado Pago.
-    const payment = await this.mercadoPagoProvider.fetchRealPayment(params.dataId);
-
-    if (payment.status === 'approved') {
-      await this.activateSubscriptionFromPayment(payment);
+    let outcome: TerminalOutcome | null;
+    try {
+      outcome = await this.prisma.$transaction(async (tx) => {
+        // Claim atômico: entregas simultâneas bloqueiam na mesma linha e só uma
+        // vence. Se os efeitos abaixo lançarem, a transação inteira desfaz,
+        // inclusive este claim, e o evento fica elegível para nova tentativa.
+        const claim = await tx.webhookEvent.updateMany({
+          where: { id: event.id, status: { not: 'PROCESSED' } },
+          data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
+        });
+        if (claim.count === 0) {
+          return null;
+        }
+        return payment.status === 'approved'
+          ? this.applyApprovedPayment(tx, payment)
+          : this.applyReversedPayment(tx, payment, payment.status as 'refunded' | 'charged_back');
+      });
+    } catch (error) {
+      await this.markWebhookEventFailed(event.id, error);
+      throw error;
     }
 
-    await this.prisma.webhookEvent.create({
-      data: { provider: PROVIDER, externalEventId: params.dataId },
-    });
+    if (!outcome) {
+      return { received: true, duplicate: true };
+    }
+
+    if (outcome.conversion) {
+      // Depois do commit e fora dele de propósito: o dinheiro já está tratado, e a
+      // conversão de indicação é idempotente (unique em paymentId/referredUserId).
+      try {
+        await this.referrals.recordConversion(outcome.conversion);
+      } catch (error) {
+        this.logger.error(
+          `Falha ao registrar conversão de indicação do pagamento ${payment.id}: ${this.errorMessage(error)}`,
+        );
+      }
+    }
 
     return { received: true, duplicate: false };
+  }
+
+  private async markWebhookEventFailed(eventId: string, error: unknown) {
+    try {
+      await this.prisma.webhookEvent.update({
+        where: { id: eventId },
+        data: { status: 'FAILED', lastError: this.errorMessage(error) },
+      });
+    } catch (markError) {
+      // Nunca mascara o erro original do processamento.
+      this.logger.error(
+        `Não foi possível marcar o evento ${eventId} como FAILED: ${this.errorMessage(markError)}`,
+      );
+    }
+  }
+
+  // Só a mensagem, truncada: sem stack trace nem payload do provedor.
+  private errorMessage(error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error);
+    return message.slice(0, LAST_ERROR_MAX_LENGTH);
   }
 
   async listPlans() {
@@ -123,6 +258,7 @@ export class PaymentsService {
     planId: string,
     providerName: PaymentProviderName = MERCADOPAGO,
     currency?: string,
+    ipAddress?: string,
   ) {
     // Moeda não decidida para o Mercado Pago (issue #100 em aberto): nunca inferimos
     // um padrão, só exigimos o parâmetro explicitamente para provedores que
@@ -143,20 +279,44 @@ export class PaymentsService {
 
     const { finalCents } = await this.referrals.referralDiscountFor(userId, plan);
 
-    const provider = this.providerRegistry.resolve(providerName);
-    const result = await provider.createCheckout({
-      amount: finalCents,
-      // Para o Mercado Pago, este campo é ignorado de propósito (sempre cobra em
-      // BRL) — mantido explícito por ser parte do contrato comum `PaymentProvider`.
-      currency: currency ?? 'brl',
-      description: plan.name,
-      externalReference: `${userId}:${plan.id}`,
-      successUrl: `${frontendUrl}/settings/billing?status=success`,
-      failureUrl: `${frontendUrl}/settings/billing?status=failure`,
-      pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
+    // O Payment nasce aqui (PENDING, com o IP de origem do checkout). `Payment.id` é o
+    // número da transação: estável do checkout ao recibo, vai no external_reference
+    // do provedor para o webhook achar esta linha, e é o que o usuário vê.
+    // `externalReference` é placeholder único até o provedor devolver o id real.
+    const paymentId = randomUUID();
+    await this.prisma.payment.create({
+      data: {
+        id: paymentId,
+        userId,
+        provider: providerName,
+        externalReference: `${PENDING_REFERENCE_PREFIX}${paymentId}`,
+        amount: finalCents / 100,
+        status: 'PENDING',
+        ipAddress: ipAddress ?? null,
+      },
     });
 
-    return result;
+    const provider = this.providerRegistry.resolve(providerName);
+    try {
+      const result = await provider.createCheckout({
+        amount: finalCents,
+        // Para o Mercado Pago, este campo é ignorado de propósito (sempre cobra em
+        // BRL) — mantido explícito por ser parte do contrato comum `PaymentProvider`.
+        currency: currency ?? 'brl',
+        description: plan.name,
+        // 3º segmento = Payment.id local (parseExternalReference aceita 2 ou 3).
+        externalReference: `${userId}:${plan.id}:${paymentId}`,
+        successUrl: `${frontendUrl}/settings/billing?status=success`,
+        failureUrl: `${frontendUrl}/settings/billing?status=failure`,
+        pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
+      });
+
+      return { ...result, transactionId: paymentId };
+    } catch (error) {
+      // Checkout que o provedor recusou não fica como PENDING eterno.
+      await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
+      throw error;
+    }
   }
 
   /**
@@ -192,8 +352,14 @@ export class PaymentsService {
 
     await this.activateSubscriptionFromNormalizedEvent(event);
 
+    // Fluxo Stripe ainda grava depois do efeito: a linha já nasce PROCESSED.
     await this.prisma.webhookEvent.create({
-      data: { provider: STRIPE, externalEventId: event.externalEventId },
+      data: {
+        provider: STRIPE,
+        externalEventId: event.externalEventId,
+        status: 'PROCESSED',
+        processedAt: new Date(),
+      },
     });
 
     return { received: true, duplicate: false };
@@ -201,7 +367,7 @@ export class PaymentsService {
 
   /**
    * Caminho de ativação para providers que já entregam o evento normalizado
-   * (hoje só a Stripe). Não reaproveita `activateSubscriptionFromPayment` (lógica
+   * (hoje só a Stripe). Não reaproveita `applyApprovedPayment` (lógica
    * específica do Mercado Pago, incluindo desconto de indicação) para não alterar
    * seu comportamento nem recriar a correção que `fix-payment-webhook-idempotency`
    * está fazendo nela — ver nota de sobreposição em proposal.md.
@@ -243,16 +409,12 @@ export class PaymentsService {
       },
     });
 
-    await this.prisma.payment.upsert({
-      where: { externalReference: event.paymentExternalReference },
-      update: { status: 'CONFIRMED' },
-      create: {
-        userId: reference.userId,
-        provider: STRIPE,
-        externalReference: event.paymentExternalReference,
-        amount: event.amount,
-        status: 'CONFIRMED',
-      },
+    await this.settleConfirmedPayment(this.prisma, {
+      userId: reference.userId,
+      provider: STRIPE,
+      externalReference: event.paymentExternalReference,
+      amount: event.amount,
+      checkoutPaymentId: reference.checkoutPaymentId,
     });
 
     await this.prisma.auditLog.create({
@@ -265,24 +427,54 @@ export class PaymentsService {
     });
   }
 
-  private async activateSubscriptionFromPayment(payment: MercadoPagoPayment) {
-    const reference = this.parseExternalReference(payment.external_reference);
-    if (!reference) {
-      return;
+  private async applyApprovedPayment(
+    tx: Prisma.TransactionClient,
+    payment: MercadoPagoPayment,
+  ): Promise<TerminalOutcome> {
+    const externalReference = String(payment.id);
+
+    // Ativação idempotente pelo registro do pagamento: reentrega de um approved
+    // já confirmado (inclusive linha anterior à chave "<id>:<status>") não
+    // recalcula startedAt/expiresAt.
+    const existing = await tx.payment.findUnique({ where: { externalReference } });
+    if (existing?.status === 'CONFIRMED') {
+      return {};
     }
 
-    const plan = await this.prisma.plan.findUnique({
-      where: { id: reference.planId },
-    });
-    if (!plan) {
-      return;
+    const reference = this.parseExternalReference(payment.external_reference);
+    const plan = reference ? await tx.plan.findUnique({ where: { id: reference.planId } }) : null;
+    if (!reference || !plan) {
+      // Nunca descarta em silêncio: auditável, e responde 200 para o provedor não
+      // reentregar para sempre. Sem userId no log (a referência não é confiável).
+      await tx.auditLog.create({
+        data: {
+          action: 'PAYMENT_UNMATCHED_REFERENCE',
+          entity: 'Payment',
+          entityId: externalReference,
+        },
+      });
+      return {};
+    }
+
+    // Valor e moeda contra o plano. Aceita o preço do plano ou, para indicado, o
+    // preço com desconto de indicação que o checkout pode ter cobrado. Divergência
+    // (inclusive preço alterado entre checkout e pagamento) não ativa nada e fica
+    // para tratamento manual.
+    const paidCents = Math.round(payment.transaction_amount * 100);
+    const acceptedCents = await this.referrals.acceptedPaidCents(reference.userId, plan);
+    const amountMatches = acceptedCents.includes(paidCents);
+    if (!amountMatches || payment.currency_id !== EXPECTED_CURRENCY) {
+      await tx.auditLog.create({
+        data: { action: 'PAYMENT_AMOUNT_MISMATCH', entity: 'Payment', entityId: externalReference },
+      });
+      return {};
     }
 
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
     expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
 
-    await this.prisma.subscription.upsert({
+    await tx.subscription.upsert({
       where: { userId: reference.userId },
       update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
       create: {
@@ -294,27 +486,15 @@ export class PaymentsService {
       },
     });
 
-    const savedPayment = await this.prisma.payment.upsert({
-      where: { externalReference: String(payment.id) },
-      update: { status: 'CONFIRMED' },
-      create: {
-        userId: reference.userId,
-        provider: PROVIDER,
-        externalReference: String(payment.id),
-        amount: payment.transaction_amount,
-        status: 'CONFIRMED',
-      },
-    });
-
-    await this.referrals.recordConversion({
+    const savedPayment = await this.settleConfirmedPayment(tx, {
       userId: reference.userId,
-      paymentId: savedPayment.id,
-      planId: plan.id,
-      planPriceInCents: plan.priceInCents,
-      paidCents: Math.round(payment.transaction_amount * 100),
+      provider: PROVIDER,
+      externalReference,
+      amount: payment.transaction_amount,
+      checkoutPaymentId: reference.checkoutPaymentId,
     });
 
-    await this.prisma.auditLog.create({
+    await tx.auditLog.create({
       data: {
         action: 'PAYMENT_CONFIRMED',
         entity: 'Subscription',
@@ -322,20 +502,134 @@ export class PaymentsService {
         userId: reference.userId,
       },
     });
+
+    return {
+      conversion: {
+        userId: reference.userId,
+        paymentId: savedPayment.id,
+        planId: plan.id,
+        planPriceInCents: plan.priceInCents,
+        paidCents,
+      },
+    };
   }
 
-  // Convenção própria: ao criar a preferência de pagamento (fora do escopo
-  // deste passo), external_reference deve ser "<userId>:<planId>".
+  /**
+   * `refunded`/`charged_back`: o Payment confirmado vira REFUNDED (o enum não tem
+   * CHARGED_BACK; a distinção fica na auditoria) e o plano pago é revogado, salvo
+   * se já houver uma renovação paga mais recente ou a assinatura já estiver em
+   * outro plano (aí o reembolso é de uma cobrança que não sustenta o plano atual).
+   */
+  private async applyReversedPayment(
+    tx: Prisma.TransactionClient,
+    payment: MercadoPagoPayment,
+    status: 'refunded' | 'charged_back',
+  ): Promise<TerminalOutcome> {
+    const externalReference = String(payment.id);
+    const local = await tx.payment.findUnique({ where: { externalReference } });
+    if (!local || local.status !== 'CONFIRMED') {
+      return {};
+    }
+
+    await tx.payment.update({ where: { id: local.id }, data: { status: 'REFUNDED' } });
+    await tx.auditLog.create({
+      data: {
+        action: status === 'refunded' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGED_BACK',
+        entity: 'Payment',
+        entityId: externalReference,
+        userId: local.userId ?? undefined,
+      },
+    });
+
+    if (!local.userId) {
+      return {};
+    }
+
+    const newerConfirmed = await tx.payment.findFirst({
+      where: {
+        userId: local.userId,
+        status: 'CONFIRMED',
+        id: { not: local.id },
+        createdAt: { gt: local.createdAt },
+      },
+      select: { id: true },
+    });
+    if (newerConfirmed) {
+      return {};
+    }
+
+    const reference = this.parseExternalReference(payment.external_reference);
+    const subscription = await tx.subscription.findUnique({
+      where: { userId: local.userId },
+      select: { planId: true },
+    });
+    if (reference && subscription && subscription.planId !== reference.planId) {
+      return {};
+    }
+
+    await this.planAccess.revokePaidPlan(local.userId, tx);
+    return {};
+  }
+
+  /**
+   * Confirma o pagamento: se o checkout deixou uma linha PENDING deste usuário
+   * (3º segmento do external_reference), ela é promovida (mesmo `Payment.id`, IP
+   * preservado, `externalReference` passa a ser o id do provedor); senão, upsert
+   * pelo id do provedor (checkouts anteriores a esta mudança, ou um segundo
+   * pagamento sobre a mesma preferência).
+   */
+  private async settleConfirmedPayment(
+    db: Pick<PrismaService, 'payment'>,
+    input: {
+      userId: string;
+      provider: string;
+      externalReference: string;
+      amount: number;
+      checkoutPaymentId?: string;
+    },
+  ) {
+    if (input.checkoutPaymentId) {
+      const pending = await db.payment.findFirst({
+        where: { id: input.checkoutPaymentId, userId: input.userId, status: 'PENDING' },
+        select: { id: true },
+      });
+      if (pending) {
+        return db.payment.update({
+          where: { id: pending.id },
+          data: {
+            externalReference: input.externalReference,
+            amount: input.amount,
+            status: 'CONFIRMED',
+          },
+        });
+      }
+    }
+
+    return db.payment.upsert({
+      where: { externalReference: input.externalReference },
+      update: { status: 'CONFIRMED' },
+      create: {
+        userId: input.userId,
+        provider: input.provider,
+        externalReference: input.externalReference,
+        amount: input.amount,
+        status: 'CONFIRMED',
+      },
+    });
+  }
+
+  // Convenção própria: external_reference = "<userId>:<planId>[:<paymentId>]"; o
+  // 3º segmento (Payment.id local) é opcional para aceitar checkouts antigos.
   private parseExternalReference(
     reference?: string | null,
-  ): { userId: string; planId: string } | null {
+  ): { userId: string; planId: string; checkoutPaymentId?: string } | null {
     if (!reference) {
       return null;
     }
-    const [userId, planId] = reference.split(':');
+    const [userId, planId, checkoutPaymentId] = reference.split(':');
     if (!userId || !planId) {
       return null;
     }
-    return { userId, planId };
+    return { userId, planId, checkoutPaymentId: checkoutPaymentId || undefined };
   }
 }

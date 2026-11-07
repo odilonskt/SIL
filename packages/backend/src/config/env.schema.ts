@@ -22,6 +22,13 @@ const envSchema = z.object({
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
 
+  // Janela (dias) da reconciliação diária de pagamentos com a API do Mercado Pago.
+  // Só lista e registra divergências; nunca corrige valores sozinha.
+  RECONCILE_DAYS: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.coerce.number().int().min(1).max(30).default(3),
+  ),
+
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
 
