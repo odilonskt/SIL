@@ -24,6 +24,7 @@ interface PrismaMock {
     updateMany: jest.Mock;
   };
   salesPostTarget: { findMany: jest.Mock; updateMany: jest.Mock };
+  auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
 }
 
@@ -51,6 +52,7 @@ describe('SalesPostsService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       salesPostTarget: { findMany: jest.fn(), updateMany: jest.fn() },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
       // Forma com callback (approve/reject): o próprio mock faz o papel do `tx`. Forma em lista (dispatch): só resolve.
       $transaction: jest
         .fn()
@@ -337,6 +339,67 @@ describe('SalesPostsService', () => {
         data: { status: 'CANCELED' },
       });
       expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it('duas aprovações simultâneas gravam uma única auditoria (a de quem venceu)', async () => {
+      simulateDatabase();
+
+      await Promise.allSettled([
+        service.approve('user-1', 'post-1'),
+        service.approve('user-1', 'post-1'),
+      ]);
+
+      expect(prisma.auditLog.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('auditoria de aprovar e rejeitar (#74)', () => {
+    const draftPost = {
+      id: 'post-1',
+      message: 'oferta',
+      imageUrl: null,
+      status: 'DRAFT',
+      targets: [{ connectionId: 'conn-1' }],
+    };
+
+    it('aprovar grava SALES_POST_APPROVED na mesma transação da mudança de estado', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(draftPost);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: {
+          action: 'SALES_POST_APPROVED',
+          entity: 'SalesPost',
+          entityId: 'post-1',
+          userId: 'user-1',
+        },
+      });
+    });
+
+    it('rejeitar grava SALES_POST_REJECTED', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(draftPost);
+
+      await service.reject('user-1', 'post-1');
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: {
+          action: 'SALES_POST_REJECTED',
+          entity: 'SalesPost',
+          entityId: 'post-1',
+          userId: 'user-1',
+        },
+      });
+    });
+
+    it('a trilha não guarda o texto do post', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue({ ...draftPost, message: 'texto-sigiloso' });
+
+      await service.reject('user-1', 'post-1');
+
+      expect(JSON.stringify(prisma.auditLog.create.mock.calls)).not.toContain('texto-sigiloso');
     });
   });
 
@@ -371,6 +434,34 @@ describe('SalesPostsService', () => {
         where: { id: 'post-1' },
         data: { status: 'FAILED' },
       });
+    });
+
+    it('loga uma linha por alvo com plataforma, conexão, success e retryable, sem o texto de erro (#74)', async () => {
+      const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      prisma.salesPost.findUnique.mockResolvedValue(
+        post([target('c-ok', 'TELEGRAM'), target('c-bad', 'DISCORD')]),
+      );
+      publishers({
+        TELEGRAM: jest.fn().mockResolvedValue({ success: true }),
+        DISCORD: jest
+          .fn()
+          .mockResolvedValue({ success: false, errorMessage: 'token=SEGREDO', retryable: false }),
+      });
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }, { status: 'FAILED' }]);
+
+      await service.dispatch('post-1', 'job-1');
+
+      const lines = [...log.mock.calls, ...warn.mock.calls].map(([line]) => String(line));
+      log.mockRestore();
+      warn.mockRestore();
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          expect.stringMatching(/c-ok \(TELEGRAM\): success=true retryable=false/),
+          expect.stringMatching(/c-bad \(DISCORD\): success=false retryable=false/),
+        ]),
+      );
+      expect(lines.join('\n')).not.toContain('SEGREDO');
     });
 
     it('consulta só alvos SCHEDULED', async () => {

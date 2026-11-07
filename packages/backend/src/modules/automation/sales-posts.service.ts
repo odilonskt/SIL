@@ -264,6 +264,15 @@ export class SalesPostsService {
         where: { salesPostId: id, status: 'DRAFT' },
         data: { status: next },
       });
+      // Trilha de quem aprovou ou rejeitou (#74), na mesma transação: não existe mudança sem registro nem o inverso.
+      await tx.auditLog.create({
+        data: {
+          action: next === 'SCHEDULED' ? 'SALES_POST_APPROVED' : 'SALES_POST_REJECTED',
+          entity: 'SalesPost',
+          entityId: id,
+          userId,
+        },
+      });
     });
   }
 
@@ -380,6 +389,20 @@ export class SalesPostsService {
         }
       }),
     );
+
+    // Uma linha por alvo (#74): plataforma, conexão, resultado e se vai retentar. Nada do texto de erro, que pode
+    // trazer detalhe do canal; o motivo por alvo continua só no banco.
+    const platformByConnection = new Map(
+      salesPost.targets.map(({ connectionId, connection }) => [connectionId, connection.platform]),
+    );
+    for (const { connectionId, result } of results) {
+      const line = `[${correlationId}] alvo ${connectionId} (${platformByConnection.get(connectionId)}): success=${result.success} retryable=${Boolean(result.retryable)}`;
+      if (result.success) {
+        this.logger.log(line);
+      } else {
+        this.logger.warn(line);
+      }
+    }
 
     if (results.length > 0) {
       await this.prisma.$transaction(
