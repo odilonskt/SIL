@@ -181,6 +181,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Notification {
@@ -455,6 +456,7 @@ model SupportTicket {
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([status, createdAt])
 }
 
 model LegalDocument {
@@ -685,7 +687,7 @@ model SalesPost {
   targets         SalesPostTarget[]
 
   @@unique([campaignId, jobId])
-  @@index([userId])
+  @@index([userId, createdAt])
   @@index([campaignId])
   @@index([affiliateLinkId])
 }
@@ -703,6 +705,7 @@ model SalesPostTarget {
 
   @@index([salesPostId])
   @@index([connectionId])
+  @@index([status])
 }
 
 enum Role {
