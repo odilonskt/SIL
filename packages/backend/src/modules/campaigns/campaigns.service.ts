@@ -179,9 +179,22 @@ export class CampaignsService {
    * Usado como chave de idempotência: um retry do mesmo job nunca publica a
    * mesma mensagem duas vezes (ver constraint única em SalesPost).
    */
-  async runOnce(userId: string, id: string, jobId?: string) {
+  /**
+   * Execução manual: valida na hora (dono, status, template, plano) para o usuário ver o
+   * erro, mas a publicação nos canais roda na fila `campaign-runs` (fora da requisição).
+   * `attempts: 1`: publicar de novo após falha parcial poderia duplicar posts.
+   */
+  async requestRunOnce(userId: string, id: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
+    await this.assertCanRun(userId, campaign);
+    const jobId = await this.campaignQueue.enqueueRunNow(id);
+    return { queued: true, jobId };
+  }
 
+  private async assertCanRun(
+    userId: string,
+    campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>,
+  ) {
     if (campaign.status !== 'ACTIVE') {
       throw new ForbiddenException('A campanha precisa estar ACTIVE para poder rodar');
     }
@@ -194,6 +207,11 @@ export class CampaignsService {
       );
     }
     await this.assertRunnable(userId, campaign);
+  }
+
+  async runOnce(userId: string, id: string, jobId?: string) {
+    const campaign = await this.getOwnedWithDetails(userId, id);
+    await this.assertCanRun(userId, campaign);
 
     // Cupons válidos AGORA dos links do usuário (podem ter expirado desde o agendamento).
     const userLink = <T extends { userId: string }>(product: { affiliateLinks: T[] }) =>
