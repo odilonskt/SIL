@@ -27,6 +27,21 @@ export class RedisService implements OnModuleDestroy {
     }
   }
 
+  /** true se o Redis respondeu PONG dentro de `timeoutMs`; nunca lança (erro ou timeout viram false). */
+  async ping(timeoutMs = 1500): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+      });
+      return (await Promise.race([this.client.ping(), timeout])) === 'PONG';
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async onModuleDestroy() {
     await this.client.quit().catch(() => this.client.disconnect());
   }

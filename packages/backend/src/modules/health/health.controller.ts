@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -28,6 +28,8 @@ import { UnsubscribeStatusDto } from './dto/unsubscribe-status.dto';
 import { HealthService } from './health.service';
 import { StatusSubscriptionService } from './status-subscription.service';
 
+const STATUS_LIMIT_PER_MINUTE = 120;
+
 @ApiTags('health')
 @Controller('status')
 export class HealthController {
@@ -36,13 +38,14 @@ export class HealthController {
     private readonly subscriptionService: StatusSubscriptionService,
   ) {}
 
-  // @SkipThrottle() sozinho (equivale a {default:true}) só pula o throttler
-  // "default" — o ThrottlerGuard global confere TODOS os throttlers
-  // cadastrados (inclusive "api-key") em toda rota, então sem listar
-  // "api-key" aqui também o health check ficava sujeito a ele e quebrava
-  // (em vez de só limitar) se o Redis estivesse fora do ar.
+  // Público, mas com limite por IP nos DOIS throttlers ("default" e "api-key": o ThrottlerGuard
+  // global confere todos os cadastrados em toda rota). 120/min é folgado para o healthcheck do
+  // Docker (30 s) e monitores externos, e o resultado ainda é cacheado em HealthService (5 s).
   @Public()
-  @SkipThrottle({ default: true, 'api-key': true })
+  @Throttle({
+    default: { limit: STATUS_LIMIT_PER_MINUTE, ttl: 60000 },
+    'api-key': { limit: STATUS_LIMIT_PER_MINUTE, ttl: 60000 },
+  })
   @Get()
   async check(@Res({ passthrough: true }) res: Response) {
     const report = await this.service.check();
