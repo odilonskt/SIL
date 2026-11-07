@@ -39,9 +39,11 @@ export class TelegramBotController {
   // usuário logado) e sem rate limit por IP (os updates vêm dos IPs do
   // próprio Telegram, compartilhados entre todos os bots — como no webhook
   // do Mercado Pago). A autenticidade da chamada é garantida pelo secret
-  // token abaixo, não pelo rate limit. Para o segredo não ser adivinhável por
-  // força bruta, as tentativas inválidas são contadas por IP no Redis: ao
-  // passar do teto o IP recebe 429 sem nem comparar o segredo.
+  // token abaixo, não pelo rate limit. O segredo é comparado PRIMEIRO e um
+  // segredo válido sempre é processado: bloquear antes dele deixaria qualquer
+  // pessoa derrubar o bot (IP do proxy ou do Telegram queimado de propósito).
+  // As tentativas INVÁLIDAS são contadas por IP no Redis como defesa em
+  // profundidade; passou do teto, o IP inválido recebe 429 em vez de 403.
   @SkipThrottle({ default: true, 'api-key': true })
   @Public()
   @Post('webhook')
@@ -51,19 +53,22 @@ export class TelegramBotController {
     @Headers('x-telegram-bot-api-secret-token') secretToken: string | undefined,
     @Ip() ip: string,
   ) {
+    const expectedSecret = this.config.get<string>('TELEGRAM_WEBHOOK_SECRET');
+    const isValid =
+      !!expectedSecret && !!secretToken && timingSafeStringEqual(secretToken, expectedSecret);
+
+    if (isValid) {
+      await this.service.handleUpdate(update);
+      return { ok: true };
+    }
+
     const failuresKey = `telegram-webhook:invalid:${ip}`;
     if ((await this.redis.getCounter(failuresKey)) >= TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS) {
+      // Já bloqueado: não incrementa de novo (o TTL da janela continua o da primeira falha).
       throw new HttpException('Muitas tentativas inválidas', HttpStatus.TOO_MANY_REQUESTS);
     }
-
-    const expectedSecret = this.config.get<string>('TELEGRAM_WEBHOOK_SECRET');
-    if (!expectedSecret || !secretToken || !timingSafeStringEqual(secretToken, expectedSecret)) {
-      await this.redis.incrementCounter(failuresKey, TELEGRAM_WEBHOOK_INVALID_WINDOW_SECONDS);
-      throw new ForbiddenException('Assinatura inválida');
-    }
-
-    await this.service.handleUpdate(update);
-    return { ok: true };
+    await this.redis.incrementCounter(failuresKey, TELEGRAM_WEBHOOK_INVALID_WINDOW_SECONDS);
+    throw new ForbiddenException('Assinatura inválida');
   }
 
   @Get('status')

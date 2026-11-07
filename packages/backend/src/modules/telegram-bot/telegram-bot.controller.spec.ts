@@ -75,13 +75,23 @@ describe('TelegramBotController.webhook (#80)', () => {
     expect((blocked as HttpException).getStatus()).toBe(429);
   });
 
-  it('IP bloqueado recebe 429 mesmo com o segredo correto (sem comparar o segredo)', async () => {
+  it('IP com contador estourado ainda tem o update com segredo correto processado (ninguém derruba o bot)', async () => {
     const { controller, redis, service } = build();
     redis.store.set(`telegram-webhook:invalid:${IP}`, TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS);
 
-    const err = await controller.webhook(update, SECRET, IP).catch((e: HttpException) => e);
+    await expect(controller.webhook(update, SECRET, IP)).resolves.toEqual({ ok: true });
+
+    expect(service.handleUpdate).toHaveBeenCalledWith(update);
+  });
+
+  it('IP bloqueado com segredo errado recebe 429 e o contador não cresce mais', async () => {
+    const { controller, redis, service } = build();
+    redis.store.set(`telegram-webhook:invalid:${IP}`, TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS);
+
+    const err = await controller.webhook(update, 'errado', IP).catch((e: HttpException) => e);
 
     expect((err as HttpException).getStatus()).toBe(429);
+    expect(redis.incrementCounter).not.toHaveBeenCalled();
     expect(service.handleUpdate).not.toHaveBeenCalled();
   });
 
