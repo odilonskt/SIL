@@ -3,6 +3,11 @@ import { z } from 'zod';
 const envObjectSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
+  // Pool de conexoes do Postgres (por instancia). Total no banco = instancias x DATABASE_POOL_MAX.
+  DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).default(2),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
+  DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
   FRONTEND_URL: z.string().url().optional(),
   API_BASE_URL: z.string().url().optional(),
