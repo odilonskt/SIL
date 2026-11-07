@@ -393,8 +393,24 @@ export class AuthService {
     });
 
     // Sempre retorna a mesma mensagem genérica, exista ou não o usuário,
-    // pra não permitir enumerar e-mails cadastrados.
+    // pra não permitir enumerar e-mails cadastrados. O trabalho do caminho
+    // "existe" (token, e-mail, auditoria) roda sem `await`: se a resposta o
+    // esperasse, a latência revelaria se a conta existe. O e-mail sai pela fila
+    // `email-outbound` (com retry); falha aqui só é logada.
     if (user && user.isActive) {
+      void this.issuePasswordResetInBackground(user, meta);
+    }
+
+    return {
+      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
+    };
+  }
+
+  private async issuePasswordResetInBackground(
+    user: { id: string; email: string },
+    meta: RequestMeta,
+  ): Promise<void> {
+    try {
       const rawToken = randomBytes(32).toString('hex');
       const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
 
@@ -412,16 +428,12 @@ export class AuthService {
           `${frontendUrl}/reset-password?token=${rawToken}`,
         );
       } catch (err) {
-        // Não deixa uma falha transitória no envio derrubar a resposta genérica
-        // (evitaria vazar, por diferença de status HTTP, se o e-mail existe).
         this.logger.error(`Falha ao enviar e-mail de redefinição de senha: ${err}`);
       }
       await this.logAuthEvent('PASSWORD_RESET_REQUESTED', user.id, meta);
+    } catch (err) {
+      this.logger.error(`Falha ao processar pedido de redefinição de senha: ${err}`);
     }
-
-    return {
-      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
-    };
   }
 
   async resetPassword(dto: ResetPasswordDto, meta: RequestMeta = {}) {
