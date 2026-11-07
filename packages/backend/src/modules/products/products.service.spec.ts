@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ProductsService } from './products.service';
+import { MAX_SUGGESTIONS_PER_DAY, ProductsService } from './products.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
@@ -356,6 +356,47 @@ describe('ProductsService', () => {
           data: expect.objectContaining({ action: 'PRODUCT_SUGGESTED', userId: 'user-1' }),
         }),
       );
+    });
+
+    describe('teto de sugestões por usuário em 24 h (#81)', () => {
+      const dto = { name: 'Fone X', description: 'desc', categoryId: 'cat-1' };
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('recusa com 429 quando o usuário já sugeriu o teto, sem criar nem auditar nada', async () => {
+        prisma.product.count.mockResolvedValue(MAX_SUGGESTIONS_PER_DAY);
+
+        await expect(service.suggest('user-1', dto)).rejects.toMatchObject({ status: 429 });
+
+        expect(prisma.product.create).not.toHaveBeenCalled();
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+      });
+
+      it('ainda aceita a última sugestão dentro do teto', async () => {
+        prisma.product.count.mockResolvedValue(MAX_SUGGESTIONS_PER_DAY - 1);
+        prisma.product.create.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+        await service.suggest('user-1', dto);
+
+        expect(prisma.product.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('conta só as sugestões do próprio usuário na janela móvel de 24 h', async () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-11-07T12:00:00.000Z'));
+        prisma.product.count.mockResolvedValue(0);
+        prisma.product.create.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+        await service.suggest('user-1', dto);
+
+        expect(prisma.product.count).toHaveBeenCalledWith({
+          where: {
+            suggestedByUserId: 'user-1',
+            createdAt: { gte: new Date('2026-11-06T12:00:00.000Z') },
+          },
+        });
+      });
     });
   });
 });
