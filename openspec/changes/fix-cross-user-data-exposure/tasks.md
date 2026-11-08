@@ -25,7 +25,7 @@ Não tocar em `modules/social-connections` nem em `modules/automation/social-con
 
 ## 4. Vendas: logs de admin e feed público (agente `backend`)
 
-- [x] 4.1 Testes vermelhos em `automation/sales-posts.service.spec.ts` e `sales-posts.controller.spec.ts`: `findAllLogsForAdmin` com papel `ADMIN` pede `connection.user` com `id`, `name`, `email`; com `ANALYST`, sem `email`; `getPublicFeed` não pede `user`; o controller passa `user.role`. Verificar com `yarn --cwd packages/backend test sales-posts` (falham)
+- [x] 4.1 Testes vermelhos em `automation/sales-posts.service.spec.ts` e `sales-posts.controller.spec.ts`: `findAllLogsForAdmin` com papel `ADMIN` pede `connection.user` com `id`, `name`, `email`; com `ANALYST`, sem `email`; `getPublicFeed` não pede `user`; o controller passa `user.userId` e o serviço relê o papel do banco. Verificar com `yarn --cwd packages/backend test sales-posts` (falham)
 - [x] 4.2 Corrigir `sales-posts.service.ts` (dois selects por papel; feed sem `user`) e `sales-posts.controller.ts` (`@CurrentUser()` na rota `admin/logs`). Verificar com `yarn --cwd packages/backend test sales-posts && yarn --cwd packages/backend type-check`
 - [ ] 4.3 Revisão de segurança do grupo 4. Verificar com a skill `security-review` (sem achado aberto)
 
