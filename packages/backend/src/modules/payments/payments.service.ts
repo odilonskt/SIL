@@ -35,6 +35,7 @@ const isTerminalStatus = (status: string): status is TerminalStatus =>
 const EXPECTED_CURRENCY = 'BRL';
 const PENDING_REFERENCE_PREFIX = 'pending:';
 const LAST_ERROR_MAX_LENGTH = 500;
+const MAX_CONVERSION_ATTEMPTS = 5;
 
 interface ReferralConversionInput {
   userId: string;
@@ -195,6 +196,15 @@ export class PaymentsService {
         // comissão sumiria. O evento volta a FAILED e o erro sobe, então o provedor reentrega (ou o admin
         // reprocessa) e `conversionOf` devolve a mesma conversão. O plano já ativo não é desfeito.
         await this.markWebhookEventFailed(event.id, error);
+        // Teto: passado dele, o erro é tratado como permanente. Para de devolver 500 (o provedor deixa de
+        // reentregar) e o evento fica FAILED com lastError para o admin reprocessar após corrigir a causa.
+        if (event.attempts >= MAX_CONVERSION_ATTEMPTS) {
+          this.logger.error(
+            `Conversão do pagamento ${payment.id} falhou em ${event.attempts} tentativas; evento ${event.id} ` +
+              'fica FAILED e exige reprocesso manual',
+          );
+          return { received: true, duplicate: false };
+        }
         throw error;
       }
     }
@@ -568,7 +578,15 @@ export class PaymentsService {
       await tx.$queryRaw`SELECT 1 FROM "Subscription" WHERE "userId" = ${local.userId} FOR UPDATE`;
     }
 
-    await tx.payment.update({ where: { id: local.id }, data: { status: 'REFUNDED' } });
+    // `local` foi lido antes da trava: `refunded` e `charged_back` têm chaves de evento diferentes e podem
+    // chegar juntos. Só quem ainda vê CONFIRMED aqui reverte; o outro sai sem auditoria nem revogação duplicadas.
+    const reverted = await tx.payment.updateMany({
+      where: { id: local.id, status: 'CONFIRMED' },
+      data: { status: 'REFUNDED' },
+    });
+    if (reverted.count === 0) {
+      return {};
+    }
     await tx.auditLog.create({
       data: {
         action: status === 'refunded' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGED_BACK',

@@ -65,7 +65,15 @@ export class PaymentReconciliationService {
 
     // Já reportada em execução anterior: não duplica o registro nem notifica de novo.
     const fresh: ReconciliationFinding[] = [];
+    const seen = new Set<string>();
     for (const finding of findings) {
+      // Mesmo pagamento repetido na busca (páginas sobrepostas): o findFirst ainda não vê o AuditLog, pois
+      // ele só é gravado depois do laço, então sem isto sairia aviso e registro em dobro.
+      const key = `${this.actionOf(finding)}:${finding.providerPaymentId}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
       const already = await this.prisma.auditLog.findFirst({
         where: { action: this.actionOf(finding), entityId: finding.providerPaymentId },
         select: { id: true },
