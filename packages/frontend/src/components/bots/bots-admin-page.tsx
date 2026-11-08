@@ -72,7 +72,8 @@ interface AdminLogEntry {
     id: string;
     platform: Platform;
     label: string;
-    user: { id: string; name: string; email: string };
+    // O e-mail do dono só vem para ADMIN: a API o omite para os demais papéis.
+    user: { id: string; name: string; email?: string };
   };
 }
 
@@ -190,7 +191,8 @@ export function BotsAdminPage() {
               <Badge variant={LOG_STATUS_VARIANT[log.status]}>{LOG_STATUS_LABEL[log.status]}</Badge>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {log.connection.user.name} ({log.connection.user.email}) ·{" "}
+              {log.connection.user.name}
+              {log.connection.user.email ? ` (${log.connection.user.email})` : ""} ·{" "}
               {log.sentAt
                 ? new Date(log.sentAt).toLocaleString("pt-BR")
                 : new Date(log.salesPost.createdAt).toLocaleString("pt-BR")}
