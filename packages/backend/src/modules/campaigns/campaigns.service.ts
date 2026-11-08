@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, SalesPostStatus } from '../../../generated/prisma/client';
+import { Prisma, SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import {
   renderTemplate,
   templateHasLink,
@@ -311,6 +311,14 @@ export class CampaignsService {
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
 
+    // A credencial não vem no detalhe da campanha: é lida por consulta escopada pelo dono, ANTES de gravar o
+    // post. Sem conexão do usuário (por exemplo, trocada de dono) é 404 sem deixar post nem alvo para trás;
+    // lida depois de reservar o slot, a falha deixaria o post preso em SCHEDULED. `null` = SEMI_AUTOMATIC,
+    // que só gera o rascunho e nunca lê a credencial.
+    const publishTarget = isSemiAutomatic
+      ? null
+      : await this.getOwnedConnectionForPublish(userId, campaign.connectionId);
+
     // Reserva o slot de idempotência ANTES de publicar: se esse (campanha,
     // job) já tiver um post (retry do BullMQ depois de sucesso parcial),
     // devolve o post existente em vez de publicar de novo.
@@ -340,13 +348,13 @@ export class CampaignsService {
           // A tentativa anterior morreu entre criar o post e publicar: retoma com a
           // mensagem já gravada (não renderiza de novo). Qualquer outro estado já
           // foi decidido e é só devolvido.
-          if (existing.status === 'SCHEDULED' && !isSemiAutomatic) {
+          if (existing.status === 'SCHEDULED' && publishTarget) {
             const updatedPost = await this.publishAndClose(
               userId,
               id,
               existing,
               existing.message,
-              campaign.connectionId,
+              publishTarget,
             );
             return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
           }
@@ -360,9 +368,9 @@ export class CampaignsService {
       throw err;
     }
 
-    // Modo SEMI_AUTOMATIC: gera o rascunho e para aí — só publica quando o
+    // Modo SEMI_AUTOMATIC (sem alvo de publicação): gera o rascunho e para aí — só publica quando o
     // usuário aprovar explicitamente via SalesPostsService.approve().
-    if (isSemiAutomatic) {
+    if (!publishTarget) {
       await this.prisma.auditLog.create({
         data: {
           action: 'AUTOMATION_STARTED',
@@ -375,33 +383,13 @@ export class CampaignsService {
       return { salesPost, product: { id: product.id, name: product.name } };
     }
 
-    const updatedPost = await this.publishAndClose(
-      userId,
-      id,
-      salesPost,
-      message,
-      campaign.connectionId,
-    );
+    const updatedPost = await this.publishAndClose(userId, id, salesPost, message, publishTarget);
 
     return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
   }
 
-  /**
-   * Publica e fecha post + alvo como SENT/FAILED. `resolve`, `decrypt` e
-   * `publish` são protegidos: um erro vira FAILED em vez de deixar o post
-   * preso em SCHEDULED (sem retry: não dá pra saber se o canal recebeu).
-   *
-   * A credencial não vem no detalhe da campanha: é lida aqui, no ponto de uso, por consulta escopada
-   * pelo dono. Sem conexão do usuário (por exemplo, trocada de dono) lança 404 antes de resolver o
-   * publisher; o slot de idempotência já está reservado, então o retry do job retoma daqui.
-   */
-  private async publishAndClose(
-    userId: string,
-    campaignId: string,
-    salesPost: { id: string; status: string },
-    message: string,
-    connectionId: string,
-  ) {
+  /** Conexão do dono com a credencial cifrada, só para publicar. 404 se não for dele (ou não existir). */
+  private async getOwnedConnectionForPublish(userId: string, connectionId: string) {
     const connection = await this.prisma.socialConnection.findFirst({
       where: { id: connectionId, userId },
       select: { platform: true, credential: true },
@@ -409,7 +397,22 @@ export class CampaignsService {
     if (!connection) {
       throw new NotFoundException('Conexão não encontrada');
     }
+    return connection;
+  }
 
+  /**
+   * Publica e fecha post + alvo como SENT/FAILED. `resolve`, `decrypt` e
+   * `publish` são protegidos: um erro vira FAILED em vez de deixar o post
+   * preso em SCHEDULED (sem retry: não dá pra saber se o canal recebeu).
+   * A conexão (com a credencial) chega já lida e escopada pelo dono: ver `getOwnedConnectionForPublish`.
+   */
+  private async publishAndClose(
+    userId: string,
+    campaignId: string,
+    salesPost: { id: string; status: string },
+    message: string,
+    connection: { platform: SocialPlatform; credential: string },
+  ) {
     let result: SocialPublishResult;
     try {
       const publisher = this.publisherRegistry.resolve(connection.platform);

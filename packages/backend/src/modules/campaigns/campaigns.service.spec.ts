@@ -737,6 +737,8 @@ describe('CampaignsService', () => {
         );
         expect(publisherRegistry.resolve).not.toHaveBeenCalled();
         expect(credentialCrypto.decrypt).not.toHaveBeenCalled();
+        // O 404 vem ANTES de gravar: nenhum post nem alvo fica preso em SCHEDULED consumindo a cota.
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
       });
 
       it('o detalhe lido pelo runOnce não traz a credencial nem links de outros usuários', async () => {
