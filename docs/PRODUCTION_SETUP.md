@@ -50,15 +50,16 @@ make deploy
 3. ✅ Docker containers iniciam automaticamente
 4. ✅ Frontend disponível em http://localhost:3000
 5. ✅ Backend disponível em http://localhost:3001
-6. ✅ Database PostgreSQL rodando
-7. ✅ Redis rodando (cache/rate limit + filas BullMQ, sem porta publicada no host)
+6. ✅ Database PostgreSQL rodando (senha obrigatória, sem porta publicada no host)
+7. ✅ Redis rodando (cache/rate limit + filas BullMQ, com senha e sem porta publicada no host)
 
 ### 🔧 Opção 2: Passo a Passo
 
 ```bash
 # Preparar
 cp .env.production.example .env.production
-nano .env.production  # Editar valores reais
+nano .env.production  # Editar valores reais; POSTGRES_PASSWORD e REDIS_PASSWORD são obrigatórias (openssl rand -hex 24)
+export COMPOSE_ENV_FILES=.env.production  # o Compose só lê `.env` sozinho; vale para `make` e `scripts/prod.sh` (DEPLOY.md)
 
 # Build
 make build:prod
@@ -167,8 +168,10 @@ make db:push            # Push schema
 # .env.production (NÃO COMMITAR!)
 
 # Database
-DATABASE_URL="postgresql://user:password@host:5432/db"
-POSTGRES_PASSWORD="very_secure_password"
+DATABASE_URL="postgresql://user:<DEFINA_POSTGRES_PASSWORD>@host:5432/db"
+# Obrigatórias, sem valor padrão (openssl rand -hex 24: hex, porque a senha entra em URLs)
+POSTGRES_PASSWORD="<DEFINA_POSTGRES_PASSWORD>"
+REDIS_PASSWORD="<DEFINA_REDIS_PASSWORD>"
 
 # Security
 JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}000000000000"
@@ -220,10 +223,11 @@ openssl rand -base64 32
          └────────┘ └──────────┘
 ```
 
-O `docker-compose.prod.yml` também sobe um serviço `redis` (`redis:7-alpine`, com persistência AOF). Ele não publica
-porta no host: só é acessível dentro da rede `feedback-network` do Compose, em `redis:6379`. O backend usa o Redis
-no rate limit (`ThrottlerStorageRedisService`) e nas filas BullMQ (`campaigns`, `automation`); sem ele, `GET
-/api/v1/status` responde 503 com `services.redis: "down"`.
+O `docker-compose.prod.yml` também sobe um serviço `redis` (`redis:7-alpine`, com persistência AOF e senha obrigatória:
+`REDIS_PASSWORD`, entregue ao backend dentro da `REDIS_URL`). Ele não publica porta no host: só é acessível dentro da
+rede `feedback-network` do Compose, em `redis:6379`. O Postgres também não publica porta (acesso por `exec postgres`,
+veja [DEPLOY.md](DEPLOY.md)). O backend usa o Redis no rate limit (`ThrottlerStorageRedisService`) e nas filas BullMQ
+(`campaigns`, `automation`); sem ele, `GET /api/v1/status` responde 503 com `services.redis: "down"`.
 
 ### Migrations, uploads e backup
 
@@ -234,12 +238,17 @@ no rate limit (`ThrottlerStorageRedisService`) e nas filas BullMQ (`campaigns`, 
 - Backup/restore do Postgres: `make backup ARQUIVO=...` / `make restore ARQUIVO=... CONFIRM_RESTORE=yes`
   (`scripts/db-backup.sh`); teste primeiro num banco descartável, veja [DEPLOY.md](DEPLOY.md).
 - Postgres 15 em dev, staging, CI e produção.
+- Banco que já está em uso: trocar `POSTGRES_PASSWORD` no `.env.production` **não** muda a senha do volume existente.
+  É preciso `ALTER USER` antes de reiniciar o stack (ação HUMANA; procedimento em [DEPLOY.md](DEPLOY.md)). Nunca
+  `down -v` para contornar isso.
 
 ## ✅ Checklist Pré-Deploy
 
 - [ ] Clonar repositório
 - [ ] Criar `.env.production` a partir do `.env.production.example`
-- [ ] Editar variáveis com valores reais
+- [ ] Editar variáveis com valores reais (`POSTGRES_PASSWORD` e `REDIS_PASSWORD` fortes, `openssl rand -hex 24`;
+      `grep -v '^#' .env.production | grep DEFINA_` precisa sair vazio)
+- [ ] `export COMPOSE_ENV_FILES=.env.production` (o Compose só lê `.env` sozinho)
 - [ ] Rodar `make deploy`
 - [ ] Verificar logs `make docker:logs`
 - [ ] Health check `make health`
@@ -281,8 +290,9 @@ Agora você tem:
 # 1. Preparação
 cp .env.production.example .env.production
 
-# 2. Editar arquivo com valores reais
+# 2. Editar arquivo com valores reais (inclui POSTGRES_PASSWORD e REDIS_PASSWORD, obrigatórias)
 nano .env.production
+export COMPOSE_ENV_FILES=.env.production
 
 # 3. Deploy em um comando!
 make deploy

@@ -94,6 +94,24 @@ API_VERSION="v1"
 API_PREFIX="/api"
 ```
 
+### Senhas do Compose (Postgres e Redis)
+
+São variáveis do **Compose** (interpoladas no `docker-compose*.yml`), não do backend: o backend recebe `DATABASE_URL` e
+`REDIS_URL` já montadas. São **obrigatórias e sem valor padrão**: sem elas `docker compose ... config|up` falha com
+`defina <VARIÁVEL>`. Gere cada uma com `openssl rand -hex 24` (hex, porque a senha entra em URLs e `@`, `:` e `/` as
+quebrariam). Nunca commite valores reais.
+
+| Variável            | Ambiente                             | Descrição                                                                                                  |
+| ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | produção (`docker-compose.prod.yml`) | Senha do Postgres (`postgres`, `migrate` e `DATABASE_URL` do backend). Só vale na criação do volume (ver abaixo) |
+| `REDIS_PASSWORD`    | produção                             | Senha do Redis (`--requirepass`) e da `REDIS_URL` do backend (`redis://:<senha>@redis:6379`)                |
+
+- Volume existente: o Postgres só aplica `POSTGRES_PASSWORD` ao inicializar um volume vazio. Trocar a variável num banco
+  já em uso exige `ALTER USER` antes de reiniciar (ação HUMANA; procedimento em [DEPLOY.md](DEPLOY.md)).
+- `DB_PORT` foi removida: o Postgres de produção não publica porta no host (acesso por `exec postgres`).
+- O Compose lê sozinho apenas o `.env` da raiz. Com o arquivo de produção em `.env.production`, use
+  `--env-file .env.production` ou `export COMPOSE_ENV_FILES=.env.production` (ver [DEPLOY.md](DEPLOY.md)).
+
 ## Frontend (Next.js)
 
 ### Variáveis Obrigatórias

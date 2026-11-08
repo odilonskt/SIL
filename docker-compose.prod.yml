@@ -6,10 +6,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-feedback_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
       PGDATA: /var/lib/postgresql/data/pgdata
-    ports:
-      - '${DB_PORT:-5432}:5432'
+    # Sem `ports`: o Postgres só é acessível dentro da rede do Compose (backend e migrate falam com `postgres:5432`).
+    # Backup e manutenção: `docker compose -f docker-compose.prod.yml exec postgres pg_dump|psql ...` (docs/DEPLOY.md).
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -35,11 +35,16 @@ services:
   redis:
     image: redis:7-alpine
     container_name: feedback-redis-prod
-    command: ['redis-server', '--appendonly', 'yes']
+    # `exec`: o redis-server vira o PID 1 e recebe o SIGTERM do `docker stop`. `$$` é o escape do Compose: a senha vem do
+    # ambiente do container e não aparece no compose renderizado.
+    command: ['sh', '-c', 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD}
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      # REDISCLI_AUTH evita a senha na linha de comando. O `grep` é necessário: um NOAUTH não garante saída != 0.
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -68,7 +73,7 @@ services:
     container_name: feedback-migrate-prod
     command: ['npx', 'prisma', 'migrate', 'deploy']
     environment:
-      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-feedback_db}'
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-feedback_db}'
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,8 +91,8 @@ services:
     environment:
       NODE_ENV: production
       APP_PORT: ${APP_PORT:-3001}
-      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-feedback_db}'
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-feedback_db}'
+      REDIS_URL: 'redis://:${REDIS_PASSWORD}@redis:6379'
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
@@ -105,6 +110,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       # NAO use 1 enquanto a porta 3001 abaixo estiver publicada: o cliente forja X-Forwarded-For (ver docs/DEPLOY.md).
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    # Pendente (harden-compose-network-exposure, grupo 4): despublicar quando o TLS do nginx estiver ativo.
     ports:
       - '${APP_PORT:-3001}:3001'
     depends_on:
@@ -152,6 +158,7 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
       NEXT_PUBLIC_ENV: production
       NODE_ENV: production
+    # Pendente (harden-compose-network-exposure, grupo 4): despublicar quando o TLS do nginx estiver ativo.
     ports:
       - '${FRONTEND_PORT:-3000}:3000'
     depends_on:

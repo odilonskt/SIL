@@ -142,11 +142,11 @@ cp .env.production.example .env.production
 ```env
 # ❌ Valores de desenvolvimento (NÃO use em produção!)
 JWT_SECRET="simple-secret"
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/db"
+DATABASE_URL="postgresql://postgres:senha-fraca@localhost:5432/db"
 
 # ✅ Valores de produção
 JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}ABC123XYZ789..."
-DATABASE_URL="postgresql://prod_user:very_secure_password@db.example.com:5432/feedback_prod"
+DATABASE_URL="postgresql://prod_user:<DEFINA_POSTGRES_PASSWORD>@db.example.com:5432/feedback_prod"
 CORS_ORIGIN="https://app.example.com"
 NEXT_PUBLIC_API_URL="https://api.example.com"
 ```
@@ -176,18 +176,25 @@ NEXT_PUBLIC_ENV=production yarn start &
 ```bash
 # 1. Preparar variáveis
 cp .env.production.example .env.production
-# Editar com valores reais
+# Editar com valores reais. POSTGRES_PASSWORD e REDIS_PASSWORD são obrigatórias, sem valor padrão:
+#   openssl rand -hex 24     # uma senha para cada variável (hex, porque a senha entra em URLs)
+grep -v '^#' .env.production | grep DEFINA_     # precisa sair vazio (nenhum placeholder esquecido)
 
-# 2. Build e Deploy
+# 2. Entregar as variáveis ao Compose. Ele só lê `.env` sozinho, não `.env.production`, e TODO comando precisa
+#    delas (build, up, ps, logs, down, exec, `make backup`, `scripts/prod.sh`). Uma vez por sessão do shell:
+export COMPOSE_ENV_FILES=.env.production
+#    (se o seu Compose não reconhecer a variável: `--env-file .env.production` em cada comando)
+
+# 3. Build e Deploy
 docker-compose -f docker-compose.prod.yml build
 docker-compose -f docker-compose.prod.yml up -d
 
-# 3. Migrations: já rodam no `up -d` (serviço `migrate`, que o backend aguarda). Se falharem, o `up` sai com
+# 4. Migrations: já rodam no `up -d` (serviço `migrate`, que o backend aguarda). Se falharem, o `up` sai com
 #    erro e o backend não sobe. Para ver o resultado / checar sem aplicar:
 docker-compose -f docker-compose.prod.yml logs migrate
 docker-compose -f docker-compose.prod.yml run --rm migrate npx prisma migrate status
 
-# 4. Ver status
+# 5. Ver status
 docker-compose -f docker-compose.prod.yml ps
 docker-compose -f docker-compose.prod.yml logs -f
 ```
@@ -232,7 +239,9 @@ docker-compose -f docker-compose.prod.yml down -v
 
 # Executar comando em container
 docker-compose -f docker-compose.prod.yml exec backend bash
+# Postgres e Redis não publicam porta no host: o acesso é sempre por `exec` (ou túnel SSH até o host + `exec`)
 docker-compose -f docker-compose.prod.yml exec postgres psql -U postgres -d feedback_db
+docker-compose -f docker-compose.prod.yml exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping'
 ```
 
 ## 🖥️ Deploy para VPS
@@ -332,11 +341,13 @@ Os workflows rodam automaticamente em push para `main` e fazem:
 ### Produção - Valores Obrigatórios
 
 ```bash
-# Database (nunca expor publicamente!)
-DATABASE_URL="postgresql://user:secret_pass@db.example.com:5432/feedback_prod"
+# Database (nunca expor publicamente! o compose não publica a porta do Postgres)
+DATABASE_URL="postgresql://user:<DEFINA_POSTGRES_PASSWORD>@db.example.com:5432/feedback_prod"
 POSTGRES_DB=feedback_prod
 POSTGRES_USER=feedback_user
-POSTGRES_PASSWORD=ultra_secret_password_min_32_chars
+# Obrigatórias, sem valor padrão (openssl rand -hex 24: hex, porque a senha entra em URLs)
+POSTGRES_PASSWORD="<DEFINA_POSTGRES_PASSWORD>"
+REDIS_PASSWORD="<DEFINA_REDIS_PASSWORD>"
 
 # Segurança (gerar com: openssl rand -base64 32)
 JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}0000000000000"
@@ -351,6 +362,16 @@ NODE_ENV=production
 NEXT_PUBLIC_ENV=production
 LOG_LEVEL=info
 ```
+
+### Portas publicadas em produção
+
+O `docker-compose.prod.yml` **não** publica o Postgres nem o Redis: só a rede interna do Compose os alcança. Ele ainda
+publica o backend (`3001`) e o frontend (`3000`) direto, contornando o nginx (rate limit, headers e TLS), e o nginx
+(`80`/`443`) está sob o profile `nginx-optional`. Despublicar `3000`/`3001` e tornar o nginx padrão é o grupo 4 de
+`openspec/changes/harden-compose-network-exposure`, que só pode ir depois de o TLS estar ativo no nginx
+(`ssl_certificate` está comentado em `nginx.conf`; o certificado é ação HUMANA). Até lá, restrinja `3000`/`3001` no
+firewall do host ou do provedor ao que realmente precisa alcançá-las. Confira o estado com
+`bash scripts/check-compose-exposure.sh` (a pendência aparece como AVISO).
 
 ### `TRUST_PROXY_HOPS` (IP real do cliente)
 
@@ -464,6 +485,30 @@ make restore ARQUIVO=backups/db-AAAAMMDD.dump CONFIRM_RESTORE=yes
 O script lê `POSTGRES_USER`/`POSTGRES_DB` do próprio container e descarta o arquivo se o `pg_dump` falhar ou sair
 vazio. Os uploads não entram no `pg_dump`: copie o volume `backend_uploads` à parte (por exemplo
 `docker run --rm -v <projeto>_backend_uploads:/data -v "$PWD/backups":/out alpine tar czf /out/uploads.tgz -C /data .`).
+
+**Sem porta do Postgres no host.** `pg_dump` e `psql` rodam dentro do container, por `exec` (é o que o
+`scripts/db-backup.sh` já faz). Para acesso remoto use túnel SSH até o host e `exec` lá, ou um
+`docker-compose.override.yml` local, **não versionado**, com `127.0.0.1:5432:5432` (nunca `0.0.0.0`).
+
+```bash
+docker-compose -f docker-compose.prod.yml exec postgres psql -U postgres -d feedback_db
+docker-compose -f docker-compose.prod.yml exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backup.dump
+```
+
+**Banco que já está em uso (volume `postgres_data` existente): ação HUMANA.** O Postgres só aplica `POSTGRES_PASSWORD`
+quando inicializa um volume vazio: trocar a variável não muda a senha já gravada e o backend deixa de conectar. Antes de
+reiniciar o stack com a senha nova, troque-a no próprio banco. Com o valor novo já em `POSTGRES_PASSWORD`
+(`.env.production`), a senha vai por stdin, fora da linha de comando (troque `postgres` pelo seu `POSTGRES_USER`):
+
+```bash
+NOVA=$(grep '^POSTGRES_PASSWORD=' .env.production | cut -d= -f2- | tr -d '"')
+printf "ALTER USER postgres PASSWORD '%s';\n" "$NOVA" | docker-compose -f docker-compose.prod.yml exec -T postgres psql -U postgres -d feedback_db
+```
+
+Depois confira `docker-compose -f docker-compose.prod.yml exec backend wget -qO- http://127.0.0.1:3001/api/v1/status`
+com `"database":"up"`. Nunca use `down -v` para "resolver" isso: apaga os dados. Se este host já rodava o stack **sem** o
+`.env.production`, confira também o nome do projeto: `COMPOSE_PROJECT_NAME` (no exemplo, `feedback-prod`) prefixa os
+volumes, e com outro nome o Compose cria volumes novos e vazios (`docker volume ls | grep postgres_data`).
 
 **Teste o procedimento contra um banco descartável, nunca contra produção:**
 
