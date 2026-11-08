@@ -179,6 +179,7 @@ cp .env.production.example .env.production
 # Editar com valores reais. POSTGRES_PASSWORD e REDIS_PASSWORD são obrigatórias, sem valor padrão:
 #   openssl rand -hex 24     # uma senha para cada variável (hex, porque a senha entra em URLs)
 grep -v '^#' .env.production | grep DEFINA_     # precisa sair vazio (nenhum placeholder esquecido)
+grep -E '^(POSTGRES|REDIS)_PASSWORD=("")?$' .env.production   # precisa sair vazio (senha não preenchida)
 
 # 2. Entregar as variáveis ao Compose. Ele só lê `.env` sozinho, não `.env.production`, e TODO comando precisa
 #    delas (build, up, ps, logs, down, exec, `make backup`, `scripts/prod.sh`). Uma vez por sessão do shell:

@@ -247,7 +247,8 @@ veja [DEPLOY.md](DEPLOY.md)). O backend usa o Redis no rate limit (`ThrottlerSto
 - [ ] Clonar repositório
 - [ ] Criar `.env.production` a partir do `.env.production.example`
 - [ ] Editar variáveis com valores reais (`POSTGRES_PASSWORD` e `REDIS_PASSWORD` fortes, `openssl rand -hex 24`;
-      `grep -v '^#' .env.production | grep DEFINA_` precisa sair vazio)
+      `grep -v '^#' .env.production | grep DEFINA_` e `grep -E '^(POSTGRES|REDIS)_PASSWORD=("")?$' .env.production`
+      precisam sair vazios)
 - [ ] `export COMPOSE_ENV_FILES=.env.production` (o Compose só lê `.env` sozinho)
 - [ ] Rodar `make deploy`
 - [ ] Verificar logs `make docker:logs`
