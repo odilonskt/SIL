@@ -118,6 +118,19 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
     );
   });
 
+  it('WHEN a senha é trocada duas vezes THEN cada aviso tem dedupeKey e jobId próprios (o job retido da primeira troca não descarta o segundo aviso)', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendPasswordChangedEmail('a@b.c');
+    await service.sendPasswordChangedEmail('a@b.c');
+
+    const [first, second] = [enqueue.mock.calls[0][0], enqueue.mock.calls[1][0]];
+    expect(first.dedupeKey).not.toBe(second.dedupeKey);
+    expect(EmailOutboundQueueService.buildJobId(first)).not.toBe(
+      EmailOutboundQueueService.buildJobId(second),
+    );
+  });
+
   it('WHEN enqueue falha THEN o log de erro não contém o endereço do destinatário', async () => {
     const { service, enqueue, error } = build();
     enqueue.mockRejectedValue(new Error('Redis indisponível'));

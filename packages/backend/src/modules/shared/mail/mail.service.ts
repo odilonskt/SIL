@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { EmailOutboundQueueService, EmailType } from './queue/email-outbound-queue.service';
 import { hashRecipient } from './pii/hash-recipient';
 import { textFromHtml } from './text-from-html';
@@ -98,7 +99,9 @@ export class MailService {
       to,
       subject: 'Sua senha foi alterada',
       html: this.layout(html),
-      dedupeKey: 'password-changed',
+      // Cada troca de senha é um evento novo: uma chave fixa fazia o BullMQ recusar o aviso da segunda
+      // troca enquanto o job da primeira ainda estava retido (removeOnComplete guarda os últimos 200).
+      dedupeKey: randomUUID(),
     });
   }
 
