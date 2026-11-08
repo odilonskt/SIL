@@ -35,7 +35,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: feedback-redis-prod
-    command: ['redis-server', '--appendonly', 'yes']
+    # noeviction: filas BullMQ não podem perder jobs. maxmemory (384mb = 75% do limite de 512M, docs/DOCKER.md) fica
+    # abaixo do limite do container para sobrar folga ao fork do rewrite do AOF, senão o container leva OOM-kill.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '384mb', '--maxmemory-policy', 'noeviction']
     volumes:
       - redis_data:/data
     healthcheck:
