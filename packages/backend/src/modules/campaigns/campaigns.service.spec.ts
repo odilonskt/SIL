@@ -10,7 +10,7 @@ import { CampaignQueueService } from './queue/campaign-queue.service';
 
 interface PrismaMock {
   product: { findMany: jest.Mock };
-  campaign: { create: jest.Mock; findFirst: jest.Mock; updateMany: jest.Mock };
+  campaign: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
   salesPost: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
@@ -32,7 +32,8 @@ const BASE_CAMPAIGN = {
   minDiscountPercent: null,
   minRating: null,
   connectionId: 'conn-1',
-  connection: { platform: 'TELEGRAM', isActive: true, credential: 'enc' },
+  // Forma segura do detalhe: a credencial nunca vem junto (runOnce a busca por consulta própria).
+  connection: { id: 'conn-1', platform: 'TELEGRAM', label: 'Canal', isActive: true },
   template: { body: '{nome} {link}' },
   products: [
     {
@@ -69,7 +70,12 @@ describe('CampaignsService', () => {
   beforeEach(async () => {
     prisma = {
       product: { findMany: jest.fn() },
-      campaign: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
+      campaign: {
+        create: jest.fn(),
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        updateMany: jest.fn(),
+      },
       contentTemplate: { findFirst: jest.fn() },
       socialConnection: { findFirst: jest.fn() },
       salesPost: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
@@ -205,6 +211,92 @@ describe('CampaignsService', () => {
     });
   });
 
+  // Um mock devolve o que o teste mandar; o que se prova aqui é o que o serviço PEDE ao banco. O efeito na
+  // resposta (link de B some, credential não sai) é provado em modules/response-leaks.spec.ts, com um banco
+  // simulado que respeita `select` e `where`.
+  describe('respostas de campanha: consulta sem credencial nem dado de terceiros', () => {
+    interface DetailInclude {
+      connection: unknown;
+      products: { select: { product: { select: Record<string, unknown> } } };
+    }
+
+    const expectSafeInclude = (include: DetailInclude, userId: string) => {
+      // Conexão: `select` explícito (nunca `connection: true`, que traria a credencial cifrada).
+      expect(include.connection).toEqual({
+        select: { id: true, platform: true, label: true, isActive: true },
+      });
+
+      // Produto: lista explícita de campos (sem suggestedByUserId) e só os links do solicitante.
+      const productSelect = include.products.select.product.select;
+      expect(Object.keys(productSelect).sort()).toEqual([
+        'affiliateLinks',
+        'categoryId',
+        'description',
+        'id',
+        'imageUrl',
+        'name',
+        'originalPrice',
+        'price',
+        'status',
+      ]);
+      expect(productSelect.affiliateLinks).toEqual({
+        where: { userId },
+        select: { id: true, marketplace: true, generatedUrl: true },
+      });
+      expect(JSON.stringify(include)).not.toMatch(/"credential"|"suggestedByUserId"|"input"/);
+    };
+
+    it('create: devolve a campanha criada com o detalhe seguro', async () => {
+      prisma.contentTemplate.findFirst.mockResolvedValue({ id: 'tpl-1' });
+      prisma.socialConnection.findFirst.mockResolvedValue({ id: 'conn-1' });
+      prisma.product.findMany.mockResolvedValue([{ id: 'prod-1' }]);
+      prisma.campaign.create.mockResolvedValue(BASE_CAMPAIGN);
+
+      await service.create('user-1', {
+        name: 'x',
+        templateId: 'tpl-1',
+        connectionId: 'conn-1',
+        intervalMinutes: 60,
+        productIds: ['prod-1'],
+      });
+
+      expectSafeInclude(prisma.campaign.create.mock.calls[0][0].include, 'user-1');
+    });
+
+    it('findAll: lista só as campanhas do usuário com o detalhe seguro', async () => {
+      prisma.campaign.findMany.mockResolvedValue([BASE_CAMPAIGN]);
+
+      await service.findAll('user-1');
+
+      const args = prisma.campaign.findMany.mock.calls[0][0];
+      expect(args.where).toEqual({ userId: 'user-1' });
+      expectSafeInclude(args.include, 'user-1');
+    });
+
+    it('findOne: escopa por { id, userId } e usa o detalhe seguro', async () => {
+      prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+
+      await service.findOne('user-1', 'camp-1');
+
+      const args = prisma.campaign.findFirst.mock.calls[0][0];
+      expect(args.where).toEqual({ id: 'camp-1', userId: 'user-1' });
+      expectSafeInclude(args.include, 'user-1');
+    });
+
+    it('update: a leitura antes e a resposta depois da escrita usam o detalhe seguro', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+      prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.update('user-1', 'camp-1', { intervalMinutes: 30 });
+
+      expect(prisma.campaign.findFirst).toHaveBeenCalledTimes(2);
+      for (const [args] of prisma.campaign.findFirst.mock.calls) {
+        expect(args.where).toEqual({ id: 'camp-1', userId: 'user-1' });
+        expectSafeInclude(args.include, 'user-1');
+      }
+    });
+  });
+
   describe('activate (assertRunnable)', () => {
     it('rejeita quando o usuário está inativo', async () => {
       prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
@@ -287,6 +379,11 @@ describe('CampaignsService', () => {
     beforeEach(() => {
       planAccess.hasAutomationAccess.mockResolvedValue(true);
       prisma.feedback.groupBy.mockResolvedValue([]);
+      // Credencial buscada no ponto de publicar, escopada por dono: o detalhe da campanha não a traz.
+      prisma.socialConnection.findFirst.mockResolvedValue({
+        platform: 'TELEGRAM',
+        credential: 'enc',
+      });
     });
 
     it('exige que a campanha esteja ACTIVE', async () => {
@@ -598,6 +695,75 @@ describe('CampaignsService', () => {
         await expect(service.runOnce('user-1', 'camp-1', 'job-1')).rejects.toBe(conflictError);
 
         expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('credencial buscada no ponto de publicar', () => {
+      const scheduledPost = { id: 'post-1', message: 'Produto', status: 'SCHEDULED' };
+
+      beforeEach(() => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          approvalMode: 'AUTOMATIC',
+        });
+        prisma.salesPost.create.mockResolvedValue(scheduledPost);
+        prisma.$transaction.mockResolvedValue([{ ...scheduledPost, status: 'SENT' }]);
+      });
+
+      it('o publisher recebe a credencial decifrada da conexão buscada com { id, userId }', async () => {
+        const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
+        publisherRegistry.resolve.mockReturnValue(publisher);
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith({
+          where: { id: 'conn-1', userId: 'user-1' },
+          select: { platform: true, credential: true },
+        });
+        expect(credentialCrypto.decrypt).toHaveBeenCalledWith('enc');
+        expect(publisherRegistry.resolve).toHaveBeenCalledWith('TELEGRAM');
+        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
+          message: expect.any(String),
+        });
+      });
+
+      it('conexão que não é do usuário (a consulta não acha): 404 e o publisher não é chamado', async () => {
+        prisma.socialConnection.findFirst.mockResolvedValue(null);
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(NotFoundException);
+
+        expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'conn-1', userId: 'user-1' } }),
+        );
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(credentialCrypto.decrypt).not.toHaveBeenCalled();
+      });
+
+      it('o detalhe lido pelo runOnce não traz a credencial nem links de outros usuários', async () => {
+        publisherRegistry.resolve.mockReturnValue({
+          publish: jest.fn().mockResolvedValue({ success: true }),
+        });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        const { include } = prisma.campaign.findFirst.mock.calls[0][0];
+        expect(include.connection).toEqual({
+          select: { id: true, platform: true, label: true, isActive: true },
+        });
+        expect(include.products.select.product.select.affiliateLinks.where).toEqual({
+          userId: 'user-1',
+        });
+        expect(JSON.stringify(include)).not.toContain('credential');
+      });
+
+      it('modo SEMI_AUTOMATIC nunca lê a credencial (só gera o rascunho)', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.salesPost.create.mockResolvedValue({ ...scheduledPost, status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(prisma.socialConnection.findFirst).not.toHaveBeenCalled();
+        expect(credentialCrypto.decrypt).not.toHaveBeenCalled();
       });
     });
 
