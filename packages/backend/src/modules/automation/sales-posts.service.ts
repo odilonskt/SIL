@@ -27,21 +27,27 @@ const POST_SUMMARY_SELECT = {
   },
 } as const;
 
-const ADMIN_LOG_SELECT = {
-  id: true,
-  status: true,
-  sentAt: true,
-  errorMessage: true,
-  salesPost: { select: { id: true, message: true, createdAt: true } },
-  connection: {
-    select: {
-      id: true,
-      platform: true,
-      label: true,
-      user: { select: { id: true, name: true, email: true } },
+// O e-mail do dono da conexão é dado pessoal: só o ADMIN (suporte) recebe; o ANALYST vê `id` e `name`.
+const logSelect = (includeOwnerEmail: boolean) =>
+  ({
+    id: true,
+    status: true,
+    sentAt: true,
+    errorMessage: true,
+    salesPost: { select: { id: true, message: true, createdAt: true } },
+    connection: {
+      select: {
+        id: true,
+        platform: true,
+        label: true,
+        user: {
+          select: includeOwnerEmail
+            ? { id: true, name: true, email: true }
+            : { id: true, name: true },
+        },
+      },
     },
-  },
-} as const;
+  }) as const;
 
 @Injectable()
 export class SalesPostsService {
@@ -108,13 +114,14 @@ export class SalesPostsService {
    * plataforma, de todos os usuários — sucesso/falha por plataforma,
    * pra análise/auditoria cross-user (não fica restrito a um dono só).
    */
-  findAllLogsForAdmin(platform?: SocialPlatform, status?: SalesPostStatus) {
+  findAllLogsForAdmin(platform?: SocialPlatform, status?: SalesPostStatus, role?: string) {
     return this.prisma.salesPostTarget.findMany({
       where: {
         ...(platform ? { connection: { platform } } : {}),
         ...(status ? { status } : {}),
       },
-      select: ADMIN_LOG_SELECT,
+      // Sem papel informado, não há e-mail (falha fechada).
+      select: logSelect(role === 'ADMIN'),
       orderBy: { id: 'desc' },
       take: 200,
     });
@@ -258,7 +265,6 @@ export class SalesPostsService {
         affiliateLink: {
           select: { generatedUrl: true, marketplace: true },
         },
-        user: { select: { name: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 50,

@@ -17,6 +17,7 @@ interface PrismaMock {
     findUnique: jest.Mock;
     update: jest.Mock;
     updateMany: jest.Mock;
+    findMany: jest.Mock;
   };
   salesPostTarget: { findMany: jest.Mock; updateMany: jest.Mock };
   $transaction: jest.Mock;
@@ -44,6 +45,7 @@ describe('SalesPostsService', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
         updateMany: jest.fn(),
+        findMany: jest.fn(),
       },
       salesPostTarget: { findMany: jest.fn(), updateMany: jest.fn() },
       $transaction: jest.fn().mockResolvedValue([{ count: 1 }]),
@@ -357,6 +359,46 @@ describe('SalesPostsService', () => {
 
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
       expect(prisma.salesPost.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('dado pessoal por papel e feed público (#35)', () => {
+    const ownerSelect = () =>
+      prisma.salesPostTarget.findMany.mock.calls[0][0].select.connection.select.user.select;
+
+    beforeEach(() => prisma.salesPostTarget.findMany.mockResolvedValue([]));
+
+    it('admin/logs para ADMIN traz id, name e email do dono da conexão', async () => {
+      await service.findAllLogsForAdmin(undefined, undefined, 'ADMIN');
+
+      expect(ownerSelect()).toEqual({ id: true, name: true, email: true });
+    });
+
+    it('admin/logs para ANALYST traz só id e name (sem a chave email)', async () => {
+      await service.findAllLogsForAdmin(undefined, undefined, 'ANALYST');
+
+      expect(ownerSelect()).toEqual({ id: true, name: true });
+      expect(ownerSelect()).not.toHaveProperty('email');
+    });
+
+    it('sem papel informado, não traz e-mail (falha fechada)', async () => {
+      await service.findAllLogsForAdmin();
+
+      expect(ownerSelect()).not.toHaveProperty('email');
+    });
+
+    it('feed público não pede user (nem nome nem id)', async () => {
+      prisma.salesPost.findMany.mockResolvedValue([]);
+
+      await service.getPublicFeed();
+
+      const { select } = prisma.salesPost.findMany.mock.calls[0][0];
+      expect(select).not.toHaveProperty('user');
+      expect(select).not.toHaveProperty('userId');
+      expect(Object.keys(select).sort()).toEqual(
+        ['affiliateLink', 'createdAt', 'id', 'imageUrl', 'message'].sort(),
+      );
+      expect(select.affiliateLink).toEqual({ select: { generatedUrl: true, marketplace: true } });
     });
   });
 });

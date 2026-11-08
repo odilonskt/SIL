@@ -26,11 +26,40 @@ import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto'
 import { CampaignQueueService } from './queue/campaign-queue.service';
 import { discountPercent, scoreOffer } from './utils/score-offer';
 
-const CAMPAIGN_DETAIL_INCLUDE = {
-  template: true,
-  connection: true,
-  products: { include: { product: { include: { affiliateLinks: true } } } },
-} as const;
+// Resposta da API: só o mínimo. `connection` sem `credential` e `affiliateLinks` só do solicitante
+// (a relação sem `where` traria os links, e a tag de afiliado, de todos os usuários).
+const OWN_LINK_SELECT = { id: true, marketplace: true, generatedUrl: true } as const;
+
+function campaignInclude<L extends object>(userId: string, linkSelect: L) {
+  return {
+    template: true,
+    connection: { select: { id: true, platform: true, label: true, isActive: true } },
+    products: {
+      select: {
+        productId: true,
+        product: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            price: true,
+            originalPrice: true,
+            imageUrl: true,
+            status: true,
+            categoryId: true,
+            affiliateLinks: { where: { userId }, select: linkSelect },
+          },
+        },
+      },
+    },
+  } as const;
+}
+
+const campaignDetailInclude = (userId: string) => campaignInclude(userId, OWN_LINK_SELECT);
+
+// Só a execução precisa do `couponId` do link; nunca vai para a resposta da API.
+const campaignRunInclude = (userId: string) =>
+  campaignInclude(userId, { ...OWN_LINK_SELECT, couponId: true });
 
 function isUniqueConstraintViolation(error: unknown): boolean {
   return (
@@ -82,14 +111,14 @@ export class CampaignsService {
           create: dto.productIds.map((productId) => ({ productId })),
         },
       },
-      include: CAMPAIGN_DETAIL_INCLUDE,
+      include: campaignDetailInclude(userId),
     });
   }
 
   findAll(userId: string) {
     return this.prisma.campaign.findMany({
       where: { userId },
-      include: CAMPAIGN_DETAIL_INCLUDE,
+      include: campaignDetailInclude(userId),
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -109,7 +138,7 @@ export class CampaignsService {
     });
     const updated = await this.prisma.campaign.findFirst({
       where: { id, userId },
-      include: CAMPAIGN_DETAIL_INCLUDE,
+      include: campaignDetailInclude(userId),
     });
 
     // Uma campanha ACTIVE já tem um scheduler rodando no BullMQ com o
@@ -178,7 +207,7 @@ export class CampaignsService {
    * mesma mensagem duas vezes (ver constraint única em SalesPost).
    */
   async runOnce(userId: string, id: string, jobId?: string) {
-    const campaign = await this.getOwnedWithDetails(userId, id);
+    const campaign = await this.getOwnedForRun(userId, id);
 
     if (campaign.status !== 'ACTIVE') {
       throw new ForbiddenException('A campanha precisa estar ACTIVE para poder rodar');
@@ -194,8 +223,8 @@ export class CampaignsService {
     await this.assertRunnable(userId, campaign);
 
     // Cupons válidos AGORA dos links do usuário (podem ter expirado desde o agendamento).
-    const userLink = <T extends { userId: string }>(product: { affiliateLinks: T[] }) =>
-      product.affiliateLinks.find((link) => link.userId === userId);
+    // `affiliateLinks` já vem filtrado por `userId` na consulta.
+    const userLink = <T>(product: { affiliateLinks: T[] }) => product.affiliateLinks[0];
     const couponIds = [
       ...new Set(campaign.products.flatMap((cp) => userLink(cp.product)?.couponId ?? [])),
     ];
@@ -259,6 +288,10 @@ export class CampaignsService {
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
 
+    // A credencial não vem no detalhe da campanha: busca no ponto de uso, escopada por dono, antes de
+    // gravar o post (conexão trocada de dono = 404, nada criado nem publicado).
+    const connection = await this.getPublishConnection(userId, campaign.connectionId);
+
     // Reserva o slot de idempotência ANTES de publicar: se esse (campanha,
     // job) já tiver um post (retry do BullMQ depois de sucesso parcial),
     // devolve o post existente em vez de publicar de novo.
@@ -294,7 +327,7 @@ export class CampaignsService {
               id,
               existing,
               existing.message,
-              campaign.connection,
+              connection,
             );
             return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
           }
@@ -323,13 +356,7 @@ export class CampaignsService {
       return { salesPost, product: { id: product.id, name: product.name } };
     }
 
-    const updatedPost = await this.publishAndClose(
-      userId,
-      id,
-      salesPost,
-      message,
-      campaign.connection,
-    );
+    const updatedPost = await this.publishAndClose(userId, id, salesPost, message, connection);
 
     return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
   }
@@ -387,7 +414,10 @@ export class CampaignsService {
 
   private async assertRunnable(
     userId: string,
-    campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>,
+    campaign: {
+      connection: { isActive: boolean };
+      products: { product: { status: string } }[];
+    },
   ) {
     await this.planAccess.assertUserActive(userId);
 
@@ -412,7 +442,7 @@ export class CampaignsService {
     }
   }
 
-  private async selectBestOffer(campaign: Awaited<ReturnType<typeof this.getOwnedWithDetails>>) {
+  private async selectBestOffer(campaign: Awaited<ReturnType<typeof this.getOwnedForRun>>) {
     const priceFiltered = campaign.products
       .map((campaignProduct) => campaignProduct.product)
       .filter((product) => product.status === 'APPROVED')
@@ -491,7 +521,7 @@ export class CampaignsService {
   private async getOwnedWithDetails(userId: string, id: string) {
     const campaign = await this.prisma.campaign.findFirst({
       where: { id, userId },
-      include: CAMPAIGN_DETAIL_INCLUDE,
+      include: campaignDetailInclude(userId),
     });
 
     if (!campaign) {
@@ -499,6 +529,30 @@ export class CampaignsService {
     }
 
     return campaign;
+  }
+
+  private async getOwnedForRun(userId: string, id: string) {
+    const campaign = await this.prisma.campaign.findFirst({
+      where: { id, userId },
+      include: campaignRunInclude(userId),
+    });
+
+    if (!campaign) {
+      throw new NotFoundException('Campanha não encontrada');
+    }
+
+    return campaign;
+  }
+
+  private async getPublishConnection(userId: string, connectionId: string) {
+    const connection = await this.prisma.socialConnection.findFirst({
+      where: { id: connectionId, userId },
+      select: { platform: true, credential: true },
+    });
+    if (!connection) {
+      throw new NotFoundException('Conexão não encontrada');
+    }
+    return connection;
   }
 
   private async assertTemplateOwnership(userId: string, templateId: string) {

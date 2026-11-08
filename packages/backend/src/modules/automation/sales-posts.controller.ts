@@ -26,10 +26,11 @@ export class SalesPostsController {
   @Roles('ADMIN', 'ANALYST')
   @Get('admin/logs')
   findAllLogsForAdmin(
+    @CurrentUser() user: AuthenticatedUser,
     @Query('platform') platform?: SocialPlatform,
     @Query('status') status?: SalesPostStatus,
   ) {
-    return this.service.findAllLogsForAdmin(platform, status);
+    return this.service.findAllLogsForAdmin(platform, status, user.role);
   }
 
   @UseGuards(PlanFeatureGuard)

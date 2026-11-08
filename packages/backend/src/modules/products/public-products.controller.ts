@@ -4,6 +4,7 @@ import {
   Param,
   ParseUUIDPipe,
   Query,
+  Req,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -11,8 +12,9 @@ import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
 import { ApiKeyThrottlerGuard } from '../api-keys/guards/api-key-throttler.guard';
-import { ApiKeyGuard } from '../api-keys/guards/api-key.guard';
+import { ApiKeyGuard, ApiKeyRequest } from '../api-keys/guards/api-key.guard';
 import { ApiKeyAuditInterceptor } from '../api-keys/interceptors/api-key-audit.interceptor';
+import { requireApiKeyUserId } from '../api-keys/utils/require-api-key-user-id';
 import { ProductsService } from './products.service';
 
 export const PUBLIC_PRODUCTS_DEFAULT_LIMIT = 10;
@@ -44,31 +46,25 @@ export class PublicProductsController {
   // Parâmetros individuais (e não um DTO): com forbidNonWhitelisted global,
   // um DTO responderia 400 a qualquer parâmetro extra; aqui extras são ignorados.
   @Get()
-  async findAll(
+  findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('category') categoryId?: string,
     @Query('search') search?: string,
   ) {
-    const result = await this.productsService.findAll(
+    // `findAll` já usa `select` explícito: sem suggestedByUserId (id interno de quem sugeriu o produto).
+    return this.productsService.findAll(
       toBoundedInt(page, 1, 1, Number.MAX_SAFE_INTEGER),
       toBoundedInt(limit, PUBLIC_PRODUCTS_DEFAULT_LIMIT, 1, PUBLIC_PRODUCTS_MAX_LIMIT),
       categoryId,
       search,
     );
-
-    // suggestedByUserId é o id interno de quem sugeriu o produto: não sai pela
-    // API de integração (a rota JWT /products e o findAll ficam como estão).
-    return {
-      ...result,
-      products: result.products.map(({ suggestedByUserId: _omit, ...product }) => product),
-    };
   }
 
   // Precisa ficar declarado antes de ':id', senão ':id' captura "random".
   @Get('random')
-  random(@Query('category') categoryId?: string) {
-    return this.productsService.findRandomApproved(categoryId);
+  random(@Req() request: ApiKeyRequest, @Query('category') categoryId?: string) {
+    return this.productsService.findRandomApproved(categoryId, requireApiKeyUserId(request));
   }
 
   @Get(':id')

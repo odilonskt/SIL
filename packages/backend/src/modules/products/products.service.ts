@@ -32,6 +32,23 @@ const PUBLIC_PRODUCT_SUMMARY_SELECT = {
   _count: { select: { feedbacks: true, views: true } },
 } as const;
 
+// Campos do produto nas rotas públicas (GET /products, /products/:id, /products/stats): lista explícita, sem
+// `suggestedByUserId` (id interno de quem sugeriu). Com `select`, um campo novo no modelo não sai sozinho.
+const PUBLIC_PRODUCT_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  categoryId: true,
+  status: true,
+  price: true,
+  originalPrice: true,
+  imageUrl: true,
+  createdAt: true,
+  updatedAt: true,
+  category: { select: { id: true, name: true } },
+  _count: { select: { feedbacks: true, views: true } },
+} as const;
+
 const VIEW_DEDUPE_SECONDS = 30 * 60;
 
 @Injectable()
@@ -119,15 +136,7 @@ export class ProductsService {
         where,
         skip,
         take: limit,
-        include: {
-          category: true,
-          _count: {
-            select: {
-              feedbacks: true,
-              views: true,
-            },
-          },
-        },
+        select: PUBLIC_PRODUCT_SELECT,
         orderBy: {
           createdAt: 'desc',
         },
@@ -149,24 +158,23 @@ export class ProductsService {
   async findOne(id: string, ip?: string, userAgent?: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
-      include: {
-        category: true,
+      select: {
+        ...PUBLIC_PRODUCT_SELECT,
+        // Só `_count.likes`: a lista de curtidas traria o `userId` de cada pessoa (rota pública).
         feedbacks: {
-          include: {
+          select: {
+            id: true,
+            rating: true,
+            comment: true,
+            userId: true,
+            productId: true,
+            createdAt: true,
+            updatedAt: true,
             user: { select: SAFE_USER_SELECT },
-            likes: true,
-            _count: {
-              select: { likes: true },
-            },
+            _count: { select: { likes: true } },
           },
           orderBy: {
             createdAt: 'desc',
-          },
-        },
-        _count: {
-          select: {
-            feedbacks: true,
-            views: true,
           },
         },
       },
@@ -297,15 +305,7 @@ export class ProductsService {
           _count: 'desc',
         },
       },
-      include: {
-        _count: {
-          select: {
-            feedbacks: true,
-            views: true,
-          },
-        },
-        category: true,
-      },
+      select: PUBLIC_PRODUCT_SELECT,
     });
 
     return {
@@ -316,7 +316,8 @@ export class ProductsService {
     };
   }
 
-  async findRandomApproved(categoryId?: string) {
+  // `userId` é o dono da chave de API: o link devolvido é sempre o dele, nunca o de outro usuário.
+  async findRandomApproved(categoryId: string | undefined, userId: string) {
     const where = {
       status: 'APPROVED' as const,
       ...(categoryId ? { categoryId } : {}),
@@ -339,6 +340,7 @@ export class ProductsService {
         createdAt: true,
         category: { select: { name: true } },
         affiliateLinks: {
+          where: { userId },
           select: { generatedUrl: true, marketplace: true },
           take: 1,
         },

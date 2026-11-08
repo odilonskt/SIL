@@ -10,7 +10,12 @@ import { CampaignQueueService } from './queue/campaign-queue.service';
 
 interface PrismaMock {
   product: { findMany: jest.Mock };
-  campaign: { create: jest.Mock; findFirst: jest.Mock; updateMany: jest.Mock };
+  campaign: {
+    create: jest.Mock;
+    findFirst: jest.Mock;
+    findMany: jest.Mock;
+    updateMany: jest.Mock;
+  };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
   salesPost: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
@@ -65,9 +70,16 @@ describe('CampaignsService', () => {
   beforeEach(async () => {
     prisma = {
       product: { findMany: jest.fn() },
-      campaign: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
+      campaign: {
+        create: jest.fn(),
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn(),
+      },
       contentTemplate: { findFirst: jest.fn() },
-      socialConnection: { findFirst: jest.fn() },
+      socialConnection: {
+        findFirst: jest.fn().mockResolvedValue({ platform: 'TELEGRAM', credential: 'enc' }),
+      },
       salesPost: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
       salesPostTarget: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
@@ -648,6 +660,120 @@ describe('CampaignsService', () => {
       const result = await service.runOnce('user-1', 'camp-1');
 
       expect(result.salesPost.status).toBe('FAILED');
+    });
+  });
+
+  describe('minimização de resposta (#35)', () => {
+    const collectKeys = (value: unknown, acc = new Set<string>()): Set<string> => {
+      if (Array.isArray(value)) value.forEach((v) => collectKeys(v, acc));
+      else if (value && typeof value === 'object') {
+        for (const [k, v] of Object.entries(value)) {
+          acc.add(k);
+          collectKeys(v, acc);
+        }
+      }
+      return acc;
+    };
+    const CREATE_DTO = {
+      name: 'c',
+      templateId: 't1',
+      connectionId: 'conn-1',
+      productIds: ['prod-1'],
+      intervalMinutes: 60,
+      approvalMode: 'SEMI_AUTOMATIC' as const,
+    };
+
+    const calls: [string, () => Promise<unknown>, () => jest.Mock][] = [
+      ['create', () => service.create('user-1', CREATE_DTO), () => prisma.campaign.create],
+      ['findOne', () => service.findOne('user-1', 'camp-1'), () => prisma.campaign.findFirst],
+      [
+        'update',
+        () => service.update('user-1', 'camp-1', { name: 'n' }),
+        () => prisma.campaign.findFirst,
+      ],
+    ];
+
+    it.each(calls)(
+      '%s: consulta com select na conexão e links só do solicitante',
+      async (_n, run, spy) => {
+        prisma.contentTemplate.findFirst.mockResolvedValue({ id: 't1' });
+        prisma.socialConnection.findFirst.mockResolvedValue({ id: 'conn-1' });
+        prisma.product.findMany.mockResolvedValue([{ id: 'prod-1' }]);
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.campaign.create.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+        await run();
+
+        const args = spy().mock.calls.at(-1)![0];
+        expect(args.include.connection).toEqual({
+          select: { id: true, platform: true, label: true, isActive: true },
+        });
+        const links = args.include.products.select.product.select.affiliateLinks;
+        expect(links.where).toEqual({ userId: 'user-1' });
+        expect(links.select).toEqual({ id: true, marketplace: true, generatedUrl: true });
+        const keys = collectKeys(args.include);
+        expect(keys.has('credential')).toBe(false);
+        expect(keys.has('suggestedByUserId')).toBe(false);
+      },
+    );
+
+    it('findAll: mesma consulta mínima', async () => {
+      await service.findAll('user-1');
+      const args = prisma.campaign.findMany.mock.calls[0][0];
+      expect(args.include.products.select.product.select.affiliateLinks.where).toEqual({
+        userId: 'user-1',
+      });
+      expect(collectKeys(args.include).has('credential')).toBe(false);
+    });
+
+    describe('runOnce lê a credencial pela consulta própria', () => {
+      const AUTO = { ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' };
+
+      beforeEach(() => {
+        planAccess.hasAutomationAccess.mockResolvedValue(true);
+        prisma.feedback.groupBy.mockResolvedValue([]);
+      });
+
+      it('publica com a credencial de socialConnection.findFirst({ id, userId })', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(AUTO);
+        prisma.socialConnection.findFirst.mockResolvedValue({
+          platform: 'DISCORD',
+          credential: 'enc-db',
+        });
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: 'm', status: 'SCHEDULED' });
+        const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
+        publisherRegistry.resolve.mockReturnValue(publisher);
+        prisma.$transaction.mockResolvedValue([{ id: 'p', message: 'm', status: 'SENT' }]);
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith({
+          where: { id: 'conn-1', userId: 'user-1' },
+          select: { platform: true, credential: true },
+        });
+        expect(publisherRegistry.resolve).toHaveBeenCalledWith('DISCORD');
+        expect(credentialCrypto.decrypt).toHaveBeenCalledWith('enc-db');
+      });
+
+      it('conexão não encontrada: 404, nada criado nem publicado', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(AUTO);
+        prisma.socialConnection.findFirst.mockResolvedValue(null);
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(NotFoundException);
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      });
+
+      it('a consulta de execução também filtra affiliateLinks por userId', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: 'm', status: 'DRAFT' });
+        await service.runOnce('user-1', 'camp-1');
+        const args = prisma.campaign.findFirst.mock.calls[0][0];
+        expect(args.include.products.select.product.select.affiliateLinks.where).toEqual({
+          userId: 'user-1',
+        });
+        expect(collectKeys(args.include).has('credential')).toBe(false);
+      });
     });
   });
 });

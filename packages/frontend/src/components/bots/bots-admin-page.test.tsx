@@ -12,7 +12,14 @@ jest.mock("@/lib/api", () => ({
   default: { get: (url: string, config?: unknown) => mockGet(url, config) },
 }));
 
-function logWith(errorMessage: string | null) {
+function logWith(
+  errorMessage: string | null,
+  owner: { id: string; name: string; email?: string } = {
+    id: "u1",
+    name: "Ana",
+    email: "ana@exemplo.com",
+  }
+) {
   return {
     id: "l1",
     status: "FAILED",
@@ -23,18 +30,21 @@ function logWith(errorMessage: string | null) {
       id: "c1",
       platform: "TELEGRAM",
       label: "Canal",
-      user: { id: "u1", name: "Ana", email: "ana@exemplo.com" },
+      user: owner,
     },
   };
 }
 
-async function renderPage(errorMessage: string | null) {
+async function renderPage(
+  errorMessage: string | null,
+  owner?: { id: string; name: string; email?: string }
+) {
   (useAuth as jest.Mock).mockReturnValue({
     user: { id: "admin1", role: "ADMIN" },
     isLoading: false,
   });
   mockGet.mockImplementation((url: string) =>
-    Promise.resolve({ data: url.endsWith("/logs") ? [logWith(errorMessage)] : [] })
+    Promise.resolve({ data: url.endsWith("/logs") ? [logWith(errorMessage, owner)] : [] })
   );
   render(<BotsAdminPage />);
   await screen.findByText(/Oferta/);
@@ -65,5 +75,19 @@ describe("BotsAdminPage", () => {
     const shown = (line.textContent ?? "").replace("Erro: ", "");
     expect(shown.length).toBeLessThanOrEqual(200);
     expect(shown.endsWith("…")).toBe(true);
+  });
+
+  it("mostra nome e e-mail do dono do log quando o e-mail vem (ADMIN)", async () => {
+    await renderPage(null);
+
+    expect(screen.getByText(/^Ana \(ana@exemplo\.com\) ·/)).toBeInTheDocument();
+  });
+
+  it("mostra só o nome, sem parênteses vazios, quando o log vem sem e-mail", async () => {
+    await renderPage(null, { id: "u1", name: "Ana" });
+
+    const line = screen.getByText(/^Ana/);
+    expect(line.textContent).not.toContain("(");
+    expect(line.textContent).not.toContain("undefined");
   });
 });

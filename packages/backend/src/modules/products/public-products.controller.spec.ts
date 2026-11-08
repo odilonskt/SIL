@@ -1,6 +1,7 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ApiKeyThrottlerGuard } from '../api-keys/guards/api-key-throttler.guard';
-import { ApiKeyGuard } from '../api-keys/guards/api-key.guard';
+import { ApiKeyGuard, ApiKeyRequest } from '../api-keys/guards/api-key.guard';
 import { ApiKeyAuditInterceptor } from '../api-keys/interceptors/api-key-audit.interceptor';
 import { PublicProductsController } from './public-products.controller';
 import { ProductsService } from './products.service';
@@ -67,24 +68,14 @@ describe('PublicProductsController', () => {
       expect(service.findAll).toHaveBeenCalledWith(1, 5, undefined, undefined);
     });
 
-    it('remove suggestedByUserId de cada produto e mantém meta e demais campos', async () => {
-      const meta = { total: 2, page: 1, limit: 10, totalPages: 1 };
-      service.findAll.mockResolvedValue({
-        products: [
-          { id: 'p1', name: 'A', suggestedByUserId: 'user-9', category: { id: 'c1' } },
-          { id: 'p2', name: 'B', suggestedByUserId: null, category: { id: 'c1' } },
-        ],
-        meta,
-      });
+    it('devolve o resultado do service (que já não traz suggestedByUserId) sem alterar', async () => {
+      const result = {
+        products: [{ id: 'p1', name: 'A', category: { id: 'c1' } }],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      };
+      service.findAll.mockResolvedValue(result);
 
-      const result = await controller.findAll();
-
-      expect(result.meta).toEqual(meta);
-      expect(result.products).toEqual([
-        { id: 'p1', name: 'A', category: { id: 'c1' } },
-        { id: 'p2', name: 'B', category: { id: 'c1' } },
-      ]);
-      result.products.forEach((product) => expect(product).not.toHaveProperty('suggestedByUserId'));
+      await expect(controller.findAll()).resolves.toBe(result);
     });
 
     it('repassa categoria e busca', async () => {
@@ -93,9 +84,20 @@ describe('PublicProductsController', () => {
     });
   });
 
-  it('random continua delegando a findRandomApproved', async () => {
-    await expect(controller.random('cat-1')).resolves.toEqual({ id: 'prod-r' });
-    expect(service.findRandomApproved).toHaveBeenCalledWith('cat-1');
+  describe('random (link de afiliado só do dono da chave)', () => {
+    it('delega a findRandomApproved com a categoria e o apiKeyUserId da chave', async () => {
+      const request = { apiKeyUserId: 'owner-1', query: {} } as unknown as ApiKeyRequest;
+
+      await expect(controller.random(request, 'cat-1')).resolves.toEqual({ id: 'prod-r' });
+      expect(service.findRandomApproved).toHaveBeenCalledWith('cat-1', 'owner-1');
+    });
+
+    it('nega (401) sem apiKeyUserId, em vez de consultar com userId undefined', () => {
+      const request = { query: {} } as unknown as ApiKeyRequest;
+
+      expect(() => controller.random(request, 'cat-1')).toThrow(UnauthorizedException);
+      expect(service.findRandomApproved).not.toHaveBeenCalled();
+    });
   });
 
   it('findOne usa o detalhe enxuto (sem feedbacks, sem view log), nunca ProductsService.findOne', async () => {
