@@ -33,7 +33,9 @@ const POST_SUMMARY_SELECT = {
   },
 } as const;
 
-const ADMIN_LOG_SELECT = {
+// Log de publicações de staff: o dono da conexão aparece só com id e nome, e a credencial nunca entra.
+// O e-mail é dado pessoal e fica restrito ao ADMIN (ADMIN_LOG_SELECT).
+const ANALYST_LOG_SELECT = {
   id: true,
   status: true,
   sentAt: true,
@@ -44,6 +46,16 @@ const ADMIN_LOG_SELECT = {
       id: true,
       platform: true,
       label: true,
+      user: { select: { id: true, name: true } },
+    },
+  },
+} as const;
+
+const ADMIN_LOG_SELECT = {
+  ...ANALYST_LOG_SELECT,
+  connection: {
+    select: {
+      ...ANALYST_LOG_SELECT.connection.select,
       user: { select: { id: true, name: true, email: true } },
     },
   },
@@ -150,17 +162,39 @@ export class SalesPostsService {
    * Visão de admin: log de publicações de todos os bots/canais da
    * plataforma, de todos os usuários — sucesso/falha por plataforma,
    * pra análise/auditoria cross-user (não fica restrito a um dono só).
+   *
+   * O e-mail do dono da conexão só vai para ADMIN. O papel é relido do banco (o `role` do JWT vale 7 dias e
+   * pode estar velho; o RolesGuard também o relê) e, sem `viewerId` (ex.: bot do Discord), vale o mínimo.
    */
-  findAllLogsForAdmin(platform?: SocialPlatform, status?: SalesPostStatus) {
-    return this.prisma.salesPostTarget.findMany({
+  async findAllLogsForAdmin(
+    platform?: SocialPlatform,
+    status?: SalesPostStatus,
+    viewerId?: string,
+  ) {
+    const query = {
       where: {
         ...(platform ? { connection: { platform } } : {}),
         ...(status ? { status } : {}),
       },
-      select: ADMIN_LOG_SELECT,
-      orderBy: { id: 'desc' },
+      orderBy: { id: 'desc' as const },
       take: 200,
+    };
+
+    if (await this.isAdmin(viewerId)) {
+      return this.prisma.salesPostTarget.findMany({ ...query, select: ADMIN_LOG_SELECT });
+    }
+    return this.prisma.salesPostTarget.findMany({ ...query, select: ANALYST_LOG_SELECT });
+  }
+
+  private async isAdmin(userId?: string): Promise<boolean> {
+    if (!userId) {
+      return false;
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
     });
+    return user?.role === 'ADMIN';
   }
 
   async findOne(userId: string, id: string) {
@@ -303,7 +337,6 @@ export class SalesPostsService {
         affiliateLink: {
           select: { generatedUrl: true, marketplace: true },
         },
-        user: { select: { name: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
