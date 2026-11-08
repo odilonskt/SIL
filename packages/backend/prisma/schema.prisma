@@ -215,15 +215,17 @@ model PasswordResetToken {
 // usam esta mesma tabela, com o mesmo ciclo de vida (expira, é usado uma
 // vez só).
 model TelegramLinkCode {
-  id        String    @id @default(uuid())
-  userId    String
-  codeHash  String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String    @id @default(uuid())
+  userId     String
+  codeHash   String    @unique
+  telegramId String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([telegramId])
 }
 
 // Estado do assistente conversacional "/montarproduto" e "/divulgar" do bot
