@@ -6,7 +6,7 @@ Documentação completa de todas as variáveis de ambiente necessárias para o p
 
 ```
 projeto-feedback-prod/
-├── .env                          # Opcional: só interpolação do docker compose (POSTGRES_HOST_PORT, REDIS_HOST_PORT...)
+├── .env                          # Interpolação do docker compose: DB_PASSWORD e REDIS_PASSWORD (obrigatórias; `./scripts/dev.sh env` gera), POSTGRES_HOST_PORT, REDIS_HOST_PORT...
 ├── .env.example                  # Template geral (commitar)
 ├── packages/backend/
 │   ├── .env                      # Backend NO HOST: 127.0.0.1 + portas publicadas (NÃO commitar)
@@ -24,9 +24,21 @@ projeto-feedback-prod/
 
 | Variável       | Descrição                    | Exemplo                                             |
 | -------------- | ---------------------------- | --------------------------------------------------- |
-| `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:secret@127.0.0.1:5433/monorepo_db` |
+| `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
-| `NODE_ENV`     | Ambiente de execução         | `development`, `production`                         |
+| `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
+
+### Pool de conexões do banco
+
+Por instância do backend. Total de conexões no Postgres = instâncias x `DATABASE_POOL_MAX`; mantenha abaixo do
+`max_connections` do banco (com margem para migrations e ferramentas).
+
+| Variável                              | Padrão  | Descrição                                                 |
+| ------------------------------------- | ------- | --------------------------------------------------------- |
+| `DATABASE_POOL_MAX`                   | `10`    | Máximo de conexões abertas (1–100)                        |
+| `DATABASE_POOL_MIN`                   | `2`     | Conexões mantidas abertas (nunca acima do máximo)         |
+| `DATABASE_POOL_IDLE_TIMEOUT_MS`       | `30000` | Fecha conexão ociosa após este tempo                      |
+| `DATABASE_POOL_CONNECTION_TIMEOUT_MS` | `5000`  | Falha a requisição se o pool não entregar conexão a tempo |
 
 ### Variáveis Opcionais
 
@@ -40,11 +52,16 @@ projeto-feedback-prod/
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
+| `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
+| `COMPOSER_DEDUPE_WINDOW_HOURS` | Janela (horas) em que o mesmo produto no mesmo canal pede `confirmDuplicate` no compose (inteiro 1 a 720) | `24` |
+| `COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES` | Intervalo mínimo (minutos) entre publicações do mesmo canal no compose; conflito responde 429 com `nextAvailableAt` (inteiro 1 a 1440) | `15` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
+| `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |
+| `TELEGRAM_WEBHOOK_SECRET` | Segredo do webhook `POST /telegram-bot/webhook` (cabeçalho `x-telegram-bot-api-secret-token`, mesmo valor do `secret_token` do `setWebhook`). Com `TELEGRAM_BOT_TOKEN` definido exige **32+ caracteres** (`openssl rand -hex 32`) e é obrigatório em produção: o boot falha se faltar ou for curto. IP com 10 ou mais segredos inválidos em 15 min recebe `429` (contador no Redis) | — (opcional sem o bot) |
 | `STRIPE_SECRET_KEY` | Chave secreta da Stripe, **modo de teste** (`sk_test_*`); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
 | `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503` | — (opcional) |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
@@ -54,6 +71,7 @@ projeto-feedback-prod/
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que
 > o virada de mês não dependa do fuso do host/container.
+| `RECONCILE_DAYS` | Janela (dias) da reconciliação diária de pagamentos com a API do Mercado Pago (job BullMQ às 06:00 UTC; só agenda com `MERCADOPAGO_ACCESS_TOKEN`); inteiro de 1 a 30; só registra divergências, nunca corrige | `3` |
 | `REFERRAL_DISCOUNT_PERCENT` | Desconto (%) na primeira compra de quem se cadastrou com código de indicação; inteiro de 1 a 50, calculado só no servidor | `10` |
 
 ### Exemplo `.env` Backend
@@ -78,6 +96,28 @@ CORS_ORIGIN="http://localhost:3000"
 API_VERSION="v1"
 API_PREFIX="/api"
 ```
+
+### Senhas do Compose (Postgres e Redis)
+
+São variáveis do **Compose** (interpoladas no `docker-compose*.yml`), não do backend: o backend recebe `DATABASE_URL` e
+`REDIS_URL` já montadas. São **obrigatórias e sem valor padrão**: sem elas `docker compose ... config|up` falha com
+`defina <VARIÁVEL>`. Gere cada uma com `openssl rand -hex 24` (hex, porque a senha entra em URLs e `@`, `:` e `/` as
+quebrariam). Nunca commite valores reais.
+
+| Variável            | Ambiente                             | Descrição                                                                                                  |
+| ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `DB_PASSWORD`       | dev (`docker-compose.yml`)           | Senha do Postgres de dev (`POSTGRES_PASSWORD` do container e `DATABASE_URL` do backend). `./scripts/dev.sh env` gera |
+| `POSTGRES_PASSWORD` | produção (`docker-compose.prod.yml`) | Senha do Postgres (`postgres`, `migrate` e `DATABASE_URL` do backend). Só vale na criação do volume (ver abaixo) |
+| `REDIS_PASSWORD`    | dev e produção                       | Senha do Redis (`--requirepass`) e da `REDIS_URL` do backend (`redis://:<senha>@redis:6379`)                |
+
+- No dev as senhas ficam no `.env` da raiz (ignorado pelo Git), gerado por `./scripts/dev.sh env`, que cria também
+  `packages/backend/.env` e `.env.docker` com as mesmas senhas. Todas as portas do compose de dev são só em `127.0.0.1`.
+- Volume existente: o Postgres só aplica a senha ao inicializar um volume vazio. Dev: ver "Volume do Postgres que já
+  existe" em [DEVELOPMENT.md](DEVELOPMENT.md). Produção: trocar a variável num banco já em uso exige `ALTER USER` antes de
+  reiniciar (ação HUMANA; procedimento em [DEPLOY.md](DEPLOY.md)).
+- `DB_PORT` foi removida: o Postgres de produção não publica porta no host (acesso por `exec postgres`).
+- O Compose lê sozinho apenas o `.env` da raiz. Com o arquivo de produção em `.env.production`, use
+  `--env-file .env.production` ou `export COMPOSE_ENV_FILES=.env.production` (ver [DEPLOY.md](DEPLOY.md)).
 
 ## Frontend (Next.js)
 
@@ -122,8 +162,9 @@ NEXT_PUBLIC_ENABLE_ANALYTICS=true
 ```bash
 cd packages/backend
 
-# Copiar template (backend no host; dentro do compose use .env.docker.example -> .env.docker)
-cp .env.example .env
+# Gerar o .env do backend no host (e o .env.docker do compose) a partir dos exemplos, com as senhas do compose
+# (DB_PASSWORD e REDIS_PASSWORD, no .env da raiz). Só cria o que falta; roda de qualquer pasta.
+../../scripts/dev.sh env
 
 # Editar variáveis (segredos); banco e Redis já apontam para 127.0.0.1
 nano .env  # ou seu editor preferido
@@ -231,10 +272,10 @@ Se alguma variável obrigatória estiver faltando, o servidor não iniciará e m
 ou `packages/backend/.env.docker` (backend no compose):
 
 ```bash
-# packages/backend/.env (host)
-DATABASE_URL="postgresql://admin:secret@127.0.0.1:5433/monorepo_db"
+# packages/backend/.env (host): a senha é a DB_PASSWORD do .env da raiz (`./scripts/dev.sh env` preenche)
+DATABASE_URL="postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db"
 # packages/backend/.env.docker (compose)
-DATABASE_URL=postgresql://admin:secret@postgres:5432/monorepo_db
+DATABASE_URL=postgresql://admin:<DB_PASSWORD>@postgres:5432/monorepo_db
 ```
 
 ### Problema: "API endpoint error" no frontend

@@ -13,6 +13,14 @@ const SAFE_USER_SELECT = {
   profile: { select: { imageUrl: true } },
 } as const;
 
+// Produto de um feedback: só o que a UI usa (feedback.product.name). O produto inteiro traria
+// suggestedByUserId e, num produto ainda não aprovado, dados que não são públicos.
+const FEEDBACK_PRODUCT_SELECT = { id: true, name: true } as const;
+
+// Feedback de produto que não está APPROVED (PENDING, REJECTED, ARCHIVED) é tratado como inexistente
+// nas leituras e no like: o id de um feedback não revela a existência de um produto em moderação.
+const APPROVED_PRODUCT = { status: 'APPROVED' } as const;
+
 @Injectable()
 export class FeedbackService {
   constructor(private prisma: PrismaService) {}
@@ -48,8 +56,7 @@ export class FeedbackService {
       },
       include: {
         user: { select: SAFE_USER_SELECT },
-        product: true,
-        likes: true,
+        product: { select: FEEDBACK_PRODUCT_SELECT },
         _count: {
           select: { likes: true },
         },
@@ -60,7 +67,9 @@ export class FeedbackService {
   async findAll(viewerId: string, page = 1, limit = 10, productId?: string, authorId?: string) {
     const skip = (page - 1) * limit;
 
-    const where: { productId?: string; userId?: string } = {};
+    const where: { productId?: string; userId?: string; product: typeof APPROVED_PRODUCT } = {
+      product: APPROVED_PRODUCT,
+    };
 
     if (productId) {
       where.productId = productId;
@@ -77,7 +86,7 @@ export class FeedbackService {
         take: limit,
         include: {
           user: { select: SAFE_USER_SELECT },
-          product: true,
+          product: { select: FEEDBACK_PRODUCT_SELECT },
           // Só a própria curtida do usuário logado (0 ou 1 linha), não a
           // lista inteira — o total já vem de _count, buscar todo mundo que
           // curtiu só pra saber "eu curti?" seria um over-fetch e tanto.
@@ -109,7 +118,7 @@ export class FeedbackService {
 
   async toggleLike(userId: string, feedbackId: string) {
     const feedback = await this.prisma.feedback.findUnique({
-      where: { id: feedbackId },
+      where: { id: feedbackId, product: APPROVED_PRODUCT },
       select: { id: true },
     });
     if (!feedback) {
@@ -133,15 +142,11 @@ export class FeedbackService {
 
   async findOne(id: string) {
     const feedback = await this.prisma.feedback.findUnique({
-      where: { id },
+      where: { id, product: APPROVED_PRODUCT },
       include: {
         user: { select: SAFE_USER_SELECT },
-        product: true,
-        likes: {
-          include: {
-            user: { select: SAFE_USER_SELECT },
-          },
-        },
+        product: { select: FEEDBACK_PRODUCT_SELECT },
+        // Sem a lista de quem curtiu (userId e perfil de cada pessoa): só a contagem.
         _count: {
           select: { likes: true },
         },
@@ -174,8 +179,10 @@ export class FeedbackService {
       data: updateFeedbackDto,
       include: {
         user: { select: SAFE_USER_SELECT },
-        product: true,
-        likes: true,
+        product: { select: FEEDBACK_PRODUCT_SELECT },
+        _count: {
+          select: { likes: true },
+        },
       },
     });
   }
@@ -214,13 +221,14 @@ export class FeedbackService {
     });
 
     const recentFeedbacks = await this.prisma.feedback.findMany({
+      where: { product: APPROVED_PRODUCT },
       take: 10,
       orderBy: {
         createdAt: 'desc',
       },
       include: {
         user: { select: SAFE_USER_SELECT },
-        product: true,
+        product: { select: FEEDBACK_PRODUCT_SELECT },
         _count: {
           select: { likes: true },
         },

@@ -170,6 +170,29 @@ describe('SmtpEmailProvider.onModuleInit (comportamento preservado de MailServic
   });
 });
 
+describe('SmtpEmailProvider: limites de tempo do transporte (M5)', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('define limites de conexão, saudação e socket em vez dos padrões de 2 min e 10 min do nodemailer', () => {
+    const { provider } = build(
+      validateEnv({
+        DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+        JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+        NODE_ENV: 'development',
+        SMTP_HOST: 'smtp.seuservidor.com',
+      }),
+    );
+    provider.onModuleInit();
+    expect(nodemailer.createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 30_000,
+      }),
+    );
+  });
+});
+
 describe('SmtpEmailProvider.send', () => {
   beforeEach(() => jest.clearAllMocks());
 

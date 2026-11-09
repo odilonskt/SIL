@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
 import { resolveLogLevels } from './config/log-levels';
+import { uploadsStaticOptions } from './config/static-assets';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
@@ -18,20 +19,14 @@ async function bootstrap() {
   // DiscordInteractionsController), que uma checagem sobre o objeto já
   // parseado não reproduziria byte a byte.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // Sem isto o Nest não escuta SIGTERM, e o Node como PID 1 do container o ignora: o `docker stop` espera o
+  // prazo e mata com SIGKILL no meio de jobs do BullMQ. Com os hooks, o Nest fecha os workers (que esperam
+  // o job atual terminar) e as conexões antes de sair.
+  app.enableShutdownHooks();
   const configService = app.get(ConfigService);
   app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
-
-  // Avatares enviados via /auth/profile/avatar. Cross-Origin-Resource-Policy
-  // liberado só aqui (não globalmente) porque o frontend roda em outra
-  // origem e precisa poder exibir essas imagens via <img>.
-  app.useStaticAssets(join(process.cwd(), 'uploads'), {
-    prefix: '/uploads/',
-    setHeaders: (res) => {
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    },
-  });
 
   // Middleware
   const isProduction = configService.get('NODE_ENV') === 'production';
@@ -53,6 +48,10 @@ async function bootstrap() {
         : false,
     }),
   );
+  // Estático de uploads (avatares) DEPOIS do helmet, para receber os headers de segurança;
+  // `nosniff` e CORP cross-origin ficam em config/static-assets.ts.
+  app.useStaticAssets(join(process.cwd(), 'uploads'), uploadsStaticOptions);
+
   app.use(cookieParser());
 
   // Prefixo global da API (deixa /docs fora, para o Swagger ficar em /docs)
@@ -92,6 +91,10 @@ async function bootstrap() {
     const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('docs', app, swaggerDocument);
   }
+
+  // Sem isto o SIGTERM de um deploy mata o processo na hora: o @nestjs/bullmq só fecha os workers (esperando o job
+  // em andamento terminar) e o Prisma e o Redis só desconectam pelos hooks de encerramento do Nest (#60).
+  app.enableShutdownHooks();
 
   const port = configService.get<number>('PORT') ?? 3001;
   await app.listen(port);

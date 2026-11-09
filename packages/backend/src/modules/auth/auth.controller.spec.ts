@@ -103,6 +103,40 @@ describe('AuthController', () => {
     );
   });
 
+  it.each([
+    ['production', true],
+    ['development', false],
+  ])('cookie secure vem do ConfigService (NODE_ENV=%s)', async (nodeEnv, secure) => {
+    authService.login.mockResolvedValue({ user: { id: 'user-1' }, access_token: 'jwt-token' });
+    const moduleRef = await Test.createTestingModule({
+      controllers: [AuthController],
+      providers: [
+        { provide: AuthService, useValue: authService },
+        {
+          provide: ConfigService,
+          useValue: { get: (k: string) => (k === 'NODE_ENV' ? nodeEnv : undefined) },
+        },
+        { provide: TwoFactorService, useValue: { setup: jest.fn(), enable: jest.fn() } },
+      ],
+    }).compile();
+    const res = createMockResponse();
+
+    await moduleRef
+      .get(AuthController)
+      .login(
+        { email: 'user@example.com', password: 'senha' },
+        res as unknown as Response,
+        '127.0.0.1',
+        'jest-agent',
+      );
+
+    expect(res.cookie).toHaveBeenCalledWith(
+      'access_token',
+      'jwt-token',
+      expect.objectContaining({ secure }),
+    );
+  });
+
   it('login nunca inclui o access_token no corpo da resposta (só no cookie)', async () => {
     authService.login.mockResolvedValue({
       user: { id: 'user-1' },

@@ -1,0 +1,36 @@
+# Produção na AWS: uma EC2 com este override sobre o docker-compose.prod.yml (openspec/changes/deploy-backend-aws).
+# A API sai só pelo Cloudflare Tunnel (nenhuma porta publicada no host); o frontend roda na Cloudflare Workers.
+#
+#   C="docker compose -f docker-compose.prod.yml -f docker-compose.aws.yml --env-file .env.production"
+#   $C pull && $C up -d --no-build        # deploy do BACKEND_TAG definido no .env.production
+#
+# Rollback: volte o BACKEND_TAG para o anterior e rode o mesmo comando.
+services:
+  migrate:
+    image: ghcr.io/odilonskt/sil-backend:${BACKEND_TAG:?defina BACKEND_TAG}
+
+  backend:
+    image: ghcr.io/odilonskt/sil-backend:${BACKEND_TAG:?defina BACKEND_TAG}
+    # A porta 3001 deixa de ser publicada: só o cloudflared fala com o backend, pela rede do compose.
+    ports: !reset []
+    environment:
+      # Um proxy na frente (cloudflared). Seguro só porque a porta não está publicada (docs/DEPLOY.md, TRUST_PROXY_HOPS).
+      TRUST_PROXY_HOPS: 1
+
+  # Fora da AWS: o frontend é publicado na Cloudflare Workers (docs/DEPLOY_CLOUDFLARE.md).
+  frontend:
+    profiles: ['frontend-local']
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.7
+    container_name: feedback-cloudflared
+    # O hostname público (api.<dominio> -> http://backend:3001) é configurado no painel do Tunnel, não aqui.
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?defina TUNNEL_TOKEN}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - feedback-network
+    restart: unless-stopped

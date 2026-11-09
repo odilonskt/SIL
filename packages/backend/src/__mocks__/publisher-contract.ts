@@ -13,14 +13,32 @@ export function describePublisherContract(
   create: () => SocialPublisher,
   credential: string,
   payload: SocialPublishPayload = { message: 'oferta' },
-  // Publishers que exigem um campo no corpo (id, post_id...) falham com 200 não-JSON.
-  { nonJson200Succeeds = true }: { nonJson200Succeeds?: boolean } = {},
+  {
+    // Publishers que exigem um campo no corpo (id, post_id...) falham com 200 não-JSON.
+    nonJson200Succeeds = true,
+    // Publishers cuja API devolve um identificador da publicação: 2xx sem ele falha, sem retry (#97).
+    // Fica `true` só onde a API não dá o que conferir (ex.: LINE, que responde 200 com objeto vazio).
+    unconfirmed200Succeeds = true,
+    // Status e corpo que a API oficial devolve num sucesso real: prova que exigir confirmação não gera
+    // falso negativo (um post publicado marcado como falha poderia ser reenviado e duplicado).
+    confirmation,
+  }: {
+    nonJson200Succeeds?: boolean;
+    unconfirmed200Succeeds?: boolean;
+    confirmation?: { status?: number; body: string };
+  } = {},
 ) {
   describe(`${name} (contrato)`, () => {
     let fetchSpy: jest.SpyInstance;
 
+    // 101/204/205/304 não admitem corpo: `new Response('', { status: 204 })` lança.
+    const NULL_BODY_STATUSES = [101, 204, 205, 304];
     const respond = (body: string, status: number) =>
-      fetchSpy.mockImplementation(() => Promise.resolve(new Response(body, { status })));
+      fetchSpy.mockImplementation(() =>
+        Promise.resolve(
+          new Response(NULL_BODY_STATUSES.includes(status) ? null : body, { status }),
+        ),
+      );
 
     beforeEach(() => {
       fetchSpy = jest.spyOn(global, 'fetch');
@@ -80,6 +98,34 @@ export function describePublisherContract(
         success: nonJson200Succeeds,
       });
     });
+
+    it('resposta JSON que não é um objeto (null) não lança', async () => {
+      respond('null', 200);
+      await expect(create().publish(credential, payload)).resolves.toMatchObject({
+        success: nonJson200Succeeds,
+      });
+    });
+
+    if (!unconfirmed200Succeeds) {
+      it('2xx sem a confirmação da API falha sem retry e sem repassar o corpo', async () => {
+        respond('{"foo":"corpo-de-terceiro"}', 200);
+
+        const result = await create().publish(credential, payload);
+
+        expect(result.success).toBe(false);
+        expect(result.retryable).not.toBe(true);
+        expect(result.errorMessage).toBeTruthy();
+        expect(result.errorMessage).not.toContain('corpo-de-terceiro');
+      });
+    }
+
+    if (confirmation) {
+      it('resposta com a confirmação documentada da API é sucesso', async () => {
+        respond(confirmation.body, confirmation.status ?? 200);
+
+        await expect(create().publish(credential, payload)).resolves.toEqual({ success: true });
+      });
+    }
 
     it.each([429, 503])('HTTP %i é transitório', async (status) => {
       respond('{}', status);

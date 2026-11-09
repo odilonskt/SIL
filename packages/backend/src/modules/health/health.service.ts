@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 
 const HEALTH_CACHE_TTL_MS = 5000;
+const REDIS_PING_TIMEOUT_MS = 1500;
 
 type ServiceStatus = 'up' | 'down';
 
@@ -21,7 +21,7 @@ export interface HealthReport {
 export class HealthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly configService: ConfigService,
+    private readonly redis: RedisService,
   ) {}
 
   private cached?: { report: HealthReport; at: number };
@@ -64,27 +64,8 @@ export class HealthService {
     }
   }
 
+  // Cliente único e compartilhado (RedisService, sem fila offline): nada de abrir uma conexão por sondagem.
   private async checkRedis(): Promise<ServiceStatus> {
-    const url = this.configService.get<string>('REDIS_URL') || 'redis://localhost:6379';
-
-    // Cliente isolado e efêmero só pra este ping, com timeout curto e sem
-    // fila offline — nunca reaproveita a conexão do BullMQ/rate limit, e
-    // nunca fica preso esperando reconexão.
-    const client = new Redis(url, {
-      connectTimeout: 1500,
-      maxRetriesPerRequest: 1,
-      lazyConnect: true,
-      enableOfflineQueue: false,
-    });
-
-    try {
-      await client.connect();
-      await client.ping();
-      return 'up';
-    } catch {
-      return 'down';
-    } finally {
-      client.disconnect();
-    }
+    return (await this.redis.ping(REDIS_PING_TIMEOUT_MS)) ? 'up' : 'down';
   }
 }

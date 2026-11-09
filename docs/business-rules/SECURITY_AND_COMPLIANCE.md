@@ -51,7 +51,7 @@ Docs relacionados: [../../SECURITY.md](../../SECURITY.md) (guia genérico, com t
 
 | ID | Nome | Status | Prior. | Regra / comportamento | Evidência | Testes |
 |---|---|---|---|---|---|---|
-| BR-SEC-008 | Aceite de termos e privacidade | ausente | P1 | `GET /legal/terms` devolve versão e data; ADMIN publica nova versão e e-mail vai a **todos** os usuários (inclusive inativos), em lotes de 200. Não há registro de aceite por usuário nem documento de privacidade em uso (`PRIVACY` no enum, sem uso) | `legal/legal.controller.ts:15-23`; `legal/legal.service.ts:29-56`; `prisma/schema.prisma:779-782` | sem teste |
+| BR-SEC-008 | Aceite de termos e privacidade | ausente | P1 | `GET /legal/terms` devolve versão e data; ADMIN publica nova versão e o aviso por e-mail vai **só às contas ativas**, em lotes de 200, com 1 job de fila por conta e versão (a chave do job leva a versão: a mesma versão não duplica e uma versão nova não é descartada pela anterior). Um envio que falha não interrompe os outros e a resposta traz `{ version, recipients, enqueued, failed }` (#90). Não há registro de aceite por usuário nem documento de privacidade em uso (`PRIVACY` no enum, sem uso) | `legal/legal.controller.ts:15-23`; `legal/legal.service.ts:41-100`; `shared/mail/mail.service.ts` (`sendTermsUpdatedEmail`); `prisma/schema.prisma:779-782` | `legal/legal.service.spec.ts` |
 | BR-SEC-009 | Credenciais de terceiros cifradas | parcial | P0 | AES-256-GCM, IV de 12 bytes, chave via scrypt com **sal fixo**; `CREDENTIAL_ENCRYPTION_KEY` é opcional no boot (falha só em uso, com 500) | `shared/crypto/credential-crypto.service.ts:5-49`; `config/env.schema.ts` | sem teste direto |
 | BR-SEC-010 | Segredos comparados em tempo constante | implementada | P0 | `timing-safe-equal.ts` (tamanho diferente = falso); webhook Telegram usa; chave de API dispensa (busca por hash); Mercado Pago usa `crypto.timingSafeEqual` direto | `shared/crypto/timing-safe-equal.ts:16-20`; `telegram-bot/telegram-bot.controller.ts:43` | `timing-safe-equal.spec.ts:4-16` |
 | BR-SEC-011 | Configuração validada no boot | parcial | P1 | Zod: `NODE_ENV` em {development, production, test}; `JWT_SECRET` ≥ 16 (`SECURITY.md` diz 32); segredos de OAuth, pagamento e cripto opcionais | `config/env.schema.ts:4-6,69` | `env.schema.spec.ts` (sem teste de `JWT_SECRET`) |
@@ -67,5 +67,5 @@ Docs relacionados: [../../SECURITY.md](../../SECURITY.md) (guia genérico, com t
 - Prazos de retenção de `AuditLog`, `ApiKeyRequestLog` e chamados de suporte.
 - IP do clique: guardar em claro por 90 dias ou só o hash?
 - Registrar aceite de termos e privacidade por versão? Termos precisam cobrir indicação e cupons.
-- E-mail de novos termos vai também para contas desativadas?
+- ~~E-mail de novos termos vai também para contas desativadas?~~ Não: só contas ativas (critério da #90). Reabrir se o jurídico exigir aviso a quem ainda tem dados retidos.
 - Fluxo de exclusão de conta: o que fica retido além de pagamentos (prazo fiscal)?

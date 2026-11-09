@@ -14,7 +14,7 @@
 services:
   # ============ DATABASE (dados descartáveis) ============
   postgres:
-    image: postgres:16-alpine
+    image: postgres:15-alpine
     container_name: feedback-staging-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-feedback_staging_db}
@@ -44,7 +44,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: feedback-staging-redis
-    command: ['redis-server', '--appendonly', 'yes']
+    # noeviction: filas BullMQ não podem perder jobs por falta de memória. maxmemory (192mb) fica abaixo do
+    # limite do container (256M) para o Redis recusar escrita antes de o kernel matar o processo.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '192mb', '--maxmemory-policy', 'noeviction']
     # Sem `ports`: só alcançável de dentro da rede feedback-staging-network.
     volumes:
       - redis_staging_data:/data
@@ -67,7 +69,7 @@ services:
     # `image`: o host de staging faz só pull desta tag (publicada por staging.yml a cada push em
     # develop). `build`: mesmo Dockerfile/alvo de produção, para quem quiser buildar localmente sem
     # depender do ghcr.io (`docker compose -f docker-compose.staging.yml build backend`).
-    image: ${STAGING_BACKEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-backend:staging}
+    image: ${STAGING_BACKEND_IMAGE:-ghcr.io/odilonskt/sil-backend:staging}
     build:
       context: .
       dockerfile: packages/backend/Dockerfile
@@ -87,6 +89,15 @@ services:
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
       REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      # SMTP do provedor escolhido (#161): valores só do ambiente, nenhum real no repositório. Vazio = o
+      # MailService apenas loga o destinatário e o assunto (ver docs/EMAIL_DNS.md). Em staging prefira um provedor
+      # de sandbox ou um domínio de teste: nunca enviar a clientes reais.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       # Igual à nota de docker-compose.prod.yml: só suba para 1 depois que o nginx for o único ponto
       # de entrada público (hoje nginx é opcional aqui também, ver o serviço `nginx` abaixo).
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
@@ -116,7 +127,7 @@ services:
 
   # ============ FRONTEND (Next.js) ============
   frontend:
-    image: ${STAGING_FRONTEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-frontend:staging}
+    image: ${STAGING_FRONTEND_IMAGE:-ghcr.io/odilonskt/sil-frontend:staging}
     build:
       context: .
       dockerfile: packages/frontend/Dockerfile

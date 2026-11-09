@@ -24,6 +24,7 @@ import { WeiboPublisher } from './publishers/weibo.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
+import { PublishGuardService } from './publish-guard.service';
 import { SalesPostsService } from './sales-posts.service';
 import { SocialConnectionsController } from './social-connections.controller';
 import { SocialConnectionsService } from './social-connections.service';
@@ -50,6 +51,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
   providers: [
     SocialConnectionsService,
     SalesPostsService,
+    PublishGuardService,
     AutomationPipelineService,
     SalesPostDispatchQueueService,
     SalesPostDispatchProcessor,
@@ -70,6 +72,11 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     LinePublisher,
     NotionPublisher,
   ],
-  exports: [PublisherRegistryService, SalesPostsService],
+  exports: [
+    PublisherRegistryService,
+    SalesPostsService,
+    SalesPostDispatchQueueService,
+    PublishGuardService,
+  ],
 })
 export class AutomationModule {}

@@ -29,7 +29,7 @@ Monorepo com Yarn workspaces e **Nx**.
 
 ```bash
 yarn install
-cp packages/backend/.env.example packages/backend/.env    # preencha as variáveis
+./scripts/dev.sh env                                      # .env da raiz (senhas do compose) e packages/backend/.env; preencha o resto
 yarn --cwd packages/backend prisma:generate
 yarn db:migrate
 yarn dev                                                  # backend :3001 e frontend :3000

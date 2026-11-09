@@ -5,18 +5,36 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { Marketplace } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { TelegramApiClient } from './telegram-api.client';
 import { telegramFriendlyErrorMessage } from './telegram-friendly-error';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
 import { TelegramUpdate } from './interfaces/telegram-update.interface';
+import { normalizeEmail } from '../shared/mail/normalize-email';
 
 const DEEP_LINK_CODE_TTL_MS = 15 * 60 * 1000;
 const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
 
+// Sem I, O, 0, 1 (ambíguos): 32^8 ~ 1,1e12 combinações.
+const EMAIL_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const EMAIL_CODE_LENGTH = 8;
+const MAX_CONFIRM_FAILURES = 5;
+const ATTEMPTS_WINDOW_S = 15 * 60;
+const LOCK_TTL_S = 60 * 60;
+const VINCULAR_LIMIT = 3;
+const VINCULAR_WINDOW_S = 60 * 60;
+const UPDATE_DEDUPE_TTL_S = 24 * 60 * 60;
+
+const LOCKED_MSG = 'Muitas tentativas. Tente novamente em 1 hora.';
+const UNAVAILABLE_MSG = 'Serviço temporariamente indisponível. Tente novamente em instantes.';
+const INVALID_CODE_MSG = 'Código inválido ou expirado.';
+const GENERIC_VINCULAR_MSG =
+  'Se esse e-mail existir na nossa base, você vai receber um código. Confirme aqui com /confirmar CODIGO.';
+
 const HELP_TEXT = [
   'Comandos disponíveis:',
   '/vincular seu@email.com — recebe um código por e-mail pra conectar sua conta',
-  '/confirmar 123456 — confirma o código recebido (ou o código do link do painel)',
+  '/confirmar CODIGO — confirma o código recebido (ou o código do link do painel)',
   '/montarproduto — assistente pra sugerir um produto novo e gerar o link de afiliado',
   '/divulgar — publica um post de divulgação de um produto já aprovado',
   '/gerarlink MARKETPLACE https://... — gera um link de afiliado',
@@ -74,6 +92,7 @@ export class TelegramBotService {
     private readonly affiliateLinks: AffiliateLinksService,
     private readonly analytics: AnalyticsService,
     private readonly productWizard: TelegramProductWizardService,
+    private readonly redis: RedisService,
   ) {}
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
@@ -81,6 +100,21 @@ export class TelegramBotService {
     const text = message?.text?.trim();
     if (!message || !text || !message.from) {
       return;
+    }
+
+    // Reentrega do mesmo update (retry do Telegram ou replay) não executa de novo.
+    // Falha aberta: o segredo do webhook é a barreira principal; sem Redis o bot segue de pé.
+    try {
+      const fresh = await this.redis.client.set(
+        `tg:update:${update.update_id}`,
+        '1',
+        'EX',
+        UPDATE_DEDUPE_TTL_S,
+        'NX',
+      );
+      if (fresh !== 'OK') return;
+    } catch (err) {
+      this.logger.warn(`Redis indisponível no dedupe de update: ${(err as Error).message}`);
     }
 
     // Identidade de quem mandou a mensagem (funciona igual em chat privado e
@@ -247,8 +281,25 @@ export class TelegramBotService {
     replyChatId: string,
     email: string,
   ): Promise<void> {
+    email = normalizeEmail(email ?? '');
     if (!email) {
       await this.telegram.sendMessage(replyChatId, 'Use: /vincular seu@email.com');
+      return;
+    }
+
+    // Limites antes de qualquer consulta ao usuário; contam e-mail existente ou não, e a resposta
+    // não muda acima do limite (sem enumeração de contas). Falha fechada se o Redis cair.
+    try {
+      const emailHash = this.hashCode(email);
+      const byTelegram = await this.bump(`tg:vincular:tid:${userTelegramId}`, VINCULAR_WINDOW_S);
+      const byEmail = await this.bump(`tg:vincular:email:${emailHash}`, VINCULAR_WINDOW_S);
+      if (byTelegram > VINCULAR_LIMIT || byEmail > VINCULAR_LIMIT) {
+        await this.telegram.sendMessage(replyChatId, GENERIC_VINCULAR_MSG);
+        return;
+      }
+    } catch (err) {
+      this.logger.error(`Redis indisponível no limite de /vincular: ${(err as Error).message}`);
+      await this.telegram.sendMessage(replyChatId, UNAVAILABLE_MSG);
       return;
     }
 
@@ -260,8 +311,8 @@ export class TelegramBotService {
     // Mesma resposta genérica exista ou não o e-mail, pra não permitir
     // enumerar contas cadastradas a partir do bot.
     if (user && user.isActive) {
-      const code = randomInt(100000, 1000000).toString();
-      await this.storeLinkCode(user.id, code, EMAIL_CODE_TTL_MS);
+      const code = this.generateEmailCode();
+      await this.storeLinkCode(user.id, code, EMAIL_CODE_TTL_MS, userTelegramId);
       try {
         await this.mail.sendTelegramLinkCodeEmail(user.email, code);
       } catch (err) {
@@ -269,10 +320,7 @@ export class TelegramBotService {
       }
     }
 
-    await this.telegram.sendMessage(
-      replyChatId,
-      'Se esse e-mail existir na nossa base, você vai receber um código. Confirme aqui com /confirmar 123456.',
-    );
+    await this.telegram.sendMessage(replyChatId, GENERIC_VINCULAR_MSG);
   }
 
   private async handleConfirmar(
@@ -281,7 +329,7 @@ export class TelegramBotService {
     code: string,
   ): Promise<void> {
     if (!code) {
-      await this.telegram.sendMessage(replyChatId, 'Use: /confirmar 123456');
+      await this.telegram.sendMessage(replyChatId, 'Use: /confirmar CODIGO');
       return;
     }
     await this.confirmCode(userTelegramId, replyChatId, code);
@@ -292,13 +340,42 @@ export class TelegramBotService {
     replyChatId: string,
     rawCode: string,
   ): Promise<void> {
-    const linkCode = await this.prisma.telegramLinkCode.findUnique({
-      where: { codeHash: this.hashCode(rawCode) },
+    const attemptsKey = `tg:attempts:${userTelegramId}`;
+    try {
+      // Bloqueio é conferido antes do banco: com o telegramId travado nem o código certo é consultado.
+      if (await this.redis.client.get(`tg:lock:${userTelegramId}`)) {
+        await this.telegram.sendMessage(replyChatId, LOCKED_MSG);
+        return;
+      }
+    } catch (err) {
+      this.logger.error(`Redis indisponível na confirmação do Telegram: ${(err as Error).message}`);
+      await this.telegram.sendMessage(replyChatId, UNAVAILABLE_MSG);
+      return;
+    }
+
+    const linkCode = await this.prisma.telegramLinkCode.findFirst({
+      where: {
+        codeHash: this.hashCode(rawCode),
+        OR: [{ telegramId: null }, { telegramId: userTelegramId }],
+      },
       select: { id: true, userId: true, expiresAt: true, usedAt: true },
     });
 
     if (!linkCode || linkCode.usedAt || linkCode.expiresAt < new Date()) {
-      await this.telegram.sendMessage(replyChatId, 'Código inválido ou expirado.');
+      try {
+        const failures = await this.bump(attemptsKey, ATTEMPTS_WINDOW_S);
+        if (failures >= MAX_CONFIRM_FAILURES) {
+          await this.redis.client.set(`tg:lock:${userTelegramId}`, '1', 'EX', LOCK_TTL_S);
+          await this.redis.client.del(attemptsKey);
+        }
+      } catch (err) {
+        this.logger.error(
+          `Redis indisponível ao contar erro de confirmação: ${(err as Error).message}`,
+        );
+        await this.telegram.sendMessage(replyChatId, UNAVAILABLE_MSG);
+        return;
+      }
+      await this.telegram.sendMessage(replyChatId, INVALID_CODE_MSG);
       return;
     }
 
@@ -333,6 +410,7 @@ export class TelegramBotService {
       }),
     ]);
 
+    await this.redis.client.del(attemptsKey).catch(() => undefined);
     await this.telegram.sendMessage(
       replyChatId,
       'Conta conectada! Use /gerarlink ou /stats a qualquer momento.',
@@ -428,14 +506,42 @@ export class TelegramBotService {
     return user.id;
   }
 
-  private async storeLinkCode(userId: string, rawCode: string, ttlMs: number): Promise<void> {
+  private async storeLinkCode(
+    userId: string,
+    rawCode: string,
+    ttlMs: number,
+    telegramId?: string,
+  ): Promise<void> {
     const expiresAt = new Date(Date.now() + ttlMs);
+    // Código por e-mail: um pendente por telegramId (não apaga os do dono do e-mail, senão qualquer
+    // um invalidaria o código dele). Código do painel: um por usuário, sem telegramId.
+    const stale = telegramId ? { telegramId } : { userId };
     await this.prisma.$transaction([
-      this.prisma.telegramLinkCode.deleteMany({ where: { userId } }),
+      this.prisma.telegramLinkCode.deleteMany({ where: stale }),
       this.prisma.telegramLinkCode.create({
-        data: { userId, codeHash: this.hashCode(rawCode), expiresAt },
+        data: {
+          userId,
+          codeHash: this.hashCode(rawCode),
+          expiresAt,
+          telegramId: telegramId ?? null,
+        },
       }),
     ]);
+  }
+
+  private generateEmailCode(): string {
+    let code = '';
+    for (let i = 0; i < EMAIL_CODE_LENGTH; i++) {
+      code += EMAIL_CODE_ALPHABET[randomInt(EMAIL_CODE_ALPHABET.length)];
+    }
+    return code;
+  }
+
+  /** INCR com janela fixa; o TTL só é definido na primeira soma. Lança se o Redis falhar. */
+  private async bump(key: string, ttlSeconds: number): Promise<number> {
+    const count = await this.redis.client.incr(key);
+    if (count === 1) await this.redis.client.expire(key, ttlSeconds);
+    return count;
   }
 
   private hashCode(code: string): string {

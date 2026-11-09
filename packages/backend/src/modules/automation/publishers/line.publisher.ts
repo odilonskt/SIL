@@ -62,6 +62,8 @@ export class LinePublisher implements SocialPublisher {
       return httpFailure(LABEL, response.status);
     }
 
+    // Sem confirmação pelo corpo, de propósito: o broadcast do LINE responde 200 com um objeto vazio (sem id) e a
+    // própria documentação cita 200 sem envio. Limitação conhecida (#97): não inventamos um campo que a API não dá.
     return { success: true };
   }
 }

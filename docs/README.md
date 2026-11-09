@@ -13,13 +13,19 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar em desenvolvimento: host vs Docker, comandos, Nx, troubleshooting |
 | [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) | Todas as variáveis de ambiente |
+| [MARKETPLACE_CREDENTIALS.md](MARKETPLACE_CREDENTIALS.md) | Credenciais de afiliação: da plataforma x do usuário |
 
 ## Deploy e infraestrutura
 
 | Doc | Para quê |
 |---|---|
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
+| [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
+| [DEPLOY_AWS.md](DEPLOY_AWS.md) | Checklist do backend na AWS: variáveis, RDS, ElastiCache `noeviction`, ALB e `TRUST_PROXY_HOPS`, IMDSv2, avatares em EFS |
+| [PIPELINE_FRONTEND.md](PIPELINE_FRONTEND.md) | Pipeline do frontend: etapas, onde rodam, `yarn ci:frontend` e lacunas |
+| [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md) | Runbook e deploy contínuo (Workers Builds) do frontend na Cloudflare Workers (OpenNext); backend publicado à parte |
 | [STAGING.md](STAGING.md) | Ambiente de homologação: `develop` → build/validação automáticos, deploy condicional a secrets, sempre com merge manual |
+| [EMAIL_DNS.md](EMAIL_DNS.md) | E-mail: captura em dev (Mailpit), variáveis `SMTP_*` e runbook de SPF, DKIM e DMARC |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
@@ -32,6 +38,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
 | [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
+| [PERFORMANCE_CHECKLIST.md](PERFORMANCE_CHECKLIST.md) | 31 melhorias de performance, escopo MVP e validação `/perf-qa` |
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
 | [WORKFLOW.md](WORKFLOW.md) | Fluxo ponta a ponta: arquitetura, agentes backend/frontend/devops/verifier, CI e deploy |
 | [WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp](WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp) | `tools/dev-mcp`: MCP local só leitura (`change_status`, `run_check`, `repo_outline`) dos subagentes |
