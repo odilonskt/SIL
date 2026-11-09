@@ -1,14 +1,296 @@
+import { BadRequestException } from '@nestjs/common';
+import { createHash } from 'crypto';
+import { generate, generateSecret } from 'otplib';
 import { TwoFactorService } from './two-factor.service';
 
-describe('TwoFactorService brand', () => {
-  it('usa SIL como emissor no otpauth URL', async () => {
-    const prisma = { user: { update: jest.fn().mockResolvedValue({}) } };
-    const crypto = { encrypt: jest.fn().mockReturnValue('enc') };
-    const service = new TwoFactorService(prisma as never, crypto as never);
+// O TOTP muda a cada 30 s e o service lê o relógio por Date.now(): relógio fixo para o teste não depender
+// de quando roda. Os tokens são gerados pelo otplib de verdade (nada de mockar a verificação).
+const NOW_MS = Date.UTC(2026, 0, 15, 12, 0, 10);
+const NOW_S = Math.floor(NOW_MS / 1000);
+const SECRET = generateSecret();
 
-    const { otpauthUrl } = await service.setup('u1', 'a@b.com');
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+const wrongToken = (valid: string) => (valid === '000000' ? '111111' : '000000');
 
-    expect(otpauthUrl).toContain('issuer=SIL');
-    expect(otpauthUrl).not.toMatch(/feedback/i);
+function build() {
+  const prisma = {
+    user: { update: jest.fn().mockResolvedValue({}), findUnique: jest.fn() },
+    twoFactorBackupCode: {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      findUnique: jest.fn(),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    $transaction: jest.fn().mockResolvedValue([]),
+  };
+  // Cifra reversível e visível: o teste distingue "segredo cifrado" de "segredo em texto puro".
+  const crypto = {
+    encrypt: jest.fn((plain: string) => `enc:${plain}`),
+    decrypt: jest.fn((stored: string) => stored.replace(/^enc:/, '')),
+  };
+  const service = new TwoFactorService(prisma as never, crypto as never);
+  return { prisma, crypto, service };
+}
+
+describe('TwoFactorService', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  describe('setup', () => {
+    it('usa SIL como emissor no otpauth URL', async () => {
+      const { service } = build();
+
+      const { otpauthUrl } = await service.setup('u1', 'a@b.com');
+
+      expect(otpauthUrl).toContain('issuer=SIL');
+      expect(otpauthUrl).not.toMatch(/feedback/i);
+    });
+
+    it('guarda o segredo só cifrado e mantém o 2FA desligado até confirmar um código', async () => {
+      const { prisma, crypto, service } = build();
+
+      const { otpauthUrl, qrCodeDataUrl } = await service.setup('u1', 'a@b.com');
+
+      const secret = new URL(otpauthUrl).searchParams.get('secret') as string;
+      expect(secret).toBeTruthy();
+      expect(crypto.encrypt).toHaveBeenCalledWith(secret);
+      const update = prisma.user.update.mock.calls[0][0];
+      expect(update.where).toEqual({ id: 'u1' });
+      expect(update.data).toEqual({ twoFactorSecret: `enc:${secret}`, twoFactorEnabled: false });
+      expect(update.data.twoFactorSecret).not.toBe(secret);
+      expect(qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
+    });
+  });
+
+  describe('enable', () => {
+    beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW_MS));
+
+    it.each([
+      ['usuário sem registro', null],
+      ['usuário sem segredo gerado', { twoFactorSecret: null }],
+    ])('%s: pede o setup primeiro e não grava nada', async (_name, user) => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue(user);
+
+      await expect(service.enable('u1', '123456')).rejects.toThrow(BadRequestException);
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('lê o segredo só do usuário informado', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+
+      await service
+        .enable('u1', await generate({ secret: SECRET, epoch: NOW_S }))
+        .catch(() => undefined);
+
+      expect(prisma.user.findUnique.mock.calls[0][0].where).toEqual({ id: 'u1' });
+    });
+
+    it('código errado: 400, não ativa e não cria códigos de backup', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+      const valid = await generate({ secret: SECRET, epoch: NOW_S });
+
+      await expect(service.enable('u1', wrongToken(valid))).rejects.toThrow('Código inválido');
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.createMany).not.toHaveBeenCalled();
+    });
+
+    it.each(['12345', '1234567', 'abcdef', '', 'abcdef0123'])(
+      'código fora do formato (%j): 400 "Código inválido", nunca 500 (o otplib lança para token malformado)',
+      async (malformed) => {
+        const { prisma, service } = build();
+        prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+
+        await expect(service.enable('u1', malformed)).rejects.toThrow(BadRequestException);
+
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it('aceita o código com espaços nas pontas (colado do app autenticador)', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+      const valid = await generate({ secret: SECRET, epoch: NOW_S });
+
+      await expect(service.enable('u1', ` ${valid} `)).resolves.toHaveLength(10);
+    });
+
+    it('código da janela anterior (30 s antes) também é recusado: sem tolerância de relógio', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+      const stale = await generate({ secret: SECRET, epoch: NOW_S - 30 });
+
+      await expect(service.enable('u1', stale)).rejects.toThrow('Código inválido');
+    });
+
+    it('código certo: ativa, troca os códigos de backup e devolve só o texto puro uma vez', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+
+      const backupCodes = await service.enable(
+        'u1',
+        await generate({ secret: SECRET, epoch: NOW_S }),
+      );
+
+      expect(backupCodes).toHaveLength(10);
+      expect(new Set(backupCodes).size).toBe(10);
+      backupCodes.forEach((code) => expect(code).toMatch(/^[0-9a-f]{10}$/));
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { twoFactorEnabled: true },
+      });
+      expect(prisma.twoFactorBackupCode.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+      });
+      const { data } = prisma.twoFactorBackupCode.createMany.mock.calls[0][0] as {
+        data: { userId: string; codeHash: string }[];
+      };
+      expect(data).toHaveLength(10);
+      // Só o hash vai ao banco: o texto puro dos códigos nunca é gravado.
+      expect(data.map((row) => row.codeHash).sort()).toEqual(backupCodes.map(sha256).sort());
+      data.forEach((row) => expect(row.userId).toBe('u1'));
+      expect(JSON.stringify(data)).not.toContain(backupCodes[0]);
+      // Atomicidade: ativar, apagar os antigos e criar os novos numa transação só.
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
+    });
+  });
+
+  describe('disable', () => {
+    it('desliga, apaga o segredo e os códigos de backup do próprio usuário, numa transação', async () => {
+      const { prisma, service } = build();
+
+      await service.disable('u1');
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { twoFactorEnabled: false, twoFactorSecret: null },
+      });
+      expect(prisma.twoFactorBackupCode.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(2);
+    });
+  });
+
+  describe('verifyCode', () => {
+    beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW_MS));
+
+    function withSecret() {
+      const ctx = build();
+      ctx.prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+      return ctx;
+    }
+
+    it('sem segredo configurado: false, sem sequer olhar os códigos de backup', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: null });
+
+      await expect(service.verifyCode('u1', 'abcdef0123')).resolves.toBe(false);
+
+      expect(prisma.twoFactorBackupCode.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('TOTP válido: true, sem consumir código de backup', async () => {
+      const { prisma, service } = withSecret();
+
+      await expect(
+        service.verifyCode('u1', await generate({ secret: SECRET, epoch: NOW_S })),
+      ).resolves.toBe(true);
+
+      expect(prisma.twoFactorBackupCode.findUnique).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+    });
+
+    it('TOTP com espaços nas pontas é aceito', async () => {
+      const { prisma, service } = withSecret();
+      const valid = await generate({ secret: SECRET, epoch: NOW_S });
+
+      await expect(service.verifyCode('u1', `${valid} `)).resolves.toBe(true);
+
+      expect(prisma.twoFactorBackupCode.findUnique).not.toHaveBeenCalled();
+    });
+
+    it.each(['12345', '1234567', 'abcdef', ''])(
+      'entrada fora do formato do TOTP (%j) não lança: segue para o código de backup e dá false',
+      async (malformed) => {
+        const { prisma, service } = withSecret();
+        prisma.twoFactorBackupCode.findUnique.mockResolvedValue(null);
+
+        await expect(service.verifyCode('u1', malformed)).resolves.toBe(false);
+
+        expect(prisma.twoFactorBackupCode.findUnique).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('TOTP inválido e nenhum código de backup igual: false', async () => {
+      const { prisma, service } = withSecret();
+      prisma.twoFactorBackupCode.findUnique.mockResolvedValue(null);
+      const valid = await generate({ secret: SECRET, epoch: NOW_S });
+
+      await expect(service.verifyCode('u1', wrongToken(valid))).resolves.toBe(false);
+
+      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+    });
+
+    it('código de backup válido do próprio usuário: true e fica marcado como usado', async () => {
+      const { prisma, service } = withSecret();
+      prisma.twoFactorBackupCode.findUnique.mockResolvedValue({
+        id: 'bc1',
+        userId: 'u1',
+        usedAt: null,
+      });
+
+      await expect(service.verifyCode('u1', 'abcdef0123')).resolves.toBe(true);
+
+      expect(prisma.twoFactorBackupCode.findUnique.mock.calls[0][0].where).toEqual({
+        codeHash: sha256('abcdef0123'),
+      });
+      const update = prisma.twoFactorBackupCode.update.mock.calls[0][0];
+      expect(update.where).toEqual({ id: 'bc1' });
+      expect(update.data.usedAt).toBeInstanceOf(Date);
+    });
+
+    it('código de backup já usado: false (uso único) e não é regravado', async () => {
+      const { prisma, service } = withSecret();
+      prisma.twoFactorBackupCode.findUnique.mockResolvedValue({
+        id: 'bc1',
+        userId: 'u1',
+        usedAt: new Date('2026-01-01T00:00:00Z'),
+      });
+
+      await expect(service.verifyCode('u1', 'abcdef0123')).resolves.toBe(false);
+
+      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+    });
+
+    it('código de backup de OUTRO usuário: false e não é consumido', async () => {
+      const { prisma, service } = withSecret();
+      prisma.twoFactorBackupCode.findUnique.mockResolvedValue({
+        id: 'bc9',
+        userId: 'outro-usuario',
+        usedAt: null,
+      });
+
+      await expect(service.verifyCode('u1', 'abcdef0123')).resolves.toBe(false);
+
+      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+    });
+
+    it('normaliza o código de backup (espaços e maiúsculas) antes de comparar o hash', async () => {
+      const { prisma, service } = withSecret();
+      prisma.twoFactorBackupCode.findUnique.mockResolvedValue(null);
+
+      await service.verifyCode('u1', '  ABCDEF0123 ');
+
+      expect(prisma.twoFactorBackupCode.findUnique.mock.calls[0][0].where).toEqual({
+        codeHash: sha256('abcdef0123'),
+      });
+    });
   });
 });
