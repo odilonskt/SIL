@@ -78,17 +78,17 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
 | `backend` | `nestjs-seguranca-solid` | Segurança, SOLID e DDD no NestJS (as tasks vêm de `openspec/changes/<nome>/tasks.md`, lido direto) |
 | `frontend` | `vercel-react-best-practices` | Performance de React/Next (as tasks vêm de `tasks.md`, lido direto) |
 | `devops` | (nenhuma) | As tasks vêm de `tasks.md`, lido direto |
-| `security` | `backend-security` (lida sob demanda) | Checklist por superfície, anti-padrões `BR-XXX` do catálogo e `SECURITY VERDICT`; o `reviewer` e a sessão principal usam `/backend-security` |
+| `security` | `backend-security`; `http-status-audit` só quando o escopo toca códigos HTTP, redirect, cookie, CORS, `/status` ou nginx (ambas lidas sob demanda) | Checklist por superfície, anti-padrões `BR-XXX` do catálogo e `SECURITY VERDICT`; o `reviewer` e a sessão principal usam `/backend-security` e `/http-status-audit` |
 | `qa`, `verifier` | `playwright-cli` | Fluxos de navegador e E2E |
 | Sessão principal | `agent-flow`, `openspec-explore`, `openspec-sync-specs`, `openspec-archive-change` | Rotear o pipeline, pensar uma ideia, sincronizar e arquivar (as specs principais só mudam ao arquivar) |
 
 - As `openspec-*` são geradas pela CLI (`generatedBy` no frontmatter): `openspec update` as regenera, não edite à mão.
 - `vercel-react-best-practices` são regras de React da Vercel Engineering; não têm relação com deploy (trava em
-  `skills-lock.json`). Ela, `nestjs-seguranca-solid` e `backend-security` ficam `user-invocable-only` em
-  `.claude/settings.json`: não entram na lista do modelo, só nos agentes que as pedem.
-- Só `agent-flow`, `nestjs-seguranca-solid` e `backend-security` são do projeto; skill nova vai para o agente que a usa,
-  não para todos. `backend-security` não é pré-carregada: o agente lê o `SKILL.md` (5 KB) e só as seções do
-  `checklist.md` que o diff toca.
+  `skills-lock.json`). Ela, `nestjs-seguranca-solid`, `backend-security` e `http-status-audit` ficam
+  `user-invocable-only` em `.claude/settings.json`: não entram na lista do modelo, só nos agentes que as pedem.
+- Só `agent-flow`, `nestjs-seguranca-solid`, `backend-security` e `http-status-audit` são do projeto; skill nova vai
+  para o agente que a usa, não para todos. As duas de auditoria não são pré-carregadas: o agente lê o `SKILL.md`
+  (4-5 KB) e só as seções do `checklist.md` que o diff toca.
 
 ## MCP de desenvolvimento (`tools/dev-mcp`)
 
