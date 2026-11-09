@@ -432,3 +432,25 @@ export function PendingSkeleton({ label }: PageSkeletonProps) {
     </SkeletonRegion>
   );
 }
+
+/** Grade de cartões do hub de afiliações (mesmas colunas da tela carregada). */
+export function AffiliationsGridSkeleton({ count = 6 }: Readonly<{ count?: number }>) {
+  return (
+    <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <SkeletonCard key={i} lines={2} />
+      ))}
+    </div>
+  );
+}
+
+/** Afiliações: cabeçalho, aviso e a grade de cartões por loja. */
+export function AffiliationsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <SkeletonPageHeader />
+      <Skeleton aria-hidden="true" className="h-12 w-full" />
+      <AffiliationsGridSkeleton />
+    </SkeletonRegion>
+  );
+}

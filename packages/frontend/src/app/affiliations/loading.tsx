@@ -1,10 +1,10 @@
 import { getTranslations } from "next-intl/server";
 
-import { PendingSkeleton } from "@/components/skeletons/page-skeletons";
 import { RouteLoading } from "@/components/skeletons/route-loading";
+import { AffiliationsSkeleton } from "@/components/skeletons/page-skeletons";
 
 export default async function Loading() {
-  const t = await getTranslations("Pending");
+  const t = await getTranslations("Affiliations");
 
-  return <RouteLoading title={t("affiliations.title")} skeleton={PendingSkeleton} />;
+  return <RouteLoading title={t("title")} skeleton={AffiliationsSkeleton} />;
 }
