@@ -57,20 +57,54 @@ prisma_generate() {
     print_success "Prisma Client gerado"
 }
 
+# Senhas do compose de desenvolvimento: DB_PASSWORD e REDIS_PASSWORD são obrigatórias no docker-compose.yml (sem valor
+# padrão) e vivem no .env da raiz (ignorado pelo Git; o Compose o lê sozinho). Valores aleatórios em hex, porque a
+# senha entra em URLs.
+gen_secret() {
+    openssl rand -hex 24 2>/dev/null || node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+}
+
+# Valor de CHAVE no .env da raiz, lido como texto (o arquivo não é executado)
+env_value() {
+    sed -n "s/^$1=//p" .env | tail -n 1 | tr -d "\"'\r"
+}
+
+# Cria o .env da raiz se faltar e acrescenta só as senhas que faltam (nunca altera o que já existe)
+ensure_root_env() {
+    local key generated=0
+    for key in DB_PASSWORD REDIS_PASSWORD; do
+        grep -q "^$key=." .env 2>/dev/null && continue
+        [ -s .env ] && [ -n "$(tail -c1 .env)" ] && echo >> .env
+        (umask 077; echo "$key=$(gen_secret)" >> .env)
+        generated=1
+    done
+    if [ "$generated" = 1 ]; then
+        print_warning "Senhas geradas em .env (fora do Git): DB_PASSWORD e REDIS_PASSWORD"
+        print_warning "Volume do Postgres que já existe mantém a senha antiga: veja 'Volume existente' em docs/DOCKER.md"
+    fi
+}
+
+# Cria $2 a partir do exemplo $1 (só se $2 não existir), trocando os placeholders pelas senhas do .env da raiz
+backend_env() {
+    [ -f "$2" ] && return 0
+    print_warning "Criando $2 a partir de $1 (revise os segredos)"
+    sed -e "s/<DEFINA_DB_PASSWORD>/$(env_value DB_PASSWORD)/g" \
+        -e "s/<DEFINA_REDIS_PASSWORD>/$(env_value REDIS_PASSWORD)/g" "$1" > "$2.tmp"
+    mv "$2.tmp" "$2"
+}
+
 # Rodar desenvolvimento com Docker Compose
 dev_docker() {
     print_header "🐳 Iniciando com Docker Compose"
+    ensure_root_env
     # env_file do backend no compose (hostnames postgres/redis, portas internas)
-    if [ ! -f "packages/backend/.env.docker" ]; then
-        print_warning "Criando packages/backend/.env.docker a partir de .env.docker.example (revise os segredos)"
-        cp packages/backend/.env.docker.example packages/backend/.env.docker
-    fi
+    backend_env packages/backend/.env.docker.example packages/backend/.env.docker
     docker-compose up -d
     echo ""
     echo -e "${COLOR_GREEN}🚀 Serviços iniciados:${COLOR_RESET}"
     echo "  📱 Frontend:  http://localhost:3000"
     echo "  🔌 Backend:   http://localhost:3001"
-    echo "  🗄️  Database:  postgresql://admin:secret@127.0.0.1:${POSTGRES_HOST_PORT:-5433}/monorepo_db (do host)"
+    echo "  🗄️  Database:  127.0.0.1:${POSTGRES_HOST_PORT:-5433}, banco monorepo_db, usuário admin (senha: DB_PASSWORD no .env)"
     echo ""
     print_warning "Para parar: docker-compose down"
 }
@@ -85,10 +119,8 @@ dev_local() {
 
     # Criar arquivos .env se não existirem
     # Backend no host: .env com 127.0.0.1 e as portas publicadas pelo compose (ver docs/DEVELOPMENT.md)
-    if [ ! -f "packages/backend/.env" ]; then
-        print_warning "Criando packages/backend/.env a partir de .env.example (revise os segredos)"
-        cp packages/backend/.env.example packages/backend/.env
-    fi
+    ensure_root_env
+    backend_env packages/backend/.env.example packages/backend/.env
 
     if [ ! -f "packages/frontend/.env.local" ]; then
         print_warning "Criando .env.local para frontend"
@@ -206,6 +238,7 @@ ${COLOR_GREEN}Comandos:${COLOR_RESET}
   ${COLOR_BLUE}prisma${COLOR_RESET}           Gerar Prisma Client
   ${COLOR_BLUE}dev${COLOR_RESET}              Rodar localmente (backend + frontend)
   ${COLOR_BLUE}dev:docker${COLOR_RESET}       Rodar com Docker Compose
+  ${COLOR_BLUE}env${COLOR_RESET}              Gerar o .env da raiz (senhas do compose) e os .env do backend
   ${COLOR_BLUE}test${COLOR_RESET}             Executar testes
   ${COLOR_BLUE}build${COLOR_RESET}            Build para produção
   ${COLOR_BLUE}lint${COLOR_RESET}             Executar linter
@@ -233,9 +266,14 @@ EOF
 }
 
 # Main
-check_yarn
+[ "${1:-}" = "env" ] || check_yarn   # `env` só gera arquivos: não precisa de Yarn
 
 case "${1:-help}" in
+    env)
+        ensure_root_env
+        backend_env packages/backend/.env.example packages/backend/.env
+        backend_env packages/backend/.env.docker.example packages/backend/.env.docker
+        ;;
     install)
         install
         ;;

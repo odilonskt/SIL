@@ -6,7 +6,7 @@ Documentação completa de todas as variáveis de ambiente necessárias para o p
 
 ```
 projeto-feedback-prod/
-├── .env                          # Opcional: só interpolação do docker compose (POSTGRES_HOST_PORT, REDIS_HOST_PORT...)
+├── .env                          # Interpolação do docker compose: DB_PASSWORD e REDIS_PASSWORD (obrigatórias; `./scripts/dev.sh env` gera), POSTGRES_HOST_PORT, REDIS_HOST_PORT...
 ├── .env.example                  # Template geral (commitar)
 ├── packages/backend/
 │   ├── .env                      # Backend NO HOST: 127.0.0.1 + portas publicadas (NÃO commitar)
@@ -24,7 +24,7 @@ projeto-feedback-prod/
 
 | Variável       | Descrição                    | Exemplo                                             |
 | -------------- | ---------------------------- | --------------------------------------------------- |
-| `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:secret@127.0.0.1:5433/monorepo_db` |
+| `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 | `PORT`         | Porta da API                 | `3001`                                              |
@@ -95,6 +95,28 @@ API_VERSION="v1"
 API_PREFIX="/api"
 ```
 
+### Senhas do Compose (Postgres e Redis)
+
+São variáveis do **Compose** (interpoladas no `docker-compose*.yml`), não do backend: o backend recebe `DATABASE_URL` e
+`REDIS_URL` já montadas. São **obrigatórias e sem valor padrão**: sem elas `docker compose ... config|up` falha com
+`defina <VARIÁVEL>`. Gere cada uma com `openssl rand -hex 24` (hex, porque a senha entra em URLs e `@`, `:` e `/` as
+quebrariam). Nunca commite valores reais.
+
+| Variável            | Ambiente                             | Descrição                                                                                                  |
+| ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `DB_PASSWORD`       | dev (`docker-compose.yml`)           | Senha do Postgres de dev (`POSTGRES_PASSWORD` do container e `DATABASE_URL` do backend). `./scripts/dev.sh env` gera |
+| `POSTGRES_PASSWORD` | produção (`docker-compose.prod.yml`) | Senha do Postgres (`postgres`, `migrate` e `DATABASE_URL` do backend). Só vale na criação do volume (ver abaixo) |
+| `REDIS_PASSWORD`    | dev e produção                       | Senha do Redis (`--requirepass`) e da `REDIS_URL` do backend (`redis://:<senha>@redis:6379`)                |
+
+- No dev as senhas ficam no `.env` da raiz (ignorado pelo Git), gerado por `./scripts/dev.sh env`, que cria também
+  `packages/backend/.env` e `.env.docker` com as mesmas senhas. Todas as portas do compose de dev são só em `127.0.0.1`.
+- Volume existente: o Postgres só aplica a senha ao inicializar um volume vazio. Dev: ver "Volume do Postgres que já
+  existe" em [DEVELOPMENT.md](DEVELOPMENT.md). Produção: trocar a variável num banco já em uso exige `ALTER USER` antes de
+  reiniciar (ação HUMANA; procedimento em [DEPLOY.md](DEPLOY.md)).
+- `DB_PORT` foi removida: o Postgres de produção não publica porta no host (acesso por `exec postgres`).
+- O Compose lê sozinho apenas o `.env` da raiz. Com o arquivo de produção em `.env.production`, use
+  `--env-file .env.production` ou `export COMPOSE_ENV_FILES=.env.production` (ver [DEPLOY.md](DEPLOY.md)).
+
 ## Frontend (Next.js)
 
 ### Variáveis Obrigatórias
@@ -138,8 +160,9 @@ NEXT_PUBLIC_ENABLE_ANALYTICS=true
 ```bash
 cd packages/backend
 
-# Copiar template (backend no host; dentro do compose use .env.docker.example -> .env.docker)
-cp .env.example .env
+# Gerar o .env do backend no host (e o .env.docker do compose) a partir dos exemplos, com as senhas do compose
+# (DB_PASSWORD e REDIS_PASSWORD, no .env da raiz). Só cria o que falta; roda de qualquer pasta.
+../../scripts/dev.sh env
 
 # Editar variáveis (segredos); banco e Redis já apontam para 127.0.0.1
 nano .env  # ou seu editor preferido
@@ -247,10 +270,10 @@ Se alguma variável obrigatória estiver faltando, o servidor não iniciará e m
 ou `packages/backend/.env.docker` (backend no compose):
 
 ```bash
-# packages/backend/.env (host)
-DATABASE_URL="postgresql://admin:secret@127.0.0.1:5433/monorepo_db"
+# packages/backend/.env (host): a senha é a DB_PASSWORD do .env da raiz (`./scripts/dev.sh env` preenche)
+DATABASE_URL="postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db"
 # packages/backend/.env.docker (compose)
-DATABASE_URL=postgresql://admin:secret@postgres:5432/monorepo_db
+DATABASE_URL=postgresql://admin:<DB_PASSWORD>@postgres:5432/monorepo_db
 ```
 
 ### Problema: "API endpoint error" no frontend

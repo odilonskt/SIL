@@ -5,12 +5,14 @@ services:
     container_name: projeto_postgres
     environment:
       POSTGRES_USER: ${DB_USER:-admin}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      # Obrigatória, sem valor padrão: o scripts/dev.sh gera o .env da raiz (docs/DEVELOPMENT.md). O Postgres só aplica a
+      # senha ao criar um volume vazio; com volume antigo, veja "Volume existente" em docs/DOCKER.md.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
       POSTGRES_DB: ${DB_NAME:-monorepo_db}
     ports:
-      # Host port only (container-to-container traffic uses postgres:5432). 5433 because Windows often has a native
-      # Postgres on 5432. Override with POSTGRES_HOST_PORT.
-      - '${POSTGRES_HOST_PORT:-5433}:5432'
+      # Só no loopback do host (127.0.0.1): quem está na mesma rede não alcança o banco. Entre containers o tráfego usa
+      # postgres:5432. 5433 porque o Windows costuma ter um Postgres nativo na 5432. Override com POSTGRES_HOST_PORT.
+      - '127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -27,15 +29,19 @@ services:
     container_name: projeto_redis
     # Guarda as filas BullMQ (jobs de retry) e o throttler: nunca evictar chaves (noeviction: sem memória,
     # a escrita falha de forma visível em vez de sumir com jobs) e AOF para sobreviver a reinício. Ver docs/DOCKER.md.
-    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '256mb', '--maxmemory-policy', 'noeviction']
+    # Senha obrigatória (--requirepass): `$$` é o escape do Compose e `exec` faz o redis-server virar o PID 1.
+    command: ['sh', '-c', 'exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"']
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env}
     ports:
-      # Host port only; the backend container uses redis:6379. Set REDIS_HOST_PORT (e.g. 6380) when a local Redis
-      # already listens on 6379.
-      - '${REDIS_HOST_PORT:-6379}:6379'
+      # Só no loopback do host; o backend no container usa redis:6379. Defina REDIS_HOST_PORT (ex.: 6380) quando já
+      # houver um Redis local na 6379.
+      - '127.0.0.1:${REDIS_HOST_PORT:-6379}:6379'
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      # REDISCLI_AUTH evita a senha na linha de comando. O `grep` é necessário: um NOAUTH não garante saída != 0.
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 5s
       timeout: 3s
       retries: 5
@@ -65,13 +71,14 @@ services:
       target: development
     container_name: projeto_backend
     ports:
-      - '3001:3001'
-      - '9229:9229'  # Node.js debugger
+      # Só no loopback: o debugger do Node executa código e a API não deve ficar aberta na rede local.
+      - '127.0.0.1:3001:3001'
+      - '127.0.0.1:9229:9229'  # Node.js debugger
     env_file:
       - packages/backend/.env.docker   # copy from .env.docker.example
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-admin}:${DB_PASSWORD:-secret}@postgres:5432/${DB_NAME:-monorepo_db}
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: 'postgresql://${DB_USER:-admin}:${DB_PASSWORD:?defina DB_PASSWORD no .env}@postgres:5432/${DB_NAME:-monorepo_db}'
+      REDIS_URL: 'redis://:${REDIS_PASSWORD}@redis:6379'
       NODE_ENV: development
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
@@ -112,7 +119,7 @@ services:
       target: development
     container_name: projeto_frontend
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:3001
       NODE_ENV: development
