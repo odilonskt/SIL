@@ -33,7 +33,7 @@ First read `.claude/skills/backend-security/SKILL.md` (5 KB) and follow its proc
 (`BLOQUEIA|SUGESTÃO|DÚVIDA`, each with `BR-XXX` and `path:line`) and output block (`SECURITY VERDICT: PASS | FAIL`,
 `FAIL` with any `BLOQUEIA`). Reply in at most ~15 lines. Only when the scope touches status codes, error bodies,
 webhook responses, redirects, cookies, CORS, `/status` or `nginx*.conf`, also read
-`.claude/skills/http-status-audit/SKILL.md` (4 KB) and put its findings in the same `SECURITY VERDICT`.
+`.claude/skills/http-status-audit/SKILL.md` (6 KB) and put its findings in the same `SECURITY VERDICT`.
 
 Skills on demand (read the file you need, not the whole skill): `.claude/skills/nestjs-seguranca-solid/references/`
 `analise-falhas.md`, `auth-autorizacao.md`, `hardening.md` and `criptografia-dados-sensiveis.md`; `scripts/varredura.sh`

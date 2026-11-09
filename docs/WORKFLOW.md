@@ -88,7 +88,7 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
   `user-invocable-only` em `.claude/settings.json`: não entram na lista do modelo, só nos agentes que as pedem.
 - Só `agent-flow`, `nestjs-seguranca-solid`, `backend-security` e `http-status-audit` são do projeto; skill nova vai
   para o agente que a usa, não para todos. As duas de auditoria não são pré-carregadas: o agente lê o `SKILL.md`
-  (4-5 KB) e só as seções do `checklist.md` que o diff toca.
+  (5-6 KB) e só as seções do `checklist.md` que o diff toca.
 
 ## MCP de desenvolvimento (`tools/dev-mcp`)
 
