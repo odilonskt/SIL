@@ -8,15 +8,22 @@ import { ChannelSignatureService } from './channel-signature.service';
 import { ContentPreviewService } from './content-preview.service';
 import { ContentTemplatesController } from './content-templates.controller';
 import { ContentTemplatesService } from './content-templates.service';
+import { DeterministicCopyController } from './deterministic-copy.controller';
+import { DeterministicCopyService } from './deterministic-copy.service';
 
 @Module({
   imports: [PrismaModule, PlanAccessModule, AffiliateLinksModule],
-  controllers: [ContentTemplatesController, ChannelSignatureController],
+  controllers: [
+    ContentTemplatesController,
+    ChannelSignatureController,
+    DeterministicCopyController,
+  ],
   providers: [
     ContentTemplatesService,
     AiContentService,
     ChannelSignatureService,
     ContentPreviewService,
+    DeterministicCopyService,
   ],
   exports: [ContentTemplatesService, ChannelSignatureService],
 })
