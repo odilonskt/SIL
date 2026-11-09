@@ -9,6 +9,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
+import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 
 const LINK_SELECT = {
   id: true,
@@ -84,6 +85,7 @@ export class AffiliateLinksService {
       where: { userId },
       select: LINK_SELECT,
       orderBy: { createdAt: 'desc' },
+      take: MAX_LIST_ITEMS,
     });
 
     return links.map((link) => this.withShortUrl(link));

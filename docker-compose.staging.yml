@@ -14,7 +14,7 @@
 services:
   # ============ DATABASE (dados descartáveis) ============
   postgres:
-    image: postgres:16-alpine
+    image: postgres:15-alpine
     container_name: feedback-staging-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-feedback_staging_db}
@@ -69,7 +69,7 @@ services:
     # `image`: o host de staging faz só pull desta tag (publicada por staging.yml a cada push em
     # develop). `build`: mesmo Dockerfile/alvo de produção, para quem quiser buildar localmente sem
     # depender do ghcr.io (`docker compose -f docker-compose.staging.yml build backend`).
-    image: ${STAGING_BACKEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-backend:staging}
+    image: ${STAGING_BACKEND_IMAGE:-ghcr.io/odilonskt/sil-backend:staging}
     build:
       context: .
       dockerfile: packages/backend/Dockerfile
@@ -127,7 +127,7 @@ services:
 
   # ============ FRONTEND (Next.js) ============
   frontend:
-    image: ${STAGING_FRONTEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-frontend:staging}
+    image: ${STAGING_FRONTEND_IMAGE:-ghcr.io/odilonskt/sil-frontend:staging}
     build:
       context: .
       dockerfile: packages/frontend/Dockerfile

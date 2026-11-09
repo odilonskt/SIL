@@ -1,12 +1,27 @@
-import { IsNotEmpty, IsOptional, IsPositive, IsString, IsUUID, IsUrl } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsPositive,
+  IsString,
+  IsUUID,
+  IsUrl,
+  MaxLength,
+} from 'class-validator';
+
+// Nome e descrição ficam públicos depois de aprovados (#81): sem teto viram abuso de armazenamento e de moderação.
+// O nome acompanha o formulário do frontend (150): títulos colados de marketplace costumam ser longos.
+const NAME_MAX_LENGTH = 150;
+const DESCRIPTION_MAX_LENGTH = 2000;
 
 export class CreateProductDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(NAME_MAX_LENGTH)
   name: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(DESCRIPTION_MAX_LENGTH)
   description: string;
 
   @IsString()
@@ -29,10 +44,12 @@ export class CreateProductDto {
 export class UpdateProductDto {
   @IsOptional()
   @IsString()
+  @MaxLength(NAME_MAX_LENGTH)
   name?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(DESCRIPTION_MAX_LENGTH)
   description?: string;
 
   @IsOptional()

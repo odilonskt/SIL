@@ -79,7 +79,7 @@ Código: `modules/affiliate-links/` (`affiliate-links.service.ts`, `redirect.con
 |---|---|---|---|---|---|---|
 | BR-LINK-004 | Atribuição do clique ao post (`?t=`) | implementada | P1 | `?t=<salesPostTargetId>` só é aceito se o post daquele alvo usa o mesmo link; senão o clique é gravado sem origem. Nunca bloqueia o redirect. Não há coluna de campanha no clique (vem pelo post) | `affiliate-links.service.ts:117,130-148` | ALS:91-162; E2E:58,82,146,176 |
 | BR-LINK-005 | Link é do usuário que o gerou | implementada | P0 | Listagem escopada por `userId`; API pública usa o dono da chave e ignora `?userId` | `affiliate-links.service.ts:82-90`; `public-affiliate-links.controller.ts:15-28` | `public-affiliate-links.controller.spec.ts:32,40,52` |
-| BR-LINK-006 | Link de outro usuário nunca é exposto | contraditória | P0 | `GET /public-api/products/random` devolve `affiliateLinks take:1` **de qualquer usuário**: o dono de uma chave recebe o link monetizado de outro. **Candidata a OpenSpec** | `products/products.service.ts:335-345`; `products/public-products.controller.ts:69-72` | sem teste |
+| BR-LINK-006 | Link de outro usuário nunca é exposto | implementada | P0 | `GET /public-api/products/random` devolve só o link do dono da chave (`request.apiKeyUserId`) e `affiliateLinks: []` se ele não tem; o detalhe de campanha também filtra por `userId` (#35) | `products/products.service.ts` (`findRandomApproved`); `products/public-products.controller.ts` (`random`); `campaigns/campaigns.service.ts` (`campaignInclude`) | `public-products.controller.spec.ts`; `products.service.spec.ts`; `response-leaks.spec.ts` |
 | BR-LINK-007 | Um link por usuário e cupom | implementada | P1 | `@@unique([userId, couponId])`; `share` idempotente. Para produto/loja não há dedupe | `prisma/schema.prisma:284`; ver [COUPONS.md](COUPONS.md) | `coupons.service.spec.ts:102-161` |
 | BR-LINK-008 | Proteção de link contra abuso de redirect | parcial | P2 | Throttle global 60/min por IP em `/r/:id`; sem limite por link | `app.module.ts:56-72` | sem teste |
 
@@ -92,7 +92,7 @@ Código: `modules/affiliate-links/` (`affiliate-links.service.ts`, `redirect.con
 
 ## Riscos de negócio
 
-1. Vazamento de link monetizado entre usuários pela API pública (BR-LINK-006).
+1. ~~Vazamento de link monetizado entre usuários pela API pública (BR-LINK-006).~~ Corrigido pela #35.
 2. Cota de links furável por corrida e por usuário desativado (BR-LINK-001).
 3. Clique inflado por troca de IP ou suprimido por IP de proxy (BR-LINK-003); IP em claro por 90 dias (LGPD, ver
    [SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md)).

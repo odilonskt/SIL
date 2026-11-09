@@ -371,6 +371,21 @@ export class AnalyticsService {
     });
   }
 
+  /** Cliques (sem robôs) por link, em uma única query para N links. */
+  private async countClicksByLink(linkIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (linkIds.length === 0) return counts;
+    const rows = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: { affiliateLinkId: { in: linkIds }, isBot: false },
+      _count: { _all: true },
+    });
+    for (const row of rows) {
+      counts.set(row.affiliateLinkId, row._count._all);
+    }
+    return counts;
+  }
+
   async getCampaignsOverview(userId: string) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { userId },
@@ -419,24 +434,26 @@ export class AnalyticsService {
       }
     }
 
-    const overviewCampaigns = await Promise.all(
-      campaigns.map(async (campaign) => {
-        const linkIds = linkIdsByCampaign.get(campaign.id) ?? [];
-        const clicks = await this.countClicksForLinks(linkIds);
-        const publications = publicationsByCampaign.get(campaign.id) ?? 0;
-        const failedPublications = failedPublicationsByCampaign.get(campaign.id) ?? 0;
+    // Uma query para todas as campanhas (antes: um count por campanha, N+1).
+    const allLinkIds = [...new Set([...linkIdsByCampaign.values()].flat())];
+    const clicksByLink = await this.countClicksByLink(allLinkIds);
 
-        return {
-          id: campaign.id,
-          name: campaign.name,
-          status: campaign.status,
-          publications,
-          failedPublications,
-          clicks,
-          ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
-        };
-      }),
-    );
+    const overviewCampaigns = campaigns.map((campaign) => {
+      const linkIds = linkIdsByCampaign.get(campaign.id) ?? [];
+      const clicks = linkIds.reduce((sum, id) => sum + (clicksByLink.get(id) ?? 0), 0);
+      const publications = publicationsByCampaign.get(campaign.id) ?? 0;
+      const failedPublications = failedPublicationsByCampaign.get(campaign.id) ?? 0;
+
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        status: campaign.status,
+        publications,
+        failedPublications,
+        clicks,
+        ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
+      };
+    });
 
     return { campaigns: overviewCampaigns };
   }

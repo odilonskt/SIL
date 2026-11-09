@@ -10,6 +10,7 @@ import { CampaignsController } from './campaigns.controller';
 import { CampaignsService } from './campaigns.service';
 import { CampaignQueueService } from './queue/campaign-queue.service';
 import { CampaignRunProcessor } from './queue/campaign-run.processor';
+import { CampaignSchedulerReconciler } from './queue/campaign-scheduler.reconciler';
 
 @Module({
   imports: [
@@ -24,6 +25,11 @@ import { CampaignRunProcessor } from './queue/campaign-run.processor';
     BullModule.registerQueue({ name: 'campaign-runs' }),
   ],
   controllers: [CampaignsController],
-  providers: [CampaignsService, CampaignQueueService, CampaignRunProcessor],
+  providers: [
+    CampaignsService,
+    CampaignQueueService,
+    CampaignRunProcessor,
+    CampaignSchedulerReconciler,
+  ],
 })
 export class CampaignsModule {}

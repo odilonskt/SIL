@@ -163,6 +163,136 @@ describe('FeedbackService', () => {
     });
   });
 
+  // Feedback mostra só o produto mínimo (id e name), nunca linhas de curtida com userId, e só de produto
+  // APPROVED. Um mock devolve o que o teste mandar: o que se prova é o que o serviço PEDE ao banco, e, onde
+  // há "banco simulado", o que acontece com um produto PENDING. O efeito na resposta, com um banco que
+  // respeita `select`, está em modules/response-leaks.spec.ts.
+  describe('forma da resposta e visibilidade por status do produto', () => {
+    interface FeedbackQuery {
+      where?: { product?: { status?: string } } & Record<string, unknown>;
+      include: Record<string, unknown>;
+    }
+    const PRODUCT_SELECT = { select: { id: true, name: true } };
+    const LIKES_COUNT = { select: { likes: true } };
+
+    // Emula o banco: o feedback existe, mas o produto dele está PENDING. A linha só casa se o where
+    // não exigir produto APPROVED.
+    const matchesPendingProductFeedback = (where?: FeedbackQuery['where']) =>
+      where?.product?.status === undefined || where.product.status === 'PENDING';
+
+    const expectMinimalProduct = (include: Record<string, unknown>) => {
+      expect(include.product).toEqual(PRODUCT_SELECT);
+      expect(include.user).toBeDefined();
+    };
+
+    const expectLikesAsCountOnly = (include: Record<string, unknown>) => {
+      expect(include).not.toHaveProperty('likes');
+      expect(include._count).toEqual(LIKES_COUNT);
+    };
+
+    it('create: product só com id e name; sem linhas de curtida, só _count.likes', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1' });
+      prisma.feedback.findFirst.mockResolvedValue(null);
+      prisma.feedback.create.mockResolvedValue({ id: 'fb-1' });
+
+      await service.create('user-1', { productId: 'prod-1', rating: 5, comment: 'ok' });
+
+      const { include } = prisma.feedback.create.mock.calls[0][0] as FeedbackQuery;
+      expectMinimalProduct(include);
+      expectLikesAsCountOnly(include);
+    });
+
+    it('update: product só com id e name; sem linhas de curtida, só _count.likes', async () => {
+      prisma.feedback.findUnique.mockResolvedValue({ userId: 'user-1' });
+      prisma.feedback.update.mockResolvedValue({ id: 'fb-1' });
+
+      await service.update('fb-1', 'user-1', { comment: 'editado' });
+
+      const { include } = prisma.feedback.update.mock.calls[0][0] as FeedbackQuery;
+      expectMinimalProduct(include);
+      expectLikesAsCountOnly(include);
+    });
+
+    it('findOne: só feedback de produto APPROVED, product mínimo e sem quem curtiu', async () => {
+      prisma.feedback.findUnique.mockResolvedValue({ id: 'fb-1' });
+
+      await service.findOne('fb-1');
+
+      const args = prisma.feedback.findUnique.mock.calls[0][0] as FeedbackQuery;
+      expect(args.where).toEqual({ id: 'fb-1', product: { status: 'APPROVED' } });
+      expectMinimalProduct(args.include);
+      expectLikesAsCountOnly(args.include);
+    });
+
+    it('findOne de feedback de produto não aprovado: 404, igual a inexistente', async () => {
+      prisma.feedback.findUnique.mockImplementation(({ where }: FeedbackQuery) =>
+        Promise.resolve(matchesPendingProductFeedback(where) ? { id: 'fb-1' } : null),
+      );
+
+      await expect(service.findOne('fb-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('findAll: só feedback de produto APPROVED (lista e total), product mínimo, likedByMe mantido', async () => {
+      prisma.feedback.findMany.mockResolvedValue([]);
+      prisma.feedback.count.mockResolvedValue(0);
+
+      await service.findAll('viewer-1', 1, 10, 'prod-1', 'author-1');
+
+      const args = prisma.feedback.findMany.mock.calls[0][0] as FeedbackQuery;
+      const expectedWhere = {
+        productId: 'prod-1',
+        userId: 'author-1',
+        product: { status: 'APPROVED' },
+      };
+      expect(args.where).toEqual(expectedWhere);
+      expect(prisma.feedback.count).toHaveBeenCalledWith({ where: expectedWhere });
+      expectMinimalProduct(args.include);
+      expect(args.include.likes).toEqual({ where: { userId: 'viewer-1' }, select: { id: true } });
+    });
+
+    it('findAll de um produto PENDING: lista vazia e total 0', async () => {
+      const rows = [{ id: 'fb-1', likes: [], _count: { likes: 0 } }];
+      prisma.feedback.findMany.mockImplementation(({ where }: FeedbackQuery) =>
+        Promise.resolve(matchesPendingProductFeedback(where) ? rows : []),
+      );
+      prisma.feedback.count.mockImplementation(({ where }: FeedbackQuery) =>
+        Promise.resolve(matchesPendingProductFeedback(where) ? rows.length : 0),
+      );
+
+      const result = await service.findAll('viewer-1', 1, 10, 'prod-pending');
+
+      expect(result.feedbacks).toEqual([]);
+      expect(result.meta.total).toBe(0);
+    });
+
+    it('getStats: recentFeedbacks só de produto APPROVED, com product mínimo', async () => {
+      prisma.feedback.count.mockResolvedValue(0);
+      prisma.feedbackLike.count.mockResolvedValue(0);
+      prisma.feedback.aggregate.mockResolvedValue({ _avg: { rating: 4 } });
+      prisma.feedback.findMany.mockResolvedValue([]);
+
+      await service.getStats();
+
+      const args = prisma.feedback.findMany.mock.calls[0][0] as FeedbackQuery;
+      expect(args.where).toEqual({ product: { status: 'APPROVED' } });
+      expectMinimalProduct(args.include);
+    });
+
+    it('toggleLike de feedback de produto não aprovado: 404 e nada é gravado', async () => {
+      prisma.feedback.findUnique.mockImplementation(({ where }: FeedbackQuery) =>
+        Promise.resolve(matchesPendingProductFeedback(where) ? { id: 'fb-1' } : null),
+      );
+
+      await expect(service.toggleLike('user-1', 'fb-1')).rejects.toThrow(NotFoundException);
+
+      expect(prisma.feedback.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'fb-1', product: { status: 'APPROVED' } } }),
+      );
+      expect(prisma.feedbackLike.create).not.toHaveBeenCalled();
+      expect(prisma.feedbackLike.delete).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findAll', () => {
     it('reduz likes pra um booleano likedByMe em vez de expor a lista de curtidas', async () => {
       prisma.feedback.findMany.mockResolvedValue([

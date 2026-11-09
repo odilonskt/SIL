@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ProductsService } from './products.service';
+import { MAX_SUGGESTIONS_PER_DAY, ProductsService } from './products.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
@@ -253,7 +253,9 @@ describe('ProductsService', () => {
     it('lança NotFoundException quando não há produtos aprovados pro filtro', async () => {
       prisma.product.count.mockResolvedValue(0);
 
-      await expect(service.findRandomApproved()).rejects.toThrow(NotFoundException);
+      await expect(service.findRandomApproved(undefined, 'owner-1')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(prisma.product.findMany).not.toHaveBeenCalled();
     });
 
@@ -261,11 +263,107 @@ describe('ProductsService', () => {
       prisma.product.count.mockResolvedValue(1);
       prisma.product.findMany.mockResolvedValue([{ id: 'prod-1' }]);
 
-      await service.findRandomApproved('cat-1');
+      await service.findRandomApproved('cat-1', 'owner-1');
 
       expect(prisma.product.count).toHaveBeenCalledWith({
         where: { status: 'APPROVED', categoryId: 'cat-1' },
       });
+    });
+
+    it('pede só o link do dono da chave (where { userId }), nunca o do primeiro usuário que calhar', async () => {
+      prisma.product.count.mockResolvedValue(1);
+      prisma.product.findMany.mockResolvedValue([{ id: 'prod-1', affiliateLinks: [] }]);
+
+      await service.findRandomApproved('cat-1', 'owner-1');
+
+      const { select } = prisma.product.findMany.mock.calls[0][0] as {
+        select: Record<string, unknown>;
+      };
+      expect(select.affiliateLinks).toEqual({
+        where: { userId: 'owner-1' },
+        select: { generatedUrl: true, marketplace: true },
+        take: 1,
+      });
+    });
+
+    it('dono sem link para o produto sorteado: devolve o produto com affiliateLinks vazio', async () => {
+      prisma.product.count.mockResolvedValue(1);
+      prisma.product.findMany.mockResolvedValue([{ id: 'prod-1', affiliateLinks: [] }]);
+
+      await expect(service.findRandomApproved(undefined, 'owner-1')).resolves.toEqual({
+        id: 'prod-1',
+        affiliateLinks: [],
+      });
+    });
+  });
+
+  // Rotas públicas (sem login ou com chave): lista explícita de campos, nunca o produto inteiro, que traria
+  // suggestedByUserId (id interno de quem sugeriu).
+  describe('rotas públicas: lista explícita de campos (sem suggestedByUserId nem curtidas por pessoa)', () => {
+    // Campos que o frontend consome (components/products/types.ts, Product).
+    const FRONTEND_FIELDS = [
+      '_count',
+      'category',
+      'categoryId',
+      'createdAt',
+      'description',
+      'id',
+      'imageUrl',
+      'name',
+      'originalPrice',
+      'price',
+      'status',
+      'updatedAt',
+    ];
+
+    interface ProductQuery {
+      where?: unknown;
+      include?: unknown;
+      select?: Record<string, unknown>;
+    }
+
+    it('findAll: select explícito (sem include), só aprovados, com os campos do frontend', async () => {
+      prisma.product.findMany.mockResolvedValue([]);
+      prisma.product.count.mockResolvedValue(0);
+
+      await service.findAll();
+
+      const args = prisma.product.findMany.mock.calls[0][0] as ProductQuery;
+      expect(args.include).toBeUndefined();
+      expect(args.where).toEqual({ status: 'APPROVED' });
+      expect(Object.keys(args.select).sort()).toEqual(FRONTEND_FIELDS);
+    });
+
+    it('findOne: sem suggestedByUserId e sem a lista de curtidas, só _count.likes em cada feedback', async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', status: 'APPROVED' });
+
+      await service.findOne('prod-1');
+
+      const args = prisma.product.findUnique.mock.calls[0][0] as ProductQuery;
+      expect(args.include).toBeUndefined();
+      expect(Object.keys(args.select).sort()).toEqual([...FRONTEND_FIELDS, 'feedbacks'].sort());
+      const feedbacks = args.select.feedbacks as {
+        include?: Record<string, unknown>;
+        select?: Record<string, unknown>;
+      };
+      const requested = feedbacks.include ?? feedbacks.select;
+      expect(requested).not.toHaveProperty('likes');
+      expect(requested._count).toEqual({ select: { likes: true } });
+      expect(requested.user).toBeDefined();
+    });
+
+    it('getStats: os produtos mais avaliados também saem com select explícito', async () => {
+      prisma.product.count.mockResolvedValue(0);
+      prisma.productViewLog.count.mockResolvedValue(0);
+      prisma.feedback.count.mockResolvedValue(0);
+      prisma.product.findMany.mockResolvedValue([]);
+
+      await service.getStats();
+
+      const args = prisma.product.findMany.mock.calls[0][0] as ProductQuery;
+      expect(args.include).toBeUndefined();
+      expect(args.where).toEqual({ status: 'APPROVED' });
+      expect(Object.keys(args.select).sort()).toEqual(FRONTEND_FIELDS);
     });
   });
 
@@ -356,6 +454,47 @@ describe('ProductsService', () => {
           data: expect.objectContaining({ action: 'PRODUCT_SUGGESTED', userId: 'user-1' }),
         }),
       );
+    });
+
+    describe('teto de sugestões por usuário em 24 h (#81)', () => {
+      const dto = { name: 'Fone X', description: 'desc', categoryId: 'cat-1' };
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('recusa com 429 quando o usuário já sugeriu o teto, sem criar nem auditar nada', async () => {
+        prisma.product.count.mockResolvedValue(MAX_SUGGESTIONS_PER_DAY);
+
+        await expect(service.suggest('user-1', dto)).rejects.toMatchObject({ status: 429 });
+
+        expect(prisma.product.create).not.toHaveBeenCalled();
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+      });
+
+      it('ainda aceita a última sugestão dentro do teto', async () => {
+        prisma.product.count.mockResolvedValue(MAX_SUGGESTIONS_PER_DAY - 1);
+        prisma.product.create.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+        await service.suggest('user-1', dto);
+
+        expect(prisma.product.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('conta só as sugestões do próprio usuário na janela móvel de 24 h', async () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-11-07T12:00:00.000Z'));
+        prisma.product.count.mockResolvedValue(0);
+        prisma.product.create.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+        await service.suggest('user-1', dto);
+
+        expect(prisma.product.count).toHaveBeenCalledWith({
+          where: {
+            suggestedByUserId: 'user-1',
+            createdAt: { gte: new Date('2026-11-06T12:00:00.000Z') },
+          },
+        });
+      });
     });
   });
 });

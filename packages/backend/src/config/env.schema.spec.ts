@@ -4,9 +4,24 @@ import { validateEnv } from './env.schema';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+  NODE_ENV: 'test',
 };
 
 describe('validateEnv', () => {
+  describe('NODE_ENV', () => {
+    it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
+      const withoutNodeEnv: Record<string, unknown> = { ...base };
+      delete withoutNodeEnv.NODE_ENV;
+      expect(() => validateEnv(withoutNodeEnv)).toThrow(/NODE_ENV/);
+    });
+    it.each(['development', 'production', 'test'])('aceita %s', (value) => {
+      expect(validateEnv({ ...base, NODE_ENV: value }).NODE_ENV).toBe(value);
+    });
+    it.each(['staging', ''])('rejeita %j citando a variavel', (value) => {
+      expect(() => validateEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
+    });
+  });
+
   describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
     it('ausente vira 90', () => {
       expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);
@@ -15,6 +30,21 @@ describe('validateEnv', () => {
       expect(() => validateEnv({ ...base, ANALYTICS_LOG_RETENTION_DAYS: raw })).toThrow(
         /ANALYTICS_LOG_RETENTION_DAYS/,
       );
+    });
+  });
+
+  describe('pool do banco (DATABASE_POOL_*)', () => {
+    it('ausentes viram os defaults', () => {
+      const env = validateEnv({ ...base });
+      expect(env.DATABASE_POOL_MAX).toBe(10);
+      expect(env.DATABASE_POOL_MIN).toBe(2);
+      expect(env.DATABASE_POOL_CONNECTION_TIMEOUT_MS).toBe(5000);
+    });
+    it('converte strings do .env em numero', () => {
+      expect(validateEnv({ ...base, DATABASE_POOL_MAX: '25' }).DATABASE_POOL_MAX).toBe(25);
+    });
+    it.each(['0', 'abc', '101'])('rejeita DATABASE_POOL_MAX=%j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, DATABASE_POOL_MAX: raw })).toThrow(/DATABASE_POOL_MAX/);
     });
   });
 

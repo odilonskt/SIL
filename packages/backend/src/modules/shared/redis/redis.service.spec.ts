@@ -4,8 +4,10 @@ const clients: Array<{
   set: jest.Mock;
   get: jest.Mock;
   multi: jest.Mock;
+  ping: jest.Mock;
   quit: jest.Mock;
   on: jest.Mock;
+  del: jest.Mock;
 }> = [];
 const ctor = jest.fn();
 
@@ -17,8 +19,10 @@ jest.mock('ioredis', () => ({
       set: jest.fn(),
       get: jest.fn(),
       multi: jest.fn(),
+      ping: jest.fn(),
       quit: jest.fn().mockResolvedValue('OK'),
       on: jest.fn(),
+      del: jest.fn(),
     };
     clients.push(client);
     return client;
@@ -45,6 +49,15 @@ describe('RedisService', () => {
   it('erro do Redis devolve true sem lançar (falha aberta)', async () => {
     clients[0].set.mockRejectedValue(new Error('down'));
     await expect(service.claimOnce('k', 60)).resolves.toBe(true);
+  });
+
+  it('release apaga a chave e não lança se o Redis cair (falha aberta)', async () => {
+    clients[0].del.mockResolvedValueOnce(1);
+    await expect(service.release('k')).resolves.toBeUndefined();
+    expect(clients[0].del).toHaveBeenCalledWith('k');
+
+    clients[0].del.mockRejectedValue(new Error('down'));
+    await expect(service.release('k')).resolves.toBeUndefined();
   });
 
   it('usa uma conexão sem fila offline e encerra no destroy', async () => {
@@ -97,6 +110,30 @@ describe('RedisService', () => {
 
       clients[0].get.mockRejectedValue(new Error('down'));
       await expect(service.getCounter('k')).resolves.toBe(0);
+    });
+  });
+
+  describe('ping', () => {
+    it('true quando o Redis responde PONG', async () => {
+      clients[0].ping.mockResolvedValue('PONG');
+      await expect(service.ping()).resolves.toBe(true);
+    });
+
+    it('false (sem lançar) quando o Redis dá erro', async () => {
+      clients[0].ping.mockRejectedValue(new Error('down'));
+      await expect(service.ping()).resolves.toBe(false);
+    });
+
+    it('false quando o Redis não responde dentro do tempo', async () => {
+      jest.useFakeTimers();
+      try {
+        clients[0].ping.mockReturnValue(new Promise(() => undefined));
+        const result = service.ping(1500);
+        await jest.advanceTimersByTimeAsync(1500);
+        await expect(result).resolves.toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });

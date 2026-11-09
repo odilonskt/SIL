@@ -3,11 +3,12 @@
 ### Requirement: O compose de produção inclui o Redis do qual o backend depende
 O `docker-compose.prod.yml` SHALL declarar um serviço `redis` na mesma rede do backend, com volume nomeado para
 persistência, healthcheck, e SHALL NOT publicar a porta do Redis no host. O backend SHALL receber
-`REDIS_URL=redis://redis:6379` e SHALL aguardar `redis` com `condition: service_healthy`.
+`REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379` (o Redis exige senha: `harden-compose-network-exposure`) e SHALL
+aguardar `redis` com `condition: service_healthy`.
 
 #### Scenario: Redis declarado e isolado
 - **WHEN** o desenvolvedor roda `docker compose -f docker-compose.prod.yml config`
-- **THEN** o serviço `redis` aparece com `healthcheck` e volume, sem chave `ports`, e `backend.environment.REDIS_URL` é `redis://redis:6379`
+- **THEN** o serviço `redis` aparece com `healthcheck` e volume, sem chave `ports`, e `backend.environment.REDIS_URL` é `redis://:<senha>@redis:6379`, com a senha vinda de `REDIS_PASSWORD` (obrigatória)
 
 #### Scenario: Backend espera o Redis
 - **WHEN** o stack sobe com `docker compose -f docker-compose.prod.yml up -d`

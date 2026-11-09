@@ -6,5 +6,9 @@ describePublisherContract(
   () => new VkPublisher(),
   JSON.stringify({ accessToken: 'tok' }),
   undefined,
-  { nonJson200Succeeds: false },
+  {
+    nonJson200Succeeds: false,
+    unconfirmed200Succeeds: false,
+    confirmation: { body: '{"response":{"post_id":1}}' },
+  },
 );
