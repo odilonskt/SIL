@@ -133,11 +133,13 @@ describe('ProductsService', () => {
         expect(prisma.$transaction).not.toHaveBeenCalled();
       });
 
-      it('corrida: P2003 na exclusão vira 409', async () => {
-        prisma.product.delete.mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('fk', { code: 'P2003', clientVersion: 'x' }),
-        );
-        await expect(service.remove('prod-1', 'admin-1')).rejects.toThrow(ConflictException);
+      it('corrida: P2003 na exclusão passa intacto (o filtro global converte em 409)', async () => {
+        const fkError = new Prisma.PrismaClientKnownRequestError('fk', {
+          code: 'P2003',
+          clientVersion: 'x',
+        });
+        prisma.product.delete.mockRejectedValue(fkError);
+        await expect(service.remove('prod-1', 'admin-1')).rejects.toBe(fkError);
       });
     });
   });
