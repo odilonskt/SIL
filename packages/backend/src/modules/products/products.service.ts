@@ -44,6 +44,24 @@ const PUBLIC_PRODUCT_SUMMARY_SELECT = {
   _count: { select: { feedbacks: true, views: true } },
 } as const;
 
+// Produto nas rotas públicas (GET /products, /products/:id, /products/stats): lista explícita de campos, e não
+// o produto inteiro, que traria suggestedByUserId (id interno de quem sugeriu). Allowlist em vez de omit: campo
+// novo no modelo não sai por padrão. Os campos são os que o frontend consome (components/products/types.ts).
+const PUBLIC_PRODUCT_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  categoryId: true,
+  status: true,
+  price: true,
+  originalPrice: true,
+  imageUrl: true,
+  createdAt: true,
+  updatedAt: true,
+  category: { select: { id: true, name: true } },
+  _count: { select: { feedbacks: true, views: true } },
+} as const;
+
 const VIEW_DEDUPE_SECONDS = 30 * 60;
 
 @Injectable()
@@ -144,15 +162,7 @@ export class ProductsService {
         where,
         skip,
         take: limit,
-        include: {
-          category: true,
-          _count: {
-            select: {
-              feedbacks: true,
-              views: true,
-            },
-          },
-        },
+        select: PUBLIC_PRODUCT_SELECT,
         orderBy: {
           createdAt: 'desc',
         },
@@ -174,24 +184,18 @@ export class ProductsService {
   async findOne(id: string, ip?: string, userAgent?: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
-      include: {
-        category: true,
+      select: {
+        ...PUBLIC_PRODUCT_SELECT,
         feedbacks: {
+          // Sem `likes`: a lista de curtidas traria o userId de cada pessoa. `_count.likes` basta.
           include: {
             user: { select: SAFE_USER_SELECT },
-            likes: true,
             _count: {
               select: { likes: true },
             },
           },
           orderBy: {
             createdAt: 'desc',
-          },
-        },
-        _count: {
-          select: {
-            feedbacks: true,
-            views: true,
           },
         },
       },
@@ -322,15 +326,7 @@ export class ProductsService {
           _count: 'desc',
         },
       },
-      include: {
-        _count: {
-          select: {
-            feedbacks: true,
-            views: true,
-          },
-        },
-        category: true,
-      },
+      select: PUBLIC_PRODUCT_SELECT,
     });
 
     return {
@@ -341,7 +337,7 @@ export class ProductsService {
     };
   }
 
-  async findRandomApproved(categoryId?: string) {
+  async findRandomApproved(categoryId: string | undefined, userId: string) {
     const where = {
       status: 'APPROVED' as const,
       ...(categoryId ? { categoryId } : {}),
@@ -364,6 +360,8 @@ export class ProductsService {
         createdAt: true,
         category: { select: { name: true } },
         affiliateLinks: {
+          // Só o link do dono da chave: sem o filtro, `take: 1` devolveria o do primeiro usuário que calhar.
+          where: { userId },
           select: { generatedUrl: true, marketplace: true },
           take: 1,
         },

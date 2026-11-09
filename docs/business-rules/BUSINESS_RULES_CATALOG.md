@@ -47,7 +47,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 |---|---|---|---|---|---|
 | BR-USER-001 | Papel lido do banco no servidor | implementada | `auth/guards/roles.guard.ts:27-38` | P0 | |
 | BR-USER-002 | Usuário só lê e altera os próprios recursos | parcial | `shared/prisma/owned-write.ts:26-44` | P0 | |
-| BR-USER-003 | Resposta sem dado de outro usuário nem segredo | contraditória | `campaigns/campaigns.service.ts:29-33` | P0 | sim |
+| BR-USER-003 | Resposta sem dado de outro usuário nem segredo | parcial | `campaigns/campaigns.service.ts` (`campaignInclude`) | P0 | |
 | BR-USER-004 | Conta desativada perde todo acesso | parcial | `auth/strategies/jwt.strategy.ts:31-44` | P0 | sim |
 | BR-USER-005 | Chave de API mostrada uma vez, com limites | parcial | `api-keys/api-keys.service.ts:30-78` | P0 | sim |
 | BR-USER-006 | Admin altera usuário | implementada | `users/users.service.ts:49-87` | P1 | |
@@ -86,7 +86,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-LINK-003 | Clique deduplicado e marcado como bot | parcial | `affiliate-links/affiliate-links.service.ts:152-177` | P1 | |
 | BR-LINK-004 | Atribuição do clique ao post (`?t=`) | implementada | `affiliate-links/affiliate-links.service.ts:130-148` | P1 | |
 | BR-LINK-005 | Link é do usuário que o gerou | implementada | `affiliate-links/public-affiliate-links.controller.ts:15-28` | P0 | |
-| BR-LINK-006 | Link de outro usuário nunca é exposto | contraditória | `products/products.service.ts:335-345` | P0 | sim |
+| BR-LINK-006 | Link de outro usuário nunca é exposto | implementada | `products/products.service.ts` (`findRandomApproved`) | P0 | |
 | BR-LINK-007 | Um link por usuário e cupom | implementada | `prisma/schema.prisma:284` | P1 | |
 | BR-LINK-008 | Proteção do redirect contra abuso | parcial | `app.module.ts:56-72` | P2 | |
 
