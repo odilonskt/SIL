@@ -159,6 +159,24 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
   });
 
   describe('conta nova criada por OAuth', () => {
+    it('busca e grava o e-mail do provedor normalizado (#76)', async () => {
+      prisma.oAuthAccount.findUnique.mockResolvedValue(null);
+      prisma.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ ...FULL_USER, id: 'new-user' });
+      prisma.user.create.mockResolvedValue({ id: 'new-user' });
+
+      await service.oauthLogin(googleProfile({ email: ' Novo@Example.COM ' }));
+
+      expect(prisma.user.findUnique).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ where: { email: 'novo@example.com' } }),
+      );
+      expect(prisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ email: 'novo@example.com' }) }),
+      );
+    });
+
     it('provedor verificado: a conta nova nasce com emailVerifiedAt preenchido', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
       prisma.user.findUnique
