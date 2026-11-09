@@ -285,3 +285,150 @@ export function BotsSkeleton({ label }: PageSkeletonProps) {
     </SkeletonRegion>
   );
 }
+
+/** Home do admin: grade de atalhos (ícone, nome e descrição). */
+export function AdminHomeSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <SkeletonCard key={i} lines={1} />
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Lista administrativa com busca/filtro e tabela (usuários). */
+export function UsersSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-40" />
+      </div>
+      <Card aria-hidden="true" className="mt-6">
+        <CardContent className="pt-6">
+          <SkeletonTable rows={6} columns={5} />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Moderação de produtos: métricas, filtros e lista de cartões. */
+export function AdminProductsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <SkeletonStatGrid count={3} className="mt-6" />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-48" />
+      </div>
+      <SkeletonList className="mt-6" count={4} action />
+    </SkeletonRegion>
+  );
+}
+
+/** Cupons (usuário e admin): métricas e tabela/lista. */
+export function CouponsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <SkeletonStatGrid count={3} className="mt-6" />
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-48" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonTable rows={5} columns={4} />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Fila de chamados: filtros e lista (admin e staff). */
+export function TicketsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:w-48" />
+        <Skeleton className="h-10 w-full sm:w-48" />
+      </div>
+      <SkeletonList className="mt-6" count={5} />
+    </SkeletonRegion>
+  );
+}
+
+/** Staff / suporte: busca de usuário e fila de chamados. */
+export function StaffSupportSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <SkeletonCard lines={2} />
+      <SkeletonList count={4} />
+    </SkeletonRegion>
+  );
+}
+
+/** Staff / analytics: logs de automação e relatório. */
+export function StaffAnalyticsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <Card aria-hidden="true">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-48" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonTable rows={5} columns={4} />
+        </CardContent>
+      </Card>
+      <ReportBodySkeleton />
+    </SkeletonRegion>
+  );
+}
+
+/** Compor: campo do link, prévias por canal lado a lado. */
+export function ComposeSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full shrink-0 sm:w-32" />
+      </div>
+      <div aria-hidden="true" className="mt-6 grid gap-4 lg:grid-cols-2">
+        <SkeletonCard lines={5} />
+        <SkeletonCard lines={5} />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Feedback: filtro e lista de avaliações. */
+export function FeedbackSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-40" />
+      </div>
+      <SkeletonList className="mt-6" count={4} />
+    </SkeletonRegion>
+  );
+}
+
+/** Telas "em breve" (PendingFeature): cabeçalho e um cartão de texto. */
+export function PendingSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl">
+      <SkeletonPageHeader />
+      <SkeletonCard className="mt-6" lines={3} />
+    </SkeletonRegion>
+  );
+}

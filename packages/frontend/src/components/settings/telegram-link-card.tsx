@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -69,7 +70,7 @@ export function TelegramLinkCard() {
           </Alert>
         )}
 
-        {linked === null && <div className="h-10 animate-pulse rounded-md bg-muted" />}
+        {linked === null && <Skeleton className="h-10" />}
 
         {linked === true && (
           <>

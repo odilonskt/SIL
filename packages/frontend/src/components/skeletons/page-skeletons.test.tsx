@@ -1,17 +1,27 @@
 import { render, screen } from "@testing-library/react";
 
 import {
+  AdminHomeSkeleton,
+  AdminProductsSkeleton,
   AffiliateLinksSkeleton,
   AutomationsSkeleton,
   BillingSkeleton,
   BotsSkeleton,
+  ComposeSkeleton,
+  CouponsSkeleton,
   CredentialsSkeleton,
   DashboardSkeleton,
+  FeedbackSkeleton,
   NotificationsSkeleton,
+  PendingSkeleton,
   ProductsSkeleton,
   ProfileSkeleton,
   ReportsSkeleton,
   SettingsSkeleton,
+  StaffAnalyticsSkeleton,
+  StaffSupportSkeleton,
+  TicketsSkeleton,
+  UsersSkeleton,
 } from "./page-skeletons";
 
 const PAGES = {
@@ -26,6 +36,16 @@ const PAGES = {
   CredentialsSkeleton,
   BillingSkeleton,
   BotsSkeleton,
+  AdminHomeSkeleton,
+  UsersSkeleton,
+  AdminProductsSkeleton,
+  CouponsSkeleton,
+  TicketsSkeleton,
+  StaffSupportSkeleton,
+  StaffAnalyticsSkeleton,
+  ComposeSkeleton,
+  FeedbackSkeleton,
+  PendingSkeleton,
 };
 
 describe("esqueletos de página", () => {
