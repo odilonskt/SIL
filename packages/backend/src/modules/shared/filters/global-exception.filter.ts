@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { STATUS_CODES } from 'http';
 import {
   ArgumentsHost,
   BadRequestException,
@@ -25,6 +26,9 @@ import { Prisma } from '../../../../generated/prisma/client';
 
 export const PRISMA_UNIQUE_MESSAGE = 'Já existe um registro com estes dados';
 export const PRISMA_FOREIGN_KEY_MESSAGE = 'Um dos registros relacionados informados não existe';
+export const PRISMA_FOREIGN_KEY_DELETE_MESSAGE =
+  'Não é possível remover: há registros relacionados a este item';
+export const PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE = 'Operação inválida: há registros relacionados';
 export const PRISMA_NOT_FOUND_MESSAGE = 'Registro não encontrado';
 export const INTERNAL_ERROR_MESSAGE = 'Erro interno do servidor';
 
@@ -42,7 +46,21 @@ interface HttpRequestLike {
 interface HttpErrorLike {
   statusCode: number;
   message: string;
+  expose: true;
 }
+
+/** Chaves de `error.meta` do Prisma que são só nome de tabela/coluna/constraint (nunca valores). */
+const PRISMA_STRUCTURAL_META_KEYS = ['modelName', 'target', 'field_name', 'table'] as const;
+const FOREIGN_KEY_WRITE_OPERATIONS = new Set([
+  'create',
+  'createMany',
+  'createManyAndReturn',
+  'update',
+  'updateMany',
+  'updateManyAndReturn',
+  'upsert',
+]);
+const FOREIGN_KEY_DELETE_OPERATIONS = new Set(['delete', 'deleteMany']);
 
 /** Remove de um texto livre o que não pode ir para o log: e-mail, JWT, Bearer e pares senha/token. */
 export function redactSensitive(text: string): string {
@@ -57,21 +75,19 @@ export function redactSensitive(text: string): string {
     .replace(/\b[0-9a-f]{32,}\b/gi, '[hex]');
 }
 
-const isPrismaClientError = (error: Error): boolean => error.name.startsWith('PrismaClient');
-
 /**
- * Só confia no contrato do http-errors (body-parser: JSON inválido, payload grande): 4xx com
- * `expose === true`. Erro de SDK/terceiro também traz `statusCode` e `message`, mas a mensagem
- * pode carregar segredo (ex.: chave de API) e o 401 dele não pode virar 401 para o usuário.
+ * Só erro de biblioteca que se declara público (`expose === true`, como o do
+ * body-parser/http-errors) é repassado. Erro sem `expose` (Stripe, axios...) traz
+ * status e texto da API externa: repassar viraria 401/429 falsos para o cliente.
  */
-function isExposableHttpError(error: unknown): error is HttpErrorLike {
+function isHttpErrorLike(error: unknown): error is HttpErrorLike {
   if (typeof error !== 'object' || error === null) return false;
   const candidate = error as { statusCode?: unknown; message?: unknown; expose?: unknown };
   return (
     candidate.expose === true &&
     typeof candidate.statusCode === 'number' &&
     candidate.statusCode >= 400 &&
-    candidate.statusCode < 500 &&
+    candidate.statusCode < 600 &&
     typeof candidate.message === 'string' &&
     candidate.message.length > 0
   );
@@ -114,13 +130,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       }
     }
 
-    // Erro 4xx de biblioteca que se declara exposto (body-parser: JSON inválido, payload
-    // grande) mantém o status e a mensagem do comportamento padrão do Nest.
-    if (isExposableHttpError(exception)) {
-      return {
-        status: exception.statusCode,
-        body: { statusCode: exception.statusCode, message: exception.message },
-      };
+    // Erros HTTP públicos de bibliotecas (body-parser: JSON inválido, payload
+    // grande) já tinham status próprio no comportamento padrão do Nest; mantém.
+    // Qualquer outro erro de biblioteca cai no 500 genérico abaixo.
+    if (isHttpErrorLike(exception)) {
+      const message =
+        exception.statusCode >= 500
+          ? (STATUS_CODES[exception.statusCode] ?? INTERNAL_ERROR_MESSAGE)
+          : exception.message;
+      return { status: exception.statusCode, body: { statusCode: exception.statusCode, message } };
     }
 
     return { status: 500, body: { statusCode: 500, message: INTERNAL_ERROR_MESSAGE } };
@@ -131,12 +149,37 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       case 'P2002':
         return new ConflictException(PRISMA_UNIQUE_MESSAGE);
       case 'P2003':
-        return new BadRequestException(PRISMA_FOREIGN_KEY_MESSAGE);
+        return this.mapForeignKeyError(error);
       case 'P2025':
         return new NotFoundException(PRISMA_NOT_FOUND_MESSAGE);
       default:
         return null;
     }
+  }
+
+  /**
+   * P2003 ocorre em escrita (pai inexistente) e em remoção (filhos dependentes).
+   * `error.meta` não diz qual: com driver adapter traz só `driverAdapterError`
+   * (tipo e constraint). A operação só aparece no início da mensagem
+   * (`Invalid \`prisma.product.delete()\` invocation`), lida aqui apenas para
+   * classificar (a mensagem nunca é devolvida nem logada). Sem como distinguir,
+   * responde 400 com texto neutro.
+   */
+  private mapForeignKeyError(error: Prisma.PrismaClientKnownRequestError): HttpException {
+    const operation = this.prismaOperationOf(error);
+    if (operation && FOREIGN_KEY_DELETE_OPERATIONS.has(operation)) {
+      return new ConflictException(PRISMA_FOREIGN_KEY_DELETE_MESSAGE);
+    }
+    if (operation && FOREIGN_KEY_WRITE_OPERATIONS.has(operation)) {
+      return new BadRequestException(PRISMA_FOREIGN_KEY_MESSAGE);
+    }
+    return new BadRequestException(PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE);
+  }
+
+  private prismaOperationOf(error: Error): string | undefined {
+    // eslint-disable-next-line no-control-regex
+    const plain = error.message.replace(/\u001b\[[0-9;]*m/g, '');
+    return /Invalid `prisma\.[A-Za-z0-9_]+\.([A-Za-z]+)\(/.exec(plain)?.[1];
   }
 
   /** Mesmo corpo que o filtro padrão do Nest produziria para a HttpException. */
@@ -175,19 +218,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     };
 
     if (status >= 500) {
-      this.logger.error(entry, this.stackOf(exception));
+      // Erro do Prisma: sem stack (a 1ª linha é a mensagem, que embute os argumentos da consulta).
+      const stack =
+        exception instanceof Error && !isPrismaClientError(exception)
+          ? redactSensitive(exception.stack ?? '')
+          : undefined;
+      this.logger.error(entry, stack);
     } else {
       this.logger.warn(entry);
     }
-  }
-
-  /**
-   * O stack abre com a `message`, e a do Prisma embute os valores enviados (nome, CPF, telefone),
-   * que `redactSensitive` não reconhece. Erro do Prisma loga só código e meta (ver `describe`).
-   */
-  private stackOf(exception: unknown): string | undefined {
-    if (!(exception instanceof Error) || isPrismaClientError(exception)) return undefined;
-    return redactSensitive(exception.stack ?? '');
   }
 
   /** Rota pelo padrão (`/products/:id`), não pela URL: URL pode carregar token e id de usuário. */
@@ -199,20 +238,41 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 
   private describe(exception: unknown): Record<string, unknown> {
-    if (exception instanceof Prisma.PrismaClientKnownRequestError) {
-      // A mensagem do Prisma embute o comando com os valores enviados (e-mail,
-      // hash...). Loga só código e metadados estruturais (coluna/constraint).
-      return { error: exception.name, prismaCode: exception.code, prismaMeta: exception.meta };
-    }
-    if (exception instanceof Error) {
+    if (exception instanceof Error && isPrismaClientError(exception)) {
+      // A mensagem do Prisma embute o comando com os valores enviados (nome, CPF,
+      // e-mail, hash...). Loga só classe, código e nomes de tabela/coluna.
+      const code = (exception as { code?: unknown }).code;
       return {
         error: exception.name,
-        // Erros do Prisma carregam os argumentos da consulta na mensagem: não loga.
-        message: isPrismaClientError(exception) ? undefined : redactSensitive(exception.message),
+        prismaCode: typeof code === 'string' ? code : undefined,
+        prismaMeta: structuralMeta((exception as { meta?: unknown }).meta),
       };
+    }
+    if (exception instanceof Error) {
+      return { error: exception.name, message: redactSensitive(exception.message) };
     }
     return { error: 'NonErrorThrown' };
   }
+}
+
+function isPrismaClientError(exception: unknown): boolean {
+  return exception instanceof Error && exception.name.startsWith('PrismaClient');
+}
+
+/** Copia de `meta` só as chaves que são nome de tabela/coluna/constraint, e só se forem texto. */
+function structuralMeta(meta: unknown): Record<string, string | string[]> | undefined {
+  if (typeof meta !== 'object' || meta === null) return undefined;
+  const source = meta as Record<string, unknown>;
+  const picked: Record<string, string | string[]> = {};
+  for (const key of PRISMA_STRUCTURAL_META_KEYS) {
+    const value = source[key];
+    if (typeof value === 'string') {
+      picked[key] = value;
+    } else if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
+      picked[key] = value as string[];
+    }
+  }
+  return Object.keys(picked).length > 0 ? picked : undefined;
 }
 
 /** Provider único do filtro: `app.module.ts` e os testes usam o mesmo registro. */

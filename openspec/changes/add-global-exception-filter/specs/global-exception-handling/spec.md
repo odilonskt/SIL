@@ -2,9 +2,10 @@
 
 ### Requirement: Um filtro global traduz erros para HTTP de forma consistente
 O backend SHALL registrar um único filtro de exceções global (`GlobalExceptionFilter`, via `APP_FILTER` em
-`app.module.ts`) que SHALL mapear `PrismaClientKnownRequestError` com código `P2002` para HTTP 409, `P2003` para
-HTTP 400 e `P2025` para HTTP 404. O corpo SHALL permanecer `{ statusCode, message }`, com mensagem fixa em português,
-e SHALL NOT incluir o texto original do Prisma, nome de tabela, constraint ou coluna.
+`app.module.ts`) que SHALL mapear `PrismaClientKnownRequestError` com código `P2002` para HTTP 409, código `P2003`
+para HTTP 400, e código `P2025` para HTTP 404. O corpo da resposta SHALL permanecer no formato `{ statusCode,
+message }` já consumido pelo frontend, com uma mensagem fixa em português, e SHALL NOT incluir o texto original do
+Prisma, nome de tabela, nome de constraint ou nome de coluna.
 
 #### Scenario: Registro duplicado responde 409
 - **WHEN** uma operação de escrita viola uma constraint `@unique` do Prisma (`P2002`)
@@ -16,6 +17,16 @@ e SHALL NOT incluir o texto original do Prisma, nome de tabela, constraint ou co
   registro que não existe
 - **THEN** a resposta é HTTP 400 com corpo `{ statusCode: 400, message: <mensagem fixa em português> }`, sem nome de
   constraint ou de coluna
+
+#### Scenario: Remoção com registros dependentes responde 409
+- **WHEN** uma remoção viola uma foreign key do Prisma (`P2003`) porque há registros dependentes (ex.:
+  `product.delete` com Feedback/AffiliateLink/CampaignProduct)
+- **THEN** a resposta é HTTP 409 com mensagem de remoção bloqueada, não "registro relacionado não existe"
+
+> Limitação: `error.meta` do Prisma 7 (driver adapter) não traz a operação, só `driverAdapterError` (tipo e
+> constraint). A operação é lida do início da mensagem (`Invalid \`prisma.<model>.<op>()\` invocation`), só para
+> classificar. Se não for reconhecida, responde 400 com mensagem neutra ("Operação inválida: há registros
+> relacionados"). Não validado contra Postgres real (sem banco local).
 
 #### Scenario: Registro não encontrado responde 404
 - **WHEN** uma operação de leitura, atualização ou remoção não encontra o registro (`P2025`)
@@ -38,6 +49,12 @@ Qualquer erro não coberto pelos casos acima (erro de biblioteca, erro de rede, 
 exceção não tratada) SHALL responder HTTP 500 com uma mensagem genérica fixa, e a resposta SHALL NOT conter stack
 trace, comando SQL, token, segredo, ou corpo de resposta de uma API externa.
 
+#### Scenario: Erro de biblioteca com statusCode 4xx (ex.: Stripe 401/429) não é repassado
+- **WHEN** uma biblioteca lança erro com `statusCode` 4xx sem `expose === true` (ex.: Stripe com chave inválida ou
+  429)
+- **THEN** a resposta é HTTP 500 genérico, sem o status nem a mensagem da API externa; só erro com `expose === true`
+  (body-parser/http-errors: JSON inválido, payload grande) mantém o 4xx
+
 #### Scenario: Erro desconhecido não vaza detalhe
 - **WHEN** um erro não mapeado (não é `HttpException` nem `PrismaClientKnownRequestError` com código conhecido) é
   lançado durante o processamento de uma requisição
@@ -45,25 +62,9 @@ trace, comando SQL, token, segredo, ou corpo de resposta de uma API externa.
   genérica equivalente) e o corpo da resposta não contém stack trace, SQL, token, segredo ou corpo de resposta de
   API externa
 
-### Requirement: Erro 4xx de biblioteca exposto ao cliente mantém status e mensagem
-O filtro global SHALL manter o status e a mensagem de um erro 4xx de biblioteca que se declara exposto ao cliente
-(`expose === true`, contrato do `http-errors`; ex.: JSON inválido no body-parser). Erro com `statusCode` sem
-`expose === true` (ex.: SDK de terceiro) SHALL responder 500 genérico.
-
-#### Scenario: JSON inválido mantém o 400
-- **WHEN** o body-parser rejeita o corpo com um erro `statusCode: 400` e `expose: true`
-- **THEN** a resposta é HTTP 400 com a mensagem do body-parser
-
-#### Scenario: Erro de SDK de terceiro com statusCode não é repassado
-- **WHEN** um SDK externo lança um erro com `statusCode: 401` e uma mensagem que cita uma chave de API, sem
-  `expose: true`
-- **THEN** a resposta é HTTP 500 com corpo `{ statusCode: 500, message: "Erro interno do servidor" }`, sem a mensagem
-  do terceiro e sem o 401 dele
-
 ### Requirement: O detalhe do erro é logado no servidor com id de requisição, sem dado sensível
 O filtro global SHALL logar, no servidor, o detalhe completo do erro capturado (incluindo stack trace e, para erros
-do Prisma, código e metadados do Prisma no lugar de mensagem e stack, que abrem com os valores enviados na consulta)
-junto de um id de requisição (reaproveitando o header `x-request-id` quando
+do Prisma, só a classe, o `code` e nomes de tabela/coluna, sem mensagem nem stack, que embutem os valores da consulta) junto de um id de requisição (reaproveitando o header `x-request-id` quando
 presente, ou gerando um novo). O log SHALL NOT incluir o header `Authorization`, cookies, senha, token, segredo ou
 outro dado pessoal do corpo da requisição.
 

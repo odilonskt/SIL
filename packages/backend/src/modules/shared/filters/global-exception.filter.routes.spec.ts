@@ -24,7 +24,11 @@ import { ProductsService } from '../../products/products.service';
 import { PlanAccessService } from '../plan-access/plan-access.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { globalExceptionFilterProviders } from './global-exception.filter';
+import {
+  globalExceptionFilterProviders,
+  PRISMA_FOREIGN_KEY_DELETE_MESSAGE,
+  PRISMA_FOREIGN_KEY_MESSAGE,
+} from './global-exception.filter';
 
 /**
  * As 6 rotas de #86 que hoje respondem 500 por um erro previsível do Prisma.
@@ -44,9 +48,9 @@ const OTHER_ID = '11111111-1111-4111-8111-111111111111';
 const PRISMA_LEAK =
   /Product|Category|AffiliateLink|FeedbackLike|StatusIncident|fkey|_key|constraint|prisma|invocation/i;
 
-function prismaError(code: string, meta: Record<string, unknown>) {
+function prismaError(code: string, meta: Record<string, unknown>, invocation = 'model.op') {
   return new Prisma.PrismaClientKnownRequestError(
-    `Invalid \`prisma.model.op()\` invocation: constraint \`Model_field_key\` failed (${code})`,
+    `Invalid \`prisma.${invocation}()\` invocation: constraint \`Model_field_key\` failed (${code})`,
     { code, clientVersion: 'test', meta },
   );
 }
@@ -57,6 +61,7 @@ function buildPrismaMock() {
     product: {
       update: jest.fn(),
       create: jest.fn(),
+      delete: jest.fn(),
       findUnique: jest.fn(),
     },
     category: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn() },
@@ -179,7 +184,7 @@ describe('GlobalExceptionFilter nas rotas de #86', () => {
 
   it('POST /products com categoryId inexistente -> 400 (P2003)', async () => {
     prisma.product.create.mockRejectedValue(
-      prismaError('P2003', { field_name: 'Product_categoryId_fkey (index)' }),
+      prismaError('P2003', { field_name: 'Product_categoryId_fkey (index)' }, 'product.create'),
     );
 
     const res = await request(app.getHttpServer())
@@ -188,6 +193,19 @@ describe('GlobalExceptionFilter nas rotas de #86', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.statusCode).toBe(400);
+    expect(res.body.message).toBe(PRISMA_FOREIGN_KEY_MESSAGE);
+    expectNoPrismaLeak(res.body);
+  });
+
+  it('DELETE /products/:id com dependentes (Feedback/AffiliateLink/CampaignProduct) -> 409 com mensagem de remoção, não "registro não existe" (P2003)', async () => {
+    prisma.product.delete.mockRejectedValue(
+      prismaError('P2003', { field_name: 'Feedback_productId_fkey (index)' }, 'product.delete'),
+    );
+
+    const res = await request(app.getHttpServer()).delete(`/api/v1/products/${OTHER_ID}`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe(PRISMA_FOREIGN_KEY_DELETE_MESSAGE);
     expectNoPrismaLeak(res.body);
   });
 
