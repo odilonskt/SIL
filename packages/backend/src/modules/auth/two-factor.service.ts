@@ -7,6 +7,10 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 
 const BACKUP_CODE_COUNT = 10;
 const ISSUER = 'SIL';
+// O `verify` do otplib v13 LANÇA (não devolve `valid: false`) para tudo que não sejam 6 dígitos ASCII, inclusive
+// com um espaço sobrando. Um código de backup (10 hex) ou um erro de digitação virava 500 antes de chegar à
+// conferência do código de backup.
+const TOTP_TOKEN_FORMAT = /^\d{6}$/;
 
 @Injectable()
 export class TwoFactorService {
@@ -51,8 +55,7 @@ export class TwoFactorService {
     }
 
     const secret = this.credentialCrypto.decrypt(user.twoFactorSecret);
-    const result = await verify({ secret, token: code });
-    if (!result.valid) {
+    if (!(await this.isValidTotp(secret, code))) {
       throw new BadRequestException('Código inválido');
     }
 
@@ -92,8 +95,7 @@ export class TwoFactorService {
     }
 
     const secret = this.credentialCrypto.decrypt(user.twoFactorSecret);
-    const totpResult = await verify({ secret, token: code });
-    if (totpResult.valid) {
+    if (await this.isValidTotp(secret, code)) {
       return true;
     }
 
@@ -110,6 +112,16 @@ export class TwoFactorService {
       data: { usedAt: new Date() },
     });
     return true;
+  }
+
+  /** TOTP do app autenticador; qualquer coisa fora do formato (ex.: código de backup) é só "não é TOTP". */
+  private async isValidTotp(secret: string, code: string): Promise<boolean> {
+    const token = code.trim();
+    if (!TOTP_TOKEN_FORMAT.test(token)) {
+      return false;
+    }
+    const result = await verify({ secret, token });
+    return result.valid;
   }
 
   private hashBackupCode(code: string): string {
