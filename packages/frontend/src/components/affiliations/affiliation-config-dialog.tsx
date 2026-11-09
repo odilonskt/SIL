@@ -135,7 +135,7 @@ export function AffiliationConfigDialog({
           ))}
         </ol>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-4">
           {formError && (
             <Alert variant="destructive">
               <AlertDescription>{formError}</AlertDescription>

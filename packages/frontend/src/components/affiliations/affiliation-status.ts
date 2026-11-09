@@ -10,12 +10,7 @@ import type {
  * com `verified: false` (loja sem API para checar a tag) vira `unverifiable`, nunca "conectado".
  */
 export type AffiliationState =
-  | "coming_soon"
-  | "not_configured"
-  | "pending"
-  | "unverifiable"
-  | "connected"
-  | "invalid";
+  "coming_soon" | "not_configured" | "pending" | "unverifiable" | "connected" | "invalid";
 
 export function resolveAffiliationState(
   provider: MarketplaceProvider,

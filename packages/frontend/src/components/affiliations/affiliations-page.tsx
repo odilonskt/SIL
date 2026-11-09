@@ -7,7 +7,10 @@ import { useTranslations } from "next-intl";
 import { MARKETPLACE_LABEL } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
-import { AffiliationsGridSkeleton, AffiliationsSkeleton } from "@/components/skeletons/page-skeletons";
+import {
+  AffiliationsGridSkeleton,
+  AffiliationsSkeleton,
+} from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadError } from "@/components/ui/load-error";
 import { SkeletonRegion } from "@/components/ui/skeleton";
@@ -39,7 +42,6 @@ export function AffiliationsPage() {
   const [configuring, setConfiguring] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setHasError(false);
     try {
       const [loadedProviders, loadedTags] = await Promise.all([
         listMarketplaceProviders(),
@@ -47,6 +49,7 @@ export function AffiliationsPage() {
       ]);
       setProviders(loadedProviders);
       setTags(loadedTags);
+      setHasError(false);
     } catch {
       setProviders((prev) => prev ?? []);
       setHasError(true);
@@ -127,7 +130,9 @@ export function AffiliationsPage() {
       </SkeletonRegion>
     );
   } else if (hasError && providers.length === 0) {
-    body = <LoadError message={t("errorLoad")} onRetry={() => void load()} retryLabel={t("retry")} />;
+    body = (
+      <LoadError message={t("errorLoad")} onRetry={() => void load()} retryLabel={t("retry")} />
+    );
   } else if (providers.length === 0) {
     body = <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>;
   } else {
@@ -136,7 +141,11 @@ export function AffiliationsPage() {
     body = (
       <>
         {hasError && (
-          <LoadError message={t("errorRefresh")} onRetry={() => void load()} retryLabel={t("retry")} />
+          <LoadError
+            message={t("errorRefresh")}
+            onRetry={() => void load()}
+            retryLabel={t("retry")}
+          />
         )}
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {providers.map((provider) => {
