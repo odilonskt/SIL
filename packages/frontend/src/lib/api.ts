@@ -51,9 +51,16 @@ export function shouldRedirectToLogin(error: {
   return error.response?.status === 401 && !isAuthCheck;
 }
 
+/**
+ * Sem timeout, uma API que não responde deixa a tela no skeleton para sempre. Com ele, a
+ * requisição falha e as telas mostram o erro com "tentar novamente". 30 s cobre upload lento.
+ */
+export const API_TIMEOUT_MS = 30_000;
+
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api/v1`,
   withCredentials: true,
+  timeout: API_TIMEOUT_MS,
 });
 
 api.interceptors.response.use(
