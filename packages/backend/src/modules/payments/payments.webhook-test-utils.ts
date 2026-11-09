@@ -173,6 +173,23 @@ export function createFakePrisma() {
           return { ...row };
         },
       ),
+      // Atômico como o UPDATE ... WHERE status do Postgres: só quem ainda vê o status esperado vence.
+      updateMany: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string; status: string };
+          data: Record<string, unknown>;
+        }) => {
+          const row = [...payments.values()].find(
+            (r) => r.id === where.id && r.status === where.status,
+          );
+          if (!row) return { count: 0 };
+          Object.assign(row, data);
+          return { count: 1 };
+        },
+      ),
       findFirst: jest.fn(
         async ({ where }: { where: { id?: unknown; userId?: string; status?: string } }) => {
           if (typeof where.id !== 'string') return null;
@@ -184,6 +201,8 @@ export function createFakePrisma() {
       ),
     },
     auditLog: { create: jest.fn() },
+    // Trava de linha (SELECT ... FOR UPDATE) da revogação: o fake serializa tudo, então só registra a chamada.
+    $queryRaw: jest.fn(),
     // Rollback de verdade: se o callback lança, o estado volta ao snapshot.
     $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) => {
       const snapshot = { events: clone(events), payments: clone(payments) };

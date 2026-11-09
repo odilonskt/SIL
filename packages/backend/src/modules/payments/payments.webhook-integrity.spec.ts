@@ -94,7 +94,12 @@ describe('PaymentsService webhook do Mercado Pago: integridade', () => {
 
       expect(result).toEqual({ received: true, duplicate: false });
       expect(ctx.prisma.subscription.upsert).not.toHaveBeenCalled();
-      expect(ctx.referrals.recordConversion).not.toHaveBeenCalled();
+      // Não reativa, mas devolve a conversão: ela pode ter falhado depois do commit da 1ª entrega
+      // (recordConversion é idempotente, então refazê-la é seguro).
+      expect(ctx.referrals.recordConversion).toHaveBeenCalledTimes(1);
+      expect(ctx.referrals.recordConversion).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-1', paymentId: ctx.getPayment('999')?.id }),
+      );
       expect(ctx.getEvent('mercadopago', '999:approved')).toMatchObject({ status: 'PROCESSED' });
     });
 
@@ -260,12 +265,30 @@ describe('PaymentsService webhook do Mercado Pago: integridade', () => {
       );
     });
 
-    it('registra a conversão de indicação só depois do commit e não falha o webhook se ela falhar', async () => {
+    it('se a conversão de indicação falhar, o evento volta a FAILED e a reentrega refaz só a conversão', async () => {
       ctx.setProviderPayment(mpPayment());
       ctx.referrals.recordConversion.mockRejectedValueOnce(new Error('indicação fora do ar'));
 
-      await expect(ctx.deliver('999')).resolves.toEqual({ received: true, duplicate: false });
+      await expect(ctx.deliver('999')).rejects.toThrow('indicação fora do ar');
 
+      // O dinheiro já foi tratado e fica assim; só o evento reabre para a reentrega.
+      expect(ctx.getPayment('999')?.status).toBe('CONFIRMED');
+      expect(ctx.getEvent('mercadopago', '999:approved')).toMatchObject({
+        status: 'FAILED',
+        lastError: 'indicação fora do ar',
+      });
+
+      // Reentrega do provedor: não reativa o plano, mas a conversão é tentada de novo e agora passa.
+      await expect(ctx.deliver('999', 'req-2')).resolves.toEqual({
+        received: true,
+        duplicate: false,
+      });
+
+      expect(ctx.prisma.subscription.upsert).toHaveBeenCalledTimes(1);
+      expect(ctx.referrals.recordConversion).toHaveBeenCalledTimes(2);
+      expect(ctx.referrals.recordConversion).toHaveBeenLastCalledWith(
+        expect.objectContaining({ userId: 'user-1', paymentId: ctx.getPayment('999')?.id }),
+      );
       expect(ctx.getEvent('mercadopago', '999:approved')).toMatchObject({ status: 'PROCESSED' });
     });
   });
@@ -340,6 +363,57 @@ describe('PaymentsService webhook do Mercado Pago: integridade', () => {
 
       expect(ctx.getPayment('999')?.status).toBe('REFUNDED');
       expect(ctx.planAccess.revokePaidPlan).not.toHaveBeenCalled();
+    });
+
+    it('trava a assinatura antes de checar a renovação (renovação concorrente não é revogada)', async () => {
+      ctx.setProviderPayment(mpPayment({ status: 'refunded' }));
+
+      await ctx.deliver('999');
+
+      const lock = ctx.prisma.$queryRaw.mock.invocationCallOrder[0];
+      const renewalCheck = ctx.prisma.payment.findFirst.mock.invocationCallOrder[0];
+      expect(lock).toBeLessThan(renewalCheck);
+    });
+
+    it('"renovação mais recente" é a de confirmação mais recente, não a de checkout mais recente', async () => {
+      ctx.setProviderPayment(mpPayment({ status: 'refunded' }));
+
+      await ctx.deliver('999');
+
+      // Sem confirmedAt (linha antiga), a referência cai no createdAt.
+      expect(ctx.prisma.payment.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [
+              { confirmedAt: { gt: new Date(1000) } },
+              { confirmedAt: null, createdAt: { gt: new Date(1000) } },
+            ],
+          }),
+        }),
+      );
+    });
+
+    it('com confirmedAt gravado, ele (e não o createdAt do checkout) é a referência', async () => {
+      ctx.seedPayment('999', {
+        userId: 'user-1',
+        status: 'CONFIRMED',
+        createdAt: new Date(1000),
+        confirmedAt: new Date(5000),
+      });
+      ctx.setProviderPayment(mpPayment({ status: 'refunded' }));
+
+      await ctx.deliver('999');
+
+      expect(ctx.prisma.payment.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [
+              { confirmedAt: { gt: new Date(5000) } },
+              { confirmedAt: null, createdAt: { gt: new Date(5000) } },
+            ],
+          }),
+        }),
+      );
     });
 
     it('assinatura já está em outro plano: não revoga', async () => {
@@ -534,6 +608,7 @@ describe('PaymentsService webhook do Mercado Pago: integridade', () => {
         status: 'CONFIRMED',
         ipAddress: '203.0.113.7',
         amount: 99,
+        confirmedAt: expect.any(Date),
       });
       expect(ctx.getPayment(PENDING_REF)).toBeUndefined();
       expect(ctx.prisma.payment.upsert).not.toHaveBeenCalled();

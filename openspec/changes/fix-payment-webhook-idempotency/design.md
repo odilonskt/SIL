@@ -31,13 +31,18 @@ Idempotência por `data.id` sozinho confunde "já vi este pagamento" com "já pr
   corrige de passagem o descarte silencioso, mas **não fecha #92** (pagamento sem plano), que segue com o seu escopo.
 - **Revogação por `PlanAccessService.revokePaidPlan(userId, tx?)`.** Reverte a assinatura para o plano FREE ativo
   (sem `expiresAt`); sem plano FREE, `CANCELED`; sem assinatura, no-op. Aceita o cliente da transação para revogar na
-  mesma transação do evento. Só revoga se o `Payment` estava `CONFIRMED`, o usuário não tem `Payment` `CONFIRMED` mais
-  recente e a assinatura ainda está no plano da `external_reference`.
+  mesma transação do evento. Só revoga se o `Payment` estava `CONFIRMED`, o usuário não tem outro `Payment` `CONFIRMED`
+  confirmado depois (ordem por `Payment.confirmedAt`, não por `createdAt`, que é o do checkout; linhas antigas sem
+  `confirmedAt` caem no `createdAt`) e a assinatura ainda está no plano da `external_reference`. A linha da
+  assinatura é travada (`SELECT ... FOR UPDATE`) antes dessa decisão, na mesma ordem do `approved` (assinatura, depois
+  pagamento, sem deadlock), para uma renovação concorrente não ser revogada logo após pagar.
 - **`charged_back` mapeia para `REFUNDED`.** O enum `PaymentStatus` não tem `CHARGED_BACK` (migration de enum não
   vale aqui); a distinção fica na auditoria (`PAYMENT_REFUNDED` x `PAYMENT_CHARGED_BACK`).
 - **Conversão de indicação fora da transação, depois do commit.** `ReferralsService.recordConversion` é idempotente
-  (unique em `paymentId`/`referredUserId`) e usa o próprio cliente Prisma; uma falha nela é logada e não derruba o
-  webhook (o dinheiro já está tratado). Era assim antes (chamada depois do `upsert`).
+  (unique em `paymentId`/`referredUserId`) e usa o próprio cliente Prisma; uma falha nela volta o evento para `FAILED`
+  e sobe como 500: o dinheiro já está tratado e não é desfeito, mas a reentrega do provedor (ou o reprocesso do admin)
+  devolve a mesma conversão (um `approved` de `Payment` já `CONFIRMED` só reaplica a conversão, sem reativar o plano)
+  e a comissão não se perde. Antes a falha só era logada e a comissão sumia, porque o evento já estava `PROCESSED`.
 - **`ts`: unidade, reentrega e janela (tarefa 1.1, pesquisa feita em 2026-11-06).**
   - Unidade: as páginas oficiais de webhooks do Mercado Pago divergem. Um exemplo traz `ts=1704908010` (10 dígitos,
     segundos) e outro `ts=1742505638683` (13 dígitos, milissegundos). A doc não declara a unidade. Decisão: normalizar

@@ -206,6 +206,21 @@ describe('PaymentReconciliationService', () => {
     expect(notifications.create).not.toHaveBeenCalled();
   });
 
+  it('falha na notificação não grava o AuditLog: o retry do job ainda avisa os ADMIN', async () => {
+    const { prisma, notifications, service } = build([remote()]);
+    notifications.create.mockRejectedValueOnce(new Error('notificações fora do ar'));
+
+    await expect(service.reconcile(NOW)).rejects.toThrow('notificações fora do ar');
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+
+    // Retry (BullMQ): a divergência continua nova, é notificada e só então registrada.
+    const retry = await service.reconcile(NOW);
+
+    expect(retry).toMatchObject({ newFindings: 1, notifiedAdmins: 2 });
+    expect(prisma.auditLog.create).toHaveBeenCalledTimes(1);
+    expect(notifications.create).toHaveBeenCalledTimes(3); // 1 que falhou + 2 ADMIN no retry
+  });
+
   it('nunca corrige sozinha: só lê Payment e escreve AuditLog/notificação', async () => {
     const { prisma, service } = build([remote()]);
     Object.assign(prisma.payment, { update: jest.fn(), upsert: jest.fn(), create: jest.fn() });
