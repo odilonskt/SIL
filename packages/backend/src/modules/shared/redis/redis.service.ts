@@ -5,7 +5,8 @@ import Redis from 'ioredis';
 @Injectable()
 export class RedisService implements OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
-  private readonly client: Redis;
+  /** Cliente cru: quem precisa falhar fechado (limites de segurança) trata o erro por conta própria. */
+  readonly client: Redis;
 
   constructor(config: ConfigService) {
     this.client = new Redis(config.get<string>('REDIS_URL') || 'redis://localhost:6379', {
