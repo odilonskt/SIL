@@ -10,6 +10,7 @@ on:
       - develop
   push:
     branches:
+      - main
       - develop
 
 permissions:
@@ -24,10 +25,30 @@ env:
   DATABASE_URL: postgresql://test:test@localhost:5432/test_db
 
 jobs:
+  branch-flow:
+    name: Fluxo de branches
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      # head/base só entram por env: o nome do branch é controlado pelo autor do PR (injeção de script em run:).
+      - name: 🔀 Validar par head/base
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          case "$BASE_REF" in
+            main)
+              printf '%s' "$HEAD_REF" | grep -Eq '^(release|hotfix)/.+'                || { echo "::error::main só aceita PR de release/* ou hotfix/*"; exit 1; } ;;
+            develop)
+              printf '%s' "$HEAD_REF" | grep -Eq '^(feat|feature|fix|bugfix|chore|docs|ci|refactor|test|perf|build|style|ai|release|hotfix)/.+'                || { echo "::error::prefixo de branch inválido para develop"; exit 1; } ;;
+            *) echo "Base fora de main/develop: ignorada" ;;
+          esac
+
   commitlint:
     name: Commits semânticos
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -53,7 +74,7 @@ jobs:
 
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: 📥 Clonar repositório
@@ -82,7 +103,7 @@ jobs:
 
   type-check:
     name: Type Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: 📥 Clonar repositório
@@ -107,7 +128,7 @@ jobs:
 
   test:
     name: Testes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: 📥 Clonar repositório
@@ -143,7 +164,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: 📥 Clonar repositório
@@ -173,7 +194,7 @@ jobs:
 
   audit:
     name: Auditoria de dependências (consultivo)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -194,7 +215,7 @@ jobs:
   dependency-review:
     name: Revisão de dependências (consultivo)
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -214,7 +235,7 @@ jobs:
     # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
     if: always()
     needs: [commitlint, lint, type-check, test, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: ✅ Verificar resultados

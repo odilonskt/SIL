@@ -14,6 +14,13 @@ model User {
   password                  String?
   role                      Role                       @default(USER)
   isActive                  Boolean                    @default(true)
+  // Preenchido quando um provedor OAuth que afirma e-mail verificado cria a
+  // conta, ou quando o dono prova a posse do e-mail redefinindo a senha pelo
+  // link enviado a ele (resetPassword). Sem backfill: usuários existentes
+  // ficam null até uma dessas duas provas acontecerem. Usado por
+  // AuthService.oauthLogin para decidir se um login social pode se vincular
+  // a uma conta já existente pelo e-mail (fix-oauth-account-takeover).
+  emailVerifiedAt           DateTime?
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
   logs                      AuditLog[]
@@ -53,6 +60,8 @@ model User {
   twoFactorEnabled          Boolean                    @default(false)
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
+  channelLists              ChannelList[]
+  marketplacePreviewUsages  MarketplacePreviewUsage[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -65,6 +74,23 @@ model AiGeneration {
   cached    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Uso de POST /marketplace/preview por usuário (#79, #209): cada chamada consome as
+// credenciais de app da plataforma nos marketplaces. Base da cota mensal (cached=false)
+// e do limite por minuto (todas as linhas). Sem URL, IP nem corpo do provedor.
+model MarketplacePreviewUsage {
+  id          String      @id @default(uuid())
+  userId      String
+  marketplace Marketplace
+  // true = servido do cache: não chamou o provider nem gasta cota mensal, conta no limite por minuto.
+  cached      Boolean     @default(false)
+  // Resultado da chamada ao provider: true = devolveu dados; false = erro (também gasta cota).
+  success     Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
@@ -180,6 +206,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Notification {
@@ -214,15 +241,17 @@ model PasswordResetToken {
 // usam esta mesma tabela, com o mesmo ciclo de vida (expira, é usado uma
 // vez só).
 model TelegramLinkCode {
-  id        String    @id @default(uuid())
-  userId    String
-  codeHash  String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String    @id @default(uuid())
+  userId     String
+  codeHash   String    @unique
+  telegramId String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([telegramId])
 }
 
 // Estado do assistente conversacional "/montarproduto" e "/divulgar" do bot
@@ -333,6 +362,9 @@ model Plan {
   // Nulo = ilimitado, mesmo padrão de maxAffiliateLinksPerMonth.
   maxContentTemplates       Int?
   maxChannelSignatures      Int?
+  // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
+  maxChannelLists           Int?
+  maxChannelListItems       Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -341,6 +373,9 @@ model Plan {
   // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
   // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
   maxAiGenerationsPerMonth  Int            @default(30)
+  // Cota mensal de previews de marketplace (credenciais da plataforma). 0 = plano sem direito (403);
+  // Int, não Int?: null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
+  maxMarketplacePreviewsPerMonth Int         @default(30)
   isActive                  Boolean        @default(true)
   createdAt                 DateTime       @default(now())
   subscriptions             Subscription[]
@@ -355,10 +390,19 @@ model Payment {
   // nunca a linha em si (ver onDelete: SetNull abaixo).
   userId             String?
   provider           String
+  // Muda de significado ao longo da vida da linha: nasce "pending:<id>" no checkout
+  // e passa a ser o id do pagamento no provedor na confirmação. NÃO é o número da
+  // transação exibido ao usuário — para isso use `id`, que nunca muda.
   externalReference  String              @unique
   amount             Float
   status             PaymentStatus       @default(PENDING)
+  // IP de origem do checkout (req.ip, já resolvido por TRUST_PROXY_HOPS). Vem do
+  // usuário no checkout; nunca do webhook (que vem do servidor do provedor).
+  ipAddress          String?
   createdAt          DateTime            @default(now())
+  // Instante da confirmação (webhook approved). A ordem entre pagamentos do mesmo usuário na revogação por
+  // reembolso usa este campo, não `createdAt` (que é o do checkout). Null em linhas anteriores: cai no createdAt.
+  confirmedAt        DateTime?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 
@@ -430,12 +474,27 @@ model ReferralConversion {
 }
 
 model WebhookEvent {
-  id              String   @id @default(uuid())
+  id              String             @id @default(uuid())
   provider        String
   externalEventId String
-  processedAt     DateTime @default(now())
+  // Guardamos só ids e status do provedor — nunca o corpo bruto da notificação
+  // (poderia trazer dado pessoal do pagamento). RECEIVED é gravado ANTES de
+  // processar os efeitos (ver payments.service.ts), para que uma falha no meio
+  // não perca rastro; PROCESSED/FAILED são o resultado; IGNORED é reservado
+  // para fluxos que recebem o evento mas não têm efeito a aplicar (ex.: Stripe
+  // "IGNORED"), sem necessidade de registrar linha hoje.
+  status          WebhookEventStatus @default(RECEIVED)
+  // Reprocessamento (manual, via admin, ou nova entrega do provedor) incrementa
+  // em vez de duplicar a linha — a chave única continua sendo provider+externalEventId.
+  attempts        Int                @default(1)
+  // Mensagem de erro truncada (sem stack trace, sem payload): só o necessário
+  // para o operador decidir se reprocessa.
+  lastError       String?
+  receivedAt      DateTime           @default(now())
+  processedAt     DateTime?
 
   @@unique([provider, externalEventId])
+  @@index([status])
 }
 
 model SupportTicket {
@@ -451,6 +510,7 @@ model SupportTicket {
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([status, createdAt])
 }
 
 model LegalDocument {
@@ -553,6 +613,34 @@ model ChannelSignature {
   @@index([userId])
 }
 
+// Lista nomeada de conexões de canal onde o composer rápido publica (#206, pai #174). Sempre escopada por
+// userId; teto de listas e de itens por plano (Plan.maxChannelLists / maxChannelListItems, null = ilimitado).
+model ChannelList {
+  id        String            @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     ChannelListItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+// Apagar a conexão (ou a lista) remove só o item: a outra ponta e o histórico de envios (SalesPostTarget) ficam.
+model ChannelListItem {
+  id                 String           @id @default(uuid())
+  channelListId      String
+  socialConnectionId String
+  createdAt          DateTime         @default(now())
+  channelList        ChannelList      @relation(fields: [channelListId], references: [id], onDelete: Cascade)
+  socialConnection   SocialConnection @relation(fields: [socialConnectionId], references: [id], onDelete: Cascade)
+
+  @@unique([channelListId, socialConnectionId])
+  @@index([socialConnectionId])
+}
+
 model Campaign {
   id                 String               @id @default(uuid())
   userId             String
@@ -592,13 +680,16 @@ model CampaignProduct {
 }
 
 model MarketplaceTag {
-  id           String      @id @default(uuid())
-  userId       String
-  marketplace  Marketplace
-  affiliateTag String
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String               @id @default(uuid())
+  userId        String
+  marketplace   Marketplace
+  affiliateTag  String
+  status        MarketplaceTagStatus @default(PENDING)
+  lastCheckedAt DateTime?
+  lastError     String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, marketplace])
 }
@@ -628,6 +719,7 @@ model SocialConnection {
   targets    SalesPostTarget[]
   campaigns  Campaign[]
   channelSignatures ChannelSignature[]
+  channelListItems  ChannelListItem[]
 
   @@index([userId])
 }
@@ -645,6 +737,10 @@ model SalesPost {
   imageUrl        String?
   status          SalesPostStatus   @default(DRAFT)
   scheduledAt     DateTime?
+  // Idempotency-Key do composer (#208) e hash do corpo da requisição: mesma chave + mesmo corpo devolve o
+  // mesmo post. Nulo nos posts sem chave (manual, campanha, rascunho); nulos não colidem no índice único.
+  idempotencyKey  String?
+  idempotencyHash String?
   createdAt       DateTime          @default(now())
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   affiliateLink   AffiliateLink?    @relation(fields: [affiliateLinkId], references: [id])
@@ -652,7 +748,8 @@ model SalesPost {
   targets         SalesPostTarget[]
 
   @@unique([campaignId, jobId])
-  @@index([userId])
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
   @@index([campaignId])
   @@index([affiliateLinkId])
 }
@@ -664,12 +761,16 @@ model SalesPostTarget {
   status       SalesPostStatus      @default(DRAFT)
   sentAt       DateTime?
   errorMessage String?
+  // Texto final deste destino (corpo + assinatura + link ?t=) gravado pelo composer (#208). Nulo = o dispatch
+  // publica SalesPost.message, como sempre.
+  message      String?
   salesPost    SalesPost            @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
   connection   SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   clicks       AffiliateLinkClick[]
 
   @@index([salesPostId])
   @@index([connectionId])
+  @@index([status])
 }
 
 enum Role {
@@ -695,6 +796,12 @@ enum CouponKind {
 enum CouponStatus {
   ACTIVE
   PAUSED
+}
+
+enum MarketplaceTagStatus {
+  PENDING
+  CONNECTED
+  INVALID
 }
 
 enum Marketplace {
@@ -768,6 +875,13 @@ enum PaymentStatus {
   CONFIRMED
   FAILED
   REFUNDED
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
 }
 
 enum SupportTicketStatus {

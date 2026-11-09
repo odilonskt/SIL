@@ -43,6 +43,10 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -154,6 +158,11 @@
   --accent: oklch(0.87 0.27 145);
   --accent-foreground: oklch(0.145 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Sucesso/aviso: texto escuro sobre fundo claro do token (≥ 4,5:1). */
+  --success: oklch(0.52 0.17 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.8 0.16 80);
+  --warning-foreground: oklch(0.145 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   /* Foco: verde escuro, ≥ 3:1 contra --background, --card e --muted (neon claro daria ~1,5:1). */
@@ -191,6 +200,10 @@
   --accent: oklch(0.87 0.27 145);
   --accent-foreground: oklch(0.145 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.8 0.2 150);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.82 0.16 80);
+  --warning-foreground: oklch(0.145 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.87 0.27 145);
@@ -207,6 +220,18 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.87 0.27 145);
+}
+
+/* Fumadocs (/docs) nos tokens do app (change redesign-neon-premium-ui). O fumadocs usa text-fd-primary em links
+   e itens ativos, então o primário não pode ser o neon no claro (falha 4,5:1): --ring é verde escuro no claro
+   (5,6:1 sobre branco) e neon no escuro; o texto sobre ele é --background. Fill de acento: neon a 18%. */
+:root,
+.dark {
+  --color-fd-primary: var(--ring);
+  --color-fd-primary-foreground: var(--background);
+  --color-fd-ring: var(--ring);
+  --color-fd-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
+  --color-fd-accent-foreground: var(--foreground);
 }
 
 @layer base {
@@ -296,5 +321,25 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   .marquee-fade {
     mask-image: none;
     -webkit-mask-image: none;
+  }
+}
+
+/* Destaque neon pontual (change redesign-neon-premium-ui): use em 1-2 elementos por tela. */
+@utility glow-primary {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent),
+    0 0 24px -4px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+@utility gradient-primary-soft {
+  background-image: radial-gradient(
+    60% 60% at 50% 0%,
+    color-mix(in oklab, var(--primary) 18%, transparent),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-primary {
+    box-shadow: none;
   }
 }

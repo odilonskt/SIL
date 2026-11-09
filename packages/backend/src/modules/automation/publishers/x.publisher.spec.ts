@@ -10,8 +10,13 @@ describePublisherContract(
     accessToken: 'c',
     accessTokenSecret: 'd',
   }),
+  undefined,
+  {
+    nonJson200Succeeds: false,
+    unconfirmed200Succeeds: false,
+    confirmation: { status: 201, body: '{"data":{"id":"1445880548472328192","text":"oferta"}}' },
+  },
 );
-
 describe('XPublisher (credencial incompleta)', () => {
   const full = { consumerKey: 'a', consumerSecret: 'b', accessToken: 'c', accessTokenSecret: 'd' };
 

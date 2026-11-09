@@ -29,3 +29,22 @@ describe('RegisterDto.ref', () => {
     await expect(pipe.transform({ ...base, ref }, meta)).rejects.toMatchObject({ status: 400 });
   });
 });
+
+describe('RegisterDto.name (#81)', () => {
+  it('aceita 100 caracteres, o limite exato', async () => {
+    const name = 'a'.repeat(100);
+    await expect(pipe.transform({ ...base, name }, meta)).resolves.toMatchObject({ name });
+  });
+
+  it('rejeita 101 caracteres com 400', async () => {
+    await expect(pipe.transform({ ...base, name: 'a'.repeat(101) }, meta)).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it('continua exigindo pelo menos 2 caracteres', async () => {
+    await expect(pipe.transform({ ...base, name: 'A' }, meta)).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+});

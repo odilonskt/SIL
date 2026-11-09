@@ -18,5 +18,6 @@ import { ContentTemplatesService } from './content-templates.service';
     ChannelSignatureService,
     ContentPreviewService,
   ],
+  exports: [ContentTemplatesService, ChannelSignatureService],
 })
 export class ContentModule {}

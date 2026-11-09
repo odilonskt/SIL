@@ -24,7 +24,7 @@ export class DataRetentionService {
     };
     const data = { ip: null, userAgent: null };
 
-    const [views, clicks, pending] = await Promise.all([
+    const [views, clicks, pending, sessions] = await Promise.all([
       this.prisma.productViewLog.updateMany({ where, data }),
       this.prisma.affiliateLinkClick.updateMany({ where, data }),
       this.prisma.statusSubscriber.deleteMany({
@@ -33,8 +33,15 @@ export class DataRetentionService {
           createdAt: { lt: new Date(now - PENDING_SUBSCRIBER_DAYS * DAY_MS) },
         },
       }),
+      // Session nunca expira sozinha no banco: sem isso a tabela só cresce (uma linha por login).
+      this.prisma.session.deleteMany({ where: { expiresAt: { lt: new Date(now) } } }),
     ]);
 
-    return { views: views.count, clicks: clicks.count, pendingSubscribers: pending.count };
+    return {
+      views: views.count,
+      clicks: clicks.count,
+      pendingSubscribers: pending.count,
+      expiredSessions: sessions.count,
+    };
   }
 }

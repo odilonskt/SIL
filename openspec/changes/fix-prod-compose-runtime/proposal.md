@@ -24,7 +24,8 @@ efetivamente passe, o que depende dela e da remoção do curl.
 
 - Adicionar o serviço `redis` (`redis:7-alpine`) ao `docker-compose.prod.yml`, com volume nomeado, persistência AOF,
   healthcheck `redis-cli ping`, `restart: unless-stopped`, rede `feedback-network` e **sem porta publicada no host**.
-- `backend`: `REDIS_URL=redis://redis:6379` no `environment` e `depends_on` de `redis` com `service_healthy`.
+- `backend`: `REDIS_URL` no `environment`, apontando para `redis:6379` (com senha: `redis://:${REDIS_PASSWORD}@redis:6379`,
+  conforme `harden-compose-network-exposure`), e `depends_on` de `redis` com `service_healthy`.
 - Healthchecks do backend e do frontend em produção passam a usar só o que existe na imagem alpine (`wget` do busybox,
   em `127.0.0.1`), sem instalar pacote novo e sem alterar o estágio `development`.
 - Fora de escopo (apenas registrado): senha no Redis, remoção da porta publicada do Postgres em produção, tornar

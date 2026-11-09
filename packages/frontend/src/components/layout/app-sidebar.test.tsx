@@ -32,7 +32,9 @@ function setup(
   role = "USER"
 ) {
   (usePathname as jest.Mock).mockReturnValue(pathname);
-  (useAuth as jest.Mock).mockReturnValue({ user: { name: "Ana Silva", email: "ana@exemplo.com", role } });
+  (useAuth as jest.Mock).mockReturnValue({
+    user: { name: "Ana Silva", email: "ana@exemplo.com", role },
+  });
   return renderWithIntl(<SidebarProvider>{sidebar}</SidebarProvider>, locale);
 }
 
@@ -45,8 +47,14 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(10);
+    expect(within(nav).getAllByRole("link")).toHaveLength(11);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
+  });
+
+  it("tem o item Compor apontando para /compose", () => {
+    setup("/products", <AppSidebar />);
+
+    expect(screen.getByRole("link", { name: "Compor" })).toHaveAttribute("href", "/compose");
   });
 
   it("só o item ativo tem aria-current=page", () => {

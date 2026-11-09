@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -106,7 +107,7 @@ export class ShopeeProvider implements MarketplaceProvider {
       .update(`${appId}${timestamp}${payload}${secret}`)
       .digest('hex');
 
-    const response = await fetch(GRAPHQL_URL, {
+    const response = await fetchWithTimeout(GRAPHQL_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

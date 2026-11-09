@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLatestRequest } from "@/hooks/use-latest-request";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -56,6 +57,7 @@ export function useProductsList(): ProductsListState {
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
+  const startProductsRequest = useLatestRequest();
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -88,6 +90,8 @@ export function useProductsList(): ProductsListState {
   }, [user, loadCategories]);
 
   const loadProducts = useCallback(async () => {
+    // Só a requisição mais recente vale: a anterior é abortada e uma resposta velha nunca sobrescreve a nova.
+    const { signal } = startProductsRequest();
     setIsLoadingProducts(true);
     setError("");
     try {
@@ -98,15 +102,24 @@ export function useProductsList(): ProductsListState {
           category: categoryFilter !== "all" ? categoryFilter : undefined,
           search: debouncedSearch || undefined,
         },
+        signal,
       });
+      if (signal.aborted) {
+        return;
+      }
       setProducts(response.data.products);
       setMeta(response.data.meta);
     } catch (err) {
+      if (signal.aborted) {
+        return;
+      }
       setError(getApiErrorMessage(err, "Erro ao carregar produtos"));
     } finally {
-      setIsLoadingProducts(false);
+      if (!signal.aborted) {
+        setIsLoadingProducts(false);
+      }
     }
-  }, [page, categoryFilter, debouncedSearch]);
+  }, [page, categoryFilter, debouncedSearch, startProductsRequest]);
 
   useEffect(() => {
     if (user) {

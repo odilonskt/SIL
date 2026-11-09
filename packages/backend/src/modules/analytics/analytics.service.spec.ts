@@ -5,7 +5,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 
 interface PrismaMock {
   campaign: { findFirst: jest.Mock; findMany: jest.Mock };
-  salesPost: { findMany: jest.Mock };
+  salesPost: { findMany: jest.Mock; groupBy: jest.Mock };
   affiliateLinkClick: { count: jest.Mock; groupBy: jest.Mock };
   affiliateLink: { findMany: jest.Mock };
 }
@@ -17,7 +17,7 @@ describe('AnalyticsService', () => {
   beforeEach(async () => {
     prisma = {
       campaign: { findFirst: jest.fn(), findMany: jest.fn() },
-      salesPost: { findMany: jest.fn() },
+      salesPost: { findMany: jest.fn(), groupBy: jest.fn() },
       affiliateLinkClick: { count: jest.fn(), groupBy: jest.fn() },
       affiliateLink: { findMany: jest.fn() },
     };
@@ -89,13 +89,19 @@ describe('AnalyticsService', () => {
       });
     });
 
-    it('calcula publicações, falhas e CTR corretamente', async () => {
+    // Publications/failedPublications por agregação no banco (groupBy por
+    // status), nunca por findMany + .filter(...).length em array completo.
+    it('calcula publicações, falhas e CTR corretamente por agregação (groupBy por status)', async () => {
       prisma.campaign.findFirst.mockResolvedValue({ id: 'camp-1', name: 'Campanha' });
-      prisma.salesPost.findMany.mockResolvedValue([
-        { status: 'SENT', affiliateLinkId: 'link-1' },
-        { status: 'SENT', affiliateLinkId: 'link-1' },
-        { status: 'FAILED', affiliateLinkId: null },
-      ]);
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([
+            { status: 'SENT', _count: { _all: 2 } },
+            { status: 'FAILED', _count: { _all: 1 } },
+          ]);
+        }
+        return Promise.resolve([{ affiliateLinkId: 'link-1' }, { affiliateLinkId: null }]);
+      });
       prisma.affiliateLinkClick.count.mockResolvedValue(4);
 
       const result = await service.getCampaignAnalytics('user-1', 'camp-1');
@@ -104,13 +110,19 @@ describe('AnalyticsService', () => {
       expect(result.failedPublications).toBe(1);
       expect(result.clicks).toBe(4);
       expect(result.ctr).toBe(2);
+      expect(prisma.salesPost.findMany).not.toHaveBeenCalled();
     });
 
     // Critério (#106): "user-agent de robô conhecido ... fica fora das
     // contagens do usuário".
     it('dado que há cliques marcados como robô, quando calcula a contagem, então exclui isBot=true', async () => {
       prisma.campaign.findFirst.mockResolvedValue({ id: 'camp-1', name: 'Campanha' });
-      prisma.salesPost.findMany.mockResolvedValue([{ status: 'SENT', affiliateLinkId: 'link-1' }]);
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([{ status: 'SENT', _count: { _all: 1 } }]);
+        }
+        return Promise.resolve([{ affiliateLinkId: 'link-1' }]);
+      });
       prisma.affiliateLinkClick.count.mockResolvedValue(0);
 
       await service.getCampaignAnalytics('user-1', 'camp-1');
@@ -122,7 +134,7 @@ describe('AnalyticsService', () => {
 
     it('nunca fabrica conversões/receita estimada sem uma fonte real', async () => {
       prisma.campaign.findFirst.mockResolvedValue({ id: 'camp-1', name: 'Campanha' });
-      prisma.salesPost.findMany.mockResolvedValue([]);
+      prisma.salesPost.groupBy.mockResolvedValue([]);
 
       const result = await service.getCampaignAnalytics('user-1', 'camp-1');
 
@@ -140,6 +152,122 @@ describe('AnalyticsService', () => {
 
       expect(result).toEqual({ campaigns: [] });
       expect(prisma.salesPost.findMany).not.toHaveBeenCalled();
+    });
+
+    // runOnce (campaigns.service.ts) reaproveita o MESMO affiliateLinkId para
+    // todo post do mesmo produto numa campanha — N posts no mesmo link não
+    // podem multiplicar os cliques daquele link por N (issue #61).
+    it('dado 3 SalesPost no mesmo affiliateLinkId e 10 cliques, os cliques são contados uma vez por link distinto (nunca 30)', async () => {
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', name: 'Campanha', status: 'ACTIVE' },
+      ]);
+      prisma.salesPost.findMany.mockResolvedValue([
+        { campaignId: 'camp-1', status: 'SENT', affiliateLinkId: 'link-1' },
+        { campaignId: 'camp-1', status: 'SENT', affiliateLinkId: 'link-1' },
+        { campaignId: 'camp-1', status: 'SENT', affiliateLinkId: 'link-1' },
+      ]);
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([{ campaignId: 'camp-1', status: 'SENT', _count: { _all: 3 } }]);
+        }
+        return Promise.resolve([{ campaignId: 'camp-1', affiliateLinkId: 'link-1' }]);
+      });
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-1', _count: { _all: 10 } },
+      ]);
+      prisma.affiliateLinkClick.count.mockResolvedValue(10);
+
+      const result = await service.getCampaignsOverview('user-1');
+
+      expect(result.campaigns[0].clicks).toBe(10);
+    });
+
+    it('com várias campanhas, conta cliques em uma única query (sem N+1)', async () => {
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', name: 'A', status: 'ACTIVE' },
+        { id: 'camp-2', name: 'B', status: 'ACTIVE' },
+        { id: 'camp-3', name: 'C', status: 'ACTIVE' },
+      ]);
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([
+            { campaignId: 'camp-1', status: 'SENT', _count: { _all: 2 } },
+            { campaignId: 'camp-2', status: 'SENT', _count: { _all: 1 } },
+          ]);
+        }
+        return Promise.resolve([
+          { campaignId: 'camp-1', affiliateLinkId: 'link-1' },
+          { campaignId: 'camp-1', affiliateLinkId: 'link-2' },
+          { campaignId: 'camp-2', affiliateLinkId: 'link-3' },
+        ]);
+      });
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-1', _count: { _all: 4 } },
+        { affiliateLinkId: 'link-2', _count: { _all: 6 } },
+        { affiliateLinkId: 'link-3', _count: { _all: 3 } },
+      ]);
+
+      const result = await service.getCampaignsOverview('user-1');
+
+      expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledTimes(1);
+      expect(prisma.affiliateLinkClick.count).not.toHaveBeenCalled();
+      expect(result.campaigns.map((c) => c.clicks)).toEqual([10, 3, 0]);
+    });
+
+    // Overview deixa de depender de um findMany sem take (uma linha por
+    // SalesPost); status e links distintos vêm de salesPost.groupBy.
+    it('overview obtém status e links distintos por agregação, sem depender de findMany sem agregação para contar', async () => {
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', name: 'Campanha', status: 'ACTIVE' },
+      ]);
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([{ campaignId: 'camp-1', status: 'SENT', _count: { _all: 3 } }]);
+        }
+        return Promise.resolve([{ campaignId: 'camp-1', affiliateLinkId: 'link-1' }]);
+      });
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([]);
+
+      await service.getCampaignsOverview('user-1');
+
+      expect(prisma.salesPost.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ by: expect.arrayContaining(['campaignId', 'affiliateLinkId']) }),
+      );
+      expect(prisma.salesPost.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('paridade overview/detalhe (contagem de cliques compartilhada)', () => {
+    // Mesma implementação (countClicksForLinks) usada pelos dois fluxos:
+    // overview e detalhe nunca podem divergir pro mesmo conjunto de dados.
+    it('overview e detalhe devolvem a mesma contagem de cliques pro mesmo cenário (3 posts no mesmo link, 10 cliques)', async () => {
+      const countSpy = jest.spyOn(
+        service as unknown as { countClicksForLinks: (linkIds: string[]) => Promise<number> },
+        'countClicksForLinks',
+      );
+
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', name: 'Campanha', status: 'ACTIVE' },
+      ]);
+      prisma.campaign.findFirst.mockResolvedValue({ id: 'camp-1', name: 'Campanha' });
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([{ campaignId: 'camp-1', status: 'SENT', _count: { _all: 3 } }]);
+        }
+        return Promise.resolve([{ campaignId: 'camp-1', affiliateLinkId: 'link-1' }]);
+      });
+      prisma.affiliateLinkClick.count.mockResolvedValue(10);
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-1', _count: { _all: 10 } },
+      ]);
+
+      const overview = await service.getCampaignsOverview('user-1');
+      const detail = await service.getCampaignAnalytics('user-1', 'camp-1');
+
+      expect(overview.campaigns[0].clicks).toBe(10);
+      expect(detail.clicks).toBe(10);
+      expect(overview.campaigns[0].clicks).toBe(detail.clicks);
+      expect(countSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

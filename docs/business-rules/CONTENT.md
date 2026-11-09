@@ -1,0 +1,88 @@
+# Conteúdo: templates, assinaturas e IA (BR-CONT)
+
+Texto das publicações: templates com variáveis, assinatura por canal, limite de caracteres, prévia e geração de copy
+por IA. Uso em campanhas: [CAMPAIGNS.md](CAMPAIGNS.md). Cotas por plano: [SUBSCRIPTIONS_AND_PAYMENTS.md](SUBSCRIPTIONS_AND_PAYMENTS.md).
+
+Código: `modules/content/` (`content-templates.service.ts`, `utils/render-template.ts`, `utils/template-facts.ts`,
+`channel-char-limits.ts`, `channel-signature.service.ts`, `content-preview.service.ts`, `ai-content.service.ts`).
+Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.prisma:60-70,519-554`).
+
+## Regras críticas (forma completa)
+
+### BR-CONT-001 — Texto nunca afirma preço, desconto ou fato que o dado oficial não sustenta
+
+- **Domínio:** Conteúdo · **Tipo:** comercial (honestidade, CDC) · **Status:** parcial · **Prioridade:** P0 ·
+  **Candidata a OpenSpec**
+- **Descrição:** variáveis de preço e desconto só são preenchidas com dado do produto; a IA não inventa preço,
+  desconto, estoque, nota ou link; presets não fazem afirmação sem dado.
+- **Objetivo de negócio:** evitar propaganda enganosa e manter a regra "não prometer resultado".
+- **Ator:** usuário (template, IA), sistema (render).
+- **O que existe:** `{desconto}` nunca é preenchido (aguarda histórico de preço verificado, #184); linha com variável
+  vazia é removida; o prompt da IA proíbe inventar preço, desconto, estoque, nota e links.
+- **Lacunas:** `{preco_original}` é preenchido mesmo quando `originalPrice ≤ price` (permite "De R$ 50 por R$ 80",
+  `utils/template-facts.ts:43`); a saída da IA não é validada (só o prompt protege); nome e descrição do produto
+  entram crus no prompt (injeção); presets "urgencia-estoque" ("por tempo limitado") e "recomendacao-pessoal"
+  ("Andei usando e recomendo") afirmam algo sem dado (`content-template-presets.ts:34,39`).
+- **Validações obrigatórias (desejadas):** `preco_original` só se `originalPrice > price`; saída da IA sem URL nova
+  e sem número ausente nos dados; presets sem afirmação factual não verificável.
+- **Impacto no banco:** nenhum.
+- **Impacto na API:** `POST /content-templates/ai-generate`, `GET /content-templates/presets`, prévia.
+- **Evidência:** `utils/template-facts.ts:24-48`; `ai-content.service.ts:90-110`; `content-template-presets.ts:18-46`.
+- **Cenários de teste:** existentes `template-facts.spec.ts:14-45`. Faltam: `originalPrice < price` → linha "de"
+  removida; saída da IA com URL ou percentual inexistente → rejeitada.
+
+### BR-CONT-002 — Geração por IA limitada por usuário e plano
+
+- **Domínio:** Conteúdo · **Tipo:** comercial (cota) + técnica (custo) · **Status:** parcial · **Prioridade:** P1
+- **Descrição:** gerar copy exige usuário ativo, assinatura válida (inclusive FREE), produto `APPROVED`, no máximo
+  `AI_MAX_GENERATIONS_PER_MINUTE` por minuto (padrão 5) e `Plan.maxAiGenerationsPerMonth` por mês.
+- **Objetivo de negócio:** controlar custo do provedor de IA.
+- **Ator:** usuário autenticado (`userId` do token).
+- **Fluxo esperado:** checa cota → trava 1 geração simultânea por usuário (por instância) → chama o provedor
+  (timeout 20 s, sem retry, 512 tokens) → grava `AiGeneration` (sem texto) só após sucesso.
+- **Fluxos alternativos:** acima do limite por minuto → 429; mês esgotado → 403; geração simultânea → 429; produto não
+  aprovado → 404.
+- **Lacunas:** modelo fixo no código (`'claude-opus-5'`), sem `AI_CONTENT_MODEL` no `env.schema.ts`; sem cache
+  (todas as gerações são `cached = false`); trava por instância (N instâncias = N simultâneas); falha paga do
+  provedor não é contada; erros do provedor não são tratados (change `limitar-ia-conteudo` parcial).
+- **Impacto no banco:** `AiGeneration(userId, productId, cached, createdAt)`, índice `(userId, createdAt)`.
+- **Impacto na API:** `POST /content-templates/ai-generate`.
+- **Evidência:** `ai-content.service.ts:15-19,50-133`; `shared/plan-access/plan-access.service.ts:120-163`;
+  `config/env.schema.ts:102`; seed: FREE 10, pagos 100 (`prisma/seed.ts:35-139`, decisão comercial).
+- **Cenários de teste:** existentes `ai-content.service.spec.ts:51-144`; `plan-access.service.spec.ts:55-122`.
+  Faltam: timeout do provedor conta ou não na cota (decidir); duas instâncias simultâneas.
+
+## Demais regras (forma compacta)
+
+| ID | Nome | Status | Prior. | Regra / comportamento | Evidência | Testes |
+|---|---|---|---|---|---|---|
+| BR-CONT-003 | Template é do usuário | implementada | P0 | CRUD por `userId` (`updateOwned`/`deleteOwned`); alheio = 404 | `content-templates.service.ts:43-73` | `content-templates.service.spec.ts:86,116,145` |
+| BR-CONT-004 | Variáveis fechadas | implementada | P1 | `{nome}`, `{preco}`, `{preco_original}`, `{desconto}`, `{link}`, `{cupom}`, `{validade}`, `{marketplace}`; desconhecida → 400 com a lista; nome ≤ 100, corpo ≤ 4096 | `utils/render-template.ts:13-46`; `content-templates.service.ts:16-53`; `dto/create-content-template.dto.ts:4-30` | `render-template.spec.ts:11-45`; `content-templates.service.spec.ts:51-109` |
+| BR-CONT-005 | Linha sem valor some | implementada | P2 | Variável vazia ou indefinida remove a linha inteira; render não escapa (o publisher escapa) | `utils/render-template.ts:84-109` | `render-template.spec.ts:83-112` |
+| BR-CONT-006 | Usar template exige `{link}` | contraditória | P2 | Prévia e `run-once` recusam com 400; spec `validar-templates-de-conteudo` pede só aviso na prévia | `content-templates.service.ts:81-92`; `campaigns.service.ts:189-193` | `content-templates.service.spec.ts:161-184` |
+| BR-CONT-007 | Limite de caracteres por canal | parcial | P2 | X 280; Telegram, WhatsApp, Discord, VK, SAAS_FEED 4096; Instagram, TikTok Shop, Postiz 2200; LINE 5000; WeChat, Weibo, Notion 2000. Só aviso na prévia; o envio não corta nem recusa | `channel-char-limits.ts:18-32` | `channel-char-limits.spec.ts:5,12` |
+| BR-CONT-008 | Assinatura por canal | parcial | P2 | Exatamente um alvo (conexão ou plataforma); ≤ 300 caracteres; sem `{link}`/`{preco}`/`{preco_original}`/`{desconto}`; conexão própria; mais específica vence. **Só aplicada na prévia, nunca no envio**; variáveis desconhecidas passam literais | `channel-signature.service.ts:15-114`; `dto/exactly-one-channel-target.decorator.ts:30-58`; `prisma/schema.prisma:540-554` | `channel-signature.service.spec.ts:42-168` |
+| BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | P3 | `maxContentTemplates`/`maxChannelSignatures` (nulo = ilimitado) existem, mas o seed não define: ilimitado em todos os planos | `plan-access.service.ts:205-257`; `prisma/seed.ts:12-21` | `plan-access.service.spec.ts:208-284` |
+| BR-CONT-010 | Prévia | implementada | P2 | Template, conexão e link escopados por `userId`; sem link usa produto de exemplo (99,90/149,90); avisa limite, não corta | `content-preview.service.ts:57-155` | `content-preview.service.spec.ts:35-166` |
+| BR-CONT-011 | Presets e migração de sintaxe | implementada | P3 | 5 presets na sintaxe nova; `{{productName}}` → `{nome}` etc.; `productDescription`/`couponDiscount` sem conversão (vão para relatório) | `content-template-presets.ts:18-46`; `utils/template-syntax-migration.ts:11-39` | `template-syntax-migration.spec.ts:16-69` (testa presets antigos) |
+| BR-CONT-012 | Histórico de gerações de IA | ausente | P3 | `GET /content/generations` da spec `adopt-reference-product-structure` não existe | — | — |
+
+## Inconsistências
+
+- `AFFILIATE_COUPONS.md` e a spec `affiliate-coupons` citam `{{couponCode}}`, `{{couponDiscount}}`,
+  `{{couponExpires}}`; o código usa `{cupom}` e `{validade}` e não tem variável de desconto do cupom.
+- Spec `validar-templates-de-conteudo`: assinatura e limite valem "na publicação"; o código só aplica na prévia.
+
+## Riscos de negócio
+
+1. Texto enganoso ("de/por" invertido, urgência sem dado, depoimento falso em preset) — BR-CONT-001.
+2. Custo de IA: modelo mais caro fixo, sem cache, falhas não contadas — BR-CONT-002.
+3. Post para X acima de 280 caracteres falha no envio (BR-CONT-007).
+
+## Dúvidas para decisão humana
+
+- Cota mensal de IA por plano (hoje FREE 10 e todo plano pago 100). FREE deve ter IA?
+- Qual modelo de IA (custo × qualidade)?
+- Remover ou reescrever os presets de urgência e de recomendação pessoal?
+- Limite de caracteres e assinatura passam a valer no envio (cortar, recusar ou avisar)?
+- Valores de `maxContentTemplates` e `maxChannelSignatures` por plano.

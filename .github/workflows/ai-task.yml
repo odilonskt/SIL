@@ -16,7 +16,7 @@ jobs:
   ai-task:
     name: IA executa a tarefa
     if: github.event.label.name == 'ai-task'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: write
@@ -58,7 +58,7 @@ jobs:
           gh issue view "$ISSUE" --json title,body --jq '"# " + .title + "\n\n" + .body' > .ai-issue.md
 
       - name: 🤖 Claude executa a issue
-        uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1
+        uses: anthropics/claude-code-action@61a9c274fa7110a66dfafc1bbbced03833eb25fe # v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
@@ -98,5 +98,5 @@ jobs:
           [ -n "$TITLE" ] || TITLE="AI: issue #$ISSUE"
           { sed 1d .ai-pr.md 2>/dev/null || true; printf '\n\nCloses #%s\n\nGerado pelo workflow ai-task (%s).\n' "$ISSUE" "$RUN_URL"; } > .ai-body.md
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
-          PR_URL="$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file .ai-body.md)"
+          PR_URL="$(gh pr create --base develop --head "$BRANCH" --title "$TITLE" --body-file .ai-body.md)"
           gh issue comment "$ISSUE" --body "PR aberto pela IA: $PR_URL"

@@ -10,6 +10,7 @@ import { StatusIncidentHistory } from "@/components/status/status-incident-histo
 import { StatusSubscribeForm } from "@/components/status/status-subscribe-form";
 import { POLL_INTERVAL_MS, type HealthReport } from "@/components/status/status-types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 
 export default function StatusPage() {
@@ -54,9 +55,16 @@ export default function StatusPage() {
   }, [fetchStatus]);
 
   const overallOk = report?.status === "ok";
+  // Sem resposta nem erro ainda: não afirma "degradado" antes da 1ª confirmação do backend.
+  const checking = !error && !report;
+  const showReport = !error && report;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+    <main
+      id="conteudo-principal"
+      tabIndex={-1}
+      className="mx-auto max-w-2xl px-4 py-16 focus:outline-none sm:px-6"
+    >
       <div className="text-center">
         <h1 className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h1>
         <p className="mt-3 text-muted-foreground">
@@ -68,8 +76,8 @@ export default function StatusPage() {
         </p>
       </div>
 
-      <div className="mt-10" aria-live="polite">
-        {error ? (
+      <div className="mt-10" aria-live="polite" aria-busy={checking}>
+        {error && (
           <Card className="border-destructive/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-destructive">
@@ -79,13 +87,25 @@ export default function StatusPage() {
               <CardDescription>{t("errorDescription")}</CardDescription>
             </CardHeader>
           </Card>
-        ) : (
-          <Card className={overallOk ? "border-emerald-500/40" : "border-amber-500/50"}>
+        )}
+        {checking && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("checking")}</CardTitle>
+              <Skeleton className="h-4 w-40" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-6 w-full" />
+            </CardContent>
+          </Card>
+        )}
+        {showReport && (
+          <Card className={overallOk ? "border-success/50" : "border-warning/50"}>
             <CardHeader>
               <CardTitle
-                className={`flex items-center gap-2 ${
-                  overallOk ? "text-emerald-600" : "text-amber-600"
-                }`}
+                className={`flex items-center gap-2 ${overallOk ? "text-success" : "text-foreground"}`}
               >
                 {overallOk ? (
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -102,35 +122,32 @@ export default function StatusPage() {
                 </CardDescription>
               )}
             </CardHeader>
-            {report && (
-              <CardContent>
-                <ul className="divide-y divide-border">
-                  {(Object.keys(serviceLabels) as Array<keyof HealthReport["services"]>).map(
-                    (key) => {
-                      const status = report.services[key];
-                      const isUp = status === "up";
-                      return (
-                        <li key={key} className="flex items-center justify-between py-3">
-                          <span className="text-sm font-medium">{serviceLabels[key]}</span>
-                          <span
-                            className={`flex items-center gap-1.5 text-sm font-medium ${
-                              isUp ? "text-emerald-600" : "text-red-600"
-                            }`}
-                          >
-                            {isUp ? (
-                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <XCircle className="h-4 w-4" aria-hidden="true" />
-                            )}
-                            {isUp ? t("operational") : t("down")}
-                          </span>
-                        </li>
-                      );
-                    }
-                  )}
-                </ul>
-              </CardContent>
-            )}
+            <CardContent>
+              <ul className="divide-y divide-border">
+                {(Object.keys(serviceLabels) as Array<keyof HealthReport["services"]>).map(
+                  (key) => {
+                    const isUp = report.services[key] === "up";
+                    return (
+                      <li key={key} className="flex items-center justify-between py-3">
+                        <span className="text-sm font-medium">{serviceLabels[key]}</span>
+                        <span
+                          className={`flex items-center gap-1.5 text-sm font-medium ${
+                            isUp ? "text-success" : "text-destructive"
+                          }`}
+                        >
+                          {isUp ? (
+                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <XCircle className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          {isUp ? t("operational") : t("down")}
+                        </span>
+                      </li>
+                    );
+                  }
+                )}
+              </ul>
+            </CardContent>
           </Card>
         )}
       </div>

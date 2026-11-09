@@ -8,12 +8,13 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
+import { AffiliateLinksSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -100,7 +101,7 @@ export function AffiliateLinksList() {
   };
 
   if (isAuthLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return <AffiliateLinksSkeleton />;
   }
 
   if (!user) {
@@ -109,13 +110,7 @@ export function AffiliateLinksList() {
 
   const renderLinksSection = (): React.JSX.Element => {
     if (isLoadingLinks) {
-      return (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-20 rounded-lg" />
-          ))}
-        </div>
-      );
+      return <SkeletonList count={3} action />;
     }
     if (links.length === 0) {
       return (
@@ -138,8 +133,12 @@ export function AffiliateLinksList() {
                       {clicksById.get(link.id) ?? 0} cliques
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-sm text-muted-foreground">{link.input}</p>
-                  <p className="mt-1 truncate text-sm font-medium">{link.shortUrl}</p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground" title={link.input}>
+                    {link.input}
+                  </p>
+                  <p className="mt-1 truncate text-sm font-medium" title={link.shortUrl}>
+                    {link.shortUrl}
+                  </p>
                   {copyError === link.id && (
                     <p className="mt-1 text-xs text-destructive">
                       Não foi possível copiar automaticamente — selecione o link acima.
@@ -185,7 +184,7 @@ export function AffiliateLinksList() {
       </div>
 
       {!isLoadingTags && tags.length === 0 && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             Você ainda não configurou nenhum ID de afiliado. Configure abaixo antes de gerar links.
@@ -194,7 +193,7 @@ export function AffiliateLinksList() {
       )}
 
       {analytics && (
-        <div className="mt-6 grid grid-cols-2 gap-4">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -233,7 +232,9 @@ export function AffiliateLinksList() {
         {isLoadingLinks ? tLive("loading") : tLive("results", { count: links.length })}
       </LiveRegion>
 
-      <div className="mt-6">{renderLinksSection()}</div>
+      <div className="mt-6" aria-busy={isLoadingLinks}>
+        {renderLinksSection()}
+      </div>
 
       <AffiliateLinkFormDialog
         open={isFormOpen}

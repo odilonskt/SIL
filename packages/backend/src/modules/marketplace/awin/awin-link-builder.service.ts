@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { AffiliateLinkResult } from '../interfaces/marketplace-provider.interface';
 
 export interface AwinCredential {
@@ -41,7 +42,7 @@ export class AwinLinkBuilderService {
     const url = this.parseUrl(productUrl, hostPattern);
     const credential = this.parseCredential(credentialJson);
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${AWIN_API_BASE_URL}/publishers/${credential.publisherId}/linkbuilder/generate`,
       {
         method: 'POST',
@@ -69,6 +70,25 @@ export class AwinLinkBuilderService {
     }
 
     return { generatedUrl: body.url };
+  }
+
+  /**
+   * Confere o token e o publisherId contra a API da Awin (GET /accounts), sem gerar link.
+   * Devolve `true` se o token vale e a conta publisher informada está entre as do token.
+   */
+  async verifyCredential(credentialJson: string): Promise<boolean> {
+    const credential = this.parseCredential(credentialJson);
+    const response = await fetchWithTimeout(`${AWIN_API_BASE_URL}/accounts`, {
+      headers: { Authorization: `Bearer ${credential.apiToken}` },
+    });
+    if (response.status === 401 || response.status === 403) return false;
+    if (!response.ok) {
+      throw new BadRequestException(`Awin respondeu ${response.status}`);
+    }
+    const body = (await response.json().catch(() => ({}))) as {
+      accounts?: { accountId?: number | string }[];
+    };
+    return (body.accounts ?? []).some((a) => String(a.accountId) === credential.publisherId);
   }
 
   private parseUrl(rawUrl: string, hostPattern?: RegExp): URL {

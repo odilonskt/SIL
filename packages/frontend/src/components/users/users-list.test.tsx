@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -179,5 +179,66 @@ describe("UsersList: confirmação de ações", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Erro ao atualizar o usuário");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("combobox", { name: "Papel" })).toHaveValue("USER");
+  });
+});
+
+describe("UsersList: respostas fora de ordem", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("a resposta atrasada de uma busca antiga não sobrescreve a mais nova e a anterior é abortada", async () => {
+    (useAuth as jest.Mock).mockReturnValue({
+      user: { id: "admin1", role: "ADMIN" },
+      isLoading: false,
+    });
+    jest.useFakeTimers();
+    const listOf = (name: string): { data: unknown } => ({
+      data: {
+        users: [{ ...ANA, id: name, name }],
+        meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+      },
+    });
+    let resolveStale!: (value: unknown) => void;
+    const signals: AbortSignal[] = [];
+    let calls = 0;
+    mockGet.mockImplementation((_url, config) => {
+      calls += 1;
+      const signal = (config as { signal?: AbortSignal } | undefined)?.signal;
+      if (signal) {
+        signals.push(signal);
+      }
+      if (calls === 2) {
+        // A busca "an" fica pendente até o fim do teste (rede lenta).
+        return new Promise((resolve) => {
+          resolveStale = resolve;
+        });
+      }
+      return Promise.resolve(listOf(calls === 1 ? "Inicial" : "Novo"));
+    });
+
+    renderWithIntl(<UsersList />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    const input = screen.getByRole("textbox", { name: "Buscar usuários" });
+
+    fireEvent.change(input, { target: { value: "an" } });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    fireEvent.change(input, { target: { value: "ana" } });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    expect(screen.getByText("Novo")).toBeInTheDocument();
+    expect(signals[1].aborted).toBe(true);
+
+    await act(async () => {
+      resolveStale(listOf("Velho"));
+      await Promise.resolve();
+    });
+    expect(screen.queryByText("Velho")).not.toBeInTheDocument();
+    expect(screen.getByText("Novo")).toBeInTheDocument();
   });
 });

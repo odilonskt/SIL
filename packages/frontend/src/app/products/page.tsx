@@ -4,6 +4,7 @@ import { Metadata } from "next";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ProductsList } from "@/components/products/products-list";
+import { ProductsSkeleton } from "@/components/skeletons/page-skeletons";
 
 export const metadata: Metadata = {
   title: "Produtos | SIL",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function ProductsPage() {
   return (
     <DashboardShell title="Produtos">
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
+      <Suspense fallback={<ProductsSkeleton />}>
         <ProductsList />
       </Suspense>
     </DashboardShell>

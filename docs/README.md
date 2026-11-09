@@ -13,12 +13,19 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar em desenvolvimento: host vs Docker, comandos, Nx, troubleshooting |
 | [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) | Todas as variáveis de ambiente |
+| [MARKETPLACE_CREDENTIALS.md](MARKETPLACE_CREDENTIALS.md) | Credenciais de afiliação: da plataforma x do usuário |
 
 ## Deploy e infraestrutura
 
 | Doc | Para quê |
 |---|---|
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
+| [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
+| [DEPLOY_AWS.md](DEPLOY_AWS.md) | Checklist do backend na AWS: variáveis, RDS, ElastiCache `noeviction`, ALB e `TRUST_PROXY_HOPS`, IMDSv2, avatares em EFS |
+| [PIPELINE_FRONTEND.md](PIPELINE_FRONTEND.md) | Pipeline do frontend: etapas, onde rodam, `yarn ci:frontend` e lacunas |
+| [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md) | Runbook e deploy contínuo (Workers Builds) do frontend na Cloudflare Workers (OpenNext); backend publicado à parte |
+| [STAGING.md](STAGING.md) | Ambiente de homologação: `develop` → build/validação automáticos, deploy condicional a secrets, sempre com merge manual |
+| [EMAIL_DNS.md](EMAIL_DNS.md) | E-mail: captura em dev (Mailpit), variáveis `SMTP_*` e runbook de SPF, DKIM e DMARC |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
@@ -31,10 +38,13 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
 | [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
+| [PERFORMANCE_CHECKLIST.md](PERFORMANCE_CHECKLIST.md) | 31 melhorias de performance, escopo MVP e validação `/perf-qa` |
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |
 | [WORKFLOW.md](WORKFLOW.md) | Fluxo ponta a ponta: arquitetura, agentes backend/frontend/devops/verifier, CI e deploy |
 | [WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp](WORKFLOW.md#mcp-de-desenvolvimento-toolsdev-mcp) | `tools/dev-mcp`: MCP local só leitura (`change_status`, `run_check`, `repo_outline`) dos subagentes |
+| [WORKFLOW.md#coordenação-entre-sessões-simultâneas](WORKFLOW.md#coordenação-entre-sessões-simultâneas) | Mais de uma sessão/agente no mesmo repo ao mesmo tempo: como evitar duplicar trabalho |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
+| [ISSUES.md](ISSUES.md) | Labels, milestones e triagem das issues (e por que `ai-task` não é label de organização) |
 
 ## API pública e MCP
 
@@ -42,6 +52,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [PUBLIC_API.md](PUBLIC_API.md) | Rotas de leitura por chave de API (`public-api/`), limites e erros |
 | [AFFILIATE_COUPONS.md](AFFILIATE_COUPONS.md) | Cupons de afiliado e indicação: modelo, endpoints, regras e limites do v1 |
+| [business-rules/README.md](business-rules/README.md) | Regras de negócio por domínio (IDs BR-*), status no código, lacunas e candidatas a OpenSpec |
 | [../packages/mcp/README.md](../packages/mcp/README.md) | Servidor MCP local (stdio) para o afiliado: ferramentas, chave, configuração do cliente |
 
 ## Segurança
@@ -51,6 +62,13 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [../SECURITY.md](../SECURITY.md) | Guia de segurança (fica na raiz) |
 | [SECURITY_ISSUES.md](SECURITY_ISSUES.md) | Falhas de segurança levantadas |
 | [IP_SECURITY_IMPLEMENTATION.md](IP_SECURITY_IMPLEMENTATION.md) | Registro de IP em login e pagamentos |
+
+## Prompts de agente (`prompts/`)
+
+| Documento | Conteúdo |
+|---|---|
+| [prompts/BACKEND_SECURITY_PROMPT.md](prompts/BACKEND_SECURITY_PROMPT.md) | Auditoria e remediação de segurança do backend, ancorada no catálogo `BR-*` |
+| [prompts/INFRA_OBSERVABILITY_PROMPT.md](prompts/INFRA_OBSERVABILITY_PROMPT.md) | Correlation ID / IP tracking, Docker, Nginx e Nx |
 
 ## Arquivo morto (`archive/`)
 

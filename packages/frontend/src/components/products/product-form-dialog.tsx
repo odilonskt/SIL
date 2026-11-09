@@ -60,7 +60,7 @@ const positiveNumberString = z
 
 const productSchema = z.object({
   name: z.string().min(1, "Nome obrigatório").max(150, "Nome muito longo"),
-  description: z.string().min(1, "Descrição obrigatória"),
+  description: z.string().min(1, "Descrição obrigatória").max(2000, "Descrição muito longa"),
   categoryId: z.string().min(1, "Selecione uma categoria"),
   price: positiveNumberString,
   originalPrice: positiveNumberString,
@@ -308,7 +308,7 @@ export function ProductFormDialog({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="price" className="mb-2 block text-sm font-medium">
                 Preço (opcional)

@@ -1,16 +1,21 @@
 name: Frontend CI/CD - Build Produção
 
 # Lint, type-check, testes e build do frontend rodam em pr-validation.yml (uma vez por PR).
-# Aqui fica só o extra que depende do caminho: Lighthouse (consultivo).
+# Aqui ficam só os extras que dependem do caminho: o bundle da Cloudflare (OpenNext + wrangler --dry-run, o que
+# o `next build` não valida) e o Lighthouse (consultivo). Publicar não é daqui: é o Workers Builds
+# (docs/PIPELINE_FRONTEND.md). O mesmo passo roda na sua máquina com `yarn ci:frontend cloudflare`.
 
 on:
   push:
     branches:
+      - main
       - develop
-      - feature/**
     paths:
       - 'packages/frontend/**'
       - 'nx.json'
+      - 'yarn.lock'
+      - 'scripts/ci-frontend.sh'
+      - 'scripts/deploy-frontend.sh'
       - '.github/workflows/frontend.yml'
   pull_request:
     branches:
@@ -19,6 +24,9 @@ on:
     paths:
       - 'packages/frontend/**'
       - 'nx.json'
+      - 'yarn.lock'
+      - 'scripts/ci-frontend.sh'
+      - 'scripts/deploy-frontend.sh'
       - '.github/workflows/frontend.yml'
 
 permissions:
@@ -29,9 +37,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  cloudflare-bundle:
+    name: Bundle Cloudflare (OpenNext)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
+      # Só valida: gera o bundle do Worker e roda `wrangler deploy --dry-run` (sem credencial, sem publicar).
+      # A URL provisória é de propósito: quem publica é o Workers Builds, com a URL real.
+      - name: ☁️ Build OpenNext e dry-run do deploy
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.com
+        run: bash scripts/ci-frontend.sh cloudflare
+
   lighthouse:
     name: Lighthouse Performance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:

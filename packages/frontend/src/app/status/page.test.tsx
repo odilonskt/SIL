@@ -79,9 +79,22 @@ describe("StatusPage", () => {
 
     expect(await screen.findByText("Status.services.api")).toBeInTheDocument();
     expect(screen.getByText("Status.allOk")).toBeInTheDocument();
+    expect(screen.queryByText("Status.checking")).not.toBeInTheDocument();
     expect(screen.getAllByText("Status.operational")).toHaveLength(2);
     expect(screen.getAllByText("Status.down")).toHaveLength(1);
     expect(getCalls("/status")).toHaveLength(1);
+  });
+
+  it("antes da 1ª resposta mostra Verificando com Skeleton, sem afirmar falha nem sucesso", () => {
+    mockedApi.get.mockImplementation(() => new Promise(() => {}));
+    const { container } = render(<StatusPage />);
+
+    expect(screen.getByText("Status.checking")).toBeInTheDocument();
+    expect(container.querySelector(".animate-pulse")).not.toBeNull();
+    expect(screen.getByRole("main")).toHaveAttribute("id", "conteudo-principal");
+    for (const key of ["allOk", "someDown", "errorTitle", "operational", "down"]) {
+      expect(screen.queryByText(`Status.${key}`)).not.toBeInTheDocument();
+    }
   });
 
   it("mostra o erro quando /status falha sem corpo", async () => {

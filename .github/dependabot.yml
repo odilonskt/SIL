@@ -4,6 +4,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     commit-message:
@@ -13,6 +14,7 @@ updates:
         patterns: ["*"]
   - package-ecosystem: npm
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -21,3 +23,8 @@ updates:
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]
+    # Major é decisão manual, numa branch própria: @types/node 26 com runtime Node 22 ou @nestjs/testing 12 com o resto do
+    # Nest em 11 quebram o build e só geram PR vermelho.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
@@ -20,6 +22,22 @@ const ADMIN_CONNECTION_SELECT = {
   user: { select: { id: true, name: true, email: true } },
 } as const;
 
+// Mesmos nomes de ação do módulo `social-connections`, para a trilha de auditoria ter um vocabulário só (#74).
+type ConnectionAuditAction =
+  'SOCIAL_CONNECTION_CREATED' | 'SOCIAL_CONNECTION_UPDATED' | 'SOCIAL_CONNECTION_REVOKED';
+
+/** Grava a auditoria no mesmo cliente (ou transação) da mudança, sem credencial nem rótulo no registro. */
+function recordConnectionAudit(
+  client: Pick<PrismaService, 'auditLog'>,
+  action: ConnectionAuditAction,
+  entityId: string,
+  userId: string,
+) {
+  return client.auditLog.create({
+    data: { action, entity: 'SocialConnection', entityId, userId },
+  });
+}
+
 @Injectable()
 export class SocialConnectionsService {
   constructor(
@@ -27,15 +45,28 @@ export class SocialConnectionsService {
     private readonly credentialCrypto: CredentialCryptoService,
   ) {}
 
-  create(userId: string, dto: CreateSocialConnectionDto) {
-    return this.prisma.socialConnection.create({
-      data: {
-        userId,
-        platform: dto.platform,
-        label: dto.label,
-        credential: this.credentialCrypto.encrypt(dto.credential),
-      },
-      select: CONNECTION_SUMMARY_SELECT,
+  async create(userId: string, dto: CreateSocialConnectionDto) {
+    // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
+    if (
+      dto.platform === 'DISCORD' &&
+      !isDiscordWebhookUrl(this.discordWebhookUrl(dto.credential))
+    ) {
+      throw new BadRequestException(
+        'Credencial de Discord inválida: use o webhook https do Discord',
+      );
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.socialConnection.create({
+        data: {
+          userId,
+          platform: dto.platform,
+          label: dto.label,
+          credential: this.credentialCrypto.encrypt(dto.credential),
+        },
+        select: CONNECTION_SUMMARY_SELECT,
+      });
+      await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_CREATED', created.id, userId);
+      return created;
     });
   }
 
@@ -56,15 +87,24 @@ export class SocialConnectionsService {
   }
 
   async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
-    await updateOwned(this.prisma.socialConnection, {
-      id,
-      userId,
-      notFoundMessage: 'Conexão não encontrada',
-      data: {
-        ...dto,
-        credential:
-          dto.credential !== undefined ? this.credentialCrypto.encrypt(dto.credential) : undefined,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await updateOwned(tx.socialConnection, {
+        id,
+        userId,
+        notFoundMessage: 'Conexão não encontrada',
+        data: {
+          ...dto,
+          credential:
+            dto.credential !== undefined
+              ? this.credentialCrypto.encrypt(dto.credential)
+              : undefined,
+        },
+      });
+      // Rastreia o que muda quem publica e como (#74): trocar a credencial e ativar ou desativar o canal (o dispatch
+      // pula canal inativo). Mudar só o rótulo não.
+      if (dto.credential !== undefined || dto.isActive !== undefined) {
+        await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_UPDATED', id, userId);
+      }
     });
 
     return this.prisma.socialConnection.findFirst({
@@ -74,12 +114,26 @@ export class SocialConnectionsService {
   }
 
   async remove(userId: string, id: string) {
-    await deleteOwned(this.prisma.socialConnection, {
-      id,
-      userId,
-      notFoundMessage: 'Conexão não encontrada',
+    // Com envio agendado ou campanha ativa a remoção é recusada (409); conexão de outro usuário segue para o 404.
+    await assertConnectionNotInUse(this.prisma, userId, id);
+
+    await this.prisma.$transaction(async (tx) => {
+      await deleteOwned(tx.socialConnection, {
+        id,
+        userId,
+        notFoundMessage: 'Conexão não encontrada',
+      });
+      await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_REVOKED', id, userId);
     });
 
     return { message: 'Conexão removida com sucesso' };
+  }
+
+  private discordWebhookUrl(credential: string): unknown {
+    try {
+      return (JSON.parse(credential) as { webhookUrl?: unknown } | null)?.webhookUrl;
+    } catch {
+      return undefined;
+    }
   }
 }

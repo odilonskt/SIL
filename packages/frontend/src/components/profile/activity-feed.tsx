@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
+import { SkeletonList } from "@/components/ui/skeleton";
 import { getMyActivity } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ const ACTION_META: Record<string, { label: string; icon: LucideIcon }> = {
   SUPPORT_TICKET_UPDATED: { label: "Chamado atualizado", icon: MessageCircle },
 };
 
-export function ActivityFeed({ className }: { className?: string }) {
+export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -89,7 +90,7 @@ export function ActivityFeed({ className }: { className?: string }) {
       <CardHeader>
         <CardTitle className="text-lg">Atividade recente</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent aria-busy={items === null && !loadError}>
         {renderItems()}
 
         {loadMoreError && (
@@ -129,13 +130,7 @@ export function ActivityFeed({ className }: { className?: string }) {
       );
     }
     if (items === null) {
-      return (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-10 animate-pulse rounded-md bg-muted" />
-          ))}
-        </div>
-      );
+      return <SkeletonList variant="divided" count={3} />;
     }
     if (items.length === 0) {
       return (

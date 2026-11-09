@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   CreateCheckoutParams,
   CreateCheckoutResult,
@@ -18,8 +19,21 @@ export interface MercadoPagoPayment {
   id: number;
   status: string;
   transaction_amount: number;
+  currency_id?: string | null;
   external_reference?: string | null;
+  date_created?: string | null;
+  date_last_updated?: string | null;
 }
+
+export interface MercadoPagoSearchParams {
+  beginDate: Date;
+  endDate: Date;
+  /** Teto de páginas por execução: a reconciliação nunca fica em laço aberto. */
+  maxPages?: number;
+}
+
+const SEARCH_PAGE_SIZE = 50;
+const SEARCH_DEFAULT_MAX_PAGES = 20;
 
 interface MercadoPagoPreference {
   id: string;
@@ -138,9 +152,12 @@ export class MercadoPagoProvider implements PaymentProvider {
       'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível confirmar o pagamento com o Mercado Pago',
     );
 
-    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await fetchWithTimeout(
+      `https://api.mercadopago.com/v1/payments/${paymentId}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
 
     if (!response.ok) {
       throw new BadRequestException(
@@ -151,11 +168,55 @@ export class MercadoPagoProvider implements PaymentProvider {
     return response.json() as Promise<MercadoPagoPayment>;
   }
 
+  /**
+   * Lista pagamentos criados na janela, para a reconciliação diária. Usa a API
+   * oficial `GET /v1/payments/search` (paginada por `offset`). Só leitura.
+   */
+  async searchPayments({
+    beginDate,
+    endDate,
+    maxPages = SEARCH_DEFAULT_MAX_PAGES,
+  }: MercadoPagoSearchParams): Promise<MercadoPagoPayment[]> {
+    const accessToken = this.getAccessTokenOrThrow(
+      'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível reconciliar pagamentos',
+    );
+
+    const results: MercadoPagoPayment[] = [];
+    for (let page = 0; page < maxPages; page += 1) {
+      const query = new URLSearchParams({
+        sort: 'date_created',
+        criteria: 'desc',
+        range: 'date_created',
+        begin_date: toMercadoPagoDate(beginDate),
+        end_date: toMercadoPagoDate(endDate),
+        limit: String(SEARCH_PAGE_SIZE),
+        offset: String(page * SEARCH_PAGE_SIZE),
+      });
+      const response = await fetch(`https://api.mercadopago.com/v1/payments/search?${query}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!response.ok) {
+        throw new BadRequestException('Não foi possível listar pagamentos na API do Mercado Pago');
+      }
+      const body = (await response.json()) as {
+        results?: MercadoPagoPayment[];
+        paging?: { total?: number };
+      };
+      const pageResults = body.results ?? [];
+      results.push(...pageResults);
+      const total = body.paging?.total ?? 0;
+      if (pageResults.length < SEARCH_PAGE_SIZE || results.length >= total) {
+        break;
+      }
+    }
+    return results;
+  }
+
   private async createPreference(
     accessToken: string,
     body: Record<string, unknown>,
   ): Promise<MercadoPagoPreference> {
-    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    const response = await fetchWithTimeout('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,

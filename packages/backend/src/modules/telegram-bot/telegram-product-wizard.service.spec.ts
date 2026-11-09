@@ -1,3 +1,4 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
@@ -196,6 +197,32 @@ describe('TelegramProductWizardService', () => {
       expect(affiliateLinks.create).toHaveBeenCalledWith(
         'user-1',
         expect.objectContaining({ marketplace: 'SHOPEE' }),
+      );
+    });
+
+    it('avisa o limite diário de sugestões, sem gerar link e sem deixar o webhook falhar (#81)', async () => {
+      products.suggest.mockRejectedValue(
+        new HttpException(
+          'Limite diário de sugestões de produto atingido. Tente novamente mais tarde.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        ),
+      );
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_MARKETPLACE_MANUAL',
+        draft: {
+          name: 'x',
+          description: 'y',
+          categoryId: 'cat-1',
+          productUrl: 'https://loja-desconhecida.exemplo.com/p/1',
+        },
+      });
+
+      await expect(service.handleFreeText('user-1', 'chat-1', 'shopee')).resolves.toBeUndefined();
+
+      expect(affiliateLinks.create).not.toHaveBeenCalled();
+      expect(telegram.sendMessage).toHaveBeenLastCalledWith(
+        'chat-1',
+        expect.stringContaining('Limite diário'),
       );
     });
   });

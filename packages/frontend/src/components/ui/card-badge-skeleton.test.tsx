@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 
+import { Alert } from "./alert";
 import { Badge } from "./badge";
 import { Card } from "./card";
 import { Skeleton } from "./skeleton";
@@ -19,6 +20,13 @@ describe("raio e borda do núcleo", () => {
     const cls = (container.firstChild as HTMLElement).className;
     expect(cls).toContain("rounded-full");
     expect(cls).not.toMatch(/\bshadow\b/);
+  });
+
+  it.each(["success", "warning"] as const)("Badge e Alert aceitam a variante %s via token", (v) => {
+    const badge = render(<Badge variant={v}>ok</Badge>).container.firstChild as HTMLElement;
+    expect(badge.className).toContain(`bg-${v}`);
+    const alert = render(<Alert variant={v}>ok</Alert>).container.firstChild as HTMLElement;
+    expect(alert.className).toContain(`border-${v}/50`);
   });
 
   it("Skeleton: raio médio dos tokens", () => {

@@ -57,7 +57,9 @@ export function TopProducts() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
                   {idx + 1}
                 </div>
-                <p className="min-w-0 flex-1 truncate text-sm font-medium">{product.name}</p>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium" title={product.name}>
+                  {product.name}
+                </p>
               </div>
               <div className="text-end">
                 <span className="text-sm font-semibold">

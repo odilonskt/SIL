@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -148,7 +149,7 @@ export class AliExpressProvider implements MarketplaceProvider {
       .join('');
     params.sign = createHmac('sha256', appSecret).update(baseString).digest('hex').toUpperCase();
 
-    const response = await fetch(SYNC_URL, {
+    const response = await fetchWithTimeout(SYNC_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(params),

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { BotsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SkeletonList, SkeletonRegion, SkeletonTable } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -70,7 +72,8 @@ interface AdminLogEntry {
     id: string;
     platform: Platform;
     label: string;
-    user: { id: string; name: string; email: string };
+    // O e-mail do dono só vem para ADMIN: a API o omite para os demais papéis.
+    user: { id: string; name: string; email?: string };
   };
 }
 
@@ -112,11 +115,7 @@ export function BotsAdminPage() {
   }, [user, load]);
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-5xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <BotsSkeleton />;
   }
 
   if (user?.role !== "ADMIN") {
@@ -131,7 +130,11 @@ export function BotsAdminPage() {
 
   let connectionsBody: React.JSX.Element;
   if (isLoading) {
-    connectionsBody = <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    connectionsBody = (
+      <SkeletonRegion>
+        <SkeletonTable rows={3} columns={5} />
+      </SkeletonRegion>
+    );
   } else if (connections.length === 0) {
     connectionsBody = <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>;
   } else {
@@ -173,7 +176,7 @@ export function BotsAdminPage() {
 
   let logsBody: React.JSX.Element;
   if (isLoading) {
-    logsBody = <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+    logsBody = <SkeletonList variant="divided" count={3} />;
   } else if (logs.length === 0) {
     logsBody = <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>;
   } else {
@@ -188,7 +191,8 @@ export function BotsAdminPage() {
               <Badge variant={LOG_STATUS_VARIANT[log.status]}>{LOG_STATUS_LABEL[log.status]}</Badge>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {log.connection.user.name} ({log.connection.user.email}) ·{" "}
+              {log.connection.user.name}
+              {log.connection.user.email ? ` (${log.connection.user.email})` : ""} ·{" "}
               {log.sentAt
                 ? new Date(log.sentAt).toLocaleString("pt-BR")
                 : new Date(log.salesPost.createdAt).toLocaleString("pt-BR")}

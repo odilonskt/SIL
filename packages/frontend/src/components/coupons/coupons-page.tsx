@@ -113,7 +113,7 @@ export function CouponsPage() {
           id="coupon-marketplace"
           value={marketplace}
           onChange={(e) => setMarketplace(e.target.value as Marketplace | "")}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11"
         >
           <option value="">{t("filterAll")}</option>
           {SUPPORTED_MARKETPLACES.map((mp) => (

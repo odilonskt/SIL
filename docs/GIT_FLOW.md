@@ -40,6 +40,20 @@ Git Flow é um modelo de branching que proporciona um framework robusto para ger
 | `release/*` | Preparar release      | `develop` | `main` + `develop` |
 | `hotfix/*`  | Correção crítica      | `main`    | `main` + `develop` |
 
+Os prefixos curtos também valem para `develop`: `feat/`, `fix/`, `chore/`, `docs/`, `ci/`, `refactor/`, `test/`,
+`perf/`, `build/`, `style/` e `ai/`. O check "Fluxo de branches" reprova PR para `main` que não venha de `release/*` ou
+`hotfix/*`, e PR para `develop` com prefixo fora dessa lista.
+
+### Branch → ambiente
+
+| Branch | Ambiente | Como chega lá |
+|---|---|---|
+| `develop` | Staging/homologação | Automático: todo push em `develop` roda `.github/workflows/staging.yml` (build + validação sempre; deploy via SSH só se o host estiver configurado — ver [STAGING.md](STAGING.md)) |
+| `main` / tag `v*` | Produção | Automático após o merge: `.github/workflows/backend-deploy.yml` builda e publica a imagem do backend; o Workers Builds da Cloudflare publica o frontend ([DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md)) |
+
+Em ambos os casos o deploy automático só publica artefato/atualiza o ambiente; **o merge do PR continua sempre
+manual**, feito pelo dono. Nenhum workflow de CI aprova ou mergeia Pull Request.
+
 ---
 
 ## 🚀 Como Usar

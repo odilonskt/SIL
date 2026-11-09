@@ -6,8 +6,8 @@ name: Backend CI/CD - Testes e Build
 on:
   push:
     branches:
+      - main
       - develop
-      - feature/**
     paths:
       - 'packages/backend/**'
       - 'nx.json'
@@ -31,7 +31,7 @@ concurrency:
 jobs:
   test-backend:
     name: Testar Backend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     services:

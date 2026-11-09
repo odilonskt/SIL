@@ -14,7 +14,7 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
   const URL = 'https://app.exemplo/x?t=abc';
 
   type Svc = MailService;
-  const cases: [string, string, (s: Svc) => Promise<void>][] = [
+  const cases: [string, string, (s: Svc) => Promise<boolean>][] = [
     ['auth.password-reset', 'Redefinição de senha', (s) => s.sendPasswordResetEmail('a@b.c', URL)],
     [
       'auth.new-device-login',
@@ -35,7 +35,7 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
     [
       'legal.terms-updated',
       'Atualização nos nossos Termos de Uso',
-      (s) => s.sendTermsUpdatedEmail('a@b.c', URL),
+      (s) => s.sendTermsUpdatedEmail('a@b.c', URL, 1),
     ],
     [
       'status.subscription-confirmed',
@@ -84,10 +84,52 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
       const { service, enqueue, error } = build();
       enqueue.mockRejectedValue(new Error('Redis indisponível'));
 
-      await expect(call(service)).resolves.toBeUndefined();
+      await expect(call(service)).resolves.toBe(false);
       expect(error).toHaveBeenCalled();
     },
   );
+
+  it.each(cases)('%s: devolve true quando o e-mail entra na fila', async (_t, _s, call) => {
+    const { service } = build();
+
+    await expect(call(service)).resolves.toBe(true);
+  });
+
+  it('WHEN a mesma versão dos termos é avisada de novo THEN usa o mesmo dedupeKey (não duplica)', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendTermsUpdatedEmail('a@b.c', URL, 3);
+    await service.sendTermsUpdatedEmail('a@b.c', URL, 3);
+
+    expect(enqueue.mock.calls[0][0].dedupeKey).toBe(enqueue.mock.calls[1][0].dedupeKey);
+  });
+
+  it('WHEN a versão dos termos muda THEN o dedupeKey muda (o job da versão anterior não descarta o novo)', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendTermsUpdatedEmail('a@b.c', URL, 3);
+    await service.sendTermsUpdatedEmail('a@b.c', URL, 4);
+
+    const [first, second] = [enqueue.mock.calls[0][0], enqueue.mock.calls[1][0]];
+    expect(first.dedupeKey).not.toBe(second.dedupeKey);
+    // O jobId (tipo:dono:chave) também difere: é ele que o BullMQ usa para recusar duplicata.
+    expect(EmailOutboundQueueService.buildJobId(first)).not.toBe(
+      EmailOutboundQueueService.buildJobId(second),
+    );
+  });
+
+  it('WHEN a senha é trocada duas vezes THEN cada aviso tem dedupeKey e jobId próprios (o job retido da primeira troca não descarta o segundo aviso)', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendPasswordChangedEmail('a@b.c');
+    await service.sendPasswordChangedEmail('a@b.c');
+
+    const [first, second] = [enqueue.mock.calls[0][0], enqueue.mock.calls[1][0]];
+    expect(first.dedupeKey).not.toBe(second.dedupeKey);
+    expect(EmailOutboundQueueService.buildJobId(first)).not.toBe(
+      EmailOutboundQueueService.buildJobId(second),
+    );
+  });
 
   it('WHEN enqueue falha THEN o log de erro não contém o endereço do destinatário', async () => {
     const { service, enqueue, error } = build();
@@ -122,7 +164,7 @@ describe('MailService — layout e conteúdo do HTML (compatibilidade com os tem
   const URL = 'https://app.exemplo/x?t=abc';
 
   type Svc = MailService;
-  const layoutCases: [string, string, (s: Svc) => Promise<void>][] = [
+  const layoutCases: [string, string, (s: Svc) => Promise<boolean>][] = [
     [
       'Redefinição de senha',
       'Você solicitou a redefinição da sua senha.',
@@ -151,7 +193,7 @@ describe('MailService — layout e conteúdo do HTML (compatibilidade com os tem
     [
       'Atualização nos nossos Termos de Uso',
       'Nossos Termos de Uso foram atualizados.',
-      (s) => s.sendTermsUpdatedEmail('a@b.c', URL),
+      (s) => s.sendTermsUpdatedEmail('a@b.c', URL, 1),
     ],
     [
       'Inscrição confirmada — status do serviço',
@@ -185,7 +227,7 @@ describe('MailService — layout e conteúdo do HTML (compatibilidade com os tem
 
   it.each([
     ['reset', (s: Svc) => s.sendPasswordResetEmail('a@b.c', URL)],
-    ['termos', (s: Svc) => s.sendTermsUpdatedEmail('a@b.c', URL)],
+    ['termos', (s: Svc) => s.sendTermsUpdatedEmail('a@b.c', URL, 1)],
     ['cancelar', (s: Svc) => s.sendStatusSubscriptionConfirmedEmail('a@b.c', URL)],
   ])('%s: href e URL como texto visível', async (_n, call) => {
     const { service, enqueue } = build();
