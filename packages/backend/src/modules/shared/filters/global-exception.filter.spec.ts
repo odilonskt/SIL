@@ -8,12 +8,17 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { HttpAdapterHost } from '@nestjs/core';
+import { APP_FILTER, HttpAdapterHost } from '@nestjs/core';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Prisma } from '../../../../generated/prisma/client';
 import {
   GlobalExceptionFilter,
+  globalExceptionFilterProviders,
   INTERNAL_ERROR_MESSAGE,
+  PRISMA_FOREIGN_KEY_DELETE_MESSAGE,
   PRISMA_FOREIGN_KEY_MESSAGE,
+  PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE,
   PRISMA_NOT_FOUND_MESSAGE,
   PRISMA_UNIQUE_MESSAGE,
   redactSensitive,
@@ -24,9 +29,9 @@ const SECRET_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2lnbmF0dXJlLX
 const SECRET_PASSWORD = 'S3nh@-Sint3tica-9';
 const PERSONAL_EMAIL = 'maria.silva@example.com';
 
-function prismaError(code: string, meta?: Record<string, unknown>) {
+function prismaError(code: string, meta?: Record<string, unknown>, invocation = 'user.create') {
   return new Prisma.PrismaClientKnownRequestError(
-    `Invalid \`prisma.user.create()\` invocation: Unique constraint failed on the fields: (\`email\`) data: { email: "${PERSONAL_EMAIL}", passwordHash: "${SECRET_PASSWORD}" }`,
+    `Invalid \`prisma.${invocation}()\` invocation: Unique constraint failed on the fields: (\`email\`) data: { email: "${PERSONAL_EMAIL}", passwordHash: "${SECRET_PASSWORD}" }`,
     { code, clientVersion: 'test', meta },
   );
 }
@@ -100,17 +105,63 @@ describe('GlobalExceptionFilter', () => {
       expect(sent().body).toEqual({ statusCode: 500, message: INTERNAL_ERROR_MESSAGE });
     });
 
-    it('erro de validação do Prisma (carrega os argumentos na mensagem) -> 500 genérico e a mensagem não vai para o log', () => {
+    it('erro de validação do Prisma (carrega os argumentos na mensagem) -> 500 genérico e nada da mensagem/stack vai para o log', () => {
       const { run, sent } = setup();
-      const error = new Prisma.PrismaClientValidationError(`Argument email: "${PERSONAL_EMAIL}"`, {
-        clientVersion: 'test',
-      });
+      const error = new Prisma.PrismaClientValidationError(
+        `Invalid \`prisma.user.create()\` invocation: Argument email: "${PERSONAL_EMAIL}" cpf 123.456.789-00 nome Joao da Silva`,
+        { clientVersion: 'test' },
+      );
 
       run(error);
 
       expect(sent().status).toBe(500);
       expect(JSON.stringify(sent().body)).not.toContain(PERSONAL_EMAIL);
-      expect(JSON.stringify(errorSpy.mock.calls[0]?.[0])).not.toContain(PERSONAL_EMAIL);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      // TODOS os argumentos do logger (entrada e stack), não só o primeiro.
+      const everything = JSON.stringify(errorSpy.mock.calls);
+      for (const personal of [PERSONAL_EMAIL, '[email]', '123.456.789-00', 'Joao da Silva']) {
+        expect(everything).not.toContain(personal);
+      }
+      expect(errorSpy.mock.calls[0]?.[0]).toMatchObject({ error: 'PrismaClientValidationError' });
+      expect(errorSpy.mock.calls[0]?.[1]).toBeUndefined();
+    });
+
+    it('P2003 de remoção (prisma.product.delete) -> 409 com mensagem de dependentes', () => {
+      const { run, sent } = setup();
+
+      run(prismaError('P2003', { modelName: 'Product' }, 'product.delete'));
+
+      expect(sent().status).toBe(409);
+      expect(sent().body).toMatchObject({
+        statusCode: 409,
+        message: PRISMA_FOREIGN_KEY_DELETE_MESSAGE,
+      });
+    });
+
+    it('P2003 de remoção também é reconhecido com a mensagem colorida (ANSI) do Prisma', () => {
+      const { run, sent } = setup();
+      const error = new Prisma.PrismaClientKnownRequestError(
+        '\u001b[31mInvalid \u001b[1m`prisma.product.deleteMany()`\u001b[22m invocation:\u001b[39m',
+        { code: 'P2003', clientVersion: 'test' },
+      );
+
+      run(error);
+
+      expect(sent().status).toBe(409);
+    });
+
+    it('P2003 sem como distinguir a operação -> 400 com mensagem neutra (limitação: meta do Prisma não traz a operação)', () => {
+      const { run, sent } = setup();
+      const error = new Prisma.PrismaClientKnownRequestError('Foreign key constraint violated', {
+        code: 'P2003',
+        clientVersion: 'test',
+        meta: { driverAdapterError: { cause: { kind: 'ForeignKeyConstraintViolation' } } },
+      });
+
+      run(error);
+
+      expect(sent().status).toBe(400);
+      expect(sent().body).toMatchObject({ message: PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE });
     });
   });
 
@@ -189,10 +240,48 @@ describe('GlobalExceptionFilter', () => {
       expect(sent().body).toMatchObject({ statusCode: 400 });
     });
 
+    it('erro 4xx de biblioteca SEM expose (ex.: Stripe 401/429) -> 500 genérico, sem status nem texto da API externa', () => {
+      for (const statusCode of [401, 403, 429]) {
+        const { run, sent } = setup();
+
+        run(
+          Object.assign(new Error(`Invalid API Key provided: sk_live_***${SECRET_PASSWORD}`), {
+            statusCode,
+          }),
+        );
+
+        expect(sent().status).toBe(500);
+        expect(sent().body).toEqual({ statusCode: 500, message: INTERNAL_ERROR_MESSAGE });
+      }
+    });
+
+    it('erro 4xx de biblioteca com expose false -> 500 genérico', () => {
+      const { run, sent } = setup();
+
+      run(Object.assign(new Error('segredo'), { statusCode: 400, expose: false }));
+
+      expect(sent().status).toBe(500);
+      expect(JSON.stringify(sent().body)).not.toContain('segredo');
+    });
+
+    it('erro público de biblioteca (expose: true, ex.: payload too large) continua repassando o 4xx', () => {
+      const { run, sent } = setup();
+
+      run(Object.assign(new Error('request entity too large'), { statusCode: 413, expose: true }));
+
+      expect(sent().status).toBe(413);
+      expect(sent().body).toEqual({ statusCode: 413, message: 'request entity too large' });
+    });
+
     it('erro HTTP 5xx de biblioteca não vaza a mensagem original', () => {
       const { run, sent } = setup();
 
-      run(Object.assign(new Error(`upstream said: token=${SECRET_TOKEN}`), { statusCode: 502 }));
+      run(
+        Object.assign(new Error(`upstream said: token=${SECRET_TOKEN}`), {
+          statusCode: 502,
+          expose: true,
+        }),
+      );
 
       expect(sent().status).toBe(502);
       expect(JSON.stringify(sent().body)).not.toContain(SECRET_TOKEN);
@@ -200,6 +289,7 @@ describe('GlobalExceptionFilter', () => {
   });
 
   describe('log', () => {
+    // Todos os argumentos de error/warn (entrada do log e stack).
     function loggedText(): string {
       return JSON.stringify([...errorSpy.mock.calls, ...warnSpy.mock.calls]);
     }
@@ -266,9 +356,54 @@ describe('GlobalExceptionFilter', () => {
         prismaMeta: { target: ['email'] },
         statusCode: 409,
       });
+      expect(entry.message).toBeUndefined();
       const text = loggedText();
       expect(text).not.toContain(PERSONAL_EMAIL);
       expect(text).not.toContain(SECRET_PASSWORD);
+    });
+
+    it('erro do Prisma: meta só com nomes estruturais (valores e chaves desconhecidas não vão para o log)', () => {
+      const { run } = setup();
+
+      run(
+        prismaError('P2025', {
+          modelName: 'User',
+          cause: `Record ${PERSONAL_EMAIL} not found`,
+          target: ['email'],
+          driverAdapterError: { value: PERSONAL_EMAIL },
+        }),
+      );
+
+      expect(warnSpy.mock.calls[0]?.[0]).toMatchObject({
+        prismaMeta: { modelName: 'User', target: ['email'] },
+      });
+      expect(loggedText()).not.toContain(PERSONAL_EMAIL);
+    });
+
+    it('erro 5xx do Prisma com código não mapeado: loga classe e código, sem mensagem nem stack', () => {
+      const { run } = setup();
+
+      run(prismaError('P2034'));
+
+      expect(errorSpy.mock.calls[0]?.[0]).toMatchObject({
+        error: 'PrismaClientKnownRequestError',
+        prismaCode: 'P2034',
+      });
+      expect(errorSpy.mock.calls[0]?.[1]).toBeUndefined();
+      const text = loggedText();
+      expect(text).not.toContain(PERSONAL_EMAIL);
+      expect(text).not.toContain(SECRET_PASSWORD);
+      expect(text).not.toContain('[email]');
+    });
+
+    it('erro comum 5xx mantém o stack no log, redigido', () => {
+      const { run } = setup();
+
+      run(new Error(`falha para ${PERSONAL_EMAIL}`));
+
+      const stack = errorSpy.mock.calls[0]?.[1] as string;
+      expect(stack).toContain('falha para [email]');
+      expect(loggedText()).not.toContain(PERSONAL_EMAIL);
     });
 
     it('a rota logada é o padrão da rota, não a URL com query string', () => {
@@ -307,5 +442,21 @@ describe('redactSensitive', () => {
     expect(redactSensitive('connect ECONNREFUSED 10.0.0.5:5432')).toBe(
       'connect ECONNREFUSED 10.0.0.5:5432',
     );
+  });
+});
+
+describe('registro do filtro global', () => {
+  it('globalExceptionFilterProviders contém o provider APP_FILTER com GlobalExceptionFilter', () => {
+    expect(globalExceptionFilterProviders).toContainEqual({
+      provide: APP_FILTER,
+      useClass: GlobalExceptionFilter,
+    });
+  });
+
+  it('app.module.ts espalha globalExceptionFilterProviders nos providers do AppModule', () => {
+    const source = readFileSync(join(__dirname, '../../../app.module.ts'), 'utf8');
+
+    expect(source).toMatch(/import\s*{[^}]*globalExceptionFilterProviders[^}]*}\s*from/);
+    expect(source).toMatch(/providers:\s*\[[^\]]*\.\.\.globalExceptionFilterProviders/s);
   });
 });

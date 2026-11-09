@@ -18,6 +18,16 @@ Prisma, nome de tabela, nome de constraint ou nome de coluna.
 - **THEN** a resposta é HTTP 400 com corpo `{ statusCode: 400, message: <mensagem fixa em português> }`, sem nome de
   constraint ou de coluna
 
+#### Scenario: Remoção com registros dependentes responde 409
+- **WHEN** uma remoção viola uma foreign key do Prisma (`P2003`) porque há registros dependentes (ex.:
+  `product.delete` com Feedback/AffiliateLink/CampaignProduct)
+- **THEN** a resposta é HTTP 409 com mensagem de remoção bloqueada, não "registro relacionado não existe"
+
+> Limitação: `error.meta` do Prisma 7 (driver adapter) não traz a operação, só `driverAdapterError` (tipo e
+> constraint). A operação é lida do início da mensagem (`Invalid \`prisma.<model>.<op>()\` invocation`), só para
+> classificar. Se não for reconhecida, responde 400 com mensagem neutra ("Operação inválida: há registros
+> relacionados"). Não validado contra Postgres real (sem banco local).
+
 #### Scenario: Registro não encontrado responde 404
 - **WHEN** uma operação de leitura, atualização ou remoção não encontra o registro (`P2025`)
 - **THEN** a resposta é HTTP 404 com corpo `{ statusCode: 404, message: <mensagem fixa em português> }`, sem o texto
@@ -39,6 +49,12 @@ Qualquer erro não coberto pelos casos acima (erro de biblioteca, erro de rede, 
 exceção não tratada) SHALL responder HTTP 500 com uma mensagem genérica fixa, e a resposta SHALL NOT conter stack
 trace, comando SQL, token, segredo, ou corpo de resposta de uma API externa.
 
+#### Scenario: Erro de biblioteca com statusCode 4xx (ex.: Stripe 401/429) não é repassado
+- **WHEN** uma biblioteca lança erro com `statusCode` 4xx sem `expose === true` (ex.: Stripe com chave inválida ou
+  429)
+- **THEN** a resposta é HTTP 500 genérico, sem o status nem a mensagem da API externa; só erro com `expose === true`
+  (body-parser/http-errors: JSON inválido, payload grande) mantém o 4xx
+
 #### Scenario: Erro desconhecido não vaza detalhe
 - **WHEN** um erro não mapeado (não é `HttpException` nem `PrismaClientKnownRequestError` com código conhecido) é
   lançado durante o processamento de uma requisição
@@ -48,7 +64,7 @@ trace, comando SQL, token, segredo, ou corpo de resposta de uma API externa.
 
 ### Requirement: O detalhe do erro é logado no servidor com id de requisição, sem dado sensível
 O filtro global SHALL logar, no servidor, o detalhe completo do erro capturado (incluindo stack trace e, para erros
-do Prisma, código e metadados do Prisma) junto de um id de requisição (reaproveitando o header `x-request-id` quando
+do Prisma, só a classe, o `code` e nomes de tabela/coluna, sem mensagem nem stack, que embutem os valores da consulta) junto de um id de requisição (reaproveitando o header `x-request-id` quando
 presente, ou gerando um novo). O log SHALL NOT incluir o header `Authorization`, cookies, senha, token, segredo ou
 outro dado pessoal do corpo da requisição.
 
