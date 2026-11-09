@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { assertSafeEgressUrl } from '../../shared/http/egress-guard';
 import {
   httpFailure,
   invalidCredentialFailure,
@@ -56,9 +57,18 @@ export class PostizPublisher implements SocialPublisher {
     if (!isHttpUrl(baseUrl)) {
       return invalidCredentialFailure(LABEL);
     }
+    // Postiz self-hosted (#28): o host é do usuário, então só https público, nunca a rede interna.
+    if (cred.baseUrl !== undefined) {
+      try {
+        await assertSafeEgressUrl(baseUrl);
+      } catch {
+        return invalidCredentialFailure(LABEL);
+      }
+    }
 
     const response = await safeFetch(`${baseUrl}/posts`, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         Authorization: cred.apiKey,
         'Content-Type': 'application/json',
