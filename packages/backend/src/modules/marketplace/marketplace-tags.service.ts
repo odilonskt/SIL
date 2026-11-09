@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Marketplace } from '../../../generated/prisma/client';
+import { getCredentialSchema, normalizeCredential } from './marketplace-credential-schema';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { SetMarketplaceTagDto } from './dto/set-marketplace-tag.dto';
@@ -20,7 +22,14 @@ export class MarketplaceTagsService {
     // affiliateTag pode ser um ID simples (Mercado Livre, Amazon) ou um JSON
     // com token de API de verdade (marketplaces atendidos pela Awin) —
     // criptografado em repouso pra cobrir os dois casos com segurança.
-    const encrypted = this.credentialCrypto.encrypt(dto.affiliateTag);
+    let normalized: string;
+    try {
+      normalized = normalizeCredential(dto.marketplace, dto.affiliateTag);
+    } catch (err) {
+      const field = err instanceof Error ? err.message : 'affiliateTag';
+      throw new BadRequestException(`Campo inválido: ${field}`);
+    }
+    const encrypted = this.credentialCrypto.encrypt(normalized);
 
     return this.prisma.marketplaceTag.upsert({
       where: {
@@ -33,6 +42,27 @@ export class MarketplaceTagsService {
         affiliateTag: encrypted,
       },
       select: TAG_SUMMARY_SELECT,
+    });
+  }
+
+  /** Catálogo público de campos por marketplace (sem valores de ninguém). */
+  listProviders() {
+    return Object.values(Marketplace).map((marketplace) => {
+      const schema = getCredentialSchema(marketplace);
+      return {
+        marketplace,
+        availability: schema.availability,
+        requiredFieldCount: schema.fields.filter((f) => f.required).length,
+        fields: schema.fields.map((f) => ({
+          key: f.key,
+          label: f.label,
+          required: f.required,
+          secret: f.secret,
+          maxLength: f.maxLength,
+          pattern: f.pattern.source,
+          helpUrl: f.helpUrl ?? null,
+        })),
+      };
     });
   }
 

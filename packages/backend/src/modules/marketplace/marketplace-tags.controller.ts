@@ -15,6 +15,11 @@ export class MarketplaceTagsController {
     return this.service.upsert(user.userId, dto);
   }
 
+  @Get('providers')
+  listProviders() {
+    return this.service.listProviders();
+  }
+
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.service.findAll(user.userId);
