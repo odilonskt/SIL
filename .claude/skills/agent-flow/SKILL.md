@@ -23,6 +23,9 @@ task -> spec-writer -> backend/frontend -> qa -(PASS)-> devops env analysis -> r
 7. **Close.** `APPROVE` (and `SECURITY PASS` if run): report what changed, QA coverage, issues, what needs a human.
    `BLOCKED`: devops' issues are the report; no PR.
 8. **Track.** If an issue exists, `gh issue comment <n>` each verdict block. Never close issues (the PR does, `Closes #n`).
+9. **Next.** When running the version queue (v1, v1.1, v1.2, v1.3, v2...), the task is done at step 7: ask the queue for the
+   next one (`node .claude/hooks/triage-issues.js --next 1`) and start again at step 1. The loop, its stop conditions and the
+   token-economy rules are the `mvp-queue` skill.
 
 ## Router rules
 - Pass context, not conclusions: criteria and the previous block, not your opinion.

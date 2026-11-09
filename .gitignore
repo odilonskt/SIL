@@ -18,3 +18,8 @@ coverage/
 # graphify knowledge graph (rebuild with `graphify update .`) and Playwright evidence
 graphify-out/
 tasks/evidence/
+
+# Cloudflare Workers / OpenNext
+.open-next/
+.wrangler/
+.dev.vars

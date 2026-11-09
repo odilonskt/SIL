@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
   networkFailure,
@@ -7,6 +8,7 @@ import {
   readJson,
   rejectedFailure,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -36,6 +38,7 @@ interface WeChatDraftResponse {
 
 interface WeChatPublishResponse {
   errcode?: number;
+  publish_id?: string | number;
 }
 
 const LABEL = 'WeChat';
@@ -141,6 +144,10 @@ export class WeChatPublisher implements SocialPublisher {
     }
     if (body.errcode) {
       return rejectedFailure(LABEL);
+    }
+    // freepublish/submit devolve o `publish_id` da tarefa; sem ele (ex.: HTML de gateway com 200) não há confirmação.
+    if (!hasId(body.publish_id)) {
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

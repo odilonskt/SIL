@@ -70,6 +70,6 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     LinePublisher,
     NotionPublisher,
   ],
-  exports: [PublisherRegistryService, SalesPostsService],
+  exports: [PublisherRegistryService, SalesPostsService, SalesPostDispatchQueueService],
 })
 export class AutomationModule {}

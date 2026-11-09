@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common';
 import {
   httpFailure,
   invalidCredentialFailure,
+  isHttpUrl,
   networkFailure,
   parseCredential,
   safeFetch,
   readJson,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -15,14 +17,6 @@ import {
 
 const POSTIZ_CLOUD_BASE_URL = 'https://api.postiz.com/public/v1';
 const LABEL = 'Postiz';
-
-function isHttpUrl(value: string): boolean {
-  try {
-    return ['http:', 'https:'].includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-}
 
 interface PostizCredential {
   apiKey: string;
@@ -98,7 +92,7 @@ export class PostizPublisher implements SocialPublisher {
 
     const result = await readJson<PostizPostResult[]>(response, []);
     if (!result[0]?.postId) {
-      return { success: false, errorMessage: 'Postiz não confirmou a publicação' };
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

@@ -23,6 +23,11 @@ export class DiscordSignatureVerifier {
       return false;
     }
 
+    // Anti-replay: janela de 5 min nos dois sentidos, antes de gastar CPU na assinatura.
+    if (!/^\d{1,15}$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
+      return false;
+    }
+
     try {
       const message = Buffer.concat([Buffer.from(timestamp, 'utf8'), rawBody]);
       return nacl.sign.detached.verify(

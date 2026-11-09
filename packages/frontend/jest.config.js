@@ -5,6 +5,9 @@ const createJestConfig = nextJest({ dir: "./" });
 /** @type {import('jest').Config} */
 const config = {
   testEnvironment: "jsdom",
+  // shortcut: 2 workers (padrão = núcleos - 1, são 11 aqui) pra não esgotar a RAM do PC de dev;
+  // em máquina grande use --maxWorkers=N.
+  maxWorkers: 2,
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
   moduleNameMapper: {

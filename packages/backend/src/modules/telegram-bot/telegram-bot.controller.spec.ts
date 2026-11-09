@@ -2,6 +2,7 @@ import { ForbiddenException, HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../shared/redis/redis.service';
 import {
+  TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS,
   TELEGRAM_WEBHOOK_INVALID_WINDOW_SECONDS,
   TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS,
   TelegramBotController,
@@ -13,9 +14,10 @@ const SECRET = 's'.repeat(32);
 const IP = '203.0.113.9';
 const update = { update_id: 1 } as TelegramUpdate;
 
-// Redis em memória: só os dois métodos de contador que o controller usa.
+// Redis em memória: os contadores por IP e a reserva de update_id (claimOnce/release) que o controller usa.
 function buildRedis() {
   const store = new Map<string, number>();
+  const claimed = new Set<string>();
   return {
     store,
     getCounter: jest.fn(async (key: string) => store.get(key) ?? 0),
@@ -23,6 +25,14 @@ function buildRedis() {
       const next = (store.get(key) ?? 0) + 1;
       store.set(key, next);
       return next;
+    }),
+    claimOnce: jest.fn(async (key: string, _ttl: number) => {
+      if (claimed.has(key)) return false;
+      claimed.add(key);
+      return true;
+    }),
+    release: jest.fn(async (key: string) => {
+      claimed.delete(key);
     }),
   };
 }
@@ -111,5 +121,70 @@ describe('TelegramBotController.webhook (#80)', () => {
     );
 
     await expect(noSecret.webhook(update, SECRET, IP)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  describe('idempotência por update_id', () => {
+    it('reentrega do mesmo update_id responde 200 sem processar de novo', async () => {
+      const { controller, service } = build();
+
+      await expect(controller.webhook(update, SECRET, IP)).resolves.toEqual({ ok: true });
+      await expect(controller.webhook(update, SECRET, IP)).resolves.toEqual({
+        ok: true,
+        duplicate: true,
+      });
+
+      expect(service.handleUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('reserva a chave do update_id por 24 h; update_id diferente é processado', async () => {
+      const { controller, redis, service } = build();
+
+      await controller.webhook(update, SECRET, IP);
+      await controller.webhook({ update_id: 2 } as TelegramUpdate, SECRET, IP);
+
+      expect(TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS).toBe(24 * 60 * 60);
+      expect(redis.claimOnce).toHaveBeenNthCalledWith(
+        1,
+        'telegram-webhook:update:1',
+        TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS,
+      );
+      expect(redis.claimOnce).toHaveBeenNthCalledWith(
+        2,
+        'telegram-webhook:update:2',
+        TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS,
+      );
+      expect(service.handleUpdate).toHaveBeenCalledTimes(2);
+    });
+
+    it('se o processamento falha, repassa o erro e libera a chave: a reentrega é processada', async () => {
+      const { controller, redis, service } = build();
+      service.handleUpdate.mockRejectedValueOnce(new Error('banco fora'));
+
+      await expect(controller.webhook(update, SECRET, IP)).rejects.toThrow('banco fora');
+      expect(redis.release).toHaveBeenCalledWith('telegram-webhook:update:1');
+
+      await expect(controller.webhook(update, SECRET, IP)).resolves.toEqual({ ok: true });
+      expect(service.handleUpdate).toHaveBeenCalledTimes(2);
+    });
+
+    it('segredo inválido não reserva o update_id (ninguém queima o update de outro)', async () => {
+      const { controller, redis } = build();
+
+      await expect(controller.webhook(update, 'errado', IP)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+
+      expect(redis.claimOnce).not.toHaveBeenCalled();
+    });
+
+    it('update sem update_id numérico é processado sem passar pelo dedupe', async () => {
+      const { controller, redis, service } = build();
+      const malformed = {} as TelegramUpdate;
+
+      await expect(controller.webhook(malformed, SECRET, IP)).resolves.toEqual({ ok: true });
+
+      expect(redis.claimOnce).not.toHaveBeenCalled();
+      expect(service.handleUpdate).toHaveBeenCalledWith(malformed);
+    });
   });
 });

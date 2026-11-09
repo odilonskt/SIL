@@ -8,6 +8,7 @@ import { MarketplaceTagsCard } from "@/components/affiliate-links/marketplace-ta
 import type { MarketplaceTag } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { CredentialsSkeleton } from "@/components/skeletons/page-skeletons";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -43,11 +44,7 @@ export function CredentialsPage() {
   }, [user, loadTags]);
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <CredentialsSkeleton />;
   }
 
   if (!user) {

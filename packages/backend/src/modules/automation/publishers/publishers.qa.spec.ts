@@ -326,7 +326,10 @@ describe('QA2 correções da rodada 2', () => {
   );
 
   it('x: credencial completa assina e publica', async () => {
-    const spy = jest.spyOn(global, 'fetch').mockResolvedValue(json({}, 201));
+    // Resposta real de POST /2/tweets: o post criado, com `data.id` (é isso que confirma a publicação).
+    const spy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(json({ data: { id: '1445880548472328192', text: 'oferta' } }, 201));
     const r = await new XPublisher().publish(JSON.stringify(goodX), payload);
     expect(r.success).toBe(true);
     expect(spy).toHaveBeenCalledTimes(1);

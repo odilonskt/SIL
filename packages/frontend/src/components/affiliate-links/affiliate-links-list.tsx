@@ -8,12 +8,13 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
+import { AffiliateLinksSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -100,7 +101,7 @@ export function AffiliateLinksList() {
   };
 
   if (isAuthLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return <AffiliateLinksSkeleton />;
   }
 
   if (!user) {
@@ -109,13 +110,7 @@ export function AffiliateLinksList() {
 
   const renderLinksSection = (): React.JSX.Element => {
     if (isLoadingLinks) {
-      return (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-20 rounded-lg" />
-          ))}
-        </div>
-      );
+      return <SkeletonList count={3} action />;
     }
     if (links.length === 0) {
       return (
@@ -237,7 +232,9 @@ export function AffiliateLinksList() {
         {isLoadingLinks ? tLive("loading") : tLive("results", { count: links.length })}
       </LiveRegion>
 
-      <div className="mt-6">{renderLinksSection()}</div>
+      <div className="mt-6" aria-busy={isLoadingLinks}>
+        {renderLinksSection()}
+      </div>
 
       <AffiliateLinkFormDialog
         open={isFormOpen}
