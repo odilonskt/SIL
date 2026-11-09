@@ -4,7 +4,7 @@ import { DiscordPublisher } from './discord.publisher';
 describePublisherContract(
   'DiscordPublisher',
   () => new DiscordPublisher(),
-  JSON.stringify({ webhookUrl: 'https://discord.example/webhook' }),
+  JSON.stringify({ webhookUrl: 'https://discord.com/api/webhooks/1/token' }),
   undefined,
   {
     nonJson200Succeeds: false,
@@ -33,6 +33,11 @@ describe('DiscordPublisher: webhookUrl e confirmação (#97)', () => {
     ['vazia', ''],
     ['só espaços', '   '],
     ['que não é texto', 123],
+    ['http', 'http://discord.com/api/webhooks/1/x'],
+    ['host interno', 'http://localhost:9000/hook'],
+    ['metadata da nuvem', 'https://169.254.169.254/api/webhooks/1/x'],
+    ['host parecido', 'https://discord.com.evil.example/api/webhooks/1/x'],
+    ['caminho fora de /api/webhooks/', 'https://discord.com/api/v10/users/@me'],
   ])(
     'webhookUrl %s: falha permanente sem chamar fetch nem repetir a URL na mensagem',
     async (_nome, webhookUrl) => {
@@ -45,16 +50,28 @@ describe('DiscordPublisher: webhookUrl e confirmação (#97)', () => {
     },
   );
 
-  it.each(['https://discord.com/api/webhooks/1/x', 'http://localhost:9000/hook'])(
-    'webhookUrl http/https válida (%s) chega ao fetch',
+  it.each(['https://discord.com/api/webhooks/1/x', 'https://discordapp.com/api/webhooks/1/x'])(
+    'webhook oficial (%s) chega ao fetch sem seguir redirecionamento',
     async (webhookUrl) => {
       fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
 
       await expect(publish(webhookUrl)).resolves.toEqual({ success: true });
 
       expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
     },
   );
+
+  it('3xx (redirecionamento) é falha, nunca seguido', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/' } }),
+    );
+
+    const result = await publish('https://discord.com/api/webhooks/1/x');
+
+    expect(result).toMatchObject({ success: false });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 
   it('200 com o id da mensagem (resposta de `?wait=true`) também confirma', async () => {
     fetchSpy.mockResolvedValue(new Response('{"id":"1234567890"}', { status: 200 }));
@@ -66,7 +83,7 @@ describe('DiscordPublisher: webhookUrl e confirmação (#97)', () => {
 });
 
 describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
-  const credential = JSON.stringify({ webhookUrl: 'https://discord.example/webhook' });
+  const credential = JSON.stringify({ webhookUrl: 'https://discord.com/api/webhooks/1/token' });
   let fetchSpy: jest.SpyInstance;
 
   beforeEach(() => {

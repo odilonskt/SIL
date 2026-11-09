@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { isDiscordWebhookUrl } from '../../shared/http/egress-guard';
 import {
   hasId,
   httpFailure,
   invalidCredentialFailure,
-  isHttpUrl,
   networkFailure,
   parseCredential,
   readJson,
@@ -40,11 +40,12 @@ export class DiscordPublisher implements SocialPublisher {
         errorMessage: 'Credencial de Discord inválida (webhookUrl ausente)',
       };
     }
-    // Texto que não é URL http/https faria o fetch lançar (virava falha de rede com 3 tentativas à toa).
-    if (!isHttpUrl(cred.webhookUrl)) {
+    // Só o webhook oficial (#28): outro host seria SSRF, com o status da resposta servindo de sonda da rede interna.
+    if (!isDiscordWebhookUrl(cred.webhookUrl)) {
       return {
         success: false,
-        errorMessage: 'Credencial de Discord inválida (webhookUrl não é uma URL http/https)',
+        errorMessage:
+          'Credencial de Discord inválida (webhookUrl não é um webhook https do Discord)',
       };
     }
 
@@ -57,6 +58,7 @@ export class DiscordPublisher implements SocialPublisher {
 
     const response = await safeFetch(cred.webhookUrl, {
       method: 'POST',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         content: payload.message.length > 0 ? undefined : '📢 Nova publicação',

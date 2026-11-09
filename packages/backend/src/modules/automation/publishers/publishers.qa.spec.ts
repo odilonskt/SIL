@@ -7,6 +7,7 @@ import { TelegramPublisher } from './telegram.publisher';
 import { VkPublisher } from './vk.publisher';
 import { WeChatPublisher } from './wechat.publisher';
 import { WeiboPublisher } from './weibo.publisher';
+import { egressDns } from '../../shared/http/egress-guard';
 import { WhatsAppPublisher } from './whatsapp.publisher';
 import { XPublisher } from './x.publisher';
 import { SocialPublisher } from './social-publisher.interface';
@@ -22,7 +23,7 @@ const publishers: Array<[string, SocialPublisher, Record<string, unknown>]> = [
   [
     'discord',
     new DiscordPublisher(),
-    { webhookUrl: `https://discord.test/api/webhooks/1/${SECRET}` },
+    { webhookUrl: `https://discord.com/api/webhooks/1/${SECRET}` },
   ],
   ['whatsapp', new WhatsAppPublisher(), { phoneNumberId: '1', accessToken: SECRET, to: '5511' }],
   [
@@ -40,6 +41,11 @@ const publishers: Array<[string, SocialPublisher, Record<string, unknown>]> = [
 ];
 
 const payload = { message: 'Oferta', imageUrl: 'https://img.test/a.png' };
+
+// Sem DNS real nos testes: o guard de saída (#28) consulta o host da imagem do Weibo.
+beforeEach(() => {
+  jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+});
 
 describe.each(publishers)('QA publisher %s', (_name, publisher, cred) => {
   const credential = JSON.stringify(cred);
@@ -296,19 +302,20 @@ describe('QA2 correções da rodada 2', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('postiz baseUrl http/https válida (com barra final) chama fetch na URL certa', async () => {
+  // #28: self-hosted só em https público; http://localhost virou credencial inválida (ver postiz.publisher.spec.ts).
+  it('postiz baseUrl https pública (com barra final) chama fetch na URL certa', async () => {
     const spy = jest.spyOn(global, 'fetch').mockResolvedValue(json([{ postId: 'p' }]));
     const r = await new PostizPublisher().publish(
       JSON.stringify({
         apiKey: 'k',
         integrationId: 'i',
         type: 'x',
-        baseUrl: 'http://localhost:5000/api/',
+        baseUrl: 'https://postiz.example:5000/api/',
       }),
       payload,
     );
     expect(r.success).toBe(true);
-    expect(spy.mock.calls[0][0]).toBe('http://localhost:5000/api/posts');
+    expect(spy.mock.calls[0][0]).toBe('https://postiz.example:5000/api/posts');
   });
 
   const goodX = { consumerKey: 'a', consumerSecret: 'b', accessToken: 'c', accessTokenSecret: 'd' };

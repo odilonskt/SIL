@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
@@ -44,7 +45,16 @@ export class SocialConnectionsService {
     private readonly credentialCrypto: CredentialCryptoService,
   ) {}
 
-  create(userId: string, dto: CreateSocialConnectionDto) {
+  async create(userId: string, dto: CreateSocialConnectionDto) {
+    // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
+    if (
+      dto.platform === 'DISCORD' &&
+      !isDiscordWebhookUrl(this.discordWebhookUrl(dto.credential))
+    ) {
+      throw new BadRequestException(
+        'Credencial de Discord inválida: use o webhook https do Discord',
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.socialConnection.create({
         data: {
@@ -117,5 +127,13 @@ export class SocialConnectionsService {
     });
 
     return { message: 'Conexão removida com sucesso' };
+  }
+
+  private discordWebhookUrl(credential: string): unknown {
+    try {
+      return (JSON.parse(credential) as { webhookUrl?: unknown } | null)?.webhookUrl;
+    } catch {
+      return undefined;
+    }
   }
 }
