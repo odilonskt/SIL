@@ -25,7 +25,10 @@ export class SalesPostsController {
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'ANALYST')
   @Get('admin/logs')
-  findAllLogsForAdmin(@CurrentUser() user: AuthenticatedUser, @Query() query: ListAdminLogsQueryDto) {
+  findAllLogsForAdmin(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListAdminLogsQueryDto,
+  ) {
     // O e-mail do dono da conexão só vai para ADMIN. O service decide pelo papel atual no banco, a
     // partir do id: o `role` do token pode estar velho.
     return this.service.findAllLogsForAdmin(query.platform, query.status, user.userId);

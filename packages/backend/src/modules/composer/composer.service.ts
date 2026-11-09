@@ -57,7 +57,7 @@ interface TargetText {
   text: string;
 }
 
-interface SalesPostSummary {
+export interface SalesPostSummary {
   id: string;
   status: SalesPostStatus;
   message: string;

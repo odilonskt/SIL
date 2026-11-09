@@ -12,7 +12,14 @@ import { PublicProductsController } from './public-products.controller';
 // PlanAccessModule: o `ApiKeyGuard` de `PublicProductsController` depende de `PlanAccessService` (assinatura vencida),
 // e um guard usado por `@UseGuards` é instanciado neste módulo.
 @Module({
-  imports: [PrismaModule, AuthModule, ApiKeysModule, NotificationsModule, RedisModule, PlanAccessModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    ApiKeysModule,
+    NotificationsModule,
+    RedisModule,
+    PlanAccessModule,
+  ],
   controllers: [ProductsController, PublicProductsController],
   providers: [ProductsService],
   exports: [ProductsService],

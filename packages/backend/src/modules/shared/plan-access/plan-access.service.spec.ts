@@ -498,7 +498,6 @@ describe('PlanAccessService', () => {
       expect(prisma.marketplacePreviewUsage.create).toHaveBeenCalledWith({
         data: { userId: 'u1', marketplace: 'AMAZON', cached: false, success: true },
       });
-      });
     });
   });
 

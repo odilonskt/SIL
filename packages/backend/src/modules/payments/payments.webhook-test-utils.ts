@@ -285,7 +285,10 @@ export async function buildWebhookService(overrides: { referralFinalCents?: numb
       { provide: PaymentProviderRegistry, useValue: registry },
       {
         provide: CacheService,
-        useValue: { remember: (_k: string, _t: number, load: () => unknown) => load(), invalidate: jest.fn() },
+        useValue: {
+          remember: (_k: string, _t: number, load: () => unknown) => load(),
+          invalidate: jest.fn(),
+        },
       },
     ],
   }).compile();
