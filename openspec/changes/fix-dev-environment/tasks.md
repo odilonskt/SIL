@@ -4,7 +4,7 @@
 
 - [x] 1.1 `docker-compose.yml`: `DATABASE_URL` do backend → `postgres:5432/${DB_NAME:-monorepo_db}`; `env_file` → `packages/backend/.env.docker`. Verificar com `grep -rn "postgres:5433"` retornando vazio fora de `docs/archive/`
 - [x] 1.2 `docker-compose.yml`: `pg_isready -U ${DB_USER:-admin} -d ${DB_NAME:-monorepo_db}`. Verificar que `docker compose logs postgres` não mostra `database "admin" does not exist`
-- [ ] 1.3 Healthcheck do backend → `http://localhost:3001/api/v1/status` no `docker-compose.yml` e `docker-compose.prod.yml`. Verificar que `docker compose ps` mostra o backend `healthy`
+- [x] 1.3 Healthcheck do backend → `http://localhost:3001/api/v1/status` no `docker-compose.yml` e `docker-compose.prod.yml`. Verificar que `docker compose ps` mostra o backend `healthy` (rota correta confirmada nos dois arquivos pela change `fix-prod-compose-runtime`, que também trocou `curl` por `wget` em produção para o healthcheck poder passar; `docker compose ps` mostrando `healthy` em runtime real segue pendente de validação humana/`verifier`, sem Docker daemon neste sandbox)
 - [x] 1.4 Portas do host `${POSTGRES_HOST_PORT:-5433}:5432` e `${REDIS_HOST_PORT:-6379}:6379`; remover `version:` dos dois compose; trocar "Turborepo" por "Nx" nos comentários. Verificar com `docker compose config -q` e `docker compose -f docker-compose.prod.yml config -q` sem aviso de `version`
 
 ## 2. Arquivos de env

@@ -6,6 +6,7 @@ import { CategoriesModule } from '../categories/categories.module';
 import { ProductsModule } from '../products/products.module';
 import { MailModule } from '../shared/mail/mail.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
+import { RedisModule } from '../shared/redis/redis.module';
 import { TelegramApiClient } from './telegram-api.client';
 import { TelegramBotController } from './telegram-bot.controller';
 import { TelegramBotService } from './telegram-bot.service';
@@ -14,6 +15,7 @@ import { TelegramProductWizardService } from './telegram-product-wizard.service'
 @Module({
   imports: [
     PrismaModule,
+    RedisModule,
     MailModule,
     AffiliateLinksModule,
     AnalyticsModule,

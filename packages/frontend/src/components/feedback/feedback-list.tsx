@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -124,7 +125,7 @@ export function FeedbackList() {
   };
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 w-full" />;
   }
 
   if (!user) {
@@ -133,13 +134,7 @@ export function FeedbackList() {
 
   let feedbackListBody: React.JSX.Element;
   if (isLoading) {
-    feedbackListBody = (
-      <div className="space-y-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
-        ))}
-      </div>
-    );
+    feedbackListBody = <SkeletonList count={3} />;
   } else if (feedbacks.length === 0) {
     feedbackListBody = (
       <p className="py-8 text-center text-sm text-muted-foreground">Nenhum feedback encontrado.</p>

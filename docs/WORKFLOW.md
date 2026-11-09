@@ -78,14 +78,17 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
 | `backend` | `nestjs-seguranca-solid` | Segurança, SOLID e DDD no NestJS (as tasks vêm de `openspec/changes/<nome>/tasks.md`, lido direto) |
 | `frontend` | `vercel-react-best-practices` | Performance de React/Next (as tasks vêm de `tasks.md`, lido direto) |
 | `devops` | (nenhuma) | As tasks vêm de `tasks.md`, lido direto |
+| `security` | `backend-security`; `http-status-audit` só quando o escopo toca códigos HTTP, redirect, cookie, CORS, `/status` ou nginx (ambas lidas sob demanda) | Checklist por superfície, anti-padrões `BR-XXX` do catálogo e `SECURITY VERDICT`; o `reviewer` e a sessão principal usam `/backend-security` e `/http-status-audit` |
 | `qa`, `verifier` | `playwright-cli` | Fluxos de navegador e E2E |
 | Sessão principal | `agent-flow`, `openspec-explore`, `openspec-sync-specs`, `openspec-archive-change` | Rotear o pipeline, pensar uma ideia, sincronizar e arquivar (as specs principais só mudam ao arquivar) |
 
 - As `openspec-*` são geradas pela CLI (`generatedBy` no frontmatter): `openspec update` as regenera, não edite à mão.
 - `vercel-react-best-practices` são regras de React da Vercel Engineering; não têm relação com deploy (trava em
-  `skills-lock.json`). Ela e `nestjs-seguranca-solid` ficam `user-invocable-only` em `.claude/settings.json`: não entram
-  na lista do modelo, só nos agentes que as pedem.
-- Só `agent-flow` e `nestjs-seguranca-solid` são do projeto; skill nova vai para o agente que a usa, não para todos.
+  `skills-lock.json`). Ela, `nestjs-seguranca-solid`, `backend-security` e `http-status-audit` ficam
+  `user-invocable-only` em `.claude/settings.json`: não entram na lista do modelo, só nos agentes que as pedem.
+- Só `agent-flow`, `nestjs-seguranca-solid`, `backend-security` e `http-status-audit` são do projeto; skill nova vai
+  para o agente que a usa, não para todos. As duas de auditoria não são pré-carregadas: o agente lê o `SKILL.md`
+  (5-6 KB) e só as seções do `checklist.md` que o diff toca.
 
 ## MCP de desenvolvimento (`tools/dev-mcp`)
 
@@ -148,6 +151,30 @@ issue (formulário) ──► label `ai-task` ──► ai-task.yml ──► op
   `main` com branch protection: a IA ainda roda `yarn test` e pode executar código que ela mesma escreveu.
 - Limite conhecido: PR aberto com o token padrão do Actions não dispara outros workflows. Se o CI não rodar no PR da IA,
   trocar por um GitHub App/PAT próprio.
+
+## Fila do MVP por versão (`mvp-queue`)
+
+Para construir o produto por versões (v1/MVP, depois v1.1, v1.2, v1.3, v2...), a sessão principal roda o skill
+`mvp-queue`: pega a próxima issue, passa pelo `agent-flow` e, ao terminar, chama a próxima. Subagentes não chamam
+uns aos outros; o laço é do roteador, e a fila é um script (zero tokens):
+
+```bash
+node .claude/hooks/triage-issues.js --next 3   # JSON: próximas acionáveis (versão menor primeiro; defeito antes de pronta)
+node .claude/hooks/triage-issues.js --list     # fila inteira por versão, com as que já têm dono e as decisões do dono
+node --test .claude/hooks/triage-issues.test.js
+```
+
+- **Fora da fila:** issue com dono (comentário "Em andamento", PR aberto ou já mergeado que a cita: a issue só fecha na
+  `main`), pergunta ao dono (`tipo:decisao`, "(decisão)" no título) e bloqueada por outra issue aberta ou por algo externo.
+- **Antes de gastar um agente** o roteador confere no código se a issue já foi resolvida (várias foram) e comenta a evidência.
+- **PR** só se o usuário autorizou na sessão (`Refs #n`); **merge** só com pedido explícito. Teto de 2 rodadas dev-QA, depois
+  a pergunta objetiva vai para a issue e o laço segue.
+- **Economia de tokens:** modo econômico por padrão; `verifier`/`revisor` em haiku, `spec-writer`/`qa` em sonnet; saída
+  volumosa vai para o `verifier`; skills (`nestjs-seguranca-solid`, `vercel-react-best-practices`, `playwright-cli`,
+  `openspec-*`) são lidas **sob demanda** pelo agente, nunca pré-carregadas (cada uma tem de 7 a 23 KB). Skills de
+  terceiros novas só entram pinadas em `skills-lock.json` (change `lock-agent-supply-chain`).
+- **Limite de uso:** erro 429 interrompe os agentes no meio; o trabalho fica salvo. Não relance em cascata: retome
+  com `SendMessage` ao mesmo agente depois do reset.
 
 ## Coordenação entre sessões simultâneas
 

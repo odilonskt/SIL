@@ -28,7 +28,7 @@ jobs:
   branch-flow:
     name: Fluxo de branches
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       # head/base só entram por env: o nome do branch é controlado pelo autor do PR (injeção de script em run:).
@@ -48,7 +48,7 @@ jobs:
   commitlint:
     name: Commits semânticos
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -74,7 +74,7 @@ jobs:
 
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: 📥 Clonar repositório
@@ -103,7 +103,7 @@ jobs:
 
   type-check:
     name: Type Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: 📥 Clonar repositório
@@ -128,7 +128,7 @@ jobs:
 
   test:
     name: Testes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: 📥 Clonar repositório
@@ -164,7 +164,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: 📥 Clonar repositório
@@ -194,7 +194,7 @@ jobs:
 
   audit:
     name: Auditoria de dependências (consultivo)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -215,7 +215,7 @@ jobs:
   dependency-review:
     name: Revisão de dependências (consultivo)
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -235,7 +235,7 @@ jobs:
     # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
     if: always()
     needs: [commitlint, lint, type-check, test, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: ✅ Verificar resultados

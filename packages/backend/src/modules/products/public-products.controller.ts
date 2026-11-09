@@ -4,6 +4,7 @@ import {
   Param,
   ParseUUIDPipe,
   Query,
+  Req,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -11,12 +12,15 @@ import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
 import { ApiKeyThrottlerGuard } from '../api-keys/guards/api-key-throttler.guard';
-import { ApiKeyGuard } from '../api-keys/guards/api-key.guard';
+import { ApiKeyGuard, ApiKeyRequest } from '../api-keys/guards/api-key.guard';
 import { ApiKeyAuditInterceptor } from '../api-keys/interceptors/api-key-audit.interceptor';
+import { requireApiKeyUserId } from '../api-keys/utils/require-api-key-user-id';
 import { ProductsService } from './products.service';
 
 export const PUBLIC_PRODUCTS_DEFAULT_LIMIT = 10;
 export const PUBLIC_PRODUCTS_MAX_LIMIT = 50;
+
+type WithSuggestedBy<T> = T & { suggestedByUserId?: unknown };
 
 // Query string chega como texto; valor ausente ou não numérico vira o padrão
 // em vez de 400, e o resultado é forçado para dentro de [min, max].
@@ -57,18 +61,24 @@ export class PublicProductsController {
       search,
     );
 
-    // suggestedByUserId é o id interno de quem sugeriu o produto: não sai pela
-    // API de integração (a rota JWT /products e o findAll ficam como estão).
+    // suggestedByUserId é o id interno de quem sugeriu o produto: não sai pela API de integração. O service já
+    // devolve uma lista explícita de campos sem ele; este corte fica como defesa em profundidade.
     return {
       ...result,
-      products: result.products.map(({ suggestedByUserId: _omit, ...product }) => product),
+      products: result.products.map(
+        ({
+          suggestedByUserId: _omit,
+          ...product
+        }: WithSuggestedBy<(typeof result.products)[number]>) => product,
+      ),
     };
   }
 
-  // Precisa ficar declarado antes de ':id', senão ':id' captura "random".
+  // Precisa ficar declarado antes de ':id', senão ':id' captura "random". O link devolvido é sempre o do dono
+  // da chave (request.apiKeyUserId), nunca o de outro usuário; sem link dele, `affiliateLinks` vem vazio.
   @Get('random')
-  random(@Query('category') categoryId?: string) {
-    return this.productsService.findRandomApproved(categoryId);
+  random(@Req() request: ApiKeyRequest, @Query('category') categoryId?: string) {
+    return this.productsService.findRandomApproved(categoryId, requireApiKeyUserId(request));
   }
 
   @Get(':id')

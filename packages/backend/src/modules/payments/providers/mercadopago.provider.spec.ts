@@ -10,7 +10,12 @@ import { MercadoPagoProvider } from './mercadopago.provider';
 const ACCESS_TOKEN = 'mp-access-token';
 const WEBHOOK_SECRET = 'webhook-secret';
 
-function buildSignature(dataId: string, xRequestId: string, secret: string, ts = '1700000000') {
+function buildSignature(
+  dataId: string,
+  xRequestId: string,
+  secret: string,
+  ts = String(Math.floor(Date.now() / 1000)),
+) {
   const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
   const hash = createHmac('sha256', secret).update(manifest).digest('hex');
   return `ts=${ts},v1=${hash}`;
@@ -193,6 +198,80 @@ describe('MercadoPagoProvider', () => {
       fetchMock.mockResolvedValue({ ok: false });
 
       await expect(provider.fetchRealPayment('payment-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('searchPayments', () => {
+    const range = {
+      beginDate: new Date('2026-11-03T12:00:00Z'),
+      endDate: new Date('2026-11-06T12:00:00Z'),
+    };
+
+    it('consulta a API oficial de busca com Bearer e janela de datas, só leitura', async () => {
+      const { provider, fetchMock } = build();
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ results: [{ id: 1 }], paging: { total: 1 } }),
+      });
+
+      const result = await provider.searchPayments(range);
+
+      expect(result).toEqual([{ id: 1 }]);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toContain('https://api.mercadopago.com/v1/payments/search?');
+      expect(url).toContain('begin_date=2026-11-03T12%3A00%3A00.000%2B00%3A00');
+      expect(url).toContain('range=date_created');
+      expect(init).toEqual({ headers: { Authorization: `Bearer ${ACCESS_TOKEN}` } });
+      expect(init.method).toBeUndefined();
+    });
+
+    it('pagina por offset até esgotar os resultados', async () => {
+      const { provider, fetchMock } = build();
+      const page = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i }));
+      fetchMock
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ results: page(50), paging: { total: 70 } }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ results: page(20), paging: { total: 70 } }),
+        });
+
+      const result = await provider.searchPayments(range);
+
+      expect(result).toHaveLength(70);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][0]).toContain('offset=50');
+    });
+
+    it('respeita o teto de páginas (nunca laço aberto)', async () => {
+      const { provider, fetchMock } = build();
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          results: Array.from({ length: 50 }, (_, i) => ({ id: i })),
+          paging: { total: 9999 },
+        }),
+      });
+
+      await provider.searchPayments({ ...range, maxPages: 3 });
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('sem access token: 503, sem chamar a API', async () => {
+      const { provider, fetchMock } = build({ MERCADOPAGO_ACCESS_TOKEN: undefined });
+
+      await expect(provider.searchPayments(range)).rejects.toThrow(ServiceUnavailableException);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('resposta de erro da API: BadRequest (BullMQ retenta)', async () => {
+      const { provider, fetchMock } = build();
+      fetchMock.mockResolvedValue({ ok: false });
+
+      await expect(provider.searchPayments(range)).rejects.toThrow(BadRequestException);
     });
   });
 });

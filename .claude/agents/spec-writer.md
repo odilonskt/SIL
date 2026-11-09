@@ -36,3 +36,11 @@ validate: ok | <erro>
 executor: backend | frontend | devops
 issue: #N | não criada
 ```
+
+Skills on demand (read only when needed, they are large): `.claude/skills/openspec-propose/SKILL.md` for the proposal
+shape, `openspec-explore` only to investigate an unclear request, `openspec-update-change` to revise an existing change.
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.

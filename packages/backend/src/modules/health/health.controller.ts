@@ -12,8 +12,8 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -28,6 +28,8 @@ import { UnsubscribeStatusDto } from './dto/unsubscribe-status.dto';
 import { HealthService } from './health.service';
 import { StatusSubscriptionService } from './status-subscription.service';
 
+const STATUS_LIMIT_PER_MINUTE = 120;
+
 @ApiTags('health')
 @Controller('status')
 export class HealthController {
@@ -36,13 +38,14 @@ export class HealthController {
     private readonly subscriptionService: StatusSubscriptionService,
   ) {}
 
-  // @SkipThrottle() sozinho (equivale a {default:true}) só pula o throttler
-  // "default" — o ThrottlerGuard global confere TODOS os throttlers
-  // cadastrados (inclusive "api-key") em toda rota, então sem listar
-  // "api-key" aqui também o health check ficava sujeito a ele e quebrava
-  // (em vez de só limitar) se o Redis estivesse fora do ar.
+  // Público, mas com limite por IP nos DOIS throttlers ("default" e "api-key": o ThrottlerGuard
+  // global confere todos os cadastrados em toda rota). 120/min é folgado para o healthcheck do
+  // Docker (30 s) e monitores externos, e o resultado ainda é cacheado em HealthService (5 s).
   @Public()
-  @SkipThrottle({ default: true, 'api-key': true })
+  @Throttle({
+    default: { limit: STATUS_LIMIT_PER_MINUTE, ttl: 60000 },
+    'api-key': { limit: STATUS_LIMIT_PER_MINUTE, ttl: 60000 },
+  })
   @Get()
   async check(@Res({ passthrough: true }) res: Response) {
     const report = await this.service.check();
@@ -83,6 +86,18 @@ export class HealthController {
 
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
+  @ApiOperation({ summary: 'Avisa por e-mail os inscritos confirmados do status (ADMIN)' })
+  @ApiCreatedResponse({
+    description:
+      'Resumo do aviso. Um e-mail que não entra na fila não interrompe os demais e conta em `failed`.',
+    schema: {
+      type: 'object',
+      properties: {
+        notified: { type: 'integer', description: 'Inscritos cujo e-mail entrou na fila' },
+        failed: { type: 'integer', description: 'Inscritos cujo e-mail não entrou na fila' },
+      },
+    },
+  })
   @Post('notify')
   notify(@CurrentUser() admin: AuthenticatedUser, @Body() dto: NotifyStatusDto) {
     return this.subscriptionService.notifySubscribers(admin.userId, dto.message);
@@ -96,6 +111,28 @@ export class HealthController {
 
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
+  @ApiOperation({ summary: 'Publica um incidente e avisa os inscritos confirmados (ADMIN)' })
+  @ApiCreatedResponse({
+    description:
+      'O incidente criado, com o resumo do aviso em `notification`. Falha ao avisar os inscritos não desfaz o incidente: `notification.aborted` fica `true` e o aviso pode ser reenviado por `POST /status/notify`.',
+    schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        title: { type: 'string' },
+        message: { type: 'string' },
+        severity: { type: 'string', enum: ['INFO', 'MINOR', 'MAJOR'] },
+        notification: {
+          type: 'object',
+          properties: {
+            notified: { type: 'integer' },
+            failed: { type: 'integer' },
+            aborted: { type: 'boolean' },
+          },
+        },
+      },
+    },
+  })
   @Post('incidents')
   createIncident(@CurrentUser() admin: AuthenticatedUser, @Body() dto: CreateIncidentDto) {
     return this.subscriptionService.createIncident(

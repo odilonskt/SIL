@@ -53,3 +53,8 @@ ambientes: dev <ok|gap> | docker <ok|gap> | ci <ok|gap> | prod-config <ok|gap>
 issues: #21 (env var sem exemplo), #22 (...)   # vazio se READY
 acao humana: <secret a criar, deploy a acionar, ...>
 ```
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.
