@@ -27,7 +27,7 @@ describe('SalesPostsController: logs de admin e feed público', () => {
     } satisfies AuthenticatedUser;
 
     it('passa filtros e o id do usuário logado ao service (nunca o papel do token)', async () => {
-      await controller.findAllLogsForAdmin(user, 'TELEGRAM', 'SENT');
+      await controller.findAllLogsForAdmin(user, { platform: 'TELEGRAM', status: 'SENT' });
 
       expect(service.findAllLogsForAdmin).toHaveBeenCalledWith('TELEGRAM', 'SENT', 'user-1');
       expect(service.findAllLogsForAdmin.mock.calls[0]).not.toContain('ADMIN');

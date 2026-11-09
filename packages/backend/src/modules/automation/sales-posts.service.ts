@@ -64,6 +64,9 @@ const ADMIN_LOG_SELECT = {
 // Motivo gravado nos alvos quando o envio não chegou a ser enfileirado (mensagem fixa, sem detalhe do erro).
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
 
+// 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
+const POST_ALREADY_HANDLED_MESSAGE = 'Este post já foi aprovado, rejeitado ou enviado';
+
 @Injectable()
 export class SalesPostsService {
   private readonly logger = new Logger(SalesPostsService.name);
@@ -235,20 +238,7 @@ export class SalesPostsService {
 
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
-    const [{ count }] = await this.prisma.$transaction([
-      this.prisma.salesPost.updateMany({
-        where: { id, userId },
-        data: { status: 'SCHEDULED' },
-      }),
-      this.prisma.salesPostTarget.updateMany({
-        where: { salesPostId: id },
-        data: { status: 'SCHEDULED' },
-      }),
-    ]);
-
-    if (count !== 1) {
-      throw new NotFoundException('Post não encontrado');
-    }
+    await this.leaveDraft(userId, id, 'SCHEDULED');
 
     await this.enqueueOrFail(id);
 
@@ -259,20 +249,7 @@ export class SalesPostsService {
     const salesPost = await this.getOwnedDraft(userId, id);
     assertValidSalesPostTransition(salesPost.status, 'CANCELED');
 
-    const [{ count }] = await this.prisma.$transaction([
-      this.prisma.salesPost.updateMany({
-        where: { id, userId },
-        data: { status: 'CANCELED' },
-      }),
-      this.prisma.salesPostTarget.updateMany({
-        where: { salesPostId: id },
-        data: { status: 'CANCELED' },
-      }),
-    ]);
-
-    if (count !== 1) {
-      throw new NotFoundException('Post não encontrado');
-    }
+    await this.leaveDraft(userId, id, 'CANCELED');
 
     return this.findOne(userId, id);
   }
@@ -293,10 +270,46 @@ export class SalesPostsService {
       throw new NotFoundException('Post não encontrado');
     }
     if (salesPost.status !== 'DRAFT') {
-      throw new NotFoundException('Este post já foi aprovado, rejeitado ou enviado');
+      throw new NotFoundException(POST_ALREADY_HANDLED_MESSAGE);
     }
 
     return salesPost;
+  }
+
+  /**
+   * Sai de DRAFT com compare-and-set (#67): `status: 'DRAFT'` no `where` faz quem perde a corrida (duas aprovações, ou
+   * aprovar e rejeitar ao mesmo tempo) levar 404 sem enfileirar nada. Post e alvos mudam na mesma transação, e os
+   * alvos só se o post foi de fato reivindicado: o estado nunca fica pela metade.
+   */
+  private async leaveDraft(
+    userId: string,
+    id: string,
+    next: 'SCHEDULED' | 'CANCELED',
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.salesPost.updateMany({
+        where: { id, userId, status: 'DRAFT' },
+        data: { status: next },
+      });
+      if (count !== 1) {
+        throw new NotFoundException(POST_ALREADY_HANDLED_MESSAGE);
+      }
+      await tx.salesPostTarget.updateMany({
+        where: { salesPostId: id, status: 'DRAFT' },
+        data: { status: next },
+      });
+      // Trilha de quem aprovou ou rejeitou (#74), na mesma transação: não existe mudança sem registro nem o inverso.
+      // Registra a decisão do usuário; se o enqueue falhar depois, o post vira FAILED com o motivo (`enqueueOrFail`) e a
+      // aprovação continua sendo um fato.
+      await tx.auditLog.create({
+        data: {
+          action: next === 'SCHEDULED' ? 'SALES_POST_APPROVED' : 'SALES_POST_REJECTED',
+          entity: 'SalesPost',
+          entityId: id,
+          userId,
+        },
+      });
+    });
   }
 
   /**
@@ -377,6 +390,17 @@ export class SalesPostsService {
       return;
     }
 
+    // Só post SCHEDULED publica (#67). Com approve e reject em compare-and-set um post cancelado não chega a ter job,
+    // mas ainda existe job de post que já saiu de SCHEDULED: duplicado depois de finalizar, ou fechado como FAILED por
+    // `enqueueOrFail` quando o add chegou ao Redis mesmo assim. Publicar nesses casos contradiria o que a API já
+    // respondeu ao usuário.
+    if (salesPost.status !== 'SCHEDULED') {
+      this.logger.warn(
+        `[${correlationId}] sales post ${salesPostId} está ${salesPost.status}, não SCHEDULED; nada a publicar`,
+      );
+      return;
+    }
+
     const results = await Promise.all(
       salesPost.targets.map(async ({ connectionId, message, connection }) => {
         try {
@@ -403,10 +427,29 @@ export class SalesPostsService {
       }),
     );
 
+    // Decisão única de retry, usada no log e no que fica gravado: na última tentativa nada continua agendado, mesmo
+    // que o publisher tenha marcado a falha como transitória.
+    const willRetry = (result: { success: boolean; retryable?: boolean }): boolean =>
+      !result.success && Boolean(result.retryable) && !isLastAttempt;
+
+    // Uma linha por alvo (#74): plataforma, conexão, resultado e se vai retentar. Nada do texto de erro, que pode
+    // trazer detalhe do canal; o motivo por alvo continua só no banco.
+    const platformByConnection = new Map(
+      salesPost.targets.map(({ connectionId, connection }) => [connectionId, connection.platform]),
+    );
+    for (const { connectionId, result } of results) {
+      const line = `[${correlationId}] alvo ${connectionId} (${platformByConnection.get(connectionId)}): success=${result.success} retryable=${Boolean(result.retryable)} willRetry=${willRetry(result)}`;
+      if (result.success) {
+        this.logger.log(line);
+      } else {
+        this.logger.warn(line);
+      }
+    }
+
     if (results.length > 0) {
       await this.prisma.$transaction(
         results.map(({ connectionId, result }) => {
-          const keepScheduled = !result.success && result.retryable && !isLastAttempt;
+          const keepScheduled = willRetry(result);
           return this.prisma.salesPostTarget.updateMany({
             where: { salesPostId, connectionId },
             data: {

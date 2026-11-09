@@ -1,12 +1,12 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SocialPlatform, SalesPostStatus } from '../../../generated/prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
+import { ListAdminLogsQueryDto } from './dto/list-admin-logs-query.dto';
 import { ListSalesPostsQueryDto } from './dto/list-sales-posts-query.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostsService } from './sales-posts.service';
@@ -25,14 +25,10 @@ export class SalesPostsController {
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'ANALYST')
   @Get('admin/logs')
-  findAllLogsForAdmin(
-    @CurrentUser() user: AuthenticatedUser,
-    @Query('platform') platform?: SocialPlatform,
-    @Query('status') status?: SalesPostStatus,
-  ) {
+  findAllLogsForAdmin(@CurrentUser() user: AuthenticatedUser, @Query() query: ListAdminLogsQueryDto) {
     // O e-mail do dono da conexão só vai para ADMIN. O service decide pelo papel atual no banco, a
     // partir do id: o `role` do token pode estar velho.
-    return this.service.findAllLogsForAdmin(platform, status, user.userId);
+    return this.service.findAllLogsForAdmin(query.platform, query.status, user.userId);
   }
 
   @UseGuards(PlanFeatureGuard)
