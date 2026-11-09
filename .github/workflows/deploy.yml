@@ -37,3 +37,9 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Opcional: com a variável FRONTEND_URL (ex.: https://app.<dominio>) confere as páginas públicas depois de publicar.
+      - name: Fumaça pós-deploy
+        if: ${{ vars.FRONTEND_URL != '' }}
+        env:
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+        run: bash scripts/smoke-frontend.sh
