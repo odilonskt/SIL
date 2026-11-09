@@ -297,3 +297,62 @@ export const getMyReferral = async () => (await api.get<MyReferral>("/referrals/
 
 export const validateReferral = async (code: string) =>
   (await api.get<{ valid: boolean }>("/referrals/validate", { params: { code } })).data.valid;
+
+// --- Afiliações: esquema de campos, status e teste de conexão (marketplace-tags) ---
+
+export type MarketplaceAvailability = "available" | "coming_soon";
+export type MarketplaceTagStatus = "PENDING" | "CONNECTED" | "INVALID";
+
+export interface MarketplaceProviderField {
+  key: string;
+  label: string;
+  required: boolean;
+  secret: boolean;
+  maxLength: number;
+  /** Expressão regular como texto (sem delimitadores), a mesma que o backend aplica. */
+  pattern: string;
+  helpUrl: string | null;
+}
+
+export interface MarketplaceProvider {
+  marketplace: string;
+  availability: MarketplaceAvailability;
+  requiredFieldCount: number;
+  fields: MarketplaceProviderField[];
+}
+
+/** Resumo da afiliação salva: o valor (ID ou segredo) nunca volta do servidor. */
+export interface MarketplaceTagSummary {
+  id: string;
+  marketplace: string;
+  updatedAt: string;
+  status: MarketplaceTagStatus;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+}
+
+export interface MarketplaceTagTestResult {
+  marketplace: string;
+  status: MarketplaceTagStatus;
+  /** `false` quando a loja não tem API para checar a tag: só o formato foi validado. */
+  verified: boolean;
+  message: string | null;
+}
+
+export const listMarketplaceProviders = async () =>
+  (await api.get<MarketplaceProvider[]>("/marketplace-tags/providers")).data;
+
+export const listMarketplaceTags = async () =>
+  (await api.get<MarketplaceTagSummary[]>("/marketplace-tags")).data;
+
+/** `affiliateTag`: o ID em texto puro (lojas simples) ou o JSON com todos os campos (Awin). */
+export const saveMarketplaceTag = async (marketplace: string, affiliateTag: string) => {
+  await api.put("/marketplace-tags", { marketplace, affiliateTag });
+};
+
+export const testMarketplaceTag = async (marketplace: string) =>
+  (
+    await api.post<MarketplaceTagTestResult>(
+      `/marketplace-tags/${encodeURIComponent(marketplace)}/test`
+    )
+  ).data;
