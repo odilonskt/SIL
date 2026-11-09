@@ -1,5 +1,9 @@
 ## Why
 
+Esta change resolve as issues #33 e #284 (o #284 é o mesmo defeito achado por outro ângulo, na auditoria do change
+`affiliate-coupons`) e é implementada junto com `add-payment-webhook-reconciliation` (#105) no mesmo PR, porque as duas
+mexem no mesmo método.
+
 O webhook do Mercado Pago grava a notificação como "já processada" **antes de saber se o pagamento terminou**, e
 nunca desfaz o plano quando o dinheiro volta. Verificado em `packages/backend/src/modules/payments/payments.service.ts`
 (`handleMercadoPagoWebhook`, linhas 53-98):
@@ -39,8 +43,17 @@ preservado.
 - **`refunded` e `charged_back` revogam o plano** por um novo método de `PlanAccessService`
   (`revokePaidPlan`), registram o `Payment` como `REFUNDED` e gravam auditoria (`PAYMENT_REFUNDED` ou
   `PAYMENT_CHARGED_BACK`), sem migration.
-- **Janela de `ts`**: o verificador rejeita assinatura com `ts` a mais de 10 minutos do relógio do servidor, nos dois
-  sentidos (decisão e risco em `design.md`).
+- **Janela de `ts` de 24 h (não 10 min)**: o verificador rejeita `ts` não numérico ou a mais de 24 horas do relógio do
+  servidor, nos dois sentidos, e normaliza segundos/milissegundos pela magnitude. A pesquisa na documentação oficial
+  (2026-11-06) mostrou reentrega a cada 15 min sem dizer se o `ts` é renovado: uma janela de 10 min poderia derrubar
+  reentrega legítima e perder pagamento. Decisão e evidências em `design.md`.
+- **Valor aceito com desconto de indicação**: o valor pago é comparado com o preço do plano **ou**, para usuário
+  indicado, com o preço com desconto de indicação (`ReferralsService.acceptedPaidCents`), porque o checkout cobra esse
+  valor. Sem isso, a validação reprovaria pagamentos legítimos de primeira compra com indicação.
+- **Pedido do dono do produto (junto deste PR): IP e id de transação.** O `Payment` passa a nascer no checkout
+  (`PENDING`, com `ipAddress` de `req.ip`, que já respeita `TRUST_PROXY_HOPS`); `Payment.id` é o número da transação
+  estável; o `external_reference` enviado ao provedor ganha um 3º segmento (`<userId>:<planId>:<Payment.id>`) e o webhook
+  promove a linha `PENDING` em vez de criar outra. Ver `specs/payment-checkout-record/spec.md`.
 - Fora de escopo: reconciliação periódica por `GET /v1/payments/search` (pagamentos cuja notificação nunca chegou);
   pagamento recorrente/assinatura do Mercado Pago (`preapproval`); disputa parcial (reembolso parcial hoje chega como
   `refunded` só quando total, e o parcial não é tratado); trocar `Payment.amount` de `Float` para centavos inteiros
@@ -63,7 +76,7 @@ preservado.
 - `packages/backend/src/modules/shared/plan-access/plan-access.service.ts` (novo `revokePaidPlan`) e
   `plan-access.service.spec.ts` (criar, se não existir).
 - `payments.module.ts`: importar `PlanAccessModule` (que exporta `PlanAccessService`).
-- Sem migration, sem variável de ambiente nova, sem dependência nova. O formato de `WebhookEvent.externalEventId`
+- Migration `payment_checkout_ip_address` (coluna `Payment.ipAddress` opcional). Sem dependência nova. O formato de `WebhookEvent.externalEventId`
   muda para `"<id>:<status>"`: linhas antigas (só `<id>`) continuam na tabela e deixam de casar. Para uma reentrega
   de um `approved` antigo não estender a assinatura (hoje cada ativação recalcula `startedAt`/`expiresAt`), a ativação
   passa a ser **no-op quando o `Payment` daquele id já está `CONFIRMED`**.

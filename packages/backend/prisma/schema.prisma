@@ -390,10 +390,19 @@ model Payment {
   // nunca a linha em si (ver onDelete: SetNull abaixo).
   userId             String?
   provider           String
+  // Muda de significado ao longo da vida da linha: nasce "pending:<id>" no checkout
+  // e passa a ser o id do pagamento no provedor na confirmação. NÃO é o número da
+  // transação exibido ao usuário — para isso use `id`, que nunca muda.
   externalReference  String              @unique
   amount             Float
   status             PaymentStatus       @default(PENDING)
+  // IP de origem do checkout (req.ip, já resolvido por TRUST_PROXY_HOPS). Vem do
+  // usuário no checkout; nunca do webhook (que vem do servidor do provedor).
+  ipAddress          String?
   createdAt          DateTime            @default(now())
+  // Instante da confirmação (webhook approved). A ordem entre pagamentos do mesmo usuário na revogação por
+  // reembolso usa este campo, não `createdAt` (que é o do checkout). Null em linhas anteriores: cai no createdAt.
+  confirmedAt        DateTime?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 
@@ -465,12 +474,27 @@ model ReferralConversion {
 }
 
 model WebhookEvent {
-  id              String   @id @default(uuid())
+  id              String             @id @default(uuid())
   provider        String
   externalEventId String
-  processedAt     DateTime @default(now())
+  // Guardamos só ids e status do provedor — nunca o corpo bruto da notificação
+  // (poderia trazer dado pessoal do pagamento). RECEIVED é gravado ANTES de
+  // processar os efeitos (ver payments.service.ts), para que uma falha no meio
+  // não perca rastro; PROCESSED/FAILED são o resultado; IGNORED é reservado
+  // para fluxos que recebem o evento mas não têm efeito a aplicar (ex.: Stripe
+  // "IGNORED"), sem necessidade de registrar linha hoje.
+  status          WebhookEventStatus @default(RECEIVED)
+  // Reprocessamento (manual, via admin, ou nova entrega do provedor) incrementa
+  // em vez de duplicar a linha — a chave única continua sendo provider+externalEventId.
+  attempts        Int                @default(1)
+  // Mensagem de erro truncada (sem stack trace, sem payload): só o necessário
+  // para o operador decidir se reprocessa.
+  lastError       String?
+  receivedAt      DateTime           @default(now())
+  processedAt     DateTime?
 
   @@unique([provider, externalEventId])
+  @@index([status])
 }
 
 model SupportTicket {
@@ -842,6 +866,13 @@ enum PaymentStatus {
   CONFIRMED
   FAILED
   REFUNDED
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
 }
 
 enum SupportTicketStatus {

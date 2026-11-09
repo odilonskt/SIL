@@ -7,7 +7,8 @@ import { PlanAccessService } from './plan-access.service';
 describe('PlanAccessService', () => {
   let service: PlanAccessService;
   let prisma: {
-    subscription: { findUnique: jest.Mock };
+    subscription: { findUnique: jest.Mock; update: jest.Mock };
+    plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
     user: { findUnique: jest.Mock };
     aiGeneration: { count: jest.Mock; create: jest.Mock };
@@ -19,7 +20,8 @@ describe('PlanAccessService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription: { findUnique: jest.fn() },
+      subscription: { findUnique: jest.fn(), update: jest.fn() },
+      plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
       user: { findUnique: jest.fn() },
       aiGeneration: { count: jest.fn(), create: jest.fn() },
@@ -496,6 +498,65 @@ describe('PlanAccessService', () => {
       expect(prisma.marketplacePreviewUsage.create).toHaveBeenCalledWith({
         data: { userId: 'u1', marketplace: 'AMAZON', cached: false, success: true },
       });
+      });
+    });
+  });
+
+  describe('revokePaidPlan', () => {
+    it('volta a assinatura ao plano FREE ativo, sem expiresAt', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1' });
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await service.revokePaidPlan('user-1');
+
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith({
+        where: { tier: 'FREE', isActive: true },
+        select: { id: true },
+      });
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        data: {
+          planId: 'free-plan',
+          status: 'ACTIVE',
+          startedAt: expect.any(Date),
+          expiresAt: null,
+        },
+      });
+    });
+
+    it('marca CANCELED quando não há plano FREE cadastrado', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1' });
+      prisma.plan.findFirst.mockResolvedValue(null);
+
+      await service.revokePaidPlan('user-1');
+
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        data: { status: 'CANCELED', expiresAt: null },
+      });
+    });
+
+    it('não quebra nem cria assinatura quando o usuário não tem assinatura', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      await expect(service.revokePaidPlan('user-1')).resolves.toBeUndefined();
+
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+
+    it('usa o cliente transacional recebido em vez do cliente padrão', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'sub-1' }),
+          update: jest.fn(),
+        },
+        plan: { findFirst: jest.fn().mockResolvedValue({ id: 'free-plan' }) },
+      };
+
+      await service.revokePaidPlan('user-1', tx as never);
+
+      expect(tx.subscription.update).toHaveBeenCalled();
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
     });
   });
 });

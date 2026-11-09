@@ -58,6 +58,44 @@ export class PlanAccessService {
   }
 
   /**
+   * Revoga o plano pago (reembolso/chargeback confirmados pelo provedor): volta a
+   * assinatura ao plano FREE ativo (mesmo estado de `assignFreePlan`, sem
+   * `expiresAt`) ou, se não houver plano FREE cadastrado, marca CANCELED. Quem não
+   * tem assinatura não é afetado. Aceita o cliente de uma `$transaction` para o
+   * chamador revogar na mesma transação que grava o evento do webhook.
+   */
+  async revokePaidPlan(
+    userId: string,
+    db: Pick<PrismaService, 'plan' | 'subscription'> = this.prisma,
+  ): Promise<void> {
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    if (!subscription) {
+      return;
+    }
+
+    const freePlan = await db.plan.findFirst({
+      where: { tier: 'FREE', isActive: true },
+      select: { id: true },
+    });
+
+    if (!freePlan) {
+      await db.subscription.update({
+        where: { userId },
+        data: { status: 'CANCELED', expiresAt: null },
+      });
+      return;
+    }
+
+    await db.subscription.update({
+      where: { userId },
+      data: { planId: freePlan.id, status: 'ACTIVE', startedAt: new Date(), expiresAt: null },
+    });
+  }
+
+  /**
    * Checagem compartilhada por qualquer fluxo que dispare uma automação
    * (campanhas, sales posts): conta desativada nunca pode disparar
    * publicações, mesmo com assinatura/plano em dia.
