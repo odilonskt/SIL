@@ -14,11 +14,12 @@ interface PrismaMock {
   campaign: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
-  salesPost: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
+  salesPost: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock; count: jest.Mock };
   salesPostTarget: { updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
   feedback: { groupBy: jest.Mock };
   coupon: { findMany: jest.Mock };
+  $executeRaw: jest.Mock;
   $transaction: jest.Mock;
 }
 
@@ -80,12 +81,19 @@ describe('CampaignsService', () => {
       },
       contentTemplate: { findFirst: jest.fn() },
       socialConnection: { findFirst: jest.fn() },
-      salesPost: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+      salesPost: {
+        create: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
       salesPostTarget: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
       feedback: { groupBy: jest.fn() },
       coupon: { findMany: jest.fn().mockResolvedValue([]) },
-      $transaction: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      // O próprio mock faz o papel do `tx` na forma com callback.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     planAccess = {
       hasAutomationAccess: jest.fn(),
@@ -480,6 +488,65 @@ describe('CampaignsService', () => {
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
     });
 
+    describe('cota atômica (#63)', () => {
+      const automatic = { ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' };
+      const order = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+
+      it('publicação: trava → cota com o cliente da transação → criação do post, cobrada uma vez só', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        prisma.salesPost.create.mockRejectedValue(new Error('parar depois do create'));
+
+        await expect(service.runOnce('user-1', 'camp-1', 'job-1')).rejects.toThrow('parar');
+
+        expect(planAccess.assertCanPublish).toHaveBeenCalledTimes(1);
+        expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1', prisma);
+        expect(order(prisma.$executeRaw)).toBeLessThan(order(planAccess.assertCanPublish));
+        expect(order(planAccess.assertCanPublish)).toBeLessThan(order(prisma.salesPost.create));
+      });
+
+      it('sem cota: nenhum post criado e nada publicado', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        prisma.salesPost.findFirst.mockResolvedValue(null);
+        planAccess.assertCanPublish.mockRejectedValue(new ForbiddenException('limite'));
+
+        await expect(service.runOnce('user-1', 'camp-1', 'job-1')).rejects.toThrow(
+          ForbiddenException,
+        );
+
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      });
+
+      it('retry do mesmo job com o post já criado: não cobra a cota de novo e cai no dedupe', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        prisma.salesPost.count.mockResolvedValue(1);
+        prisma.salesPost.findFirst.mockResolvedValue({
+          id: 'existing-post',
+          message: 'já enviado',
+          status: 'SENT',
+        });
+        prisma.salesPost.create.mockRejectedValue(
+          Object.assign(new Error('conflict'), { code: 'P2002' }),
+        );
+        planAccess.assertCanPublish.mockRejectedValue(new ForbiddenException('no limite'));
+
+        const result = await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(result).toMatchObject({ deduped: true });
+        expect(planAccess.assertCanPublish).not.toHaveBeenCalled();
+      });
+
+      it('SEMI_AUTOMATIC gera rascunho sem cobrar cota nem tomar a trava', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(planAccess.assertCanPublish).not.toHaveBeenCalled();
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      });
+    });
+
     // #72: o texto vai cru ao publisher. O escape de HTML existe só no Telegram e acontece no próprio publisher;
     // se o runOnce escapasse, "AT&T" apareceria como "AT&amp;T" no Discord e nos demais canais.
     it("a mensagem do rascunho leva o nome cru do produto (AT&T Men's), sem entidades HTML", async () => {
@@ -629,7 +696,9 @@ describe('CampaignsService', () => {
       });
       const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
       publisherRegistry.resolve.mockReturnValue(publisher);
-      prisma.$transaction.mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'SENT' }]);
+      prisma.$transaction
+        .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+        .mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'SENT' }]);
 
       const result = await service.runOnce('user-1', 'camp-1');
 
@@ -658,9 +727,9 @@ describe('CampaignsService', () => {
       const updateTargets = { op: 'salesPostTarget.updateMany' };
       prisma.salesPost.update.mockReturnValue(updatePost);
       prisma.salesPostTarget.updateMany.mockReturnValue(updateTargets);
-      prisma.$transaction.mockResolvedValue([
-        { id: 'post-1', message: 'Produto', status: 'FAILED' },
-      ]);
+      prisma.$transaction
+        .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+        .mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'FAILED' }]);
 
       const result = await service.runOnce('user-1', 'camp-1');
 
@@ -690,9 +759,11 @@ describe('CampaignsService', () => {
         prisma.salesPost.findFirst.mockResolvedValue(existing('SCHEDULED'));
         const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
         publisherRegistry.resolve.mockReturnValue(publisher);
-        prisma.$transaction.mockResolvedValue([
-          { id: 'existing-post', message: 'mensagem gravada', status: 'SENT' },
-        ]);
+        prisma.$transaction
+          .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+          .mockResolvedValue([
+            { id: 'existing-post', message: 'mensagem gravada', status: 'SENT' },
+          ]);
 
         const result = await service.runOnce('user-1', 'camp-1', 'job-1');
 
@@ -717,7 +788,9 @@ describe('CampaignsService', () => {
         publisherRegistry.resolve.mockReturnValue({
           publish: jest.fn().mockResolvedValue({ success: false }),
         });
-        prisma.$transaction.mockResolvedValue([{ id: 'existing-post', status: 'FAILED' }]);
+        prisma.$transaction
+          .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+          .mockResolvedValue([{ id: 'existing-post', status: 'FAILED' }]);
 
         const result = await service.runOnce('user-1', 'camp-1', 'job-1');
 
@@ -769,7 +842,9 @@ describe('CampaignsService', () => {
           approvalMode: 'AUTOMATIC',
         });
         prisma.salesPost.create.mockResolvedValue(scheduledPost);
-        prisma.$transaction.mockResolvedValue([{ ...scheduledPost, status: 'SENT' }]);
+        prisma.$transaction
+          .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+          .mockResolvedValue([{ ...scheduledPost, status: 'SENT' }]);
       });
 
       it('o publisher recebe a credencial decifrada da conexão buscada com { id, userId }', async () => {
@@ -842,7 +917,9 @@ describe('CampaignsService', () => {
       credentialCrypto.decrypt.mockImplementation(() => {
         throw new Error('chave inválida');
       });
-      prisma.$transaction.mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
+      prisma.$transaction
+        .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+        .mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
 
       const result = await service.runOnce('user-1', 'camp-1');
 
@@ -931,7 +1008,9 @@ describe('CampaignsService', () => {
       publisherRegistry.resolve.mockReturnValue({
         publish: jest.fn().mockRejectedValue(new Error('boom')),
       });
-      prisma.$transaction.mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
+      prisma.$transaction
+        .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+        .mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
 
       const result = await service.runOnce('user-1', 'camp-1');
 

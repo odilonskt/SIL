@@ -19,6 +19,7 @@ import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { SocialPublishResult } from '../automation/publishers/social-publisher.interface';
+import { lockUserPublishing } from '../automation/publish-guard.service';
 import { assertValidSalesPostTransition } from '../automation/sales-post-transitions';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -168,6 +169,7 @@ export class CampaignsService {
   async activate(userId: string, id: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertRunnable(userId, campaign);
+    await this.planAccess.assertCanPublish(userId);
 
     await updateOwned(this.prisma.campaign, {
       id,
@@ -223,6 +225,8 @@ export class CampaignsService {
   async requestRunOnce(userId: string, id: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertCanRun(userId, campaign);
+    // Só aviso rápido para o usuário ver o 403 na hora; quem cobra a cota é o runOnce, junto da criação do post (#63).
+    await this.planAccess.assertCanPublish(userId);
     const cooldownKey = await this.claimManualRun(id, campaign.intervalMinutes);
     try {
       const jobId = await this.campaignQueue.enqueueRunNow(id);
@@ -367,19 +371,34 @@ export class CampaignsService {
     // devolve o post existente em vez de publicar de novo.
     let salesPost: { id: string; message: string; status: string };
     try {
-      salesPost = await this.prisma.salesPost.create({
-        data: {
-          userId,
-          message,
-          status: initialStatus,
-          campaignId: id,
-          jobId: jobId ?? null,
-          affiliateLinkId: existingLink?.id,
-          targets: {
-            create: [{ id: targetId, connectionId: campaign.connectionId, status: initialStatus }],
+      salesPost = await this.prisma.$transaction(async (tx) => {
+        // Rascunho (SEMI_AUTOMATIC) não consome cota. O resto conta sob a trava por usuário, na mesma transação da
+        // criação (#63). Retry do mesmo job com o post já gravado: ele já contou; o create bate no P2002 e cai no
+        // dedupe abaixo.
+        if (initialStatus !== 'DRAFT') {
+          await lockUserPublishing(tx, userId);
+          const alreadyCreated =
+            jobId && (await tx.salesPost.count({ where: { campaignId: id, jobId, userId } })) > 0;
+          if (!alreadyCreated) {
+            await this.planAccess.assertCanPublish(userId, tx);
+          }
+        }
+        return tx.salesPost.create({
+          data: {
+            userId,
+            message,
+            status: initialStatus,
+            campaignId: id,
+            jobId: jobId ?? null,
+            affiliateLinkId: existingLink?.id,
+            targets: {
+              create: [
+                { id: targetId, connectionId: campaign.connectionId, status: initialStatus },
+              ],
+            },
           },
-        },
-        select: { id: true, message: true, status: true },
+          select: { id: true, message: true, status: true },
+        });
       });
     } catch (err) {
       if (jobId && isUniqueConstraintViolation(err)) {
@@ -506,9 +525,8 @@ export class CampaignsService {
       throw new ForbiddenException('O plano atual não permite automações de divulgação');
     }
 
-    // Só o intervalo mínimo da campanha não limita o volume mensal de
-    // publicações — precisa ser checado a cada execução, não só na ativação.
-    await this.planAccess.assertCanPublish(userId);
+    // A cota mensal NÃO é checada aqui (#63): o runOnce a cobra na transação da criação do post, depois da escolha
+    // da oferta, para que execução pulada ou rascunho não consumam e o retry do mesmo job não seja barrado.
 
     if (!campaign.connection.isActive) {
       throw new ForbiddenException('O canal desta campanha está desativado');

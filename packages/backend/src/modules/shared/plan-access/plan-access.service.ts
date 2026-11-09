@@ -17,6 +17,14 @@ function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean
 
 /** Cliente Prisma (ou transação) que `assertCanPublish` precisa: assinatura e contagem de posts. */
 export type PublishQuotaClient = Pick<PrismaService, 'subscription' | 'salesPost'>;
+/** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
+export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
+
+/**
+ * Status que NÃO consomem a cota de publicações (#63): rascunho nunca saiu, e CANCELED só vem de rascunho
+ * rejeitado. Por exclusão, de propósito: um status novo (ex.: envio assistido) conta por padrão.
+ */
+export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
 
 function startOfCurrentMonth(): Date {
   const now = new Date();
@@ -149,8 +157,11 @@ export class PlanAccessService {
     };
   }
 
-  async assertCanGenerateAffiliateLink(userId: string): Promise<void> {
-    const subscription = await this.prisma.subscription.findUnique({
+  async assertCanGenerateAffiliateLink(
+    userId: string,
+    db: AffiliateLinkQuotaClient = this.prisma,
+  ): Promise<void> {
+    const subscription = await db.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
@@ -168,7 +179,7 @@ export class PlanAccessService {
       return;
     }
 
-    const usedThisMonth = await this.prisma.affiliateLink.count({
+    const usedThisMonth = await db.affiliateLink.count({
       where: { userId, createdAt: { gte: startOfCurrentMonth() } },
     });
 
@@ -318,7 +329,11 @@ export class PlanAccessService {
     }
 
     const usedThisMonth = await db.salesPost.count({
-      where: { userId, status: { not: 'DRAFT' }, createdAt: { gte: startOfCurrentMonth() } },
+      where: {
+        userId,
+        status: { notIn: [...QUOTA_FREE_SALES_POST_STATUSES] },
+        createdAt: { gte: startOfCurrentMonth() },
+      },
     });
 
     if (usedThisMonth >= limit) {

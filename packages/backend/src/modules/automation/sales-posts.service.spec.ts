@@ -95,6 +95,7 @@ describe('SalesPostsService', () => {
 
   describe('create (ownership do affiliateLinkId)', () => {
     it('lança ForbiddenException quando o limite mensal de publicações do plano foi atingido', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
       planAccess.assertCanPublish.mockRejectedValue(
         new ForbiddenException('Limite de 500 publicações por mês do seu plano atingido'),
       );
@@ -104,6 +105,21 @@ describe('SalesPostsService', () => {
       ).rejects.toThrow(ForbiddenException);
 
       expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('cota atômica (#63): conta com o cliente da transação, depois da trava e antes de criar', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+
+      await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
+
+      expect(planAccess.assertCanPublish).toHaveBeenCalledTimes(1);
+      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1', prisma);
+      const order = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+      expect(order(prisma.$executeRaw)).toBeLessThan(order(planAccess.assertCanPublish));
+      expect(order(planAccess.assertCanPublish)).toBeLessThan(order(prisma.salesPost.create));
     });
 
     it('lança NotFoundException quando o link de afiliado pertence a outro usuário', async () => {
@@ -278,9 +294,31 @@ describe('SalesPostsService', () => {
 
       await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ForbiddenException);
 
-      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1');
+      // #63: contada sob a trava do usuário, com o cliente da transação, antes da transição.
+      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1', prisma);
+      expect(prisma.$executeRaw).toHaveBeenCalled();
       expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('aprovar (#63): trava → cota → transição, na mesma transação', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft).mockResolvedValue({ id: 'post-1' });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      const order = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+      expect(order(prisma.$executeRaw)).toBeLessThan(order(planAccess.assertCanPublish));
+      expect(order(planAccess.assertCanPublish)).toBeLessThan(order(prisma.salesPost.updateMany));
+    });
+
+    it('rejeitar (#63) não consome cota nem toma a trava de publicação', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft).mockResolvedValue({ id: 'post-1' });
+
+      await service.reject('user-1', 'post-1');
+
+      expect(planAccess.assertCanPublish).not.toHaveBeenCalled();
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('lança NotFoundException se a escrita escopada não afetar nenhuma linha (dono mudou nesse meio-tempo)', async () => {

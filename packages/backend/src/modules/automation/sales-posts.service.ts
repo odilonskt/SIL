@@ -83,7 +83,6 @@ export class SalesPostsService {
 
   async create(userId: string, dto: CreateSalesPostDto) {
     await this.planAccess.assertUserActive(userId);
-    await this.planAccess.assertCanPublish(userId);
 
     if (dto.affiliateLinkId) {
       await this.assertAffiliateLinkUsable(userId, dto.affiliateLinkId);
@@ -98,9 +97,11 @@ export class SalesPostsService {
       throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
     }
 
-    // #68: o mesmo intervalo mínimo por canal do composer (429 CADENCE_TOO_SOON), sob a mesma trava por usuário.
+    // Sob a trava por usuário, numa transação só: cota (#63, sem estourar em paralelo) e o intervalo mínimo por canal
+    // do composer (#68, 429 CADENCE_TOO_SOON), antes de criar.
     const salesPost = await this.prisma.$transaction(async (tx) => {
       await lockUserPublishing(tx, userId);
+      await this.planAccess.assertCanPublish(userId, tx);
       await this.publishGuard.assertCadence(tx, { userId, targets: connections, when: new Date() });
       return tx.salesPost.create({
         data: {
@@ -223,8 +224,6 @@ export class SalesPostsService {
   async approve(userId: string, id: string) {
     await this.planAccess.assertUserActive(userId);
     const salesPost = await this.getOwnedDraft(userId, id);
-    // A cota é consumida ao sair de DRAFT (o rascunho não conta, ver PlanAccessService.assertCanPublish).
-    await this.planAccess.assertCanPublish(userId);
 
     // Reverifica no momento da aprovação (não só na criação do rascunho):
     // um canal pode ter sido desconectado/desativado nesse meio-tempo.
@@ -294,6 +293,11 @@ export class SalesPostsService {
     next: 'SCHEDULED' | 'CANCELED',
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      if (next === 'SCHEDULED') {
+        // A cota é consumida ao sair de DRAFT (#63): contada sob a trava do usuário, na transação da transição.
+        await lockUserPublishing(tx, userId);
+        await this.planAccess.assertCanPublish(userId, tx);
+      }
       const { count } = await tx.salesPost.updateMany({
         where: { id, userId, status: 'DRAFT' },
         data: { status: next },

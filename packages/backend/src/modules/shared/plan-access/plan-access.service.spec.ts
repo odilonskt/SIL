@@ -192,7 +192,12 @@ describe('PlanAccessService', () => {
       await service.assertCanPublish('user-1');
 
       expect(prisma.salesPost.count).toHaveBeenCalledWith({
-        where: { userId: 'user-1', status: { not: 'DRAFT' }, createdAt: { gte: expect.any(Date) } },
+        where: {
+          userId: 'user-1',
+          // #63: rascunho rejeitado (CANCELED) nunca saiu; status novo conta por padrão (regra por exclusão).
+          status: { notIn: ['DRAFT', 'CANCELED'] },
+          createdAt: { gte: expect.any(Date) },
+        },
       });
     });
 
@@ -215,6 +220,28 @@ describe('PlanAccessService', () => {
       expect(tx.salesPost.count).toHaveBeenCalledTimes(1);
       expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
       expect(prisma.salesPost.count).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assertCanGenerateAffiliateLink com transação (#63)', () => {
+    it('usa o cliente da transação quando informado (recontagem sob a trava dos links)', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({
+            status: 'ACTIVE',
+            expiresAt: null,
+            plan: { maxAffiliateLinksPerMonth: 20 },
+          }),
+        },
+        affiliateLink: { count: jest.fn().mockResolvedValue(20) },
+      };
+
+      await expect(
+        service.assertCanGenerateAffiliateLink('user-1', tx as unknown as PrismaService),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(tx.affiliateLink.count).toHaveBeenCalledTimes(1);
+      expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
     });
   });
 
