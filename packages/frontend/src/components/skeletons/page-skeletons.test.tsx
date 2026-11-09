@@ -4,6 +4,7 @@ import {
   AdminHomeSkeleton,
   AdminProductsSkeleton,
   AffiliateLinksSkeleton,
+  AffiliationsSkeleton,
   AutomationsSkeleton,
   BillingSkeleton,
   BotsSkeleton,
@@ -46,6 +47,7 @@ const PAGES = {
   ComposeSkeleton,
   FeedbackSkeleton,
   PendingSkeleton,
+  AffiliationsSkeleton,
 };
 
 describe("esqueletos de página", () => {
