@@ -70,6 +70,8 @@
     "deploy": "bash scripts/prod.sh deploy",
     "deploy:full": "bash scripts/prod.sh full-deploy",
     "deploy:frontend": "bash scripts/deploy-frontend.sh",
+    "ci:frontend": "bash scripts/ci-frontend.sh",
+    "smoke:frontend": "bash scripts/smoke-frontend.sh",
     "backend:add": "cd packages/backend && yarn add",
     "frontend:add": "cd packages/frontend && yarn add",
     "both:add": "node scripts/both-add.js",

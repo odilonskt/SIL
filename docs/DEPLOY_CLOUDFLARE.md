@@ -84,7 +84,8 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://sil-frontend.odilon123c.worke
 curl -fsS -o /dev/null -w '%{http_code}\n' https://sil-frontend.odilon123c.workers.dev/login   # 200
 ```
 
-Com a API real no ar, faça também o login completo em `https://app.<dominio>`.
+Ou, de uma vez: `yarn smoke:frontend https://sil-frontend.odilon123c.workers.dev`. Com a API real no ar, faça também o
+login completo em `https://app.<dominio>`. Visão do pipeline inteiro: [PIPELINE_FRONTEND.md](PIPELINE_FRONTEND.md).
 
 ## Reserva: deploy pelo GitHub Actions
 
