@@ -38,7 +38,12 @@ export class MarketplaceTagsService {
       const field = err instanceof Error ? err.message : 'affiliateTag';
       throw new BadRequestException(`Campo inválido: ${field}`);
     }
-    const encrypted = this.credentialCrypto.encrypt(normalized);
+    // Formato único em repouso: JSON com um campo por chave. ID simples vira { tag }.
+    const stored =
+      getCredentialSchema(dto.marketplace).format === 'plain'
+        ? JSON.stringify({ tag: normalized })
+        : normalized;
+    const encrypted = this.credentialCrypto.encrypt(stored);
 
     return this.prisma.marketplaceTag.upsert({
       where: {
@@ -132,6 +137,25 @@ export class MarketplaceTagsService {
       select: { affiliateTag: true },
     });
     if (!tag) return null;
-    return this.credentialCrypto.decrypt(tag.affiliateTag);
+    return this.unwrapForProvider(marketplace, this.credentialCrypto.decrypt(tag.affiliateTag));
+  }
+
+  /**
+   * Os providers de ID simples esperam a string; o valor novo é `{ "tag": "..." }`. Valor antigo
+   * (string crua, gravada antes do formato JSON) passa direto: o padrão do campo não admite `{`,
+   * então nunca é confundido com JSON. Dispensa migração em massa de dados criptografados.
+   */
+  private unwrapForProvider(marketplace: Marketplace, value: string): string {
+    if (getCredentialSchema(marketplace).format !== 'plain') return value;
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (typeof parsed === 'object' && parsed !== null) {
+        const tag = (parsed as { tag?: unknown }).tag;
+        if (typeof tag === 'string') return tag;
+      }
+    } catch {
+      // string crua legada
+    }
+    return value;
   }
 }

@@ -25,7 +25,7 @@ describe('MarketplaceTagsService', () => {
 
   it('grava criptografado o valor normalizado, escopado ao usuário', async () => {
     await service.upsert('u1', { marketplace: Marketplace.AMAZON, affiliateTag: ' meu-20 ' });
-    expect(encrypt).toHaveBeenCalledWith('meu-20');
+    expect(encrypt).toHaveBeenCalledWith('{"tag":"meu-20"}');
     expect(upsert.mock.calls[0][0].where).toEqual({
       userId_marketplace: { userId: 'u1', marketplace: Marketplace.AMAZON },
     });
@@ -79,6 +79,22 @@ describe('MarketplaceTagsService', () => {
         BadRequestException,
       );
       expect(update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getDecryptedTag', () => {
+    it.each([
+      ['formato novo', '{"tag":"meu-20"}'],
+      ['valor legado (string crua)', 'meu-20'],
+    ])('devolve a string ao provider: %s', async (_n, stored) => {
+      findUnique.mockResolvedValue({ affiliateTag: stored });
+      expect(await service.getDecryptedTag('u1', Marketplace.AMAZON)).toBe('meu-20');
+    });
+
+    it('Awin segue devolvendo o JSON inteiro', async () => {
+      const json = '{"apiToken":"a","publisherId":"1","advertiserId":"2"}';
+      findUnique.mockResolvedValue({ affiliateTag: json });
+      expect(await service.getDecryptedTag('u1', Marketplace.NATURA)).toBe(json);
     });
   });
 });
