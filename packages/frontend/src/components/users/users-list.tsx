@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import { useLatestRequest } from "@/hooks/use-latest-request";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -127,7 +128,7 @@ export function UsersList() {
   };
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 w-full" />;
   }
 
   if (!user) {
@@ -170,13 +171,7 @@ export function UsersList() {
       </LiveRegion>
 
       <div className="mt-6">
-        {isLoading && users.length === 0 && (
-          <div className="space-y-3">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-16 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        )}
+        {isLoading && users.length === 0 && <SkeletonList count={4} />}
         {!isLoading && users.length === 0 && (
           <p className="py-8 text-center text-sm text-muted-foreground">
             Nenhum usuário encontrado.
