@@ -27,7 +27,7 @@ const SAMPLE_PRODUCT = {
 const SAMPLE_LINK = 'https://exemplo.com/produto-de-exemplo';
 const SAMPLE_MARKETPLACE = 'AMAZON';
 
-interface ResolvedFacts {
+export interface ResolvedFacts {
   product: {
     name: string;
     description: string;
@@ -89,9 +89,10 @@ export class ContentPreviewService {
     return { text, charCount: text.length, warnings };
   }
 
-  private async resolvePlatform(
+  // Público: a montagem automática (DeterministicCopyService) reaproveita a mesma resolução, já escopada por dono.
+  async resolvePlatform(
     userId: string,
-    dto: PreviewContentTemplateDto,
+    dto: Pick<PreviewContentTemplateDto, 'connectionId' | 'platform'>,
   ): Promise<SocialPlatform> {
     if (dto.connectionId) {
       const connection = await this.prisma.socialConnection.findFirst({
@@ -109,7 +110,7 @@ export class ContentPreviewService {
     return dto.platform as SocialPlatform;
   }
 
-  private async resolveFacts(userId: string, affiliateLinkId?: string): Promise<ResolvedFacts> {
+  async resolveFacts(userId: string, affiliateLinkId?: string): Promise<ResolvedFacts> {
     if (!affiliateLinkId) {
       return {
         product: SAMPLE_PRODUCT,
