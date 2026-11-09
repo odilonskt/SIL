@@ -1,7 +1,7 @@
 # Override opcional: roda backend (e a migração) a partir de uma imagem já publicada no GHCR
 # em vez de buildar do código-fonte. A imagem é publicada por .github/workflows/backend-deploy.yml.
 #
-#   BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:<tag-ou-@sha256:digest> \
+#   BACKEND_IMAGE=ghcr.io/odilonskt/sil-backend:<tag-ou-@sha256:digest> \
 #     docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d
 #
 # Rollback manual: aponte BACKEND_IMAGE para uma tag/digest anterior conhecida e rode o mesmo comando
