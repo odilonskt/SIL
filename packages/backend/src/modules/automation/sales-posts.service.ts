@@ -438,7 +438,9 @@ export class SalesPostsService {
         return { target, claimed: count === 1 };
       }),
     );
-    const claimedTargets = claimResults.filter(({ claimed }) => claimed).map(({ target }) => target);
+    const claimedTargets = claimResults
+      .filter(({ claimed }) => claimed)
+      .map(({ target }) => target);
     const skipped = claimResults.length - claimedTargets.length;
     if (skipped > 0) {
       this.logger.warn(
