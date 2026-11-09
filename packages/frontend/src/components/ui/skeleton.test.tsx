@@ -79,7 +79,7 @@ describe("compostos", () => {
   it("a grade de métricas usa as colunas responsivas pedidas", () => {
     const { container, rerender } = render(<SkeletonStatGrid count={3} />);
     expect((container.firstChild as HTMLElement).className).toContain("sm:grid-cols-3");
-    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(6);
+    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(9);
     rerender(<SkeletonStatGrid count={4} />);
     expect((container.firstChild as HTMLElement).className).toContain("lg:grid-cols-4");
     rerender(<SkeletonStatGrid count={2} />);
