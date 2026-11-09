@@ -16,7 +16,10 @@ const envObjectSchema = z.object({
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
     z
       .string()
-      .regex(/^[1-9]\d*[smhdw]$/, 'JWT_EXPIRATION deve ser um numero inteiro com unidade s, m, h, d ou w (ex.: 7d)')
+      .regex(
+        /^[1-9]\d*[smhdw]$/,
+        'JWT_EXPIRATION deve ser um numero inteiro com unidade s, m, h, d ou w (ex.: 7d)',
+      )
       .default('7d'),
   ),
   // Nivel minimo do logger do Nest (error < warn < info < debug < verbose).

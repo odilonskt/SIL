@@ -208,9 +208,12 @@ describe('validateEnv', () => {
       expect(validateEnv({ ...base, JWT_EXPIRATION: raw }).JWT_EXPIRATION).toBe(raw);
     });
     // Sem unidade o jsonwebtoken le milissegundos: 604800 viraria menos de 10 minutos.
-    it.each(['abc', '604800', '0d', '-1d', '1 year', '1.5h'])('rejeita %j citando a variavel', (raw) => {
-      expect(() => validateEnv({ ...base, JWT_EXPIRATION: raw })).toThrow(/JWT_EXPIRATION/);
-    });
+    it.each(['abc', '604800', '0d', '-1d', '1 year', '1.5h'])(
+      'rejeita %j citando a variavel',
+      (raw) => {
+        expect(() => validateEnv({ ...base, JWT_EXPIRATION: raw })).toThrow(/JWT_EXPIRATION/);
+      },
+    );
   });
 
   describe('LOG_LEVEL', () => {
