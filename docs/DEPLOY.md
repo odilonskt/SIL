@@ -3,6 +3,8 @@
 Este documento descreve o deploy do backend com Docker e CI/CD. O frontend não tem deploy automático desde a
 remoção da Vercel; a hospedagem virá do Terraform (`infra/`).
 
+> Frontend na Cloudflare Workers: veja [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md). O backend é publicado à parte (AWS ou este Docker Compose).
+
 ## 🧪 Staging (homologação)
 
 Antes de produção existe um ambiente de staging: `.github/workflows/staging.yml` builda e valida o compose a cada
@@ -567,12 +569,12 @@ código-fonte; o override `docker-compose.prod.image.yml` troca `backend` **e** 
 
 ```bash
 # Subir uma versão publicada (use a tag imutável <branch>-<sha> ou um digest, não `latest`)
-export BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:main-<sha>
+export BACKEND_IMAGE=ghcr.io/odilonskt/sil-backend:main-<sha>
 docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml pull backend migrate
 docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d
 
 # Rollback: aponte BACKEND_IMAGE para a tag/digest anterior conhecida e suba de novo
-export BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:main-<sha-anterior>
+export BACKEND_IMAGE=ghcr.io/odilonskt/sil-backend:main-<sha-anterior>
 docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d
 ```
 
