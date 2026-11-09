@@ -65,6 +65,19 @@ describe.each([":root", ".dark"])("contraste em %s", (selector) => {
     expect(ratio(t["ring"], t[bg])).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(["background", "card", "muted"])("--success como texto vs --%s >= 4,5:1", (bg) => {
+    expect(ratio(t["success"], t[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["success", "warning"])("--%s-foreground vs --%s >= 4,5:1", (name) => {
+    expect(ratio(t[`${name}-foreground`], t[name])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Mapeamento --color-fd-primary(-foreground) do fumadocs: link/item ativo (texto) e preenchimento.
+  it("--ring vs --background >= 4,5:1 (fumadocs: texto e preenchimento do primário)", () => {
+    expect(ratio(t["ring"], t["background"])).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--primary tem matiz verde (120-170)", () => {
     const hue = parseOklch(t["primary"])[2];
     expect(hue).toBeGreaterThanOrEqual(120);

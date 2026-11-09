@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -69,7 +70,7 @@ export class RakutenProvider implements MarketplaceProvider {
       formatVersion: '2',
     });
 
-    const response = await fetch(`${ITEM_SEARCH_URL}?${query.toString()}`);
+    const response = await fetchWithTimeout(`${ITEM_SEARCH_URL}?${query.toString()}`);
     if (!response.ok) {
       throw new InternalServerErrorException('Falha ao chamar a Rakuten Ichiba Item Search API');
     }

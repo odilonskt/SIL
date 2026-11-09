@@ -32,7 +32,11 @@ export function StatusTokenAction({ action }: Readonly<{ action: "confirm" | "un
   };
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16 sm:px-6">
+    <main
+      id="conteudo-principal"
+      tabIndex={-1}
+      className="mx-auto max-w-md px-4 py-16 focus:outline-none sm:px-6"
+    >
       <Card>
         <CardHeader>
           <CardTitle>{t("heading")}</CardTitle>

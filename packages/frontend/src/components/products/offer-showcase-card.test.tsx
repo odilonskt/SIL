@@ -35,9 +35,7 @@ describe("OfferShowcaseCard", () => {
     card(trending);
     const original = screen.getByText(/299,00/);
     expect(original.className).toContain("line-through");
-    expect(
-      screen.getByText(`${discountPct(trending.price)}% OFF`)
-    ).toBeInTheDocument();
+    expect(screen.getByText(`${discountPct(trending.price)}% OFF`)).toBeInTheDocument();
     expect(screen.getByText(trending.shortLink)).toBeInTheDocument();
     expect(trending.shortLink).toMatch(/\.exemplo\//); // domínio inexistente de propósito
   });
@@ -56,15 +54,18 @@ describe("OfferShowcaseCard", () => {
     expect(screen.queryByText("Em alta")).not.toBeInTheDocument();
   });
 
-  it("chip do marketplace usa a cor da marca e o logo tem alt com o nome", () => {
-    card(trending);
-    const logo = screen.getByRole("img", { name: trending.marketplace.name });
-    expect(logo).toBeInTheDocument();
-    const chip = logo.closest("span[style]")!.parentElement!;
-    expect(chip).toHaveStyle({
-      backgroundColor: trending.marketplace.color,
-      color: trending.marketplace.textColor,
-    });
+  it("marketplace aparece de forma discreta: logo com alt e nome, sem chip nem faixa coloridos", () => {
+    const { container } = card(trending);
+    expect(screen.getByRole("img", { name: trending.marketplace.name })).toBeInTheDocument();
+    expect(screen.getAllByText(trending.marketplace.name).length).toBeGreaterThan(0);
+    // minimalista: só o fundo branco do logo usa estilo inline; nada na cor da marca
+    expect(container.querySelector(`[style*="${trending.marketplace.color}"]`)).toBeNull();
+  });
+
+  it("a imagem do produto tem respiro no topo (padding superior)", () => {
+    const { container } = card(trending);
+    const image = container.querySelector('img[alt=""]')!;
+    expect(image.className).toMatch(/\bpt-\d/);
   });
 
   it("leva o CTA para /register", () => {

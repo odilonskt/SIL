@@ -1,12 +1,14 @@
 /**
  * Guarda de minimalismo (change redesign-site-shadcn-style): varre o código da Landing, da visão
  * geral do dashboard e do shell. Os tetos vêm do spec `site-minimalist-design`; mudar só aqui.
+ * A change redesign-neon-premium-ui liberou gradiente, sombra, blur, escala e magicui no herói (destaque
+ * neon); hex, cor com número, peso pesado e os tetos de seção continuam proibidos.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const MAX_LANDING_SECTIONS = 7;
-const MAX_LANDING_MAGICUI_MODULES = 2;
+const MAX_LANDING_MAGICUI_MODULES = 4;
 const MAX_OVERVIEW_MAGICUI_MODULES = 1;
 const MAX_LANDING_TEXT_SIZES = 6;
 
@@ -61,12 +63,8 @@ const couponFiles = [
 const scanned = [...landingFiles, ...overviewFiles, ...shellFiles, ...couponFiles];
 
 const FORBIDDEN: Record<string, RegExp> = {
-  gradient: /bg-gradient|\bfrom-[a-z]|\bvia-[a-z]|\bto-[a-z]/,
   "cor com número": /\b(?:bg|text|border|ring|fill|stroke)-[a-z]+-\d{2,3}\b/,
   hex: /#[0-9a-fA-F]{3,8}\b/,
-  sombra: /shadow-(md|lg|xl|2xl)/,
-  blur: /backdrop-blur/,
-  escala: /hover:scale|active:scale/,
   "valor arbitrário": /text-\[|py-\[|px-\[/,
   "peso pesado": /font-(bold|extrabold|black)/,
 };
@@ -106,11 +104,6 @@ describe("minimalismo: Landing, visão geral e shell", () => {
       landingFiles.flatMap((f) => read(f).match(/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g) ?? [])
     );
     expect(sizes.size).toBeLessThanOrEqual(MAX_LANDING_TEXT_SIZES);
-  });
-
-  it("herói sem magicui nem LightRays", () => {
-    const hero = read("components/home/hero-section.tsx");
-    expect(hero).not.toMatch(/magicui|LightRays/);
   });
 
   it("visão geral não monta o que D8 removeu", () => {

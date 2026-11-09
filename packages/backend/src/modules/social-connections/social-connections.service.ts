@@ -1,7 +1,9 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from 'generated/prisma/client';
+import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { fetchWithTimeout } from '../shared/http/fetch-with-timeout';
 import { CreateSocialConnectionDto } from './dto/create-social-connection.dto';
 
 const PROVIDER_TO_PLATFORM: Record<string, SocialPlatform> = {
@@ -129,6 +131,9 @@ export class SocialConnectionsService {
       throw new NotFoundException('Conexão não encontrada');
     }
 
+    // Com envio agendado ou campanha ativa a remoção é recusada (409), como em automation/social-connections (#70).
+    await assertConnectionNotInUse(this.prisma, userId, connectionId);
+
     await this.prisma.auditLog.create({
       data: {
         action: 'SOCIAL_CONNECTION_REVOKED',
@@ -178,7 +183,9 @@ export class SocialConnectionsService {
   }
 
   private async testTelegram(credential: Record<string, string>) {
-    const response = await fetch(`https://api.telegram.org/bot${credential.botToken}/getMe`);
+    const response = await fetchWithTimeout(
+      `https://api.telegram.org/bot${credential.botToken}/getMe`,
+    );
 
     if (!response.ok) {
       return {
@@ -198,7 +205,7 @@ export class SocialConnectionsService {
   }
 
   private async testDiscord(credential: Record<string, string>) {
-    const response = await fetch(credential.webhookUrl, {
+    const response = await fetchWithTimeout(credential.webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

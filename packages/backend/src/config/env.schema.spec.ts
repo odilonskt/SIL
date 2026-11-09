@@ -4,9 +4,24 @@ import { validateEnv } from './env.schema';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+  NODE_ENV: 'test',
 };
 
 describe('validateEnv', () => {
+  describe('NODE_ENV', () => {
+    it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
+      const withoutNodeEnv: Record<string, unknown> = { ...base };
+      delete withoutNodeEnv.NODE_ENV;
+      expect(() => validateEnv(withoutNodeEnv)).toThrow(/NODE_ENV/);
+    });
+    it.each(['development', 'production', 'test'])('aceita %s', (value) => {
+      expect(validateEnv({ ...base, NODE_ENV: value }).NODE_ENV).toBe(value);
+    });
+    it.each(['staging', ''])('rejeita %j citando a variavel', (value) => {
+      expect(() => validateEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
+    });
+  });
+
   describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
     it('ausente vira 90', () => {
       expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);
@@ -15,6 +30,21 @@ describe('validateEnv', () => {
       expect(() => validateEnv({ ...base, ANALYTICS_LOG_RETENTION_DAYS: raw })).toThrow(
         /ANALYTICS_LOG_RETENTION_DAYS/,
       );
+    });
+  });
+
+  describe('pool do banco (DATABASE_POOL_*)', () => {
+    it('ausentes viram os defaults', () => {
+      const env = validateEnv({ ...base });
+      expect(env.DATABASE_POOL_MAX).toBe(10);
+      expect(env.DATABASE_POOL_MIN).toBe(2);
+      expect(env.DATABASE_POOL_CONNECTION_TIMEOUT_MS).toBe(5000);
+    });
+    it('converte strings do .env em numero', () => {
+      expect(validateEnv({ ...base, DATABASE_POOL_MAX: '25' }).DATABASE_POOL_MAX).toBe(25);
+    });
+    it.each(['0', 'abc', '101'])('rejeita DATABASE_POOL_MAX=%j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, DATABASE_POOL_MAX: raw })).toThrow(/DATABASE_POOL_MAX/);
     });
   });
 
@@ -168,5 +198,47 @@ describe('validateEnv', () => {
     it.each(['ses', 'resend', 'sendgrid', ''])('rejeita %j citando a variavel', (raw) => {
       expect(() => validateEnv({ ...base, EMAIL_PROVIDER: raw })).toThrow(/EMAIL_PROVIDER/);
     });
+  });
+});
+
+describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
+  const token = { TELEGRAM_BOT_TOKEN: '123456:synthetic-token' };
+  const strong = 'a'.repeat(32);
+
+  it('sem bot configurado, não exige o segredo (mesmo em produção)', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).not.toThrow();
+  });
+
+  it('com bot, rejeita segredo de 31 caracteres citando a variável', () => {
+    expect(() =>
+      validateEnv({ ...base, ...token, TELEGRAM_WEBHOOK_SECRET: 'a'.repeat(31) }),
+    ).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
+  });
+
+  it('com bot, aceita segredo de 32 caracteres', () => {
+    expect(
+      validateEnv({ ...base, ...token, TELEGRAM_WEBHOOK_SECRET: strong }).TELEGRAM_WEBHOOK_SECRET,
+    ).toBe(strong);
+  });
+
+  it('em produção com bot, falha sem segredo', () => {
+    expect(() => validateEnv({ ...base, ...token, NODE_ENV: 'production' })).toThrow(
+      /TELEGRAM_WEBHOOK_SECRET/,
+    );
+  });
+
+  it('em produção com bot e segredo curto, o boot falha', () => {
+    expect(() =>
+      validateEnv({
+        ...base,
+        ...token,
+        NODE_ENV: 'production',
+        TELEGRAM_WEBHOOK_SECRET: 'curto',
+      }),
+    ).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
+  });
+
+  it('em desenvolvimento com bot, permite ficar sem segredo', () => {
+    expect(() => validateEnv({ ...base, ...token })).not.toThrow();
   });
 });

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
   networkFailure,
@@ -7,6 +8,7 @@ import {
   readJson,
   rejectedFailure,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -18,9 +20,12 @@ interface WeiboCredential {
   accessToken: string;
 }
 
-interface WeiboErrorResponse {
+interface WeiboResponse {
   error?: string;
   error_code?: number;
+  // statuses/share devolve o weibo criado: `id` (int64) e `idstr` (o mesmo, em texto).
+  id?: number | string;
+  idstr?: string;
 }
 
 const LABEL = 'Weibo';
@@ -56,13 +61,16 @@ export class WeiboPublisher implements SocialPublisher {
       return networkFailure(LABEL);
     }
 
-    const body = await readJson<WeiboErrorResponse>(response);
+    const body = await readJson<WeiboResponse>(response);
     if (!response.ok) {
       return httpFailure(LABEL, response.status);
     }
     if (body.error) {
       // Erro de aplicação com HTTP 200: falha permanente.
       return rejectedFailure(LABEL);
+    }
+    if (!hasId(body.idstr) && !hasId(body.id)) {
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

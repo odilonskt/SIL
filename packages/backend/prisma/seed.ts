@@ -18,6 +18,9 @@ interface PlanSeed {
   maxPublicationsPerMonth: number | null;
   maxTeamMembers: number;
   maxAiGenerationsPerMonth: number;
+  maxChannelLists: number | null;
+  maxChannelListItems: number | null;
+  maxMarketplacePreviewsPerMonth: number;
 }
 
 const plans: PlanSeed[] = [
@@ -33,6 +36,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 10,
+    maxChannelLists: 1,
+    maxChannelListItems: 5,
+    maxMarketplacePreviewsPerMonth: 20,
   },
   {
     tier: 'STARTER',
@@ -46,6 +52,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: 3,
+    maxChannelListItems: 10,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'STARTER',
@@ -59,6 +68,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: 3,
+    maxChannelListItems: 10,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -72,6 +84,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: 10,
+    maxChannelListItems: 30,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -85,6 +100,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 500,
     maxTeamMembers: 1,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: 10,
+    maxChannelListItems: 30,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -98,6 +116,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: 30,
+    maxChannelListItems: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -111,6 +132,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: 5000,
     maxTeamMembers: 5,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: 30,
+    maxChannelListItems: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -124,6 +148,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: null,
+    maxChannelListItems: null,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -137,6 +164,9 @@ const plans: PlanSeed[] = [
     maxPublicationsPerMonth: null,
     maxTeamMembers: 20,
     maxAiGenerationsPerMonth: 100,
+    maxChannelLists: null,
+    maxChannelListItems: null,
+    maxMarketplacePreviewsPerMonth: 200,
   },
 ];
 

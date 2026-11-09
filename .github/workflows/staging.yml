@@ -1,0 +1,208 @@
+name: Staging
+
+# Ambiente de homologação: builda e valida a cada push em develop; só tenta deploy de verdade (via
+# SSH) quando os secrets do host existirem. Nunca aprova nem mergeia PR — o merge para main/develop
+# continua sempre manual (ver docs/STAGING.md e docs/GIT_FLOW.md).
+
+on:
+  push:
+    branches:
+      - develop
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  validate-compose:
+    name: Validar docker-compose.staging.yml
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Valores só para o `config` interpolar; nenhum serviço real sobe aqui.
+      - name: 🧪 Validar sintaxe e variáveis obrigatórias
+        env:
+          POSTGRES_PASSWORD: dummy-staging-password-config-check
+          JWT_SECRET: dummy-staging-jwt-secret-16chars-min
+        run: docker compose -f docker-compose.staging.yml config -q
+
+  build-backend-image:
+    name: Build imagem do backend (staging)
+    runs-on: ubuntu-24.04
+    needs: validate-compose
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # O GHCR só aceita nome em minúsculas e o repositório é "odilonskt/SIL".
+      - name: 🏷️ Nome da imagem em minúsculas
+        run: |
+          echo "BACKEND_IMAGE_NAME=${GITHUB_REPOSITORY,,}-backend" >> "$GITHUB_ENV"
+          echo "FRONTEND_IMAGE_NAME=${GITHUB_REPOSITORY,,}-frontend" >> "$GITHUB_ENV"
+
+      - name: 🏗️ Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: 🔐 Log in to Container Registry
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 🏷️ Extract metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE_NAME }}
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=staging-
+
+      - name: 📦 Build and push Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./packages/backend/Dockerfile
+          target: production
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=staging-backend
+          cache-to: type=gha,mode=min,scope=staging-backend,ignore-error=true
+
+  build-frontend-image:
+    name: Build imagem do frontend (staging)
+    runs-on: ubuntu-24.04
+    needs: validate-compose
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # O GHCR só aceita nome em minúsculas e o repositório é "odilonskt/SIL".
+      - name: 🏷️ Nome da imagem em minúsculas
+        run: |
+          echo "BACKEND_IMAGE_NAME=${GITHUB_REPOSITORY,,}-backend" >> "$GITHUB_ENV"
+          echo "FRONTEND_IMAGE_NAME=${GITHUB_REPOSITORY,,}-frontend" >> "$GITHUB_ENV"
+
+      - name: 🏗️ Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: 🔐 Log in to Container Registry
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 🏷️ Extract metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE_NAME }}
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=staging-
+
+      - name: 📦 Build and push Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./packages/frontend/Dockerfile
+          target: production
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.STAGING_NEXT_PUBLIC_API_URL || 'http://localhost:3101/api' }}
+            NEXT_PUBLIC_ENV=staging
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=staging-frontend
+          cache-to: type=gha,mode=min,scope=staging-frontend,ignore-error=true
+
+  check-staging-secrets:
+    name: Checar secrets de deploy de staging
+    runs-on: ubuntu-24.04
+    needs: [build-backend-image, build-frontend-image]
+    timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      # Secrets só entram por env (nunca em `if:` direto, nunca ecoados): só checamos presença, não o
+      # valor. Faltando algum, o deploy é pulado sem quebrar o workflow (build e validação já rodaram).
+      - name: 🔍 Verificar STAGING_HOST / STAGING_SSH_KEY
+        id: check
+        env:
+          HAS_HOST: ${{ secrets.STAGING_HOST }}
+          HAS_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          if [ -n "$HAS_HOST" ] && [ -n "$HAS_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets de staging configurados: deploy será tentado."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::STAGING_HOST e/ou STAGING_SSH_KEY não configurados em Settings > Secrets and variables > Actions. Build e validação do compose rodaram normalmente; o deploy automático foi pulado. Ver docs/STAGING.md para a lista completa de secrets e como provisionar o host."
+          fi
+
+  deploy-staging:
+    name: Deploy via SSH no host de staging
+    runs-on: ubuntu-24.04
+    needs: check-staging-secrets
+    if: needs.check-staging-secrets.outputs.configured == 'true'
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - name: 🔑 Preparar chave SSH
+        env:
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/staging_key"
+          printf '%s\n' "$STAGING_SSH_KEY" > "$RUNNER_TEMP/staging_key"
+
+      # Sem Action de terceiro: ssh/scp já vêm no runner ubuntu (ver design.md D2 — evita
+      # pinar o SHA de uma action nova sem poder verificá-lo).
+      - name: 🚀 Atualizar e reiniciar o stack de staging
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_SSH_USER: ${{ secrets.STAGING_SSH_USER || 'deploy' }}
+          STAGING_SSH_PORT: ${{ secrets.STAGING_SSH_PORT || '22' }}
+          STAGING_PATH: ${{ secrets.STAGING_PATH || '/opt/feedback-staging' }}
+        run: |
+          KEY="$RUNNER_TEMP/staging_key"
+          mkdir -p "$HOME/.ssh"
+          ssh-keyscan -p "$STAGING_SSH_PORT" -H "$STAGING_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+
+          ssh -i "$KEY" -p "$STAGING_SSH_PORT" -o StrictHostKeyChecking=yes \
+            "$STAGING_SSH_USER@$STAGING_HOST" bash -s -- "$STAGING_PATH" <<'REMOTE'
+            set -euo pipefail
+            cd "$1"
+            git fetch --quiet origin develop
+            git checkout --quiet develop
+            git reset --hard --quiet origin/develop
+            docker compose -f docker-compose.staging.yml --env-file .env.staging pull
+            docker compose -f docker-compose.staging.yml --env-file .env.staging up -d
+            docker compose -f docker-compose.staging.yml --env-file .env.staging exec -T backend \
+              npx prisma migrate deploy
+          REMOTE
+
+      - name: 🧹 Remover chave SSH do runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/staging_key"

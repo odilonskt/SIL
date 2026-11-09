@@ -8,6 +8,13 @@ import {
   EmailSendResult,
 } from '../interfaces/email-provider.interface';
 
+// Sem estes limites o nodemailer espera 2 min para conectar, 30 s pela saudação e até 10 min com o socket
+// parado: um SMTP travado seguraria um worker da fila por muito tempo. Estourar o prazo vira erro de envio
+// e o EmailOutboundProcessor relança, então o BullMQ tenta de novo com backoff.
+const SMTP_CONNECTION_TIMEOUT_MS = 10_000;
+const SMTP_GREETING_TIMEOUT_MS = 10_000;
+const SMTP_SOCKET_TIMEOUT_MS = 30_000;
+
 /**
  * Único `EmailProvider` real hoje: encapsula o `nodemailer` que antes vivia direto em
  * `MailService`. `onModuleInit`/`createTransport` e as duas validações de produção
@@ -59,6 +66,9 @@ export class SmtpEmailProvider implements EmailProvider, OnModuleInit {
       host,
       port: this.config.get<number>('SMTP_PORT') || 587,
       secure: this.config.get<boolean>('SMTP_SECURE') || false,
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+      greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+      socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
       auth: this.config.get<string>('SMTP_USER')
         ? {
             user: this.config.get<string>('SMTP_USER'),

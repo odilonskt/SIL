@@ -9,6 +9,7 @@ import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { ProfileSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -144,11 +145,7 @@ export function ProfileForm() {
   };
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   if (!user) {

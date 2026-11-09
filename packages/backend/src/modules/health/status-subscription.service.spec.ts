@@ -30,6 +30,7 @@ function build() {
       findMany: jest.fn().mockResolvedValue([]),
     },
     auditLog: { create: jest.fn() },
+    statusIncident: { create: jest.fn() },
   };
   const mail = {
     sendStatusSubscriptionConfirmationEmail: jest.fn().mockResolvedValue(undefined),
@@ -200,6 +201,19 @@ describe('StatusSubscriptionService', () => {
   });
 
   describe('notifySubscribers', () => {
+    let warn: jest.SpyInstance;
+    beforeEach(() => {
+      warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    });
+    afterEach(() => warn.mockRestore());
+
+    const subscribers = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: String(i + 1),
+        email: `s${i + 1}@x.com`,
+        unsubscribeToken: `tk${i + 1}`,
+      }));
+
     it('só consulta confirmados e o link de cancelamento aponta para o frontend', async () => {
       const { service, prisma, mail } = build();
       prisma.statusSubscriber.findMany.mockResolvedValue([
@@ -216,6 +230,82 @@ describe('StatusSubscriptionService', () => {
         'msg',
         `${FRONT}/status/unsubscribe?token=tk1`,
       );
+    });
+
+    it('devolve quantos entraram na fila quando todos entram', async () => {
+      const { service, prisma } = build();
+      prisma.statusSubscriber.findMany.mockResolvedValueOnce(subscribers(3));
+
+      await expect(service.notifySubscribers('admin', 'msg')).resolves.toEqual({
+        notified: 3,
+        failed: 0,
+      });
+    });
+
+    it('lote com 1 falha entre 3 envia 2 e relata 1; um erro não interrompe os demais', async () => {
+      const { service, prisma, mail } = build();
+      prisma.statusSubscriber.findMany.mockResolvedValueOnce(subscribers(3));
+      mail.sendStatusUpdateEmail
+        .mockResolvedValueOnce(true)
+        .mockRejectedValueOnce(new Error('falhou'))
+        .mockResolvedValueOnce(true);
+
+      const summary = await service.notifySubscribers('admin', 'msg');
+
+      expect(mail.sendStatusUpdateEmail).toHaveBeenCalledTimes(3);
+      expect(summary).toEqual({ notified: 2, failed: 1 });
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).not.toMatch(/@/);
+    });
+
+    it('conta como falha o e-mail que o MailService informa não ter enfileirado (false)', async () => {
+      const { service, prisma, mail } = build();
+      prisma.statusSubscriber.findMany.mockResolvedValueOnce(subscribers(2));
+      mail.sendStatusUpdateEmail.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+      await expect(service.notifySubscribers('admin', 'msg')).resolves.toEqual({
+        notified: 1,
+        failed: 1,
+      });
+    });
+  });
+
+  describe('createIncident', () => {
+    const incident = { id: 'i1', title: 'Queda', message: 'Voltamos já', severity: 'MINOR' };
+
+    it('cria o incidente, avisa os inscritos e devolve o resumo junto', async () => {
+      const { service, prisma, mail } = build();
+      prisma.statusIncident.create.mockResolvedValue(incident);
+      prisma.statusSubscriber.findMany.mockResolvedValueOnce([
+        { id: '1', email: 'a@x.com', unsubscribeToken: 'tk1' },
+      ]);
+
+      const result = await service.createIncident('admin', 'Queda', 'Voltamos já', 'MINOR');
+
+      expect(result).toEqual({ ...incident, notification: { notified: 1, failed: 0 } });
+      expect(mail.sendStatusUpdateEmail).toHaveBeenCalledWith(
+        'a@x.com',
+        'Queda: Voltamos já',
+        `${FRONT}/status/unsubscribe?token=tk1`,
+      );
+    });
+
+    it('falha ao avisar os inscritos não vira erro depois de criar o incidente (repetir criaria outro)', async () => {
+      const { service, prisma } = build();
+      const logSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      prisma.statusIncident.create.mockResolvedValue(incident);
+      prisma.statusSubscriber.findMany.mockRejectedValue(new Error('conexão perdida para a@x.com'));
+
+      const result = await service.createIncident('admin', 'Queda', 'Voltamos já');
+
+      expect(result).toEqual({
+        ...incident,
+        notification: { notified: 0, failed: 0, aborted: true },
+      });
+      expect(prisma.statusIncident.create).toHaveBeenCalledTimes(1);
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      expect(String(logSpy.mock.calls[0][0])).not.toContain('a@x.com');
+      logSpy.mockRestore();
     });
   });
 });

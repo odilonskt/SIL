@@ -361,6 +361,31 @@ export class AnalyticsService {
     };
   }
 
+  // Única implementação de "lista de affiliateLinkId -> contagem de cliques",
+  // usada tanto pelo overview quanto pelo detalhe de campanha, pra nunca
+  // divergirem pro mesmo dado. `count` nunca duplica por repetição no `in`.
+  private async countClicksForLinks(linkIds: string[]): Promise<number> {
+    if (linkIds.length === 0) return 0;
+    return this.prisma.affiliateLinkClick.count({
+      where: { affiliateLinkId: { in: linkIds }, isBot: false },
+    });
+  }
+
+  /** Cliques (sem robôs) por link, em uma única query para N links. */
+  private async countClicksByLink(linkIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (linkIds.length === 0) return counts;
+    const rows = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: { affiliateLinkId: { in: linkIds }, isBot: false },
+      _count: { _all: true },
+    });
+    for (const row of rows) {
+      counts.set(row.affiliateLinkId, row._count._all);
+    }
+    return counts;
+  }
+
   async getCampaignsOverview(userId: string) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { userId },
@@ -373,51 +398,64 @@ export class AnalyticsService {
     }
 
     const campaignIds = campaigns.map((campaign) => campaign.id);
-    const posts = await this.prisma.salesPost.findMany({
-      where: { campaignId: { in: campaignIds } },
-      select: { campaignId: true, status: true, affiliateLinkId: true },
+
+    // Agregações: nunca um findMany sem take devolvendo uma linha por post.
+    // - linksByCampaign: combinações distintas de campaignId+affiliateLinkId
+    //   (runOnce reaproveita o mesmo link pra vários posts do mesmo produto;
+    //   aqui cada link só aparece uma vez por campanha, mesmo com N posts).
+    // - statusCountsByCampaign: total de posts por campanha+status.
+    const [linksByCampaign, statusCountsByCampaign] = await Promise.all([
+      this.prisma.salesPost.groupBy({
+        by: ['campaignId', 'affiliateLinkId'],
+        where: { campaignId: { in: campaignIds } },
+      }),
+      this.prisma.salesPost.groupBy({
+        by: ['campaignId', 'status'],
+        where: { campaignId: { in: campaignIds } },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const linkIdsByCampaign = new Map<string, string[]>();
+    for (const row of linksByCampaign) {
+      if (!row.affiliateLinkId) continue;
+      const existing = linkIdsByCampaign.get(row.campaignId) ?? [];
+      existing.push(row.affiliateLinkId);
+      linkIdsByCampaign.set(row.campaignId, existing);
+    }
+
+    const publicationsByCampaign = new Map<string, number>();
+    const failedPublicationsByCampaign = new Map<string, number>();
+    for (const row of statusCountsByCampaign) {
+      if (row.status === 'SENT') {
+        publicationsByCampaign.set(row.campaignId, row._count._all);
+      } else if (row.status === 'FAILED') {
+        failedPublicationsByCampaign.set(row.campaignId, row._count._all);
+      }
+    }
+
+    // Uma query para todas as campanhas (antes: um count por campanha, N+1).
+    const allLinkIds = [...new Set([...linkIdsByCampaign.values()].flat())];
+    const clicksByLink = await this.countClicksByLink(allLinkIds);
+
+    const overviewCampaigns = campaigns.map((campaign) => {
+      const linkIds = linkIdsByCampaign.get(campaign.id) ?? [];
+      const clicks = linkIds.reduce((sum, id) => sum + (clicksByLink.get(id) ?? 0), 0);
+      const publications = publicationsByCampaign.get(campaign.id) ?? 0;
+      const failedPublications = failedPublicationsByCampaign.get(campaign.id) ?? 0;
+
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        status: campaign.status,
+        publications,
+        failedPublications,
+        clicks,
+        ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
+      };
     });
 
-    const linkIds = [
-      ...new Set(
-        posts
-          .map((post) => post.affiliateLinkId)
-          .filter((linkId): linkId is string => linkId !== null),
-      ),
-    ];
-
-    const clicksByLink = linkIds.length
-      ? await this.prisma.affiliateLinkClick.groupBy({
-          by: ['affiliateLinkId'],
-          where: { affiliateLinkId: { in: linkIds }, isBot: false },
-          _count: { _all: true },
-        })
-      : [];
-    const clicksByLinkId = new Map(
-      clicksByLink.map((entry) => [entry.affiliateLinkId, entry._count._all]),
-    );
-
-    return {
-      campaigns: campaigns.map((campaign) => {
-        const campaignPosts = posts.filter((post) => post.campaignId === campaign.id);
-        const publications = campaignPosts.filter((post) => post.status === 'SENT').length;
-        const failedPublications = campaignPosts.filter((post) => post.status === 'FAILED').length;
-        const clicks = campaignPosts.reduce((sum, post) => {
-          if (!post.affiliateLinkId) return sum;
-          return sum + (clicksByLinkId.get(post.affiliateLinkId) ?? 0);
-        }, 0);
-
-        return {
-          id: campaign.id,
-          name: campaign.name,
-          status: campaign.status,
-          publications,
-          failedPublications,
-          clicks,
-          ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
-        };
-      }),
-    };
+    return { campaigns: overviewCampaigns };
   }
 
   async getCampaignAnalytics(userId: string, campaignId: string) {
@@ -429,23 +467,27 @@ export class AnalyticsService {
       throw new NotFoundException('Campanha não encontrada');
     }
 
-    const posts = await this.prisma.salesPost.findMany({
-      where: { campaignId },
-      select: { status: true, affiliateLinkId: true },
-    });
+    const [statusCounts, linkGroups] = await Promise.all([
+      this.prisma.salesPost.groupBy({
+        by: ['status'],
+        where: { campaignId },
+        _count: { _all: true },
+      }),
+      this.prisma.salesPost.groupBy({
+        by: ['affiliateLinkId'],
+        where: { campaignId },
+      }),
+    ]);
 
-    const publications = posts.filter((post) => post.status === 'SENT').length;
-    const failedPublications = posts.filter((post) => post.status === 'FAILED').length;
+    const publications = statusCounts.find((row) => row.status === 'SENT')?._count._all ?? 0;
+    const failedPublications =
+      statusCounts.find((row) => row.status === 'FAILED')?._count._all ?? 0;
 
-    const linkIds = posts
-      .map((post) => post.affiliateLinkId)
+    const linkIds = linkGroups
+      .map((row) => row.affiliateLinkId)
       .filter((linkId): linkId is string => linkId !== null);
 
-    const clicks = linkIds.length
-      ? await this.prisma.affiliateLinkClick.count({
-          where: { affiliateLinkId: { in: linkIds }, isBot: false },
-        })
-      : 0;
+    const clicks = await this.countClicksForLinks(linkIds);
 
     return {
       campaign,

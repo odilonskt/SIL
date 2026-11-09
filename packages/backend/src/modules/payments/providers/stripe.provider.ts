@@ -1,6 +1,7 @@
 import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
+import { DEFAULT_FETCH_TIMEOUT_MS } from '../../shared/http/fetch-with-timeout';
 import {
   CreateCheckoutParams,
   CreateCheckoutResult,
@@ -129,7 +130,10 @@ export class StripeProvider implements PaymentProvider {
       throw new ServiceUnavailableException(message);
     }
 
-    this.stripeClient = new Stripe(secretKey);
+    // Sem `timeout` o SDK espera 80 s por chamada; usa o mesmo limite das demais chamadas de saída.
+    this.stripeClient = new Stripe(secretKey, {
+      timeout: this.configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? DEFAULT_FETCH_TIMEOUT_MS,
+    });
     return this.stripeClient;
   }
 }

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { AffiliateLinkResult } from '../interfaces/marketplace-provider.interface';
 
 export interface AwinCredential {
@@ -41,7 +42,7 @@ export class AwinLinkBuilderService {
     const url = this.parseUrl(productUrl, hostPattern);
     const credential = this.parseCredential(credentialJson);
 
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${AWIN_API_BASE_URL}/publishers/${credential.publisherId}/linkbuilder/generate`,
       {
         method: 'POST',

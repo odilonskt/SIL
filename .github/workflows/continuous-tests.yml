@@ -2,18 +2,23 @@ name: 🧪 Continuous Tests
 
 on:
   schedule:
-    # Executar testes diariamente às 2 da manhã UTC
-    - cron: '0 2 * * *'
+    # Semanal (segunda 02:00 UTC): todo PR e push em main/develop já rodam pr-validation.yml; diário gastava
+    # ~6 jobs/dia de minutos pagos para testar código que não mudou.
+    - cron: '0 2 * * 1'
   workflow_dispatch:
     # Permite execução manual
 
 permissions:
   contents: read
 
+concurrency:
+  group: continuous-tests
+  cancel-in-progress: true
+
 jobs:
   test-backend:
     name: 🧪 Backend Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     services:
@@ -74,7 +79,7 @@ jobs:
 
   test-frontend:
     name: 🧪 Frontend Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -101,7 +106,7 @@ jobs:
 
   matrix-test:
     name: 🔄 Matrix Tests (Node versions)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     strategy:
@@ -131,7 +136,7 @@ jobs:
 
   lint-all:
     name: 🔍 Linting Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -162,7 +167,7 @@ jobs:
 
   type-check:
     name: 🔐 Type Checking
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -189,7 +194,7 @@ jobs:
 
   test-report:
     name: 📋 Test Report
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [test-backend, test-frontend]
     if: always()
 

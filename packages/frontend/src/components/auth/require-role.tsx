@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList, SkeletonPageHeader, SkeletonRegion } from "@/components/ui/skeleton";
 
 import { useAuth } from "./auth-provider";
 import { SessionRequired } from "./session-required";
@@ -17,11 +17,16 @@ interface RequireRoleProps {
  * — um usuário que chegasse aqui sem o papel ainda levaria 403 de qualquer
  * endpoint que chamasse.
  */
-export function RequireRole({ roles, children }: RequireRoleProps) {
+export function RequireRole({ roles, children }: Readonly<RequireRoleProps>) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return (
+      <SkeletonRegion>
+        <SkeletonPageHeader />
+        <SkeletonList className="mt-6" count={3} />
+      </SkeletonRegion>
+    );
   }
 
   if (!user) {

@@ -1,0 +1,202 @@
+# Canais e publicação (BR-CHAN, BR-PUB)
+
+Dois prefixos neste arquivo: **BR-CHAN** (conectar um canal, credencial, bots) e **BR-PUB** (ciclo de vida do
+`SalesPost`, fila, retry e deduplicação). Campanhas que geram posts: [CAMPAIGNS.md](CAMPAIGNS.md). Configuração dos
+bots: [../TELEGRAM_DISCORD_SETUP.md](../TELEGRAM_DISCORD_SETUP.md). Contrato do ciclo de vida:
+`openspec/specs/sales-post-lifecycle/spec.md`.
+
+Código: `modules/automation/` (`sales-posts.service.ts`, `sales-post-transitions.ts`, `publishers/*`,
+`queue/sales-post-dispatch-*.ts`, `social-connections.*`, `guards/plan-feature.guard.ts`),
+`modules/social-connections/` (segundo módulo, ver BR-CHAN-002), `modules/telegram-bot/`, `modules/discord-bot/`.
+Modelos: `SocialConnection`, `SalesPost`, `SalesPostTarget`, `TelegramLinkCode`, `DiscordLinkCode`
+(`prisma/schema.prisma:216-257,618-673`).
+
+## Quais canais publicam de verdade
+
+Critério: só é "publicação automática comprovada" o canal com chamada HTTP real à API oficial, publisher registrado,
+teste de contrato e sem pré-condição da API que o fluxo do SIL deixe de cumprir. Todos os testes simulam o `fetch`;
+nenhum chama a API real. Nenhuma chamada tem timeout (`publishers/publisher-errors.ts:40-46`).
+
+| Canal | Chamada (endpoint oficial) | Limites e lacunas | Teste | Classificação |
+|---|---|---|---|---|
+| Telegram | `telegram.publisher.ts:54` → `api.telegram.org/bot{token}/sendMessage\|sendPhoto` | Escapa HTML; não checa 4096/1024 caracteres; só olha HTTP 2xx | `telegram.publisher.spec.ts:66,84` | **Comprovada** |
+| Discord | `discord.publisher.ts:43` → `webhookUrl` da credencial | Texto em embed (menções não pingam), sem `allowed_mentions`; **URL não validada (SSRF)** | `discord.publisher.spec.ts:4,125`; `test/sales-post-retry.e2e-spec.ts:67,198` | **Comprovada** (com risco de SSRF) |
+| WhatsApp | `whatsapp.publisher.ts:31-32` → Graph `/{phoneNumberId}/messages` | Um destinatário `to`; texto livre sem template (a API oficial só entrega fora de template dentro da janela de 24 h, a confirmar); sem grupos | `whatsapp.publisher.spec.ts:4` | Parcial, não verificada |
+| Instagram | `instagram.publisher.ts:43-74` → Graph `/media` + `/media_publish` | Exige `imageUrl`; **campanhas nunca enviam imagem** (`campaigns.service.ts:353`), então sempre falha em campanha | `instagram.publisher.spec.ts:4` | Parcial |
+| X | `x.publisher.ts:51` → `api.twitter.com/2/tweets` (OAuth 1.0a) | Não checa 280 caracteres nem cota do tier | `x.publisher.spec.ts:4,15` | Parcial, não verificada |
+| Postiz | `postiz.publisher.ts:66` → `api.postiz.com/public/v1/posts` ou `baseUrl` livre | Agregador, não é API da rede; `baseUrl` livre = SSRF | `postiz.publisher.spec.ts:4,12` | Parcial |
+| WeChat | `wechat.publisher.ts:73,97,126` → `draft/add` + `freepublish/submit` | Precisa de `thumbMediaId` do usuário; `freepublish` é assíncrono: envio aceito não prova publicação | `wechat.publisher.spec.ts:4` | Parcial |
+| Weibo | `weibo.publisher.ts:54` → `statuses/share.json` | Baixa `imageUrl` arbitrária no servidor (SSRF); domínio seguro do app não é garantido | `weibo.publisher.spec.ts:4` | Parcial, não verificada |
+| VK | `vk.publisher.ts:53` → `wall.post` | Só texto; checa `post_id` | `vk.publisher.spec.ts:4` | Parcial |
+| LINE | `line.publisher.ts:49` → `message/broadcast` | **Envia a todos os seguidores** e gasta cota mensal da conta | `line.publisher.spec.ts:4` | Parcial |
+| Notion | `notion.publisher.ts:55` → `/v1/pages` | Não é rede social; não checa 2000 caracteres | `notion.publisher.spec.ts:4` | Parcial |
+| TikTok Shop | Nenhuma: sempre `success:false` | Nada impede anexar a post ou campanha | sem teste | **Não publica** |
+| SAAS_FEED | Nenhuma: marca `SENT` sem I/O | Aparece no feed público `GET /automation/posts/feed/public` | sem teste | **Não publica fora do SIL** |
+
+Conclusão para produto e marketing: só **Telegram e Discord** podem ser anunciados como publicação automática. Os
+outros nove devem aparecer como "beta / não verificado" até um teste com conta real, e TikTok Shop e SAAS_FEED não
+publicam em rede externa. Isso corrige a tabela de canais do doc anterior (`origin/docs/sil-business-rules`), que
+listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como publicando.
+
+## Regras críticas (forma completa)
+
+### BR-PUB-001 — Estados do post só mudam pelas transições permitidas
+
+- **Domínio:** Publicação · **Tipo:** técnica · **Status:** implementada · **Prioridade:** P0
+- **Descrição:** `DRAFT → SCHEDULED | CANCELED`; `SCHEDULED → SENT | FAILED`; `FAILED → SENT | FAILED`; `SENT` e
+  `CANCELED` são finais; mesma origem e destino é no-op.
+- **Objetivo de negócio:** um post enviado nunca volta a rascunho nem é reenviado por engano.
+- **Ator:** sistema e usuário (aprovar, rejeitar).
+- **Validações obrigatórias:** `assertValidSalesPostTransition` antes de toda mudança.
+- **Fluxos alternativos:** `SCHEDULED → CANCELED` **não** existe: post na fila não pode ser cancelado (#236).
+  `FAILED → SENT` está na tabela mas nunca acontece (dispatch só lê alvos `SCHEDULED`; o próprio código admite em
+  `sales-post-transitions.ts:5-7`).
+- **Impacto no banco:** `SalesPost.status`, `SalesPostTarget.status`.
+- **Impacto na API:** `POST /automation/posts/:id/approve|reject`.
+- **Evidência:** `automation/sales-post-transitions.ts:9-39`.
+- **Cenários de teste:** existentes `sales-post-transitions.spec.ts:7-33`. Falta: cancelar post `SCHEDULED` (quando
+  a regra existir).
+
+### BR-PUB-002 — Um post é enviado no máximo uma vez por alvo
+
+- **Domínio:** Publicação · **Tipo:** técnica (idempotência) · **Status:** parcial · **Prioridade:** P0 ·
+  **Candidata a OpenSpec**
+- **Descrição:** retry, aprovação dupla, clique duplo ou job duplicado não podem gerar duas mensagens no mesmo
+  canal.
+- **Objetivo de negócio:** post duplicado é spam no grupo do afiliado e pode banir o bot.
+- **Ator:** sistema (worker BullMQ), usuário (aprovar, `run-once`).
+- **Pré-condições:** post `SCHEDULED`.
+- **Validações obrigatórias (desejadas):** claim atômico do alvo (`updateMany where status = SCHEDULED`) antes de
+  publicar; `jobId` determinístico no enqueue; unique `(salesPostId, connectionId)` em `SalesPostTarget`.
+- **O que já existe:** retry só para falha transitória e só para alvos ainda `SCHEDULED`; alvo enviado vira `SENT` e
+  não é reenviado; última tentativa vira `FAILED`; campanha tem unique `(campaignId, jobId)` (BR-CAMP-020).
+- **Lacunas (verificadas):**
+  1. `approve` lê `DRAFT` e faz `updateMany where {id, userId}` **sem** `status: 'DRAFT'`: duas aprovações
+     simultâneas enfileiram duas vezes (`sales-posts.service.ts:159-168`).
+  2. Enqueue sem `jobId` e dispatch sem claim atômico: dois jobs do mesmo post publicam os dois
+     (`queue/sales-post-dispatch-queue.service.ts:17-26`; `sales-posts.service.ts:278-313`).
+  3. Queda entre publicar e gravar `SENT` → retry reenvia (entrega pelo menos uma vez).
+  4. `run-once` com `jobId = null` não colide na unique.
+  5. Retomada após `P2002` em campanha republica se a primeira tentativa já tinha publicado
+     (`campaigns.service.ts:291`).
+- **Resultado esperado:** no máximo uma mensagem por (post, alvo).
+- **Impacto no banco:** unique em `SalesPostTarget(salesPostId, connectionId)`; possível coluna de claim
+  (`dispatchingAt`).
+- **Impacto na API:** `approve` passa a responder 409 na segunda chamada concorrente.
+- **Evidência:** ver lacunas; política da fila: 3 tentativas, backoff exponencial 5 s
+  (`queue/sales-post-dispatch-queue.service.ts:17-26`).
+- **Cenários de teste:** existentes `sales-posts.service.spec.ts:196,271,298,314`; `test/sales-post-retry.e2e-spec.ts:67,198,257,294`.
+  Faltam: duas aprovações concorrentes → 1 envio; dois jobs do mesmo post → 1 envio por alvo; `run-once` duplo →
+  1 post.
+
+### BR-PUB-003 — Publicar exige plano com automação, cota e conexões próprias ativas
+
+- **Domínio:** Publicação · **Tipo:** comercial (cota, plano) + técnica · **Status:** parcial · **Prioridade:** P0 ·
+  **Candidata a OpenSpec**
+- **Descrição:** criar ou aprovar um post exige usuário ativo, assinatura válida, plano com `automaticModeEnabled`,
+  cota mensal disponível e pelo menos uma conexão do próprio usuário, ativa.
+- **Objetivo de negócio:** publicação é recurso pago e limitado por plano.
+- **Ator:** usuário (API, painel, bot do Telegram), sistema (campanha).
+- **Validações obrigatórias:** `PlanFeatureGuard` nas rotas de `/automation/posts` e `/automation/connections`;
+  `assertCanPublish`; link de afiliado do próprio usuário com produto `APPROVED`; conexões `{id, userId, isActive}`.
+- **Fluxo esperado:** post manual nasce `SCHEDULED` e entra na fila.
+- **Fluxos alternativos:** conexão alheia, inativa ou id duplicado → 404; link alheio ou produto não aprovado → 404.
+- **Lacunas:**
+  1. O `/divulgar` do bot do Telegram chama `SalesPostsService.create` direto, **sem** `PlanFeatureGuard`: plano
+     sem automação publica pelo Telegram (`telegram-bot/telegram-product-wizard.service.ts:425`).
+  2. A cota conta **todos** os `SalesPost` do mês (inclusive `DRAFT`, `CANCELED`, `FAILED`) e não é atômica
+     (BR-PAY-006).
+  3. `approve` não revalida plano nem cota (`sales-posts.service.ts:136-177`).
+- **Impacto no banco:** leitura de `Subscription`/`Plan`; contagem de `SalesPost`.
+- **Impacto na API:** `POST /automation/posts`, `POST /automation/posts/:id/approve`; comando `/divulgar` do bot.
+- **Evidência:** `sales-posts.service.ts:59-92,229-244`; `guards/plan-feature.guard.ts:10-21`;
+  `shared/plan-access/plan-access.service.ts:61-83,172-198`.
+- **Cenários de teste:** existentes `sales-posts.service.spec.ts:75,87,102,116,141,151,166`;
+  `plan-access.service.spec.ts:135-198`. Faltam: FREE usa `/divulgar` → recusado; aprovar com cota esgotada → 403.
+
+### BR-CHAN-001 — Vínculo de conta do Telegram/Discord só pelo dono
+
+- **Domínio:** Canais · **Tipo:** técnica (segurança) · **Status:** parcial · **Prioridade:** P0 ·
+  **Candidata a OpenSpec** (change `fix-telegram-link-binding` existe e não está implementada)
+- **Descrição:** ligar uma conta do Telegram ou Discord ao usuário do SIL exige um código de uso único que só o
+  dono da conta do SIL recebe.
+- **Objetivo de negócio:** quem controla o bot age com as credenciais e a cota do usuário (`/divulgar`).
+- **Ator:** usuário no Telegram/Discord.
+- **O que existe:** deep link com 128 bits e TTL 15 min; código por e-mail de 6 dígitos com TTL 10 min; só o hash
+  SHA-256 é gravado; uso único; uma conta de Telegram/Discord já ligada a outro usuário é recusada. Discord: código
+  de 128 bits, TTL 15 min, assinatura Ed25519 do corpo.
+- **Lacunas (verificadas):** o código por e-mail **não é amarrado ao `telegramId` que pediu**: um atacante faz
+  `/vincular <e-mail da vítima>` e tenta `/confirmar` com códigos de 6 dígitos, sem limite de tentativas (webhook
+  sem throttle), e cada `/vincular` manda e-mail à vítima; confirmação não é atômica
+  (`telegram-bot/telegram-bot.service.ts:290-326`). Discord não checa o timestamp (replay) e Telegram não deduplica
+  `update_id`.
+- **Impacto no banco:** `TelegramLinkCode` precisa guardar o `telegramId` solicitante e contador de tentativas.
+- **Impacto na API:** comandos `/vincular`, `/confirmar`; `POST /telegram-bot/webhook`.
+- **Evidência:** `telegram-bot/telegram-bot.service.ts:13-14,209-212,263-266,290-340,431-443`;
+  `discord-bot/infrastructure/discord-signature.verifier.ts:16-36`; `discord-bot/application/discord-bot.service.ts:13,36-48,79-127`.
+- **Cenários de teste:** existentes `discord-signature.verifier.spec.ts:19-53`, `discord-bot.service.spec.ts:48,71,85`;
+  Telegram sem teste. Faltam: código confirmado por outro `telegramId` → recusado; 5 códigos errados → bloqueio;
+  confirmação concorrente → 1 vínculo.
+
+### BR-CHAN-003 — URL de canal informada pelo usuário não pode atingir a rede interna
+
+- **Domínio:** Canais · **Tipo:** técnica (segurança) · **Status:** ausente · **Prioridade:** P0 ·
+  **Candidata a OpenSpec** (change `block-ssrf-in-channel-integrations` só tem as mensagens de erro fixas)
+- **Descrição:** URLs vindas do usuário (webhook do Discord, `baseUrl` do Postiz, `imageUrl` do Weibo/Instagram) só
+  podem apontar para hosts oficiais, em https, com timeout.
+- **Lacunas:** sem allowlist, sem bloqueio de IP privado, sem timeout; o módulo B ainda faz POST de teste na URL
+  **sem exigir plano** e devolve `error.message` (oráculo).
+- **Evidência:** `automation/publishers/discord.publisher.ts:43`; `postiz.publisher.ts:60-66`; `weibo.publisher.ts:47`;
+  `modules/social-connections/social-connections.service.ts:25,172-176,201`.
+- **Cenários de teste (faltam):** `webhookUrl = http://169.254.169.254/...` → 400 no cadastro; host fora de
+  `discord.com` → 400; destino lento → timeout e alvo `FAILED` retentável.
+- **Observação:** `test/sales-post-retry.e2e-spec.ts:46` usa webhook em `localhost` e vai quebrar quando a regra
+  existir.
+
+## Demais regras (forma compacta)
+
+| ID | Nome | Status | Prior. | Regra / comportamento | Evidência | Testes |
+|---|---|---|---|---|---|---|
+| BR-CHAN-002 | Um só módulo de conexões | contraditória | P1 | Dois módulos vivos: A `/automation/connections` (usado pelo frontend, aceita os 13 canais, credencial livre sem validação nem teste, com `PlanFeatureGuard`) e B `/social-connections` (só Telegram/Discord, testa ao salvar, **sem** `PlanFeatureGuard`, devolve a credencial criptografada nas respostas). **Candidata a OpenSpec** | `automation/social-connections.controller.ts:19-50`; `social-connections/social-connections.controller.ts:28`; `social-connections/social-connections.service.ts:23,35-71,141-156` | sem teste |
+| BR-CHAN-004 | Credencial criptografada e nunca devolvida | parcial | P0 | AES-256-GCM (chave via scrypt, sal fixo). Módulo A nunca seleciona a credencial; módulo B devolve a linha inteira | `shared/crypto/credential-crypto.service.ts:5-49`; `automation/social-connections.service.ts:10-21` | sem teste direto |
+| BR-CHAN-005 | Limite de conexões por plano | ausente | P2 | `Plan` não tem campo; conexões ilimitadas | `prisma/schema.prisma:326-345` | — |
+| BR-CHAN-006 | Excluir conexão preserva histórico | contraditória | P1 | Cascade apaga `SalesPostTarget` e `Campaign`; post sem alvos vira `SENT` (`[].every()`), e `approve` passa com 0 = 0 (#70). **Candidata a OpenSpec** | `prisma/schema.prisma:575,670`; `sales-posts.service.ts:151,342-350` | sem teste |
+| BR-CHAN-007 | TikTok Shop não recebe post | ausente | P2 | Publisher sempre falha, mas nada impede escolher a conexão | `publishers/tiktok-shop.publisher.ts:12-17` | sem teste |
+| BR-CHAN-008 | Webhook do Telegram autenticado | implementada | P0 | Segredo obrigatório comparado em tempo constante. Sem força mínima e sem limite de tentativas (#80) | `telegram-bot/telegram-bot.controller.ts:34,42-45` | sem teste |
+| BR-CHAN-009 | `/logs` do Discord só para ADMIN/ANALYST | parcial | P1 | Política correta, mas a resposta não é efêmera: logs de vários usuários aparecem no canal público do Discord | `discord-bot/domain/automation-log-access.policy.ts:8-12`; `discord-bot.service.ts:129-174` | `automation-log-access.policy.spec.ts:4,8`; `discord-bot.service.spec.ts:107-135` |
+| BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada, não documentada | P2 | URL de loja postada por usuário vinculado num grupo recebe resposta com link de afiliado | `telegram-bot/telegram-bot.service.ts:175-206` | sem teste |
+| BR-PUB-004 | Aprovar rascunho | parcial | P1 | Só `DRAFT`, conexões próprias e ativas; sem revalidar plano, cota nem cupom (cupom vencido sai com o texto antigo) | `sales-posts.service.ts:136-177,201-221` | `sales-posts.service.spec.ts:141,151,166` |
+| BR-PUB-005 | Rejeitar rascunho | implementada | P3 | `DRAFT → CANCELED` no post e nos alvos | `sales-posts.service.ts:179-199` | sem teste |
+| BR-PUB-006 | Falha isolada por alvo | implementada | P1 | Erro em um canal não impede os outros; credencial ilegível = `FAILED` permanente; conexão inativa = "Canal desativado" | `sales-posts.service.ts:301-324` | `sales-posts.service.spec.ts:207,229,240` |
+| BR-PUB-007 | Retry só de falha transitória | implementada | P1 | Rede, 429 e 5xx são retentáveis; erro de terceiro nunca é gravado (mensagens fixas) | `publishers/publisher-errors.ts:4-27`; `sales-posts.service.ts:329-367` | `__mocks__/publisher-contract.ts:33-79`; e2e :67,198 |
+| BR-PUB-008 | Resultado agregado do post | implementada | P2 | Sem alvos pendentes: todos `SENT` → `SENT`; qualquer falha → `FAILED` (sucesso parcial = `FAILED`) | `sales-posts.service.ts:342-360` | `sales-posts.service.spec.ts:253,314` |
+| BR-PUB-009 | Intervalo mínimo por canal | ausente | P1 | Várias campanhas podem usar a mesma conexão a cada 5 min; posts manuais limitados só pela cota (#68) | — | — |
+| BR-PUB-010 | Aviso "link de afiliado" em todo post | parcial | P1 | Só campanha com cupom; manual, bot e campanha sem cupom saem sem aviso (ver BR-CAMP-018) | `campaigns.service.ts:253-256` | CS:300 |
+| BR-PUB-011 | Assinatura e limite de caracteres no envio | ausente | P2 | Assinatura de canal e limite só existem na prévia (ver BR-CONT-008) | `content/content-preview.service.ts` | — |
+| BR-PUB-012 | Feed público SAAS_FEED | implementada, não documentada | P2 | Rota pública sem autenticação mostra posts e nome do autor; qualquer usuário com automação cria a conexão pela API | `sales-posts.controller.ts:19`; `sales-posts.service.ts:246-266` | sem teste |
+| BR-PUB-013 | Logs de posts para admin | implementada | P3 | ADMIN/ANALYST, 200 linhas; ANALYST vê e-mail do dono | `sales-posts.controller.ts:25-33`; `sales-posts.service.ts:41,111-121` | sem teste |
+
+## Inconsistências
+
+- `TELEGRAM_DISCORD_SETUP.md`: "Testar conexão" e "audit logs" só existem no módulo B, que o frontend não usa;
+  campanha com Telegram **e** Discord e "horários" não existe (`Campaign` tem um `connectionId` e só intervalo).
+- Doc anterior: "Discord valida URL do webhook (#97)" é falso; "cota atômica e não conta rascunho" é falso.
+- `MANUAL` no doc anterior é "modo de aprovação"; no código é "disparo manual, publica sem aprovação".
+- Campanha `AUTOMATIC` publica de forma síncrona sem retry; aprovação passa pela fila com retry.
+
+## Riscos de negócio
+
+1. Sequestro do vínculo do Telegram (BR-CHAN-001): publicação com a conta e a cota da vítima.
+2. SSRF pelo módulo B, sem plano (BR-CHAN-003).
+3. Post duplicado (BR-PUB-002) e inundação de canal (BR-PUB-009): banimento de bot, denúncia de spam.
+4. Promessa falsa de canal: vender WhatsApp/Instagram/X como "publica automaticamente" sem teste real.
+5. LINE envia a todos os seguidores; Instagram sempre falha em campanha.
+
+## Dúvidas para decisão humana
+
+- Remover o módulo B ou fundir no A?
+- Os nove canais não verificados ficam visíveis como "beta" ou escondidos até teste com conta real?
+- `MANUAL` significa aprovação manual ou disparo manual?
+- Intervalo mínimo por canal ou teto diário? Limite de conexões por plano?
+- Sucesso parcial continua `FAILED` ou ganha status próprio?
+- Excluir conexão deve ser exclusão lógica para manter o histórico?

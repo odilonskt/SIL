@@ -44,6 +44,16 @@ Os prefixos curtos também valem para `develop`: `feat/`, `fix/`, `chore/`, `doc
 `perf/`, `build/`, `style/` e `ai/`. O check "Fluxo de branches" reprova PR para `main` que não venha de `release/*` ou
 `hotfix/*`, e PR para `develop` com prefixo fora dessa lista.
 
+### Branch → ambiente
+
+| Branch | Ambiente | Como chega lá |
+|---|---|---|
+| `develop` | Staging/homologação | Automático: todo push em `develop` roda `.github/workflows/staging.yml` (build + validação sempre; deploy via SSH só se o host estiver configurado — ver [STAGING.md](STAGING.md)) |
+| `main` / tag `v*` | Produção | Automático após o merge: `.github/workflows/backend-deploy.yml` builda e publica a imagem do backend |
+
+Em ambos os casos o deploy automático só publica artefato/atualiza o ambiente; **o merge do PR continua sempre
+manual**, feito pelo dono. Nenhum workflow de CI aprova ou mergeia Pull Request.
+
 ---
 
 ## 🚀 Como Usar

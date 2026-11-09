@@ -1,10 +1,22 @@
 import { createHash } from 'crypto';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
+
+// Teto de sugestões por usuário em 24 h (#81): sem ele qualquer conta autenticada enche a fila de moderação.
+// Janela móvel (não o dia do calendário), então não depende de fuso. É um freio anti-abuso, não uma regra de
+// plano: a contagem e o `create` não são atômicos, e uma rajada paralela pode passar do teto por poucas unidades.
+export const MAX_SUGGESTIONS_PER_DAY = 10;
+const SUGGESTION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // Só os campos do autor de um feedback que a UI realmente usa (nome +
 // avatar) — nunca o hash de senha, e nunca o resto do UserProfile
@@ -28,6 +40,24 @@ const PUBLIC_PRODUCT_SUMMARY_SELECT = {
   originalPrice: true,
   imageUrl: true,
   createdAt: true,
+  category: { select: { id: true, name: true } },
+  _count: { select: { feedbacks: true, views: true } },
+} as const;
+
+// Produto nas rotas públicas (GET /products, /products/:id, /products/stats): lista explícita de campos, e não
+// o produto inteiro, que traria suggestedByUserId (id interno de quem sugeriu). Allowlist em vez de omit: campo
+// novo no modelo não sai por padrão. Os campos são os que o frontend consome (components/products/types.ts).
+const PUBLIC_PRODUCT_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  categoryId: true,
+  status: true,
+  price: true,
+  originalPrice: true,
+  imageUrl: true,
+  createdAt: true,
+  updatedAt: true,
   category: { select: { id: true, name: true } },
   _count: { select: { feedbacks: true, views: true } },
 } as const;
@@ -77,6 +107,19 @@ export class ProductsService {
    * de `create()`, que é ação de admin e já entra aprovada.
    */
   async suggest(userId: string, createProductDto: CreateProductDto) {
+    const recentSuggestions = await this.prisma.product.count({
+      where: {
+        suggestedByUserId: userId,
+        createdAt: { gte: new Date(Date.now() - SUGGESTION_WINDOW_MS) },
+      },
+    });
+    if (recentSuggestions >= MAX_SUGGESTIONS_PER_DAY) {
+      throw new HttpException(
+        'Limite diário de sugestões de produto atingido. Tente novamente mais tarde.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const product = await this.prisma.product.create({
       data: {
         ...createProductDto,
@@ -119,15 +162,7 @@ export class ProductsService {
         where,
         skip,
         take: limit,
-        include: {
-          category: true,
-          _count: {
-            select: {
-              feedbacks: true,
-              views: true,
-            },
-          },
-        },
+        select: PUBLIC_PRODUCT_SELECT,
         orderBy: {
           createdAt: 'desc',
         },
@@ -149,24 +184,18 @@ export class ProductsService {
   async findOne(id: string, ip?: string, userAgent?: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
-      include: {
-        category: true,
+      select: {
+        ...PUBLIC_PRODUCT_SELECT,
         feedbacks: {
+          // Sem `likes`: a lista de curtidas traria o userId de cada pessoa. `_count.likes` basta.
           include: {
             user: { select: SAFE_USER_SELECT },
-            likes: true,
             _count: {
               select: { likes: true },
             },
           },
           orderBy: {
             createdAt: 'desc',
-          },
-        },
-        _count: {
-          select: {
-            feedbacks: true,
-            views: true,
           },
         },
       },
@@ -297,15 +326,7 @@ export class ProductsService {
           _count: 'desc',
         },
       },
-      include: {
-        _count: {
-          select: {
-            feedbacks: true,
-            views: true,
-          },
-        },
-        category: true,
-      },
+      select: PUBLIC_PRODUCT_SELECT,
     });
 
     return {
@@ -316,7 +337,7 @@ export class ProductsService {
     };
   }
 
-  async findRandomApproved(categoryId?: string) {
+  async findRandomApproved(categoryId: string | undefined, userId: string) {
     const where = {
       status: 'APPROVED' as const,
       ...(categoryId ? { categoryId } : {}),
@@ -339,6 +360,8 @@ export class ProductsService {
         createdAt: true,
         category: { select: { name: true } },
         affiliateLinks: {
+          // Só o link do dono da chave: sem o filtro, `take: 1` devolveria o do primeiro usuário que calhar.
+          where: { userId },
           select: { generatedUrl: true, marketplace: true },
           take: 1,
         },

@@ -41,3 +41,12 @@ não verificado: <o que você não conseguiu checar>
 ```
 
 `APPROVE` only with no `alta` or `média` finding.
+
+Skills on demand (read the file you need, not the whole skill): backend diff -> `.claude/skills/revisao-regras-backend/SKILL.md`
+(2 KB) and `.claude/skills/nestjs-seguranca-solid/references/checklist-revisao.md`; frontend diff ->
+`.claude/skills/vercel-react-best-practices/rules/` files matching what changed.
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.

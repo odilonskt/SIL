@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLatestRequest } from "@/hooks/use-latest-request";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -33,6 +34,7 @@ export function StaffUserSearch() {
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const startRequest = useLatestRequest();
 
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedSearch(search), 400);
@@ -40,8 +42,11 @@ export function StaffUserSearch() {
   }, [search]);
 
   const load = useCallback(async () => {
+    // Aborta a busca anterior mesmo quando o campo foi limpo: sem isso uma resposta lenta repovoaria a lista vazia.
+    const { signal } = startRequest();
     if (!debouncedSearch) {
       setUsers([]);
+      setIsLoading(false);
       return;
     }
     setIsLoading(true);
@@ -49,14 +54,23 @@ export function StaffUserSearch() {
     try {
       const response = await api.get<UsersListResponse>("/users", {
         params: { page: 1, limit: 20, search: debouncedSearch },
+        signal,
       });
+      if (signal.aborted) {
+        return;
+      }
       setUsers(response.data.users);
     } catch (err) {
+      if (signal.aborted) {
+        return;
+      }
       setError(getApiErrorMessage(err, "Erro ao buscar usuários"));
     } finally {
-      setIsLoading(false);
+      if (!signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [debouncedSearch]);
+  }, [debouncedSearch, startRequest]);
 
   useEffect(() => {
     void load();
@@ -102,8 +116,12 @@ export function StaffUserSearch() {
                 className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{target.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{target.email}</p>
+                  <p className="truncate text-sm font-medium" title={target.name}>
+                    {target.name}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground" title={target.email}>
+                    {target.email}
+                  </p>
                 </div>
                 {!target.isActive && <Badge variant="destructive">Inativo</Badge>}
               </li>

@@ -35,7 +35,8 @@ import { getApiErrorMessage } from "@/lib/errors";
 
 const KINDS: CouponKind[] = ["PERCENT", "FIXED", "FREE_SHIPPING"];
 const STATUSES: CouponStatus[] = ["ACTIVE", "PAUSED"];
-const FIELD_CLASS = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+const FIELD_CLASS =
+  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11";
 
 interface FormValues {
   marketplace: string;
@@ -215,7 +216,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, onSaved }: Coupon
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{coupon ? t("editTitle") : t("newTitle")}</DialogTitle>
         </DialogHeader>

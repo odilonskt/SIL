@@ -12,29 +12,32 @@ jest.mock("@/lib/api", () => ({
   default: { get: (url: string, config?: unknown) => mockGet(url, config) },
 }));
 
-function logWith(errorMessage: string | null) {
+interface LogOwner {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+const OWNER_WITH_EMAIL: LogOwner = { id: "u1", name: "Ana", email: "ana@exemplo.com" };
+
+function logWith(errorMessage: string | null, owner: LogOwner) {
   return {
     id: "l1",
     status: "FAILED",
     sentAt: null,
     errorMessage,
     salesPost: { id: "p1", message: "Oferta", createdAt: "2026-01-01T00:00:00.000Z" },
-    connection: {
-      id: "c1",
-      platform: "TELEGRAM",
-      label: "Canal",
-      user: { id: "u1", name: "Ana", email: "ana@exemplo.com" },
-    },
+    connection: { id: "c1", platform: "TELEGRAM", label: "Canal", user: owner },
   };
 }
 
-async function renderPage(errorMessage: string | null) {
+async function renderPage(errorMessage: string | null, owner: LogOwner = OWNER_WITH_EMAIL) {
   (useAuth as jest.Mock).mockReturnValue({
     user: { id: "admin1", role: "ADMIN" },
     isLoading: false,
   });
   mockGet.mockImplementation((url: string) =>
-    Promise.resolve({ data: url.endsWith("/logs") ? [logWith(errorMessage)] : [] })
+    Promise.resolve({ data: url.endsWith("/logs") ? [logWith(errorMessage, owner)] : [] })
   );
   render(<BotsAdminPage />);
   await screen.findByText(/Oferta/);
@@ -50,6 +53,21 @@ describe("BotsAdminPage", () => {
 
     expect(screen.getByRole("combobox", { name: "Filtrar por plataforma" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Filtrar por status" })).toBeInTheDocument();
+  });
+
+  it("mostra o nome e o e-mail do dono quando a API devolve o e-mail (admin)", async () => {
+    await renderPage(null);
+
+    expect(screen.getByText(/^Ana \(ana@exemplo\.com\) · /)).toBeInTheDocument();
+  });
+
+  it("sem e-mail do dono (ANALYST), mostra só o nome, sem parênteses vazios", async () => {
+    await renderPage(null, { id: "u1", name: "Ana" });
+
+    const owner = screen.getByText(/^Ana/);
+    expect(owner).toHaveTextContent(/^Ana · /);
+    expect(owner.textContent).not.toMatch(/[()]/);
+    expect(owner.textContent).not.toContain("undefined");
   });
 
   it("mostra inteiro um errorMessage curto", async () => {

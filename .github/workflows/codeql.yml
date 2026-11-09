@@ -24,7 +24,7 @@ jobs:
     # Repo privado precisa de GitHub Code Security (pago); ligue com a variavel CODEQL_ENABLED=true depois de ativar.
     if: vars.CODEQL_ENABLED == 'true'
     name: Análise CodeQL
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       actions: read # o analyze consulta a run (get-a-workflow-run); sem isso falha com "Resource not accessible"

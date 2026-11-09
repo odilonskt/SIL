@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Marketplace } from '../../../../generated/prisma/client';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
   AffiliateLinkInput,
   AffiliateLinkResult,
@@ -56,7 +57,7 @@ export class MercadoLivreProvider implements MarketplaceProvider {
     }
 
     // API pública oficial do Mercado Livre — não exige credenciais.
-    const response = await fetch(`https://api.mercadolibre.com/items/${itemId}`);
+    const response = await fetchWithTimeout(`https://api.mercadolibre.com/items/${itemId}`);
     if (!response.ok) {
       throw new BadRequestException('Produto não encontrado na API do Mercado Livre');
     }
@@ -83,7 +84,9 @@ export class MercadoLivreProvider implements MarketplaceProvider {
 
   private async fetchDescription(itemId: string): Promise<string | undefined> {
     try {
-      const response = await fetch(`https://api.mercadolibre.com/items/${itemId}/description`);
+      const response = await fetchWithTimeout(
+        `https://api.mercadolibre.com/items/${itemId}/description`,
+      );
       if (!response.ok) return undefined;
 
       const data = (await response.json()) as MercadoLivreDescription;

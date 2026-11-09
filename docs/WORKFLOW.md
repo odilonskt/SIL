@@ -149,6 +149,53 @@ issue (formulário) ──► label `ai-task` ──► ai-task.yml ──► op
 - Limite conhecido: PR aberto com o token padrão do Actions não dispara outros workflows. Se o CI não rodar no PR da IA,
   trocar por um GitHub App/PAT próprio.
 
+## Fila do MVP por versão (`mvp-queue`)
+
+Para construir o produto por versões (v1/MVP, depois v1.1, v1.2, v1.3, v2...), a sessão principal roda o skill
+`mvp-queue`: pega a próxima issue, passa pelo `agent-flow` e, ao terminar, chama a próxima. Subagentes não chamam
+uns aos outros; o laço é do roteador, e a fila é um script (zero tokens):
+
+```bash
+node .claude/hooks/triage-issues.js --next 3   # JSON: próximas acionáveis (versão menor primeiro; defeito antes de pronta)
+node .claude/hooks/triage-issues.js --list     # fila inteira por versão, com as que já têm dono e as decisões do dono
+node --test .claude/hooks/triage-issues.test.js
+```
+
+- **Fora da fila:** issue com dono (comentário "Em andamento", PR aberto ou já mergeado que a cita: a issue só fecha na
+  `main`), pergunta ao dono (`tipo:decisao`, "(decisão)" no título) e bloqueada por outra issue aberta ou por algo externo.
+- **Antes de gastar um agente** o roteador confere no código se a issue já foi resolvida (várias foram) e comenta a evidência.
+- **PR** só se o usuário autorizou na sessão (`Refs #n`); **merge** só com pedido explícito. Teto de 2 rodadas dev-QA, depois
+  a pergunta objetiva vai para a issue e o laço segue.
+- **Economia de tokens:** modo econômico por padrão; `verifier`/`revisor` em haiku, `spec-writer`/`qa` em sonnet; saída
+  volumosa vai para o `verifier`; skills (`nestjs-seguranca-solid`, `vercel-react-best-practices`, `playwright-cli`,
+  `openspec-*`) são lidas **sob demanda** pelo agente, nunca pré-carregadas (cada uma tem de 7 a 23 KB). Skills de
+  terceiros novas só entram pinadas em `skills-lock.json` (change `lock-agent-supply-chain`).
+- **Limite de uso:** erro 429 interrompe os agentes no meio; o trabalho fica salvo. Não relance em cascata: retome
+  com `SendMessage` ao mesmo agente depois do reset.
+
+## Coordenação entre sessões simultâneas
+
+Mais de uma sessão do Claude Code (ou qualquer outro agente) pode estar trabalhando neste repositório ao mesmo
+tempo, cada uma em seu próprio worktree. Antes de começar um item do backlog:
+
+1. **Verificar se já tem gente nisso.** `git ls-remote --heads origin | grep -i "<slug-da-change>"` e
+   `gh pr list --search "<número-da-issue>"`. Achou branch ou PR com o mesmo tema: não duplique, continue a
+   conversa na issue/PR existente ou escolha outro item.
+2. **Avisar que começou.** `gh issue comment <n> --body "Em andamento, branch <nome>"` na issue do item antes de
+   investir tempo nele, para outra sessão não pegar o mesmo.
+3. **Nome de branch = slug da change/issue.** `hotfix/<slug>`, `feat/<slug>`, `fix/<slug>` etc. (prefixo conforme
+   `GIT_FLOW.md`), nunca um nome genérico — é o que torna a colisão visível no `git ls-remote`.
+4. **Um worktree por item**, em `/home/odilon/SIL/wt-<slug>` (convenção já usada neste repo). Nunca editar o
+   checkout principal (`projeto-feedback-prod/`) nem o worktree de outra sessão.
+5. **Bug ou CI quebrado que não é da sua mudança** (ex.: um teste já quebrado em `main` antes de qualquer PR):
+   corrija num hotfix pequeno e separado, e comente isso na issue/PR afetada, em vez de deixar cada sessão
+   redescobrir e tentar corrigir o mesmo problema em paralelo.
+6. **`git stash` é compartilhado** entre todos os worktrees da mesma árvore de repositório. Nunca `git stash` /
+   `git stash pop` crus; prefira um commit WIP, ou `git stash push -u -m "<tag-única>"` e restaure com
+   `git stash apply <sha>` (nunca `pop`).
+7. **Merge continua manual**, decidido pelo dono do produto. Nenhuma sessão roda `gh pr merge` por conta própria,
+   mesmo com CI verde.
+
 ## Regras que o fluxo não relaxa
 
 - Toda rota autenticada e com rate limit; autorização e escopo `where: { userId }` no servidor.

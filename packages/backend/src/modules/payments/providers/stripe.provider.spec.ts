@@ -5,8 +5,8 @@ import { StripeProvider } from './stripe.provider';
 const SECRET_KEY = 'sk_test_123';
 const WEBHOOK_SECRET = 'whsec_test_123';
 
-function build(env: Record<string, string | undefined> = {}) {
-  const config: Record<string, string | undefined> = {
+function build(env: Record<string, string | number | undefined> = {}) {
+  const config: Record<string, string | number | undefined> = {
     STRIPE_SECRET_KEY: SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     ...env,
@@ -25,6 +25,27 @@ describe('StripeProvider', () => {
   it('declara name = "stripe"', () => {
     const { provider } = build();
     expect(provider.name).toBe('stripe');
+  });
+
+  describe('timeout do cliente do SDK (M5)', () => {
+    const clientTimeout = (provider: StripeProvider) =>
+      (
+        provider as unknown as {
+          getClientOrThrow(message: string): { getApiField(key: string): unknown };
+        }
+      )
+        .getClientOrThrow('indisponível')
+        .getApiField('timeout');
+
+    it('usa HTTP_FETCH_TIMEOUT_MS quando configurado', () => {
+      const { provider } = build({ HTTP_FETCH_TIMEOUT_MS: 8000 });
+      expect(clientTimeout(provider)).toBe(8000);
+    });
+
+    it('sem a variável, usa 15 s e nunca os 80 s padrão do SDK', () => {
+      const { provider } = build();
+      expect(clientTimeout(provider)).toBe(15_000);
+    });
   });
 
   describe('createCheckout', () => {
