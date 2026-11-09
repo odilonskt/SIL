@@ -85,7 +85,7 @@ docker-shell-postgres:
 	docker compose exec postgres psql -U ${DB_USER:-admin} -d ${DB_NAME:-monorepo_db}
 
 docker-shell-redis:
-	docker compose exec redis redis-cli
+	docker compose exec redis sh -c 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli'
 
 docker-exec-backend:
 	docker compose exec backend $(CMD)

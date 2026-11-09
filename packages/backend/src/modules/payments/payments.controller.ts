@@ -6,14 +6,21 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Query,
   RawBody,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
@@ -35,8 +42,26 @@ export class PaymentsController {
   }
 
   @Post('checkout')
-  createCheckout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCheckoutDto) {
-    return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency);
+  createCheckout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateCheckoutDto,
+    @Req() req: Request,
+  ) {
+    // `req.ip` já respeita TRUST_PROXY_HOPS (applyTrustProxy em main.ts): sem proxy
+    // confiável, não usa X-Forwarded-For forjável; com N hops, pega o cliente real.
+    return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency, req.ip);
+  }
+
+  // Só ADMIN (RolesGuard no servidor). Mantém o throttling padrão (não é webhook).
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Post('webhook-events/:id/reprocess')
+  @HttpCode(HttpStatus.OK)
+  reprocessWebhookEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.reprocessWebhookEvent(id, user.userId);
   }
 
   // Sem limite por IP: notificações do Mercado Pago saem de um pool de IPs

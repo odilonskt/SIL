@@ -1,6 +1,7 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import { logFailedJob } from '../../shared/queue/failed-job-log';
 import { SalesPostsService } from '../sales-posts.service';
 import { SalesPostDispatchJobData } from './sales-post-dispatch-queue.service';
 
@@ -23,5 +24,11 @@ export class SalesPostDispatchProcessor extends WorkerHost {
     const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
 
     return this.salesPostsService.dispatch(salesPostId, correlationId, isLastAttempt);
+  }
+
+  /** Falha de uma tentativa (#74): sem isto a falha definitiva só existiria no Redis. Só o nome do erro vai ao log. */
+  @OnWorkerEvent('failed')
+  onFailed(job: Job<SalesPostDispatchJobData> | undefined, error: Error): void {
+    logFailedJob(this.logger, job, error, `dispatch do sales post ${job?.data.salesPostId ?? '?'}`);
   }
 }

@@ -15,9 +15,9 @@ You work only in `packages/frontend`. The rules in the root `CLAUDE.md` and in `
 read the latter (and the Next.js notes in `packages/frontend/AGENTS.md`) before starting if they aren't loaded.
 
 How to work:
-- `node_modules` is installed from Windows: run yarn scripts through
-  `cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod\packages\frontend && yarn -s <script>"` (WSL's `yarn` is
-  Ubuntu's `cmdtest`).
+- Run yarn scripts directly (`cd packages/frontend && yarn -s <script>`) whenever `yarn -v` prints 1.x, as on this Linux host.
+  Only if `yarn` resolves to Ubuntu's `cmdtest` (WSL with Windows-installed `node_modules`) go through
+  `cmd.exe /c "cd /d <windows path>\packages\frontend && yarn -s <script>"`.
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Backend calls go through `src/lib/api.ts`; lists come pre-filtered from the backend; roles are decided server-side.
 - Use the semantic color tokens from `globals.css`, not literal Tailwind colors.
@@ -35,3 +35,15 @@ como rodar: <comando/URL para exercitar a mudança>
 criterios cobertos: <lista ou "todos">
 issues corrigidas: #12, #13   # só no retorno do QA
 ```
+
+Skills on demand (read the file you need, never the whole skill up front; they are not preloaded on purpose):
+`.claude/skills/vercel-react-best-practices/SKILL.md` (Vercel's React/Next performance rules, pinned in
+`skills-lock.json`) and then only the `rules/<prefix>-*.md` that match the change (`async-`, `bundle-`, `rerender-`,
+`server-`, `rendering-`, `js-`). Remember the Next.js here has breaking changes: check `node_modules/next/dist/docs/`.
+For a browser check of a screen use `.claude/skills/playwright-cli/SKILL.md`. When executing a spec,
+`.claude/skills/openspec-apply-change/SKILL.md`.
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.

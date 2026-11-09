@@ -1,3 +1,4 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { SocialConnectionsService } from './social-connections.service';
 
 describe('SocialConnectionsService brand', () => {
@@ -20,5 +21,50 @@ describe('SocialConnectionsService brand', () => {
     const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
     expect(body.content).toContain('SIL');
     expect(body.content).not.toMatch(/feedback/i);
+  });
+});
+
+describe('SocialConnectionsService.delete (#70)', () => {
+  const build = ({ owned = true, scheduled = 0, active = 0 } = {}) => {
+    const prisma = {
+      auditLog: { create: jest.fn() },
+      socialConnection: {
+        findFirst: jest.fn().mockResolvedValue(owned ? { id: 'c1' } : null),
+        delete: jest.fn().mockResolvedValue({ id: 'c1' }),
+      },
+      salesPostTarget: { count: jest.fn().mockResolvedValue(scheduled) },
+      campaign: { count: jest.fn().mockResolvedValue(active) },
+    };
+    const service = new SocialConnectionsService(prisma as never, { encrypt: jest.fn() } as never);
+    return { service, prisma };
+  };
+
+  it.each([
+    ['envio agendado', { scheduled: 1 }],
+    ['campanha ativa', { active: 1 }],
+  ])('devolve 409 e não audita nem apaga com %s', async (_nome, usage) => {
+    const { service, prisma } = build(usage);
+
+    await expect(service.delete('user-1', 'c1')).rejects.toBeInstanceOf(ConflictException);
+
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    expect(prisma.socialConnection.delete).not.toHaveBeenCalled();
+  });
+
+  it('apaga e audita a revogação quando o canal não está em uso', async () => {
+    const { service, prisma } = build();
+
+    await service.delete('user-1', 'c1');
+
+    expect(prisma.auditLog.create).toHaveBeenCalledTimes(1);
+    expect(prisma.socialConnection.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+  });
+
+  it('conexão de outro usuário segue sendo 404, sem consultar o uso (não revela nada)', async () => {
+    const { service, prisma } = build({ owned: false });
+
+    await expect(service.delete('user-2', 'c1')).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prisma.salesPostTarget.count).not.toHaveBeenCalled();
   });
 });

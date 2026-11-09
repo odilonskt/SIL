@@ -18,6 +18,14 @@ CMD ["yarn", "dev"]
 # Build stage
 FROM base AS builder
 
+# NEXT_PUBLIC_* vars are inlined into the client bundle at build time, so they must be declared
+# as ARG and re-exported as ENV here; passing them only as `build.args` in compose is discarded
+# otherwise and the bundle falls back to packages/frontend/src/lib/api.ts's default.
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001
+ARG NEXT_PUBLIC_ENV=production
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}
+
 COPY . .
 
 RUN yarn install && \

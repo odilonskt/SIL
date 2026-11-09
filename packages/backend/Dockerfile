@@ -41,6 +41,9 @@ COPY --from=builder /app/packages/backend/package.json packages/backend/
 COPY --from=builder /app/packages/backend/dist packages/backend/dist
 COPY --from=builder /app/packages/backend/generated packages/backend/generated
 COPY --from=builder /app/packages/backend/prisma packages/backend/prisma
+# Prisma 7 le a URL do banco do prisma.config.ts: sem ele o servico `migrate` (prisma migrate deploy) falha com
+# "The datasource.url property is required" e o backend, que espera por ele, nunca sobe.
+COPY --from=builder /app/packages/backend/prisma.config.ts packages/backend/
 COPY --from=builder /app/packages/backend/node_modules packages/backend/node_modules
 
 WORKDIR /app/packages/backend

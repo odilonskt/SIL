@@ -11,6 +11,7 @@ import { createHash, randomBytes, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { User, UserProfile } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
+import { sendMailBestEffort } from '../shared/mail/safe-send';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { AvatarStorageService } from './avatar-storage.service';
@@ -76,16 +77,23 @@ export class AuthService {
     }
 
     if (user.twoFactorEnabled) {
-      // Ainda não emite sessão nenhuma — só um token de curta duração que só
-      // serve pra provar, no passo seguinte, que a senha já foi conferida.
-      const pendingToken = this.jwtService.sign(
-        { sub: user.id, purpose: '2fa-pending' },
-        { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
-      );
-      return { requires2FA: true, pendingToken };
+      return this.issueTwoFactorChallenge(user.id);
     }
 
     return this.finishLogin(user, meta);
+  }
+
+  // Ainda não emite sessão nenhuma — só um token de curta duração que só
+  // serve pra provar, no passo seguinte, que a senha (ou o login social) já
+  // foi conferido. Usado por `login` e por `oauthLogin` — login social não
+  // pode pular o 2FA só porque entrou por um provedor em vez de senha
+  // (fix-oauth-account-takeover).
+  private issueTwoFactorChallenge(userId: string): { requires2FA: true; pendingToken: string } {
+    const pendingToken = this.jwtService.sign(
+      { sub: userId, purpose: '2fa-pending' },
+      { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
+    );
+    return { requires2FA: true, pendingToken };
   }
 
   async completeTwoFactorLogin(pendingToken: string, code: string, meta: RequestMeta = {}) {
@@ -235,10 +243,20 @@ export class AuthService {
     if (!userId) {
       const existingUser = await this.prisma.user.findUnique({
         where: { email: profile.email },
-        select: { id: true },
+        select: { id: true, emailVerifiedAt: true },
       });
 
       if (existingUser) {
+        // Vínculo a conta JÁ existente só quando os dois lados provam o
+        // e-mail: o provedor afirma verificação E o dono da conta local já
+        // comprovou posse do e-mail alguma vez (emailVerifiedAt). Sem isso,
+        // um atacante que registrou vitima@x.com por senha manteria acesso
+        // quando a vítima entrasse por Google/Microsoft/Meta — o
+        // pré-sequestro que esta mudança fecha. Falha genérica: não revela
+        // se a conta existe nem por que o vínculo foi recusado.
+        if (!profile.emailVerified || !existingUser.emailVerifiedAt) {
+          throw new UnauthorizedException('Credenciais inválidas');
+        }
         userId = existingUser.id;
       } else {
         userId = (
@@ -247,6 +265,11 @@ export class AuthService {
               email: profile.email,
               name: profile.name ?? profile.email,
               role: 'USER',
+              // Só quando o PROVEDOR afirma verificação — Microsoft e Meta
+              // nunca afirmam (ver oauth-profile.interface.ts), então essas
+              // contas nascem não verificadas e só poderão ser vinculadas a
+              // outra depois de uma redefinição de senha provando o e-mail.
+              emailVerifiedAt: profile.emailVerified ? new Date() : null,
               profile: { create: {} },
             },
             select: { id: true },
@@ -274,6 +297,14 @@ export class AuthService {
     }
 
     await this.logAuthEvent(isNewUser ? 'USER_CREATED' : 'LOGIN', userId, meta);
+
+    // Login social não pode pular o segundo fator: quem conhece o e-mail de
+    // uma conta e controla um login social com o mesmo e-mail (vínculo já
+    // existente, ou recém-permitido acima) não pode entrar sem o 2FA que o
+    // dono ativou (fix-oauth-account-takeover).
+    if (user.twoFactorEnabled) {
+      return this.issueTwoFactorChallenge(user.id);
+    }
 
     const token = await this.issueSession(user);
     return {
@@ -393,8 +424,24 @@ export class AuthService {
     });
 
     // Sempre retorna a mesma mensagem genérica, exista ou não o usuário,
-    // pra não permitir enumerar e-mails cadastrados.
+    // pra não permitir enumerar e-mails cadastrados. O trabalho do caminho
+    // "existe" (token, e-mail, auditoria) roda sem `await`: se a resposta o
+    // esperasse, a latência revelaria se a conta existe. O e-mail sai pela fila
+    // `email-outbound` (com retry); falha aqui só é logada.
     if (user && user.isActive) {
+      void this.issuePasswordResetInBackground(user, meta);
+    }
+
+    return {
+      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
+    };
+  }
+
+  private async issuePasswordResetInBackground(
+    user: { id: string; email: string },
+    meta: RequestMeta,
+  ): Promise<void> {
+    try {
       const rawToken = randomBytes(32).toString('hex');
       const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
 
@@ -412,22 +459,24 @@ export class AuthService {
           `${frontendUrl}/reset-password?token=${rawToken}`,
         );
       } catch (err) {
-        // Não deixa uma falha transitória no envio derrubar a resposta genérica
-        // (evitaria vazar, por diferença de status HTTP, se o e-mail existe).
         this.logger.error(`Falha ao enviar e-mail de redefinição de senha: ${err}`);
       }
       await this.logAuthEvent('PASSWORD_RESET_REQUESTED', user.id, meta);
+    } catch (err) {
+      this.logger.error(`Falha ao processar pedido de redefinição de senha: ${err}`);
     }
-
-    return {
-      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
-    };
   }
 
   async resetPassword(dto: ResetPasswordDto, meta: RequestMeta = {}) {
     const resetToken = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash: this.hashResetToken(dto.token) },
-      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        usedAt: true,
+        user: { select: { emailVerifiedAt: true } },
+      },
     });
 
     if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
@@ -435,11 +484,18 @@ export class AuthService {
     }
 
     const hashedPassword = await hashPassword(dto.password);
+    // Esta é a primeira prova de posse do e-mail: o link só chegou à caixa
+    // de entrada dele. Se a conta nasceu por OAuth sem verificação (ou nunca
+    // teve o e-mail comprovado), quem mantinha um vínculo OAuth anterior
+    // pode ter sido um atacante de pré-sequestro — apaga os vínculos na
+    // mesma transação pra não deixá-lo com acesso (fix-oauth-account-takeover,
+    // design.md Decisão 2).
+    const wasUnverified = !resetToken.user?.emailVerifiedAt;
 
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: resetToken.userId },
-        data: { password: hashedPassword },
+        data: { password: hashedPassword, emailVerifiedAt: new Date() },
       }),
       this.prisma.passwordResetToken.update({
         where: { id: resetToken.id },
@@ -449,6 +505,9 @@ export class AuthService {
         where: { userId: resetToken.userId, id: { not: resetToken.id } },
       }),
       this.prisma.session.deleteMany({ where: { userId: resetToken.userId } }),
+      ...(wasUnverified
+        ? [this.prisma.oAuthAccount.deleteMany({ where: { userId: resetToken.userId } })]
+        : []),
     ]);
 
     await this.logAuthEvent('PASSWORD_RESET_COMPLETED', resetToken.userId, meta);
@@ -495,7 +554,11 @@ export class AuthService {
     });
 
     await this.logAuthEvent('PASSWORD_CHANGED', userId, meta);
-    await this.mailService.sendPasswordChangedEmail(user.email);
+    // A senha já foi trocada e as outras sessões já caíram: falha no aviso não pode virar 500 para
+    // quem trocou a senha com sucesso (finishLogin segue a mesma regra).
+    await sendMailBestEffort(this.logger, 'auth.password-changed', () =>
+      this.mailService.sendPasswordChangedEmail(user.email),
+    );
 
     return { message: 'Senha alterada com sucesso' };
   }

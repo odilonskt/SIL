@@ -14,6 +14,7 @@ import { AutomationModule } from './modules/automation/automation.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ChannelListsModule } from './modules/channel-lists/channel-lists.module';
+import { ComposerModule } from './modules/composer/composer.module';
 import { ContentModule } from './modules/content/content.module';
 import { DataRetentionModule } from './modules/data-retention/data-retention.module';
 import { DiscordBotModule } from './modules/discord-bot/discord-bot.module';
@@ -101,6 +102,7 @@ import { validateEnv } from './config/env.schema';
     AffiliateLinksModule,
     ContentModule,
     ChannelListsModule,
+    ComposerModule,
     CampaignsModule,
     PaymentsModule,
     HealthModule,

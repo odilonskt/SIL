@@ -1,6 +1,7 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import { logFailedJob } from '../../shared/queue/failed-job-log';
 import { CampaignsService } from '../campaigns.service';
 import { CampaignQueueService, CampaignRunJobData } from './campaign-queue.service';
 
@@ -34,5 +35,11 @@ export class CampaignRunProcessor extends WorkerHost {
     );
 
     return this.campaignsService.runOnce(owner.userId, campaignId, job.id);
+  }
+
+  /** Falha de uma execução (#74): sem isto a falha definitiva só existiria no Redis. Só o nome do erro vai ao log. */
+  @OnWorkerEvent('failed')
+  onFailed(job: Job<CampaignRunJobData> | undefined, error: Error): void {
+    logFailedJob(this.logger, job, error, `execução da campanha ${job?.data.campaignId ?? '?'}`);
   }
 }

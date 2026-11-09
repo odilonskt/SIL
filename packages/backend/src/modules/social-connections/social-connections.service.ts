@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from 'generated/prisma/client';
+import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { fetchWithTimeout } from '../shared/http/fetch-with-timeout';
@@ -129,6 +130,9 @@ export class SocialConnectionsService {
     if (!connection) {
       throw new NotFoundException('Conexão não encontrada');
     }
+
+    // Com envio agendado ou campanha ativa a remoção é recusada (409), como em automation/social-connections (#70).
+    await assertConnectionNotInUse(this.prisma, userId, connectionId);
 
     await this.prisma.auditLog.create({
       data: {

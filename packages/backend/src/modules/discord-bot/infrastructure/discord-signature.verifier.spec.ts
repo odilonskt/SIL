@@ -11,6 +11,8 @@ describe('DiscordSignatureVerifier', () => {
     return Buffer.from(signature).toString('hex');
   }
 
+  const now = (offsetSeconds = 0) => String(Math.floor(Date.now() / 1000) + offsetSeconds);
+
   function makeVerifier(publicKey: string | undefined) {
     const config = { get: jest.fn().mockReturnValue(publicKey) };
     return new DiscordSignatureVerifier(config as never);
@@ -19,7 +21,7 @@ describe('DiscordSignatureVerifier', () => {
   it('aceita uma assinatura válida sobre timestamp + corpo bruto', () => {
     const verifier = makeVerifier(publicKeyHex);
     const rawBody = Buffer.from(JSON.stringify({ type: 1 }));
-    const timestamp = '1234567890';
+    const timestamp = now();
     const signature = sign(timestamp, rawBody);
 
     expect(verifier.verify(signature, timestamp, rawBody)).toBe(true);
@@ -27,7 +29,7 @@ describe('DiscordSignatureVerifier', () => {
 
   it('rejeita quando o corpo foi alterado depois de assinado', () => {
     const verifier = makeVerifier(publicKeyHex);
-    const timestamp = '1234567890';
+    const timestamp = now();
     const signature = sign(timestamp, Buffer.from(JSON.stringify({ type: 1 })));
     const tamperedBody = Buffer.from(JSON.stringify({ type: 2 }));
 
@@ -54,9 +56,27 @@ describe('DiscordSignatureVerifier', () => {
     const otherKeyPair = nacl.sign.keyPair();
     const verifier = makeVerifier(Buffer.from(otherKeyPair.publicKey).toString('hex'));
     const rawBody = Buffer.from('{}');
-    const timestamp = '123';
+    const timestamp = now();
     const signature = sign(timestamp, rawBody);
 
     expect(verifier.verify(signature, timestamp, rawBody)).toBe(false);
+  });
+
+  it.each([
+    ['10 minutos no passado', -600],
+    ['10 minutos no futuro', 600],
+  ])('rejeita assinatura válida com timestamp %s', (_label, offset) => {
+    const verifier = makeVerifier(publicKeyHex);
+    const rawBody = Buffer.from('{}');
+    const timestamp = now(offset);
+
+    expect(verifier.verify(sign(timestamp, rawBody), timestamp, rawBody)).toBe(false);
+  });
+
+  it('rejeita timestamp não numérico sem lançar exceção', () => {
+    const verifier = makeVerifier(publicKeyHex);
+    const rawBody = Buffer.from('{}');
+
+    expect(verifier.verify(sign('abc', rawBody), 'abc', rawBody)).toBe(false);
   });
 });

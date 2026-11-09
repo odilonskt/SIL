@@ -98,6 +98,26 @@ export class ReferralsService {
     return { discountCents, finalCents: plan.priceInCents - discountCents };
   }
 
+  /**
+   * Valores (em centavos) que o webhook de pagamento aceita como pago para este plano:
+   * o preço cheio e, se o usuário foi indicado, o preço com desconto de indicação.
+   * Diferente de `referralDiscountFor`, não depende de o desconto já ter sido
+   * consumido: dois checkouts abertos antes do primeiro pagamento cobram 90 e ambos
+   * são legítimos (o reuso é auditado em `recordConversion`).
+   */
+  async acceptedPaidCents(userId: string, plan: { priceInCents: number }): Promise<number[]> {
+    const signup = await this.prisma.referralSignup.findUnique({
+      where: { referredUserId: userId },
+      select: { id: true },
+    });
+    if (!signup) {
+      return [plan.priceInCents];
+    }
+    const percent = this.config.get<number>('REFERRAL_DISCOUNT_PERCENT') ?? 10;
+    const discountCents = Math.floor((plan.priceInCents * percent) / 100);
+    return [plan.priceInCents, plan.priceInCents - discountCents];
+  }
+
   // Idempotente: unique em paymentId e em referredUserId (um desconto por indicado).
   // Não depende da checagem de WebhookEvent, que é gravada depois.
   async recordConversion(input: {

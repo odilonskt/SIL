@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { SocialConnectionsService } from './social-connections.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -11,6 +11,10 @@ interface PrismaMock {
     updateMany: jest.Mock;
     deleteMany: jest.Mock;
   };
+  salesPostTarget: { count: jest.Mock };
+  campaign: { count: jest.Mock };
+  auditLog: { create: jest.Mock };
+  $transaction: jest.Mock;
 }
 
 describe('SocialConnectionsService', () => {
@@ -27,6 +31,11 @@ describe('SocialConnectionsService', () => {
         updateMany: jest.fn(),
         deleteMany: jest.fn(),
       },
+      salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
+      campaign: { count: jest.fn().mockResolvedValue(0) },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+      // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
     };
     credentialCrypto = {
       encrypt: jest.fn((value: string) => `enc(${value})`),
@@ -94,6 +103,108 @@ describe('SocialConnectionsService', () => {
       await expect(service.remove('user-1', 'inexistente')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    describe('conexão em uso (#70)', () => {
+      it('devolve 409 e não apaga nada quando o canal tem envio agendado ou campanha ativa', async () => {
+        prisma.salesPostTarget.count.mockResolvedValue(2);
+
+        await expect(service.remove('user-1', 'c1')).rejects.toBeInstanceOf(ConflictException);
+
+        expect(prisma.socialConnection.deleteMany).not.toHaveBeenCalled();
+      });
+
+      it('a checagem é feita com o usuário e o canal da requisição (regra completa em connection-usage.spec)', async () => {
+        prisma.socialConnection.deleteMany.mockResolvedValue({ count: 1 });
+
+        await service.remove('user-1', 'c1');
+
+        expect(prisma.salesPostTarget.count).toHaveBeenCalledWith(
+          expect.objectContaining({ where: expect.objectContaining({ connectionId: 'c1' }) }),
+        );
+        expect(prisma.campaign.count).toHaveBeenCalledWith({
+          where: { connectionId: 'c1', userId: 'user-1', status: 'ACTIVE' },
+        });
+      });
+    });
+  });
+
+  describe('auditoria (#74)', () => {
+    const audit = (action: string, entityId: string) => ({
+      data: { action, entity: 'SocialConnection', entityId, userId: 'user-1' },
+    });
+
+    it('criar grava SOCIAL_CONNECTION_CREATED com o id da conexão criada, na mesma transação', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c9', platform: 'TELEGRAM' });
+
+      await service.create('user-1', { platform: 'TELEGRAM', label: 'Canal', credential: 'tok' });
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(audit('SOCIAL_CONNECTION_CREATED', 'c9'));
+    });
+
+    it('trocar a credencial grava SOCIAL_CONNECTION_UPDATED', async () => {
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+      prisma.socialConnection.findFirst.mockResolvedValue({ id: 'c1' });
+
+      await service.update('user-1', 'c1', { credential: 'novo-token' });
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(audit('SOCIAL_CONNECTION_UPDATED', 'c1'));
+    });
+
+    it('ativar ou desativar o canal também grava SOCIAL_CONNECTION_UPDATED', async () => {
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+      prisma.socialConnection.findFirst.mockResolvedValue({ id: 'c1' });
+
+      await service.update('user-1', 'c1', { isActive: false });
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(audit('SOCIAL_CONNECTION_UPDATED', 'c1'));
+    });
+
+    it('mudar só o rótulo não grava auditoria', async () => {
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+      prisma.socialConnection.findFirst.mockResolvedValue({ id: 'c1' });
+
+      await service.update('user-1', 'c1', { label: 'Novo nome' });
+
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it('remover grava SOCIAL_CONNECTION_REVOKED', async () => {
+      prisma.socialConnection.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('user-1', 'c1');
+
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(audit('SOCIAL_CONNECTION_REVOKED', 'c1'));
+    });
+
+    it('conexão de outro usuário (404): não grava auditoria', async () => {
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 0 });
+      prisma.socialConnection.deleteMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.update('user-2', 'c1', { credential: 'x' })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(service.remove('user-2', 'c1')).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it('o registro nunca carrega credencial nem rótulo', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c9' });
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+      prisma.socialConnection.findFirst.mockResolvedValue({ id: 'c9' });
+
+      await service.create('user-1', {
+        platform: 'TELEGRAM',
+        label: 'rotulo-secreto',
+        credential: 'token-secreto',
+      });
+      await service.update('user-1', 'c9', { credential: 'outro-token-secreto' });
+
+      const gravado = JSON.stringify(prisma.auditLog.create.mock.calls);
+      expect(gravado).not.toContain('token-secreto');
+      expect(gravado).not.toContain('rotulo-secreto');
     });
   });
 });

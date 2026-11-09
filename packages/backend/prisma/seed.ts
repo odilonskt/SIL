@@ -20,6 +20,7 @@ interface PlanSeed {
   maxAiGenerationsPerMonth: number;
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
+  maxMarketplacePreviewsPerMonth: number;
 }
 
 const plans: PlanSeed[] = [
@@ -37,6 +38,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 10,
     maxChannelLists: 1,
     maxChannelListItems: 5,
+    maxMarketplacePreviewsPerMonth: 20,
   },
   {
     tier: 'STARTER',
@@ -52,6 +54,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'STARTER',
@@ -67,6 +70,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -82,6 +86,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -97,6 +102,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -112,6 +118,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -127,6 +134,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -142,6 +150,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -157,6 +166,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxMarketplacePreviewsPerMonth: 200,
   },
 ];
 
