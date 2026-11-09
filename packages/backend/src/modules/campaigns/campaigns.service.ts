@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto';
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -22,6 +24,7 @@ import { CredentialCryptoService } from '../shared/crypto/credential-crypto.serv
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CampaignQueueService } from './queue/campaign-queue.service';
 import { discountPercent, scoreOffer } from './utils/score-offer';
@@ -85,6 +88,7 @@ export class CampaignsService {
     private readonly campaignQueue: CampaignQueueService,
     private readonly affiliateLinksService: AffiliateLinksService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly redis: RedisService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -219,8 +223,47 @@ export class CampaignsService {
   async requestRunOnce(userId: string, id: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertCanRun(userId, campaign);
-    const jobId = await this.campaignQueue.enqueueRunNow(id);
-    return { queued: true, jobId };
+    const cooldownKey = await this.claimManualRun(id, campaign.intervalMinutes);
+    try {
+      const jobId = await this.campaignQueue.enqueueRunNow(id);
+      return { queued: true, jobId };
+    } catch (error) {
+      await this.redis.release(cooldownKey);
+      throw error;
+    }
+  }
+
+  /**
+   * #68: a execução manual respeita o `intervalMinutes` da campanha, contado do último post dela (manual ou
+   * agendado). O post só nasce no worker, então cliques seguidos ainda não teriam post para comparar: a trava no
+   * Redis (SET NX com TTL do intervalo) segura a janela desde o clique. Falha aberta se o Redis cair, como o resto
+   * de `RedisService`; aí o enfileiramento também falha.
+   */
+  private async claimManualRun(campaignId: string, intervalMinutes: number): Promise<string> {
+    const intervalMs = intervalMinutes * 60_000;
+    const last = await this.prisma.salesPost.findFirst({
+      where: { campaignId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    const key = `campaign:manual-run:${campaignId}`;
+    const tooSoon = last != null && Date.now() - last.createdAt.getTime() < intervalMs;
+    if (tooSoon || !(await this.redis.claimOnce(key, intervalMinutes * 60))) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          error: 'Too Many Requests',
+          code: 'CADENCE_TOO_SOON',
+          message: `Esta campanha já publicou ou foi executada há menos de ${intervalMinutes} minutos.`,
+          minIntervalMinutes: intervalMinutes,
+          ...(tooSoon && {
+            nextAvailableAt: new Date(last.createdAt.getTime() + intervalMs).toISOString(),
+          }),
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return key;
   }
 
   private async assertCanRun(

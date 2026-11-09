@@ -6,6 +6,7 @@ import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { QueueModule } from '../shared/queue/queue.module';
+import { RedisModule } from '../shared/redis/redis.module';
 import { CampaignsController } from './campaigns.controller';
 import { CampaignsService } from './campaigns.service';
 import { CampaignQueueService } from './queue/campaign-queue.service';
@@ -19,6 +20,7 @@ import { CampaignSchedulerReconciler } from './queue/campaign-scheduler.reconcil
     AutomationModule,
     AffiliateLinksModule,
     CryptoModule,
+    RedisModule,
     // Conexão Redis do BullMQ extraída para shared/queue/queue.module.ts (reaproveitada
     // também por AutomationModule e MailModule); ver openspec/changes/unify-email-sending-layer.
     QueueModule,

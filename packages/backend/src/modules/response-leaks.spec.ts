@@ -454,6 +454,7 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
         queue as never,
         {} as never,
         {} as never,
+        {} as never,
       );
     });
 
@@ -616,7 +617,14 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
     let service: SalesPostsService;
 
     beforeEach(() => {
-      service = new SalesPostsService(prisma, {} as never, {} as never, {} as never, {} as never);
+      service = new SalesPostsService(
+        prisma,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
     });
 
     it('GET feed/public: sem credential e sem identificar o autor', async () => {

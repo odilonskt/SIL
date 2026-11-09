@@ -5,6 +5,7 @@ import { PublisherRegistryService } from '../automation/publishers/publisher-reg
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { CampaignsService } from './campaigns.service';
 import { CampaignQueueService } from './queue/campaign-queue.service';
 
@@ -65,6 +66,7 @@ describe('CampaignsService', () => {
   };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
+  let redis: { claimOnce: jest.Mock; release: jest.Mock };
   let module: TestingModule;
 
   beforeEach(async () => {
@@ -97,6 +99,7 @@ describe('CampaignsService', () => {
     };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
+    redis = { claimOnce: jest.fn().mockResolvedValue(true), release: jest.fn() };
 
     module = await Test.createTestingModule({
       providers: [
@@ -110,6 +113,7 @@ describe('CampaignsService', () => {
           useValue: { shortUrlFor: jest.fn().mockReturnValue('https://example.com/r/l1') },
         },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
+        { provide: RedisService, useValue: redis },
       ],
     }).compile();
 
@@ -372,6 +376,64 @@ describe('CampaignsService', () => {
 
       await expect(service.requestRunOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
       expect(campaignQueue.enqueueRunNow).not.toHaveBeenCalled();
+    });
+
+    describe('intervalo mínimo (#68)', () => {
+      const intervalMs = BASE_CAMPAIGN.intervalMinutes * 60_000;
+
+      beforeEach(() => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+      });
+
+      it('último post da campanha dentro do intervalo: 429 com nextAvailableAt e sem enfileirar', async () => {
+        const createdAt = new Date(Date.now() - intervalMs / 2);
+        prisma.salesPost.findFirst.mockResolvedValue({ createdAt });
+
+        const error = await service.requestRunOnce('user-1', 'camp-1').catch((e) => e);
+
+        expect(error.getStatus()).toBe(429);
+        expect(error.getResponse()).toMatchObject({
+          code: 'CADENCE_TOO_SOON',
+          nextAvailableAt: new Date(createdAt.getTime() + intervalMs).toISOString(),
+        });
+        expect(prisma.salesPost.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { campaignId: 'camp-1' } }),
+        );
+        expect(campaignQueue.enqueueRunNow).not.toHaveBeenCalled();
+      });
+
+      it('clique repetido antes de o worker criar o post: a trava do Redis devolve 429', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(null);
+        redis.claimOnce.mockResolvedValue(false);
+
+        const error = await service.requestRunOnce('user-1', 'camp-1').catch((e) => e);
+
+        expect(error.getStatus()).toBe(429);
+        expect(redis.claimOnce).toHaveBeenCalledWith(
+          'campaign:manual-run:camp-1',
+          BASE_CAMPAIGN.intervalMinutes * 60,
+        );
+        expect(campaignQueue.enqueueRunNow).not.toHaveBeenCalled();
+      });
+
+      it('último post fora do intervalo: reserva a janela e enfileira', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue({
+          createdAt: new Date(Date.now() - intervalMs - 1000),
+        });
+
+        await expect(service.requestRunOnce('user-1', 'camp-1')).resolves.toMatchObject({
+          queued: true,
+        });
+        expect(redis.claimOnce).toHaveBeenCalled();
+      });
+
+      it('falha ao enfileirar libera a trava para o usuário tentar de novo', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(null);
+        campaignQueue.enqueueRunNow.mockRejectedValue(new Error('redis fora'));
+
+        await expect(service.requestRunOnce('user-1', 'camp-1')).rejects.toThrow('redis fora');
+        expect(redis.release).toHaveBeenCalledWith('campaign:manual-run:camp-1');
+      });
     });
   });
 

@@ -13,6 +13,7 @@ import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { DEFAULT_POSTS_LIMIT } from './dto/list-sales-posts-query.dto';
 import { SocialPublishResult } from './publishers/social-publisher.interface';
+import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
 import { assertValidSalesPostTransition } from './sales-post-transitions';
@@ -77,6 +78,7 @@ export class SalesPostsService {
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
+    private readonly publishGuard: PublishGuardService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
@@ -89,28 +91,33 @@ export class SalesPostsService {
 
     const connections = await this.prisma.socialConnection.findMany({
       where: { id: { in: dto.connectionIds }, userId, isActive: true },
-      select: { id: true },
+      select: { id: true, label: true },
     });
 
     if (connections.length !== dto.connectionIds.length) {
       throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
     }
 
-    const salesPost = await this.prisma.salesPost.create({
-      data: {
-        userId,
-        message: dto.message,
-        imageUrl: dto.imageUrl,
-        affiliateLinkId: dto.affiliateLinkId,
-        status: 'SCHEDULED',
-        targets: {
-          create: connections.map((connection) => ({
-            connectionId: connection.id,
-            status: 'SCHEDULED',
-          })),
+    // #68: o mesmo intervalo mínimo por canal do composer (429 CADENCE_TOO_SOON), sob a mesma trava por usuário.
+    const salesPost = await this.prisma.$transaction(async (tx) => {
+      await lockUserPublishing(tx, userId);
+      await this.publishGuard.assertCadence(tx, { userId, targets: connections, when: new Date() });
+      return tx.salesPost.create({
+        data: {
+          userId,
+          message: dto.message,
+          imageUrl: dto.imageUrl,
+          affiliateLinkId: dto.affiliateLinkId,
+          status: 'SCHEDULED',
+          targets: {
+            create: connections.map((connection) => ({
+              connectionId: connection.id,
+              status: 'SCHEDULED',
+            })),
+          },
         },
-      },
-      select: { id: true },
+        select: { id: true },
+      });
     });
 
     await this.enqueueOrFail(salesPost.id);
