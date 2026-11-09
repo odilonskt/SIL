@@ -213,7 +213,11 @@ stage_backend() {
   while IFS= read -r f; do rel+=("${f#packages/backend/}"); done <<<"$files"
   echo "${#rel[@]} arquivo(s)"
   local rc=0
-  (cd packages/backend && nz node_modules/.bin/tsc --noEmit) || { bad "tsc"; rc=1; }
+  if (cd packages/backend && nz node_modules/.bin/tsc --noEmit); then
+    [[ $DRY -eq 1 ]] || echo "tsc: ok"
+  else
+    bad "tsc"; rc=1
+  fi
   if [[ $DRY -eq 1 ]]; then
     echo "[dry-run] eslint -f json (so arquivos que ainda existem) + jest --findRelatedTests"
     return $rc
