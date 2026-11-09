@@ -34,10 +34,14 @@ export function ProductCard({
       <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 gap-3">
           {safeImageUrl(product.imageUrl) && (
+            // Host arbitrário do marketplace: sem allowlist o otimizador do Next não serve, então <img> com
+            // lazy + decode assíncrono mantém a lista leve (o tamanho fixo por CSS evita salto de layout).
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={safeImageUrl(product.imageUrl)}
               alt=""
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-12 w-12 shrink-0 rounded-md object-cover"
             />

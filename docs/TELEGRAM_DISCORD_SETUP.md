@@ -124,6 +124,41 @@ Após conectar bots/webhooks, ao criar uma campanha:
 
 ---
 
+## 🤖 Bot de comandos: webhooks de entrada
+
+Além de publicar, o SIL recebe comandos do Telegram (`/vincular`, `/gerarlink`, `/divulgar`...) e do Discord
+(`/vincular`, `/logs`). Os endpoints são públicos, mas só aceitam chamadas autenticadas pela própria plataforma.
+
+### Telegram
+
+1. Defina `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` e `TELEGRAM_WEBHOOK_SECRET` (`openssl rand -hex 32`; o
+   Telegram só aceita os caracteres `A-Z a-z 0-9 _ -`, de 1 a 256).
+2. Registre o webhook com o **mesmo** segredo e receba só mensagens (o SIL só trata `message`):
+
+   ```bash
+   curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
+     --data-urlencode "url=https://SEU_DOMINIO/api/v1/telegram-bot/webhook" \
+     --data-urlencode "secret_token=${TELEGRAM_WEBHOOK_SECRET}" \
+     --data-urlencode 'allowed_updates=["message"]'
+   ```
+
+3. Sem o cabeçalho `X-Telegram-Bot-Api-Secret-Token` igual ao segredo, o SIL responde 403 (e 429 depois de 10
+   tentativas inválidas do mesmo IP em 15 min).
+4. O Telegram repete o update quando a resposta não é 2xx. O SIL ignora a repetição do mesmo `update_id` por 24 h.
+5. Webhook e `getUpdates` não funcionam juntos: com o webhook ativo o Telegram não entrega por `getUpdates`.
+
+### Discord
+
+1. No Developer Portal, copie a **Public Key** para `DISCORD_PUBLIC_KEY` e defina `DISCORD_BOT_TOKEN` e
+   `DISCORD_APPLICATION_ID` (o SIL registra os comandos ao iniciar).
+2. Em **Interactions Endpoint URL**, informe `https://SEU_DOMINIO/api/v1/discord-bot/interactions`.
+3. O Discord envia um PING e também assinaturas inválidas de propósito. O SIL responde `PONG` ao PING e **401** à
+   assinatura inválida, como a documentação exige; se o endpoint falhar nessas checagens, o Discord remove a URL e
+   avisa por e-mail.
+4. A resposta inicial a cada interação precisa sair em até 3 segundos.
+
+---
+
 ## 📚 Referências
 
 - [Documentação Telegram Bot API](https://core.telegram.org/bots/api)

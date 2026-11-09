@@ -7,7 +7,14 @@ import { PaymentProviderRegistry } from './payment-provider.registry';
 import { PaymentProvider } from './interfaces/payment-provider.interface';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { ReferralsService } from '../referrals/referrals.service';
+
+// Passthrough: sem Redis nos testes, o cache sempre chama o loader.
+const cacheMock = {
+  remember: jest.fn((_key: string, _ttl: number, load: () => unknown) => load()),
+  invalidate: jest.fn(),
+};
 
 const SECRET = 'webhook-secret';
 const ACCESS_TOKEN = 'mp-access-token';
@@ -66,6 +73,7 @@ describe('PaymentsService', () => {
         { provide: ConfigService, useValue: configService },
         { provide: MercadoPagoProvider, useValue: mercadoPagoProvider },
         { provide: PaymentProviderRegistry, useValue: providerRegistry },
+        { provide: CacheService, useValue: cacheMock },
       ],
     }).compile();
 
@@ -82,6 +90,16 @@ describe('PaymentsService', () => {
       await service.listPlans();
       const { select } = prisma.plan.findMany.mock.calls[0][0];
       expect(select).toMatchObject({ automaticModeEnabled: true, maxAiGenerationsPerMonth: true });
+    });
+
+    it('lista de planos passa pelo cache com chave global e TTL de 5 minutos', async () => {
+      prisma.plan.findMany.mockResolvedValue([]);
+      await service.listPlans();
+      expect(cacheMock.remember).toHaveBeenCalledWith(
+        'cache:plans:active',
+        300,
+        expect.any(Function),
+      );
     });
   });
 
@@ -114,6 +132,7 @@ describe('PaymentsService', () => {
           { provide: ConfigService, useValue: configServiceWithoutSecret },
           { provide: MercadoPagoProvider, useValue: mercadoPagoProviderWithoutSecret },
           { provide: PaymentProviderRegistry, useValue: registryWithoutSecret },
+          { provide: CacheService, useValue: cacheMock },
         ],
       }).compile();
       const serviceWithoutSecret = module.get<PaymentsService>(PaymentsService);

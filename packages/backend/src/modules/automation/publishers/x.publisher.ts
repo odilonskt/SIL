@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { createHmac, randomBytes } from 'crypto';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
   networkFailure,
   parseCredential,
+  readJson,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -18,6 +21,10 @@ interface XCredential {
   consumerSecret: string;
   accessToken: string;
   accessTokenSecret: string;
+}
+
+interface XPostResponse {
+  data?: { id?: string };
 }
 
 const TWEETS_URL = 'https://api.twitter.com/2/tweets';
@@ -62,6 +69,12 @@ export class XPublisher implements SocialPublisher {
     }
     if (!response.ok) {
       return httpFailure(LABEL, response.status);
+    }
+
+    // POST /2/tweets devolve `{ data: { id, text } }` com o post criado.
+    const body = await readJson<XPostResponse>(response);
+    if (!hasId(body.data?.id)) {
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

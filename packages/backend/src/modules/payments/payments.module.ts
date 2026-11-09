@@ -5,6 +5,7 @@ import { Queue } from 'bullmq';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { ReferralsModule } from '../referrals/referrals.module';
+import { RedisModule } from '../shared/redis/redis.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import {
   PAYMENT_RECONCILIATION_QUEUE,
@@ -27,6 +28,7 @@ const PAYMENT_PROVIDER_CLASSES = [MercadoPagoProvider, StripeProvider] as const;
   imports: [
     PrismaModule,
     ReferralsModule,
+    RedisModule,
     PlanAccessModule,
     NotificationsModule,
     // A conexão BullMQ é global (shared/queue/queue.module.ts).

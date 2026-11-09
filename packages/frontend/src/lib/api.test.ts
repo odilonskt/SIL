@@ -1,4 +1,17 @@
-import { API_BASE_URL, getAvatarUrl, getOAuthUrl, shouldRedirectToLogin } from "./api";
+import api, {
+  API_BASE_URL,
+  API_TIMEOUT_MS,
+  getAvatarUrl,
+  getOAuthUrl,
+  shouldRedirectToLogin,
+} from "./api";
+
+describe("cliente HTTP", () => {
+  it("tem timeout, para a tela não ficar no skeleton quando a API não responde", () => {
+    expect(API_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(api.defaults.timeout).toBe(API_TIMEOUT_MS);
+  });
+});
 
 describe("getAvatarUrl", () => {
   it("resolve caminho relativo contra a origem da API", () => {

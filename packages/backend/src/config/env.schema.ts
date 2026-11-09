@@ -1,8 +1,15 @@
 import { z } from 'zod';
 
 const envObjectSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Obrigatorio (sem default): um deploy sem a variavel nao pode subir com configuracao de desenvolvimento
+  // (Swagger ligado, CSP desligada, cookie sem `secure`).
+  NODE_ENV: z.enum(['development', 'production', 'test']),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
+  // Pool de conexoes do Postgres (por instancia). Total no banco = instancias x DATABASE_POOL_MAX.
+  DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).default(2),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
+  DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
   FRONTEND_URL: z.string().url().optional(),
   API_BASE_URL: z.string().url().optional(),
@@ -108,6 +115,9 @@ const envObjectSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
 
+  // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
+  MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
   // Janela de deduplicacao de cliques por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez.
@@ -115,6 +125,10 @@ const envObjectSchema = z.object({
 
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+
+  // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
+  COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 });
 
 // Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres

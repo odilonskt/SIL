@@ -1,13 +1,13 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Headers,
   HttpCode,
   HttpStatus,
   Post,
   RawBody,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -44,7 +44,9 @@ export class DiscordBotController {
     @RawBody() rawBody: Buffer | undefined,
   ) {
     if (!this.signatureVerifier.verify(signature, timestamp, rawBody)) {
-      throw new ForbiddenException('Assinatura inválida');
+      // 401, não 403: o Discord exige 401 em assinatura inválida e testa isso de propósito de tempos em
+      // tempos; se o endpoint falhar, ele remove a URL de interações e avisa por e-mail.
+      throw new UnauthorizedException('Assinatura inválida');
     }
 
     if (interaction.type === DiscordInteractionType.PING) {

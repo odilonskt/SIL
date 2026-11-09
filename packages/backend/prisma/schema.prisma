@@ -14,6 +14,13 @@ model User {
   password                  String?
   role                      Role                       @default(USER)
   isActive                  Boolean                    @default(true)
+  // Preenchido quando um provedor OAuth que afirma e-mail verificado cria a
+  // conta, ou quando o dono prova a posse do e-mail redefinindo a senha pelo
+  // link enviado a ele (resetPassword). Sem backfill: usuários existentes
+  // ficam null até uma dessas duas provas acontecerem. Usado por
+  // AuthService.oauthLogin para decidir se um login social pode se vincular
+  // a uma conta já existente pelo e-mail (fix-oauth-account-takeover).
+  emailVerifiedAt           DateTime?
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
   logs                      AuditLog[]
@@ -54,6 +61,7 @@ model User {
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
   channelLists              ChannelList[]
+  marketplacePreviewUsages  MarketplacePreviewUsage[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -66,6 +74,23 @@ model AiGeneration {
   cached    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Uso de POST /marketplace/preview por usuário (#79, #209): cada chamada consome as
+// credenciais de app da plataforma nos marketplaces. Base da cota mensal (cached=false)
+// e do limite por minuto (todas as linhas). Sem URL, IP nem corpo do provedor.
+model MarketplacePreviewUsage {
+  id          String      @id @default(uuid())
+  userId      String
+  marketplace Marketplace
+  // true = servido do cache: não chamou o provider nem gasta cota mensal, conta no limite por minuto.
+  cached      Boolean     @default(false)
+  // Resultado da chamada ao provider: true = devolveu dados; false = erro (também gasta cota).
+  success     Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
@@ -181,6 +206,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Notification {
@@ -215,15 +241,17 @@ model PasswordResetToken {
 // usam esta mesma tabela, com o mesmo ciclo de vida (expira, é usado uma
 // vez só).
 model TelegramLinkCode {
-  id        String    @id @default(uuid())
-  userId    String
-  codeHash  String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String    @id @default(uuid())
+  userId     String
+  codeHash   String    @unique
+  telegramId String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([telegramId])
 }
 
 // Estado do assistente conversacional "/montarproduto" e "/divulgar" do bot
@@ -345,6 +373,9 @@ model Plan {
   // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
   // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
   maxAiGenerationsPerMonth  Int            @default(30)
+  // Cota mensal de previews de marketplace (credenciais da plataforma). 0 = plano sem direito (403);
+  // Int, não Int?: null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
+  maxMarketplacePreviewsPerMonth Int         @default(30)
   isActive                  Boolean        @default(true)
   createdAt                 DateTime       @default(now())
   subscriptions             Subscription[]
@@ -479,6 +510,7 @@ model SupportTicket {
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([status, createdAt])
 }
 
 model LegalDocument {
@@ -648,13 +680,16 @@ model CampaignProduct {
 }
 
 model MarketplaceTag {
-  id           String      @id @default(uuid())
-  userId       String
-  marketplace  Marketplace
-  affiliateTag String
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String               @id @default(uuid())
+  userId        String
+  marketplace   Marketplace
+  affiliateTag  String
+  status        MarketplaceTagStatus @default(PENDING)
+  lastCheckedAt DateTime?
+  lastError     String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, marketplace])
 }
@@ -702,6 +737,10 @@ model SalesPost {
   imageUrl        String?
   status          SalesPostStatus   @default(DRAFT)
   scheduledAt     DateTime?
+  // Idempotency-Key do composer (#208) e hash do corpo da requisição: mesma chave + mesmo corpo devolve o
+  // mesmo post. Nulo nos posts sem chave (manual, campanha, rascunho); nulos não colidem no índice único.
+  idempotencyKey  String?
+  idempotencyHash String?
   createdAt       DateTime          @default(now())
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   affiliateLink   AffiliateLink?    @relation(fields: [affiliateLinkId], references: [id])
@@ -709,7 +748,8 @@ model SalesPost {
   targets         SalesPostTarget[]
 
   @@unique([campaignId, jobId])
-  @@index([userId])
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
   @@index([campaignId])
   @@index([affiliateLinkId])
 }
@@ -721,12 +761,16 @@ model SalesPostTarget {
   status       SalesPostStatus      @default(DRAFT)
   sentAt       DateTime?
   errorMessage String?
+  // Texto final deste destino (corpo + assinatura + link ?t=) gravado pelo composer (#208). Nulo = o dispatch
+  // publica SalesPost.message, como sempre.
+  message      String?
   salesPost    SalesPost            @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
   connection   SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   clicks       AffiliateLinkClick[]
 
   @@index([salesPostId])
   @@index([connectionId])
+  @@index([status])
 }
 
 enum Role {
@@ -752,6 +796,12 @@ enum CouponKind {
 enum CouponStatus {
   ACTIVE
   PAUSED
+}
+
+enum MarketplaceTagStatus {
+  PENDING
+  CONNECTED
+  INVALID
 }
 
 enum Marketplace {

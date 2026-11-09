@@ -298,6 +298,9 @@ const eslintConfig = [
   {
     ignores: [
       '.next/**',
+      // Saída de build do OpenNext/Wrangler (gitignored): sem isso o `eslint .` lê o bundle (~600 erros de parsing).
+      '.open-next/**',
+      '.wrangler/**',
       'out/**',
       'build/**',
       'next-env.d.ts',

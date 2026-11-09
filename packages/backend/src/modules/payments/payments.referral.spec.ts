@@ -6,6 +6,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
 
@@ -56,6 +57,10 @@ function build() {
     referrals,
     mercadoPagoProvider,
     providerRegistry,
+    {
+      remember: (_k: string, _t: number, load: () => unknown) => load(),
+      invalidate: jest.fn(),
+    } as unknown as CacheService,
     { revokePaidPlan: jest.fn() } as unknown as PlanAccessService,
   );
   const fetchMock = jest.fn().mockResolvedValue({

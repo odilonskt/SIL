@@ -5,6 +5,7 @@ import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { CacheService } from '../shared/redis/cache.service';
 import {
   NormalizedPaymentEvent,
   PaymentProviderName,
@@ -64,6 +65,9 @@ const PLAN_SELECT = {
   maxTeamMembers: true,
 } as const;
 
+const ACTIVE_PLANS_CACHE_KEY = 'cache:plans:active';
+const ACTIVE_PLANS_CACHE_TTL_SECONDS = 300;
+
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -74,6 +78,7 @@ export class PaymentsService {
     private readonly referrals: ReferralsService,
     private readonly mercadoPagoProvider: MercadoPagoProvider,
     private readonly providerRegistry: PaymentProviderRegistry,
+    private readonly cache: CacheService,
     private readonly planAccess: PlanAccessService,
   ) {}
 
@@ -232,12 +237,15 @@ export class PaymentsService {
     return message.slice(0, LAST_ERROR_MAX_LENGTH);
   }
 
+  // Catalogo publico e igual para todos; so muda por seed/DB, entao TTL curto dispensa invalidacao.
   async listPlans() {
-    return this.prisma.plan.findMany({
-      where: { isActive: true },
-      select: PLAN_SELECT,
-      orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
-    });
+    return this.cache.remember(ACTIVE_PLANS_CACHE_KEY, ACTIVE_PLANS_CACHE_TTL_SECONDS, () =>
+      this.prisma.plan.findMany({
+        where: { isActive: true },
+        select: PLAN_SELECT,
+        orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
+      }),
+    );
   }
 
   async getMySubscription(userId: string) {

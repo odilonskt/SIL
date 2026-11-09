@@ -3,6 +3,7 @@ import { Marketplace } from '../../../generated/prisma/client';
 import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { MARKETPLACE_PROVIDER_CLASSES } from './marketplace.module';
+import { AmazonProvider } from './providers/amazon.provider';
 
 /** Cria uma classe de provider fake distinta a cada chamada, com seu próprio `static marketplace`. */
 function fakeProvider(marketplace?: Marketplace): MarketplaceProvider {
@@ -76,5 +77,49 @@ describe('MarketplaceProviderRegistry', () => {
 
       expect(() => registry.onModuleInit()).not.toThrow();
     });
+  });
+});
+
+describe('MarketplaceProviderRegistry.detect (#207)', () => {
+  function withHost(marketplace: Marketplace, host: string): MarketplaceProvider {
+    const provider = fakeProvider(marketplace);
+    provider.acceptsTargetUrl = (url: URL) => url.hostname === host;
+    return provider;
+  }
+
+  function registryOf(...providers: MarketplaceProvider[]): MarketplaceProviderRegistry {
+    const registry = new MarketplaceProviderRegistry(providers);
+    registry.onModuleInit();
+    return registry;
+  }
+
+  it('devolve o marketplace do provider que aceita o host', () => {
+    const registry = registryOf(
+      withHost('AMAZON', 'www.amazon.com.br'),
+      withHost('EBAY', 'www.ebay.com'),
+    );
+    expect(registry.detect(new URL('https://www.ebay.com/itm/1'))).toBe('EBAY');
+    expect(registry.detect(new URL('https://www.amazon.com.br/dp/X'))).toBe('AMAZON');
+  });
+
+  it('loja desconhecida e domínio parecido viram null', () => {
+    const registry = registryOf(withHost('AMAZON', 'www.amazon.com.br'));
+    expect(registry.detect(new URL('https://www.amazon.com.br.evil.com/dp/X'))).toBeNull();
+    expect(registry.detect(new URL('https://outra-loja.com/p'))).toBeNull();
+  });
+
+  it('ambíguo (dois providers aceitam o host) e provider sem allow-list viram null', () => {
+    const ambiguous = registryOf(withHost('AMAZON', 'x.com'), withHost('EBAY', 'x.com'));
+    expect(ambiguous.detect(new URL('https://x.com/p'))).toBeNull();
+
+    const noAllowList = registryOf(fakeProvider('AWIN_OUTRAS'));
+    expect(noAllowList.detect(new URL('https://x.com/p'))).toBeNull();
+  });
+
+  it('com os providers reais, hosts oficiais são detectados e o domínio parecido não', () => {
+    // Providers reais sem dependências de construtor ficam fora; aqui só a Amazon (regex ancorada).
+    const registry = registryOf(new AmazonProvider());
+    expect(registry.detect(new URL('https://www.amazon.com.br/dp/B000TEST'))).toBe('AMAZON');
+    expect(registry.detect(new URL('https://amazon.com.br.evil.com/dp/B000TEST'))).toBeNull();
   });
 });

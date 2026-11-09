@@ -9,6 +9,15 @@ import { LoginForm } from "./login-form";
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
 jest.mock("@/components/auth/auth-visual-panel", () => ({ AuthVisualPanel: () => null }));
+// fix-oauth-account-takeover: o callback OAuth redireciona pro login com
+// `?requires2fa=1` ou `?error=oauth_unavailable` em vez de devolver JSON
+// (ver auth.controller.ts). `mockSearchParams` começa com "mock" de
+// propósito — é a única forma de uma variável de fora ser referenciada
+// dentro do factory de `jest.mock` sem o babel-plugin-jest-hoist reclamar.
+let mockSearchParams = new URLSearchParams();
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => mockSearchParams,
+}));
 
 // jsdom não tem ResizeObserver, usado pelo checkbox do Radix.
 global.ResizeObserver ??= class {
@@ -44,6 +53,7 @@ function submit() {
 describe("LoginForm", () => {
   beforeEach(() => {
     mockedUseAuth.mockReturnValue({ login, verifyTwoFactorLogin });
+    mockSearchParams = new URLSearchParams();
   });
 
   afterEach(() => {
@@ -150,5 +160,39 @@ describe("LoginForm", () => {
     const label = checkbox.closest("label");
     expect(label).not.toBeNull();
     expect(within(label as HTMLElement).getByText("Lembrar-me")).toBeInTheDocument();
+  });
+
+  // fix-oauth-account-takeover (grupo 4): o callback do login social redireciona
+  // de volta pra cá com esses dois parâmetros em vez de devolver JSON cru.
+  describe("retorno do callback OAuth", () => {
+    it("com ?requires2fa=1 abre direto no passo do código, sem pedir e-mail/senha de novo", async () => {
+      mockSearchParams = new URLSearchParams("requires2fa=1");
+      renderWithIntl(<LoginForm />);
+
+      expect(screen.getByLabelText("Código de verificação")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+      expect(login).not.toHaveBeenCalled();
+
+      verifyTwoFactorLogin.mockResolvedValue(undefined);
+      fireEvent.change(screen.getByLabelText("Código de verificação"), {
+        target: { value: "123456" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+
+      // Sem pendingToken em JS: o cookie httpOnly do login social é quem carrega
+      // isso (ver AuthController.handleOAuthCallback) — o corpo só leva o code.
+      await waitFor(() => expect(verifyTwoFactorLogin).toHaveBeenCalledWith(undefined, "123456"));
+    });
+
+    it("com ?error=oauth_unavailable mostra uma mensagem genérica (sem dizer se a conta existe)", () => {
+      mockSearchParams = new URLSearchParams("error=oauth_unavailable");
+      renderWithIntl(<LoginForm />);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha."
+      );
+      expect(alert.textContent?.toLowerCase()).not.toMatch(/existe|cadastr|verificad/);
+    });
   });
 });

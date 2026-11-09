@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { PaymentProvider } from './interfaces/payment-provider.interface';
@@ -282,6 +283,13 @@ export async function buildWebhookService(overrides: { referralFinalCents?: numb
       { provide: ConfigService, useValue: configService },
       { provide: MercadoPagoProvider, useValue: mercadoPagoProvider },
       { provide: PaymentProviderRegistry, useValue: registry },
+      {
+        provide: CacheService,
+        useValue: {
+          remember: (_k: string, _t: number, load: () => unknown) => load(),
+          invalidate: jest.fn(),
+        },
+      },
     ],
   }).compile();
 

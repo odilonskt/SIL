@@ -306,11 +306,25 @@ export class TelegramProductWizardService {
 
     await this.clearState(userId);
 
-    const product = await this.products.suggest(userId, {
-      name: draft.name,
-      description: draft.description,
-      categoryId: draft.categoryId,
-    });
+    let product: Awaited<ReturnType<ProductsService['suggest']>>;
+    try {
+      product = await this.products.suggest(userId, {
+        name: draft.name,
+        description: draft.description,
+        categoryId: draft.categoryId,
+      });
+    } catch (err) {
+      // Ex.: teto diário de sugestões (429). Sem isto o webhook falharia e o Telegram reenviaria a mesma mensagem.
+      this.logger.warn(`Falha ao sugerir produto no assistente: ${err}`);
+      await this.telegram.sendMessage(
+        replyChatId,
+        telegramFriendlyErrorMessage(
+          err,
+          'Não consegui cadastrar o produto agora. Tente de novo em instantes.',
+        ),
+      );
+      return;
+    }
 
     try {
       const link = await this.affiliateLinks.create(userId, {

@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { assertSafeEgressUrl } from '../../shared/http/egress-guard';
 import {
   httpFailure,
   invalidCredentialFailure,
+  isHttpUrl,
   networkFailure,
   parseCredential,
   safeFetch,
   readJson,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -15,14 +18,6 @@ import {
 
 const POSTIZ_CLOUD_BASE_URL = 'https://api.postiz.com/public/v1';
 const LABEL = 'Postiz';
-
-function isHttpUrl(value: string): boolean {
-  try {
-    return ['http:', 'https:'].includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-}
 
 interface PostizCredential {
   apiKey: string;
@@ -62,9 +57,18 @@ export class PostizPublisher implements SocialPublisher {
     if (!isHttpUrl(baseUrl)) {
       return invalidCredentialFailure(LABEL);
     }
+    // Postiz self-hosted (#28): o host é do usuário, então só https público, nunca a rede interna.
+    if (cred.baseUrl !== undefined) {
+      try {
+        await assertSafeEgressUrl(baseUrl);
+      } catch {
+        return invalidCredentialFailure(LABEL);
+      }
+    }
 
     const response = await safeFetch(`${baseUrl}/posts`, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         Authorization: cred.apiKey,
         'Content-Type': 'application/json',
@@ -98,7 +102,7 @@ export class PostizPublisher implements SocialPublisher {
 
     const result = await readJson<PostizPostResult[]>(response, []);
     if (!result[0]?.postId) {
-      return { success: false, errorMessage: 'Postiz não confirmou a publicação' };
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };
