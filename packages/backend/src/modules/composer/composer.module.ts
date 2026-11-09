@@ -7,7 +7,6 @@ import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { ComposerController } from './composer.controller';
 import { ComposerService } from './composer.service';
-import { PublishGuardService } from './publish-guard.service';
 
 @Module({
   imports: [
@@ -19,6 +18,7 @@ import { PublishGuardService } from './publish-guard.service';
     AutomationModule,
   ],
   controllers: [ComposerController],
-  providers: [ComposerService, PublishGuardService],
+  // PublishGuardService vem do AutomationModule (dono do SalesPost; o post manual usa a mesma cadência, #68).
+  providers: [ComposerService],
 })
 export class ComposerModule {}

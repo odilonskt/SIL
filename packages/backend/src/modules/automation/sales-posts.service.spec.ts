@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
@@ -8,6 +10,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { PublishGuardService } from './publish-guard.service';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
@@ -25,6 +28,7 @@ interface PrismaMock {
   };
   salesPostTarget: { findMany: jest.Mock; updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
+  $executeRaw: jest.Mock;
   $transaction: jest.Mock;
 }
 
@@ -39,6 +43,7 @@ describe('SalesPostsService', () => {
   let dispatchQueue: { enqueue: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
+  let publishGuard: { assertCadence: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -53,6 +58,7 @@ describe('SalesPostsService', () => {
       },
       salesPostTarget: { findMany: jest.fn(), updateMany: jest.fn() },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       // Forma com callback (approve/reject): o próprio mock faz o papel do `tx`. Forma em lista (dispatch): só resolve.
       $transaction: jest
         .fn()
@@ -70,6 +76,7 @@ describe('SalesPostsService', () => {
     dispatchQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
+    publishGuard = { assertCadence: jest.fn().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -79,6 +86,7 @@ describe('SalesPostsService', () => {
         { provide: PublisherRegistryService, useValue: publisherRegistry },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
         { provide: SalesPostDispatchQueueService, useValue: dispatchQueue },
+        { provide: PublishGuardService, useValue: publishGuard },
       ],
     }).compile();
 
@@ -87,6 +95,7 @@ describe('SalesPostsService', () => {
 
   describe('create (ownership do affiliateLinkId)', () => {
     it('lança ForbiddenException quando o limite mensal de publicações do plano foi atingido', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
       planAccess.assertCanPublish.mockRejectedValue(
         new ForbiddenException('Limite de 500 publicações por mês do seu plano atingido'),
       );
@@ -96,6 +105,21 @@ describe('SalesPostsService', () => {
       ).rejects.toThrow(ForbiddenException);
 
       expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('cota atômica (#63): conta com o cliente da transação, depois da trava e antes de criar', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+
+      await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
+
+      expect(planAccess.assertCanPublish).toHaveBeenCalledTimes(1);
+      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1', prisma);
+      const order = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+      expect(order(prisma.$executeRaw)).toBeLessThan(order(planAccess.assertCanPublish));
+      expect(order(planAccess.assertCanPublish)).toBeLessThan(order(prisma.salesPost.create));
     });
 
     it('lança NotFoundException quando o link de afiliado pertence a outro usuário', async () => {
@@ -142,6 +166,37 @@ describe('SalesPostsService', () => {
       expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
     });
 
+    it('intervalo mínimo por canal (#68): checa a cadência sob a trava do usuário, antes de criar', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+
+      await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
+
+      expect(prisma.$executeRaw).toHaveBeenCalled();
+      expect(publishGuard.assertCadence).toHaveBeenCalledWith(prisma, {
+        userId: 'user-1',
+        targets: [{ id: 'conn-1', label: 'Grupo' }],
+        when: expect.any(Date),
+      });
+      expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        publishGuard.assertCadence.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('canal com publicação recente (#68): 429 da cadência, sem criar nem enfileirar', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
+      publishGuard.assertCadence.mockRejectedValue(
+        new HttpException({ code: 'CADENCE_TOO_SOON' }, HttpStatus.TOO_MANY_REQUESTS),
+      );
+
+      await expect(
+        service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] }),
+      ).rejects.toMatchObject({ status: 429 });
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
     describe('falha ao enfileirar o envio (#60)', () => {
       const input = { message: 'oferta', connectionIds: ['conn-1'] };
       let errorLog: jest.SpyInstance;
@@ -181,7 +236,10 @@ describe('SalesPostsService', () => {
       });
 
       it('devolve o mesmo 503 mesmo quando marcar como FAILED também falha', async () => {
-        prisma.$transaction.mockRejectedValue(new Error('banco fora'));
+        // 1ª transação = criação do post (#68); a 2ª, que marca FAILED, é a que cai.
+        prisma.$transaction
+          .mockImplementationOnce((cb: (tx: unknown) => Promise<unknown>) => cb(prisma))
+          .mockRejectedValueOnce(new Error('banco fora'));
 
         await expect(service.create('user-1', input)).rejects.toBeInstanceOf(
           ServiceUnavailableException,
@@ -236,9 +294,31 @@ describe('SalesPostsService', () => {
 
       await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ForbiddenException);
 
-      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1');
+      // #63: contada sob a trava do usuário, com o cliente da transação, antes da transição.
+      expect(planAccess.assertCanPublish).toHaveBeenCalledWith('user-1', prisma);
+      expect(prisma.$executeRaw).toHaveBeenCalled();
       expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('aprovar (#63): trava → cota → transição, na mesma transação', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft).mockResolvedValue({ id: 'post-1' });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      const order = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+      expect(order(prisma.$executeRaw)).toBeLessThan(order(planAccess.assertCanPublish));
+      expect(order(planAccess.assertCanPublish)).toBeLessThan(order(prisma.salesPost.updateMany));
+    });
+
+    it('rejeitar (#63) não consome cota nem toma a trava de publicação', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce(draft).mockResolvedValue({ id: 'post-1' });
+
+      await service.reject('user-1', 'post-1');
+
+      expect(planAccess.assertCanPublish).not.toHaveBeenCalled();
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('lança NotFoundException se a escrita escopada não afetar nenhuma linha (dono mudou nesse meio-tempo)', async () => {

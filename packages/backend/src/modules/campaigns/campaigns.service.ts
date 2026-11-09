@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto';
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -17,11 +19,13 @@ import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { SocialPublishResult } from '../automation/publishers/social-publisher.interface';
+import { lockUserPublishing } from '../automation/publish-guard.service';
 import { assertValidSalesPostTransition } from '../automation/sales-post-transitions';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { CreateCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CampaignQueueService } from './queue/campaign-queue.service';
 import { discountPercent, scoreOffer } from './utils/score-offer';
@@ -85,6 +89,7 @@ export class CampaignsService {
     private readonly campaignQueue: CampaignQueueService,
     private readonly affiliateLinksService: AffiliateLinksService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly redis: RedisService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -164,6 +169,7 @@ export class CampaignsService {
   async activate(userId: string, id: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertRunnable(userId, campaign);
+    await this.planAccess.assertCanPublish(userId);
 
     await updateOwned(this.prisma.campaign, {
       id,
@@ -219,8 +225,49 @@ export class CampaignsService {
   async requestRunOnce(userId: string, id: string) {
     const campaign = await this.getOwnedWithDetails(userId, id);
     await this.assertCanRun(userId, campaign);
-    const jobId = await this.campaignQueue.enqueueRunNow(id);
-    return { queued: true, jobId };
+    // Só aviso rápido para o usuário ver o 403 na hora; quem cobra a cota é o runOnce, junto da criação do post (#63).
+    await this.planAccess.assertCanPublish(userId);
+    const cooldownKey = await this.claimManualRun(id, campaign.intervalMinutes);
+    try {
+      const jobId = await this.campaignQueue.enqueueRunNow(id);
+      return { queued: true, jobId };
+    } catch (error) {
+      await this.redis.release(cooldownKey);
+      throw error;
+    }
+  }
+
+  /**
+   * #68: a execução manual respeita o `intervalMinutes` da campanha, contado do último post dela (manual ou
+   * agendado). O post só nasce no worker, então cliques seguidos ainda não teriam post para comparar: a trava no
+   * Redis (SET NX com TTL do intervalo) segura a janela desde o clique. Falha aberta se o Redis cair, como o resto
+   * de `RedisService`; aí o enfileiramento também falha.
+   */
+  private async claimManualRun(campaignId: string, intervalMinutes: number): Promise<string> {
+    const intervalMs = intervalMinutes * 60_000;
+    const last = await this.prisma.salesPost.findFirst({
+      where: { campaignId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    const key = `campaign:manual-run:${campaignId}`;
+    const tooSoon = last != null && Date.now() - last.createdAt.getTime() < intervalMs;
+    if (tooSoon || !(await this.redis.claimOnce(key, intervalMinutes * 60))) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          error: 'Too Many Requests',
+          code: 'CADENCE_TOO_SOON',
+          message: `Esta campanha já publicou ou foi executada há menos de ${intervalMinutes} minutos.`,
+          minIntervalMinutes: intervalMinutes,
+          ...(tooSoon && {
+            nextAvailableAt: new Date(last.createdAt.getTime() + intervalMs).toISOString(),
+          }),
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return key;
   }
 
   private async assertCanRun(
@@ -324,19 +371,34 @@ export class CampaignsService {
     // devolve o post existente em vez de publicar de novo.
     let salesPost: { id: string; message: string; status: string };
     try {
-      salesPost = await this.prisma.salesPost.create({
-        data: {
-          userId,
-          message,
-          status: initialStatus,
-          campaignId: id,
-          jobId: jobId ?? null,
-          affiliateLinkId: existingLink?.id,
-          targets: {
-            create: [{ id: targetId, connectionId: campaign.connectionId, status: initialStatus }],
+      salesPost = await this.prisma.$transaction(async (tx) => {
+        // Rascunho (SEMI_AUTOMATIC) não consome cota. O resto conta sob a trava por usuário, na mesma transação da
+        // criação (#63). Retry do mesmo job com o post já gravado: ele já contou; o create bate no P2002 e cai no
+        // dedupe abaixo.
+        if (initialStatus !== 'DRAFT') {
+          await lockUserPublishing(tx, userId);
+          const alreadyCreated =
+            jobId && (await tx.salesPost.count({ where: { campaignId: id, jobId, userId } })) > 0;
+          if (!alreadyCreated) {
+            await this.planAccess.assertCanPublish(userId, tx);
+          }
+        }
+        return tx.salesPost.create({
+          data: {
+            userId,
+            message,
+            status: initialStatus,
+            campaignId: id,
+            jobId: jobId ?? null,
+            affiliateLinkId: existingLink?.id,
+            targets: {
+              create: [
+                { id: targetId, connectionId: campaign.connectionId, status: initialStatus },
+              ],
+            },
           },
-        },
-        select: { id: true, message: true, status: true },
+          select: { id: true, message: true, status: true },
+        });
       });
     } catch (err) {
       if (jobId && isUniqueConstraintViolation(err)) {
@@ -463,9 +525,8 @@ export class CampaignsService {
       throw new ForbiddenException('O plano atual não permite automações de divulgação');
     }
 
-    // Só o intervalo mínimo da campanha não limita o volume mensal de
-    // publicações — precisa ser checado a cada execução, não só na ativação.
-    await this.planAccess.assertCanPublish(userId);
+    // A cota mensal NÃO é checada aqui (#63): o runOnce a cobra na transação da criação do post, depois da escolha
+    // da oferta, para que execução pulada ou rascunho não consumam e o retry do mesmo job não seja barrado.
 
     if (!campaign.connection.isActive) {
       throw new ForbiddenException('O canal desta campanha está desativado');
