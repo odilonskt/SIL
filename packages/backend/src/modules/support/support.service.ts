@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MailService } from '../shared/mail/mail.service';
+import { sendMailBestEffort } from '../shared/mail/safe-send';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
@@ -24,6 +25,8 @@ const ADMIN_TICKET_SELECT = {
 
 @Injectable()
 export class SupportService {
+  private readonly logger = new Logger(SupportService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
@@ -55,7 +58,10 @@ export class SupportService {
       message: `Recebemos seu chamado "${ticket.subject}". Nossa equipe vai analisar em breve.`,
     });
 
-    await this.mailService.sendSupportTicketCreatedEmail(ticket.user.email, ticket.subject);
+    // O chamado já foi gravado: falha no aviso por e-mail não pode virar 500 (o cliente repetiria e duplicaria).
+    await sendMailBestEffort(this.logger, 'support.ticket-created', () =>
+      this.mailService.sendSupportTicketCreatedEmail(ticket.user.email, ticket.subject),
+    );
 
     const { user: _user, ...rest } = ticket;
     return rest;
@@ -113,11 +119,14 @@ export class SupportService {
         : `Seu chamado "${ticket.subject}" mudou de status.`,
     });
 
-    await this.mailService.sendSupportTicketUpdatedEmail(
-      ticket.user.email,
-      ticket.subject,
-      dto.status,
-      dto.reply,
+    // A resposta já foi gravada: o aviso por e-mail é best effort, como na criação.
+    await sendMailBestEffort(this.logger, 'support.ticket-updated', () =>
+      this.mailService.sendSupportTicketUpdatedEmail(
+        ticket.user.email,
+        ticket.subject,
+        dto.status,
+        dto.reply,
+      ),
     );
 
     return updated;

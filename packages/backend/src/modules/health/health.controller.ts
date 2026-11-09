@@ -12,7 +12,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -86,6 +86,18 @@ export class HealthController {
 
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
+  @ApiOperation({ summary: 'Avisa por e-mail os inscritos confirmados do status (ADMIN)' })
+  @ApiCreatedResponse({
+    description:
+      'Resumo do aviso. Um e-mail que não entra na fila não interrompe os demais e conta em `failed`.',
+    schema: {
+      type: 'object',
+      properties: {
+        notified: { type: 'integer', description: 'Inscritos cujo e-mail entrou na fila' },
+        failed: { type: 'integer', description: 'Inscritos cujo e-mail não entrou na fila' },
+      },
+    },
+  })
   @Post('notify')
   notify(@CurrentUser() admin: AuthenticatedUser, @Body() dto: NotifyStatusDto) {
     return this.subscriptionService.notifySubscribers(admin.userId, dto.message);
@@ -99,6 +111,28 @@ export class HealthController {
 
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
+  @ApiOperation({ summary: 'Publica um incidente e avisa os inscritos confirmados (ADMIN)' })
+  @ApiCreatedResponse({
+    description:
+      'O incidente criado, com o resumo do aviso em `notification`. Falha ao avisar os inscritos não desfaz o incidente: `notification.aborted` fica `true` e o aviso pode ser reenviado por `POST /status/notify`.',
+    schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        title: { type: 'string' },
+        message: { type: 'string' },
+        severity: { type: 'string', enum: ['INFO', 'MINOR', 'MAJOR'] },
+        notification: {
+          type: 'object',
+          properties: {
+            notified: { type: 'integer' },
+            failed: { type: 'integer' },
+            aborted: { type: 'boolean' },
+          },
+        },
+      },
+    },
+  })
   @Post('incidents')
   createIncident(@CurrentUser() admin: AuthenticatedUser, @Body() dto: CreateIncidentDto) {
     return this.subscriptionService.createIncident(

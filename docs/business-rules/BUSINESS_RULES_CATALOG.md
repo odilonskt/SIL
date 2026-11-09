@@ -241,7 +241,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-SEC-005 | Concorrente só como inspiração | ausente | — (só processo) | P1 | |
 | BR-SEC-006 | Retenção de dados pessoais | parcial | `data-retention/data-retention.service.ts:6-30` | P1 | sim |
 | BR-SEC-007 | Exportação e exclusão (LGPD) | ausente | — | P1 | sim |
-| BR-SEC-008 | Aceite de termos e privacidade | ausente | `legal/legal.service.ts:29-56` | P1 | |
+| BR-SEC-008 | Aceite de termos e privacidade | ausente | `legal/legal.service.ts:41-100` | P1 | |
 | BR-SEC-009 | Credenciais de terceiros cifradas | parcial | `shared/crypto/credential-crypto.service.ts:5-49` | P0 | |
 | BR-SEC-010 | Segredos comparados em tempo constante | implementada | `shared/crypto/timing-safe-equal.ts:16-20` | P0 | |
 | BR-SEC-011 | Configuração validada no boot | parcial | `config/env.schema.ts:4-6,69` | P1 | |

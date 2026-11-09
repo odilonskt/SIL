@@ -11,6 +11,7 @@ import { createHash, randomBytes, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { User, UserProfile } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
+import { sendMailBestEffort } from '../shared/mail/safe-send';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { AvatarStorageService } from './avatar-storage.service';
@@ -553,7 +554,11 @@ export class AuthService {
     });
 
     await this.logAuthEvent('PASSWORD_CHANGED', userId, meta);
-    await this.mailService.sendPasswordChangedEmail(user.email);
+    // A senha já foi trocada e as outras sessões já caíram: falha no aviso não pode virar 500 para
+    // quem trocou a senha com sucesso (finishLogin segue a mesma regra).
+    await sendMailBestEffort(this.logger, 'auth.password-changed', () =>
+      this.mailService.sendPasswordChangedEmail(user.email),
+    );
 
     return { message: 'Senha alterada com sucesso' };
   }
