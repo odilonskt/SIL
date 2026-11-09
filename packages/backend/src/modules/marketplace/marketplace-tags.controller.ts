@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseEnumPipe, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Marketplace } from '../../../generated/prisma/client';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -23,5 +25,14 @@ export class MarketplaceTagsController {
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.service.findAll(user.userId);
+  }
+
+  @Post(':marketplace/test')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  test(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('marketplace', new ParseEnumPipe(Marketplace)) marketplace: Marketplace,
+  ) {
+    return this.service.testConnection(user.userId, marketplace);
   }
 }

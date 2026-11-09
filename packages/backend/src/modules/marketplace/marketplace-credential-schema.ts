@@ -70,6 +70,12 @@ const PLAIN = new Set<Marketplace>([
   Marketplace.RAKUTEN,
 ]);
 
+/** Só o formato JSON (Awin) tem verificação remota; os demais apenas montam a URL, sem API para checar a tag. */
+export function hasRemoteVerification(marketplace: Marketplace): boolean {
+  const schema = getCredentialSchema(marketplace);
+  return schema.availability === 'available' && schema.format === 'json';
+}
+
 /** Esquema de credenciais do usuário por marketplace (a credencial da plataforma fica em env). */
 export function getCredentialSchema(marketplace: Marketplace): CredentialSchema {
   if (COMING_SOON.has(marketplace)) {

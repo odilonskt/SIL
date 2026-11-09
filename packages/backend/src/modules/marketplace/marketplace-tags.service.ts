@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
-import { getCredentialSchema, normalizeCredential } from './marketplace-credential-schema';
+import { AwinLinkBuilderService } from './awin/awin-link-builder.service';
+import {
+  getCredentialSchema,
+  hasRemoteVerification,
+  normalizeCredential,
+} from './marketplace-credential-schema';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { SetMarketplaceTagDto } from './dto/set-marketplace-tag.dto';
@@ -9,6 +14,9 @@ const TAG_SUMMARY_SELECT = {
   id: true,
   marketplace: true,
   updatedAt: true,
+  status: true,
+  lastCheckedAt: true,
+  lastError: true,
 } as const;
 
 @Injectable()
@@ -16,6 +24,7 @@ export class MarketplaceTagsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly awin: AwinLinkBuilderService,
   ) {}
 
   upsert(userId: string, dto: SetMarketplaceTagDto) {
@@ -35,7 +44,7 @@ export class MarketplaceTagsService {
       where: {
         userId_marketplace: { userId, marketplace: dto.marketplace },
       },
-      update: { affiliateTag: encrypted },
+      update: { affiliateTag: encrypted, status: 'PENDING', lastCheckedAt: null, lastError: null },
       create: {
         userId,
         marketplace: dto.marketplace,
@@ -64,6 +73,46 @@ export class MarketplaceTagsService {
         })),
       };
     });
+  }
+
+  /**
+   * Teste de conexão. Só há verificação real onde existe API para checar (Awin); nos demais o
+   * valor apenas monta a URL, então o estado continua PENDING e a resposta diz que não foi verificado.
+   */
+  async testConnection(userId: string, marketplace: Marketplace) {
+    const tag = await this.prisma.marketplaceTag.findUnique({
+      where: { userId_marketplace: { userId, marketplace } },
+      select: { affiliateTag: true },
+    });
+    if (!tag) throw new NotFoundException('Afiliação não configurada para este marketplace');
+
+    if (!hasRemoteVerification(marketplace)) {
+      return {
+        marketplace,
+        status: 'PENDING' as const,
+        verified: false,
+        message: 'Este programa não tem API para verificar a tag; só o formato foi validado.',
+      };
+    }
+
+    let status: 'CONNECTED' | 'INVALID';
+    let lastError: string | null = null;
+    try {
+      const ok = await this.awin.verifyCredential(this.credentialCrypto.decrypt(tag.affiliateTag));
+      status = ok ? 'CONNECTED' : 'INVALID';
+      if (!ok) lastError = 'Token inválido ou conta de publisher não encontrada';
+    } catch {
+      // Falha do provedor (timeout, 5xx) não prova credencial ruim: não grava INVALID.
+      throw new BadRequestException(
+        'Não foi possível verificar agora. Tente novamente em instantes.',
+      );
+    }
+
+    await this.prisma.marketplaceTag.update({
+      where: { userId_marketplace: { userId, marketplace } },
+      data: { status, lastCheckedAt: new Date(), lastError },
+    });
+    return { marketplace, status, verified: true, message: lastError };
   }
 
   findAll(userId: string) {
