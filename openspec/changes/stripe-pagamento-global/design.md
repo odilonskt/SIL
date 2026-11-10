@@ -73,3 +73,14 @@ com 3). `handleStripeWebhook` grava `WebhookEvent` só depois do efeito (falha n
 4. Disputa: revogar já na abertura (proposto) ou só quando perdida (`charge.dispute.closed`)?
 5. Stripe Tax ligado no lançamento? Exige cadastro fiscal no dashboard.
 6. `EXPIRED` visível ao usuário no front (Fase 3) e tratamento em relatórios existentes.
+
+## Decisões do usuário (implementação)
+
+1. Moedas habilitadas: `brl,usd,eur`; USD/EUR do seed são proposta derivada do BRL, marcada para revisão.
+2. Provider continua explícito no DTO.
+3. `payment_intent` em `Payment.providerPaymentIntentId` (coluna nova, índice); também `Payment.planId` para estorno
+   e restauração, pois `charge.*` não trazem a sessão.
+4. Disputa: revoga na abertura (`charge.dispute.created`) e restaura se ganha (`charge.dispute.closed` com
+   `status = won`); perdida só audita.
+5. Stripe Tax atrás de `STRIPE_TAX_ENABLED`, desligado por padrão.
+6. `expires_at` enviado = TTL + 1 min de folga (a Stripe exige mínimo de 30 min no recebimento), teto 24 h.
