@@ -74,7 +74,9 @@ const envObjectSchema = z.object({
       )
       .pipe(
         z
-          .array(z.string().regex(/^[a-z]{3}$/, 'cada moeda deve ser um codigo ISO 4217 de 3 letras'))
+          .array(
+            z.string().regex(/^[a-z]{3}$/, 'cada moeda deve ser um codigo ISO 4217 de 3 letras'),
+          )
           .min(1),
       ),
   ),
