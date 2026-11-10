@@ -35,7 +35,14 @@ d('affiliate-coupons (banco real)', () => {
   }
   const pay = (userId: string, ext: string) =>
     prisma.payment.create({
-      data: { userId, provider: 'mp', externalReference: `${tag}-${ext}`, amount: 90, amountInMinor: 9000, currency: 'brl' },
+      data: {
+        userId,
+        provider: 'mp',
+        externalReference: `${tag}-${ext}`,
+        amount: 90,
+        amountInMinor: 9000,
+        currency: 'brl',
+      },
     });
 
   it('webhook paralelo com o mesmo paymentId gera uma só conversão', async () => {
