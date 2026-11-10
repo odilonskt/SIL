@@ -414,6 +414,9 @@ model Payment {
   // payment_intent da Stripe, guardado na confirmação para casar charge.refunded e charge.dispute.* (que não
   // trazem a Checkout Session).
   providerPaymentIntentId String?
+  // Plano que o checkout vendeu. Estorno/disputa da Stripe (que não trazem a sessão) e a restauração após
+  // disputa ganha dependem dele. Nulo em linhas anteriores e no Mercado Pago (a referência traz o plano).
+  planId             String?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 

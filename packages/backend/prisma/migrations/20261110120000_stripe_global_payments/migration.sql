@@ -8,7 +8,8 @@ ALTER TABLE "Payment"
   ADD COLUMN "currency" TEXT,
   ADD COLUMN "amountInMinor" INTEGER,
   ADD COLUMN "expiresAt" TIMESTAMP(3),
-  ADD COLUMN "providerPaymentIntentId" TEXT;
+  ADD COLUMN "providerPaymentIntentId" TEXT,
+  ADD COLUMN "planId" TEXT;
 
 -- Backfill: tudo o que existe até aqui foi cobrado em BRL (Mercado Pago, ou Stripe de teste).
 UPDATE "Payment" SET "currency" = 'brl', "amountInMinor" = ROUND("amount" * 100)::INTEGER;
