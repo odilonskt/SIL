@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
@@ -12,6 +18,7 @@ import {
 } from './interfaces/payment-provider.interface';
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
+import { minorToMajor } from './utils/currency';
 
 interface MercadoPagoWebhookParams {
   dataId: string;
@@ -34,6 +41,23 @@ const isTerminalStatus = (status: string): status is TerminalStatus =>
 
 // A preferência é criada com `currency_id: 'BRL'` (ver MercadoPagoProvider.createCheckout).
 const EXPECTED_CURRENCY = 'BRL';
+const MERCADOPAGO_CURRENCY = 'brl';
+const DEFAULT_STRIPE_CURRENCIES = ['brl', 'usd', 'eur'];
+const DEFAULT_CHECKOUT_TTL_MINUTES = 30;
+const MINUTE_MS = 60_000;
+// A Stripe exige expires_at entre 30 min e 24 h a contar do recebimento: sem folga, um TTL de 30 min chega com
+// 29 min e 58 s e a criação é recusada.
+const CHECKOUT_EXPIRY_MARGIN_MS = MINUTE_MS;
+const STRIPE_MAX_CHECKOUT_MS = 24 * 60 * MINUTE_MS - CHECKOUT_EXPIRY_MARGIN_MS;
+// Pagamento que o checkout ainda pode transformar em CONFIRMED: PENDING, EXPIRED (confirmação tardia vence a
+// expiração) e FAILED (nova tentativa de cartão na mesma sessão depois de uma recusa).
+const CONFIRMABLE_STATUSES: Array<'PENDING' | 'EXPIRED' | 'FAILED'> = [
+  'PENDING',
+  'EXPIRED',
+  'FAILED',
+];
+// Só estes IGNORED da Stripe deixam rastro (AuditLog + WebhookEvent); os demais respondem 200 sem gravar nada.
+const AUDITED_IGNORED_PREFIXES = ['partial_refund', 'dispute_closed_'];
 const PENDING_REFERENCE_PREFIX = 'pending:';
 const LAST_ERROR_MAX_LENGTH = 500;
 const MAX_CONVERSION_ATTEMPTS = 5;
@@ -50,6 +74,18 @@ interface TerminalOutcome {
   conversion?: ReferralConversionInput;
 }
 
+/**
+ * Entrada neutra de `applyReversedPayment` (independente de provedor): o Mercado Pago a monta com o id do
+ * pagamento e o plano da referência; a Stripe, com o `externalReference` já resolvido do `Payment` local.
+ */
+interface ReversalInput {
+  /** `Payment.externalReference` do pagamento confirmado. */
+  externalReference: string;
+  /** Plano vendido; ausente cai em `Payment.planId`. Se a assinatura estiver em outro plano, não revoga. */
+  planId?: string | null;
+  kind: 'refunded' | 'charged_back';
+}
+
 const PLAN_SELECT = {
   id: true,
   tier: true,
@@ -63,6 +99,17 @@ const PLAN_SELECT = {
   maxApiRequestsPerMonth: true,
   maxPublicationsPerMonth: true,
   maxTeamMembers: true,
+} as const;
+
+const PAYMENT_HISTORY_SELECT = {
+  id: true,
+  provider: true,
+  amount: true,
+  currency: true,
+  amountInMinor: true,
+  status: true,
+  createdAt: true,
+  expiresAt: true,
 } as const;
 
 const ACTIVE_PLANS_CACHE_KEY = 'cache:plans:active';
@@ -177,7 +224,11 @@ export class PaymentsService {
         }
         return payment.status === 'approved'
           ? this.applyApprovedPayment(tx, payment)
-          : this.applyReversedPayment(tx, payment, payment.status as 'refunded' | 'charged_back');
+          : this.applyReversedPayment(tx, {
+              externalReference: String(payment.id),
+              planId: this.parseExternalReference(payment.external_reference)?.planId,
+              kind: payment.status as 'refunded' | 'charged_back',
+            });
       });
     } catch (error) {
       await this.markWebhookEventFailed(event.id, error);
@@ -261,19 +312,23 @@ export class PaymentsService {
       }),
       this.prisma.payment.findMany({
         where: { userId },
-        select: {
-          id: true,
-          provider: true,
-          amount: true,
-          status: true,
-          createdAt: true,
-        },
+        select: PAYMENT_HISTORY_SELECT,
         orderBy: { createdAt: 'desc' },
         take: 20,
       }),
     ]);
 
     return { subscription, payments };
+  }
+
+  /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */
+  async getMyPaymentHistory(userId: string) {
+    return this.prisma.payment.findMany({
+      where: { userId },
+      select: PAYMENT_HISTORY_SELECT,
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
   }
 
   async createCheckout(
@@ -283,11 +338,20 @@ export class PaymentsService {
     currency?: string,
     ipAddress?: string,
   ) {
-    // Moeda não decidida para o Mercado Pago (issue #100 em aberto): nunca inferimos
-    // um padrão, só exigimos o parâmetro explicitamente para provedores que
-    // efetivamente cobram na moeda informada (ver stripe-checkout spec).
-    if (providerName === STRIPE && !currency) {
+    // Stripe cobra na moeda pedida; Mercado Pago só em BRL (a moeda do DTO é ignorada de propósito).
+    const isStripe = providerName === STRIPE;
+    if (isStripe && !currency) {
       throw new BadRequestException('currency é obrigatório para checkout com provider "stripe"');
+    }
+    const chargeCurrency = isStripe ? (currency as string).toLowerCase() : MERCADOPAGO_CURRENCY;
+    if (isStripe) {
+      const enabled =
+        this.configService.get<string[]>('STRIPE_ENABLED_CURRENCIES') ?? DEFAULT_STRIPE_CURRENCIES;
+      if (!enabled.includes(chargeCurrency)) {
+        throw new BadRequestException(
+          `Moeda "${chargeCurrency}" não está habilitada para pagamento`,
+        );
+      }
     }
 
     const plan = await this.prisma.plan.findUnique({
@@ -298,9 +362,27 @@ export class PaymentsService {
       throw new NotFoundException('Plano não encontrado');
     }
 
+    // Preço por moeda: PlanPrice (sem conversão cambial). Mercado Pago segue em Plan.priceInCents (BRL).
+    let baseMinor = plan.priceInCents;
+    if (isStripe) {
+      const price = await this.prisma.planPrice.findUnique({
+        where: { planId_currency: { planId: plan.id, currency: chargeCurrency } },
+        select: { amountMinor: true },
+      });
+      if (!price || price.amountMinor <= 0) {
+        throw new BadRequestException(`O plano não tem preço cadastrado em "${chargeCurrency}"`);
+      }
+      baseMinor = price.amountMinor;
+    }
+
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
 
-    const { finalCents } = await this.referrals.referralDiscountFor(userId, plan);
+    // O desconto de indicação incide sobre o preço da moeda (percentual sobre a menor unidade).
+    const { finalCents: finalMinor } = await this.referrals.referralDiscountFor(userId, {
+      priceInCents: baseMinor,
+    });
+
+    const expiresAt = isStripe ? this.checkoutExpiry() : null;
 
     // O Payment nasce aqui (PENDING, com o IP de origem do checkout). `Payment.id` é o
     // número da transação: estável do checkout ao recibo, vai no external_reference
@@ -313,7 +395,11 @@ export class PaymentsService {
         userId,
         provider: providerName,
         externalReference: `${PENDING_REFERENCE_PREFIX}${paymentId}`,
-        amount: finalCents / 100,
+        amount: minorToMajor(finalMinor, chargeCurrency),
+        amountInMinor: finalMinor,
+        currency: chargeCurrency,
+        planId: plan.id,
+        expiresAt,
         status: 'PENDING',
         ipAddress: ipAddress ?? null,
       },
@@ -322,13 +408,15 @@ export class PaymentsService {
     const provider = this.providerRegistry.resolve(providerName);
     try {
       const result = await provider.createCheckout({
-        amount: finalCents,
-        // Para o Mercado Pago, este campo é ignorado de propósito (sempre cobra em
-        // BRL) — mantido explícito por ser parte do contrato comum `PaymentProvider`.
-        currency: currency ?? 'brl',
+        amount: finalMinor,
+        currency: chargeCurrency,
         description: plan.name,
         // 3º segmento = Payment.id local (parseExternalReference aceita 2 ou 3).
         externalReference: `${userId}:${plan.id}:${paymentId}`,
+        paymentId,
+        userId,
+        planId: plan.id,
+        ...(expiresAt && { expiresAt }),
         successUrl: `${frontendUrl}/settings/billing?status=success`,
         failureUrl: `${frontendUrl}/settings/billing?status=failure`,
         pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
@@ -342,12 +430,23 @@ export class PaymentsService {
     }
   }
 
+  // Prazo do checkout Stripe: TTL configurado (30 min a 24 h) + folga, sempre dentro do teto de 24 h.
+  private checkoutExpiry(now: number = Date.now()): Date {
+    const ttlMinutes =
+      this.configService.get<number>('STRIPE_CHECKOUT_TTL_MINUTES') ?? DEFAULT_CHECKOUT_TTL_MINUTES;
+    const ttlMs = Math.min(
+      ttlMinutes * MINUTE_MS + CHECKOUT_EXPIRY_MARGIN_MS,
+      STRIPE_MAX_CHECKOUT_MS,
+    );
+    return new Date(now + ttlMs);
+  }
+
   /**
-   * Webhook da Stripe: `parseWebhookEvent` já verifica a assinatura e normaliza o
-   * evento antes de qualquer leitura de banco (`StripeProvider.parseWebhookEvent`).
-   * Idempotência por `WebhookEvent` (provider + externalEventId = `event.id` da
-   * Stripe, já único por mudança de estado — ver design.md). Evento `IGNORED`
-   * responde sucesso sem gravar nada, igual ao tratamento Stripe descrito no spec.
+   * Webhook da Stripe: `parseWebhookEvent` verifica a assinatura (e a tolerância de timestamp) e normaliza o
+   * evento ANTES de qualquer leitura de banco. Depois, mesmo desenho do Mercado Pago: `WebhookEvent` RECEBIDO
+   * antes dos efeitos (chave `(provider, event.id)`), claim atômico e efeitos na mesma transação; falha deixa
+   * o evento FAILED (só `event.id`/`type` e a mensagem truncada, nunca o payload) e devolve erro para a Stripe
+   * reentregar. Nada vindo do payload é confiado: valor e moeda são conferidos contra o `Payment` gravado.
    */
   async handleStripeWebhook(rawBody: Buffer, signature: string | undefined) {
     const provider = this.providerRegistry.resolve(STRIPE);
@@ -357,62 +456,142 @@ export class PaymentsService {
       query: {},
     });
 
-    if (event.status === 'IGNORED') {
+    if (event.status === 'IGNORED' && !this.isAuditedIgnore(event)) {
       return { received: true, duplicate: false };
     }
 
-    const alreadyProcessed = await this.prisma.webhookEvent.findUnique({
+    const record = await this.prisma.webhookEvent.upsert({
       where: {
-        provider_externalEventId: {
-          provider: STRIPE,
-          externalEventId: event.externalEventId,
-        },
+        provider_externalEventId: { provider: STRIPE, externalEventId: event.externalEventId },
       },
+      create: {
+        provider: STRIPE,
+        externalEventId: event.externalEventId,
+        status: 'RECEIVED',
+        attempts: 1,
+      },
+      update: { attempts: { increment: 1 } },
     });
-    if (alreadyProcessed) {
+    if (record.status === 'PROCESSED' || record.status === 'IGNORED') {
       return { received: true, duplicate: true };
     }
 
-    await this.activateSubscriptionFromNormalizedEvent(event);
-
-    // Fluxo Stripe ainda grava depois do efeito: a linha já nasce PROCESSED.
-    await this.prisma.webhookEvent.create({
-      data: {
-        provider: STRIPE,
-        externalEventId: event.externalEventId,
-        status: 'PROCESSED',
-        processedAt: new Date(),
-      },
-    });
-
-    return { received: true, duplicate: false };
+    try {
+      const applied = await this.prisma.$transaction(async (tx) => {
+        const claim = await tx.webhookEvent.updateMany({
+          where: { id: record.id, status: { not: 'PROCESSED' } },
+          data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
+        });
+        if (claim.count === 0) {
+          return false;
+        }
+        await this.applyStripeEvent(tx, event);
+        return true;
+      });
+      return { received: true, duplicate: !applied };
+    } catch (error) {
+      await this.markWebhookEventFailed(record.id, error);
+      // Só id e tipo no log: o payload e dados pessoais nunca entram.
+      this.logger.warn(
+        `Webhook Stripe ${event.externalEventId} (${event.eventType}) falhou: ${this.errorMessage(error)}`,
+      );
+      throw error;
+    }
   }
 
-  /**
-   * Caminho de ativação para providers que já entregam o evento normalizado
-   * (hoje só a Stripe). Não reaproveita `applyApprovedPayment` (lógica
-   * específica do Mercado Pago, incluindo desconto de indicação) para não alterar
-   * seu comportamento nem recriar a correção que `fix-payment-webhook-idempotency`
-   * está fazendo nela — ver nota de sobreposição em proposal.md.
-   */
-  private async activateSubscriptionFromNormalizedEvent(event: NormalizedPaymentEvent) {
-    const reference = this.parseExternalReference(event.externalReference);
-    const plan = reference
-      ? await this.prisma.plan.findUnique({ where: { id: reference.planId } })
-      : null;
+  private isAuditedIgnore(event: NormalizedPaymentEvent): boolean {
+    return (
+      !!event.ignoredReason &&
+      AUDITED_IGNORED_PREFIXES.some((prefix) => event.ignoredReason?.startsWith(prefix))
+    );
+  }
 
-    if (!reference || !plan) {
-      // Referência não reconhecível ou plano inexistente: nunca descarta em
-      // silêncio (auditável), mas responde sucesso para não gerar reentrega
-      // infinita da Stripe (ver cenário "Sessão sem referência reconhecível").
-      await this.prisma.auditLog.create({
+  private async applyStripeEvent(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+    switch (event.status) {
+      case 'CONFIRMED':
+        return this.applyStripeConfirmed(tx, event);
+      case 'FAILED':
+        return this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+      case 'EXPIRED':
+        return this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+      case 'REVERSED':
+        return this.applyStripeReversed(tx, event);
+      case 'RESTORED':
+        return this.applyStripeRestored(tx, event);
+      case 'IGNORED':
+        return this.auditStripeIgnored(tx, event);
+    }
+  }
+
+  /** Localiza o `Payment` da Stripe: por `Payment.id` (metadata) ou, nos charges/disputas, pelo payment_intent. */
+  private async findStripePayment(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+    const legacy = this.parseExternalReference(event.externalReference);
+    const paymentId = event.paymentId ?? legacy?.checkoutPaymentId;
+    let local = paymentId ? await tx.payment.findUnique({ where: { id: paymentId } }) : null;
+    if (!local && event.providerPaymentIntentId) {
+      local = await tx.payment.findFirst({
+        where: { providerPaymentIntentId: event.providerPaymentIntentId, provider: STRIPE },
+      });
+    }
+    if (!local || local.provider !== STRIPE) {
+      return null;
+    }
+    // Referência composta de sessões antigas: o usuário dela tem de ser o dono do Payment.
+    if (legacy && local.userId !== legacy.userId) {
+      return null;
+    }
+    return local;
+  }
+
+  private async auditUnmatched(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+    userId?: string,
+  ) {
+    // Sem userId vindo do payload: a referência não é confiável (mesmo cuidado do Mercado Pago).
+    await tx.auditLog.create({
+      data: {
+        action: 'PAYMENT_UNMATCHED_REFERENCE',
+        entity: 'Payment',
+        entityId: event.paymentExternalReference,
+        userId,
+      },
+    });
+  }
+
+  private async applyStripeConfirmed(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+    const local = await this.findStripePayment(tx, event);
+    if (!local || !local.userId) {
+      await this.auditUnmatched(tx, event);
+      return;
+    }
+    if (local.status === 'CONFIRMED' || local.status === 'REFUNDED') {
+      // Já confirmado (ex.: `completed` e depois `async_payment_succeeded`) ou já revertido: sem reativar.
+      return;
+    }
+
+    // Valor e moeda do evento contra o que foi gravado no checkout; nada do payload é confiado.
+    if (event.amountInMinor !== local.amountInMinor || event.currency !== local.currency) {
+      await tx.payment.updateMany({
+        where: { id: local.id, status: { in: CONFIRMABLE_STATUSES } },
+        data: { status: 'FAILED' },
+      });
+      await tx.auditLog.create({
         data: {
-          action: 'PAYMENT_UNMATCHED_REFERENCE',
+          action: 'PAYMENT_AMOUNT_MISMATCH',
           entity: 'Payment',
           entityId: event.paymentExternalReference,
-          userId: reference?.userId,
+          userId: local.userId,
         },
       });
+      return;
+    }
+
+    const legacy = this.parseExternalReference(event.externalReference);
+    const planId = local.planId ?? legacy?.planId;
+    const plan = planId ? await tx.plan.findUnique({ where: { id: planId } }) : null;
+    if (!plan) {
+      await this.auditUnmatched(tx, event, local.userId);
       return;
     }
 
@@ -420,32 +599,146 @@ export class PaymentsService {
     const expiresAt = new Date(startedAt);
     expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
 
-    await this.prisma.subscription.upsert({
-      where: { userId: reference.userId },
+    // Trava a assinatura antes do pagamento (mesma ordem dos demais fluxos: sem deadlock).
+    await tx.subscription.upsert({
+      where: { userId: local.userId },
       update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
-      create: {
-        userId: reference.userId,
+      create: { userId: local.userId, planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+    });
+
+    // CONFIRMED vence EXPIRED/FAILED (corrida com a expiração, nova tentativa de cartão).
+    await tx.payment.updateMany({
+      where: { id: local.id, status: { in: CONFIRMABLE_STATUSES } },
+      data: {
+        status: 'CONFIRMED',
+        confirmedAt: startedAt,
+        externalReference: event.paymentExternalReference,
+        providerPaymentIntentId: event.providerPaymentIntentId,
         planId: plan.id,
-        status: 'ACTIVE',
-        startedAt,
-        expiresAt,
       },
     });
 
-    await this.settleConfirmedPayment(this.prisma, {
-      userId: reference.userId,
-      provider: STRIPE,
-      externalReference: event.paymentExternalReference,
-      amount: event.amount,
-      checkoutPaymentId: reference.checkoutPaymentId,
-    });
-
-    await this.prisma.auditLog.create({
+    await tx.auditLog.create({
       data: {
         action: 'PAYMENT_CONFIRMED',
         entity: 'Subscription',
-        entityId: reference.userId,
-        userId: reference.userId,
+        entityId: local.userId,
+        userId: local.userId,
+      },
+    });
+  }
+
+  // FAILED/EXPIRED: só mexem no Payment ainda PENDING; nunca ativam nem revogam assinatura.
+  private async markStripePayment(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+    from: 'PENDING',
+    to: 'FAILED' | 'EXPIRED',
+  ) {
+    const local = await this.findStripePayment(tx, event);
+    if (!local) {
+      return;
+    }
+    await tx.payment.updateMany({ where: { id: local.id, status: from }, data: { status: to } });
+  }
+
+  private async applyStripeReversed(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+    const local = await this.findStripePayment(tx, event);
+    if (!local) {
+      // Cobrança que não é de um checkout nosso (ou sem payment_intent): auditável, sem reentrega infinita.
+      await this.auditUnmatched(tx, event);
+      return;
+    }
+    if (local.status === 'PENDING' || local.status === 'EXPIRED' || local.status === 'FAILED') {
+      // Fora de ordem: o estorno chegou antes da confirmação. Erro controlado: o evento fica FAILED e a Stripe
+      // reentrega depois (CONFIRMED já gravado), em vez de perder o estorno.
+      throw new ServiceUnavailableException(
+        'Estorno recebido antes da confirmação do pagamento; aguardando reentrega',
+      );
+    }
+    await this.applyReversedPayment(tx, {
+      externalReference: local.externalReference,
+      planId: local.planId,
+      kind: event.reversalKind ?? 'refunded',
+    });
+  }
+
+  /**
+   * Disputa encerrada a favor do lojista: devolve o acesso revogado na abertura. Só age em Payment REFUNDED por
+   * `PAYMENT_CHARGED_BACK` (um reembolso de verdade nunca é restaurado) e só se não houver pagamento
+   * confirmado mais recente sustentando outro plano.
+   */
+  private async applyStripeRestored(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+    const local = await this.findStripePayment(tx, event);
+    if (!local) {
+      await this.auditUnmatched(tx, event);
+      return;
+    }
+    if (local.status !== 'REFUNDED' || !local.userId) {
+      return;
+    }
+    const chargedBack = await tx.auditLog.findFirst({
+      where: {
+        action: 'PAYMENT_CHARGED_BACK',
+        entity: 'Payment',
+        entityId: local.externalReference,
+      },
+      select: { id: true },
+    });
+    if (!chargedBack) {
+      return;
+    }
+
+    await tx.$queryRaw`SELECT 1 FROM "Subscription" WHERE "userId" = ${local.userId} FOR UPDATE`;
+    const restored = await tx.payment.updateMany({
+      where: { id: local.id, status: 'REFUNDED' },
+      data: { status: 'CONFIRMED' },
+    });
+    if (restored.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: 'PAYMENT_DISPUTE_WON',
+        entity: 'Payment',
+        entityId: local.externalReference,
+        userId: local.userId,
+      },
+    });
+
+    if (await this.hasNewerConfirmedPayment(tx, local)) {
+      return;
+    }
+    const plan = local.planId ? await tx.plan.findUnique({ where: { id: local.planId } }) : null;
+    if (!plan) {
+      return;
+    }
+    const startedAt = local.confirmedAt ?? local.createdAt;
+    const expiresAt = new Date(startedAt);
+    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+    if (expiresAt.getTime() <= Date.now()) {
+      return; // O período pago já acabou: nada a devolver (o pagamento volta a CONFIRMED só no histórico).
+    }
+    await tx.subscription.upsert({
+      where: { userId: local.userId },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      create: { userId: local.userId, planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+    });
+  }
+
+  // IGNORED que merece rastro: reembolso parcial e disputa perdida (já revogada na abertura).
+  private async auditStripeIgnored(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+    const local = await this.findStripePayment(tx, event);
+    const action = event.ignoredReason?.startsWith('partial_refund')
+      ? 'PAYMENT_PARTIAL_REFUND'
+      : 'PAYMENT_DISPUTE_LOST';
+    await tx.auditLog.create({
+      data: {
+        action,
+        entity: 'Payment',
+        entityId:
+          local?.externalReference ?? event.providerPaymentIntentId ?? event.externalEventId,
+        userId: local?.userId ?? undefined,
       },
     });
   }
@@ -516,6 +809,7 @@ export class PaymentsService {
       provider: PROVIDER,
       externalReference,
       amount: payment.transaction_amount,
+      amountInMinor: paidCents,
       checkoutPaymentId: reference.checkoutPaymentId,
     });
 
@@ -570,10 +864,8 @@ export class PaymentsService {
    */
   private async applyReversedPayment(
     tx: Prisma.TransactionClient,
-    payment: MercadoPagoPayment,
-    status: 'refunded' | 'charged_back',
+    { externalReference, planId, kind }: ReversalInput,
   ): Promise<TerminalOutcome> {
-    const externalReference = String(payment.id);
     const local = await tx.payment.findUnique({ where: { externalReference } });
     if (!local || local.status !== 'CONFIRMED') {
       return {};
@@ -597,7 +889,7 @@ export class PaymentsService {
     }
     await tx.auditLog.create({
       data: {
-        action: status === 'refunded' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGED_BACK',
+        action: kind === 'refunded' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGED_BACK',
         entity: 'Payment',
         entityId: externalReference,
         userId: local.userId ?? undefined,
@@ -608,9 +900,30 @@ export class PaymentsService {
       return {};
     }
 
-    // A ordem é a da CONFIRMAÇÃO, não a do checkout: a linha PENDING nasce ao abrir o checkout. Com os
-    // checkouts A e B abertos nessa ordem, B pago antes de A, o `createdAt` de A é menor que o de B e o
-    // reembolso de B rebaixaria quem tem A válido. Linhas antigas sem `confirmedAt` caem no `createdAt`.
+    if (await this.hasNewerConfirmedPayment(tx, local)) {
+      return {};
+    }
+
+    const soldPlanId = planId ?? local.planId;
+    const subscription = await tx.subscription.findUnique({
+      where: { userId: local.userId },
+      select: { planId: true },
+    });
+    if (soldPlanId && subscription && subscription.planId !== soldPlanId) {
+      return {};
+    }
+
+    await this.planAccess.revokePaidPlan(local.userId, tx);
+    return {};
+  }
+
+  // A ordem é a da CONFIRMAÇÃO, não a do checkout: a linha PENDING nasce ao abrir o checkout. Com os
+  // checkouts A e B abertos nessa ordem, B pago antes de A, o `createdAt` de A é menor que o de B e o
+  // reembolso de B rebaixaria quem tem A válido. Linhas antigas sem `confirmedAt` caem no `createdAt`.
+  private async hasNewerConfirmedPayment(
+    tx: Prisma.TransactionClient,
+    local: { id: string; userId: string | null; confirmedAt: Date | null; createdAt: Date },
+  ): Promise<boolean> {
     const confirmedAt = local.confirmedAt ?? local.createdAt;
     const newerConfirmed = await tx.payment.findFirst({
       where: {
@@ -624,21 +937,7 @@ export class PaymentsService {
       },
       select: { id: true },
     });
-    if (newerConfirmed) {
-      return {};
-    }
-
-    const reference = this.parseExternalReference(payment.external_reference);
-    const subscription = await tx.subscription.findUnique({
-      where: { userId: local.userId },
-      select: { planId: true },
-    });
-    if (reference && subscription && subscription.planId !== reference.planId) {
-      return {};
-    }
-
-    await this.planAccess.revokePaidPlan(local.userId, tx);
-    return {};
+    return !!newerConfirmed;
   }
 
   /**
@@ -655,6 +954,7 @@ export class PaymentsService {
       provider: string;
       externalReference: string;
       amount: number;
+      amountInMinor: number;
       checkoutPaymentId?: string;
     },
   ) {
@@ -669,6 +969,8 @@ export class PaymentsService {
           data: {
             externalReference: input.externalReference,
             amount: input.amount,
+            amountInMinor: input.amountInMinor,
+            currency: MERCADOPAGO_CURRENCY,
             status: 'CONFIRMED',
             confirmedAt: new Date(),
           },
@@ -684,6 +986,8 @@ export class PaymentsService {
         provider: input.provider,
         externalReference: input.externalReference,
         amount: input.amount,
+        amountInMinor: input.amountInMinor,
+        currency: MERCADOPAGO_CURRENCY,
         status: 'CONFIRMED',
         confirmedAt: new Date(),
       },

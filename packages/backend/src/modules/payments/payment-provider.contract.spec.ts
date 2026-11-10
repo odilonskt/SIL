@@ -1,6 +1,11 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PaymentProvider, PaymentProviderName } from './interfaces/payment-provider.interface';
+import {
+  NormalizedPaymentEventRaw,
+  PaymentProvider,
+  PaymentProviderName,
+} from './interfaces/payment-provider.interface';
+import { buildSignature, SECRET } from './payments.webhook-test-utils';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
 import { StripeProvider } from './providers/stripe.provider';
 
@@ -16,6 +21,8 @@ interface ContractFixture {
   name: PaymentProviderName;
   buildUnconfigured(): PaymentProvider;
   buildConfigured(): PaymentProvider;
+  /** Provider configurado com um evento de pagamento confirmado de 49,90 (4990 na menor unidade). */
+  buildWithConfirmedEvent(): { provider: PaymentProvider; raw: NormalizedPaymentEventRaw };
   checkoutParams: {
     amount: number;
     currency: string;
@@ -40,6 +47,27 @@ const fixtures: ContractFixture[] = [
         get: (k: string) => config[k],
       } as unknown as ConfigService);
     },
+    buildWithConfirmedEvent: () => {
+      const provider = new MercadoPagoProvider({
+        get: (k: string) =>
+          ({ MERCADOPAGO_ACCESS_TOKEN: 'tok', MERCADOPAGO_WEBHOOK_SECRET: SECRET })[k],
+      } as unknown as ConfigService);
+      jest.spyOn(provider, 'fetchRealPayment').mockResolvedValue({
+        id: 777,
+        status: 'approved',
+        transaction_amount: 49.9,
+        currency_id: 'BRL',
+        external_reference: 'user-1:plan-1',
+      });
+      return {
+        provider,
+        raw: {
+          rawBody: Buffer.from('{}'),
+          headers: { 'x-signature': buildSignature('777', 'req-1'), 'x-request-id': 'req-1' },
+          query: { 'data.id': '777' },
+        },
+      };
+    },
     checkoutParams: {
       amount: 10000,
       currency: 'brl',
@@ -59,6 +87,36 @@ const fixtures: ContractFixture[] = [
         STRIPE_WEBHOOK_SECRET: 'whsec_123',
       };
       return new StripeProvider({ get: (k: string) => config[k] } as unknown as ConfigService);
+    },
+    buildWithConfirmedEvent: () => {
+      const provider = new StripeProvider({
+        get: (k: string) =>
+          ({ STRIPE_SECRET_KEY: 'sk_test_123', STRIPE_WEBHOOK_SECRET: 'whsec_123' })[k],
+      } as unknown as ConfigService);
+      const constructEvent = jest.fn().mockReturnValue({
+        id: 'evt_777',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_777',
+            payment_status: 'paid',
+            amount_total: 4990,
+            currency: 'usd',
+            client_reference_id: '11111111-1111-4111-8111-111111111111',
+          },
+        },
+      });
+      (provider as unknown as { stripeClient: unknown }).stripeClient = {
+        webhooks: { constructEvent },
+      };
+      return {
+        provider,
+        raw: {
+          rawBody: Buffer.from('{}'),
+          headers: { 'stripe-signature': 'sig' },
+          query: {},
+        },
+      };
     },
     checkoutParams: {
       amount: 10000,
@@ -99,5 +157,23 @@ describe('Contrato PaymentProvider', () => {
         provider.parseWebhookEvent({ rawBody: Buffer.from('{}'), headers: {}, query: {} }),
       ).rejects.toThrow(ServiceUnavailableException);
     });
+
+    it('evento normalizado: id do evento, status do conjunto, moeda ISO minúscula e valor inteiro na menor unidade', async () => {
+      const { provider, raw } = fixture.buildWithConfirmedEvent();
+
+      const event = await provider.parseWebhookEvent(raw);
+
+      expect(event.status).toBe('CONFIRMED');
+      expect(typeof event.externalEventId).toBe('string');
+      expect(event.externalEventId).not.toBe('');
+      expect(event.currency).toMatch(/^[a-z]{3}$/);
+      expect(Number.isInteger(event.amountInMinor)).toBe(true);
+      expect(event.amountInMinor).toBe(4990);
+    });
+  });
+
+  it('Mercado Pago normaliza sempre em BRL, mesmo que o evento não traga moeda', async () => {
+    const { provider, raw } = fixtures[0].buildWithConfirmedEvent();
+    expect((await provider.parseWebhookEvent(raw)).currency).toBe('brl');
   });
 });
