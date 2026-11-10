@@ -53,6 +53,7 @@ yarn build | type-check | test | test:cov
 yarn lint:fix | format                       # see the lint warning below
 yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
+yarn ci:agent <stage>                        # local validation (GitHub Actions may be down): docs/CI_AGENTS.md
 ```
 
 - **Run Node tooling on Windows.** `node_modules` is installed from Windows (native binaries); in WSL `yarn` is
