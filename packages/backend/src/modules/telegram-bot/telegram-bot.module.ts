@@ -5,6 +5,7 @@ import { AutomationModule } from '../automation/automation.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { ProductsModule } from '../products/products.module';
 import { MailModule } from '../shared/mail/mail.module';
+import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { RedisModule } from '../shared/redis/redis.module';
 import { TelegramApiClient } from './telegram-api.client';
@@ -17,6 +18,7 @@ import { TelegramProductWizardService } from './telegram-product-wizard.service'
     PrismaModule,
     RedisModule,
     MailModule,
+    PlanAccessModule,
     AffiliateLinksModule,
     AnalyticsModule,
     ProductsModule,

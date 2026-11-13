@@ -98,21 +98,27 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
 - **Objetivo de negócio:** publicação é recurso pago e limitado por plano.
 - **Ator:** usuário (API, painel, bot do Telegram), sistema (campanha).
 - **Validações obrigatórias:** `PlanFeatureGuard` nas rotas de `/automation/posts` e `/automation/connections`;
-  `assertCanPublish`; link de afiliado do próprio usuário com produto `APPROVED`; conexões `{id, userId, isActive}`.
+  `hasAutomationAccess` no `/divulgar` do bot, na abertura e imediatamente antes de criar o post (o guard só roda em
+  rota HTTP); `assertCanPublish`; link de afiliado do próprio usuário com produto `APPROVED`; conexões
+  `{id, userId, isActive}`.
 - **Fluxo esperado:** post manual nasce `SCHEDULED` e entra na fila.
 - **Fluxos alternativos:** conexão alheia, inativa ou id duplicado → 404; link alheio ou produto não aprovado → 404.
 - **Lacunas:**
-  1. O `/divulgar` do bot do Telegram chama `SalesPostsService.create` direto, **sem** `PlanFeatureGuard`: plano
-     sem automação publica pelo Telegram (`telegram-bot/telegram-product-wizard.service.ts:425`).
-  2. A cota conta **todos** os `SalesPost` do mês (inclusive `DRAFT`, `CANCELED`, `FAILED`) e não é atômica
+  1. A cota conta **todos** os `SalesPost` do mês (inclusive `DRAFT`, `CANCELED`, `FAILED`) e não é atômica
      (BR-PAY-006).
-  3. `approve` não revalida plano nem cota (`sales-posts.service.ts:136-177`).
+  2. `approve` não revalida plano nem cota (`sales-posts.service.ts:136-177`).
+- **Corrigido:** o `/divulgar` do bot chamava `SalesPostsService.create` direto, sem `PlanFeatureGuard`, e
+  `assertCanPublish` não olha `automaticModeEnabled`: plano sem automação publicava pelo Telegram. Change
+  `fix-telegram-divulgar-plan-gate`.
 - **Impacto no banco:** leitura de `Subscription`/`Plan`; contagem de `SalesPost`.
 - **Impacto na API:** `POST /automation/posts`, `POST /automation/posts/:id/approve`; comando `/divulgar` do bot.
 - **Evidência:** `sales-posts.service.ts:59-92,229-244`; `guards/plan-feature.guard.ts:10-21`;
-  `shared/plan-access/plan-access.service.ts:61-83,172-198`.
+  `shared/plan-access/plan-access.service.ts:61-83,172-198`;
+  `telegram-bot/telegram-product-wizard.service.ts:118-122,452-455`.
 - **Cenários de teste:** existentes `sales-posts.service.spec.ts:75,87,102,116,141,151,166`;
-  `plan-access.service.spec.ts:135-198`. Faltam: FREE usa `/divulgar` → recusado; aprovar com cota esgotada → 403.
+  `plan-access.service.spec.ts:135-198`; `telegram-bot/telegram-product-wizard.service.spec.ts:316,328,342` (plano sem
+  automação recusado na abertura e no último passo; erro ao consultar o plano não publica). Falta: aprovar com cota
+  esgotada → 403.
 
 ### BR-CHAN-001 — Vínculo de conta do Telegram/Discord só pelo dono
 
