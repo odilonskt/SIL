@@ -69,6 +69,7 @@
     "docker:status": "bash scripts/prod.sh status",
     "deploy": "bash scripts/prod.sh deploy",
     "deploy:full": "bash scripts/prod.sh full-deploy",
+    "deploy:frontend": "bash scripts/deploy-frontend.sh",
     "backend:add": "cd packages/backend && yarn add",
     "frontend:add": "cd packages/frontend && yarn add",
     "both:add": "node scripts/both-add.js",
