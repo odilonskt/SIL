@@ -10,6 +10,8 @@ describe("error.tsx", () => {
     renderWithIntl(<ErrorPage retry={retry} />);
 
     expect(screen.getByRole("heading", { name: "Algo deu errado" })).toBeInTheDocument();
+    // Anunciado por leitor de tela assim que a tela de erro aparece.
+    expect(screen.getByRole("alert")).toHaveTextContent("Algo deu errado");
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     expect(retry).toHaveBeenCalledTimes(1);
   });

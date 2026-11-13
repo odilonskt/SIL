@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -89,7 +90,7 @@ export function ApiKeysSection() {
 
   const renderKeysList = () => {
     if (isLoading) {
-      return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+      return <SkeletonList count={2} variant="divided" />;
     }
 
     if (keys.length === 0) {

@@ -1,8 +1,18 @@
 import { z } from 'zod';
 
+const emptyToUndefined = (value: unknown) =>
+  typeof value === 'string' ? value.trim() || undefined : value;
+
 const envObjectSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Obrigatorio (sem default): um deploy sem a variavel nao pode subir com configuracao de desenvolvimento
+  // (Swagger ligado, CSP desligada, cookie sem `secure`).
+  NODE_ENV: z.enum(['development', 'production', 'test']),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
+  // Pool de conexoes do Postgres (por instancia). Total no banco = instancias x DATABASE_POOL_MAX.
+  DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).default(2),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
+  DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
   FRONTEND_URL: z.string().url().optional(),
   API_BASE_URL: z.string().url().optional(),
@@ -22,8 +32,73 @@ const envObjectSchema = z.object({
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
 
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Janela (dias) da reconciliação diária de pagamentos com a API do Mercado Pago.
+  // Só lista e registra divergências; nunca corrige valores sozinha.
+  RECONCILE_DAYS: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.coerce.number().int().min(1).max(30).default(3),
+  ),
+
+  // Idade minima (minutos) de um post SCHEDULED vencido para o sweeper reenfileira-lo (#60).
+  SALES_POST_SWEEP_AFTER_MINUTES: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.coerce.number().int().min(1).max(1440).default(15),
+  ),
+
+  // Stripe (opcional; sem elas o checkout "stripe" responde 503). Aceita chave de teste e live sem diferenca de
+  // comportamento. Vazio no .env conta como ausente.
+  STRIPE_SECRET_KEY: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^sk_(test|live)_\S+$/, 'deve comecar com sk_test_ ou sk_live_')
+      .optional(),
+  ),
+  STRIPE_WEBHOOK_SECRET: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^whsec_\S+$/, 'deve comecar com whsec_')
+      .optional(),
+  ),
+  // Prazo do checkout (Checkout Session expires_at). Limites da Stripe: 30 min a 24 h.
+  STRIPE_CHECKOUT_TTL_MINUTES: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(30).max(1440).default(30),
+  ),
+  // Moedas aceitas no checkout Stripe (ISO 4217, separadas por virgula). Cada uma ainda precisa de PlanPrice.
+  STRIPE_ENABLED_CURRENCIES: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .default('brl,usd,eur')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((item) => item.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(
+        z
+          .array(
+            z.string().regex(/^[a-z]{3}$/, 'cada moeda deve ser um codigo ISO 4217 de 3 letras'),
+          )
+          .min(1),
+      ),
+  ),
+  // Stripe Tax (automatic_tax) no checkout. Desligado por padrao: exige cadastro fiscal no painel da Stripe.
+  STRIPE_TAX_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
+  // Tolerancia (s) entre o timestamp assinado do webhook e o relogio local; reduz a janela de replay.
+  STRIPE_WEBHOOK_TOLERANCE_SECONDS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(30).max(3600).default(300),
+  ),
 
   // Desconto de primeira compra para indicados (%). Inteiro de 1 a 50.
   REFERRAL_DISCOUNT_PERCENT: z.preprocess(
@@ -100,6 +175,13 @@ const envObjectSchema = z.object({
 
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
+  AI_CONTENT_MODEL: z.string().min(1).default('claude-opus-5'),
+  AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+  AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+
+  // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
+  MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
@@ -108,6 +190,10 @@ const envObjectSchema = z.object({
 
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+
+  // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
+  COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 });
 
 // Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres
@@ -115,6 +201,14 @@ const envObjectSchema = z.object({
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
+  if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STRIPE_WEBHOOK_SECRET'],
+      message: 'obrigatorio em producao quando STRIPE_SECRET_KEY esta definido',
+    });
+  }
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const secret = env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret) {

@@ -79,6 +79,18 @@ export class MarketplaceProviderRegistry implements OnModuleInit {
     }
   }
 
+  /**
+   * Marketplace dono do host da URL, pela allow-list (`acceptsTargetUrl`) de cada provider. Só devolve
+   * se exatamente UM provider aceita: nenhum (loja não suportada, domínio parecido) ou ambíguo viram null.
+   * Providers sem allow-list (ex.: Awin genérica) nunca são detectados por URL.
+   */
+  detect(url: URL): Marketplace | null {
+    const matches = [...this.byMarketplace.entries()]
+      .filter(([, provider]) => provider.acceptsTargetUrl?.(url) === true)
+      .map(([marketplace]) => marketplace);
+    return matches.length === 1 ? matches[0] : null;
+  }
+
   resolve(marketplace: Marketplace): MarketplaceProvider {
     const provider = this.byMarketplace.get(marketplace);
 

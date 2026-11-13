@@ -20,6 +20,7 @@ interface PlanSeed {
   maxAiGenerationsPerMonth: number;
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
+  maxMarketplacePreviewsPerMonth: number;
 }
 
 const plans: PlanSeed[] = [
@@ -37,6 +38,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 10,
     maxChannelLists: 1,
     maxChannelListItems: 5,
+    maxMarketplacePreviewsPerMonth: 20,
   },
   {
     tier: 'STARTER',
@@ -52,6 +54,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'STARTER',
@@ -67,6 +70,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -82,6 +86,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'PRO',
@@ -97,6 +102,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -112,6 +118,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'BUSINESS',
@@ -127,6 +134,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -142,6 +150,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxMarketplacePreviewsPerMonth: 200,
   },
   {
     tier: 'ENTERPRISE',
@@ -157,12 +166,45 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxMarketplacePreviewsPerMonth: 200,
   },
 ];
 
+// PROPOSTA PARA REVISÃO DO PRODUTO (nada aqui foi aprovado): preços USD/EUR derivados do BRL por uma taxa de
+// referência (1 USD ~ 5,50 BRL; 1 EUR ~ 6,00 BRL) e arredondados para o próximo "x,99". O runtime nunca converte
+// câmbio: o que vale é a linha de PlanPrice. Plano gratuito (0) não tem preço em moeda estrangeira.
+const REFERENCE_BRL_PER_UNIT: Record<'usd' | 'eur', number> = { usd: 5.5, eur: 6 };
+
+function proposedMinorPrice(brlCents: number, currency: 'usd' | 'eur'): number {
+  if (brlCents <= 0) {
+    return 0;
+  }
+  const major = brlCents / 100 / REFERENCE_BRL_PER_UNIT[currency];
+  return Math.ceil(major) * 100 - 1;
+}
+
+async function seedPlanPrices(planId: string, priceInCents: number) {
+  const prices: Array<{ currency: string; amountMinor: number }> = [
+    { currency: 'brl', amountMinor: priceInCents },
+    { currency: 'usd', amountMinor: proposedMinorPrice(priceInCents, 'usd') },
+    { currency: 'eur', amountMinor: proposedMinorPrice(priceInCents, 'eur') },
+  ];
+  for (const price of prices) {
+    if (price.amountMinor <= 0) {
+      continue;
+    }
+    await prisma.planPrice.upsert({
+      where: { planId_currency: { planId, currency: price.currency } },
+      // `update` só mexe em BRL (espelho de priceInCents): USD/EUR ajustados pelo produto não são sobrescritos.
+      update: price.currency === 'brl' ? { amountMinor: price.amountMinor } : {},
+      create: { planId, ...price },
+    });
+  }
+}
+
 async function main() {
   for (const plan of plans) {
-    await prisma.plan.upsert({
+    const saved = await prisma.plan.upsert({
       where: {
         tier_billingCycle: {
           tier: plan.tier,
@@ -172,6 +214,7 @@ async function main() {
       update: plan,
       create: plan,
     });
+    await seedPlanPrices(saved.id, plan.priceInCents);
   }
 }
 

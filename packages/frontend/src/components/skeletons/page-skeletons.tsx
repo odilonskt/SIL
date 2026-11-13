@@ -1,0 +1,456 @@
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Skeleton,
+  SkeletonCard,
+  SkeletonList,
+  SkeletonPageHeader,
+  SkeletonRegion,
+  SkeletonStatGrid,
+  SkeletonTable,
+  SkeletonText,
+} from "@/components/ui/skeleton";
+
+/**
+ * Esqueletos de página: cada um repete a estrutura da tela carregada (mesmos contêineres, grades,
+ * cartões e alturas de linha) para não haver salto de layout quando o conteúdo chega. São usados
+ * no `loading.tsx` da rota e na ramificação "autenticação pendente" da própria tela.
+ * Nenhum mostra texto ou número: só blocos decorativos e o rótulo `sr-only` do `SkeletonRegion`.
+ */
+export interface PageSkeletonProps {
+  /** Texto acessível único; o padrão é "Carregando…". */
+  readonly label?: string;
+}
+
+/** Linha do breadcrumb das telas de configurações. */
+function BreadcrumbLine() {
+  return <Skeleton className="h-5 w-48 max-w-full" />;
+}
+
+/** Corpo de uma aba de relatório: métricas + tabela dentro de um cartão. */
+export function ReportBodySkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-6">
+      <SkeletonStatGrid count={2} />
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <Skeleton className="h-[18px] w-48 max-w-full" />
+          <Skeleton className="h-9 w-32 shrink-0" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonTable rows={4} columns={4} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export function DashboardSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <div aria-hidden="true" className="mb-8">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="mt-1 h-8 w-64 max-w-full" />
+        <Skeleton className="mt-2 h-6 w-80 max-w-full" />
+      </div>
+      <div className="space-y-6">
+        <SkeletonStatGrid count={4} />
+        <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <SkeletonCard bodyClassName="h-80 w-full" />
+          </div>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-40 max-w-full" />
+              <Skeleton className="h-5 w-56 max-w-full" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+        <Card aria-hidden="true">
+          <CardHeader>
+            <Skeleton className="h-5 w-48 max-w-full" />
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i}>
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="mt-1 h-8 w-12" />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+        <SkeletonCard lines={3} />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+export function ProductsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <SkeletonStatGrid count={3} className="mt-6" />
+      <div aria-hidden="true" className="mt-6">
+        <Skeleton className="h-7 w-48 max-w-full" />
+        <Skeleton className="mb-4 mt-0 h-5 w-96 max-w-full" />
+        <div className="flex gap-4 overflow-hidden">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-48 w-64 shrink-0" />
+          ))}
+        </div>
+      </div>
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-56" />
+      </div>
+      <SkeletonList className="mt-6" count={3} />
+    </SkeletonRegion>
+  );
+}
+
+export function AffiliateLinksSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <Skeleton className="mt-6 h-40 w-full" />
+      <SkeletonStatGrid count={2} className="mt-6" />
+      <SkeletonCard className="mt-6" lines={3} />
+      <SkeletonList className="mt-6" count={3} action />
+    </SkeletonRegion>
+  );
+}
+
+export function AutomationsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <div aria-hidden="true" className="grid h-10 w-full max-w-2xl grid-cols-3 gap-1 lg:w-auto">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-full w-full lg:w-28" />
+        ))}
+      </div>
+      <SkeletonStatGrid count={3} className="mt-6" />
+      <SkeletonCard className="mt-6" lines={4} />
+    </SkeletonRegion>
+  );
+}
+
+export function ReportsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6">
+        <Skeleton className="h-10 w-full max-w-sm" />
+        <div className="mt-2">
+          <ReportBodySkeleton />
+        </div>
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+export function NotificationsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-2xl">
+      <SkeletonPageHeader />
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-32" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonList variant="divided" count={4} />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+export function ProfileSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-2xl">
+      <SkeletonPageHeader />
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-40" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonList variant="divided" count={3} />
+        </CardContent>
+      </Card>
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-44" />
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-20 w-20 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-6 w-40 max-w-full" />
+              <Skeleton className="h-5 w-56 max-w-full" />
+            </div>
+          </div>
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-32" />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+export function SettingsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-2xl">
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 space-y-3">
+        {Array.from({ length: 2 }, (_, i) => (
+          <div
+            key={i}
+            className="flex items-center justify-between gap-3 rounded-lg border border-border p-4"
+          >
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-5 w-40 max-w-full" />
+              <Skeleton className="mt-1 h-5 w-72 max-w-full" />
+            </div>
+            <Skeleton className="h-4 w-4 shrink-0" />
+          </div>
+        ))}
+      </div>
+      <SkeletonCard className="mt-6" lines={2} />
+      <SkeletonCard className="mt-6" lines={2} />
+      <SkeletonCard className="mt-6" bodyClassName="h-48 w-full" />
+    </SkeletonRegion>
+  );
+}
+
+export function CredentialsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-2xl">
+      <div aria-hidden="true">
+        <BreadcrumbLine />
+      </div>
+      <SkeletonPageHeader className="mt-4" />
+      <div className="mt-6 space-y-6">
+        <SkeletonCard lines={4} />
+        <SkeletonCard lines={4} />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+export function BillingSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl">
+      <div aria-hidden="true">
+        <BreadcrumbLine />
+      </div>
+      <SkeletonPageHeader className="mt-4" />
+      <div className="mt-6 space-y-6">
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={4} />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+export function BotsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-5xl">
+      <SkeletonPageHeader />
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-48" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonTable rows={3} columns={5} />
+        </CardContent>
+      </Card>
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-48" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonText lines={3} />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Home do admin: grade de atalhos (ícone, nome e descrição). */
+export function AdminHomeSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <SkeletonCard key={i} lines={1} />
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Lista administrativa com busca/filtro e tabela (usuários). */
+export function UsersSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-40" />
+      </div>
+      <Card aria-hidden="true" className="mt-6">
+        <CardContent className="pt-6">
+          <SkeletonTable rows={6} columns={5} />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Moderação de produtos: métricas, filtros e lista de cartões. */
+export function AdminProductsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <SkeletonStatGrid count={3} className="mt-6" />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-48" />
+      </div>
+      <SkeletonList className="mt-6" count={4} action />
+    </SkeletonRegion>
+  );
+}
+
+/** Cupons (usuário e admin): métricas e tabela/lista. */
+export function CouponsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <SkeletonStatGrid count={3} className="mt-6" />
+      <Card aria-hidden="true" className="mt-6">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-48" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonTable rows={5} columns={4} />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Fila de chamados: filtros e lista (admin e staff). */
+export function TicketsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:w-48" />
+        <Skeleton className="h-10 w-full sm:w-48" />
+      </div>
+      <SkeletonList className="mt-6" count={5} />
+    </SkeletonRegion>
+  );
+}
+
+/** Staff / suporte: busca de usuário e fila de chamados. */
+export function StaffSupportSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <SkeletonCard lines={2} />
+      <SkeletonList count={4} />
+    </SkeletonRegion>
+  );
+}
+
+/** Staff / analytics: logs de automação e relatório. */
+export function StaffAnalyticsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <Card aria-hidden="true">
+        <CardHeader>
+          <Skeleton className="h-[18px] w-48" />
+        </CardHeader>
+        <CardContent>
+          <SkeletonTable rows={5} columns={4} />
+        </CardContent>
+      </Card>
+      <ReportBodySkeleton />
+    </SkeletonRegion>
+  );
+}
+
+/** Compor: campo do link, prévias por canal lado a lado. */
+export function ComposeSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full shrink-0 sm:w-32" />
+      </div>
+      <div aria-hidden="true" className="mt-6 grid gap-4 lg:grid-cols-2">
+        <SkeletonCard lines={5} />
+        <SkeletonCard lines={5} />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Feedback: filtro e lista de avaliações. */
+export function FeedbackSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader />
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-40" />
+      </div>
+      <SkeletonList className="mt-6" count={4} />
+    </SkeletonRegion>
+  );
+}
+
+/** Telas "em breve" (PendingFeature): cabeçalho e um cartão de texto. */
+export function PendingSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl">
+      <SkeletonPageHeader />
+      <SkeletonCard className="mt-6" lines={3} />
+    </SkeletonRegion>
+  );
+}
+
+/** Grade de cartões do hub de afiliações (mesmas colunas da tela carregada). */
+export function AffiliationsGridSkeleton({ count = 6 }: Readonly<{ count?: number }>) {
+  return (
+    <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <SkeletonCard key={i} lines={2} />
+      ))}
+    </div>
+  );
+}
+
+/** Afiliações: cabeçalho, aviso e a grade de cartões por loja. */
+export function AffiliationsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <SkeletonPageHeader />
+      <Skeleton aria-hidden="true" className="h-12 w-full" />
+      <AffiliationsGridSkeleton />
+    </SkeletonRegion>
+  );
+}

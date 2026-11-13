@@ -25,6 +25,11 @@ export function Processor(_name: string): ClassDecorator {
   return () => {};
 }
 
+// No-op como o `Processor`: o Jest só precisa que o decorator exista para carregar a classe do processor.
+export function OnWorkerEvent(_event: string): MethodDecorator {
+  return () => {};
+}
+
 export class WorkerHost {}
 
 function createFakeQueue() {

@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -443,6 +448,36 @@ describe('AuthService', () => {
         where: { userId: 'user-1', token: { not: expect.any(String) } },
       });
       expect(mailService.sendPasswordChangedEmail).toHaveBeenCalledWith('user@example.com');
+    });
+
+    it('não devolve 500 quando o e-mail de aviso falha: a senha já foi trocada e as outras sessões já caíram', async () => {
+      const passwordHash = await hashPassword('senha-atual');
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'user@example.com',
+        password: passwordHash,
+      });
+      prisma.user.update.mockResolvedValue({});
+      prisma.session.deleteMany.mockResolvedValue({ count: 1 });
+      mailService.sendPasswordChangedEmail.mockRejectedValue(
+        new Error('550 <user@example.com>: Recipient address rejected'),
+      );
+      const logSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+
+      await expect(
+        service.changePassword(
+          'user-1',
+          { currentPassword: 'senha-atual', newPassword: 'senha-nova' },
+          {},
+          'current-token',
+        ),
+      ).resolves.toEqual({ message: 'Senha alterada com sucesso' });
+
+      expect(prisma.user.update).toHaveBeenCalledTimes(1);
+      expect(prisma.session.deleteMany).toHaveBeenCalledTimes(1);
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      expect(String(logSpy.mock.calls[0][0])).not.toContain('user@example.com');
+      logSpy.mockRestore();
     });
   });
 });

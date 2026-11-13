@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
   networkFailure,
   parseCredential,
   readJson,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -73,6 +75,11 @@ export class InstagramPublisher implements SocialPublisher {
     }
     if (!publishResponse.ok) {
       return httpFailure(LABEL, publishResponse.status);
+    }
+    // media_publish devolve o id da mídia publicada; sem ele (ex.: HTML de gateway com 200) não há confirmação.
+    const published = await readJson<InstagramMediaResponse>(publishResponse);
+    if (!hasId(published.id)) {
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

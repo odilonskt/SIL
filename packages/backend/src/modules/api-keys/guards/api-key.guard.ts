@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
+import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { ApiKeyUsageLogService } from '../services/api-key-usage-log.service';
 import { hashApiKey } from '../utils/hash-api-key';
@@ -21,6 +22,7 @@ export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly prisma: PrismaService,
     private readonly usageLog: ApiKeyUsageLogService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -46,16 +48,6 @@ export class ApiKeyGuard implements CanActivate {
         userId: true,
         revokedAt: true,
         expiresAt: true,
-        user: {
-          select: {
-            subscription: {
-              select: {
-                status: true,
-                plan: { select: { apiEnabled: true, maxApiRequestsPerMonth: true } },
-              },
-            },
-          },
-        },
       },
     });
 
@@ -71,13 +63,15 @@ export class ApiKeyGuard implements CanActivate {
 
     // Daqui em diante a chave está identificada: toda recusa entra no log de
     // uso da chave (o ApiKeyAuditInterceptor não roda quando o guard recusa).
-    const subscription = apiKey.user.subscription;
-    if (!subscription || subscription.status !== 'ACTIVE' || !subscription.plan.apiEnabled) {
+    // Vigência de assinatura e flag do plano vêm só do PlanAccessService
+    // (nunca query ad hoc de Subscription/Plan aqui, ver CLAUDE.md).
+    const { hasAccess, maxApiRequestsPerMonth } = await this.planAccess.hasApiAccess(apiKey.userId);
+    if (!hasAccess) {
       await this.usageLog.record(apiKey.id, request, HttpStatus.FORBIDDEN);
       throw new ForbiddenException('O plano atual da conta não inclui acesso à API');
     }
 
-    const monthlyLimit = subscription.plan.maxApiRequestsPerMonth;
+    const monthlyLimit = maxApiRequestsPerMonth;
     if (monthlyLimit !== null) {
       const startOfMonth = new Date();
       startOfMonth.setDate(1);

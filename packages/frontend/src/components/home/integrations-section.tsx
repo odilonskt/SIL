@@ -59,7 +59,7 @@ const marketplaces = [
   { icon: SiEtsy, id: "etsy" },
   { icon: Store, id: "jd" },
   { icon: SiRakuten, id: "rakuten" },
-  { imageSrc: "/logos/marketplaces/kabum.png", id: "kabum", awin: true },
+  { imageSrc: "/logos/marketplaces/kabum.webp", id: "kabum", awin: true },
   { imageSrc: "/logos/marketplaces/natura.svg", id: "natura", awin: true },
   { imageSrc: "/logos/marketplaces/netshoes.svg", id: "netshoes", awin: true },
   { imageSrc: "/logos/marketplaces/centauro.svg", id: "centauro", awin: true },

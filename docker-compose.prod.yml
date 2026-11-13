@@ -6,10 +6,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-feedback_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
       PGDATA: /var/lib/postgresql/data/pgdata
-    ports:
-      - '${DB_PORT:-5432}:5432'
+    # Sem `ports`: o Postgres só é acessível dentro da rede do Compose (backend e migrate falam com `postgres:5432`).
+    # Backup e manutenção: `docker compose -f docker-compose.prod.yml exec postgres pg_dump|psql ...` (docs/DEPLOY.md).
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -31,6 +31,61 @@ services:
           cpus: '0.5'
           memory: 512M
 
+  # ============ CACHE / FILAS (Redis) ============
+  redis:
+    image: redis:7-alpine
+    container_name: feedback-redis-prod
+    # noeviction: filas BullMQ não podem perder jobs. maxmemory (384mb = 75% do limite de 512M, docs/DOCKER.md) fica
+    # abaixo do limite do container para sobrar folga ao fork do rewrite do AOF, senão o container leva OOM-kill.
+    # `exec`: o redis-server vira o PID 1 e recebe o SIGTERM do `docker stop`. `$$` é o escape do Compose: a senha vem do
+    # ambiente do container e não aparece no compose renderizado.
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --maxmemory 384mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      # REDISCLI_AUTH evita a senha na linha de comando. O `grep` é necessário: um NOAUTH não garante saída != 0.
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - feedback-network
+    restart: unless-stopped
+    # Sem `ports`: Redis só é acessível dentro da rede do Compose (backend fala com `redis:6379`).
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # ============ MIGRATIONS (Prisma) ============
+  # Roda `prisma migrate deploy` uma vez e sai. O backend só inicia depois que ele termina com sucesso
+  # (depends_on: service_completed_successfully); se a migração falhar, `up` retorna erro e o backend não sobe.
+  migrate:
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+      target: production
+    container_name: feedback-migrate-prod
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-feedback_db}'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - feedback-network
+    restart: 'no'
+
   # ============ BACKEND (NestJS) ============
   backend:
     build:
@@ -41,7 +96,8 @@ services:
     environment:
       NODE_ENV: production
       APP_PORT: ${APP_PORT:-3001}
-      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-feedback_db}'
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-feedback_db}'
+      REDIS_URL: 'redis://:${REDIS_PASSWORD}@redis:6379'
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
@@ -59,16 +115,25 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       # NAO use 1 enquanto a porta 3001 abaixo estiver publicada: o cliente forja X-Forwarded-For (ver docs/DEPLOY.md).
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    # Pendente (harden-compose-network-exposure, grupo 4): despublicar quando o TLS do nginx estiver ativo.
     ports:
       - '${APP_PORT:-3001}:3001'
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      # Avatares enviados (avatar-storage.service.ts grava em process.cwd()/uploads/avatars): sem volume somem a cada recriação.
+      - backend_uploads:/app/packages/backend/uploads
     networks:
       - feedback-network
     restart: unless-stopped
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:3001/api/v1/status']
+      # busybox `wget` (já na imagem alpine de produção); evita depender de `curl`, ausente no estágio `production`.
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/api/v1/status']
       interval: 30s
       timeout: 10s
       retries: 3
@@ -90,13 +155,15 @@ services:
       dockerfile: packages/frontend/Dockerfile
       target: production
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001/api}
+        # Sem sufixo /api: packages/frontend/src/lib/api.ts já acrescenta /api/v1 à origem.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
         NEXT_PUBLIC_ENV: production
     container_name: feedback-frontend-prod
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001/api}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
       NEXT_PUBLIC_ENV: production
       NODE_ENV: production
+    # Pendente (harden-compose-network-exposure, grupo 4): despublicar quando o TLS do nginx estiver ativo.
     ports:
       - '${FRONTEND_PORT:-3000}:3000'
     depends_on:
@@ -106,7 +173,8 @@ services:
       - feedback-network
     restart: unless-stopped
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:3000']
+      # busybox `wget` (já na imagem alpine de produção); evita depender de `curl`, ausente no estágio `production`.
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000']
       interval: 30s
       timeout: 10s
       retries: 3
@@ -141,6 +209,10 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  backend_uploads:
     driver: local
 
 networks:

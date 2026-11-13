@@ -7,23 +7,27 @@ import { PlanAccessService } from './plan-access.service';
 describe('PlanAccessService', () => {
   let service: PlanAccessService;
   let prisma: {
-    subscription: { findUnique: jest.Mock };
+    subscription: { findUnique: jest.Mock; update: jest.Mock };
+    plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
     user: { findUnique: jest.Mock };
     aiGeneration: { count: jest.Mock; create: jest.Mock };
     channelList: { count: jest.Mock };
     channelListItem: { count: jest.Mock };
+    marketplacePreviewUsage: { count: jest.Mock; create: jest.Mock };
   };
   let config: { get: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
-      subscription: { findUnique: jest.fn() },
+      subscription: { findUnique: jest.fn(), update: jest.fn() },
+      plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
       user: { findUnique: jest.fn() },
       aiGeneration: { count: jest.fn(), create: jest.fn() },
       channelList: { count: jest.fn() },
       channelListItem: { count: jest.fn() },
+      marketplacePreviewUsage: { count: jest.fn(), create: jest.fn() },
     };
     config = { get: jest.fn((_key: string, def?: number) => def) };
 
@@ -176,6 +180,69 @@ describe('PlanAccessService', () => {
 
       await expect(service.assertCanPublish('user-1')).resolves.toBeUndefined();
     });
+
+    it('não conta rascunho: a contagem exclui DRAFT, só do usuário e do mês', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxPublicationsPerMonth: 10 },
+      });
+      prisma.salesPost.count.mockResolvedValue(0);
+
+      await service.assertCanPublish('user-1');
+
+      expect(prisma.salesPost.count).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-1',
+          // #63: rascunho rejeitado (CANCELED) nunca saiu; status novo conta por padrão (regra por exclusão).
+          status: { notIn: ['DRAFT', 'CANCELED'] },
+          createdAt: { gte: expect.any(Date) },
+        },
+      });
+    });
+
+    it('usa o cliente da transação quando informado (checagem sob a trava do composer)', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({
+            status: 'ACTIVE',
+            expiresAt: null,
+            plan: { maxPublicationsPerMonth: 1 },
+          }),
+        },
+        salesPost: { count: jest.fn().mockResolvedValue(1) },
+      };
+
+      await expect(
+        service.assertCanPublish('user-1', tx as unknown as PrismaService),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(tx.salesPost.count).toHaveBeenCalledTimes(1);
+      expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
+      expect(prisma.salesPost.count).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assertCanGenerateAffiliateLink com transação (#63)', () => {
+    it('usa o cliente da transação quando informado (recontagem sob a trava dos links)', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({
+            status: 'ACTIVE',
+            expiresAt: null,
+            plan: { maxAffiliateLinksPerMonth: 20 },
+          }),
+        },
+        affiliateLink: { count: jest.fn().mockResolvedValue(20) },
+      };
+
+      await expect(
+        service.assertCanGenerateAffiliateLink('user-1', tx as unknown as PrismaService),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(tx.affiliateLink.count).toHaveBeenCalledTimes(1);
+      expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
+    });
   });
 
   describe('hasAutomationAccess', () => {
@@ -202,6 +269,52 @@ describe('PlanAccessService', () => {
       await expect(service.hasAutomationAccess('u1')).resolves.toBe(false);
     });
   });
+  describe('hasApiAccess', () => {
+    const sub = (
+      status: string,
+      expiresAt: Date | null,
+      apiEnabled: boolean,
+      max: number | null,
+    ) => ({
+      status,
+      expiresAt,
+      plan: { apiEnabled, maxApiRequestsPerMonth: max },
+    });
+
+    it('assinatura vigente + apiEnabled: hasAccess true com o limite do plano', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, true, 1000));
+      await expect(service.hasApiAccess('u1')).resolves.toEqual({
+        hasAccess: true,
+        maxApiRequestsPerMonth: 1000,
+      });
+    });
+
+    it('assinatura vencida (ACTIVE mas expiresAt no passado): hasAccess false', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(
+        sub('ACTIVE', new Date(Date.now() - 1000), true, 1000),
+      );
+      await expect(service.hasApiAccess('u1')).resolves.toMatchObject({ hasAccess: false });
+    });
+
+    it('status diferente de ACTIVE: hasAccess false mesmo sem expiresAt vencido', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('CANCELED', null, true, 1000));
+      await expect(service.hasApiAccess('u1')).resolves.toMatchObject({ hasAccess: false });
+    });
+
+    it('plano sem apiEnabled: hasAccess false mesmo com assinatura vigente', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('ACTIVE', null, false, 1000));
+      await expect(service.hasApiAccess('u1')).resolves.toMatchObject({ hasAccess: false });
+    });
+
+    it('sem assinatura: hasAccess false e maxApiRequestsPerMonth null', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.hasApiAccess('u1')).resolves.toEqual({
+        hasAccess: false,
+        maxApiRequestsPerMonth: null,
+      });
+    });
+  });
+
   describe('assertCanCreateTemplate', () => {
     beforeEach(() => {
       (prisma as unknown as { contentTemplate: { count: jest.Mock } }).contentTemplate = {
@@ -347,6 +460,129 @@ describe('PlanAccessService', () => {
       await expect(service.assertCanAddChannelListItem('u1', 'l1')).rejects.toThrow(
         ForbiddenException,
       );
+    });
+  });
+
+  describe('assertCanPreviewMarketplace (#79, #209)', () => {
+    const sub = (max: number, over: Record<string, unknown> = {}) => ({
+      status: 'ACTIVE',
+      expiresAt: null,
+      plan: { maxMarketplacePreviewsPerMonth: max },
+      ...over,
+    });
+    // count: primeiro o minuto (sem filtro cached), depois o mês (cached=false)
+    const counts = (minute: number, month: number) =>
+      prisma.marketplacePreviewUsage.count.mockImplementation(({ where }) =>
+        Promise.resolve('cached' in where ? month : minute),
+      );
+
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue({ isActive: true });
+      prisma.subscription.findUnique.mockResolvedValue(sub(20));
+      counts(0, 0);
+    });
+
+    it('plano com cota 0 recebe 403 sem contar uso', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub(0));
+      await expect(service.assertCanPreviewMarketplace('u1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.marketplacePreviewUsage.count).not.toHaveBeenCalled();
+    });
+
+    it('sem assinatura válida recebe 403', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub(20, { status: 'CANCELED' }));
+      await expect(service.assertCanPreviewMarketplace('u1')).rejects.toThrow(ForbiddenException);
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.assertCanPreviewMarketplace('u1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('19 no mês passa; 20 bloqueia com 429, contando só cached=false do usuário', async () => {
+      counts(0, 19);
+      await expect(service.assertCanPreviewMarketplace('u1')).resolves.toBeUndefined();
+      counts(0, 20);
+      const err = await service.assertCanPreviewMarketplace('u1').catch((e) => e);
+      expect(err.getStatus()).toBe(429);
+      const monthCall = prisma.marketplacePreviewUsage.count.mock.calls.find(
+        ([a]) => 'cached' in a.where,
+      );
+      expect(monthCall?.[0].where).toMatchObject({ userId: 'u1', cached: false });
+    });
+
+    it('limite por minuto (padrão 10) bloqueia com 429, inclusive cache hit', async () => {
+      counts(10, 0);
+      const err = await service.assertCanPreviewMarketplace('u1').catch((e) => e);
+      expect(err.getStatus()).toBe(429);
+      const minuteCall = prisma.marketplacePreviewUsage.count.mock.calls.find(
+        ([a]) => !('cached' in a.where),
+      );
+      expect(minuteCall?.[0].where).toMatchObject({ userId: 'u1' });
+    });
+
+    it('recordMarketplacePreview grava só userId, loja e resultado', async () => {
+      await service.recordMarketplacePreview('u1', 'AMAZON' as never, {
+        cached: false,
+        success: true,
+      });
+      expect(prisma.marketplacePreviewUsage.create).toHaveBeenCalledWith({
+        data: { userId: 'u1', marketplace: 'AMAZON', cached: false, success: true },
+      });
+    });
+  });
+
+  describe('revokePaidPlan', () => {
+    it('volta a assinatura ao plano FREE ativo, sem expiresAt', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1' });
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await service.revokePaidPlan('user-1');
+
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith({
+        where: { tier: 'FREE', isActive: true },
+        select: { id: true },
+      });
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        data: {
+          planId: 'free-plan',
+          status: 'ACTIVE',
+          startedAt: expect.any(Date),
+          expiresAt: null,
+        },
+      });
+    });
+
+    it('marca CANCELED quando não há plano FREE cadastrado', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1' });
+      prisma.plan.findFirst.mockResolvedValue(null);
+
+      await service.revokePaidPlan('user-1');
+
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        data: { status: 'CANCELED', expiresAt: null },
+      });
+    });
+
+    it('não quebra nem cria assinatura quando o usuário não tem assinatura', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      await expect(service.revokePaidPlan('user-1')).resolves.toBeUndefined();
+
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+
+    it('usa o cliente transacional recebido em vez do cliente padrão', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'sub-1' }),
+          update: jest.fn(),
+        },
+        plan: { findFirst: jest.fn().mockResolvedValue({ id: 'free-plan' }) },
+      };
+
+      await service.revokePaidPlan('user-1', tx as never);
+
+      expect(tx.subscription.update).toHaveBeenCalled();
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
     });
   });
 });
