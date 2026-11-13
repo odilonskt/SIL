@@ -41,7 +41,8 @@ export type Marketplace =
   | "WAYFAIR"
   | "NORDVPN"
   | "BOOKING_COM"
-  | "HP";
+  | "HP"
+  | "TEMU";
 
 export type SupportedMarketplace =
   | "MERCADO_LIVRE"
@@ -82,7 +83,8 @@ export type SupportedMarketplace =
   | "WAYFAIR"
   | "NORDVPN"
   | "BOOKING_COM"
-  | "HP";
+  | "HP"
+  | "TEMU";
 
 /**
  * Únicos marketplaces cuja geração de link de afiliado (não só consulta de
@@ -133,6 +135,7 @@ export const SUPPORTED_MARKETPLACES: SupportedMarketplace[] = [
   "NORDVPN",
   "BOOKING_COM",
   "HP",
+  "TEMU",
 ];
 
 /**
@@ -174,6 +177,7 @@ export const AWIN_MARKETPLACES: SupportedMarketplace[] = [
   "NORDVPN",
   "BOOKING_COM",
   "HP",
+  "TEMU",
 ];
 
 export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
@@ -220,6 +224,7 @@ export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
   NORDVPN: "NordVPN",
   BOOKING_COM: "Booking.com",
   HP: "HP",
+  TEMU: "Temu",
 };
 
 export interface MarketplaceTag {
