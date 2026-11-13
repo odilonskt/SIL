@@ -72,6 +72,25 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: yarn commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
 
+  node-version:
+    name: Versão do Node
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # .nvmrc e todo node-version dos workflows apontam para a mesma versão maior.
+      - name: 🔎 Conferir versão do Node
+        run: node scripts/check-node-version.js
+
   lint:
     name: Lint
     runs-on: ubuntu-24.04
@@ -234,7 +253,7 @@ jobs:
     name: Validação de PR
     # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
     if: always()
-    needs: [commitlint, lint, type-check, test, build]
+    needs: [node-version, commitlint, lint, type-check, test, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

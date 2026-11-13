@@ -4,6 +4,9 @@
   "description": "Plataforma de automação de marketing de afiliados (monorepo Nx: NestJS + Next.js)",
   "packageManager": "yarn@1.22.22",
   "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
   "workspaces": {
     "packages": [
       "packages/*"
