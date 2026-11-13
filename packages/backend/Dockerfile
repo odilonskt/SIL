@@ -41,6 +41,8 @@ COPY --from=builder /app/packages/backend/package.json packages/backend/
 COPY --from=builder /app/packages/backend/dist packages/backend/dist
 COPY --from=builder /app/packages/backend/generated packages/backend/generated
 COPY --from=builder /app/packages/backend/prisma packages/backend/prisma
+# prisma.config.ts: `npx prisma migrate deploy` reads the schema/DATABASE_URL through it.
+COPY --from=builder /app/packages/backend/prisma.config.ts packages/backend/
 COPY --from=builder /app/packages/backend/node_modules packages/backend/node_modules
 
 WORKDIR /app/packages/backend
