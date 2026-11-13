@@ -38,10 +38,10 @@ import { Marquee } from "@/components/magicui/marquee";
 import { IntegrationBadge } from "./integration-badge";
 import { BRAND_COLORS } from "./integration-brands";
 
-// JD.com, Dafiti e Fast Shop não têm logo de marca disponível numa fonte
-// confiável (nem ícone vetorial na nossa biblioteca, nem arquivo de logo
-// licenciado pra uso) — usamos um ícone genérico de loja nesses casos, em
-// vez de inventar ou usar o logo de outra marca no lugar (mesmo caso da
+// JD.com, Dafiti, Fast Shop e Temu não têm logo de marca disponível numa
+// fonte confiável (nem ícone vetorial na nossa biblioteca, nem arquivo de
+// logo licenciado pra uso) — usamos um ícone genérico de loja nesses casos,
+// em vez de inventar ou usar o logo de outra marca no lugar (mesmo caso da
 // Lookfantastic entre as marcas globais). Os marketplaces marcados com *
 // não têm API própria de afiliados — a geração de link roda pela API
 // oficial da Awin (ver nota abaixo do carrossel). Nike, Adidas, Under
@@ -88,6 +88,7 @@ const marketplaces = [
   { icon: SiNordvpn, id: "nordvpn", awin: true },
   { icon: SiBookingdotcom, id: "booking-com", awin: true },
   { icon: SiHp, id: "hp", awin: true },
+  { icon: Store, id: "temu", awin: true },
 ];
 
 const channels = [
