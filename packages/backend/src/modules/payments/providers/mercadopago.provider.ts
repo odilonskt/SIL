@@ -13,6 +13,7 @@ import {
   NormalizedPaymentEventRaw,
   PaymentProvider,
 } from '../interfaces/payment-provider.interface';
+import { majorToMinor } from '../utils/currency';
 import { verifyMercadoPagoSignature } from '../utils/verify-mercadopago-signature';
 
 export interface MercadoPagoPayment {
@@ -132,11 +133,16 @@ export class MercadoPagoProvider implements PaymentProvider {
 
     const payment = await this.fetchRealPayment(dataId);
 
+    // Mercado Pago só cobra em BRL (ver createPreference): o valor é majorToMinor em BRL.
     return {
       externalEventId: dataId,
+      eventType: `payment.${payment.status}`,
       externalReference: payment.external_reference ?? null,
+      paymentId: null,
       paymentExternalReference: String(payment.id),
-      amount: payment.transaction_amount,
+      providerPaymentIntentId: null,
+      currency: 'brl',
+      amountInMinor: majorToMinor(payment.transaction_amount, 'brl'),
       status: payment.status === 'approved' ? 'CONFIRMED' : 'IGNORED',
     };
   }

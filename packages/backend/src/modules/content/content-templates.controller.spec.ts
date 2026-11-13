@@ -8,7 +8,9 @@ import { ContentTemplatesService } from './content-templates.service';
 
 function buildController(overrides?: { preview?: Partial<ContentPreviewService> }) {
   const service = {} as ContentTemplatesService;
-  const ai = { generatePersuasiveCopy: jest.fn().mockResolvedValue({ content: 'x' }) };
+  const ai = {
+    generateCopyVariations: jest.fn().mockResolvedValue({ variations: ['x'], discardedCount: 0 }),
+  };
   const preview = (overrides?.preview ?? {
     preview: jest.fn(),
   }) as unknown as ContentPreviewService;
@@ -24,10 +26,16 @@ describe('ContentTemplatesController.generateAiCopy', () => {
   it('usa o userId do token (nunca do corpo) e não tem PlanFeatureGuard', async () => {
     const { controller, ai } = buildController();
 
-    const dto = { productId: 'p1', userId: 'attacker' } as never;
+    const dto = {
+      productId: 'p1',
+      userId: 'attacker',
+      channel: 'INSTAGRAM',
+      locale: 'pt',
+      variations: 1,
+    } as never;
     await controller.generateAiCopy({ userId: 'u1' } as never, dto);
 
-    expect(ai.generatePersuasiveCopy).toHaveBeenCalledWith('u1', 'p1');
+    expect(ai.generateCopyVariations).toHaveBeenCalledWith('u1', dto);
     const guards = (Reflect.getMetadata(GUARDS_METADATA, controller.generateAiCopy) ??
       []) as unknown[];
     const classGuards = (Reflect.getMetadata(GUARDS_METADATA, ContentTemplatesController) ??

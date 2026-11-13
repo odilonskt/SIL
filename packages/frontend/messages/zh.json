@@ -649,5 +649,76 @@
     "noCommission": "平台不支付邀请佣金；福利是新用户获得的折扣。",
     "loadError": "加载邀请信息失败。",
     "applied": "已应用邀请码：首次订阅享折扣"
+  },
+  "Affiliations": {
+    "title": "我的联盟账户",
+    "subtitle": "为每个商店绑定你的联盟 ID，以生成官方链接。",
+    "honestNote": "只有平台提供 API 的商店，我们才能验证连接。其他商店只校验 ID 的格式：无法确认它在商店中是否有效。",
+    "sessionRequired": "登录后才能查看你的联盟账户。",
+    "loading": "正在加载联盟账户…",
+    "errorLoad": "无法加载商店，请重试。",
+    "errorRefresh": "无法刷新联盟账户状态。",
+    "retry": "重试",
+    "empty": "目前没有可用的商店。",
+    "card": {
+      "requiredFields": "{count, plural, other {# 个必填项}}",
+      "configure": "配置",
+      "edit": "编辑",
+      "test": "测试连接",
+      "testing": "测试中…"
+    },
+    "state": {
+      "coming_soon": "即将推出",
+      "not_configured": "未配置",
+      "pending": "待处理",
+      "unverifiable": "无法验证",
+      "connected": "已连接",
+      "invalid": "无效"
+    },
+    "stateHint": {
+      "coming_soon": "该商店暂无官方集成，因此无法配置。",
+      "not_configured": "填写你的联盟信息，即可为该商店生成链接。",
+      "pending": "已保存，尚未验证。",
+      "unverifiable": "仅校验了格式：该商店没有可用于验证连接的 API。",
+      "connected": "连接已验证成功。",
+      "invalid": "验证失败。请检查信息后重新保存。"
+    },
+    "feedback": {
+      "connected": "连接已验证。",
+      "invalid": "验证失败。请检查信息后重新保存。",
+      "pending": "仍在等待验证。",
+      "unverifiable": "无法验证：仅校验了格式，该商店没有可用于验证连接的 API。",
+      "saved": "已保存。",
+      "testFailed": "暂时无法测试连接。",
+      "rateLimited": "短时间内测试次数过多。请等待约一分钟后重试。",
+      "cannotVerifyNow": "暂时无法验证，请稍后重试。"
+    },
+    "config": {
+      "title": "配置 {name}",
+      "description": "信息会加密保存，保存后不会再次显示。",
+      "step1": "打开商店的联盟后台（如有帮助链接，请使用）。",
+      "step2": "复制下方各字段所需的信息。",
+      "step3": "保存：我们会校验格式，并在商店支持时验证连接。",
+      "alreadyConfigured": "已配置。如需更改，请重新填写所有字段：已保存的值不会显示。",
+      "secretConfigured": "已配置（已隐藏）",
+      "optional": "可选",
+      "helpLink": "在哪里找到",
+      "opensNewTab": "（在新标签页中打开）",
+      "later": "稍后",
+      "save": "保存",
+      "saving": "保存中…",
+      "close": "关闭",
+      "invalidField": "字段无效：{field}。",
+      "invalidGeneric": "填写的信息无效，请检查各字段。",
+      "saveFailed": "暂时无法保存，请重试。",
+      "savedTestLimited": "已保存。连接测试因次数过多被限制，请约一分钟后重试。",
+      "savedTestFailed": "已保存，但暂时无法测试连接。",
+      "errors": {
+        "required": "此项为必填。",
+        "tooLong": "最多 {max} 个字符。",
+        "format": "格式无效，请检查复制的内容。",
+        "server": "商店拒绝了该值。"
+      }
+    }
   }
 }

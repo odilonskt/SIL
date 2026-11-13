@@ -9,6 +9,7 @@ import { PaymentProviderRegistry } from './payment-provider.registry';
 import { PaymentProvider } from './interfaces/payment-provider.interface';
 import { PaymentsService } from './payments.service';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
+import { StripeProvider } from './providers/stripe.provider';
 
 // Utilitários só de teste (não importados por código de produção): um Prisma
 // em memória com a semântica que o webhook usa (chave única, upsert, claim por
@@ -17,6 +18,8 @@ import { MercadoPagoProvider } from './providers/mercadopago.provider';
 
 export const SECRET = 'webhook-secret';
 export const ACCESS_TOKEN = 'mp-access-token';
+export const STRIPE_SECRET_KEY = 'sk_test_synthetic';
+export const STRIPE_WEBHOOK_SECRET = 'whsec_synthetic';
 
 export function buildSignature(
   dataId: string,
@@ -321,19 +324,24 @@ export function createFakePrisma() {
   };
 }
 
-export async function buildWebhookService(overrides: { referralFinalCents?: number } = {}) {
+export async function buildWebhookService(
+  overrides: { referralFinalCents?: number; realStripe?: boolean } = {},
+) {
   const fake = createFakePrisma();
-  const config: Record<string, string> = {
+  const config: Record<string, unknown> = {
     MERCADOPAGO_WEBHOOK_SECRET: SECRET,
     MERCADOPAGO_ACCESS_TOKEN: ACCESS_TOKEN,
+    ...(overrides.realStripe && {
+      STRIPE_SECRET_KEY: STRIPE_SECRET_KEY,
+      STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET,
+    }),
   };
   const configService = { get: jest.fn((key: string) => config[key]) } as unknown as ConfigService;
   const mercadoPagoProvider = new MercadoPagoProvider(configService);
-  const stripeProvider = {
-    name: 'stripe',
-    createCheckout: jest.fn(),
-    parseWebhookEvent: jest.fn(),
-  };
+  // `realStripe`: o StripeProvider verdadeiro (assinatura e tolerância do SDK), em vez do dublê.
+  const stripeProvider = overrides.realStripe
+    ? new StripeProvider(configService)
+    : { name: 'stripe', createCheckout: jest.fn(), parseWebhookEvent: jest.fn() };
   const registry = new PaymentProviderRegistry([
     mercadoPagoProvider,
     stripeProvider as unknown as PaymentProvider,
@@ -385,6 +393,8 @@ export async function buildWebhookService(overrides: { referralFinalCents?: numb
   return {
     ...fake,
     service: moduleRef.get(PaymentsService),
+    stripeProvider: stripeProvider as unknown as { parseWebhookEvent: jest.Mock },
+    config,
     referrals,
     planAccess,
     fetchMock,

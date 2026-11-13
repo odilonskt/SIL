@@ -45,6 +45,19 @@ export class PaymentReconciliationService {
     private readonly notifications: NotificationsService,
   ) {}
 
+  /**
+   * Checkout Stripe abandonado: `PENDING` com `expiresAt` no passado vira `EXPIRED`. Idempotente (BullMQ
+   * retenta) e restrito ao necessário: Mercado Pago (`expiresAt` nulo), pagamentos confirmados e os ainda no
+   * prazo não são tocados. Pagamento confirmado depois ainda vira CONFIRMED (a confirmação vence a expiração).
+   */
+  async expirePending(now: Date = new Date()): Promise<{ expired: number }> {
+    const result = await this.prisma.payment.updateMany({
+      where: { status: 'PENDING', expiresAt: { lt: now } },
+      data: { status: 'EXPIRED' },
+    });
+    return { expired: result.count };
+  }
+
   async reconcile(now: Date = new Date()): Promise<ReconciliationSummary> {
     const days = this.config.get<number>('RECONCILE_DAYS') ?? DEFAULT_RECONCILE_DAYS;
     const beginDate = new Date(now.getTime() - days * DAY_MS);
