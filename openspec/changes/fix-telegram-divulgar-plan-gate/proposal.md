@@ -26,9 +26,10 @@ Severidade MÉDIA (receita, não vazamento): quem sente é o dono do produto, qu
   mudado entre o início e o fim da conversa, e é este ponto que de fato impede a publicação.
 - Sem mudança de schema, de variável de ambiente, de valor comercial nem de plano. A regra já existe (BR-PUB-003); só
   passa a valer por este caminho.
-- Fora de escopo, e **não** decidido aqui: `approve` revalidar plano e cota (lacuna 3), a cota contar rascunho e não ser
-  atômica (lacuna 2), campanhas já agendadas continuarem rodando depois de downgrade. Cada uma é decisão de negócio ou
-  mudança maior, a tratar em change própria.
+- Fora de escopo, e **não** decidido aqui: o composer (`POST /sales-posts/compose`) publicar sem `hasAutomationAccess`
+  (política em aberto, ligada à contradição BR-CAMP-009). As outras duas lacunas que o doc de regras listava (cota
+  contando rascunho e não atômica; `approve` sem revalidar) já estavam resolvidas no código (#63, #208): o doc foi
+  corrigido neste PR.
 
 ## Capabilities
 
