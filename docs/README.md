@@ -37,6 +37,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 
 | Doc | Para quê |
 |---|---|
+| [ARQUITETURA_MODELO_DE_VENDA.md](ARQUITETURA_MODELO_DE_VENDA.md) | Proposta: o cliente modela a venda uma vez e o SIL executa (assistente, arte, policy, vendas, comissão e lucro) em 3 fases |
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
 | [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
