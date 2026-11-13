@@ -642,25 +642,27 @@ model ChannelListItem {
 }
 
 model Campaign {
-  id                 String               @id @default(uuid())
-  userId             String
-  name               String
-  status             CampaignStatus       @default(DRAFT)
-  approvalMode       CampaignApprovalMode @default(AUTOMATIC)
-  templateId         String
-  connectionId       String
-  intervalMinutes    Int
-  minPrice           Float?
-  maxPrice           Float?
-  minDiscountPercent Float?
-  minRating          Float?
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  template           ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
-  products           CampaignProduct[]
-  posts              SalesPost[]
+  id                  String               @id @default(uuid())
+  userId              String
+  name                String
+  status              CampaignStatus       @default(DRAFT)
+  approvalMode        CampaignApprovalMode @default(AUTOMATIC)
+  templateId          String
+  connectionId        String
+  intervalMinutes     Int
+  minPrice            Float?
+  maxPrice            Float?
+  minDiscountPercent  Float?
+  minRating           Float?
+  /// Horas em que um produto publicado por esta campanha não é escolhido de novo (#125).
+  repeatCooldownHours Int                  @default(24)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template            ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  connection          SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  products            CampaignProduct[]
+  posts               SalesPost[]
 
   @@index([userId])
   @@index([templateId])
