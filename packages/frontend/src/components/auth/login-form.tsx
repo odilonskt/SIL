@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -46,7 +47,26 @@ export function LoginForm() {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pendingToken, setPendingToken] = useState<string | null>(null);
+  // O callback do login social (Google/Microsoft/Meta) é um redirect, não
+  // dá pra devolver JSON — ele volta pra cá com esses parâmetros em vez
+  // (fix-oauth-account-takeover, AuthController.handleOAuthCallback).
+  // `oauthTwoFactor` é distinto de `pendingToken`: aqui o token está num
+  // cookie httpOnly que o navegador já manda sozinho, nunca em JS.
+  const [oauthTwoFactor, setOauthTwoFactor] = useState(false);
+  const searchParams = useSearchParams();
   const { login, verifyTwoFactorLogin } = useAuth();
+
+  useEffect(() => {
+    if (searchParams.get("requires2fa") === "1") {
+      setOauthTwoFactor(true);
+    }
+    if (searchParams.get("error") === "oauth_unavailable") {
+      // Mensagem genérica de propósito: não revela se já existe conta com
+      // esse e-mail nem por que o vínculo foi recusado.
+      setError("Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -84,14 +104,14 @@ export function LoginForm() {
   };
 
   const onTwoFactorSubmit = async (data: TwoFactorFormData) => {
-    if (!pendingToken) {
+    if (!pendingToken && !oauthTwoFactor) {
       return;
     }
     setIsLoading(true);
     setError("");
 
     try {
-      await verifyTwoFactorLogin(pendingToken, data.code.trim());
+      await verifyTwoFactorLogin(pendingToken ?? undefined, data.code.trim());
     } catch (err) {
       setError(
         getApiErrorStatus(err) === 401
@@ -114,7 +134,7 @@ export function LoginForm() {
       <div className="flex min-h-dvh bg-background">
         <div className="flex w-full flex-col items-center justify-center px-gutter py-8 lg:w-[560px] lg:flex-none lg:px-12">
           <Card className="w-full max-w-md overflow-hidden border shadow-sm">
-            {pendingToken ? (
+            {pendingToken || oauthTwoFactor ? (
               <>
                 <CardHeader className="space-y-1 pb-8 pt-10 text-center">
                   <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
@@ -176,6 +196,7 @@ export function LoginForm() {
                         className="w-full text-sm font-medium text-muted-foreground"
                         onClick={() => {
                           setPendingToken(null);
+                          setOauthTwoFactor(false);
                           setError("");
                         }}
                       >
@@ -335,7 +356,10 @@ export function LoginForm() {
                   <div className="mt-8 text-center">
                     <p className="text-muted-foreground">
                       Não tem uma conta?{" "}
-                      <Link href="/register" className="font-semibold text-foreground underline underline-offset-4 hover:no-underline">
+                      <Link
+                        href="/register"
+                        className="font-semibold text-foreground underline underline-offset-4 hover:no-underline"
+                      >
                         Cadastre-se gratuitamente
                       </Link>
                     </p>

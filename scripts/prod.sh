@@ -153,17 +153,15 @@ docker_up() {
     cp .env.production.example .env.production 2>/dev/null || print_error "Arquivo .env.production.example não encontrado"
   fi
 
-  print_info "Iniciando containers..."
-  docker-compose -f docker-compose.prod.yml up -d
-
-  print_success "Containers iniciados!"
-
-  # Aguardar DB estar pronto
-  print_info "Aguardando banco de dados ficar pronto..."
-  sleep 5
-
-  print_info "Executando migrations..."
-  docker-compose -f docker-compose.prod.yml exec -T backend npx prisma migrate deploy || print_warning "Migrations podem já estar aplicadas"
+  # As migrations rodam no serviço `migrate` (prisma migrate deploy), que o backend aguarda com
+  # `depends_on: condition: service_completed_successfully`. Se a migração falhar, o `up` sai com erro
+  # e, por causa do `set -e`, o script aborta aqui: o backend novo nunca recebe tráfego com schema antigo.
+  print_info "Iniciando containers (migrations rodam antes do backend subir)..."
+  if ! docker-compose -f docker-compose.prod.yml up -d; then
+    print_error "Falha ao subir o stack (migração falhou ou serviço não ficou pronto)"
+    print_info "Veja: docker-compose -f docker-compose.prod.yml logs migrate"
+    exit 1
+  fi
 
   print_success "✅ Aplicação pronta em produção!"
   print_info "Frontend: http://localhost:3000"

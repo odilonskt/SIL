@@ -1,0 +1,12 @@
+# Backup diário para o S3 (scripts/backup-to-s3.sh). Instalação: docs/DEPLOY_AWS.md.
+# Supõe o repositório em /opt/sil e o nome do bucket em /etc/sil/backup.env (BACKUP_S3_BUCKET=<bucket>; não é segredo).
+[Unit]
+Description=SIL: backup diário do Postgres e dos avatares para o S3
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/sil/backup.env
+ExecStart=/opt/sil/scripts/backup-to-s3.sh

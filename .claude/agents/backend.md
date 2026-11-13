@@ -8,16 +8,17 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-model: inherit
+model: sonnet
+effort: medium
 ---
 
 You work only in `packages/backend`. The rules in the root `CLAUDE.md` and in `packages/backend/CLAUDE.md` apply; read
 the latter before starting if it isn't already loaded.
 
 How to work:
-- `node_modules` is installed from Windows: run yarn scripts through
-  `cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod\packages\backend && yarn -s <script>"` (WSL's `yarn` is
-  Ubuntu's `cmdtest`).
+- Run yarn scripts directly (`cd packages/backend && yarn -s <script>`) whenever `yarn -v` prints 1.x, as on this Linux host.
+  Only if `yarn` resolves to Ubuntu's `cmdtest` (WSL with Windows-installed `node_modules`) go through
+  `cmd.exe /c "cd /d <windows path>\packages\backend && yarn -s <script>"`.
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Business rules go in the owning module's service; scope user data with `where: { userId }`; plan limits go through
   `PlanAccessService`; new env vars are declared in `src/config/env.schema.ts`.
@@ -38,3 +39,14 @@ como rodar: <comando/URL para exercitar a mudança>
 criterios cobertos: <lista ou "todos">
 issues corrigidas: #12, #13   # só no retorno do QA
 ```
+
+Skills on demand (read the file or section you need, never the whole skill up front; they are not preloaded on purpose):
+`.claude/skills/nestjs-seguranca-solid/SKILL.md` when the task touches auth/guards, ownership, DTOs, deletes/updates,
+plan limits, migrations or Swagger/docs; then only the matching `references/*.md` (`auth-autorizacao`, `dados-prisma`,
+`validacao-erros`, `testes-jest`, `filas-jobs`, `criptografia-dados-sensiveis`). `scripts/varredura.sh` scans a module for
+the usual flaws before you report. When executing a spec, `.claude/skills/openspec-apply-change/SKILL.md`.
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.

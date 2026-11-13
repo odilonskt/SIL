@@ -33,8 +33,9 @@ O vazamento vem de um padrão repetido: `include: { x: true }` devolve a linha i
   produto pendente responde 404, igual a inexistente. O autor também deixa de ver a própria review de produto não
   aprovado por essas rotas (ele ainda consegue `DELETE`); regra simples, sem exceção por dono. Combinado com
   `fix-feedback-integrity`, que impede criar review de produto não aprovado, passa a não haver caminho novo para esse caso.
-- **E-mail só para ADMIN.** O papel já chega ao controller (`AuthenticatedUser.role`). O controller passa o papel e o
-  serviço escolhe o `select` (`ADMIN_LOG_SELECT` com e-mail, `ANALYST_LOG_SELECT` sem). Rejeitado: remover o e-mail
+- **E-mail só para ADMIN.** O controller passa o `userId` de quem consulta e o serviço relê o papel no banco (o `role`
+  do JWT vale 7 dias e pode estar velho; `RolesGuard` também o relê) e escolhe o `select` (`ADMIN_LOG_SELECT` com
+  e-mail, `ANALYST_LOG_SELECT` sem). Sem `userId` (ex.: bot do Discord) vale o mínimo. Rejeitado: remover o e-mail
   para todos (o admin usa para suporte e o frontend de bots o mostra).
 - **Feed público sem `user`.** Rota sem autenticação não deve identificar pessoas. Não há consumidor no frontend
   (busca por `feed/public` em `packages/frontend/src` não retorna nada), então o impacto é só para quem consome a

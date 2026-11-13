@@ -2,17 +2,21 @@
 
 Convenções já aplicadas pelos primitivos deste diretório (`Button`, `Input`, `Dialog`, `Skeleton`, etc.) e que qualquer tela nova deve seguir compondo com eles em vez de recriar o padrão.
 
-## Loading state: use `<Skeleton>`, nunca um `div` ad hoc
+## Loading state: use `<Skeleton>` e os compostos, nunca um `div` ad hoc
+
+`Skeleton` é um bloco decorativo (`aria-hidden`, `animate-pulse motion-reduce:animate-none`, `bg-muted`). Para não repetir markup, componha:
+
+- `SkeletonRegion`: o contêiner de um esqueleto (`role="status"`, `aria-busy="true"` e um único texto `sr-only` "Carregando…"; aceita `label` traduzido). Use um por tela. Onde a tela já tem uma `LiveRegion` com o texto de carregando, não use a região: renderize só os compostos e ponha `aria-busy` no contêiner da lista.
+- `SkeletonPageHeader`, `SkeletonStatGrid` (2, 3 ou 4 colunas), `SkeletonCard`, `SkeletonList` (`card` ou `divided`), `SkeletonTable`, `SkeletonText`: espelham os paddings e as alturas de linha dos componentes reais, para não haver salto de layout.
+- `components/skeletons/page-skeletons.tsx` tem um esqueleto por tela; o mesmo componente serve ao `loading.tsx` da rota (via `RouteLoading`, que mantém o `DashboardShell`) e à ramificação `isAuthLoading` da tela.
 
 ```tsx
-import { Skeleton } from "@/components/ui/skeleton";
-
-if (isLoading) {
-  return <Skeleton className="h-64 rounded-lg" />;
-}
+if (isAuthLoading) return <ProductsSkeleton />;
+...
+{isLoading ? <SkeletonList count={3} /> : <ProductCards />}
 ```
 
-Não escreva `<div className="h-64 animate-pulse rounded-lg bg-muted" />` — é a mesma coisa, mas duplicada; o componente existe exatamente pra centralizar isso.
+Esqueleto nunca mostra número ou nome de exemplo, e usa só tokens semânticos.
 
 ## Interatividade: componha com `Button`/`Input`/etc., não escreva `<button>`/`<input>` cru
 

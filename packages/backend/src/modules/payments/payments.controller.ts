@@ -6,17 +6,35 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  PayloadTooLargeException,
   Post,
   Query,
   RawBody,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
+
+// Teto do corpo do webhook da Stripe (eventos têm poucos KB). Conferido antes da assinatura: corpo enorme nunca
+// chega a gastar HMAC nem banco. O parser do Express já recusa acima de 100 KB (413); isto é a segunda camada.
+const STRIPE_WEBHOOK_MAX_BODY_BYTES = 256 * 1024;
 
 @ApiTags('payments')
 @Controller('payments')
@@ -25,18 +43,67 @@ export class PaymentsController {
 
   @Get('plans')
   @Public()
+  @ApiOperation({ summary: 'Lista os planos ativos (catálogo público, preço base em BRL)' })
   listPlans() {
     return this.service.listPlans();
   }
 
   @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Assinatura do usuário autenticado e seus últimos 20 pagamentos' })
   getMySubscription(@CurrentUser() user: AuthenticatedUser) {
     return this.service.getMySubscription(user.userId);
   }
 
+  @Get('me/history')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Histórico de pagamentos do usuário autenticado',
+    description:
+      'Só os pagamentos do próprio usuário. `id` é o número da transação (o mesmo do checkout e do ' +
+      'recibo); `currency` em ISO 4217 minúsculo e `amountInMinor` na menor unidade da moeda; ' +
+      '`expiresAt` é o fim do prazo do checkout Stripe (null no Mercado Pago).',
+  })
+  @ApiResponse({ status: 200, description: 'Até 50 pagamentos, mais recentes primeiro' })
+  getMyPaymentHistory(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getMyPaymentHistory(user.userId);
+  }
+
   @Post('checkout')
-  createCheckout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCheckoutDto) {
-    return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency);
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cria um checkout de plano (Mercado Pago em BRL ou Stripe em moeda habilitada)',
+    description:
+      'Stripe: `currency` obrigatória, precisa estar em STRIPE_ENABLED_CURRENCIES e ter PlanPrice no ' +
+      'plano; o checkout vence em STRIPE_CHECKOUT_TTL_MINUTES. Devolve `checkoutUrl` e `transactionId` ' +
+      '(o `Payment.id`).',
+  })
+  @ApiBadRequestResponse({
+    description: 'Moeda desabilitada, sem preço no plano ou dados inválidos',
+  })
+  @ApiResponse({ status: 503, description: 'Provedor não configurado' })
+  createCheckout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateCheckoutDto,
+    @Req() req: Request,
+  ) {
+    // `req.ip` já respeita TRUST_PROXY_HOPS (applyTrustProxy em main.ts): sem proxy
+    // confiável, não usa X-Forwarded-For forjável; com N hops, pega o cliente real.
+    return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency, req.ip);
+  }
+
+  // Só ADMIN (RolesGuard no servidor). Mantém o throttling padrão (não é webhook).
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Post('webhook-events/:id/reprocess')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'ADMIN: reprocessa um evento de webhook do Mercado Pago em FAILED' })
+  reprocessWebhookEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.reprocessWebhookEvent(id, user.userId);
   }
 
   // Sem limite por IP: notificações do Mercado Pago saem de um pool de IPs
@@ -52,6 +119,7 @@ export class PaymentsController {
   @Public()
   @Post('webhooks/mercadopago')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Webhook do Mercado Pago (autenticado por x-signature, não por JWT)' })
   async mercadoPagoWebhook(
     @Query('data.id') dataId: string,
     @Headers('x-signature') xSignature: string,
@@ -79,6 +147,16 @@ export class PaymentsController {
   @Public()
   @Post('webhooks/stripe')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Webhook da Stripe (autenticado por Stripe-Signature, não por JWT)',
+    description:
+      'Trata checkout.session.completed/async_payment_succeeded/async_payment_failed/expired, ' +
+      'payment_intent.payment_failed, charge.refunded e charge.dispute.created/closed; outros tipos ' +
+      'respondem 200 sem efeito. Assinatura fora da tolerância de timestamp = 401.',
+  })
+  @ApiResponse({ status: 200, description: '`duplicate: true` quando o evento já foi processado' })
+  @ApiResponse({ status: 401, description: 'Assinatura inválida ou fora da tolerância' })
+  @ApiResponse({ status: 413, description: 'Corpo acima do limite' })
   async stripeWebhook(
     @Headers('stripe-signature') signature: string | undefined,
     @RawBody() rawBody: Buffer | undefined,
@@ -88,6 +166,9 @@ export class PaymentsController {
     }
     if (!rawBody) {
       throw new BadRequestException('Notificação inválida: corpo da requisição ausente');
+    }
+    if (rawBody.length > STRIPE_WEBHOOK_MAX_BODY_BYTES) {
+      throw new PayloadTooLargeException('Corpo da notificação acima do limite');
     }
 
     return this.service.handleStripeWebhook(rawBody, signature);

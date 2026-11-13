@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
   networkFailure,
   parseCredential,
+  readJson,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -15,6 +18,11 @@ import {
 interface TelegramCredential {
   botToken: string;
   chatId: string;
+}
+
+interface TelegramResponse {
+  ok?: boolean;
+  result?: { message_id?: number };
 }
 
 const LABEL = 'Telegram';
@@ -62,6 +70,12 @@ export class TelegramPublisher implements SocialPublisher {
     }
     if (!response.ok) {
       return httpFailure(LABEL, response.status);
+    }
+
+    // A Bot API sempre responde `{ ok, result }`; a Message enviada traz `message_id`. HTML de gateway com 200 não.
+    const sent = await readJson<TelegramResponse>(response);
+    if (sent.ok !== true || !hasId(sent.result?.message_id)) {
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

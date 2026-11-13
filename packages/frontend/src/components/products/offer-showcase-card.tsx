@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Flame } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -16,8 +16,9 @@ const CHANCE_DOT = {
 } as const;
 
 /**
- * Card ilustrativo de produto. O preço é de EXEMPLO: só aparece aqui, com o selo "Exemplo" e o aviso de
- * valores ilustrativos sempre visíveis, e é formatado em runtime a partir de centavos (sem literal).
+ * Card ilustrativo de produto, no estilo minimalista do shadcn: borda fina, sem faixas nem chips coloridos.
+ * O preço é de EXEMPLO: só aparece aqui, com o selo "Exemplo" e o aviso de valores ilustrativos sempre
+ * visíveis, e é formatado em runtime a partir de centavos (sem literal).
  */
 export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer }>) {
   const t = useTranslations("Showcase");
@@ -30,73 +31,61 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
   return (
     <article
       aria-label={`${t("example")}: ${name}`}
-      className={cn(
-        "relative flex h-full flex-col gap-2 overflow-hidden rounded-lg border bg-card p-3 pt-4 text-start",
-        offer.trending ? "border-primary" : "border-border"
-      )}
+      className="relative flex h-full flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 text-start"
     >
-      {/* Faixa na cor da marca: a cor aparece no topo, no chip e no botão (dados do marketplace). */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-1"
-        style={{ backgroundColor: offer.marketplace.color }}
-      />
       <div className="flex items-center justify-between gap-2">
-        <span
-          className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs"
-          style={{ backgroundColor: offer.marketplace.color, color: offer.marketplace.textColor }}
-        >
-          <span className="rounded-sm px-1" style={{ backgroundColor: "white" }}>
+        <span className="inline-flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+          <span className="rounded-sm bg-white px-1">
             <Image
               src={offer.marketplace.logo}
               alt={offer.marketplace.name}
               width={80}
               height={20}
-              className="h-5 w-auto max-w-[5rem] object-contain"
+              className="h-4 w-auto max-w-[4rem] object-contain"
             />
           </span>
           <span className="truncate">{offer.marketplace.name}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-chart-2">
-          <Check className="h-3 w-3" aria-hidden="true" />
-          {t(`salesTier.${offer.salesTier}`)}
+        <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+          {t("example")}
         </span>
       </div>
 
-      <div className="relative h-[150px] shrink-0 rounded-xl bg-muted sm:h-[170px]">
+      {/* Respiro no topo: a imagem não encosta na borda do bloco. */}
+      <div className="relative mt-1 h-[150px] shrink-0 rounded-md bg-muted/40 sm:h-[170px]">
         <Image
           src={offer.image}
           alt=""
           fill
           sizes="(min-width: 640px) 336px, 320px"
-          className="object-contain p-2"
+          className="object-contain px-4 pb-3 pt-7"
         />
-        <span className="absolute bottom-2 start-2 rounded-full border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground">
-          {t("example")}
-        </span>
-        {offer.trending && (
-          <span className="absolute end-2 top-2 inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs text-foreground">
-            <Flame className="h-3 w-3 text-chart-1" aria-hidden="true" />
-            {t("trending")}
-          </span>
-        )}
       </div>
 
       <div>
-        <p className="truncate text-sm font-semibold">{name}</p>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="truncate text-sm font-medium">{name}</p>
+          {offer.trending && (
+            <span className="shrink-0 text-xs font-medium text-primary">{t("trending")}</span>
+          )}
+        </div>
         <p className="line-clamp-2 text-xs text-muted-foreground">{t(`offerDesc.${offer.id}`)}</p>
       </div>
 
-      <div data-testid="example-price">
+      <div data-testid="example-price" className="space-y-0.5">
         <p className="text-xs text-muted-foreground line-through">
           <span className="sr-only">{t("originalPrice")}: </span>
           {money(price.originalCents)}
         </p>
-        <p className="flex items-center gap-1 text-2xl font-semibold">
-          <Flame className="h-5 w-5 text-chart-1" aria-hidden="true" />
-          {money(price.currentCents)}
+        <div className="flex items-baseline gap-2">
+          <p className="text-2xl font-semibold tracking-tight">{money(price.currentCents)}</p>
+          <span className="text-xs font-medium text-primary">
+            {t("discountBadge", { pct: discountPct(price) })}
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("pixLine", { price: money(price.pixCents) })}
         </p>
-        <p className="text-xs">{t("pixLine", { price: money(price.pixCents) })}</p>
         <p className="text-xs text-muted-foreground">
           {t("installmentsLine", {
             total: money(price.currentCents),
@@ -104,34 +93,24 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
             parcel: money(Math.round(price.currentCents / price.installments)),
           })}
         </p>
+        <p className="truncate pt-1 text-xs text-muted-foreground">{offer.shortLink}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-md bg-primary px-2 py-1 text-primary-foreground">
-          {t("discountBadge", { pct: discountPct(price) })}
-        </span>
-        <span className="truncate rounded-md border border-dashed border-border px-2 py-1 text-muted-foreground">
-          {offer.shortLink}
-        </span>
-      </div>
-
-      <div className="mt-auto space-y-1">
-        <p className="flex items-center gap-2 text-xs">
-          {t("chanceLabel")}
+      <div className="mt-auto space-y-1 border-t border-border pt-3">
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <span>{t("chanceLabel")}</span>
           <span
             className={cn("h-2 w-2 rounded-full", CHANCE_DOT[offer.salesTier])}
             aria-hidden="true"
           />
-          <span className="font-medium">{t(`chance.${offer.salesTier}`)}</span>
+          <span className="font-medium text-foreground">{t(`chance.${offer.salesTier}`)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t(`salesTier.${offer.salesTier}`)}</span>
         </p>
         <p className="text-xs text-muted-foreground">{t("disclaimer")}</p>
       </div>
 
-      <Link
-        href="/register"
-        className={cn(buttonVariants({ size: "sm" }), "w-full hover:opacity-90")}
-        style={{ backgroundColor: offer.marketplace.color, color: offer.marketplace.textColor }}
-      >
+      <Link href="/register" className={cn(buttonVariants({ size: "sm" }), "w-full")}>
         {t("cta")}
         <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Link>

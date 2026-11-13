@@ -2,7 +2,7 @@
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ReportsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { BusinessOverviewReport } from "./business-overview-report";
@@ -13,7 +13,7 @@ export function ReportsPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
 
   if (isAuthLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return <ReportsSkeleton />;
   }
 
   if (!user) {

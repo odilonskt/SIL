@@ -5,6 +5,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ListSalesPostsQueryDto } from './dto/list-sales-posts-query.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
+import { PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { SalesPostsService } from './sales-posts.service';
 
@@ -19,6 +20,7 @@ describe('SalesPostsService.findAll (limit)', () => {
         { provide: PublisherRegistryService, useValue: {} },
         { provide: CredentialCryptoService, useValue: {} },
         { provide: SalesPostDispatchQueueService, useValue: {} },
+        { provide: PublishGuardService, useValue: {} },
       ],
     }).compile();
     return { service: mod.get(SalesPostsService), prisma };

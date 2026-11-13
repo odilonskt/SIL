@@ -1,5 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Queue } from 'bullmq';
 
 export interface CampaignRunJobData {
@@ -32,6 +33,23 @@ export class CampaignQueueService {
         },
       },
     );
+  }
+
+  /** Execução manual única. O id do job vira a chave de idempotência do SalesPost, então é único por clique. */
+  async enqueueRunNow(campaignId: string): Promise<string> {
+    // BullMQ não aceita ':' em jobId customizado.
+    const jobId = `manual-${campaignId}-${randomUUID()}`;
+    await this.queue.add(
+      'run-campaign',
+      { campaignId },
+      {
+        jobId,
+        attempts: 1,
+        removeOnComplete: { count: 50 },
+        removeOnFail: { count: 50 },
+      },
+    );
+    return jobId;
   }
 
   async removeRepeatable(campaignId: string) {

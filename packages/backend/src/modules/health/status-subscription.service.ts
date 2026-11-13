@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
 import { MailService } from '../shared/mail/mail.service';
+import { MailBatchResult, maskEmails, runMailBatch } from '../shared/mail/safe-send';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 const SUBSCRIBER_BATCH_SIZE = 200;
@@ -9,6 +10,16 @@ const CONFIRMATION_TTL_MS = 48 * 3600_000;
 const CONFIRMATION_RESEND_WINDOW_MS = 3600_000;
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+/** Resultado do aviso aos inscritos confirmados. */
+export interface StatusNotificationSummary {
+  /** Inscritos cujo e-mail entrou na fila (o envio em si é assíncrono, com retentativas). */
+  notified: number;
+  /** Inscritos cujo e-mail não entrou na fila (ex.: Redis fora do ar). */
+  failed: number;
+  /** Só em `createIncident`: o aviso parou por erro (ex.: banco) antes de terminar; use `POST /status/notify`. */
+  aborted?: boolean;
+}
 
 @Injectable()
 export class StatusSubscriptionService {
@@ -101,6 +112,15 @@ export class StatusSubscriptionService {
 
   listIncidents() {
     return this.prisma.statusIncident.findMany({
+      select: {
+        id: true,
+        title: true,
+        message: true,
+        severity: true,
+        resolvedAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });
@@ -116,9 +136,21 @@ export class StatusSubscriptionService {
       data: { title, message, severity },
     });
 
-    await this.notifySubscribers(adminUserId, `${title}: ${message}`, incident.id);
+    // O incidente já está publicado. Falha ao avisar os inscritos não pode virar 500: o administrador
+    // repetiria o POST e criaria um segundo incidente. Fica no log e em `notification.aborted`.
+    let notification: StatusNotificationSummary;
+    try {
+      notification = await this.notifySubscribers(adminUserId, `${title}: ${message}`, incident.id);
+    } catch (error) {
+      this.logger.error(
+        `Falha ao avisar os inscritos do incidente ${incident.id}: ${maskEmails(
+          error instanceof Error ? error.message : String(error),
+        )}`,
+      );
+      notification = { notified: 0, failed: 0, aborted: true };
+    }
 
-    return incident;
+    return { ...incident, notification };
   }
 
   async resolveIncident(adminUserId: string, id: string) {
@@ -139,7 +171,11 @@ export class StatusSubscriptionService {
     return incident;
   }
 
-  async notifySubscribers(adminUserId: string, message: string, incidentId?: string) {
+  async notifySubscribers(
+    adminUserId: string,
+    message: string,
+    incidentId?: string,
+  ): Promise<StatusNotificationSummary> {
     await this.prisma.auditLog.create({
       data: {
         action: 'STATUS_UPDATE_NOTIFIED',
@@ -149,8 +185,9 @@ export class StatusSubscriptionService {
       },
     });
 
+    // Um envio que falha não interrompe os demais; o resumo diz quantos entraram na fila e quantos não.
+    const totals: MailBatchResult = { total: 0, enqueued: 0, failed: 0 };
     let cursor: string | undefined;
-    let notified = 0;
     for (;;) {
       const subscribers = await this.prisma.statusSubscriber.findMany({
         where: { confirmedAt: { not: null } },
@@ -161,22 +198,28 @@ export class StatusSubscriptionService {
       });
       if (subscribers.length === 0) break;
 
-      await Promise.all(
-        subscribers.map((s) =>
-          this.mailService.sendStatusUpdateEmail(
-            s.email,
-            message,
-            this.unsubscribeUrl(s.unsubscribeToken),
-          ),
+      const batch = await runMailBatch(subscribers, (subscriber) =>
+        this.mailService.sendStatusUpdateEmail(
+          subscriber.email,
+          message,
+          this.unsubscribeUrl(subscriber.unsubscribeToken),
         ),
       );
+      totals.total += batch.total;
+      totals.enqueued += batch.enqueued;
+      totals.failed += batch.failed;
 
-      notified += subscribers.length;
       cursor = subscribers[subscribers.length - 1].id;
       if (subscribers.length < SUBSCRIBER_BATCH_SIZE) break;
     }
 
-    return { notified };
+    if (totals.failed > 0) {
+      this.logger.warn(
+        `Aviso de status: ${totals.failed} de ${totals.total} e-mails não entraram na fila`,
+      );
+    }
+
+    return { notified: totals.enqueued, failed: totals.failed };
   }
 
   /** Página do frontend (GET não age; o clique faz o POST). */

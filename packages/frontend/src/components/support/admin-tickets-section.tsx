@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -118,7 +119,7 @@ export function AdminTicketsSection() {
           </Alert>
         )}
 
-        {isLoading && <div className="h-24 animate-pulse rounded-lg bg-muted" />}
+        {isLoading && <SkeletonList count={3} />}
         {!isLoading && tickets.length === 0 && (
           <p className="text-sm text-muted-foreground">Nenhum chamado nesse filtro.</p>
         )}

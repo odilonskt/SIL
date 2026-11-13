@@ -22,7 +22,9 @@ if (event === 'SubagentStart') {
     context =
       `Branch: ${git('branch', '--show-current')}. A árvore tem ${dirty} arquivos modificados/novos que podem não ser ` +
       'seus: toque só no que a tarefa pede, nunca reverta nem faça stage do resto. Não faça commit nem push. ' +
-      'Termine com o bloco de handoff do seu agente; o roteador só lê esse bloco.';
+      'Termine com o bloco de handoff do seu agente; o roteador só lê esse bloco. ' +
+      'Contexto: com ~25 chamadas de ferramenta ou ~12 arquivos lidos (≈40%), pare e siga ' +
+      '.claude/skills/limpar-contexto/SKILL.md (devolva o bloco CONTEXTO CHEIO).';
   } catch {
     process.exit(0); // sem git, sem contexto extra
   }

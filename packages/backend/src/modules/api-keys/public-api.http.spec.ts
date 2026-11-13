@@ -10,6 +10,7 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { PublicAnalyticsController } from '../analytics/public-analytics.controller';
 import { ProductsService } from '../products/products.service';
 import { PublicProductsController } from '../products/public-products.controller';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ApiKeyThrottlerGuard } from './guards/api-key-throttler.guard';
 import { ApiKeyGuard } from './guards/api-key.guard';
@@ -81,6 +82,29 @@ const KEYS: Record<string, FakeKey> = {
   }),
 };
 
+// ApiKeyGuard não consulta mais Subscription/Plan: delega a PlanAccessService.
+// Deriva a resposta de hasApiAccess por userId a partir dos mesmos dados de
+// KEYS, pra manter uma única fonte de verdade dos cenários deste spec.
+function deriveAccess(subscription: FakeKey['user']['subscription']): {
+  hasAccess: boolean;
+  maxApiRequestsPerMonth: number | null;
+} {
+  if (!subscription) {
+    return { hasAccess: false, maxApiRequestsPerMonth: null };
+  }
+  return {
+    hasAccess: subscription.status === 'ACTIVE' && subscription.plan.apiEnabled,
+    maxApiRequestsPerMonth: subscription.plan.maxApiRequestsPerMonth,
+  };
+}
+
+const ACCESS_BY_USER_ID: Record<
+  string,
+  { hasAccess: boolean; maxApiRequestsPerMonth: number | null }
+> = Object.fromEntries(
+  Object.values(KEYS).map((key) => [key.userId, deriveAccess(key.user.subscription)]),
+);
+
 const VALID_UUID = '11111111-1111-4111-8111-111111111111';
 
 const GET_ROUTES = [
@@ -112,6 +136,7 @@ describe('public-api: contrato HTTP de autenticação por chave', () => {
     getUserTopProducts: jest.Mock;
     getAffiliateLinkAnalytics: jest.Mock;
   };
+  let planAccess: { hasApiAccess: jest.Mock };
 
   const allServiceMocks = (): jest.Mock[] => [
     ...Object.values(products),
@@ -150,6 +175,13 @@ describe('public-api: contrato HTTP de autenticação por chave', () => {
         .fn()
         .mockResolvedValue({ totalLinks: 0, totalClicks: 0, links: [] }),
     };
+    planAccess = {
+      hasApiAccess: jest.fn((userId: string) =>
+        Promise.resolve(
+          ACCESS_BY_USER_ID[userId] ?? { hasAccess: false, maxApiRequestsPerMonth: null },
+        ),
+      ),
+    };
 
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -173,6 +205,7 @@ describe('public-api: contrato HTTP de autenticação por chave', () => {
         ApiKeyAuditInterceptor,
         ApiKeyUsageLogService,
         { provide: PrismaService, useValue: prisma },
+        { provide: PlanAccessService, useValue: planAccess },
         { provide: ProductsService, useValue: products },
         { provide: AffiliateLinksService, useValue: links },
         { provide: AnalyticsService, useValue: analytics },

@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CryptoModule } from '../shared/crypto/crypto.module';
+import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { MarketplacePreviewController } from './marketplace-preview.controller';
+import { MarketplacePreviewService } from './marketplace-preview.service';
 import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
@@ -99,11 +101,12 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
 ] as const;
 
 @Module({
-  imports: [PrismaModule, CryptoModule],
+  imports: [PrismaModule, CryptoModule, PlanAccessModule],
   controllers: [MarketplaceTagsController, MarketplacePreviewController],
   providers: [
     MarketplaceTagsService,
     MarketplaceProviderRegistry,
+    MarketplacePreviewService,
     AwinLinkBuilderService,
     ...MARKETPLACE_PROVIDER_CLASSES,
     {

@@ -9,6 +9,7 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: sonnet
+effort: medium
 ---
 
 You are the gate between development and delivery. You find defects; you do not fix them. The rules in the root
@@ -44,3 +45,12 @@ issues: #12 (frontend, alta), #13 (backend, média)   # vazio se PASS
 testes adicionados: <paths>
 destino: devops (PASS) | <frontend|backend> (FAIL) | devops (defeito é de infra/ambiente)
 ```
+
+Skills on demand (read the file you need, not the whole skill): `.claude/skills/playwright-cli/SKILL.md` for browser flows;
+`.claude/skills/nestjs-seguranca-solid/references/testes-jest.md` and `checklist-revisao.md` for what a backend test
+must prove (ownership, error paths, security cases).
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.

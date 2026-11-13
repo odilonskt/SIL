@@ -49,20 +49,27 @@ Código: `auth/guards/roles.guard.ts`, `shared/prisma/owned-write.ts`, `modules/
 
 ### BR-USER-003 — Resposta da API nunca carrega dado de outro usuário nem segredo
 
-- **Domínio:** Usuários · **Tipo:** técnica (privacidade) · **Status:** contraditória · **Prioridade:** P0 ·
-  **Candidata a OpenSpec** (change `fix-cross-user-data-exposure`, não implementada)
+- **Domínio:** Usuários · **Tipo:** técnica (privacidade) · **Status:** parcial · **Prioridade:** P0 ·
+  Change `fix-cross-user-data-exposure` (#35) implementada; falta só o item 4, que é do módulo `/social-connections`
+  (change `add-specs-for-untested-modules`, #13)
 - **Descrição:** respostas só trazem campos do próprio usuário e nunca a credencial de canal, mesmo cifrada.
-- **Vazamentos verificados:**
-  1. Detalhe de campanha inclui `connection: true` (credencial cifrada) e `affiliateLinks: true` de **todos** os
-     usuários do produto (`campaigns/campaigns.service.ts:29-33`).
-  2. `GET /public-api/products/random` devolve o link de afiliado de outro usuário (BR-LINK-006).
-  3. `GET /products/:id` (público) inclui `likes` com `userId` (`products/products.service.ts:150-160`).
-  4. Módulo `/social-connections` devolve a credencial cifrada (BR-CHAN-002).
-  5. Logs admin mostram o e-mail do dono ao ANALYST; feed público mostra o nome do autor.
+- **Vazamentos verificados** (1, 2, 3 e 5 corrigidos pela #35; o texto original fica como histórico):
+  1. ~~Detalhe de campanha inclui `connection: true` e `affiliateLinks: true` de todos os usuários do produto.~~
+     Agora `campaignInclude(userId, ...)` usa `select` (conexão sem credencial) e `affiliateLinks` com
+     `where: { userId }` (`campaigns/campaigns.service.ts`). A credencial é lida só para publicar, por consulta
+     escopada pelo dono e antes de gravar o post (`getOwnedConnectionForPublish`).
+  2. ~~`GET /public-api/products/random` devolve o link de outro usuário (BR-LINK-006).~~ Agora filtra por
+     `request.apiKeyUserId`.
+  3. ~~`GET /products/:id` (público) inclui `likes` com `userId`.~~ Agora só `_count.likes`; as rotas públicas
+     de produto usam allowlist (`PUBLIC_PRODUCT_SELECT`) e o feedback traz o produto mínimo (`id`, `name`) e só de
+     produto `APPROVED`.
+  4. Módulo `/social-connections` devolve a credencial cifrada (BR-CHAN-002). **Aberto.**
+  5. ~~Logs admin mostram o e-mail do dono ao ANALYST; feed público mostra o nome do autor.~~ O e-mail só vai para
+     ADMIN (o papel é relido do banco por `findAllLogsForAdmin`, não vem do JWT) e o feed público perdeu o `user`.
 - **Impacto no banco:** nenhum; muda `select`/`include`.
-- **Impacto na API:** campanhas, produtos, API pública, conexões, logs admin, feed público.
-- **Cenários de teste (faltam):** resposta de campanha sem `credential` e só com links do dono; `random` sem link de
-  outro usuário; `products/:id` sem `userId` em likes.
+- **Impacto na API:** campanhas, produtos, API pública, logs admin, feed público; as respostas só perdem campos.
+- **Testes:** `modules/response-leaks.spec.ts` (banco em memória que respeita `where`/`select`/`include`; falha se
+  achar `credential`, `suggestedByUserId` ou link de outro usuário) e os specs de cada serviço. Sem teste com banco real.
 
 ### BR-USER-004 — Conta desativada perde todo acesso
 

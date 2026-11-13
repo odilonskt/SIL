@@ -4,6 +4,7 @@ const clients: Array<{
   set: jest.Mock;
   get: jest.Mock;
   multi: jest.Mock;
+  ping: jest.Mock;
   quit: jest.Mock;
   on: jest.Mock;
   del: jest.Mock;
@@ -18,6 +19,7 @@ jest.mock('ioredis', () => ({
       set: jest.fn(),
       get: jest.fn(),
       multi: jest.fn(),
+      ping: jest.fn(),
       quit: jest.fn().mockResolvedValue('OK'),
       on: jest.fn(),
       del: jest.fn(),
@@ -108,6 +110,30 @@ describe('RedisService', () => {
 
       clients[0].get.mockRejectedValue(new Error('down'));
       await expect(service.getCounter('k')).resolves.toBe(0);
+    });
+  });
+
+  describe('ping', () => {
+    it('true quando o Redis responde PONG', async () => {
+      clients[0].ping.mockResolvedValue('PONG');
+      await expect(service.ping()).resolves.toBe(true);
+    });
+
+    it('false (sem lançar) quando o Redis dá erro', async () => {
+      clients[0].ping.mockRejectedValue(new Error('down'));
+      await expect(service.ping()).resolves.toBe(false);
+    });
+
+    it('false quando o Redis não responde dentro do tempo', async () => {
+      jest.useFakeTimers();
+      try {
+        clients[0].ping.mockReturnValue(new Promise(() => undefined));
+        const result = service.ping(1500);
+        await jest.advanceTimersByTimeAsync(1500);
+        await expect(result).resolves.toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });

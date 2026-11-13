@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { uploadsStaticOptions } from './config/static-assets';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
@@ -24,16 +25,6 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
-
-  // Avatares enviados via /auth/profile/avatar. Cross-Origin-Resource-Policy
-  // liberado só aqui (não globalmente) porque o frontend roda em outra
-  // origem e precisa poder exibir essas imagens via <img>.
-  app.useStaticAssets(join(process.cwd(), 'uploads'), {
-    prefix: '/uploads/',
-    setHeaders: (res) => {
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    },
-  });
 
   // Middleware
   const isProduction = configService.get('NODE_ENV') === 'production';
@@ -55,6 +46,10 @@ async function bootstrap() {
         : false,
     }),
   );
+  // Estático de uploads (avatares) DEPOIS do helmet, para receber os headers de segurança;
+  // `nosniff` e CORP cross-origin ficam em config/static-assets.ts.
+  app.useStaticAssets(join(process.cwd(), 'uploads'), uploadsStaticOptions);
+
   app.use(cookieParser());
 
   // Prefixo global da API (deixa /docs fora, para o Swagger ficar em /docs)
@@ -94,6 +89,10 @@ async function bootstrap() {
     const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('docs', app, swaggerDocument);
   }
+
+  // Sem isto o SIGTERM de um deploy mata o processo na hora: o @nestjs/bullmq só fecha os workers (esperando o job
+  // em andamento terminar) e o Prisma e o Redis só desconectam pelos hooks de encerramento do Nest (#60).
+  app.enableShutdownHooks();
 
   const port = configService.get('PORT') || 3001; // ← Porta 3001
   await app.listen(port);

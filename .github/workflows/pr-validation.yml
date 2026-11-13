@@ -28,7 +28,7 @@ jobs:
   branch-flow:
     name: Fluxo de branches
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       # head/base só entram por env: o nome do branch é controlado pelo autor do PR (injeção de script em run:).
@@ -48,7 +48,7 @@ jobs:
   commitlint:
     name: Commits semânticos
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -72,9 +72,28 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: yarn commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
 
+  node-version:
+    name: Versão do Node
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # .nvmrc e todo node-version dos workflows apontam para a mesma versão maior.
+      - name: 🔎 Conferir versão do Node
+        run: node scripts/check-node-version.js
+
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: 📥 Clonar repositório
@@ -103,7 +122,7 @@ jobs:
 
   type-check:
     name: Type Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: 📥 Clonar repositório
@@ -128,7 +147,7 @@ jobs:
 
   test:
     name: Testes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: 📥 Clonar repositório
@@ -164,7 +183,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: 📥 Clonar repositório
@@ -194,7 +213,7 @@ jobs:
 
   audit:
     name: Auditoria de dependências (consultivo)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -215,7 +234,7 @@ jobs:
   dependency-review:
     name: Revisão de dependências (consultivo)
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: 📥 Clonar repositório
@@ -234,8 +253,8 @@ jobs:
     name: Validação de PR
     # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
     if: always()
-    needs: [commitlint, lint, type-check, test, build]
-    runs-on: ubuntu-latest
+    needs: [node-version, commitlint, lint, type-check, test, build]
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: ✅ Verificar resultados
