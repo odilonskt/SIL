@@ -774,6 +774,7 @@ enum Marketplace {
   NORDVPN
   BOOKING_COM
   HP
+  TEMU
 }
 
 enum SubscriptionStatus {
