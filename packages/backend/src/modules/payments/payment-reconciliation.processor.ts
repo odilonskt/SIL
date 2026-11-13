@@ -16,7 +16,7 @@ export class PaymentReconciliationProcessor extends WorkerHost {
   async process() {
     const summary = await this.service.reconcile();
     this.logger.log(
-      `Reconciliação: ${summary.checked} verificados, ${summary.newFindings} divergência(s) nova(s)`,
+      `Reconciliação: ${summary.checked} verificados, ${summary.newFindings} divergência(s) nova(s)${summary.truncated ? ' (TRUNCADA pelo teto de páginas)' : ''}`,
     );
     return summary;
   }

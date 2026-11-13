@@ -121,6 +121,33 @@ describe('ReferralsService', () => {
     });
   });
 
+  describe('acceptedPaidCents', () => {
+    const plan = { priceInCents: 10000 };
+
+    it('usa o cliente recebido (tx) e não o prisma padrão: não toma 2ª conexão do pool', async () => {
+      const { prisma, service } = build({ REFERRAL_DISCOUNT_PERCENT: 10 });
+      const tx = { referralSignup: { findUnique: jest.fn().mockResolvedValue({ id: 's1' }) } };
+
+      await expect(service.acceptedPaidCents('u1', plan, tx as never)).resolves.toEqual([
+        10000, 9000,
+      ]);
+
+      expect(tx.referralSignup.findUnique).toHaveBeenCalledWith({
+        where: { referredUserId: 'u1' },
+        select: { id: true },
+      });
+      expect(prisma.referralSignup.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('sem cliente recebido, lê pelo prisma padrão; sem indicação só o preço cheio', async () => {
+      const { prisma, service } = build();
+      prisma.referralSignup.findUnique.mockResolvedValue(null);
+
+      await expect(service.acceptedPaidCents('u1', plan)).resolves.toEqual([10000]);
+      expect(prisma.referralSignup.findUnique).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('referralDiscountFor', () => {
     const plan = { priceInCents: 10000 };
     const eligible = (prisma: ReturnType<typeof build>['prisma']) => {

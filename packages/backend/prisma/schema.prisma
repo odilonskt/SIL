@@ -399,6 +399,9 @@ model Payment {
   // IP de origem do checkout (req.ip, já resolvido por TRUST_PROXY_HOPS). Vem do
   // usuário no checkout; nunca do webhook (que vem do servidor do provedor).
   ipAddress          String?
+  // Plano escolhido no checkout (sem FK de propósito: é só o vínculo que o webhook confere
+  // contra o 2º segmento do external_reference). NULL em pagamentos anteriores.
+  planId             String?
   createdAt          DateTime            @default(now())
   // Instante da confirmação (webhook approved). A ordem entre pagamentos do mesmo usuário na revogação por
   // reembolso usa este campo, não `createdAt` (que é o do checkout). Null em linhas anteriores: cai no createdAt.
