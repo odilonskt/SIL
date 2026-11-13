@@ -1,7 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MAX_SUGGESTIONS_PER_DAY, ProductsService } from './products.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 
@@ -15,8 +16,10 @@ interface PrismaMock {
     delete: jest.Mock;
     count: jest.Mock;
   };
-  productViewLog: { create: jest.Mock; count: jest.Mock };
+  productViewLog: { create: jest.Mock; count: jest.Mock; deleteMany: jest.Mock };
   feedback: { count: jest.Mock };
+  campaignProduct: { count: jest.Mock };
+  $transaction: jest.Mock;
   user: { findUnique: jest.Mock };
   auditLog: { create: jest.Mock };
 }
@@ -38,8 +41,10 @@ describe('ProductsService', () => {
         delete: jest.fn(),
         count: jest.fn(),
       },
-      productViewLog: { create: jest.fn(), count: jest.fn() },
+      productViewLog: { create: jest.fn(), count: jest.fn(), deleteMany: jest.fn() },
       feedback: { count: jest.fn() },
+      campaignProduct: { count: jest.fn() },
+      $transaction: jest.fn(),
       user: { findUnique: jest.fn() },
       auditLog: { create: jest.fn() },
     };
@@ -55,6 +60,8 @@ describe('ProductsService', () => {
         { provide: RedisService, useValue: redis },
       ],
     }).compile();
+
+    prisma.$transaction.mockImplementation((fn: (tx: PrismaMock) => unknown) => fn(prisma));
 
     service = module.get<ProductsService>(ProductsService);
   });
@@ -91,6 +98,49 @@ describe('ProductsService', () => {
 
       await expect(service.remove('prod-1', 'user-1')).rejects.toThrow(ForbiddenException);
       expect(prisma.product.delete).not.toHaveBeenCalled();
+    });
+
+    describe('remove (dependências)', () => {
+      beforeEach(() => {
+        prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' });
+        prisma.product.findUnique.mockResolvedValue({ id: 'prod-1', name: 'x' });
+        prisma.feedback.count.mockResolvedValue(0);
+        prisma.campaignProduct.count.mockResolvedValue(0);
+        prisma.product.delete.mockResolvedValue({ id: 'prod-1' });
+      });
+
+      it('sem feedback nem campanha: apaga os logs de visualização e o produto', async () => {
+        await service.remove('prod-1', 'admin-1');
+        expect(prisma.productViewLog.deleteMany).toHaveBeenCalledWith({
+          where: { productId: 'prod-1' },
+        });
+        expect(prisma.product.delete).toHaveBeenCalledWith({ where: { id: 'prod-1' } });
+      });
+
+      it.each([
+        ['feedback', () => prisma.feedback.count.mockResolvedValue(2)],
+        ['campanha', () => prisma.campaignProduct.count.mockResolvedValue(1)],
+      ])('com %s: 409 e nada é apagado', async (_n, arrange) => {
+        arrange();
+        await expect(service.remove('prod-1', 'admin-1')).rejects.toThrow(ConflictException);
+        expect(prisma.productViewLog.deleteMany).not.toHaveBeenCalled();
+        expect(prisma.product.delete).not.toHaveBeenCalled();
+      });
+
+      it('inexistente: 404', async () => {
+        prisma.product.findUnique.mockResolvedValue(null);
+        await expect(service.remove('nope', 'admin-1')).rejects.toThrow(NotFoundException);
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      });
+
+      it('corrida: P2003 na exclusão passa intacto (o filtro global converte em 409)', async () => {
+        const fkError = new Prisma.PrismaClientKnownRequestError('fk', {
+          code: 'P2003',
+          clientVersion: 'x',
+        });
+        prisma.product.delete.mockRejectedValue(fkError);
+        await expect(service.remove('prod-1', 'admin-1')).rejects.toBe(fkError);
+      });
     });
   });
 

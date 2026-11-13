@@ -18,7 +18,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposerController } from './composer.controller';
 import { ComposerService } from './composer.service';
 import { ComposeSalesPostDto } from './dto/compose-sales-post.dto';
-import { PublishGuardService } from './publish-guard.service';
+import { PublishGuardService } from '../automation/publish-guard.service';
 
 const U1 = 'user-1';
 const TEMPLATE_ID = '11111111-1111-4111-8111-111111111111';

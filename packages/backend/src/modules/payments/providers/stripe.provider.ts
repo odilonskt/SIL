@@ -1,4 +1,10 @@
-import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { DEFAULT_FETCH_TIMEOUT_MS } from '../../shared/http/fetch-with-timeout';
@@ -10,50 +16,76 @@ import {
   PaymentProvider,
 } from '../interfaces/payment-provider.interface';
 
-// Evento de interesse em modo de teste; outros eventos (checkout.session.expired etc.)
-// viram IGNORED, igual ao tratamento de status não terminal do Mercado Pago (ver design.md).
-const CONFIRMED_EVENT_TYPE = 'checkout.session.completed';
-const CONFIRMED_PAYMENT_STATUS = 'paid';
+const DEFAULT_WEBHOOK_TOLERANCE_SECONDS = 300;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type StripeMetadata = Record<string, string> | null | undefined;
 
 /**
- * Stripe em modo de teste apenas (chaves `sk_test_*`): Checkout Session avulsa
- * (`mode: 'payment'`) + verificação de assinatura de webhook. `amount`/`currency`
- * são sempre parâmetros explícitos (nunca constantes), ao contrário do que o
- * Mercado Pago faz de propósito (ver `MercadoPagoProvider`). Ver
- * `openspec/changes/add-stripe-payment-provider/`.
+ * Stripe: Checkout Session avulsa (`mode: 'payment'`) + verificação de assinatura de webhook e normalização
+ * dos eventos para `NormalizedPaymentEvent`. Chaves `sk_test_*` e `sk_live_*` têm o mesmo comportamento (o
+ * boot só loga o modo, nunca a chave). `amount`/`currency` são sempre parâmetros explícitos, na menor unidade
+ * da moeda (JPY sem casas, BHD com 3): nada aqui divide por 100. Ver
+ * `openspec/changes/stripe-pagamento-global/`.
  */
 @Injectable()
-export class StripeProvider implements PaymentProvider {
+export class StripeProvider implements PaymentProvider, OnModuleInit {
   readonly name = 'stripe' as const;
+  private readonly logger = new Logger(StripeProvider.name);
 
   // Instanciado sob demanda (lazy) para nunca falhar o boot da aplicação quando
-  // STRIPE_SECRET_KEY não está configurada (ver `stripe-checkout` spec: "aplicação
-  // sobe normalmente sem Stripe configurado"). Trocável em teste (ver specs).
+  // STRIPE_SECRET_KEY não está configurada. Trocável em teste (ver specs).
   private stripeClient: Stripe | undefined;
 
   constructor(private readonly configService: ConfigService) {}
+
+  onModuleInit() {
+    const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
+    if (secretKey) {
+      this.logger.log(
+        `Stripe configurada em modo ${secretKey.startsWith('sk_live_') ? 'live' : 'test'}`,
+      );
+    }
+  }
 
   async createCheckout(params: CreateCheckoutParams): Promise<CreateCheckoutResult> {
     const stripe = this.getClientOrThrow(
       'STRIPE_SECRET_KEY não configurado — checkout Stripe indisponível',
     );
 
-    const session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      client_reference_id: params.externalReference,
-      success_url: params.successUrl,
-      cancel_url: params.failureUrl,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: params.currency,
-            unit_amount: params.amount,
-            product_data: { name: params.description },
+    // `Payment.id` é o id do pagamento do checkout ao recibo: client_reference_id, metadata e a chave de
+    // idempotência. Sem ele (chamada fora do fluxo do service) cai na referência composta antiga.
+    const metadata: Record<string, string> = {};
+    if (params.paymentId) metadata.payment_id = params.paymentId;
+    if (params.userId) metadata.user_id = params.userId;
+    if (params.planId) metadata.plan_id = params.planId;
+    const hasMetadata = Object.keys(metadata).length > 0;
+
+    const taxEnabled = this.configService.get<boolean>('STRIPE_TAX_ENABLED') === true;
+
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: 'payment',
+        client_reference_id: params.paymentId ?? params.externalReference,
+        ...(hasMetadata && { metadata, payment_intent_data: { metadata } }),
+        ...(params.expiresAt && { expires_at: Math.floor(params.expiresAt.getTime() / 1000) }),
+        ...(taxEnabled && { automatic_tax: { enabled: true } }),
+        success_url: params.successUrl,
+        cancel_url: params.failureUrl,
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: params.currency,
+              unit_amount: params.amount,
+              product_data: { name: params.description },
+            },
           },
-        },
-      ],
-    });
+        ],
+      },
+      // Reenvio por timeout devolve a mesma sessão em vez de criar outra.
+      params.paymentId ? { idempotencyKey: `payment:${params.paymentId}` } : undefined,
+    );
 
     if (!session.url) {
       throw new ServiceUnavailableException(
@@ -77,47 +109,171 @@ export class StripeProvider implements PaymentProvider {
     );
 
     const signature = raw.headers['stripe-signature'];
+    const tolerance =
+      this.configService.get<number>('STRIPE_WEBHOOK_TOLERANCE_SECONDS') ??
+      DEFAULT_WEBHOOK_TOLERANCE_SECONDS;
 
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(raw.rawBody, signature, webhookSecret);
+      // Assinatura (comparação em tempo constante, no SDK) e tolerância de timestamp. O motivo da falha não
+      // volta ao chamador: nada de payload no erro.
+      event = stripe.webhooks.constructEvent(raw.rawBody, signature, webhookSecret, tolerance);
     } catch {
       throw new UnauthorizedException('Assinatura do webhook da Stripe inválida');
     }
 
-    if (event.type !== CONFIRMED_EVENT_TYPE) {
-      return {
-        externalEventId: event.id,
-        externalReference: null,
-        paymentExternalReference: event.id,
-        amount: 0,
-        status: 'IGNORED',
-      };
+    return this.normalize(event);
+  }
+
+  private normalize(event: Stripe.Event): NormalizedPaymentEvent {
+    switch (event.type) {
+      case 'checkout.session.completed':
+        return this.fromSession(event, 'completed');
+      case 'checkout.session.async_payment_succeeded':
+        return this.fromSession(event, 'succeeded');
+      case 'checkout.session.async_payment_failed':
+        return this.fromSession(event, 'failed');
+      case 'checkout.session.expired':
+        return this.fromSession(event, 'expired');
+      case 'payment_intent.payment_failed':
+        return this.fromPaymentIntentFailed(event);
+      case 'charge.refunded':
+        return this.fromChargeRefunded(event);
+      case 'charge.dispute.created':
+        return this.fromDispute(event, 'created');
+      case 'charge.dispute.closed':
+        return this.fromDispute(event, 'closed');
+      default:
+        return this.base(event, { status: 'IGNORED' });
     }
+  }
 
-    const session = event.data.object as Stripe.Checkout.Session;
-    const isConfirmed = session.payment_status === CONFIRMED_PAYMENT_STATUS;
-
+  private base(
+    event: Stripe.Event,
+    overrides: Partial<NormalizedPaymentEvent> = {},
+  ): NormalizedPaymentEvent {
     return {
       externalEventId: event.id,
-      externalReference: this.parseExternalReference(session.client_reference_id),
-      paymentExternalReference: session.id,
-      // amount_total vem em centavos (menor unidade); Payment.amount grava o valor "de face".
-      amount: (session.amount_total ?? 0) / 100,
-      status: isConfirmed ? 'CONFIRMED' : 'IGNORED',
+      eventType: event.type,
+      status: 'IGNORED',
+      paymentId: null,
+      externalReference: null,
+      paymentExternalReference: event.id,
+      providerPaymentIntentId: null,
+      currency: null,
+      amountInMinor: 0,
+      ...overrides,
     };
   }
 
-  // Mesma convenção do Mercado Pago: "<userId>:<planId>" (ver design.md).
-  private parseExternalReference(reference: string | null | undefined): string | null {
-    if (!reference) {
-      return null;
+  private fromSession(
+    event: Stripe.Event,
+    kind: 'completed' | 'succeeded' | 'failed' | 'expired',
+  ): NormalizedPaymentEvent {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const reference = this.parseSessionReference(session);
+    const common = {
+      ...reference,
+      paymentExternalReference: session.id,
+      providerPaymentIntentId: this.idOf(session.payment_intent),
+      currency: session.currency ? session.currency.toLowerCase() : null,
+      // `amount_total` já vem na menor unidade da moeda: nunca dividir por 100.
+      amountInMinor: session.amount_total ?? 0,
+    };
+
+    if (kind === 'failed') return this.base(event, { ...common, status: 'FAILED' });
+    if (kind === 'expired') return this.base(event, { ...common, status: 'EXPIRED' });
+
+    if (session.payment_status === 'paid') {
+      return this.base(event, { ...common, status: 'CONFIRMED' });
     }
-    const [userId, planId] = reference.split(':');
-    if (!userId || !planId) {
-      return null;
+    // Boleto/débito: o `completed` chega "unpaid" e só `async_payment_succeeded` confirma.
+    return this.base(event, {
+      ...common,
+      status: 'IGNORED',
+      ignoredReason: kind === 'completed' ? 'async_payment_pending' : 'session_not_paid',
+    });
+  }
+
+  private fromPaymentIntentFailed(event: Stripe.Event): NormalizedPaymentEvent {
+    const intent = event.data.object as Stripe.PaymentIntent;
+    return this.base(event, {
+      status: 'FAILED',
+      paymentId: this.paymentIdOf(intent.metadata),
+      providerPaymentIntentId: intent.id,
+      currency: intent.currency ? intent.currency.toLowerCase() : null,
+      amountInMinor: intent.amount ?? 0,
+    });
+  }
+
+  private fromChargeRefunded(event: Stripe.Event): NormalizedPaymentEvent {
+    const charge = event.data.object as Stripe.Charge;
+    const common = {
+      paymentId: this.paymentIdOf(charge.metadata),
+      providerPaymentIntentId: this.idOf(charge.payment_intent),
+      currency: charge.currency ? charge.currency.toLowerCase() : null,
+      amountInMinor: charge.amount ?? 0,
+    };
+    const fullyRefunded = charge.refunded === true || charge.amount_refunded >= charge.amount;
+    if (!fullyRefunded) {
+      return this.base(event, { ...common, status: 'IGNORED', ignoredReason: 'partial_refund' });
     }
-    return reference;
+    return this.base(event, { ...common, status: 'REVERSED', reversalKind: 'refunded' });
+  }
+
+  private fromDispute(event: Stripe.Event, kind: 'created' | 'closed'): NormalizedPaymentEvent {
+    const dispute = event.data.object as Stripe.Dispute;
+    const common = {
+      paymentId: this.paymentIdOf(dispute.metadata),
+      providerPaymentIntentId: this.idOf(dispute.payment_intent),
+      currency: dispute.currency ? dispute.currency.toLowerCase() : null,
+      amountInMinor: dispute.amount ?? 0,
+    };
+    if (kind === 'created') {
+      // Decisão do produto: revoga já na abertura (restaura se a disputa for ganha).
+      return this.base(event, { ...common, status: 'REVERSED', reversalKind: 'charged_back' });
+    }
+    if (dispute.status === 'won') {
+      return this.base(event, { ...common, status: 'RESTORED' });
+    }
+    return this.base(event, {
+      ...common,
+      status: 'IGNORED',
+      ignoredReason: `dispute_closed_${dispute.status}`,
+    });
+  }
+
+  /**
+   * `Payment.id` puro em `metadata.payment_id` / `client_reference_id`; o formato composto
+   * "<userId>:<planId>[:<paymentId>]" continua aceito para sessões criadas antes desta change.
+   */
+  private parseSessionReference(session: Stripe.Checkout.Session): {
+    paymentId: string | null;
+    externalReference: string | null;
+  } {
+    const fromMetadata = this.paymentIdOf(session.metadata);
+    const clientReference = session.client_reference_id ?? null;
+
+    if (clientReference && UUID_PATTERN.test(clientReference)) {
+      return { paymentId: fromMetadata ?? clientReference, externalReference: null };
+    }
+    if (clientReference) {
+      const [userId, planId] = clientReference.split(':');
+      if (userId && planId) {
+        return { paymentId: fromMetadata, externalReference: clientReference };
+      }
+    }
+    return { paymentId: fromMetadata, externalReference: null };
+  }
+
+  private paymentIdOf(metadata: StripeMetadata): string | null {
+    const value = metadata?.payment_id;
+    return value && UUID_PATTERN.test(value) ? value : null;
+  }
+
+  private idOf(value: string | { id: string } | null | undefined): string | null {
+    if (!value) return null;
+    return typeof value === 'string' ? value : value.id;
   }
 
   private getClientOrThrow(message: string): Stripe {

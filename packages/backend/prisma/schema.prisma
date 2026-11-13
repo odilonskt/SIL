@@ -72,6 +72,15 @@ model AiGeneration {
   productId String?
   // true = servido do cache: não gasta cota mensal, conta no limite por minuto.
   cached    Boolean  @default(false)
+  // Colunas de uso/auditoria (change gerar-copy-ia-por-canal-e-idioma):
+  // tokens de entrada/saida reportados pelo provedor, canal pedido e
+  // resultado final da geracao. Aditivas: nunca mudam a logica de cota em
+  // assertCanGenerateAi/recordAiGeneration, so adicionam dado para custo/auditoria.
+  inputTokens  Int?
+  outputTokens Int?
+  channel      SocialPlatform?
+  // ex.: "success", "validation_failed", "provider_error".
+  result       String?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -379,6 +388,7 @@ model Plan {
   isActive                  Boolean        @default(true)
   createdAt                 DateTime       @default(now())
   subscriptions             Subscription[]
+  prices                    PlanPrice[]
 
   @@unique([tier, billingCycle])
 }
@@ -403,10 +413,41 @@ model Payment {
   // Instante da confirmação (webhook approved). A ordem entre pagamentos do mesmo usuário na revogação por
   // reembolso usa este campo, não `createdAt` (que é o do checkout). Null em linhas anteriores: cai no createdAt.
   confirmedAt        DateTime?
+  // ISO 4217 minúsculo ("brl", "usd"...). Nulo só em linhas anteriores ao backfill (a migration grava "brl").
+  currency           String?
+  // Valor exato na menor unidade da moeda (centavos; JPY = ienes). `amount` (Float) fica por compatibilidade
+  // com telas antigas e deixa de ser a fonte de verdade.
+  amountInMinor      Int
+  // Fim do prazo do checkout (Stripe). Nulo no Mercado Pago. PENDING vencido vira EXPIRED (job expire-pending).
+  expiresAt          DateTime?
+  // payment_intent da Stripe, guardado na confirmação para casar charge.refunded e charge.dispute.* (que não
+  // trazem a Checkout Session).
+  providerPaymentIntentId String?
+  // Plano que o checkout vendeu. Estorno/disputa da Stripe (que não trazem a sessão) e a restauração após
+  // disputa ganha dependem dele. Nulo em linhas anteriores e no Mercado Pago (a referência traz o plano).
+  planId             String?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 
   @@index([userId])
+  @@index([status, expiresAt])
+  @@index([providerPaymentIntentId])
+}
+
+// Preço do plano por moeda (checkout Stripe). `Plan.priceInCents` segue sendo o preço BRL. Sem conversão
+// cambial em runtime: cada linha é um preço decidido pelo produto.
+model PlanPrice {
+  id          String   @id @default(uuid())
+  planId      String
+  // ISO 4217 minúsculo.
+  currency    String
+  // Menor unidade da moeda (USD/EUR/BRL: centavos; JPY: ienes).
+  amountMinor Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  plan        Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, currency])
 }
 
 model Coupon {
@@ -654,6 +695,20 @@ model Campaign {
   maxPrice           Float?
   minDiscountPercent Float?
   minRating          Float?
+  // TEMPLATE (padrao): runOnce renderiza template.body, comportamento atual
+  // inalterado. AI: runOnce tenta gerar texto por IA primeiro e cai no
+  // template normal (ainda obrigatorio via templateId) em qualquer falha
+  // (sem chave, timeout, erro do provedor, validacao reprovada nas 2
+  // tentativas) - ver design.md D6 da change gerar-copy-ia-por-canal-e-idioma.
+  contentStrategy    ContentStrategy @default(TEMPLATE)
+  // Opt-in explicito exigido para publicar texto de IA sem revisao humana em
+  // approvalMode = AUTOMATIC. Em SEMI_AUTOMATIC este campo nao importa: toda
+  // geracao de IA vira rascunho para aprovacao, como o fluxo atual de template.
+  aiAutoPublishOptIn Boolean        @default(false)
+  // Idioma/tom usados na geracao por IA quando contentStrategy = AI; nao
+  // afetam o fluxo TEMPLATE.
+  aiLocale           String?
+  aiTone             String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -680,13 +735,16 @@ model CampaignProduct {
 }
 
 model MarketplaceTag {
-  id           String      @id @default(uuid())
-  userId       String
-  marketplace  Marketplace
-  affiliateTag String
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String               @id @default(uuid())
+  userId        String
+  marketplace   Marketplace
+  affiliateTag  String
+  status        MarketplaceTagStatus @default(PENDING)
+  lastCheckedAt DateTime?
+  lastError     String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, marketplace])
 }
@@ -795,6 +853,12 @@ enum CouponStatus {
   PAUSED
 }
 
+enum MarketplaceTagStatus {
+  PENDING
+  CONNECTED
+  INVALID
+}
+
 enum Marketplace {
   MERCADO_LIVRE
   AMAZON
@@ -866,6 +930,8 @@ enum PaymentStatus {
   CONFIRMED
   FAILED
   REFUNDED
+  // Checkout vencido sem pagamento (Stripe). Pagamento confirmado depois ainda vira CONFIRMED.
+  EXPIRED
 }
 
 enum WebhookEventStatus {
@@ -934,6 +1000,11 @@ enum CampaignApprovalMode {
   AUTOMATIC
   SEMI_AUTOMATIC
   MANUAL
+}
+
+enum ContentStrategy {
+  TEMPLATE
+  AI
 }
 
 // Request logging for audit trail and anomaly detection

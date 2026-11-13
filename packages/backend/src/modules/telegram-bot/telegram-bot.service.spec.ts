@@ -227,6 +227,13 @@ describe('TelegramBotService', () => {
       expect(JSON.stringify(rows[0])).not.toContain(lastCode());
     });
 
+    it('e-mail com outra caixa encontra a conta (#76)', async () => {
+      user('u1', 'v@x.com');
+      await send(111, '/vincular V@X.com');
+
+      expect(mail.sendTelegramLinkCodeEmail).toHaveBeenCalledWith('v@x.com', expect.any(String));
+    });
+
     it('segundo pedido do mesmo telegramId invalida o anterior', async () => {
       user('u1', 'a@x.com');
       user('u2', 'b@x.com');

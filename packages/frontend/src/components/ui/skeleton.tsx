@@ -72,12 +72,13 @@ function SkeletonPageHeader({
   );
 }
 
-/** Cartão de métrica: título `text-sm` e valor `text-2xl` (mesmos paddings dos cartões reais). */
+/** Cartão de métrica: título `text-sm`, selo do ícone à direita e valor `text-2xl` (como os cartões reais). */
 function SkeletonStat({ className }: Readonly<{ className?: string }>) {
   return (
     <Card aria-hidden="true" className={className}>
-      <CardHeader className="pb-2">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <Skeleton className="h-3.5 w-24" />
+        <Skeleton className="size-8 shrink-0 rounded-2xl" />
       </CardHeader>
       <CardContent>
         <Skeleton className="h-8 w-16" />

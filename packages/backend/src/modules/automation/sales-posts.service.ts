@@ -13,6 +13,7 @@ import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { DEFAULT_POSTS_LIMIT } from './dto/list-sales-posts-query.dto';
 import { SocialPublishResult } from './publishers/social-publisher.interface';
+import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
 import { assertValidSalesPostTransition } from './sales-post-transitions';
@@ -77,11 +78,11 @@ export class SalesPostsService {
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
+    private readonly publishGuard: PublishGuardService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
     await this.planAccess.assertUserActive(userId);
-    await this.planAccess.assertCanPublish(userId);
 
     if (dto.affiliateLinkId) {
       await this.assertAffiliateLinkUsable(userId, dto.affiliateLinkId);
@@ -89,28 +90,35 @@ export class SalesPostsService {
 
     const connections = await this.prisma.socialConnection.findMany({
       where: { id: { in: dto.connectionIds }, userId, isActive: true },
-      select: { id: true },
+      select: { id: true, label: true },
     });
 
     if (connections.length !== dto.connectionIds.length) {
       throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
     }
 
-    const salesPost = await this.prisma.salesPost.create({
-      data: {
-        userId,
-        message: dto.message,
-        imageUrl: dto.imageUrl,
-        affiliateLinkId: dto.affiliateLinkId,
-        status: 'SCHEDULED',
-        targets: {
-          create: connections.map((connection) => ({
-            connectionId: connection.id,
-            status: 'SCHEDULED',
-          })),
+    // Sob a trava por usuário, numa transação só: cota (#63, sem estourar em paralelo) e o intervalo mínimo por canal
+    // do composer (#68, 429 CADENCE_TOO_SOON), antes de criar.
+    const salesPost = await this.prisma.$transaction(async (tx) => {
+      await lockUserPublishing(tx, userId);
+      await this.planAccess.assertCanPublish(userId, tx);
+      await this.publishGuard.assertCadence(tx, { userId, targets: connections, when: new Date() });
+      return tx.salesPost.create({
+        data: {
+          userId,
+          message: dto.message,
+          imageUrl: dto.imageUrl,
+          affiliateLinkId: dto.affiliateLinkId,
+          status: 'SCHEDULED',
+          targets: {
+            create: connections.map((connection) => ({
+              connectionId: connection.id,
+              status: 'SCHEDULED',
+            })),
+          },
         },
-      },
-      select: { id: true },
+        select: { id: true },
+      });
     });
 
     await this.enqueueOrFail(salesPost.id);
@@ -216,8 +224,6 @@ export class SalesPostsService {
   async approve(userId: string, id: string) {
     await this.planAccess.assertUserActive(userId);
     const salesPost = await this.getOwnedDraft(userId, id);
-    // A cota é consumida ao sair de DRAFT (o rascunho não conta, ver PlanAccessService.assertCanPublish).
-    await this.planAccess.assertCanPublish(userId);
 
     // Reverifica no momento da aprovação (não só na criação do rascunho):
     // um canal pode ter sido desconectado/desativado nesse meio-tempo.
@@ -287,6 +293,11 @@ export class SalesPostsService {
     next: 'SCHEDULED' | 'CANCELED',
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      if (next === 'SCHEDULED') {
+        // A cota é consumida ao sair de DRAFT (#63): contada sob a trava do usuário, na transação da transição.
+        await lockUserPublishing(tx, userId);
+        await this.planAccess.assertCanPublish(userId, tx);
+      }
       const { count } = await tx.salesPost.updateMany({
         where: { id, userId, status: 'DRAFT' },
         data: { status: next },

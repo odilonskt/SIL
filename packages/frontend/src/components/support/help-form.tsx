@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -104,7 +105,7 @@ export function HelpForm() {
   if (isAuthLoading) {
     return (
       <div className="mx-auto max-w-2xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -185,7 +186,7 @@ export function HelpForm() {
           <CardTitle className="text-lg">Seus chamados</CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoadingTickets && <div className="h-24 animate-pulse rounded-lg bg-muted" />}
+          {isLoadingTickets && <SkeletonList count={3} />}
           {!isLoadingTickets && tickets.length === 0 && (
             <p className="text-sm text-muted-foreground">Você ainda não abriu nenhum chamado.</p>
           )}

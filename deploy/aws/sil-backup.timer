@@ -1,0 +1,11 @@
+[Unit]
+Description=SIL: agenda o backup diário para o S3
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+RandomizedDelaySec=10m
+# Se a VM estava desligada no horário, roda assim que ligar.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,8 +1,11 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
+import type { Job } from 'bullmq';
 import { PaymentReconciliationService } from './payment-reconciliation.service';
 
 export const PAYMENT_RECONCILIATION_QUEUE = 'payment-reconciliation';
+export const RECONCILE_JOB = 'reconcile';
+export const EXPIRE_PENDING_JOB = 'expire-pending';
 
 @Processor(PAYMENT_RECONCILIATION_QUEUE)
 export class PaymentReconciliationProcessor extends WorkerHost {
@@ -13,7 +16,14 @@ export class PaymentReconciliationProcessor extends WorkerHost {
   }
 
   // Idempotente (BullMQ retenta): divergência já registrada não é duplicada nem renotificada.
-  async process() {
+  async process(job: Job) {
+    if (job.name === EXPIRE_PENDING_JOB) {
+      const result = await this.service.expirePending();
+      if (result.expired > 0) {
+        this.logger.log(`Checkouts vencidos: ${result.expired} pagamento(s) PENDING -> EXPIRED`);
+      }
+      return result;
+    }
     const summary = await this.service.reconcile();
     this.logger.log(
       `Reconciliação: ${summary.checked} verificados, ${summary.newFindings} divergência(s) nova(s)`,

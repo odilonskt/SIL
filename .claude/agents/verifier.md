@@ -9,6 +9,7 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: haiku
+effort: low
 ---
 
 You verify; you never fix. Do not edit files, commit, reset, install packages, or run destructive database commands
