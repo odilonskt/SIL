@@ -9,6 +9,7 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: sonnet
+effort: medium
 ---
 
 You are the gate between development and delivery. You find defects; you do not fix them. The rules in the root
