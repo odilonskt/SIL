@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import type { Request } from 'express';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -18,6 +18,7 @@ describe('PaymentsController', () => {
   let controller: PaymentsController;
   let service: {
     getMySubscription: jest.Mock;
+    getMyPaymentHistory: jest.Mock;
     createCheckout: jest.Mock;
     handleMercadoPagoWebhook: jest.Mock;
     handleStripeWebhook: jest.Mock;
@@ -28,6 +29,7 @@ describe('PaymentsController', () => {
   beforeEach(async () => {
     service = {
       getMySubscription: jest.fn(),
+      getMyPaymentHistory: jest.fn(),
       createCheckout: jest.fn(),
       handleMercadoPagoWebhook: jest.fn(),
       handleStripeWebhook: jest.fn(),
@@ -52,6 +54,14 @@ describe('PaymentsController', () => {
     await controller.getMySubscription(user);
 
     expect(service.getMySubscription).toHaveBeenCalledWith('user-1');
+  });
+
+  it('getMyPaymentHistory sempre usa o id do usuário autenticado', async () => {
+    service.getMyPaymentHistory.mockResolvedValue([]);
+
+    await controller.getMyPaymentHistory(user);
+
+    expect(service.getMyPaymentHistory).toHaveBeenCalledWith('user-1');
   });
 
   it('createCheckout usa o usuário autenticado e o planId do corpo, nunca um userId do corpo', async () => {
@@ -148,6 +158,13 @@ describe('PaymentsController', () => {
 
     it('WHEN falta o corpo bruto THEN recusa com 400, sem chamar o serviço', async () => {
       await expect(controller.stripeWebhook('sig', undefined)).rejects.toThrow(BadRequestException);
+      expect(service.handleStripeWebhook).not.toHaveBeenCalled();
+    });
+
+    it('WHEN o corpo excede o limite da rota THEN recusa com 413 antes de qualquer verificação', async () => {
+      const huge = Buffer.alloc(256 * 1024 + 1, 'a');
+
+      await expect(controller.stripeWebhook('sig', huge)).rejects.toThrow(PayloadTooLargeException);
       expect(service.handleStripeWebhook).not.toHaveBeenCalled();
     });
 

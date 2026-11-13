@@ -3,6 +3,13 @@
 O que muda ao rodar o backend (`packages/backend/Dockerfile`, alvo `production`) na AWS, seja ECS/Fargate, EC2 ou
 App Runner. Frontend: [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md). Ordem geral do lançamento: [GO_LIVE.md](GO_LIVE.md).
 
+## Deploy automático
+
+`.github/workflows/deploy-aws.yml` sobe na EC2 (via SSM, sem SSH) a imagem `main-<sha>` assim que "Backend - Publicar
+imagem" termina na main; rollback é rodar o workflow à mão com a tag anterior. Variáveis do environment `production`:
+`AWS_REGION`, `AWS_ROLE_ARN` (role OIDC com `ssm:SendCommand` na instância), `AWS_INSTANCE_ID`, `AWS_APP_DIR` e,
+opcional, `API_URL`.
+
 ## Imagem e migração
 
 - Imagem: `docker build -f packages/backend/Dockerfile --target production .` a partir da raiz, ou a publicada pelo

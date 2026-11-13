@@ -252,4 +252,30 @@ describe('PaymentReconciliationService', () => {
     await expect(service.reconcile(NOW)).rejects.toThrow('API fora');
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
   });
+
+  describe('expirePending (checkout Stripe vencido)', () => {
+    function buildExpiry(count: number) {
+      const { prisma, service } = build([]);
+      const payment = { updateMany: jest.fn().mockResolvedValue({ count }) };
+      (prisma as unknown as { payment: unknown }).payment = payment;
+      return { payment, service };
+    }
+
+    it('só PENDING com expiresAt no passado vira EXPIRED (Mercado Pago, confirmados e no prazo ficam)', async () => {
+      const { payment, service } = buildExpiry(3);
+
+      const result = await service.expirePending(NOW);
+
+      expect(result).toEqual({ expired: 3 });
+      expect(payment.updateMany).toHaveBeenCalledWith({
+        where: { status: 'PENDING', expiresAt: { lt: NOW } },
+        data: { status: 'EXPIRED' },
+      });
+    });
+
+    it('é idempotente: sem vencidos devolve 0', async () => {
+      const { service } = buildExpiry(0);
+      await expect(service.expirePending(NOW)).resolves.toEqual({ expired: 0 });
+    });
+  });
 });

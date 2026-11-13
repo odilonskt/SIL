@@ -485,6 +485,7 @@ describe('SalesPostsService', () => {
 
   describe('dispatch (retry seguro)', () => {
     const target = (connectionId: string, platform = 'TELEGRAM', isActive = true) => ({
+      id: `target-${connectionId}`,
       connectionId,
       connection: { platform, credential: `enc-${connectionId}`, isActive },
     });
@@ -502,6 +503,16 @@ describe('SalesPostsService', () => {
       prisma.salesPostTarget.updateMany.mock.calls
         .map(([arg]) => arg)
         .find((arg) => arg.where.connectionId === connectionId);
+    const claimCallFor = (targetId: string) =>
+      prisma.salesPostTarget.updateMany.mock.calls
+        .map(([arg]) => arg)
+        .find((arg) => arg.where.id === targetId);
+
+    beforeEach(() => {
+      // Claim atômico (#67): por padrão todo alvo consegue ser reivindicado (count: 1); os testes de corrida
+      // sobrescrevem isso por alvo.
+      prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 1 });
+    });
 
     it('post sem nenhum alvo fecha como FAILED, nunca SENT (canal removido entre agendar e despachar, #70)', async () => {
       prisma.salesPost.findUnique.mockResolvedValue(post([]));
@@ -762,6 +773,129 @@ describe('SalesPostsService', () => {
 
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
       expect(prisma.salesPost.update).not.toHaveBeenCalled();
+    });
+
+    describe('claim por alvo e lotes (#67, #71)', () => {
+      it('dois dispatch do mesmo post: o alvo já reivindicado por outra execução não é publicado de novo', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a'), target('conn-b')]));
+        publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });
+        // conn-a livre (claim concede); conn-b já reivindicado por outra execução (count 0).
+        prisma.salesPostTarget.updateMany.mockImplementation(({ where }) =>
+          Promise.resolve({ count: where.id === 'target-conn-b' ? 0 : 1 }),
+        );
+        prisma.salesPostTarget.findMany.mockResolvedValue([
+          { status: 'SENT' },
+          { status: 'SCHEDULED' },
+        ]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publisherRegistry.resolve).toHaveBeenCalledTimes(1);
+        expect(writtenFor('conn-b')).toBeUndefined();
+        // conn-b segue SCHEDULED (a outra execução é a dona): o post não é fechado por esta execução.
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      });
+
+      it('todos os alvos já reivindicados: não publica, não grava e não lança', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')]));
+        prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 0 });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SCHEDULED' }]);
+
+        await expect(service.dispatch('post-1', 'job-1')).resolves.toBeUndefined();
+
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      });
+
+      it('o claim exige status SCHEDULED e claimedAt nulo ou expirado, e grava claimedAt', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')]));
+        publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        const claimCall = claimCallFor('target-conn-a');
+        expect(claimCall.where).toMatchObject({
+          id: 'target-conn-a',
+          status: 'SCHEDULED',
+          OR: [{ claimedAt: null }, { claimedAt: { lt: expect.any(Date) } }],
+        });
+        expect(claimCall.data.claimedAt).toBeInstanceOf(Date);
+      });
+
+      it('o corte de expiração do claim é de 5 minutos', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-a')]));
+        publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        const { where, data } = claimCallFor('target-conn-a');
+        const cutoff: Date = where.OR[1].claimedAt.lt;
+        expect(data.claimedAt.getTime() - cutoff.getTime()).toBe(5 * 60 * 1000);
+      });
+
+      it('ao gravar o resultado (sucesso, falha ou retentativa) solta o claim', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('c-ok'), target('c-bad', 'DISCORD'), target('c-retry', 'LINE')]),
+        );
+        publishers({
+          TELEGRAM: jest.fn().mockResolvedValue({ success: true }),
+          DISCORD: jest.fn().mockResolvedValue({ success: false, errorMessage: 'X' }),
+          LINE: jest.fn().mockResolvedValue({ success: false, retryable: true }),
+        });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SCHEDULED' }]);
+
+        await expect(service.dispatch('post-1', 'job-1')).rejects.toBeInstanceOf(
+          RetryableDispatchError,
+        );
+
+        expect(writtenFor('c-ok').data).toMatchObject({ status: 'SENT', claimedAt: null });
+        expect(writtenFor('c-bad').data).toMatchObject({ status: 'FAILED', claimedAt: null });
+        expect(writtenFor('c-retry').data).toMatchObject({ status: 'SCHEDULED', claimedAt: null });
+      });
+
+      it('post com mais alvos que o lote: publish roda em ondas de 5, nunca tudo de uma vez', async () => {
+        const connectionIds = Array.from({ length: 7 }, (_, i) => `conn-${i}`);
+        prisma.salesPost.findUnique.mockResolvedValue(post(connectionIds.map((id) => target(id))));
+        prisma.salesPostTarget.findMany.mockResolvedValue(
+          connectionIds.map(() => ({ status: 'SENT' })),
+        );
+
+        let inFlight = 0;
+        let maxInFlight = 0;
+        const resolvers: Array<() => void> = [];
+        const publish = jest.fn().mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              inFlight += 1;
+              maxInFlight = Math.max(maxInFlight, inFlight);
+              resolvers.push(() => {
+                inFlight -= 1;
+                resolve({ success: true });
+              });
+            }),
+        );
+        publishers({ TELEGRAM: publish });
+        const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+        const done = service.dispatch('post-1', 'job-1');
+
+        await flush();
+        expect(publish).toHaveBeenCalledTimes(5);
+        expect(maxInFlight).toBeLessThanOrEqual(5);
+
+        resolvers.splice(0).forEach((resolve) => resolve());
+        await flush();
+        expect(publish).toHaveBeenCalledTimes(7);
+
+        resolvers.splice(0).forEach((resolve) => resolve());
+        await done;
+
+        for (const id of connectionIds) {
+          expect(writtenFor(id).data).toMatchObject({ status: 'SENT' });
+        }
+      });
     });
   });
 });
