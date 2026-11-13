@@ -92,3 +92,6 @@ yarn ci:agent <stage>                        # local validation (GitHub Actions 
 - Env vars are declared in `packages/backend/src/config/env.schema.ts` (Zod) before use; no bare `process.env.X`.
 - Plan and subscription limits go through `PlanAccessService`, not ad hoc `Subscription`/`Plan` queries.
 - Business logic lives in the owning module's service; extend it instead of duplicating rules elsewhere.
+- Before changing product behavior, check its rule in `docs/business-rules/` (skill `regras-de-negocio`): cite the
+  `BR-` ID, never change commercial values or settle an open question without the owner, update the catalog in the
+  same PR.
