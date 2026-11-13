@@ -1,0 +1,84 @@
+# Pagamentos (Mercado Pago e Stripe)
+
+Código em `packages/backend/src/modules/payments/`. Spec: `openspec/changes/stripe-pagamento-global/`.
+
+## Provedores
+
+| | Mercado Pago | Stripe |
+| --- | --- | --- |
+| Moeda | Só BRL (`Payment.currency = "brl"`) | `brl`, `usd`, `eur` por padrão (`STRIPE_ENABLED_CURRENCIES`) |
+| Preço | `Plan.priceInCents` | `PlanPrice(planId, currency, amountMinor)`, sem conversão cambial |
+| Prazo do checkout | Sem prazo (`expiresAt` nulo) | `STRIPE_CHECKOUT_TTL_MINUTES` (30 a 1440) |
+| Webhook | `POST /payments/webhooks/mercadopago` (`x-signature`; o status real vem da API) | `POST /payments/webhooks/stripe` (`Stripe-Signature`) |
+
+O provider é explícito no DTO (`provider`, padrão `mercadopago`). Chaves `sk_test_*` e `sk_live_*` têm o mesmo
+comportamento; o boot só loga o modo (`test` ou `live`), nunca a chave. Variáveis: `docs/ENVIRONMENT_VARIABLES.md`.
+
+## Id do pagamento
+
+`Payment.id` (uuid) nasce em `createCheckout` e é o número da transação do checkout ao recibo:
+
+- Stripe: `client_reference_id`, `metadata.payment_id` (também em `payment_intent_data.metadata`) e a
+  `Idempotency-Key` `payment:<Payment.id>` da criação da sessão (reenvio por timeout devolve a mesma sessão).
+- Mercado Pago: 3º segmento do `external_reference` (`<userId>:<planId>:<paymentId>`).
+- Exposto em `GET /payments/me/history` (só os pagamentos do usuário autenticado) e na resposta do checkout
+  (`transactionId`).
+
+`Payment.externalReference` nasce `pending:<id>` e vira o id do provedor (Session da Stripe) na confirmação; não é o
+número exibido ao usuário. `providerPaymentIntentId` é gravado na confirmação: `charge.*` e disputas não trazem a
+Session e são casados por ele. `Payment.planId` guarda o plano vendido.
+
+## Valor e moeda
+
+`Payment.amountInMinor` (inteiro na menor unidade) e `Payment.currency` (ISO 4217 minúsculo) são a fonte de verdade;
+`Payment.amount` (Float) fica por compatibilidade. Moedas sem casas (JPY, KRW...) e com 3 casas (BHD, KWD...) seguem
+`utils/currency.ts`: nunca se divide por 100 às cegas. O desconto de indicação incide sobre o preço da moeda. Stripe
+Tax (`automatic_tax`) só liga com `STRIPE_TAX_ENABLED=true` e exige cadastro fiscal no painel.
+
+## Prazo e expiração
+
+A sessão é criada com `expires_at = agora + TTL + 1 min` (a folga evita que um TTL de 30 min chegue à Stripe com
+menos de 30; o total nunca passa de 24 h) e `Payment.expiresAt` guarda o mesmo instante. Expiram por dois caminhos:
+
+- Job `expire-pending` na fila `payment-reconciliation` (a cada 5 min, só com `STRIPE_SECRET_KEY`): `PENDING` com
+  `expiresAt` vencido vira `EXPIRED`. Não toca Mercado Pago, confirmados nem pagamentos no prazo.
+- Evento `checkout.session.expired`.
+
+Confirmação válida depois de `EXPIRED` (ou `FAILED`, nova tentativa de cartão) vira `CONFIRMED` e ativa o plano.
+
+## Eventos da Stripe
+
+| Evento | Efeito |
+| --- | --- |
+| `checkout.session.completed` (`paid`) | Confirma: valida valor e moeda, ativa a assinatura |
+| `checkout.session.completed` (`unpaid`) | Ignorado; boleto/débito só confirmam em `async_payment_succeeded` |
+| `checkout.session.async_payment_succeeded` | Confirma |
+| `checkout.session.async_payment_failed`, `payment_intent.payment_failed` | `PENDING` -> `FAILED`; não ativa nem revoga |
+| `checkout.session.expired` | `PENDING` -> `EXPIRED` |
+| `charge.refunded` total | `REFUNDED` + revoga (`PAYMENT_REFUNDED`); parcial só audita (`PAYMENT_PARTIAL_REFUND`) |
+| `charge.dispute.created` | Revoga na abertura (`PAYMENT_CHARGED_BACK`) |
+| `charge.dispute.closed` ganha | Volta a `CONFIRMED`, reativa o plano se o período pago segue vigente e não há pagamento mais recente (`PAYMENT_DISPUTE_WON`); perdida só audita (`PAYMENT_DISPUTE_LOST`) |
+| outros | `200` sem efeito |
+
+Revogação segue a regra única de `applyReversedPayment` (entrada neutra, igual para os dois provedores): não revoga
+se há pagamento confirmado mais recente ou se a assinatura já está em outro plano.
+
+## Segurança do webhook
+
+1. Corpo acima de 256 KB: `413` antes de qualquer verificação.
+2. Assinatura e tolerância de timestamp (`STRIPE_WEBHOOK_TOLERANCE_SECONDS`, padrão 300): falha = `401` genérico,
+   sem ler banco nem gravar `WebhookEvent`.
+3. `WebhookEvent` `RECEIVED` antes do efeito (chave `(provider, event.id)`), claim atômico e efeitos na mesma
+   transação. Reentrega de evento já processado: `200` com `duplicate: true`.
+4. Valor e moeda do evento são comparados ao `Payment` gravado; divergência não ativa, marca `FAILED`, grava
+   `PAYMENT_AMOUNT_MISMATCH` e responde `200`. Sem `Payment` correspondente: `PAYMENT_UNMATCHED_REFERENCE`.
+5. Evento fora de ordem (estorno antes da confirmação): erro `503` controlado, `WebhookEvent` `FAILED`, a Stripe
+   reentrega.
+6. Logs e `WebhookEvent.lastError` só têm `event.id`, tipo e mensagem truncada; nunca payload nem dados pessoais.
+
+## Pendências de produto
+
+- Preços USD/EUR do seed são uma proposta derivada do BRL (`prisma/seed.ts`), para revisão do produto. O seed não
+  sobrescreve USD/EUR já ajustados.
+- Comissão de indicação só é registrada para pagamentos do Mercado Pago (BRL).
+- Frontend (seletor de moeda, status com id e prazo): Fase 3, fora desta change.

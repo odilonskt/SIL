@@ -8,8 +8,10 @@ import { ReferralsModule } from '../referrals/referrals.module';
 import { RedisModule } from '../shared/redis/redis.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import {
+  EXPIRE_PENDING_JOB,
   PAYMENT_RECONCILIATION_QUEUE,
   PaymentReconciliationProcessor,
+  RECONCILE_JOB,
 } from './payment-reconciliation.processor';
 import { PaymentReconciliationService } from './payment-reconciliation.service';
 import { PaymentsController } from './payments.controller';
@@ -22,6 +24,9 @@ import { StripeProvider } from './providers/stripe.provider';
 
 // Único lugar que precisa ser editado ao adicionar um novo provedor de
 // pagamento (mesmo padrão de `MARKETPLACE_PROVIDER_CLASSES`).
+// Varredura de checkouts vencidos: a cada 5 min (o prazo do checkout é de 30 min ou mais).
+const EXPIRE_PENDING_INTERVAL_MS = 5 * 60 * 1000;
+
 const PAYMENT_PROVIDER_CLASSES = [MercadoPagoProvider, StripeProvider] as const;
 
 @Module({
@@ -57,8 +62,20 @@ export class PaymentsModule implements OnModuleInit {
   ) {}
 
   // Idempotente por id: reiniciar o app só atualiza o agendador existente. Sem
-  // token do Mercado Pago não há o que reconciliar (o job falharia todo dia).
+  // token do Mercado Pago não há o que reconciliar (o job falharia todo dia); sem
+  // Stripe não há checkout com prazo a expirar.
   async onModuleInit() {
+    if (this.config.get<string>('STRIPE_SECRET_KEY')) {
+      await this.queue.upsertJobScheduler(
+        'payment-expire-pending',
+        { every: EXPIRE_PENDING_INTERVAL_MS },
+        {
+          name: EXPIRE_PENDING_JOB,
+          opts: { attempts: 3, removeOnComplete: { count: 5 }, removeOnFail: { count: 5 } },
+        },
+      );
+    }
+
     if (!this.config.get<string>('MERCADOPAGO_ACCESS_TOKEN')) {
       this.logger.warn('MERCADOPAGO_ACCESS_TOKEN ausente: reconciliação de pagamentos desativada');
       return;
@@ -67,7 +84,7 @@ export class PaymentsModule implements OnModuleInit {
       'payment-reconciliation-daily',
       { pattern: '0 6 * * *' }, // 06:00 UTC (03:00 em Brasília)
       {
-        name: 'reconcile',
+        name: RECONCILE_JOB,
         opts: { attempts: 3, removeOnComplete: { count: 7 }, removeOnFail: { count: 7 } },
       },
     );

@@ -20,9 +20,12 @@ próximo" é este laço. O que não precisa de modelo é script: a fila vem de `
    depender de PR ainda não mergeado). Nunca edite o checkout principal nem o worktree de outro agente.
 4. **Executar.** Siga `agent-flow` (spec-writer, `backend`/`frontend`, `qa`, `devops`, `reviewer`; `security` e
    `migrations` quando tocar auth, pagamentos, chaves, segredos ou `schema.prisma`). Passe contexto, não conclusões.
+   **Valide com `yarn ci:agent all`** (o GitHub Actions pode estar parado: `docs/CI_AGENTES.md`): conflito com a
+   `develop`, migrations, tsc, ESLint e jest dos arquivos alterados, e2e do `AppModule`. As etapas pesadas esperam na
+   fila e recusam rodar sem RAM; não rode jest por fora dela quando houver outro agente.
 5. **Fechar a tarefa.** Com `REVIEW VERDICT: APPROVE` (e `SECURITY VERDICT: PASS` se rodou): abra o PR somente se o
    usuário já autorizou PRs nesta sessão (`Refs #n`, nunca `Closes`; corpo em pt-BR com o que foi e o que NÃO foi
-   verificado). **Merge só com pedido explícito do usuário.** `BLOCKED`/teto de 2 rodadas dev-QA: comente a pergunta
+   verificado; depois de abrir, `yarn ci:agent pr --pr <n>` confere o corpo). **Merge só com pedido explícito do usuário.** `BLOCKED`/teto de 2 rodadas dev-QA: comente a pergunta
    objetiva na issue, registre-a no relatório e siga para a próxima (não trave o laço).
 6. **Chamar a próxima.** Volte ao passo 1. Pare quando: a fila esvaziar; dois bloqueios seguidos exigirem o dono; o
    usuário mandar parar; ou aparecer erro de limite de uso (429): não relance agentes em cascata, reporte o ponto e

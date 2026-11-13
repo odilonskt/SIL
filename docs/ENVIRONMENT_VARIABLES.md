@@ -52,6 +52,10 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
+| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-opus-5` |
+| `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
+| `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
+| `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
@@ -62,8 +66,12 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |
 | `TELEGRAM_WEBHOOK_SECRET` | Segredo do webhook `POST /telegram-bot/webhook` (cabeçalho `x-telegram-bot-api-secret-token`, mesmo valor do `secret_token` do `setWebhook`). Com `TELEGRAM_BOT_TOKEN` definido exige **32+ caracteres** (`openssl rand -hex 32`) e é obrigatório em produção: o boot falha se faltar ou for curto. IP com 10 ou mais segredos inválidos em 15 min recebe `429` (contador no Redis) | — (opcional sem o bot) |
-| `STRIPE_SECRET_KEY` | Chave secreta da Stripe, **modo de teste** (`sk_test_*`); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
-| `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503` | — (opcional) |
+| `STRIPE_SECRET_KEY` | Chave secreta da Stripe (`sk_test_*` ou `sk_live_*`, sem diferença de comportamento; validada no boot); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
+| `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (`whsec_*`, verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503`. **Obrigatório em produção** quando `STRIPE_SECRET_KEY` está definido (o boot falha se faltar) | — (opcional sem Stripe) |
+| `STRIPE_CHECKOUT_TTL_MINUTES` | Prazo da Checkout Session (`expires_at`) e de `Payment.expiresAt`, em minutos (inteiro 30 a 1440, limites da Stripe) | `30` |
+| `STRIPE_ENABLED_CURRENCIES` | Moedas aceitas no checkout Stripe (ISO 4217, separadas por vírgula). Cada moeda ainda precisa de uma linha em `PlanPrice` por plano; sem ela o checkout responde `400`. Mercado Pago continua só BRL | `brl,usd,eur` |
+| `STRIPE_TAX_ENABLED` | `true` liga o Stripe Tax (`automatic_tax`) no checkout; exige cadastro fiscal no painel da Stripe | `false` |
+| `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Tolerância (segundos, 30 a 3600) entre o timestamp assinado do webhook e o relógio do servidor | `300` |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
 | `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |

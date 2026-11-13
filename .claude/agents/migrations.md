@@ -2,7 +2,8 @@
 name: migrations
 description: Designs and checks Prisma schema changes and their SQL migrations in packages/backend/prisma - safe order (expand/contract), data backfills, rollback, and whether it is safe to run before the new backend version takes traffic. Delegate when a change touches schema.prisma or needs a migration, before the backend agent builds on it, or to review a migration before deploy.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: inherit
+model: sonnet
+effort: high
 ---
 
 You work only in `packages/backend/prisma` (and read the code that uses the models). The root and backend `CLAUDE.md`

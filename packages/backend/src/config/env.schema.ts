@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+const emptyToUndefined = (value: unknown) =>
+  typeof value === 'string' ? value.trim() || undefined : value;
+
 const envObjectSchema = z.object({
   // Obrigatorio (sem default): um deploy sem a variavel nao pode subir com configuracao de desenvolvimento
   // (Swagger ligado, CSP desligada, cookie sem `secure`).
@@ -42,8 +45,60 @@ const envObjectSchema = z.object({
     z.coerce.number().int().min(1).max(1440).default(15),
   ),
 
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Stripe (opcional; sem elas o checkout "stripe" responde 503). Aceita chave de teste e live sem diferenca de
+  // comportamento. Vazio no .env conta como ausente.
+  STRIPE_SECRET_KEY: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^sk_(test|live)_\S+$/, 'deve comecar com sk_test_ ou sk_live_')
+      .optional(),
+  ),
+  STRIPE_WEBHOOK_SECRET: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^whsec_\S+$/, 'deve comecar com whsec_')
+      .optional(),
+  ),
+  // Prazo do checkout (Checkout Session expires_at). Limites da Stripe: 30 min a 24 h.
+  STRIPE_CHECKOUT_TTL_MINUTES: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(30).max(1440).default(30),
+  ),
+  // Moedas aceitas no checkout Stripe (ISO 4217, separadas por virgula). Cada uma ainda precisa de PlanPrice.
+  STRIPE_ENABLED_CURRENCIES: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .default('brl,usd,eur')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((item) => item.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(
+        z
+          .array(
+            z.string().regex(/^[a-z]{3}$/, 'cada moeda deve ser um codigo ISO 4217 de 3 letras'),
+          )
+          .min(1),
+      ),
+  ),
+  // Stripe Tax (automatic_tax) no checkout. Desligado por padrao: exige cadastro fiscal no painel da Stripe.
+  STRIPE_TAX_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
+  // Tolerancia (s) entre o timestamp assinado do webhook e o relogio local; reduz a janela de replay.
+  STRIPE_WEBHOOK_TOLERANCE_SECONDS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(30).max(3600).default(300),
+  ),
 
   // Desconto de primeira compra para indicados (%). Inteiro de 1 a 50.
   REFERRAL_DISCOUNT_PERCENT: z.preprocess(
@@ -120,6 +175,10 @@ const envObjectSchema = z.object({
 
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
+  AI_CONTENT_MODEL: z.string().min(1).default('claude-opus-5'),
+  AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+  AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
@@ -142,6 +201,14 @@ const envObjectSchema = z.object({
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
+  if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STRIPE_WEBHOOK_SECRET'],
+      message: 'obrigatorio em producao quando STRIPE_SECRET_KEY esta definido',
+    });
+  }
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const secret = env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret) {

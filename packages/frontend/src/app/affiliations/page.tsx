@@ -1,18 +1,18 @@
 import { getTranslations } from "next-intl/server";
 
+import { AffiliationsPage } from "@/components/affiliations/affiliations-page";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { PendingFeature } from "@/components/layout/pending-feature";
 
 export async function generateMetadata(): Promise<{ title: string }> {
-  const t = await getTranslations("Pending");
-  return { title: `${t("affiliations.title")} | SIL` };
+  const t = await getTranslations("Affiliations");
+  return { title: `${t("title")} | SIL` };
 }
 
 export default async function Page(): Promise<React.JSX.Element> {
-  const t = await getTranslations("Pending");
+  const t = await getTranslations("Affiliations");
   return (
-    <DashboardShell title={t("affiliations.title")}>
-      <PendingFeature feature="affiliations" />
+    <DashboardShell title={t("title")}>
+      <AffiliationsPage />
     </DashboardShell>
   );
 }
