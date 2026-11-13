@@ -819,6 +819,10 @@ model SalesPostTarget {
   // Texto final deste destino (corpo + assinatura + link ?t=) gravado pelo composer (#208). Nulo = o dispatch
   // publica SalesPost.message, como sempre.
   message      String?
+  // Claim atômico do dispatch (#67): não nulo enquanto um worker publica este alvo (compare-and-set via updateMany),
+  // limpo na mesma transação que grava o resultado. Claim mais velho que CLAIM_TTL_MS (sales-posts.service.ts)
+  // pode ser retomado: rede de segurança contra worker morto no meio do envio.
+  claimedAt    DateTime?
   salesPost    SalesPost            @relation(fields: [salesPostId], references: [id], onDelete: Cascade)
   connection   SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   clicks       AffiliateLinkClick[]
