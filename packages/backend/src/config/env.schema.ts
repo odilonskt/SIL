@@ -39,6 +39,12 @@ const envObjectSchema = z.object({
     z.coerce.number().int().min(1).max(30).default(3),
   ),
 
+  // Idade minima (minutos) de um post SCHEDULED vencido para o sweeper reenfileira-lo (#60).
+  SALES_POST_SWEEP_AFTER_MINUTES: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.coerce.number().int().min(1).max(1440).default(15),
+  ),
+
   // Stripe (opcional; sem elas o checkout "stripe" responde 503). Aceita chave de teste e live sem diferenca de
   // comportamento. Vazio no .env conta como ausente.
   STRIPE_SECRET_KEY: z.preprocess(

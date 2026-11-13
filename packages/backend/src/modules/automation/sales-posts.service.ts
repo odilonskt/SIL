@@ -63,6 +63,13 @@ const ADMIN_LOG_SELECT = {
 } as const;
 
 // Motivo gravado nos alvos quando o envio não chegou a ser enfileirado (mensagem fixa, sem detalhe do erro).
+// Claim por alvo do dispatch (#67): rede de segurança contra worker morto no meio do `publish`. Um alvo com `claimedAt`
+// mais velho que isto pode ser reivindicado de novo. Margem interna, não uma política configurável.
+const CLAIM_TTL_MS = 5 * 60 * 1000;
+
+// Teto de concorrência do fan-out (#71): `publish` roda em lotes deste tamanho.
+const DISPATCH_BATCH_SIZE = 5;
+
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
 
 // 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
@@ -386,6 +393,7 @@ export class SalesPostsService {
         targets: {
           where: { status: 'SCHEDULED' },
           select: {
+            id: true,
             connectionId: true,
             message: true,
             connection: {
@@ -412,31 +420,68 @@ export class SalesPostsService {
       return;
     }
 
-    const results = await Promise.all(
-      salesPost.targets.map(async ({ connectionId, message, connection }) => {
-        try {
-          if (!connection.isActive) {
-            return { connectionId, result: { success: false, errorMessage: 'Canal desativado' } };
-          }
-
-          const publisher = this.publisherRegistry.resolve(connection.platform);
-          const credential = this.credentialCrypto.decrypt(connection.credential);
-          const result: SocialPublishResult = await publisher.publish(credential, {
-            // Texto por alvo (composer, #208: assinatura e ?t= do destino); nulo = a mensagem do post.
-            message: message ?? salesPost.message,
-            imageUrl: salesPost.imageUrl ?? undefined,
-          });
-          return { connectionId, result };
-        } catch {
-          // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
-          // para saber se o canal recebeu a mensagem, então é permanente (sem retry).
-          return {
-            connectionId,
-            result: { success: false, errorMessage: 'Erro inesperado ao publicar' },
-          };
-        }
+    // Claim atômico por alvo (#67): compare-and-set em status SCHEDULED e claimedAt nulo ou expirado, antes de chamar
+    // `publish`. Dois dispatch do mesmo post ao mesmo tempo (dois workers, ou o sweeper reenfileirando) nunca publicam
+    // duas vezes no mesmo alvo: quem perde o claim (count !== 1) pula o alvo, a outra execução é a dona dele.
+    const claimStartedAt = new Date();
+    const claimTtlCutoff = new Date(claimStartedAt.getTime() - CLAIM_TTL_MS);
+    const claimResults = await Promise.all(
+      salesPost.targets.map(async (target) => {
+        const { count } = await this.prisma.salesPostTarget.updateMany({
+          where: {
+            id: target.id,
+            status: 'SCHEDULED',
+            OR: [{ claimedAt: null }, { claimedAt: { lt: claimTtlCutoff } }],
+          },
+          data: { claimedAt: claimStartedAt },
+        });
+        return { target, claimed: count === 1 };
       }),
     );
+    const claimedTargets = claimResults
+      .filter(({ claimed }) => claimed)
+      .map(({ target }) => target);
+    const skipped = claimResults.length - claimedTargets.length;
+    if (skipped > 0) {
+      this.logger.warn(
+        `[${correlationId}] sales post ${salesPostId}: ${skipped} alvo(s) já reivindicado(s) por outra execução; ignorado(s)`,
+      );
+    }
+
+    // Teto de concorrência do fan-out (#71): publica em lotes de tamanho fixo, não num Promise.all sem teto.
+    const results: { connectionId: string; result: SocialPublishResult }[] = [];
+    for (let i = 0; i < claimedTargets.length; i += DISPATCH_BATCH_SIZE) {
+      const batch = claimedTargets.slice(i, i + DISPATCH_BATCH_SIZE);
+      const batchResults = await Promise.all(
+        batch.map(async ({ connectionId, message, connection }) => {
+          try {
+            if (!connection.isActive) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: 'Canal desativado' },
+              };
+            }
+
+            const publisher = this.publisherRegistry.resolve(connection.platform);
+            const credential = this.credentialCrypto.decrypt(connection.credential);
+            const result: SocialPublishResult = await publisher.publish(credential, {
+              // Texto por alvo (composer, #208: assinatura e ?t= do destino); nulo = a mensagem do post.
+              message: message ?? salesPost.message,
+              imageUrl: salesPost.imageUrl ?? undefined,
+            });
+            return { connectionId, result };
+          } catch {
+            // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
+            // para saber se o canal recebeu a mensagem, então é permanente (sem retry).
+            return {
+              connectionId,
+              result: { success: false, errorMessage: 'Erro inesperado ao publicar' },
+            };
+          }
+        }),
+      );
+      results.push(...batchResults);
+    }
 
     // Decisão única de retry, usada no log e no que fica gravado: na última tentativa nada continua agendado, mesmo
     // que o publisher tenha marcado a falha como transitória.
@@ -467,6 +512,8 @@ export class SalesPostsService {
               status: result.success ? 'SENT' : keepScheduled ? 'SCHEDULED' : 'FAILED',
               sentAt: result.success ? new Date() : null,
               errorMessage: result.errorMessage,
+              // Solta o claim junto com o resultado, na mesma transação (#67).
+              claimedAt: null,
             },
           });
         }),
