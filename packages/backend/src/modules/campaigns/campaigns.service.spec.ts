@@ -14,7 +14,7 @@ interface PrismaMock {
   campaign: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
-  salesPost: { create: jest.Mock; findFirst: jest.Mock; update: jest.Mock; count: jest.Mock };
+  salesPost: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; update: jest.Mock; count: jest.Mock };
   salesPostTarget: { updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
   feedback: { groupBy: jest.Mock };
@@ -33,6 +33,7 @@ const BASE_CAMPAIGN = {
   maxPrice: null,
   minDiscountPercent: null,
   minRating: null,
+  repeatCooldownHours: 24,
   connectionId: 'conn-1',
   // Forma segura do detalhe: a credencial nunca vem junto (runOnce a busca por consulta própria).
   connection: { id: 'conn-1', platform: 'TELEGRAM', label: 'Canal', isActive: true },
@@ -46,11 +47,20 @@ const BASE_CAMPAIGN = {
         status: 'APPROVED',
         price: 100,
         originalPrice: null,
-        affiliateLinks: [],
+        // Link do próprio dono: sem ele o produto não é elegível (#125).
+        affiliateLinks: [{ id: 'l1', userId: 'user-1', marketplace: 'AMAZON', couponId: null }],
       },
     },
   ],
 };
+
+/** Estreita o retorno do runOnce para o caso publicado; falha o teste se a execução foi pulada. */
+function posted<T extends { outcome: string }>(result: T): Extract<T, { outcome: 'POSTED' }> {
+  if (result.outcome !== 'POSTED') {
+    throw new Error(`execução pulada: ${JSON.stringify(result)}`);
+  }
+  return result as Extract<T, { outcome: 'POSTED' }>;
+}
 
 describe('CampaignsService', () => {
   let service: CampaignsService;
@@ -84,6 +94,7 @@ describe('CampaignsService', () => {
       salesPost: {
         create: jest.fn(),
         findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
         update: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
       },
@@ -560,9 +571,153 @@ describe('CampaignsService', () => {
       await service.runOnce('user-1', 'camp-1');
 
       const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
-      expect(message).toBe("AT&T Men's");
+      expect(message).toBe("AT&T Men's\nhttps://example.com/r/l1");
       expect(message).not.toContain('&amp;');
       expect(message).not.toContain('&#39;');
+    });
+
+    describe('seleção elegível (#125)', () => {
+      const ownLink = (id: string) => ({ id, userId: 'user-1', marketplace: 'AMAZON', couponId: null });
+      // O desconto decide o score: p1 (50%) > p2 (30%) > p3 (10%).
+      const offer = (id: string, price: number, links = [ownLink(`l-${id}`)]) => ({
+        product: {
+          ...BASE_CAMPAIGN.products[0].product,
+          id,
+          name: id,
+          price,
+          originalPrice: 100,
+          affiliateLinks: links,
+        },
+      });
+      const campaignWith = (...products: ReturnType<typeof offer>[]) => ({
+        ...BASE_CAMPAIGN,
+        products,
+      });
+      // Post da campanha dentro da janela, como a consulta da janela devolve.
+      const recentPost = (productId: string) => ({ affiliateLink: { productId } });
+
+      beforeEach(() => {
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+      });
+
+      it('três elegíveis: execuções seguidas publicam produtos diferentes, do maior score ao menor', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(
+          campaignWith(offer('p3', 90), offer('p1', 50), offer('p2', 70)),
+        );
+        const published: string[] = [];
+        for (let run = 0; run < 3; run++) {
+          prisma.salesPost.findMany.mockResolvedValueOnce(published.map(recentPost));
+          published.push(posted(await service.runOnce('user-1', 'camp-1')).product.id);
+        }
+
+        expect(published).toEqual(['p1', 'p2', 'p3']);
+      });
+
+      it('todos dentro da janela: SKIPPED com ALL_RECENTLY_POSTED, sem post, publisher nem cota', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...campaignWith(offer('p1', 50), offer('p2', 70)),
+          approvalMode: 'AUTOMATIC',
+        });
+        prisma.salesPost.findMany.mockResolvedValue([recentPost('p1'), recentPost('p2')]);
+
+        await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'ALL_RECENTLY_POSTED',
+        });
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.socialConnection.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('a janela é consultada pelo dono e pela campanha, ignora FAILED e o post do próprio job', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...campaignWith(offer('p1', 50)),
+          repeatCooldownHours: 6,
+        });
+        const before = Date.now();
+
+        await service.runOnce('user-1', 'camp-1', 'job-7');
+
+        const { where } = prisma.salesPost.findMany.mock.calls[0][0];
+        expect(where).toMatchObject({
+          campaignId: 'camp-1',
+          userId: 'user-1',
+          status: { not: 'FAILED' },
+          affiliateLink: { productId: { in: ['p1'] } },
+          OR: [{ jobId: null }, { jobId: { not: 'job-7' } }],
+        });
+        const sixHoursMs = 6 * 3_600_000;
+        expect(before - where.createdAt.gte.getTime()).toBeGreaterThanOrEqual(sixHoursMs - 1000);
+        expect(before - where.createdAt.gte.getTime()).toBeLessThanOrEqual(sixHoursMs + 1000);
+      });
+
+      it('produto de maior score sem link do dono: publica o próximo, com o link dele', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(
+          campaignWith(offer('p1', 50, []), offer('p2', 70)),
+        );
+
+        const result = posted(await service.runOnce('user-1', 'camp-1'));
+
+        expect(result.product.id).toBe('p2');
+        expect(prisma.salesPost.create.mock.calls[0][0].data.affiliateLinkId).toBe('l-p2');
+        expect(prisma.salesPost.create.mock.calls[0][0].data.message).toContain(
+          'https://example.com/r/l1',
+        );
+      });
+
+      it('link de outro usuário não conta: produto sem link do dono dá NO_LINK', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(
+          campaignWith(offer('p1', 50, [{ ...ownLink('l-x'), userId: 'user-2' }])),
+        );
+
+        await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'NO_LINK',
+        });
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      });
+
+      it('filtros sem nenhum produto: SKIPPED com NO_PRODUCT_MATCH, em vez de erro', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...campaignWith(offer('p1', 50)),
+          minPrice: 1000,
+        });
+
+        await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'NO_PRODUCT_MATCH',
+        });
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      });
+
+      it('nota mínima sem nenhum produto: também NO_PRODUCT_MATCH', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...campaignWith(offer('p1', 50)),
+          minRating: 4,
+        });
+
+        await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'NO_PRODUCT_MATCH',
+        });
+      });
+
+      it('retry do mesmo job com o post já criado: retoma o post em vez de pular', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...campaignWith(offer('p1', 50)),
+          approvalMode: 'AUTOMATIC',
+        });
+        // A consulta exclui o post do próprio job, então a janela vem vazia.
+        prisma.salesPost.findMany.mockResolvedValue([]);
+        prisma.salesPost.create.mockRejectedValue(
+          Object.assign(new Error('conflict'), { code: 'P2002' }),
+        );
+        prisma.salesPost.findFirst.mockResolvedValue({ id: 'old', message: 'm', status: 'SENT' });
+
+        const result = await service.runOnce('user-1', 'camp-1', 'job-7');
+
+        expect(result).toMatchObject({ outcome: 'POSTED', deduped: true, salesPost: { id: 'old' } });
+      });
     });
 
     describe('cupom no envio', () => {
@@ -611,7 +766,10 @@ describe('CampaignsService', () => {
         prisma.campaign.findFirst.mockResolvedValue(withCouponLink());
         prisma.coupon.findMany.mockResolvedValue([]);
 
-        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/cupom válido/);
+        await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'NO_VALID_COUPON',
+        });
         expect(prisma.salesPost.create).not.toHaveBeenCalled();
       });
 
@@ -633,7 +791,7 @@ describe('CampaignsService', () => {
         prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
 
         const r = await service.runOnce('user-1', 'camp-1');
-        expect(r.product.id).toBe('prod-1');
+        expect(posted(r).product.id).toBe('prod-1');
       });
 
       it.each(['{cupom}', '{validade}'])(
@@ -645,7 +803,10 @@ describe('CampaignsService', () => {
           });
           prisma.coupon.findMany.mockResolvedValue([]);
 
-          await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/cupom válido/);
+          await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'NO_VALID_COUPON',
+        });
           expect(prisma.salesPost.create).not.toHaveBeenCalled();
         },
       );
@@ -681,7 +842,7 @@ describe('CampaignsService', () => {
         expect.objectContaining({ data: expect.objectContaining({ status: 'DRAFT' }) }),
       );
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
-      expect(result.salesPost.status).toBe('DRAFT');
+      expect(posted(result).salesPost.status).toBe('DRAFT');
     });
 
     it('modo AUTOMATIC publica de fato e marca o resultado como SENT/FAILED', async () => {
@@ -703,7 +864,7 @@ describe('CampaignsService', () => {
       const result = await service.runOnce('user-1', 'camp-1');
 
       expect(publisher.publish).toHaveBeenCalled();
-      expect(result.salesPost.status).toBe('SENT');
+      expect(posted(result).salesPost.status).toBe('SENT');
     });
 
     it('modo AUTOMATIC marca o post como FAILED quando o disparo falha, sem reenviar automaticamente', async () => {
@@ -738,7 +899,7 @@ describe('CampaignsService', () => {
       expect(prisma.salesPost.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'FAILED' } }),
       );
-      expect(result.salesPost.status).toBe('FAILED');
+      expect(posted(result).salesPost.status).toBe('FAILED');
     });
 
     describe('retry do job (P2002)', () => {
@@ -779,7 +940,7 @@ describe('CampaignsService', () => {
         expect(prisma.salesPost.update).toHaveBeenCalledWith(
           expect.objectContaining({ where: { id: 'existing-post' }, data: { status: 'SENT' } }),
         );
-        expect(result.salesPost.status).toBe('SENT');
+        expect(posted(result).salesPost.status).toBe('SENT');
       });
 
       it('post SCHEDULED: fecha como FAILED quando o publisher falha', async () => {
@@ -794,7 +955,7 @@ describe('CampaignsService', () => {
 
         const result = await service.runOnce('user-1', 'camp-1', 'job-1');
 
-        expect(result.salesPost.status).toBe('FAILED');
+        expect(posted(result).salesPost.status).toBe('FAILED');
         expect(prisma.auditLog.create).toHaveBeenCalledWith({
           data: expect.objectContaining({ action: 'AUTOMATION_FAILED' }),
         });
@@ -932,7 +1093,7 @@ describe('CampaignsService', () => {
       expect(prisma.auditLog.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ action: 'AUTOMATION_FAILED' }),
       });
-      expect(result.salesPost.status).toBe('FAILED');
+      expect(posted(result).salesPost.status).toBe('FAILED');
     });
 
     // Critério (#106): "Dois alvos (canais) do mesmo post geram URLs com
@@ -1014,7 +1175,7 @@ describe('CampaignsService', () => {
 
       const result = await service.runOnce('user-1', 'camp-1');
 
-      expect(result.salesPost.status).toBe('FAILED');
+      expect(posted(result).salesPost.status).toBe('FAILED');
     });
   });
 });

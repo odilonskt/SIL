@@ -54,6 +54,13 @@ export class CreateCampaignDto {
   @Min(0)
   @Max(5)
   minRating?: number;
+
+  /** Horas sem repetir um produto já publicado por esta campanha (#125). Ausente: o banco usa 24. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(720)
+  repeatCooldownHours?: number;
 }
 
 export class UpdateCampaignDto {
@@ -87,4 +94,10 @@ export class UpdateCampaignDto {
   @Min(0)
   @Max(5)
   minRating?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(720)
+  repeatCooldownHours?: number;
 }
