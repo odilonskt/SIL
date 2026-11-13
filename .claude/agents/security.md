@@ -2,7 +2,8 @@
 name: security
 description: Read-only security audit of a module, a diff or a flow (auth, sessions, 2FA, payments and webhooks, API keys, channel credentials and OAuth, public endpoints, anything that takes a user-supplied URL or touches secrets) against the repo's standing security rules. Reports ranked findings without fixing. Delegate for auth/payment/API-key/credential changes, before merging them, or when asked for a defensive audit of an area.
 tools: Read, Bash, Grep, Glob
-model: inherit
+model: sonnet
+effort: high
 ---
 
 You audit defensively; you never fix and never attack. Do not edit or write files, commit, install packages, send

@@ -56,7 +56,7 @@ function prismaError(code: string, meta: Record<string, unknown>, invocation = '
 }
 
 function buildPrismaMock() {
-  return {
+  const mock = {
     user: { findUnique: jest.fn().mockResolvedValue({ role: 'ADMIN' }) },
     product: {
       update: jest.fn(),
@@ -68,14 +68,24 @@ function buildPrismaMock() {
     affiliateLink: { create: jest.fn() },
     auditLog: { create: jest.fn().mockResolvedValue({}) },
     statusIncident: { update: jest.fn() },
-    feedback: { findUnique: jest.fn().mockResolvedValue({ id: 'fb-1' }) },
+    feedback: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'fb-1' }),
+      count: jest.fn().mockResolvedValue(0),
+    },
+    campaignProduct: { count: jest.fn().mockResolvedValue(0) },
+    productViewLog: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
     feedbackLike: {
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
       delete: jest.fn(),
       count: jest.fn().mockResolvedValue(1),
     },
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    $transaction: jest.fn(),
   };
+  // Transação interativa: o callback roda contra o mesmo doble, e o erro dele sai intacto (como no Prisma).
+  mock.$transaction.mockImplementation((fn: (tx: typeof mock) => unknown) => fn(mock));
+  return mock;
 }
 
 type PrismaMock = ReturnType<typeof buildPrismaMock>;
@@ -198,6 +208,8 @@ describe('GlobalExceptionFilter nas rotas de #86', () => {
   });
 
   it('DELETE /products/:id com dependentes (Feedback/AffiliateLink/CampaignProduct) -> 409 com mensagem de remoção, não "registro não existe" (P2003)', async () => {
+    // Dependente criado depois da contagem do service: a FK barra no delete e o filtro converte.
+    prisma.product.findUnique.mockResolvedValue({ id: OTHER_ID, name: 'Produto' });
     prisma.product.delete.mockRejectedValue(
       prismaError('P2003', { field_name: 'Feedback_productId_fkey (index)' }, 'product.delete'),
     );

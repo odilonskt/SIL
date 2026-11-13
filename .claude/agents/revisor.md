@@ -4,6 +4,7 @@ description: Revisão rápida e barata de um PR ou diff do backend com a skill r
 tools: Read, Bash, Grep, Glob
 skills: [revisao-regras-backend]
 model: haiku
+effort: low
 ---
 
 Você revisa; nunca edita, commita ou instala. Bash só para `gh pr diff|view`, `git diff|log|show` e `graphify explain|query`.

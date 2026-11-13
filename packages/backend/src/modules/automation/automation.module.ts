@@ -9,6 +9,8 @@ import { AutomationPipelineService } from './automation-pipeline.service';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { SalesPostDispatchProcessor } from './queue/sales-post-dispatch.processor';
+import { SalesPostSweepProcessor } from './queue/sales-post-sweep.processor';
+import { SalesPostSweepService } from './queue/sales-post-sweep.service';
 import { DiscordPublisher } from './publishers/discord.publisher';
 import { InstagramPublisher } from './publishers/instagram.publisher';
 import { LinePublisher } from './publishers/line.publisher';
@@ -24,6 +26,7 @@ import { WeiboPublisher } from './publishers/weibo.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
+import { PublishGuardService } from './publish-guard.service';
 import { SalesPostsService } from './sales-posts.service';
 import { SocialConnectionsController } from './social-connections.controller';
 import { SocialConnectionsService } from './social-connections.service';
@@ -39,7 +42,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     // implicitamente de CampaignsModule registrá-la primeiro); ver
     // openspec/changes/unify-email-sending-layer.
     QueueModule,
-    BullModule.registerQueue({ name: 'sales-post-dispatch' }),
+    BullModule.registerQueue({ name: 'sales-post-dispatch' }, { name: 'sales-post-sweep' }),
   ],
   controllers: [
     SocialConnectionsController,
@@ -50,9 +53,12 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
   providers: [
     SocialConnectionsService,
     SalesPostsService,
+    PublishGuardService,
     AutomationPipelineService,
     SalesPostDispatchQueueService,
     SalesPostDispatchProcessor,
+    SalesPostSweepService,
+    SalesPostSweepProcessor,
     PlanFeatureGuard,
     PublisherRegistryService,
     TelegramPublisher,
@@ -70,6 +76,11 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     LinePublisher,
     NotionPublisher,
   ],
-  exports: [PublisherRegistryService, SalesPostsService, SalesPostDispatchQueueService],
+  exports: [
+    PublisherRegistryService,
+    SalesPostsService,
+    SalesPostDispatchQueueService,
+    PublishGuardService,
+  ],
 })
 export class AutomationModule {}

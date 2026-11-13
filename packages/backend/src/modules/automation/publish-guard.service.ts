@@ -5,6 +5,17 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 /** Cliente Prisma (ou transação) que as checagens usam: só leitura de alvos de posts. */
 export type PublishGuardDb = Pick<PrismaService, 'salesPostTarget'>;
 
+/**
+ * Trava de transação por usuário (solta no commit/rollback): serializa as publicações do mesmo usuário, pelo
+ * composer e pelo post manual (#68), para que a checagem de cadência e a criação do post sejam atômicas.
+ */
+export async function lockUserPublishing(
+  tx: Pick<PrismaService, '$executeRaw'>,
+  userId: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`composer-publish:${userId}`}::text, 0))`;
+}
+
 export interface GuardTarget {
   id: string;
   label: string;

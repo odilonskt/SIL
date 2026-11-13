@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { assertSafeEgressUrl } from '../../shared/http/egress-guard';
 import {
   hasId,
   httpFailure,
@@ -30,6 +31,7 @@ interface WeiboResponse {
 
 const LABEL = 'Weibo';
 const SHARE_URL = 'https://api.weibo.com/2/statuses/share.json';
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /**
  * statuses/share é a "interface padrão" (普通接口) do Weibo Open Platform,
@@ -49,8 +51,7 @@ export class WeiboPublisher implements SocialPublisher {
     form.set('status', payload.message);
 
     if (payload.imageUrl) {
-      const image = await safeFetch(payload.imageUrl);
-      const blob = image?.ok ? await image.blob().catch(() => null) : null;
+      const blob = await this.fetchPublicImage(payload.imageUrl);
       if (blob) {
         form.set('pic', blob);
       }
@@ -74,5 +75,47 @@ export class WeiboPublisher implements SocialPublisher {
     }
 
     return { success: true };
+  }
+
+  /**
+   * Imagem do post (#28): a URL vem do usuário e o conteúdo vai para o post dele no Weibo, então buscar um endereço
+   * interno (ex.: o metadata da nuvem) vazaria o conteúdo. Só https público, sem redirecionamento, `image/*` e até
+   * 5 MiB; qualquer outra coisa publica sem imagem.
+   */
+  private async fetchPublicImage(imageUrl: string): Promise<Blob | null> {
+    try {
+      await assertSafeEgressUrl(imageUrl);
+    } catch {
+      return null;
+    }
+    const image = await safeFetch(imageUrl, { redirect: 'manual' });
+    const contentType = image?.headers?.get('content-type') ?? '';
+    if (!image?.ok || !contentType.startsWith('image/')) {
+      return null;
+    }
+    if (Number(image.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES || !image.body) {
+      return null;
+    }
+    // Lê em fluxo e para no limite: sem content-length, `blob()` leria tudo para a memória antes de medir.
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    const reader = image.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        total += value.byteLength;
+        if (total > MAX_IMAGE_BYTES) {
+          await reader.cancel();
+          return null;
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return null;
+    }
+    return new Blob(chunks, { type: contentType });
   }
 }

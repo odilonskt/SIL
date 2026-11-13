@@ -25,6 +25,7 @@ import { TwoFactorService } from './two-factor.service';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { AllowedImageType } from './utils/image-signature.util';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
+import { normalizeEmail } from '../shared/mail/normalize-email';
 
 export interface RequestMeta {
   ip?: string;
@@ -226,6 +227,7 @@ export class AuthService {
     if (!profile.email) {
       throw new UnauthorizedException('Não foi possível obter o e-mail da conta do provedor');
     }
+    const email = normalizeEmail(profile.email);
 
     const existingAccount = await this.prisma.oAuthAccount.findUnique({
       where: {
@@ -242,7 +244,7 @@ export class AuthService {
 
     if (!userId) {
       const existingUser = await this.prisma.user.findUnique({
-        where: { email: profile.email },
+        where: { email },
         select: { id: true, emailVerifiedAt: true },
       });
 
@@ -262,8 +264,8 @@ export class AuthService {
         userId = (
           await this.prisma.user.create({
             data: {
-              email: profile.email,
-              name: profile.name ?? profile.email,
+              email,
+              name: profile.name ?? email,
               role: 'USER',
               // Só quando o PROVEDOR afirma verificação — Microsoft e Meta
               // nunca afirmam (ver oauth-profile.interface.ts), então essas

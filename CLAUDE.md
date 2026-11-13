@@ -38,6 +38,16 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 - Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
 - The main session plans, decides, and makes cross-package or small edits itself.
 - Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
+- Anything Stripe (provider, checkout, webhook, refunds, Stripe MCP): delegate to `stripe` (test mode only; payment
+  security and LGPD rules live in the agent). Then `qa` + `security`, as for any payment change.
+
+## Token budget (all sessions and agents)
+
+- **Before starting or delegating:** classify with the `triagem-tarefa` skill (level -> model + effort). Each agent's
+  frontmatter holds its default; override per call, never by editing the agent.
+- **At ~40% context:** follow the `limpar-contexto` skill: checkpoint to `.claude/checkpoint.md`, then the user runs
+  `/clear`. After `/clear` (or at session start), if `.claude/checkpoint.md` exists, read it first. Subagents get this
+  rule from the `SubagentStart` hook and hand back a `CONTEXTO CHEIO` block; restart them fresh, not via `SendMessage`.
 
 ## Monorepo
 
@@ -53,6 +63,7 @@ yarn build | type-check | test | test:cov
 yarn lint:fix | format                       # see the lint warning below
 yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
+yarn ci:agent <stage>                        # local validation (GitHub Actions may be down): docs/CI_AGENTS.md
 ```
 
 - **Run Node tooling on Windows.** `node_modules` is installed from Windows (native binaries); in WSL `yarn` is
@@ -81,3 +92,6 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 - Env vars are declared in `packages/backend/src/config/env.schema.ts` (Zod) before use; no bare `process.env.X`.
 - Plan and subscription limits go through `PlanAccessService`, not ad hoc `Subscription`/`Plan` queries.
 - Business logic lives in the owning module's service; extend it instead of duplicating rules elsewhere.
+- Before changing product behavior, check its rule in `docs/business-rules/` (skill `regras-de-negocio`): cite the
+  `BR-` ID, never change commercial values or settle an open question without the owner, update the catalog in the
+  same PR.

@@ -56,25 +56,31 @@ export class AffiliateLinksService {
       affiliateTag,
     });
 
-    const affiliateLink = await this.prisma.affiliateLink.create({
-      data: {
-        userId,
-        marketplace: dto.marketplace,
-        input: dto.productUrl,
-        generatedUrl,
-        productId: dto.productId,
-        couponId,
-      },
-      select: LINK_SELECT,
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'AFFILIATE_LINK_GENERATED',
-        entity: 'AffiliateLink',
-        entityId: affiliateLink.id,
-        userId,
-      },
+    // Trava própria dos links (não a das publicações) e só depois da chamada de rede: recontagem e create na mesma
+    // transação, para requisições paralelas no limite não passarem (#63).
+    const affiliateLink = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`affiliate-link:${userId}`}::text, 0))`;
+      await this.planAccess.assertCanGenerateAffiliateLink(userId, tx);
+      const created = await tx.affiliateLink.create({
+        data: {
+          userId,
+          marketplace: dto.marketplace,
+          input: dto.productUrl,
+          generatedUrl,
+          productId: dto.productId,
+          couponId,
+        },
+        select: LINK_SELECT,
+      });
+      await tx.auditLog.create({
+        data: {
+          action: 'AFFILIATE_LINK_GENERATED',
+          entity: 'AffiliateLink',
+          entityId: created.id,
+          userId,
+        },
+      });
+      return created;
     });
 
     return this.withShortUrl(affiliateLink);

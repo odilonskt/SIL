@@ -8,7 +8,8 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-model: inherit
+model: sonnet
+effort: medium
 ---
 
 You work only in `packages/backend`. The rules in the root `CLAUDE.md` and in `packages/backend/CLAUDE.md` apply; read

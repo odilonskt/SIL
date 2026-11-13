@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import {
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -260,8 +261,24 @@ export class ProductsService {
   async remove(id: string, userId: string) {
     await this.assertAdmin(userId, 'remover produtos');
 
-    return this.prisma.product.delete({
-      where: { id },
+    await this.assertExists(id);
+
+    // Feedback e campanha nunca somem em silêncio: com dependência, 409 apontando o `archive`.
+    // Os logs de visualização são só telemetria (todo GET público grava um), então saem junto.
+    // Dependente criado entre a contagem e a exclusão: a FK (RESTRICT) lança P2003, que o filtro global
+    // de exceções (shared/filters) já converte em 409; não há segundo mapeamento aqui.
+    return this.prisma.$transaction(async (tx) => {
+      const [feedbacks, campaigns] = await Promise.all([
+        tx.feedback.count({ where: { productId: id } }),
+        tx.campaignProduct.count({ where: { productId: id } }),
+      ]);
+      if (feedbacks > 0 || campaigns > 0) {
+        throw new ConflictException(
+          'Produto com feedbacks ou campanhas não pode ser excluído; arquive-o.',
+        );
+      }
+      await tx.productViewLog.deleteMany({ where: { productId: id } });
+      return tx.product.delete({ where: { id } });
     });
   }
 

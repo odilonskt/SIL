@@ -25,7 +25,7 @@ import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
-import { PublishGuardService } from './publish-guard.service';
+import { lockUserPublishing, PublishGuardService } from '../automation/publish-guard.service';
 
 const URL_NOT_SUPPORTED =
   'Não reconhecemos essa loja pela URL. Use o endereço da página do produto em uma loja suportada (https).';
@@ -196,8 +196,7 @@ export class ComposerService {
       salesPost = await this.prisma.salesPost.create({ data: createData(), select });
     } else {
       const created = await this.prisma.$transaction(async (tx) => {
-        // Trava de transação por usuário: serializa compose do mesmo usuário (solta no commit/rollback).
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`composer-publish:${userId}`}::text, 0))`;
+        await lockUserPublishing(tx, userId);
         const replay = await this.findReplay(tx, userId, key as string, requestHash);
         if (replay) {
           return replay;

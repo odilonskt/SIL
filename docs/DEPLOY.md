@@ -68,6 +68,7 @@ DATABASE_URL
 REDIS_URL
 JWT_SECRET
 STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
 ```
 
 ## 📁 Estrutura de Deployment
@@ -121,7 +122,7 @@ git push origin feature/minha-feature
 
 ### 3. Deploy
 
-O backend é publicado como imagem Docker (ghcr.io) pelo workflow `backend-deploy.yml` ao fazer merge na `main`. O frontend não tem deploy automático até o Terraform existir.
+O backend é publicado como imagem Docker (ghcr.io) pelo workflow `backend-deploy.yml` ao fazer merge na `main`. O frontend é publicado na Cloudflare Workers pelo Workers Builds a cada push na `main` (e, como reserva, pelo workflow manual `deploy.yml`): [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md).
 make build           # Build
 make docker:rebuild  # Rebuild Docker
 make docker:up       # Iniciar

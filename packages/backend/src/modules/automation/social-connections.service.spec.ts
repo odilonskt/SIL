@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { SocialConnectionsService } from './social-connections.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -46,6 +46,36 @@ describe('SocialConnectionsService', () => {
       prisma as unknown as PrismaService,
       credentialCrypto as unknown as CredentialCryptoService,
     );
+  });
+
+  describe('create: webhook do Discord (#28)', () => {
+    it.each([
+      ['host interno', JSON.stringify({ webhookUrl: 'http://10.0.0.1/hook' })],
+      [
+        'metadata da nuvem',
+        JSON.stringify({ webhookUrl: 'https://169.254.169.254/api/webhooks/1' }),
+      ],
+      ['não é JSON', 'https://discord.com/api/webhooks/1/x'],
+      ['sem webhookUrl', '{}'],
+    ])('%s: 400 sem gravar', async (_caso, credential) => {
+      await expect(
+        service.create('user-1', { platform: 'DISCORD', label: 'd', credential }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
+    it('webhook oficial é gravado cifrado', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });
+      const credential = JSON.stringify({ webhookUrl: 'https://discord.com/api/webhooks/1/x' });
+
+      await service.create('user-1', { platform: 'DISCORD', label: 'd', credential });
+
+      expect(prisma.socialConnection.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ credential: `enc(${credential})` }),
+        }),
+      );
+    });
   });
 
   describe('update', () => {

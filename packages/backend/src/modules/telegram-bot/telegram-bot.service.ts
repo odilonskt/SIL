@@ -10,6 +10,7 @@ import { TelegramApiClient } from './telegram-api.client';
 import { telegramFriendlyErrorMessage } from './telegram-friendly-error';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
 import { TelegramUpdate } from './interfaces/telegram-update.interface';
+import { normalizeEmail } from '../shared/mail/normalize-email';
 
 const DEEP_LINK_CODE_TTL_MS = 15 * 60 * 1000;
 const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
@@ -280,6 +281,7 @@ export class TelegramBotService {
     replyChatId: string,
     email: string,
   ): Promise<void> {
+    email = normalizeEmail(email ?? '');
     if (!email) {
       await this.telegram.sendMessage(replyChatId, 'Use: /vincular seu@email.com');
       return;
@@ -288,7 +290,7 @@ export class TelegramBotService {
     // Limites antes de qualquer consulta ao usuário; contam e-mail existente ou não, e a resposta
     // não muda acima do limite (sem enumeração de contas). Falha fechada se o Redis cair.
     try {
-      const emailHash = this.hashCode(email.trim().toLowerCase());
+      const emailHash = this.hashCode(email);
       const byTelegram = await this.bump(`tg:vincular:tid:${userTelegramId}`, VINCULAR_WINDOW_S);
       const byEmail = await this.bump(`tg:vincular:email:${emailHash}`, VINCULAR_WINDOW_S);
       if (byTelegram > VINCULAR_LIMIT || byEmail > VINCULAR_LIMIT) {
