@@ -38,6 +38,16 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 - Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
 - The main session plans, decides, and makes cross-package or small edits itself.
 - Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
+- Anything Stripe (provider, checkout, webhook, refunds, Stripe MCP): delegate to `stripe` (test mode only; payment
+  security and LGPD rules live in the agent). Then `qa` + `security`, as for any payment change.
+
+## Token budget (all sessions and agents)
+
+- **Before starting or delegating:** classify with the `triagem-tarefa` skill (level -> model + effort). Each agent's
+  frontmatter holds its default; override per call, never by editing the agent.
+- **At ~40% context:** follow the `limpar-contexto` skill: checkpoint to `.claude/checkpoint.md`, then the user runs
+  `/clear`. After `/clear` (or at session start), if `.claude/checkpoint.md` exists, read it first. Subagents get this
+  rule from the `SubagentStart` hook and hand back a `CONTEXTO CHEIO` block; restart them fresh, not via `SendMessage`.
 
 ## Monorepo
 
