@@ -62,6 +62,8 @@ model User {
   aiGenerations             AiGeneration[]
   channelLists              ChannelList[]
   marketplacePreviewUsages  MarketplacePreviewUsage[]
+  clickDailies              AffiliateLinkClickDaily[]
+  channelPerformanceDailies ChannelPerformanceDaily[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -305,19 +307,20 @@ model UserProfile {
 }
 
 model AffiliateLink {
-  id           String               @id @default(uuid())
+  id           String                    @id @default(uuid())
   marketplace  Marketplace
   input        String
   generatedUrl String
   userId       String
   productId    String?
-  createdAt    DateTime             @default(now())
-  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product      Product?             @relation(fields: [productId], references: [id])
+  createdAt    DateTime                  @default(now())
+  user         User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product      Product?                  @relation(fields: [productId], references: [id])
   salesPosts   SalesPost[]
   clicks       AffiliateLinkClick[]
+  clickDailies AffiliateLinkClickDaily[]
   couponId     String?
-  coupon       Coupon?              @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  coupon       Coupon?                   @relation(fields: [couponId], references: [id], onDelete: SetNull)
 
   @@unique([userId, couponId])
   @@index([userId])
@@ -344,6 +347,46 @@ model AffiliateLinkClick {
   @@index([affiliateLinkId, createdAt])
   @@index([createdAt])
   @@index([salesPostTargetId])
+}
+
+// Rollup diário de cliques (#113): uma linha por link x dia (UTC) x canal, sem robôs. Recalculado pelo job
+// `analytics-rollup` (apaga e regrava a janela, então é idempotente) e lido no lugar das linhas cruas em períodos longos.
+// Não guarda ip nem userAgent: `uniqueClicks` é só a contagem de IPs distintos do dia. `platform` nulo = "sem origem".
+// `userId` é do dono do link (imutável), repetido aqui para escopar sem join. Não é única por (link, dia, canal): o
+// Postgres trata nulo como distinto, por isso o job troca a janela inteira numa transação em vez de fazer upsert.
+model AffiliateLinkClickDaily {
+  id              String          @id @default(uuid())
+  userId          String
+  affiliateLinkId String
+  date            DateTime        @db.Date
+  platform        SocialPlatform?
+  clicks          Int
+  uniqueClicks    Int
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  affiliateLink   AffiliateLink   @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([affiliateLinkId, date])
+  @@index([date])
+}
+
+// Tabela de correlação (#307/#108): por usuário x dia (UTC) x canal, cruza o que foi publicado (alvos `SENT` com
+// `sentAt` no dia) com os cliques atribuídos a esse canal no mesmo dia (`platform` do clique, sem robôs). `clicksByHour`
+// tem sempre 24 posições (hora UTC) e alimenta horário x cliques. Só canais com post ou clique no dia têm linha.
+// É correlação de séries, não causa: a API devolve `n` (dias) e marca `sufficient` por amostra mínima.
+model ChannelPerformanceDaily {
+  id           String         @id @default(uuid())
+  userId       String
+  date         DateTime       @db.Date
+  platform     SocialPlatform
+  postsSent    Int
+  clicks       Int
+  uniqueClicks Int
+  clicksByHour Int[]
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, platform])
+  @@index([date])
 }
 
 model Subscription {

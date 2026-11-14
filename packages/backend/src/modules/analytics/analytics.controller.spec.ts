@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
 import { ChannelAnalyticsService } from './channel-analytics.service';
+import { ChannelPerformanceService } from './channel-performance.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 
@@ -15,10 +16,12 @@ const user: AuthenticatedUser = {
 describe('AnalyticsController', () => {
   let controller: AnalyticsController;
   let service: { getCampaignAnalytics: jest.Mock; getCampaignsOverview: jest.Mock };
+  let performance: { getChannelPerformance: jest.Mock };
   let channels: { getChannels: jest.Mock; getAudience: jest.Mock; getCorrelations: jest.Mock };
 
   beforeEach(async () => {
     service = { getCampaignAnalytics: jest.fn(), getCampaignsOverview: jest.fn() };
+    performance = { getChannelPerformance: jest.fn() };
     channels = { getChannels: jest.fn(), getAudience: jest.fn(), getCorrelations: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -26,6 +29,7 @@ describe('AnalyticsController', () => {
       providers: [
         { provide: AnalyticsService, useValue: service },
         { provide: ChannelAnalyticsService, useValue: channels },
+        { provide: ChannelPerformanceService, useValue: performance },
       ],
     })
       // GET /analytics/dashboard exige @Roles('ADMIN') — a checagem em si é
@@ -63,4 +67,12 @@ describe('AnalyticsController', () => {
       expect(channels[method]).toHaveBeenNthCalledWith(2, 'user-1', 'monthly');
     },
   );
+
+  it('getChannelPerformance usa só o userId do token e 30 dias por padrão', async () => {
+    await controller.getChannelPerformance(user, {});
+    await controller.getChannelPerformance(user, { days: 60 });
+
+    expect(performance.getChannelPerformance).toHaveBeenNthCalledWith(1, 'user-1', 30);
+    expect(performance.getChannelPerformance).toHaveBeenNthCalledWith(2, 'user-1', 60);
+  });
 });
