@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import { PublicationMessageService } from '../content/publication-message.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
@@ -75,6 +76,9 @@ const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
 // Motivo gravado no alvo quando o plano do dono não inclui a plataforma da conexão (mensagem fixa).
 const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
 
+// Motivo gravado no alvo quando link, aviso e assinatura sozinhos já passam do limite do canal (nada é enviado cortado).
+const TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE = 'Texto acima do limite de caracteres do canal';
+
 // 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
 const POST_ALREADY_HANDLED_MESSAGE = 'Este post já foi aprovado, rejeitado ou enviado';
 
@@ -89,6 +93,7 @@ export class SalesPostsService {
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
     private readonly publishGuard: PublishGuardService,
+    private readonly publicationMessage: PublicationMessageService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
@@ -400,6 +405,7 @@ export class SalesPostsService {
         status: true,
         message: true,
         imageUrl: true,
+        affiliateLinkId: true,
         targets: {
           where: { status: 'SCHEDULED' },
           select: {
@@ -485,11 +491,42 @@ export class SalesPostsService {
               };
             }
 
+            // Texto final do alvo, montado aqui para valer em qualquer caminho (campanha, composer, rascunho aprovado,
+            // post manual): aviso de afiliado, assinatura do canal e limite de caracteres (BR-PUB-010 e BR-PUB-011).
+            // Idempotente: o texto por alvo do composer (#208) já vem composto e passa sem mudança.
+            let publication: Awaited<ReturnType<PublicationMessageService['forTarget']>>;
+            try {
+              publication = await this.publicationMessage.forTarget(
+                salesPost.userId,
+                { connectionId, platform: connection.platform },
+                {
+                  text: message ?? salesPost.message,
+                  affiliate: Boolean(salesPost.affiliateLinkId),
+                  hasImage: Boolean(salesPost.imageUrl),
+                },
+              );
+            } catch {
+              // Falha de leitura da assinatura é do nosso lado e passa: nada foi enviado, então vale tentar de novo.
+              return {
+                connectionId,
+                result: {
+                  success: false,
+                  retryable: true,
+                  errorMessage: 'Erro ao montar o texto da publicação',
+                },
+              };
+            }
+            if (!publication.fits) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE },
+              };
+            }
+
             const publisher = this.publisherRegistry.resolve(connection.platform);
             const credential = this.credentialCrypto.decrypt(connection.credential);
             const result: SocialPublishResult = await publisher.publish(credential, {
-              // Texto por alvo (composer, #208: assinatura e ?t= do destino); nulo = a mensagem do post.
-              message: message ?? salesPost.message,
+              message: publication.text,
               imageUrl: salesPost.imageUrl ?? undefined,
             });
             return { connectionId, result };

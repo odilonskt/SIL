@@ -111,7 +111,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CAMP-015 | Não publicar oferta sem link | contraditória | `campaigns/campaigns.service.ts:240-242` | P0 | sim |
 | BR-CAMP-016 | Cupom válido quando o template usa cupom | implementada | `campaigns/campaigns.service.ts:196-228` | P1 | |
 | BR-CAMP-017 | Link rastreado por alvo | implementada | `campaigns/campaigns.service.ts:234-242` | P1 | |
-| BR-CAMP-018 | Aviso "link de afiliado" | parcial | `campaigns/campaigns.service.ts:253-257` | P1 | sim |
+| BR-CAMP-018 | Aviso "link de afiliado" | implementada | `campaigns/campaigns.service.ts`, `content/utils/publication-message.ts` | P1 | |
 | BR-CAMP-019 | Modos de aprovação | implementada | `campaigns/campaigns.service.ts:259-386` | P0 | |
 | BR-CAMP-020 | Uma execução gera no máximo um post | parcial | `campaigns/campaigns.service.ts:262-309` | P0 | sim |
 | BR-CAMP-021 | Excluir template/conexão preserva campanhas | contraditória | `prisma/schema.prisma:571-573` | P1 | sim |
@@ -128,7 +128,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CONT-004 | Variáveis fechadas | implementada | `content/utils/render-template.ts:13-46` | P1 | |
 | BR-CONT-005 | Linha sem valor some | implementada | `content/utils/render-template.ts:93-109` | P2 | |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | `content/content-templates.service.ts:81-92` | P2 | |
-| BR-CONT-007 | Limite de caracteres por canal | parcial | `content/channel-char-limits.ts:18-58` | P2 | sim |
+| BR-CONT-007 | Limite de caracteres por canal | implementada | `content/channel-char-limits.ts:18-58` | P2 | sim |
 | BR-CONT-008 | Assinatura por canal | parcial | `content/channel-signature.service.ts:15-114` | P2 | sim |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | `shared/plan-access/plan-access.service.ts:205-257` | P3 | |
 | BR-CONT-010 | Prévia | implementada | `content/content-preview.service.ts:57-155` | P2 | |
@@ -160,8 +160,8 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PUB-007 | Retry só de falha transitória | implementada | `automation/publishers/publisher-errors.ts:4-27` | P1 | |
 | BR-PUB-008 | Resultado agregado do post | implementada | `automation/sales-posts.service.ts:342-360` | P2 | |
 | BR-PUB-009 | Intervalo mínimo por canal | ausente | — | P1 | sim |
-| BR-PUB-010 | Aviso "link de afiliado" em todo post | parcial | `campaigns/campaigns.service.ts:253-256` | P1 | sim |
-| BR-PUB-011 | Assinatura e limite de caracteres no envio | ausente | `content/content-preview.service.ts` | P2 | sim |
+| BR-PUB-010 | Aviso "link de afiliado" em todo post | implementada | `content/publication-message.service.ts` | P1 | |
+| BR-PUB-011 | Assinatura e limite de caracteres no envio | implementada | `content/publication-message.service.ts`, `automation/sales-posts.service.ts` | P2 | |
 | BR-PUB-012 | Feed público SAAS_FEED | implementada | `automation/sales-posts.service.ts:246-266` | P2 | |
 | BR-PUB-013 | Logs de posts para admin | implementada | `automation/sales-posts.service.ts:111-121` | P3 | |
 
@@ -175,7 +175,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-COUP-004 | Compartilhar é idempotente | implementada | `coupons/coupons.service.ts:137-165` | P1 | |
 | BR-COUP-005 | "Usos" = cliques | implementada | `analytics/analytics.service.ts:197-215` | P0 | |
 | BR-COUP-006 | Excluir cupom preserva links | implementada | `coupons/coupons.service.ts:100-106` | P3 | |
-| BR-COUP-007 | Aviso em post com cupom | implementada | `campaigns/campaigns.service.ts:253-257` | P1 | |
+| BR-COUP-007 | Aviso em post com cupom | implementada | `content/utils/publication-message.ts` | P1 | |
 | BR-COUP-008 | Ingestão por API oficial | ausente | — | P3 | |
 
 ## Indicação ([REFERRALS.md](REFERRALS.md))
@@ -285,8 +285,6 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-PUB-002 | Aprovação dupla, job duplicado e `run-once` duplo publicam duas vezes | — (#58, #67) |
 | BR-PUB-003 | Composer publica sem plano com automação (política em aberto, ver BR-CAMP-009) | — (decisão do dono antes) |
 | BR-PUB-009 | Sem intervalo mínimo por canal | — (#68) |
-| BR-PUB-010, BR-CAMP-018 | Aviso "link de afiliado" só em post com cupom | — |
-| BR-PUB-011, BR-CONT-007, BR-CONT-008 | Assinatura e limite de caracteres só na prévia | `validar-templates-de-conteudo` (parte) |
 | BR-CAMP-015 | Campanha publica oferta sem link de afiliado | — (#125) |
 | BR-CAMP-014 | Mesmo produto publicado a cada tick | — (#125) |
 | BR-CAMP-020 | `run-once` com `jobId` nulo escapa da unique | — (#67) |

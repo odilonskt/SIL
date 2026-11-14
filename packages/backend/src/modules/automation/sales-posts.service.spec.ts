@@ -10,6 +10,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { PublicationMessageService } from '../content/publication-message.service';
+import { ChannelSignatureService } from '../content/channel-signature.service';
 import { PublishGuardService } from './publish-guard.service';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
@@ -46,6 +48,7 @@ describe('SalesPostsService', () => {
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
   let publishGuard: { assertCadence: jest.Mock };
+  let signatures: { resolveForTarget: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -82,6 +85,7 @@ describe('SalesPostsService', () => {
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
     publishGuard = { assertCadence: jest.fn().mockResolvedValue(undefined) };
+    signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -92,6 +96,8 @@ describe('SalesPostsService', () => {
         { provide: CredentialCryptoService, useValue: credentialCrypto },
         { provide: SalesPostDispatchQueueService, useValue: dispatchQueue },
         { provide: PublishGuardService, useValue: publishGuard },
+        PublicationMessageService,
+        { provide: ChannelSignatureService, useValue: signatures },
       ],
     }).compile();
 
@@ -516,12 +522,18 @@ describe('SalesPostsService', () => {
       connectionId,
       connection: { platform, credential: `enc-${connectionId}`, isActive },
     });
-    const post = (targets: unknown[], status = 'SCHEDULED') => ({
+    const post = (
+      targets: unknown[],
+      status = 'SCHEDULED',
+      extra: { affiliateLinkId?: string | null; imageUrl?: string | null; message?: string } = {},
+    ) => ({
       userId: 'owner-1',
       status,
       message: 'oferta',
       imageUrl: null,
+      affiliateLinkId: null,
       targets,
+      ...extra,
     });
     const publishers = (byPlatform: Record<string, jest.Mock>) =>
       publisherRegistry.resolve.mockImplementation((platform: string) => ({
@@ -675,6 +687,156 @@ describe('SalesPostsService', () => {
         expect.objectContaining({ message: 'oferta' }),
       );
       expect(prisma.salesPost.findUnique.mock.calls[0][0].select.targets.select.message).toBe(true);
+    });
+
+    describe('texto final no envio: aviso de afiliado, assinatura e limite (BR-PUB-010, BR-PUB-011)', () => {
+      const LINK = 'https://sil.example/r/abc?t=t1';
+      const sentText = (publish: jest.Mock) => publish.mock.calls[0][1].message as string;
+
+      it('post com link de afiliado e sem cupom sai com o aviso', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('c-1', 'TELEGRAM')], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+            message: `Fone X\n👉 ${LINK}`,
+          }),
+        );
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(sentText(publish)).toBe(`Fone X\n👉 ${LINK}\n\n(link de afiliado)`);
+      });
+
+      it('post sem link de afiliado (texto livre) não leva aviso: seria falso', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('c-1', 'TELEGRAM')]));
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(sentText(publish)).toBe('oferta');
+      });
+
+      it('rascunho aprovado (texto cru, sem texto por alvo): recebe aviso e a assinatura do canal', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        signatures.resolveForTarget.mockResolvedValue('Siga @loja');
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('c-1', 'DISCORD'), message: null }], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+            message: `Fone X\n👉 ${LINK}`,
+          }),
+        );
+        publishers({ DISCORD: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(sentText(publish)).toBe(`Fone X\n👉 ${LINK}\n\n(link de afiliado)\n\nSiga @loja`);
+        // A assinatura é do dono do post e do canal do alvo, nunca de outro usuário.
+        expect(signatures.resolveForTarget).toHaveBeenCalledWith('owner-1', {
+          connectionId: 'c-1',
+          platform: 'DISCORD',
+        });
+      });
+
+      it('texto já composto pelo composer passa sem duplicar assinatura nem aviso', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        signatures.resolveForTarget.mockResolvedValue('Siga @loja');
+        const composed = `Fone X\n👉 ${LINK}\n\n(link de afiliado)\n\nSiga @loja`;
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('c-1', 'TELEGRAM'), message: composed }], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+          }),
+        );
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(sentText(publish)).toBe(composed);
+      });
+
+      it('texto acima do limite do canal: o corpo é encurtado, link, aviso e assinatura ficam inteiros', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        signatures.resolveForTarget.mockResolvedValue('Siga @loja');
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('c-1', 'X'), message: null }], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+            message: `${'descrição longa '.repeat(60)}\n👉 ${LINK}`,
+          }),
+        );
+        publishers({ X: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        const text = sentText(publish);
+        expect(text.length).toBeLessThanOrEqual(280);
+        expect(text).toContain(`👉 ${LINK}`);
+        expect(text.endsWith('\n\n(link de afiliado)\n\nSiga @loja')).toBe(true);
+        expect(text).toContain('…');
+      });
+
+      it('Telegram com foto usa o teto de 1024 da legenda, não o de 4096 do texto', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('c-1', 'TELEGRAM'), message: null }], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+            imageUrl: 'https://cdn.example/foto.jpg',
+            message: `${'descrição longa '.repeat(150)}\n👉 ${LINK}`,
+          }),
+        );
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(sentText(publish).length).toBeLessThanOrEqual(1024);
+        expect(sentText(publish)).toContain(LINK);
+      });
+
+      it('link, aviso e assinatura que não cabem no canal: alvo FAILED sem publicar nada cortado', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        signatures.resolveForTarget.mockResolvedValue('assinatura enorme '.repeat(30));
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('c-1', 'X'), message: null }], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+            message: `Fone X\n👉 ${LINK}`,
+          }),
+        );
+        publishers({ X: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'FAILED' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publish).not.toHaveBeenCalled();
+        expect(writtenFor('c-1').data).toMatchObject({
+          status: 'FAILED',
+          errorMessage: 'Texto acima do limite de caracteres do canal',
+        });
+      });
+
+      it('falha ao ler a assinatura é transitória: nada é publicado e o alvo segue SCHEDULED para o retry', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        signatures.resolveForTarget.mockRejectedValue(new Error('db fora'));
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('c-1', 'TELEGRAM'), message: null }], 'SCHEDULED', {
+            affiliateLinkId: 'link-1',
+          }),
+        );
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SCHEDULED' }]);
+
+        await expect(service.dispatch('post-1', 'job-1')).rejects.toBeInstanceOf(
+          RetryableDispatchError,
+        );
+
+        expect(publish).not.toHaveBeenCalled();
+        expect(writtenFor('c-1').data.status).toBe('SCHEDULED');
+      });
     });
 
     it('grava SENT do alvo A mesmo quando o decrypt do alvo B lança', async () => {

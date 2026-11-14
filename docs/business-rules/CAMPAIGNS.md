@@ -103,7 +103,7 @@ Convenções de caminho, status e prioridade: [README.md](README.md).
 | BR-CAMP-014 | Não repetir o mesmo produto | ausente | P1 | Mesmo produto de maior pontuação sai em todo tick (#125) | `utils/score-offer.ts:18-24` | sem teste |
 | BR-CAMP-016 | Cupom válido quando o template usa cupom | implementada | P1 | Template com `{cupom}`/`{validade}`: ofertas sem cupom válido são puladas; nenhuma sobra → 404 | `campaigns.service.ts:196-228` | CS:326,334,369 |
 | BR-CAMP-017 | Link rastreado por alvo | implementada | P1 | Reusa o `AffiliateLink` do usuário e monta `shortUrl?t=<targetId>` (UUID gerado antes do insert) | `campaigns.service.ts:234-242` | CS:593,614 |
-| BR-CAMP-018 | Aviso "link de afiliado" | parcial | P1 | Só é acrescentado quando há cupom e o texto ainda não o contém. Doc anterior dizia "todo post com link de afiliado" | `campaigns.service.ts:253-257`; `content/utils/template-facts.ts:18` | CS:300 |
+| BR-CAMP-018 | Aviso "link de afiliado" | implementada | P1 | Toda campanha com link de afiliado do usuário leva o aviso, com ou sem cupom, mais a assinatura do canal e o limite (ver BR-PUB-010 e BR-PUB-011); o rascunho já mostra o texto final | `campaigns.service.ts` (`runOnce`); `content/publication-message.service.ts`; `content/utils/publication-message.ts`; `automation/sales-posts.service.ts` (`dispatch`) | `campaigns.service.spec.ts` (texto final) |
 | BR-CAMP-019 | Modos de aprovação | implementada | P0 | `SEMI_AUTOMATIC`: post e alvo em `DRAFT` + `AuditLog`, nunca publica. `AUTOMATIC`: `SCHEDULED` → publica → `SENT`/`FAILED` em transação + `AuditLog`, sem retry automático do envio. `MANUAL`: sem scheduler, só `POST /campaigns/:id/run-once` (exige `ACTIVE`, senão 403) | `campaigns.service.ts:142-146,183-185,259-386` | CS:252,383,403,423,546,636 |
 | BR-CAMP-021 | Excluir template ou conexão preserva campanhas e histórico | contraditória | P1 | Hoje `onDelete: Cascade` em template, conexão e usuário; alvos de post caem junto com a conexão (#70) | `prisma/schema.prisma:571-573,668`; `automation/social-connections.service.ts:76-84` | sem teste |
 | BR-CAMP-022 | TikTok Shop não é alvo de campanha | ausente | P2 | Doc anterior proíbe; `create` não checa a plataforma da conexão | `campaigns.service.ts:57-87` | sem teste |
@@ -120,7 +120,6 @@ Regras que pedem mudança de comportamento (Candidatas a OpenSpec): ver a lista 
 - **Aprovar rascunho** não revalida plano, cota nem acesso à automação; só usuário e conexões ativos
   (`automation/sales-posts.service.ts:136-176`). Ver BR-PUB-004.
 - **Gate de modo** contradiz a spec (BR-CAMP-009).
-- **Aviso de afiliado** só em post com cupom (BR-CAMP-018).
 
 ## Riscos de negócio
 
