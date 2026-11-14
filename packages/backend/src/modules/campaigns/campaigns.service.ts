@@ -14,7 +14,7 @@ import {
   templateHasLink,
   templateUsesCoupon,
 } from '../content/utils/render-template';
-import { withAffiliateDisclosure } from '../content/utils/affiliate-disclosure';
+import { PublicationMessageService } from '../content/publication-message.service';
 import { buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
@@ -91,6 +91,7 @@ export class CampaignsService {
     private readonly affiliateLinksService: AffiliateLinksService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly redis: RedisService,
+    private readonly publicationMessage: PublicationMessageService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -342,7 +343,7 @@ export class CampaignsService {
       : '';
     const coupon = existingLink?.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
-    let message = renderTemplate(
+    const renderedMessage = renderTemplate(
       campaign.template.body,
       buildTemplateFacts(product, {
         link: trackedLink,
@@ -350,7 +351,6 @@ export class CampaignsService {
         coupon,
       }),
     );
-    message = withAffiliateDisclosure(message, coupon !== null);
 
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
@@ -362,6 +362,22 @@ export class CampaignsService {
     const publishTarget = isSemiAutomatic
       ? null
       : await this.getOwnedConnectionForPublish(userId, campaign.connectionId);
+
+    // Texto final já na criação (rascunho inclusive): corpo + aviso de afiliado + assinatura do canal, dentro do
+    // limite (BR-PUB-010 e BR-PUB-011). O que o usuário aprova é o que sai; o envio reaplica a mesma função, sem mudar.
+    const platform =
+      publishTarget?.platform ?? (await this.getOwnedPlatform(userId, campaign.connectionId));
+    const publication = await this.publicationMessage.forTarget(
+      userId,
+      { connectionId: campaign.connectionId, platform },
+      { text: renderedMessage, affiliate: existingLink != null, hasImage: false },
+    );
+    if (!publication.fits) {
+      throw new BadRequestException(
+        'O link, o aviso de afiliado e a assinatura do canal não cabem no limite de caracteres do canal',
+      );
+    }
+    const message = publication.text;
 
     // Reserva o slot de idempotência ANTES de publicar: se esse (campanha,
     // job) já tiver um post (retry do BullMQ depois de sucesso parcial),
@@ -457,6 +473,18 @@ export class CampaignsService {
       throw new NotFoundException('Conexão não encontrada');
     }
     return connection;
+  }
+
+  /** Só a plataforma da conexão do usuário (rascunho não lê a credencial). */
+  private async getOwnedPlatform(userId: string, connectionId: string): Promise<SocialPlatform> {
+    const connection = await this.prisma.socialConnection.findFirst({
+      where: { id: connectionId, userId },
+      select: { platform: true },
+    });
+    if (!connection) {
+      throw new NotFoundException('Conexão não encontrada');
+    }
+    return connection.platform;
   }
 
   /**

@@ -10,6 +10,7 @@ import { ContentTemplatesController } from './content-templates.controller';
 import { ContentTemplatesService } from './content-templates.service';
 import { DeterministicCopyController } from './deterministic-copy.controller';
 import { DeterministicCopyService } from './deterministic-copy.service';
+import { PublicationMessageService } from './publication-message.service';
 
 @Module({
   imports: [PrismaModule, PlanAccessModule, AffiliateLinksModule],
@@ -24,7 +25,8 @@ import { DeterministicCopyService } from './deterministic-copy.service';
     ChannelSignatureService,
     ContentPreviewService,
     DeterministicCopyService,
+    PublicationMessageService,
   ],
-  exports: [ContentTemplatesService, ChannelSignatureService],
+  exports: [ContentTemplatesService, ChannelSignatureService, PublicationMessageService],
 })
 export class ContentModule {}

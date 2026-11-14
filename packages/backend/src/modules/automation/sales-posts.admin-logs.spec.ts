@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { PublicationMessageService } from '../content/publication-message.service';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
@@ -36,6 +37,7 @@ describe('SalesPostsService: dado pessoal em logs de admin e no feed público', 
         { provide: CredentialCryptoService, useValue: {} },
         { provide: SalesPostDispatchQueueService, useValue: {} },
         { provide: PublishGuardService, useValue: {} },
+        { provide: PublicationMessageService, useValue: {} },
       ],
     }).compile();
     return { service: mod.get(SalesPostsService), prisma };
