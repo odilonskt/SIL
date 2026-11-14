@@ -3,6 +3,7 @@ import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   CreateSocialConnectionDto,
@@ -43,9 +44,12 @@ export class SocialConnectionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async create(userId: string, dto: CreateSocialConnectionDto) {
+    // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
+    await this.planAccess.assertCanUsePlatform(userId, dto.platform);
     // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
     if (
       dto.platform === 'DISCORD' &&

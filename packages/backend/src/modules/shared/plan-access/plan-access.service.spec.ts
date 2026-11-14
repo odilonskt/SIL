@@ -1,6 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanAccessService } from './plan-access.service';
 
@@ -583,6 +586,80 @@ describe('PlanAccessService', () => {
 
       expect(tx.subscription.update).toHaveBeenCalled();
       expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('plataformas por plano (#307, Fase 2)', () => {
+    const subWith = (enabledPlatforms: string[], extra: object = {}) => ({
+      status: 'ACTIVE',
+      expiresAt: null,
+      plan: { enabledPlatforms },
+      ...extra,
+    });
+
+    it('plano sem DISCORD: usar DISCORD responde 403 e usar TELEGRAM passa', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM']));
+
+      await expect(service.assertCanUsePlatform('u1', 'DISCORD')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      await expect(service.assertCanUsePlatform('u1', 'DISCORD')).rejects.toThrow(
+        'A plataforma DISCORD não está incluída no seu plano',
+      );
+      await expect(service.assertCanUsePlatform('u1', 'TELEGRAM')).resolves.toBeUndefined();
+    });
+
+    it('plano com DISCORD libera DISCORD', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM', 'DISCORD']));
+
+      await expect(service.assertCanUsePlatform('u1', 'DISCORD')).resolves.toBeUndefined();
+    });
+
+    it('em lote: uma plataforma fora do plano recusa o conjunto, com uma só consulta', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM']));
+
+      await expect(
+        service.assertCanUsePlatforms('u1', ['TELEGRAM', 'TELEGRAM', 'DISCORD']),
+      ).rejects.toThrow('DISCORD');
+      expect(prisma.subscription.findUnique).toHaveBeenCalledTimes(1);
+      await expect(service.assertCanUsePlatforms('u1', [])).resolves.toBeUndefined();
+    });
+
+    it('lê só a assinatura do próprio usuário', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM']));
+
+      await service.getEnabledPlatforms('u1');
+
+      expect(prisma.subscription.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'u1' } }),
+      );
+    });
+
+    it.each([
+      ['sem assinatura', null],
+      ['assinatura cancelada', subWith(['TELEGRAM'], { status: 'CANCELED' })],
+      ['assinatura vencida', subWith(['TELEGRAM'], { expiresAt: new Date(Date.now() - 1000) })],
+    ])(
+      '%s: não decide por plataforma (getEnabledPlatforms = null, assert passa)',
+      async (_n, sub) => {
+        prisma.subscription.findUnique.mockResolvedValue(sub);
+
+        await expect(service.getEnabledPlatforms('u1')).resolves.toBeNull();
+        await expect(service.assertCanUsePlatform('u1', 'DISCORD')).resolves.toBeUndefined();
+      },
+    );
+
+    it('o padrão da coluna no schema libera TODAS as plataformas (nenhum plano restringe hoje)', () => {
+      const schema = readFileSync(join(__dirname, '../../../../prisma/schema.prisma'), 'utf-8');
+      const match = /enabledPlatforms\s+SocialPlatform\[\]\s+@default\(\[([^\]]*)\]\)/.exec(schema);
+
+      expect(match).not.toBeNull();
+      const defaults = (match?.[1] ?? '')
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .sort();
+      expect(defaults).toEqual(Object.values(SocialPlatform).sort());
     });
   });
 });

@@ -39,6 +39,8 @@ describe('SalesPostsService', () => {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
     hasAutomationAccess: jest.Mock;
+    assertCanUsePlatforms: jest.Mock;
+    getEnabledPlatforms: jest.Mock;
   };
   let dispatchQueue: { enqueue: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
@@ -72,6 +74,9 @@ describe('SalesPostsService', () => {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
       hasAutomationAccess: jest.fn().mockResolvedValue(true),
+      assertCanUsePlatforms: jest.fn().mockResolvedValue(undefined),
+      // null = sem restrição de plataforma decidida (padrão dos testes antigos).
+      getEnabledPlatforms: jest.fn().mockResolvedValue(null),
     };
     dispatchQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
     publisherRegistry = { resolve: jest.fn() };
@@ -104,6 +109,28 @@ describe('SalesPostsService', () => {
         service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] }),
       ).rejects.toThrow(ForbiddenException);
 
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('plataforma fora do plano (#307, Fase 2): 403 antes de criar o post, os alvos ou enfileirar', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([
+        { id: 'conn-1', label: 'Grupo', platform: 'TELEGRAM' },
+        { id: 'conn-2', label: 'Servidor', platform: 'DISCORD' },
+      ]);
+      planAccess.assertCanUsePlatforms.mockRejectedValue(
+        new ForbiddenException('A plataforma DISCORD não está incluída no seu plano'),
+      );
+
+      await expect(
+        service.create('user-1', { message: 'oferta', connectionIds: ['conn-1', 'conn-2'] }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(planAccess.assertCanUsePlatforms).toHaveBeenCalledWith('user-1', [
+        'TELEGRAM',
+        'DISCORD',
+      ]);
+      expect(planAccess.assertCanPublish).not.toHaveBeenCalled();
       expect(prisma.salesPost.create).not.toHaveBeenCalled();
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
     });
@@ -490,6 +517,7 @@ describe('SalesPostsService', () => {
       connection: { platform, credential: `enc-${connectionId}`, isActive },
     });
     const post = (targets: unknown[], status = 'SCHEDULED') => ({
+      userId: 'owner-1',
       status,
       message: 'oferta',
       imageUrl: null,
@@ -512,6 +540,39 @@ describe('SalesPostsService', () => {
       // Claim atômico (#67): por padrão todo alvo consegue ser reivindicado (count: 1); os testes de corrida
       // sobrescrevem isso por alvo.
       prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('plataforma fora do plano (#307, Fase 2): o alvo falha sem publicar e os demais seguem', async () => {
+      planAccess.getEnabledPlatforms.mockResolvedValue(new Set(['TELEGRAM']));
+      prisma.salesPost.findUnique.mockResolvedValue(
+        post([target('c-ok', 'TELEGRAM'), target('c-blocked', 'DISCORD')]),
+      );
+      const telegram = jest.fn().mockResolvedValue({ success: true });
+      const discord = jest.fn().mockResolvedValue({ success: true });
+      publishers({ TELEGRAM: telegram, DISCORD: discord });
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }, { status: 'FAILED' }]);
+
+      await service.dispatch('post-1', 'job-1');
+
+      expect(planAccess.getEnabledPlatforms).toHaveBeenCalledWith('owner-1');
+      expect(discord).not.toHaveBeenCalled();
+      expect(telegram).toHaveBeenCalledTimes(1);
+      expect(writtenFor('c-blocked').data).toEqual(
+        expect.objectContaining({
+          status: 'FAILED',
+          errorMessage: 'Plataforma não incluída no plano',
+        }),
+      );
+      expect(writtenFor('c-ok').data.status).toBe('SENT');
+    });
+
+    it('lê as plataformas do plano antes do claim (falha na leitura não deixa alvo reivindicado)', async () => {
+      planAccess.getEnabledPlatforms.mockRejectedValue(new Error('db fora'));
+      prisma.salesPost.findUnique.mockResolvedValue(post([target('c-1', 'TELEGRAM')]));
+
+      await expect(service.dispatch('post-1', 'job-1')).rejects.toThrow('db fora');
+
+      expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
     });
 
     it('post sem nenhum alvo fecha como FAILED, nunca SENT (canal removido entre agendar e despachar, #70)', async () => {
