@@ -11,6 +11,7 @@ import { RedisModule } from '../shared/redis/redis.module';
 import { TelegramApiClient } from './telegram-api.client';
 import { TelegramBotController } from './telegram-bot.controller';
 import { TelegramBotService } from './telegram-bot.service';
+import { TelegramGroupSettingsService } from './telegram-group-settings.service';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
 
 @Module({
@@ -26,6 +27,11 @@ import { TelegramProductWizardService } from './telegram-product-wizard.service'
     AutomationModule,
   ],
   controllers: [TelegramBotController],
-  providers: [TelegramBotService, TelegramApiClient, TelegramProductWizardService],
+  providers: [
+    TelegramBotService,
+    TelegramApiClient,
+    TelegramProductWizardService,
+    TelegramGroupSettingsService,
+  ],
 })
 export class TelegramBotModule {}

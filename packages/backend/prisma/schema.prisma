@@ -263,6 +263,22 @@ model TelegramLinkCode {
   @@index([telegramId])
 }
 
+// Configuração do bot por grupo/servidor (BR-CHAN-012). Hoje só o link automático do Telegram. Sem linha = padrão
+// (ligado, o comportamento anterior). Quem altera é administrador do grupo, conferido na API da plataforma; o id do
+// grupo vem do update autenticado pelo webhook, nunca de um valor que o cliente escolha. `updatedByExternalId` é o
+// id de quem alterou na plataforma (não é um User do SIL: o admin pode nem ter conta).
+model BotGroupSetting {
+  id                  String         @id @default(uuid())
+  platform            SocialPlatform
+  groupId             String
+  autoLinkEnabled     Boolean        @default(true)
+  updatedByExternalId String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@unique([platform, groupId])
+}
+
 // Estado do assistente conversacional "/montarproduto" e "/divulgar" do bot
 // do Telegram — um rascunho em progresso por usuário (upsert por userId,
 // nunca mais de uma linha). `draft` guarda só os campos já coletados nesta
