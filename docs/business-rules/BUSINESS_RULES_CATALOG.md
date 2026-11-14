@@ -128,7 +128,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CONT-004 | Variáveis fechadas | implementada | `content/utils/render-template.ts:13-46` | P1 | |
 | BR-CONT-005 | Linha sem valor some | implementada | `content/utils/render-template.ts:93-109` | P2 | |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | `content/content-templates.service.ts:81-92` | P2 | |
-| BR-CONT-007 | Limite de caracteres por canal | parcial | `content/channel-char-limits.ts:18-32` | P2 | sim |
+| BR-CONT-007 | Limite de caracteres por canal | parcial | `content/channel-char-limits.ts:18-58` | P2 | sim |
 | BR-CONT-008 | Assinatura por canal | parcial | `content/channel-signature.service.ts:15-114` | P2 | sim |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | `shared/plan-access/plan-access.service.ts:205-257` | P3 | |
 | BR-CONT-010 | Prévia | implementada | `content/content-preview.service.ts:57-155` | P2 | |

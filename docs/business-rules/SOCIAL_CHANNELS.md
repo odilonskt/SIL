@@ -19,7 +19,7 @@ nenhum chama a API real. Nenhuma chamada tem timeout (`publishers/publisher-erro
 
 | Canal | Chamada (endpoint oficial) | Limites e lacunas | Teste | Classificação |
 |---|---|---|---|---|
-| Telegram | `telegram.publisher.ts:54` → `api.telegram.org/bot{token}/sendMessage\|sendPhoto` | Escapa HTML; não checa 4096/1024 caracteres; só olha HTTP 2xx | `telegram.publisher.spec.ts:66,84` | **Comprovada** |
+| Telegram | `telegram.publisher.ts:69` → `api.telegram.org/bot{token}/sendMessage\|sendPhoto` | Escapa HTML; confirma `ok` e `message_id`; não checa 4096/1024 caracteres antes de enviar, mas o 400 de legenda longa (foto acima de 1024) vira erro claro, sem retry | `telegram.publisher.spec.ts:16,37,73` | **Comprovada** |
 | Discord | `discord.publisher.ts:43` → `webhookUrl` da credencial | Texto em embed (menções não pingam), sem `allowed_mentions`; **URL não validada (SSRF)** | `discord.publisher.spec.ts:4,125`; `test/sales-post-retry.e2e-spec.ts:67,198` | **Comprovada** (com risco de SSRF) |
 | WhatsApp | `whatsapp.publisher.ts:31-32` → Graph `/{phoneNumberId}/messages` | Um destinatário `to`; texto livre sem template (a API oficial só entrega fora de template dentro da janela de 24 h, a confirmar); sem grupos | `whatsapp.publisher.spec.ts:4` | Parcial, não verificada |
 | Instagram | `instagram.publisher.ts:43-74` → Graph `/media` + `/media_publish` | Exige `imageUrl`; **campanhas nunca enviam imagem** (`campaigns.service.ts:353`), então sempre falha em campanha | `instagram.publisher.spec.ts:4` | Parcial |
