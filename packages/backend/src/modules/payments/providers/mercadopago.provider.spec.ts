@@ -162,7 +162,7 @@ describe('MercadoPagoProvider', () => {
     it('WHEN MERCADOPAGO_ACCESS_TOKEN não está configurado THEN lança 503', async () => {
       const { provider } = build({ MERCADOPAGO_ACCESS_TOKEN: undefined });
 
-      await expect(provider.fetchRealPayment('payment-1')).rejects.toThrow(
+      await expect(provider.fetchRealPayment('12345')).rejects.toThrow(
         ServiceUnavailableException,
       );
     });
@@ -179,10 +179,10 @@ describe('MercadoPagoProvider', () => {
         }),
       });
 
-      const payment = await provider.fetchRealPayment('payment-1');
+      const payment = await provider.fetchRealPayment('12345');
 
       expect(fetchMock).toHaveBeenCalledWith(
-        'https://api.mercadopago.com/v1/payments/payment-1',
+        'https://api.mercadopago.com/v1/payments/12345',
         expect.objectContaining({ headers: { Authorization: `Bearer ${ACCESS_TOKEN}` } }),
       );
       expect(payment).toEqual({
@@ -193,11 +193,21 @@ describe('MercadoPagoProvider', () => {
       });
     });
 
+    it.each(['../v1/users/me', '123?access_token=x', '12/34', '%2e%2e', '1.5', '', 'payment-1', '12 34'])(
+      'id "%s" que não é só dígitos: 400 sem chamar a API nem interpolar na URL',
+      async (id) => {
+        const { provider, fetchMock } = build();
+
+        await expect(provider.fetchRealPayment(id)).rejects.toThrow(BadRequestException);
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
     it('WHEN a API recusa a consulta THEN lança 400', async () => {
       const { provider, fetchMock } = build();
       fetchMock.mockResolvedValue({ ok: false });
 
-      await expect(provider.fetchRealPayment('payment-1')).rejects.toThrow(BadRequestException);
+      await expect(provider.fetchRealPayment('12345')).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -216,13 +226,15 @@ describe('MercadoPagoProvider', () => {
 
       const result = await provider.searchPayments(range);
 
-      expect(result).toEqual([{ id: 1 }]);
+      expect(result).toEqual({ payments: [{ id: 1 }], truncated: false });
       const [url, init] = fetchMock.mock.calls[0];
       expect(url).toContain('https://api.mercadopago.com/v1/payments/search?');
       expect(url).toContain('begin_date=2026-11-03T12%3A00%3A00.000%2B00%3A00');
       expect(url).toContain('range=date_created');
-      expect(init).toEqual({ headers: { Authorization: `Bearer ${ACCESS_TOKEN}` } });
+      expect(init.headers).toEqual({ Authorization: `Bearer ${ACCESS_TOKEN}` });
       expect(init.method).toBeUndefined();
+      // Via fetchWithTimeout (#59): sempre com sinal de abort, nunca fetch cru.
+      expect(init.signal).toBeInstanceOf(AbortSignal);
     });
 
     it('pagina por offset até esgotar os resultados', async () => {
@@ -240,7 +252,8 @@ describe('MercadoPagoProvider', () => {
 
       const result = await provider.searchPayments(range);
 
-      expect(result).toHaveLength(70);
+      expect(result.payments).toHaveLength(70);
+      expect(result.truncated).toBe(false);
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(fetchMock.mock.calls[1][0]).toContain('offset=50');
     });
@@ -255,9 +268,45 @@ describe('MercadoPagoProvider', () => {
         }),
       });
 
-      await provider.searchPayments({ ...range, maxPages: 3 });
+      const result = await provider.searchPayments({ ...range, maxPages: 3 });
 
       expect(fetchMock).toHaveBeenCalledTimes(3);
+      // Teto atingido com resultados ainda por buscar: o chamador precisa saber.
+      expect(result.payments).toHaveLength(150);
+      expect(result.truncated).toBe(true);
+    });
+
+    it('não marca truncado quando a última página permitida esgota exatamente os resultados', async () => {
+      const { provider, fetchMock } = build();
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          results: Array.from({ length: 50 }, (_, i) => ({ id: i })),
+          paging: { total: 100 },
+        }),
+      });
+
+      const result = await provider.searchPayments({ ...range, maxPages: 2 });
+
+      expect(result.payments).toHaveLength(100);
+      expect(result.truncated).toBe(false);
+    });
+
+    it('API que trava: aborta no tempo limite em vez de pendurar o job (fetchWithTimeout)', async () => {
+      jest.useFakeTimers();
+      try {
+        const { provider, fetchMock } = build();
+        fetchMock.mockImplementation(() => new Promise(() => undefined)); // nunca responde
+
+        const attempt = provider.searchPayments(range);
+        const assertion = expect(attempt).rejects.toMatchObject({ name: 'TimeoutError' });
+        await jest.advanceTimersByTimeAsync(60_000);
+
+        await assertion;
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('sem access token: 503, sem chamar a API', async () => {

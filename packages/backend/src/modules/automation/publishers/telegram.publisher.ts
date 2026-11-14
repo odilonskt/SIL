@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { TELEGRAM_PHOTO_CAPTION_LIMIT } from '../../content/channel-char-limits';
 import {
   hasId,
   httpFailure,
@@ -37,6 +38,12 @@ function escapeTelegramHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// A `description` do Telegram é texto de terceiros: só é lida para RECONHECER este erro, nunca repassada.
+async function isCaptionTooLong(response: Response): Promise<boolean> {
+  const { description } = await readJson<{ description?: unknown }>(response);
+  return typeof description === 'string' && /caption is too long/i.test(description);
+}
+
 @Injectable()
 export class TelegramPublisher implements SocialPublisher {
   async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
@@ -69,6 +76,14 @@ export class TelegramPublisher implements SocialPublisher {
       return networkFailure(LABEL);
     }
     if (!response.ok) {
+      // Foto com legenda acima do limite é recusada com 400 (BR-CONT-007): o erro registrado diz a causa, com
+      // mensagem fixa nossa. Qualquer outro 400 segue com a mensagem genérica.
+      if (response.status === 400 && (await isCaptionTooLong(response))) {
+        return {
+          success: false,
+          errorMessage: `Telegram recusou a legenda: posts com foto aceitam até ${TELEGRAM_PHOTO_CAPTION_LIMIT} caracteres`,
+        };
+      }
       return httpFailure(LABEL, response.status);
     }
 

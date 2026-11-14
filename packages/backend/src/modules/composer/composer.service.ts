@@ -158,12 +158,13 @@ export class ComposerService {
         return { postTargetId, target, text: await this.withSignature(userId, target, body) };
       }),
     );
-    const previews = items.map((item) => this.previewFor(item));
+    // A imagem vem antes da prévia: o teto do texto depende dela (Telegram: foto + legenda aceita só 1024).
+    const imageUrl = this.safeImageUrl(product.imageUrl);
+    const previews = items.map((item) => this.previewFor(item, imageUrl !== undefined));
     if (publishing) {
       this.assertWithinCharLimits(previews);
     }
 
-    const imageUrl = this.safeImageUrl(product.imageUrl);
     const status = publishing ? ('SCHEDULED' as const) : ('DRAFT' as const);
     const createData = (): Prisma.SalesPostUncheckedCreateInput => ({
       userId,
@@ -495,12 +496,15 @@ export class ComposerService {
     return signature ? `${baseText}\n\n${signature}` : baseText;
   }
 
-  private previewFor({ target, text }: TargetText): ComposePreview {
-    const limit = getChannelCharLimit(target.platform);
+  private previewFor({ target, text }: TargetText, hasImage: boolean): ComposePreview {
+    const limit = getChannelCharLimit(target.platform, { hasImage });
+    // Só quando a imagem de fato baixou o teto (hoje, o Telegram) o aviso diz de qual limite se trata.
+    const photoNote =
+      hasImage && limit < getChannelCharLimit(target.platform) ? ' (post com foto)' : '';
     const warnings =
       text.length > limit
         ? [
-            `Texto com ${text.length} caracteres excede o limite de ${limit} do canal ${target.platform}`,
+            `Texto com ${text.length} caracteres excede o limite de ${limit} do canal ${target.platform}${photoNote}`,
           ]
         : [];
     return {

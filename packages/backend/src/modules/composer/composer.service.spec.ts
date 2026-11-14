@@ -531,6 +531,70 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       expect(draft.previews[0].warnings).toHaveLength(1);
       expect(draft.salesPost.status).toBe('DRAFT');
     });
+
+    // BR-CONT-007: a legenda de foto do Telegram aceita até 1024 (a API recusa acima disso com HTTP 400).
+    describe('legenda de foto do Telegram (limite de 1024 quando o post leva imagem)', () => {
+      const IMAGE = 'https://cdn.test/a.jpg';
+      const longBody = `${'x'.repeat(1500)} {link}`; // acima de 1024 e abaixo de 4096
+
+      it('com imagem https: 400 TEXT_TOO_LONG com limite 1024 em publish (nada criado)', async () => {
+        const ctx = build({ title: 'Fone X', imageUrl: IMAGE }, { templateBody: longBody });
+        ctx.connections(CONN_A);
+
+        const error = await rejection(ctx.service.compose(U1, publish(), KEY));
+
+        expect(error.getStatus()).toBe(400);
+        expect(error.getResponse()).toMatchObject({
+          code: 'TEXT_TOO_LONG',
+          channels: [expect.objectContaining({ connectionId: CONN_A, charLimit: 1024 })],
+        });
+        nothingCreated(ctx);
+      });
+
+      it('em draft com imagem só avisa, e o aviso diz que o limite é o de post com foto', async () => {
+        const ctx = build({ title: 'Fone X', imageUrl: IMAGE }, { templateBody: longBody });
+        ctx.connections(CONN_A);
+
+        const draft = await composed(ctx, dto());
+
+        expect(draft.salesPost.status).toBe('DRAFT');
+        expect(draft.previews[0].charLimit).toBe(1024);
+        expect(draft.previews[0].warnings).toEqual([expect.stringContaining('post com foto')]);
+      });
+
+      it('o mesmo texto sem imagem passa (limite de 4096)', async () => {
+        const ctx = build(undefined, { templateBody: longBody });
+        ctx.connections(CONN_A);
+
+        const result = await composed(ctx, publish(), KEY);
+
+        expect(result.previews[0]).toMatchObject({ charLimit: 4096, warnings: [] });
+        expect(result.salesPost.status).toBe('SCHEDULED');
+      });
+
+      it('imagem http é descartada pelo composer e não baixa o limite: ele acompanha a imagem que de fato vai no post', async () => {
+        const ctx = build(
+          { title: 'Fone X', imageUrl: 'http://cdn.test/a.jpg' },
+          { templateBody: longBody },
+        );
+        ctx.connections(CONN_A);
+
+        const result = await composed(ctx, publish(), KEY);
+
+        expect(result.salesPost.imageUrl).toBeNull();
+        expect(result.previews[0].charLimit).toBe(4096);
+      });
+
+      it('com imagem e texto dentro de 1024 publica normalmente', async () => {
+        const ctx = build({ title: 'Fone X', imageUrl: IMAGE });
+        ctx.connections(CONN_A);
+
+        const result = await composed(ctx, publish(), KEY);
+
+        expect(result.salesPost.imageUrl).toBe(IMAGE);
+        expect(result.previews[0]).toMatchObject({ charLimit: 1024, warnings: [] });
+      });
+    });
   });
 
   describe('texto por alvo (assinatura e ?t=)', () => {

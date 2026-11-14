@@ -122,13 +122,13 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
-| BR-CONT-001 | Texto não afirma o que o dado não sustenta | parcial | `content/utils/template-facts.ts:43` | P0 | sim |
+| BR-CONT-001 | Texto não afirma o que o dado não sustenta | parcial | `content/utils/template-facts.ts:43-47` | P0 | sim |
 | BR-CONT-002 | IA limitada por usuário e plano | parcial | `content/ai-content.service.ts:15-133` | P1 | |
 | BR-CONT-003 | Template é do usuário | implementada | `content/content-templates.service.ts:43-73` | P0 | |
 | BR-CONT-004 | Variáveis fechadas | implementada | `content/utils/render-template.ts:13-46` | P1 | |
 | BR-CONT-005 | Linha sem valor some | implementada | `content/utils/render-template.ts:93-109` | P2 | |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | `content/content-templates.service.ts:81-92` | P2 | |
-| BR-CONT-007 | Limite de caracteres por canal | parcial | `content/channel-char-limits.ts:18-32` | P2 | sim |
+| BR-CONT-007 | Limite de caracteres por canal | parcial | `content/channel-char-limits.ts:18-58` | P2 | sim |
 | BR-CONT-008 | Assinatura por canal | parcial | `content/channel-signature.service.ts:15-114` | P2 | sim |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | `shared/plan-access/plan-access.service.ts:205-257` | P3 | |
 | BR-CONT-010 | Prévia | implementada | `content/content-preview.service.ts:57-155` | P2 | |
@@ -151,7 +151,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-PUB-001 | Transições de estado do post | implementada | `automation/sales-post-transitions.ts:9-39` | P0 | |
 | BR-PUB-002 | Um envio por alvo (sem duplicar) | parcial | `automation/sales-posts.service.ts:159-168` | P0 | sim |
-| BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `telegram-bot/telegram-product-wizard.service.ts:425` | P0 | sim |
+| BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `composer/composer.service.ts:100,129,204` | P0 | sim |
 | BR-PUB-004 | Aprovar rascunho | parcial | `automation/sales-posts.service.ts:136-177` | P1 | |
 | BR-PUB-005 | Rejeitar rascunho | implementada | `automation/sales-posts.service.ts:179-199` | P3 | |
 | BR-PUB-006 | Falha isolada por alvo | implementada | `automation/sales-posts.service.ts:301-324` | P1 | |
@@ -281,7 +281,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CHAN-002 | Dois módulos de conexão com regras diferentes; um sem plano | `block-ssrf-in-channel-integrations` (parte) |
 | BR-CHAN-006, BR-CAMP-021 | Excluir conexão ou template apaga histórico e campanhas; post sem alvo vira SENT | — (#70) |
 | BR-PUB-002 | Aprovação dupla, job duplicado e `run-once` duplo publicam duas vezes | — (#58, #67) |
-| BR-PUB-003 | `/divulgar` do Telegram publica sem plano de automação | — |
+| BR-PUB-003 | Composer publica sem plano com automação (política em aberto, ver BR-CAMP-009) | — (decisão do dono antes) |
 | BR-PUB-009 | Sem intervalo mínimo por canal | — (#68) |
 | BR-PUB-010, BR-CAMP-018 | Aviso "link de afiliado" só em post com cupom | — |
 | BR-PUB-011, BR-CONT-007, BR-CONT-008 | Assinatura e limite de caracteres só na prévia | `validar-templates-de-conteudo` (parte) |
@@ -290,7 +290,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CAMP-020 | `run-once` com `jobId` nulo escapa da unique | — (#67) |
 | BR-CAMP-009 | Gate de modo contradiz a spec aprovada | `adopt-reference-product-structure` |
 | BR-CAMP-010 | Campanha não pausa quando o plano vence ou a conexão cai | — (#69) |
-| BR-CONT-001 | "De/por" invertido e presets com afirmação sem dado | — |
+| BR-CONT-001 | Saída da IA sem validação (o "de/por" invertido e os presets com afirmação sem dado já foram corrigidos) | — |
 | BR-ANLT-008 | Cliques de campanha contados em dobro; `ctr` não é CTR | — (#106) |
 | BR-REF-002 | Stripe não registra conversão de indicação | — |
 | BR-SEC-006, BR-SEC-007 | Logs com IP sem prazo; sem exportação/exclusão LGPD | `harden-api-keys-and-pii-retention` (parte), #78 |

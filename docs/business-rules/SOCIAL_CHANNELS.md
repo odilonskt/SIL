@@ -19,7 +19,7 @@ nenhum chama a API real. Nenhuma chamada tem timeout (`publishers/publisher-erro
 
 | Canal | Chamada (endpoint oficial) | Limites e lacunas | Teste | Classificação |
 |---|---|---|---|---|
-| Telegram | `telegram.publisher.ts:54` → `api.telegram.org/bot{token}/sendMessage\|sendPhoto` | Escapa HTML; não checa 4096/1024 caracteres; só olha HTTP 2xx | `telegram.publisher.spec.ts:66,84` | **Comprovada** |
+| Telegram | `telegram.publisher.ts:69` → `api.telegram.org/bot{token}/sendMessage\|sendPhoto` | Escapa HTML; confirma `ok` e `message_id`; não checa 4096/1024 caracteres antes de enviar, mas o 400 de legenda longa (foto acima de 1024) vira erro claro, sem retry | `telegram.publisher.spec.ts:16,37,73` | **Comprovada** |
 | Discord | `discord.publisher.ts:43` → `webhookUrl` da credencial | Texto em embed (menções não pingam), sem `allowed_mentions`; **URL não validada (SSRF)** | `discord.publisher.spec.ts:4,125`; `test/sales-post-retry.e2e-spec.ts:67,198` | **Comprovada** (com risco de SSRF) |
 | WhatsApp | `whatsapp.publisher.ts:31-32` → Graph `/{phoneNumberId}/messages` | Um destinatário `to`; texto livre sem template (a API oficial só entrega fora de template dentro da janela de 24 h, a confirmar); sem grupos | `whatsapp.publisher.spec.ts:4` | Parcial, não verificada |
 | Instagram | `instagram.publisher.ts:43-74` → Graph `/media` + `/media_publish` | Exige `imageUrl`; **campanhas nunca enviam imagem** (`campaigns.service.ts:353`), então sempre falha em campanha | `instagram.publisher.spec.ts:4` | Parcial |
@@ -98,21 +98,34 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
 - **Objetivo de negócio:** publicação é recurso pago e limitado por plano.
 - **Ator:** usuário (API, painel, bot do Telegram), sistema (campanha).
 - **Validações obrigatórias:** `PlanFeatureGuard` nas rotas de `/automation/posts` e `/automation/connections`;
-  `assertCanPublish`; link de afiliado do próprio usuário com produto `APPROVED`; conexões `{id, userId, isActive}`.
+  `hasAutomationAccess` no `/divulgar` do bot, na abertura e imediatamente antes de criar o post (o guard só roda em
+  rota HTTP); `assertCanPublish`; link de afiliado do próprio usuário com produto `APPROVED`; conexões
+  `{id, userId, isActive}`.
 - **Fluxo esperado:** post manual nasce `SCHEDULED` e entra na fila.
 - **Fluxos alternativos:** conexão alheia, inativa ou id duplicado → 404; link alheio ou produto não aprovado → 404.
 - **Lacunas:**
-  1. O `/divulgar` do bot do Telegram chama `SalesPostsService.create` direto, **sem** `PlanFeatureGuard`: plano
-     sem automação publica pelo Telegram (`telegram-bot/telegram-product-wizard.service.ts:425`).
-  2. A cota conta **todos** os `SalesPost` do mês (inclusive `DRAFT`, `CANCELED`, `FAILED`) e não é atômica
-     (BR-PAY-006).
-  3. `approve` não revalida plano nem cota (`sales-posts.service.ts:136-177`).
+  1. O composer (`POST /sales-posts/compose`, modos de publicar e agendar) não confere `hasAutomationAccess` e não tem
+     `PlanFeatureGuard`: só usuário ativo, assinatura válida e cota (`composer/composer.service.ts:100,129,204`). Se
+     isso é intencional é decisão de produto, ligada à contradição de BR-CAMP-009; **não decidido aqui**.
+- **Corrigido:** o `/divulgar` do bot chamava `SalesPostsService.create` direto, sem `PlanFeatureGuard`, e
+  `assertCanPublish` não olha `automaticModeEnabled`: plano sem automação publicava pelo Telegram. Change
+  `fix-telegram-divulgar-plan-gate`.
+- **Lacunas antigas, já resolvidas no código (#63, #208):** a cota não conta `DRAFT` nem `CANCELED`
+  (`QUOTA_FREE_SALES_POST_STATUSES`; `FAILED` continua contando) e é conferida sob trava do usuário
+  (`lockUserPublishing`) na criação, ao sair de `DRAFT`, no composer e nas campanhas; `approve` revalida assinatura e
+  cota (`sales-posts.service.ts:305-306`).
 - **Impacto no banco:** leitura de `Subscription`/`Plan`; contagem de `SalesPost`.
 - **Impacto na API:** `POST /automation/posts`, `POST /automation/posts/:id/approve`; comando `/divulgar` do bot.
 - **Evidência:** `sales-posts.service.ts:59-92,229-244`; `guards/plan-feature.guard.ts:10-21`;
-  `shared/plan-access/plan-access.service.ts:61-83,172-198`.
+  `shared/plan-access/plan-access.service.ts:61-83,172-198`;
+  `telegram-bot/telegram-product-wizard.service.ts:118-122,452-455`.
 - **Cenários de teste:** existentes `sales-posts.service.spec.ts:75,87,102,116,141,151,166`;
-  `plan-access.service.spec.ts:135-198`. Faltam: FREE usa `/divulgar` → recusado; aprovar com cota esgotada → 403.
+  `plan-access.service.spec.ts:135-198`; `sales-posts.service.spec.ts:290,304` (aprovar com cota estourada → 403);
+  `telegram-bot/telegram-product-wizard.service.spec.ts:316,328,342` (plano sem automação recusado na abertura e no
+  último passo; erro ao consultar o plano não publica); `automation/sales-posts.plan-gate.http.spec.ts` (HTTP real,
+  todas as rotas de `/automation/posts`: sem login 401, token falso, expirado ou sessão revogada 401, sem assinatura,
+  cancelada, vencida ou plano sem automação 403, plano pago passa). Falta: composer com plano sem automação (depende
+  da decisão de produto acima).
 
 ### BR-CHAN-001 — Vínculo de conta do Telegram/Discord só pelo dono
 
