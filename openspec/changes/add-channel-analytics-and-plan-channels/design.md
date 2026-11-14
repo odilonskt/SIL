@@ -24,6 +24,13 @@ responde 400. `MIN_SAMPLE = 30` (sugerido).
   período; `true` = os números cobrem só os mais recentes) e, em `channels` e `correlations`, `timezone: "UTC"` (os
   dias e as horas são UTC; o usuário não tem fuso gravado). `bucket` é sempre um dia UTC, em `weekly` e em `monthly`.
   `period` ausente vale `weekly`.
+- `GET /analytics/channel-performance?days=` (7 a 90, padrão 30; fora disso 400) lê a tabela de correlação
+  `ChannelPerformanceDaily` em vez dos cliques crus ->
+  `{ days, timezone: "UTC", source: "rollup", truncated, channels: [{ platform, activeDays, postsSent, clicks,
+  uniqueClicks, postsVsClicks: { sufficient, n, coefficient? }, hourOfDay: { sufficient, n, series? } }] }`.
+  `postsVsClicks` = Pearson entre posts enviados e cliques por dia, só com `n >= 14` dias de atividade no canal
+  (`coefficient: null` se uma das séries não varia); `hourOfDay` só com `n >= 30` cliques. `uniqueClicks` é a soma dos
+  IPs distintos de cada dia. O dia corrente pode estar incompleto até o próximo rollup (de hora em hora).
 - `GET /payments/plans` (Fase 2): cada plano ganha `enabledPlatforms: SocialPlatform[]`.
 
 Origem do clique: o redirect `GET /r/:id` aceita `?t=<salesPostTargetId>`; o servidor confere que o target pertence

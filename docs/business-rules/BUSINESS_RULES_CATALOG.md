@@ -232,6 +232,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-ANLT-010 | Conversões e vendas por API oficial | ausente | — | P2 | |
 | BR-ANLT-011 | Painel admin | implementada | `analytics/analytics.controller.ts:14-19` | P3 | |
 | BR-ANLT-012 | Linha do tempo de atividade | implementada | `activity/activity.service.ts:10-60` | P3 | |
+| BR-ANLT-013 | Tabelas de análise derivadas (rollup e correlação) | implementada | `analytics/analytics-rollup.service.ts`, `analytics/channel-performance.service.ts` | P2 | |
 
 ## Segurança e conformidade ([SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md))
 
