@@ -114,6 +114,13 @@ describe('PaymentsService', () => {
       expect(select).toMatchObject({ automaticModeEnabled: true, maxAiGenerationsPerMonth: true });
     });
 
+    it('seleciona enabledPlatforms para o catálogo mostrar os canais de cada plano (#307, Fase 2)', async () => {
+      prisma.plan.findMany.mockResolvedValue([]);
+      await service.listPlans();
+      const { select } = prisma.plan.findMany.mock.calls[0][0];
+      expect(select).toMatchObject({ enabledPlatforms: true });
+    });
+
     it('lista de planos passa pelo cache com chave global e TTL de 5 minutos', async () => {
       prisma.plan.findMany.mockResolvedValue([]);
       await service.listPlans();

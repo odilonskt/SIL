@@ -72,6 +72,9 @@ const DISPATCH_BATCH_SIZE = 5;
 
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
 
+// Motivo gravado no alvo quando o plano do dono não inclui a plataforma da conexão (mensagem fixa).
+const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
+
 // 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
 const POST_ALREADY_HANDLED_MESSAGE = 'Este post já foi aprovado, rejeitado ou enviado';
 
@@ -97,12 +100,18 @@ export class SalesPostsService {
 
     const connections = await this.prisma.socialConnection.findMany({
       where: { id: { in: dto.connectionIds }, userId, isActive: true },
-      select: { id: true, label: true },
+      select: { id: true, label: true, platform: true },
     });
 
     if (connections.length !== dto.connectionIds.length) {
       throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
     }
+
+    // Plataforma fora do plano (#307, Fase 2): 403 antes de criar o post ou os alvos.
+    await this.planAccess.assertCanUsePlatforms(
+      userId,
+      connections.map((connection) => connection.platform),
+    );
 
     // Sob a trava por usuário, numa transação só: cota (#63, sem estourar em paralelo) e o intervalo mínimo por canal
     // do composer (#68, 429 CADENCE_TOO_SOON), antes de criar.
@@ -387,6 +396,7 @@ export class SalesPostsService {
     const salesPost = await this.prisma.salesPost.findUnique({
       where: { id: salesPostId },
       select: {
+        userId: true,
         status: true,
         message: true,
         imageUrl: true,
@@ -419,6 +429,10 @@ export class SalesPostsService {
       );
       return;
     }
+
+    // Plataformas liberadas pelo plano do dono (#307, Fase 2), lidas ANTES do claim: se a leitura falhar o job é
+    // reexecutado sem deixar alvos reivindicados. `null` = sem assinatura válida: essa decisão não é desta checagem.
+    const enabledPlatforms = await this.planAccess.getEnabledPlatforms(salesPost.userId);
 
     // Claim atômico por alvo (#67): compare-and-set em status SCHEDULED e claimedAt nulo ou expirado, antes de chamar
     // `publish`. Dois dispatch do mesmo post ao mesmo tempo (dois workers, ou o sweeper reenfileirando) nunca publicam
@@ -459,6 +473,15 @@ export class SalesPostsService {
               return {
                 connectionId,
                 result: { success: false, errorMessage: 'Canal desativado' },
+              };
+            }
+
+            // Última barreira: qualquer caminho que chegue aqui (composer, campanha, aprovação, agendado) nunca envia
+            // por uma plataforma que o plano deixou de incluir. A falha é permanente e nada sai.
+            if (enabledPlatforms && !enabledPlatforms.has(connection.platform)) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: PLATFORM_NOT_IN_PLAN_MESSAGE },
               };
             }
 

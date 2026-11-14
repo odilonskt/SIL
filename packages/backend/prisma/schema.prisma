@@ -385,6 +385,11 @@ model Plan {
   // Cota mensal de previews de marketplace (credenciais da plataforma). 0 = plano sem direito (403);
   // Int, não Int?: null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
   maxMarketplacePreviewsPerMonth Int         @default(30)
+  // Plataformas de divulgação liberadas pelo plano (#307, Fase 2). O padrão libera todas: hoje nenhum plano restringe
+  // canal, então a coluna nova não muda o comportamento de ninguém. Quais plataformas cada plano restringe é decisão
+  // comercial em aberto. Ao acrescentar um valor em SocialPlatform, acrescentar também aqui (e numa migration nova,
+  // para os planos existentes); o spec de plan-access confere os dois.
+  enabledPlatforms          SocialPlatform[] @default([TELEGRAM, DISCORD, WHATSAPP, INSTAGRAM, SAAS_FEED, X, TIKTOK_SHOP, POSTIZ, WECHAT, WEIBO, VK, LINE, NOTION])
   isActive                  Boolean        @default(true)
   createdAt                 DateTime       @default(now())
   subscriptions             Subscription[]

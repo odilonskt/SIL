@@ -149,6 +149,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-008 | Webhook do Telegram autenticado | implementada | `telegram-bot/telegram-bot.controller.ts:42-45` | P0 | |
 | BR-CHAN-009 | `/logs` do Discord só para ADMIN/ANALYST | parcial | `discord-bot/application/discord-bot.service.ts:129-174` | P1 | |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
+| BR-CHAN-011 | Plataformas de divulgação liberadas por plano | parcial | `shared/plan-access/plan-access.service.ts` (`assertCanUsePlatform`), `automation/sales-posts.service.ts` (`dispatch`) | P2 | sim |
 | BR-PUB-001 | Transições de estado do post | implementada | `automation/sales-post-transitions.ts:9-39` | P0 | |
 | BR-PUB-002 | Um envio por alvo (sem duplicar) | parcial | `automation/sales-posts.service.ts:159-168` | P0 | sim |
 | BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `composer/composer.service.ts:100,129,204` | P0 | sim |

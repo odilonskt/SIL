@@ -1,6 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Marketplace } from '../../../../generated/prisma/client';
+import { Marketplace, SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface SubscriptionValidity {
@@ -155,6 +155,44 @@ export class PlanAccessService {
       hasAccess: isSubscriptionValid(subscription) && !!subscription?.plan.apiEnabled,
       maxApiRequestsPerMonth: subscription?.plan.maxApiRequestsPerMonth ?? null,
     };
+  }
+
+  /**
+   * Plataformas que o plano da assinatura válida libera (`Plan.enabledPlatforms`), ou `null` quando não há assinatura
+   * válida: nesse caso quem decide é a outra checagem (`hasAutomationAccess`, `assertCanPublish`), não esta.
+   * Único ponto da decisão por plataforma (#307, Fase 2): nenhuma query ad hoc a Plan/Subscription fora daqui.
+   */
+  async getEnabledPlatforms(userId: string): Promise<ReadonlySet<SocialPlatform> | null> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { enabledPlatforms: true } },
+      },
+    });
+
+    if (!subscription || !isSubscriptionValid(subscription)) {
+      return null;
+    }
+    return new Set(subscription.plan.enabledPlatforms);
+  }
+
+  /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */
+  async assertCanUsePlatform(userId: string, platform: SocialPlatform): Promise<void> {
+    await this.assertCanUsePlatforms(userId, [platform]);
+  }
+
+  /** Versão em lote: recusa se QUALQUER plataforma da lista estiver fora do plano, com uma consulta só. */
+  async assertCanUsePlatforms(userId: string, platforms: readonly SocialPlatform[]): Promise<void> {
+    const enabled = await this.getEnabledPlatforms(userId);
+    if (enabled === null) {
+      return;
+    }
+    const blocked = [...new Set(platforms)].find((platform) => !enabled.has(platform));
+    if (blocked) {
+      throw new ForbiddenException(`A plataforma ${blocked} não está incluída no seu plano`);
+    }
   }
 
   async assertCanGenerateAffiliateLink(
