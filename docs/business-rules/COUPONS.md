@@ -37,7 +37,7 @@ dá IDs às regras, aponta a evidência e registra o que diverge. Código: `modu
 | BR-COUP-004 | Compartilhar é idempotente | implementada | P1 | Um link por (usuário, cupom); corrida resolvida pelo `P2002`; passa por cota de links e tag do usuário; `couponId` nunca vem do corpo | `coupons.service.ts:137-165`; `prisma/schema.prisma:284` | `coupons.service.spec.ts:102-161` |
 | BR-COUP-005 | "Usos" = cliques | implementada | P0 | Uso real no marketplace não é observável; métrica = cliques nos links do cupom (BR-ANLT-007) | `analytics/analytics.service.ts:197-215` | `analytics.coupons.spec.ts:4,37` |
 | BR-COUP-006 | Excluir cupom preserva links | implementada | P3 | FK `SetNull` | `coupons.service.ts:100-106` | `coupons.service.spec.ts:250,263` |
-| BR-COUP-007 | Aviso "link de afiliado" em post com cupom | implementada | P1 | Acrescentado se ausente, em campanhas e no compositor (helper único `withAffiliateDisclosure`; nunca em post sem cupom) | `content/utils/affiliate-disclosure.ts`; `campaigns.service.ts`; `composer.service.ts` | `campaigns.service.spec.ts:300`; `affiliate-disclosure.spec.ts`; `composer.service.spec.ts` |
+| BR-COUP-007 | Aviso "link de afiliado" em post com cupom | implementada | P1 | Posts com cupom levam o aviso porque todo post com link de afiliado o leva, com ou sem cupom (BR-PUB-010); montado no envio por `composePublicationMessage`, sem duplicar o do template | `content/utils/publication-message.ts`; `campaigns.service.ts`; `composer.service.ts` | `campaigns.service.spec.ts`; `utils/publication-message.spec.ts`; `composer.service.spec.ts` |
 | BR-COUP-008 | Ingestão por API oficial | ausente | P3 | Só cadastro manual (#182) | — | — |
 
 ## Divergências com `AFFILIATE_COUPONS.md`

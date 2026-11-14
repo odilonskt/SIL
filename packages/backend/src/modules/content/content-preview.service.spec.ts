@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ChannelSignatureService } from './channel-signature.service';
+import { PublicationMessageService } from './publication-message.service';
 import { ContentPreviewService } from './content-preview.service';
 import { ContentTemplatesService } from './content-templates.service';
 
@@ -27,7 +28,7 @@ describe('ContentPreviewService', () => {
     service = new ContentPreviewService(
       prisma as unknown as PrismaService,
       templates as unknown as ContentTemplatesService,
-      signatures as unknown as ChannelSignatureService,
+      new PublicationMessageService(signatures as unknown as ChannelSignatureService),
       affiliateLinks as unknown as AffiliateLinksService,
     );
   });
@@ -65,7 +66,7 @@ describe('ContentPreviewService', () => {
     expect(result.charCount).toBe(result.text.length);
   });
 
-  it('texto acima do limite do canal: devolve o texto COMPLETO (nunca truncado) e um aviso', async () => {
+  it('texto acima do limite do canal: o corpo é encurtado, o link e o aviso ficam e um aviso explica (BR-PUB-011)', async () => {
     const longName = 'P'.repeat(400);
     templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{nome} {link}' });
     prisma.affiliateLink.findFirst.mockResolvedValue({
@@ -81,9 +82,36 @@ describe('ContentPreviewService', () => {
       platform: 'X', // limite 280
     } as never);
 
-    expect(result.text).toContain(longName);
+    expect(result.text.length).toBeLessThanOrEqual(280);
+    expect(result.charCount).toBe(result.text.length);
+    expect(result.text).toContain('https://example.com/r/l1');
+    expect(result.text.endsWith('(link de afiliado)')).toBe(true);
+    expect(result.warnings.some((w) => w.includes('encurtado'))).toBe(true);
+  });
+
+  it('link, aviso e assinatura que não cabem no canal: texto sem corte e aviso de que excede o limite', async () => {
+    templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{nome} {link}' });
+    signatures.resolveForTarget.mockResolvedValue('assinatura enorme '.repeat(30));
+
+    const result = await service.preview('user-1', {
+      templateId: 't1',
+      platform: 'X', // limite 280
+    } as never);
+
     expect(result.text.length).toBeGreaterThan(280);
     expect(result.warnings.some((w) => w.includes('excede o limite'))).toBe(true);
+  });
+
+  it('a prévia traz o aviso de afiliado e a assinatura depois dele, na ordem em que o envio monta', async () => {
+    templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{nome} {link}' });
+    signatures.resolveForTarget.mockResolvedValue('Siga @minhaloja');
+
+    const result = await service.preview('user-1', {
+      templateId: 't1',
+      platform: 'DISCORD',
+    } as never);
+
+    expect(result.text.endsWith('\n\n(link de afiliado)\n\nSiga @minhaloja')).toBe(true);
   });
 
   it('produto real do usuário (affiliateLinkId) escopado por userId: 404 se não pertence a ele', async () => {
@@ -160,7 +188,7 @@ describe('ContentPreviewService', () => {
 
     // A prévia mostra o texto puro que SERIA publicado — o escape de canal
     // (#72) acontece no publisher, não aqui (ver render-template.spec.ts).
-    expect(result.text).toBe('<script>alert(1)</script> @everyone');
+    expect(result.text.startsWith('<script>alert(1)</script> @everyone')).toBe(true);
   });
 
   it('assinatura resolvida é anexada ao final do texto', async () => {

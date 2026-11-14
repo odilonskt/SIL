@@ -455,6 +455,7 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
       );
     });
 
@@ -619,6 +620,7 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
     beforeEach(() => {
       service = new SalesPostsService(
         prisma,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
