@@ -34,7 +34,8 @@
       "feedback": "フィードバック",
       "users": "ユーザー",
       "settings": "設定",
-      "help": "ヘルプ"
+      "help": "ヘルプ",
+      "channelAnalytics": "分析"
     },
     "more": "その他",
     "mobileNav": "モバイルメイン",
@@ -724,5 +725,43 @@
         "server": "ストアがこの値を受け付けませんでした。"
       }
     }
+  },
+  "ChannelAnalytics": {
+    "title": "チャネル別分析",
+    "subtitle": "リンクのクリックの出どころ",
+    "periodLegend": "期間",
+    "weekly": "過去7日間",
+    "monthly": "過去30日間",
+    "channelsTitle": "チャネル別クリック数",
+    "channelsSubtitle": "リンクへの人間によるクリック(共有チャネル別)",
+    "channelsEmpty": "この期間のクリックはありません。リンクを共有するとチャネルが表示されます。",
+    "noOrigin": "出どころなし",
+    "totalClicks": "{count, plural, other {#件のクリック}}(この期間)",
+    "dailyTable": "日別の表を表示",
+    "colDate": "日付 (UTC)",
+    "colChannel": "チャネル",
+    "colClicks": "クリック数",
+    "audienceTitle": "オーディエンス",
+    "audienceSubtitle": "デバイスとブラウザ(集計のみ)",
+    "audienceEmpty": "この期間のクリックがないため、オーディエンスを表示できません。",
+    "devicesHeading": "デバイス",
+    "browsersHeading": "ブラウザ",
+    "deviceMobile": "モバイル",
+    "deviceDesktop": "パソコン",
+    "deviceTablet": "タブレット",
+    "deviceOther": "その他",
+    "browserOther": "その他",
+    "correlationsTitle": "時間帯とチャネル",
+    "correlationsSubtitle": "時間帯 (UTC) 別およびチャネル別のクリック分布",
+    "insufficient": "データ不足:現時点で{count, plural, other {#件のクリック}}です。",
+    "hourHeading": "時間帯別クリック数 (UTC)",
+    "channelHeading": "チャネル別クリック数",
+    "sampleSize": "サンプル:{count, plural, other {#件のクリック}}",
+    "causalityNote": "クリックの分布を示すもので、原因を示すものではありません。相関は因果関係ではありません。",
+    "truncatedNote": "この期間はクリックが多すぎるため、直近分のみを表示しています。",
+    "loadError": "データを読み込めませんでした。もう一度お試しください。",
+    "retry": "再試行",
+    "liveLoading": "分析を読み込み中…",
+    "liveLoaded": "分析を更新しました。"
   }
 }

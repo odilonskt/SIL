@@ -1,15 +1,20 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AnalyticsService } from './analytics.service';
+import { ChannelAnalyticsService } from './channel-analytics.service';
+import { ChannelAnalyticsQueryDto } from './dto/channel-analytics-query.dto';
 
 @ApiTags('analytics')
 @Controller('analytics')
 export class AnalyticsController {
-  constructor(private readonly analyticsService: AnalyticsService) {}
+  constructor(
+    private readonly analyticsService: AnalyticsService,
+    private readonly channelAnalytics: ChannelAnalyticsService,
+  ) {}
 
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'ANALYST')
@@ -56,5 +61,23 @@ export class AnalyticsController {
   @Get('coupons')
   async getCouponClicks(@CurrentUser() user: AuthenticatedUser) {
     return this.analyticsService.getUserCouponClicks(user.userId);
+  }
+
+  @Get('channels')
+  getChannels(@CurrentUser() user: AuthenticatedUser, @Query() query: ChannelAnalyticsQueryDto) {
+    return this.channelAnalytics.getChannels(user.userId, query.period ?? 'weekly');
+  }
+
+  @Get('audience')
+  getAudience(@CurrentUser() user: AuthenticatedUser, @Query() query: ChannelAnalyticsQueryDto) {
+    return this.channelAnalytics.getAudience(user.userId, query.period ?? 'weekly');
+  }
+
+  @Get('correlations')
+  getCorrelations(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ChannelAnalyticsQueryDto,
+  ) {
+    return this.channelAnalytics.getCorrelations(user.userId, query.period ?? 'weekly');
   }
 }
