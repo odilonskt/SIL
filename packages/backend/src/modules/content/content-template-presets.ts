@@ -15,6 +15,13 @@ export interface ContentTemplatePreset {
 // etc. `{desconto}` não é usado aqui: sem a issue #184 (desconto verificado)
 // a variável nunca tem valor e a linha sempre seria removida — nenhum
 // preset pronto deve depender dela ainda.
+//
+// Apelo emocional SEM afirmação falsa (BR-CONT-001): a emoção vem de ocasião e
+// de convite ("pensando em presentear alguém?"), nunca de urgência, escassez
+// ou depoimento que o dado não sustenta. Todo fato fica na MESMA linha da sua
+// variável: sem o dado, renderTemplate() remove a linha inteira e o texto
+// continua verdadeiro. A lista de frases proibidas está em
+// content-template-presets.spec.ts.
 export const CONTENT_TEMPLATE_PRESETS: ContentTemplatePreset[] = [
   {
     id: 'oferta-com-desconto',
@@ -29,18 +36,40 @@ export const CONTENT_TEMPLATE_PRESETS: ContentTemplatePreset[] = [
     body: '{nome} — {preco}\n\nLink: {link}',
   },
   {
-    id: 'urgencia-estoque',
-    name: 'Urgência (estoque/tempo limitado)',
-    body: '⚡ Corre que é por tempo limitado!\n\n{nome} de {preco_original} por {preco}\n\n🔗 {link}',
+    id: 'prazo-do-cupom',
+    name: 'Prazo do cupom (urgência real)',
+    // A urgência é o prazo REAL do cupom: a linha cita {cupom} e {validade}, então some sozinha sem cupom válido.
+    body: '⏳ Cupom {cupom}: vale até {validade}\n\n{nome} por {preco}\n\n👉 {link}\n\n(link de afiliado)',
   },
   {
-    id: 'recomendacao-pessoal',
-    name: 'Recomendação pessoal',
-    body: 'Andei usando e recomendo: {nome}.\n\nPor {preco} vale muito a pena 👇\n{link}',
+    id: 'achado-em-destaque',
+    name: 'Achado em destaque',
+    body: '👀 Olha esse achado: {nome}\n\nPor {preco} em {marketplace}\n\n👉 {link}',
   },
   {
     id: 'cupom',
     name: 'Cupom de desconto',
     body: '🎟️ Cupom {cupom} em {marketplace}\n\nVálido até {validade}\n\n👉 {link}\n\n(link de afiliado)',
+  },
+  {
+    id: 'presente-afeto',
+    name: 'Presente com carinho',
+    body: '🎁 Pensando em presentear alguém especial?\n\n{nome} por {preco}\n\n💌 {link}',
+  },
+  {
+    id: 'autocuidado',
+    name: 'Um mimo pra você',
+    body: 'Que tal se dar um mimo? 💛\n\n{nome} por {preco}\n\n👉 {link}',
+  },
+  {
+    id: 'curiosidade',
+    name: 'Curiosidade',
+    body: 'Já viu esse? 👀\n\n{nome}\n\nPor {preco} em {marketplace}\n\n🔗 {link}',
+  },
+  {
+    id: 'queda-de-preco',
+    name: 'Queda de preço (só com preço anterior)',
+    // "Antes" cita {preco_original}: só aparece quando o preço anterior é maior que o atual (template-facts.ts).
+    body: '📉 Antes: {preco_original}\nAgora: {preco}\n\n{nome}\n\n👉 {link}',
   },
 ];

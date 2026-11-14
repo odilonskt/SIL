@@ -40,7 +40,11 @@ export function buildTemplateFacts(
     marketplace: extra.marketplace,
   };
   if (price !== null) facts.preco = formatBRL(price);
-  if (originalPrice !== null) facts.preco_original = formatBRL(originalPrice);
+  // O preço anterior só é um fato quando é MAIOR que o atual: senão sairia "De R$ 50 por R$ 80" (BR-CONT-001).
+  // Sem ele, a linha de "de/por" some do texto, e o resto continua verdadeiro.
+  if (price !== null && originalPrice !== null && originalPrice > price) {
+    facts.preco_original = formatBRL(originalPrice);
+  }
   if (coupon) {
     facts.cupom = coupon.code;
     facts.validade = coupon.expiresAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' });

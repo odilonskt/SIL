@@ -42,6 +42,23 @@ describe('buildTemplateFacts', () => {
     expect(f.preco_original).toBeUndefined();
   });
 
+  // BR-CONT-001: "De R$ 50 por R$ 80" é afirmação falsa. O preço anterior só vale quando é maior que o atual.
+  describe('preco_original só quando é maior que o preço', () => {
+    it.each([
+      ['maior que o preço', 100, true],
+      ['igual ao preço', 80, false],
+      ['menor que o preço', 50, false],
+    ])('preço anterior %s -> preenchido: %s', (_nome, originalPrice, preenchido) => {
+      const f = buildTemplateFacts({ ...product, originalPrice }, extra);
+      expect(f.preco_original !== undefined).toBe(preenchido);
+    });
+
+    it('sem preço atual, o preço anterior sozinho não é preenchido', () => {
+      const f = buildTemplateFacts({ ...product, price: null, originalPrice: 100 }, extra);
+      expect(f.preco_original).toBeUndefined();
+    });
+  });
+
   it('preset cupom renderiza e traz o aviso de link de afiliado', () => {
     const body =
       '🎟️ Cupom {cupom} em {marketplace}\n\nVálido até {validade}\n\n👉 {link}\n\n(link de afiliado)';

@@ -18,18 +18,20 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 - **Objetivo de negócio:** evitar propaganda enganosa e manter a regra "não prometer resultado".
 - **Ator:** usuário (template, IA), sistema (render).
 - **O que existe:** `{desconto}` nunca é preenchido (aguarda histórico de preço verificado, #184); linha com variável
-  vazia é removida; o prompt da IA proíbe inventar preço, desconto, estoque, nota e links.
-- **Lacunas:** `{preco_original}` é preenchido mesmo quando `originalPrice ≤ price` (permite "De R$ 50 por R$ 80",
-  `utils/template-facts.ts:43`); a saída da IA não é validada (só o prompt protege); nome e descrição do produto
-  entram crus no prompt (injeção); presets "urgencia-estoque" ("por tempo limitado") e "recomendacao-pessoal"
-  ("Andei usando e recomendo") afirmam algo sem dado (`content-template-presets.ts:34,39`).
-- **Validações obrigatórias (desejadas):** `preco_original` só se `originalPrice > price`; saída da IA sem URL nova
-  e sem número ausente nos dados; presets sem afirmação factual não verificável.
+  vazia é removida; o prompt da IA proíbe inventar preço, desconto, estoque, nota e links. `{preco_original}` só é
+  preenchido quando `originalPrice > price`. Os 9 presets pedem apelo emocional sem afirmação factual (urgência só pelo
+  prazo real do cupom, sem depoimento) e cada fato fica na mesma linha da sua variável, então some junto com o dado.
+- **Lacunas:** a saída da IA não é validada (só o prompt protege); nome e descrição do produto entram crus no prompt
+  (injeção). Resolvidos em 2026-11-13: o "De R$ 50 por R$ 80" (`{preco_original}` só com `originalPrice > price`) e os
+  presets "urgencia-estoque" e "recomendacao-pessoal", reescritos por decisão do dono.
+- **Validações obrigatórias (desejadas):** saída da IA sem URL nova e sem número ausente nos dados. Implementadas:
+  `preco_original` só se `originalPrice > price`; presets sem afirmação factual não verificável.
 - **Impacto no banco:** nenhum.
 - **Impacto na API:** `POST /content-templates/ai-generate`, `GET /content-templates/presets`, prévia.
-- **Evidência:** `utils/template-facts.ts:24-48`; `ai-content.service.ts:90-110`; `content-template-presets.ts:18-46`.
-- **Cenários de teste:** existentes `template-facts.spec.ts:14-45`. Faltam: `originalPrice < price` → linha "de"
-  removida; saída da IA com URL ou percentual inexistente → rejeitada.
+- **Evidência:** `utils/template-facts.ts:24-53`; `ai-content.service.ts:90-110`; `content-template-presets.ts:25-75`.
+- **Cenários de teste:** existentes `template-facts.spec.ts:14-80` e `content-template-presets.spec.ts:38-113`
+  (`originalPrice < price` → linha "de" removida; frases proibidas; fato e variável na mesma linha). Falta: saída da IA
+  com URL ou percentual inexistente → rejeitada.
 
 ### BR-CONT-002 — Geração por IA limitada por usuário e plano
 
@@ -64,7 +66,7 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 | BR-CONT-008 | Assinatura por canal | parcial | P2 | Exatamente um alvo (conexão ou plataforma); ≤ 300 caracteres; sem `{link}`/`{preco}`/`{preco_original}`/`{desconto}`; conexão própria; mais específica vence. **Só aplicada na prévia, nunca no envio**; variáveis desconhecidas passam literais | `channel-signature.service.ts:15-114`; `dto/exactly-one-channel-target.decorator.ts:30-58`; `prisma/schema.prisma:540-554` | `channel-signature.service.spec.ts:42-168` |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | P3 | `maxContentTemplates`/`maxChannelSignatures` (nulo = ilimitado) existem, mas o seed não define: ilimitado em todos os planos | `plan-access.service.ts:205-257`; `prisma/seed.ts:12-21` | `plan-access.service.spec.ts:208-284` |
 | BR-CONT-010 | Prévia | implementada | P2 | Template, conexão e link escopados por `userId`; sem link usa produto de exemplo (99,90/149,90); avisa limite, não corta | `content-preview.service.ts:57-155` | `content-preview.service.spec.ts:35-166` |
-| BR-CONT-011 | Presets e migração de sintaxe | implementada | P3 | 5 presets na sintaxe nova; `{{productName}}` → `{nome}` etc.; `productDescription`/`couponDiscount` sem conversão (vão para relatório) | `content-template-presets.ts:18-46`; `utils/template-syntax-migration.ts:11-39` | `template-syntax-migration.spec.ts:16-69` (testa presets antigos) |
+| BR-CONT-011 | Presets e migração de sintaxe | implementada | P3 | 9 presets na sintaxe nova, com apelo emocional sem afirmação factual (BR-CONT-001); `{{productName}}` → `{nome}` etc.; `productDescription`/`couponDiscount` sem conversão (vão para relatório) | `content-template-presets.ts:25-75`; `utils/template-syntax-migration.ts:11-39` | `content-template-presets.spec.ts:38-113`; `template-syntax-migration.spec.ts:16-69` (testa presets antigos) |
 | BR-CONT-012 | Histórico de gerações de IA | ausente | P3 | `GET /content/generations` da spec `adopt-reference-product-structure` não existe | — | — |
 
 ## Inconsistências
@@ -75,7 +77,8 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 
 ## Riscos de negócio
 
-1. Texto enganoso ("de/por" invertido, urgência sem dado, depoimento falso em preset) — BR-CONT-001.
+1. Texto enganoso (saída da IA sem validação; "de/por" invertido, urgência sem dado e depoimento falso em preset já
+   corrigidos) — BR-CONT-001.
 2. Custo de IA: modelo mais caro fixo, sem cache, falhas não contadas — BR-CONT-002.
 3. Post para X acima de 280 caracteres falha no envio (BR-CONT-007).
 4. Post do Telegram com foto e texto acima de 1024 caracteres criado fora do composer (`POST /sales-posts` com `imageUrl`) falha no envio com HTTP 400 (BR-CONT-007). O composer já recusa ou avisa, e o erro registrado diz a causa.
@@ -84,7 +87,6 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 
 - Cota mensal de IA por plano (hoje FREE 10 e todo plano pago 100). FREE deve ter IA?
 - Qual modelo de IA (custo × qualidade)?
-- Remover ou reescrever os presets de urgência e de recomendação pessoal?
 - Limite de caracteres e assinatura passam a valer no envio (cortar, recusar ou avisar)?
 - Post do Telegram com foto e texto acima de 1024 criado fora do composer: recusar na criação, enviar sem a foto ou dividir em duas mensagens?
 - Valores de `maxContentTemplates` e `maxChannelSignatures` por plano.

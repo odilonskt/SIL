@@ -47,8 +47,8 @@ Cada item abaixo tem teste (`utils/deterministic-copy.spec.ts`):
 
 - Só usa os fatos recebidos. Não calcula percentual de desconto (não há desconto verificado, issue #184).
 - Não afirma depoimento ("recomendo", "usei"), urgência ou escassez ("corre", "últimas unidades", "tempo limitado") nem
-  superlativos: nada disso é verificável aqui. Por isso os presets "Urgência" e "Recomendação pessoal" de
-  `content-template-presets.ts` **não** entram na escolha automática.
+  superlativos: nada disso é verificável aqui. Os presets de `content-template-presets.ts` seguem a mesma regra (teste
+  em `content-template-presets.spec.ts`): urgência só pelo prazo real do cupom, nunca depoimento.
 - O aviso "(link de afiliado)" vai só no layout de cupom, como já faz `campaigns.service.ts`; nos demais, quem quiser o
   aviso usa a assinatura do canal.
 
