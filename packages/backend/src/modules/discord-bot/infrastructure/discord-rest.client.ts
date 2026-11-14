@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
+import { MANAGE_GUILD_PERMISSION_BITS } from '../domain/guild-admin.policy';
 
 const DISCORD_API_BASE = 'https://discord.com/api/v10';
 
@@ -10,6 +11,9 @@ const COMMANDS = [
     name: 'logs',
     description: 'Mostra os últimos disparos de automação (sucesso/falha por canal)',
     type: 1,
+    // O Discord esconde o comando de quem não tem Gerenciar Servidor (administradores têm todas as permissões).
+    // Quem decide é o serviço (`isGuildAdmin`); isto é só a vitrine, e o dono do servidor pode reconfigurar.
+    default_member_permissions: MANAGE_GUILD_PERMISSION_BITS,
   },
   {
     name: 'vincular',

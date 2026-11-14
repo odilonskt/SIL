@@ -10,8 +10,8 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 80 |
-| parcial | 48 |
+| implementada | 81 |
+| parcial | 47 |
 | ausente | 31 |
 | contraditória | 16 |
 | **Total** | **175** |
@@ -147,7 +147,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-006 | Excluir conexão preserva histórico | contraditória | `automation/sales-posts.service.ts:342-350` | P1 | sim |
 | BR-CHAN-007 | TikTok Shop não recebe post | ausente | `automation/publishers/tiktok-shop.publisher.ts:12-17` | P2 | |
 | BR-CHAN-008 | Webhook do Telegram autenticado | implementada | `telegram-bot/telegram-bot.controller.ts:42-45` | P0 | |
-| BR-CHAN-009 | `/logs` do Discord só para ADMIN/ANALYST | parcial | `discord-bot/application/discord-bot.service.ts:129-174` | P1 | |
+| BR-CHAN-009 | `/logs` do Discord só para ADMIN/ANALYST, em servidor só para admin do servidor, resposta privada | implementada | `discord-bot/application/discord-bot.service.ts`, `discord-bot/domain/guild-admin.policy.ts` | P1 | |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
 | BR-PUB-001 | Transições de estado do post | implementada | `automation/sales-post-transitions.ts:9-39` | P0 | |

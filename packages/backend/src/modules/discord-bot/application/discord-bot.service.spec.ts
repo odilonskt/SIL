@@ -162,6 +162,140 @@ describe('DiscordBotService', () => {
     });
   });
 
+  describe('respostas privadas (ephemeral)', () => {
+    const EPHEMERAL = 64;
+    const call = (data: { name: string; options?: { name: string; value: string }[] }) =>
+      service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data,
+        user: { id: 'discord-user-1' },
+      });
+
+    it('vincular: sucesso, código inválido, Discord de outra conta e uso sem código', async () => {
+      const valid = {
+        id: 'code-1',
+        userId: 'user-1',
+        expiresAt: new Date(Date.now() + 60_000),
+        usedAt: null,
+      };
+      const withCode = { name: 'vincular', options: [{ name: 'codigo', value: 'c' }] };
+
+      prisma.discordLinkCode.findUnique.mockResolvedValue(valid);
+      prisma.user.findUnique.mockResolvedValue(null);
+      expect((await call(withCode)).data.flags).toBe(EPHEMERAL);
+
+      prisma.discordLinkCode.findUnique.mockResolvedValue(null);
+      expect((await call(withCode)).data.flags).toBe(EPHEMERAL);
+
+      prisma.discordLinkCode.findUnique.mockResolvedValue(valid);
+      prisma.user.findUnique.mockResolvedValue({ id: 'user-2' });
+      expect((await call(withCode)).data.flags).toBe(EPHEMERAL);
+
+      expect((await call({ name: 'vincular' })).data.flags).toBe(EPHEMERAL);
+    });
+
+    it('logs (negado e com resumo), comando desconhecido e interação sem usuário', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      expect((await call({ name: 'logs' })).data.flags).toBe(EPHEMERAL);
+
+      prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' });
+      salesPosts.findAllLogsForAdmin.mockResolvedValue([]);
+      expect((await call({ name: 'logs' })).data.flags).toBe(EPHEMERAL);
+
+      expect((await call({ name: 'outro' })).data.flags).toBe(EPHEMERAL);
+
+      const noUser = await service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'logs' },
+      });
+      expect(noUser.data.flags).toBe(EPHEMERAL);
+    });
+  });
+
+  describe('/logs em servidor: só administrador do servidor', () => {
+    const NOT_ADMIN = /Só administradores do servidor/;
+    const inGuild = (permissions: string | undefined) =>
+      service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'logs' },
+        member: {
+          user: { id: 'discord-user-1' },
+          ...(permissions === undefined ? {} : { permissions }),
+        },
+      });
+
+    beforeEach(() => {
+      salesPosts.findAllLogsForAdmin.mockResolvedValue([]);
+    });
+
+    it.each([
+      ['sem permissão nenhuma', '0'],
+      ['só enviar mensagens', '3072'],
+      ['Gerenciar Webhooks não basta', '536870912'],
+      ['permissions ausente (falha fechada)', undefined],
+      ['permissions malformada', 'abc'],
+    ])(
+      '%s: nega, mesmo com conta ADMIN, sem tocar no banco nem nos logs',
+      async (_label, perms) => {
+        prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' });
+
+        const result = await inGuild(perms);
+
+        expect(result.data.content).toMatch(NOT_ADMIN);
+        expect(result.data.flags).toBe(64);
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        expect(salesPosts.findAllLogsForAdmin).not.toHaveBeenCalled();
+      },
+    );
+
+    it('quem não é admin recebe a mesma resposta tenha ou não conta vinculada (não revela vínculo)', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      const semConta = (await inGuild('0')).data.content;
+      prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' });
+      const comConta = (await inGuild('0')).data.content;
+
+      expect(semConta).toBe(comConta);
+    });
+
+    it.each([
+      ['Administrador', '8'],
+      ['Gerenciar Servidor', '32'],
+    ])('%s do servidor com papel ANALYST vê o resumo', async (_label, perms) => {
+      prisma.user.findUnique.mockResolvedValue({ role: 'ANALYST' });
+
+      const result = await inGuild(perms);
+
+      expect(salesPosts.findAllLogsForAdmin).toHaveBeenCalledTimes(1);
+      expect(result.data.content).toMatch(/Nenhum disparo/);
+    });
+
+    it('admin do servidor SEM papel de staff na plataforma continua negado (as duas condições valem)', async () => {
+      prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
+
+      const result = await inGuild('8');
+
+      expect(result.data.content).toMatch(/Conecte uma conta/);
+      expect(salesPosts.findAllLogsForAdmin).not.toHaveBeenCalled();
+    });
+
+    it('/vincular segue aberto a qualquer membro do servidor, admin ou não', async () => {
+      prisma.discordLinkCode.findUnique.mockResolvedValue(null);
+
+      const result = await service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'vincular', options: [{ name: 'codigo', value: 'x' }] },
+        member: { user: { id: 'discord-user-1' }, permissions: '0' },
+      });
+
+      expect(result.data.content).toMatch(/inválido ou expirado/);
+      expect(result.data.content).not.toMatch(NOT_ADMIN);
+    });
+  });
+
   it('registra os slash commands no boot do módulo', async () => {
     await service.onModuleInit();
     expect(discordRest.registerCommands).toHaveBeenCalled();

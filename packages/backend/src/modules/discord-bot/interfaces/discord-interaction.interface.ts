@@ -11,6 +11,11 @@ export enum DiscordInteractionResponseType {
   CHANNEL_MESSAGE_WITH_SOURCE = 4,
 }
 
+/** Flags da mensagem de resposta. EPHEMERAL: só quem chamou o comando vê a resposta (não aparece no canal). */
+export enum DiscordMessageFlags {
+  EPHEMERAL = 1 << 6,
+}
+
 export interface DiscordCommandOption {
   name: string;
   value: string;
@@ -23,8 +28,9 @@ export interface DiscordInteraction {
     name: string;
     options?: DiscordCommandOption[];
   };
-  // Em servidor: vem em `member.user`. Em DM: vem em `user`.
-  member?: { user: { id: string } };
+  // Em servidor: vem em `member.user`, e `member.permissions` é o total de permissões da pessoa no canal (string
+  // decimal de um bitfield de 64 bits). Em DM: vem em `user`, sem `member`.
+  member?: { user: { id: string }; permissions?: string };
   user?: { id: string };
 }
 

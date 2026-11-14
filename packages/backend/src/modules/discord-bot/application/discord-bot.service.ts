@@ -3,19 +3,22 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SalesPostsService } from '../../automation/sales-posts.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { canReadAutomationLogsViaBot } from '../domain/automation-log-access.policy';
+import { isGuildAdmin } from '../domain/guild-admin.policy';
 import { DiscordRestClient } from '../infrastructure/discord-rest.client';
 import {
   DiscordInteraction,
   DiscordInteractionResponseType,
+  DiscordMessageFlags,
   getDiscordUserId,
 } from '../interfaces/discord-interaction.interface';
 
 const LINK_CODE_TTL_MS = 15 * 60 * 1000;
 const LOGS_LIMIT = 10;
+const GUILD_ADMIN_ONLY_MSG = 'Só administradores do servidor podem usar este comando.';
 
 export interface DiscordMessageResponse {
   type: DiscordInteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE;
-  data: { content: string };
+  data: { content: string; flags: DiscordMessageFlags.EPHEMERAL };
 }
 
 @Injectable()
@@ -70,7 +73,7 @@ export class DiscordBotService implements OnModuleInit {
       case 'vincular':
         return this.handleVincular(discordUserId, interaction.data.options);
       case 'logs':
-        return this.handleLogs(discordUserId);
+        return this.handleLogs(discordUserId, interaction.member);
       default:
         return this.reply('Comando não reconhecido.');
     }
@@ -126,7 +129,18 @@ export class DiscordBotService implements OnModuleInit {
     return this.reply('Conta conectada! Use /logs pra ver os últimos disparos de automação.');
   }
 
-  private async handleLogs(discordUserId: string): Promise<DiscordMessageResponse> {
+  private async handleLogs(
+    discordUserId: string,
+    member: DiscordInteraction['member'],
+  ): Promise<DiscordMessageResponse> {
+    // Em servidor, só administrador (Administrador ou Gerenciar Servidor) usa o comando, e isso vale ANTES de
+    // consultar a conta: quem não é admin recebe a mesma resposta, tenha ou não conta vinculada. Em DM não há
+    // servidor (`member` ausente) e a resposta já é só da pessoa. A regra por papel da plataforma abaixo continua
+    // valendo nos dois casos: as duas condições são necessárias.
+    if (member && !isGuildAdmin(member.permissions)) {
+      return this.reply(GUILD_ADMIN_ONLY_MSG);
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { discordUserId },
       select: { role: true },
@@ -169,8 +183,13 @@ export class DiscordBotService implements OnModuleInit {
     return [`**Últimos disparos** (${tallyLine})`, ...lines].join('\n');
   }
 
+  // Toda resposta do bot é privada (ephemeral): são dados da conta de quem chamou (vínculo, logs de disparo) e
+  // nenhuma precisa aparecer para o canal inteiro.
   private reply(content: string): DiscordMessageResponse {
-    return { type: DiscordInteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE, data: { content } };
+    return {
+      type: DiscordInteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+      data: { content, flags: DiscordMessageFlags.EPHEMERAL },
+    };
   }
 
   private hashCode(code: string): string {
