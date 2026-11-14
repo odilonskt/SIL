@@ -41,6 +41,9 @@ export function createFakePrisma() {
   let events = new Map<string, Row>();
   let payments = new Map<string, Row>();
   let seq = 0;
+  const locks = new Map<string, Promise<void>>();
+  const lockKeys: string[] = [];
+  const transactions: unknown[] = [];
   const eventKey = (w: { provider: string; externalEventId: string }) =>
     `${w.provider}|${w.externalEventId}`;
   const clone = (m: Map<string, Row>) => new Map([...m].map(([k, v]) => [k, { ...v }]));
@@ -133,7 +136,22 @@ export function createFakePrisma() {
           return { ...row };
         },
       ),
-      findFirst: jest.fn(),
+      findFirst: jest.fn(
+        async ({
+          where,
+        }: {
+          where: { provider?: string; externalEventId?: { in: string[] }; status?: string };
+        }) => {
+          const row = [...events.values()].find(
+            (r) =>
+              (!where.provider || r.provider === where.provider) &&
+              (!where.externalEventId ||
+                where.externalEventId.in.includes(r.externalEventId as string)) &&
+              (!where.status || r.status === where.status),
+          );
+          return row ? { ...row } : null;
+        },
+      ),
     },
     plan: { findUnique: jest.fn(), findMany: jest.fn() },
     subscription: { upsert: jest.fn(), findUnique: jest.fn() },
@@ -195,10 +213,25 @@ export function createFakePrisma() {
         },
       ),
       findFirst: jest.fn(
-        async ({ where }: { where: { id?: unknown; userId?: string; status?: string } }) => {
+        async ({
+          where,
+        }: {
+          where: {
+            id?: unknown;
+            userId?: string;
+            status?: string;
+            provider?: string;
+            planId?: string;
+          };
+        }) => {
           if (typeof where.id !== 'string') return null;
           const row = [...payments.values()].find(
-            (r) => r.id === where.id && r.userId === where.userId && r.status === where.status,
+            (r) =>
+              r.id === where.id &&
+              r.userId === where.userId &&
+              r.status === where.status &&
+              (where.provider === undefined || r.provider === where.provider) &&
+              (where.planId === undefined || r.planId === where.planId),
           );
           return row ? { ...row } : null;
         },
@@ -207,21 +240,65 @@ export function createFakePrisma() {
     auditLog: { create: jest.fn() },
     // Trava de linha (SELECT ... FOR UPDATE) da revogação: o fake serializa tudo, então só registra a chamada.
     $queryRaw: jest.fn(),
-    // Rollback de verdade: se o callback lança, o estado volta ao snapshot.
+    // Rollback de verdade: se o callback lança, o estado volta ao snapshot. O `tx` é um
+    // objeto distinto do `prisma` (para provar que as leituras dentro da transação o usam) e
+    // o `$executeRaw` dele modela `pg_advisory_xact_lock`: lock por chave, liberado só quando
+    // a transação termina (commit ou rollback), como no Postgres.
     $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) => {
       const snapshot = { events: clone(events), payments: clone(payments) };
+      const releases: Array<() => void> = [];
+      const tx = Object.assign(Object.create(prisma), {
+        $executeRaw: jest.fn(async (_strings: TemplateStringsArray, key: string) => {
+          lockKeys.push(key);
+          const previous = locks.get(key) ?? Promise.resolve();
+          let release!: () => void;
+          const current = new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          locks.set(
+            key,
+            previous.then(() => current),
+          );
+          releases.push(release);
+          await previous;
+          return 1;
+        }),
+      });
+      transactions.push(tx);
       try {
-        return await cb(prisma);
+        return await cb(tx);
       } catch (error) {
         events = snapshot.events;
         payments = snapshot.payments;
         throw error;
+      } finally {
+        releases.forEach((release) => release());
       }
     }),
   };
 
   return {
     prisma,
+    /** Chaves de `pg_advisory_xact_lock` pedidas, na ordem. */
+    lockKeys,
+    /** Clientes transacionais entregues aos callbacks de `$transaction`. */
+    transactions,
+    /** Payment PENDING criado no checkout (3º segmento do external_reference). */
+    seedCheckout: (overrides: Record<string, unknown> = {}) => {
+      seq += 1;
+      const id = String(overrides.id ?? 'chk-1');
+      payments.set(`pending:${id}`, {
+        id,
+        userId: 'user-1',
+        provider: 'mercadopago',
+        planId: 'plan-1',
+        status: 'PENDING',
+        amount: 99,
+        externalReference: `pending:${id}`,
+        createdAt: new Date(),
+        ...overrides,
+      });
+    },
     seedPayment: (externalReference: string, row: Record<string, unknown>) => {
       seq += 1;
       payments.set(externalReference, { id: `pay-${seq}`, createdAt: new Date(), ...row });
@@ -273,10 +350,11 @@ export async function buildWebhookService(
 
   const referrals = {
     referralDiscountFor: jest.fn(),
-    acceptedPaidCents: jest.fn(async (_userId: string, plan: { priceInCents: number }) =>
-      overrides.referralFinalCents
-        ? [plan.priceInCents, overrides.referralFinalCents]
-        : [plan.priceInCents],
+    acceptedPaidCents: jest.fn(
+      async (_userId: string, plan: { priceInCents: number }, _db?: unknown) =>
+        overrides.referralFinalCents
+          ? [plan.priceInCents, overrides.referralFinalCents]
+          : [plan.priceInCents],
     ),
     recordConversion: jest.fn(),
   };
@@ -321,7 +399,7 @@ export async function buildWebhookService(
     planAccess,
     fetchMock,
     setProviderPayment,
-    deliver: (dataId = 'ignored-body-id', requestId = 'req-1') =>
+    deliver: (dataId = '999', requestId = 'req-1') =>
       moduleRef.get(PaymentsService).handleMercadoPagoWebhook({
         dataId,
         xRequestId: requestId,
@@ -335,7 +413,7 @@ export const mpPayment = (overrides: Record<string, unknown> = {}) => ({
   status: 'approved',
   transaction_amount: 99,
   currency_id: 'BRL',
-  external_reference: 'user-1:plan-1',
+  external_reference: 'user-1:plan-1:chk-1',
   ...overrides,
 });
 

@@ -28,8 +28,23 @@ O sistema SHALL tratar `Payment.id` como o identificador da transação exibido 
 
 #### Scenario: Terceiro segmento de outro usuário
 - **WHEN** o 3º segmento aponta para um `Payment` de outro usuário
-- **THEN** essa linha não é alterada e o pagamento é registrado por `upsert` pelo id do provedor
+- **THEN** essa linha não é alterada, o plano NÃO é ativado e o evento fica `PROCESSED` sem efeito com `AuditLog` `PAYMENT_UNMATCHED_REFERENCE` (revisado pela auditoria de segurança do PR #379)
+
+#### Scenario: O PENDING do checkout é obrigatório para ativar (Mercado Pago)
+- **WHEN** chega `approved` e não existe `Payment` `PENDING` do provedor `mercadopago` com o id do 3º segmento, o `userId` do 1º e o `planId` do 2º segmento (inclui: 3º segmento ausente, id inexistente, outro usuário, outro plano, `planId` nulo, linha já `FAILED`, ou já existe linha local com o id do provedor em estado não `CONFIRMED`/`REFUNDED`)
+- **THEN** nada é ativado nem criado; evento `PROCESSED` sem efeito e `AuditLog` `PAYMENT_UNMATCHED_REFERENCE` (a reconciliação diária sinaliza como `MISSING_LOCAL`)
 
 #### Scenario: Referência antiga de 2 segmentos
-- **WHEN** chega `approved` com `external_reference` `<userId>:<planId>`
-- **THEN** a ativação funciona como antes (`upsert` pelo id do provedor)
+- **WHEN** chega `approved` com `external_reference` `<userId>:<planId>` (checkout anterior a esta mudança)
+- **THEN** NÃO ativa mais: fica auditada como `PAYMENT_UNMATCHED_REFERENCE` para tratamento manual. `parseExternalReference` continua aceitando 2 segmentos (Stripe e reconciliação), mas a ativação do Mercado Pago exige o 3º
+
+#### Scenario: Segundo pagamento aprovado sobre a mesma preferência
+- **WHEN** a mesma preferência recebe um segundo pagamento `approved` (outro id do provedor) depois de o PENDING já ter sido consumido
+- **THEN** não ativa de novo (evita estender a assinatura por cobrança duplicada); fica auditado para estorno manual
+
+### Requirement: `Payment.planId` liga o checkout ao plano
+O checkout SHALL gravar `Payment.planId` (coluna opcional, sem FK, migration `20261107050000_payment_checkout_plan_id`, expand-only) e o webhook SHALL conferi-lo contra o 2º segmento do `external_reference`. Linhas sem `planId` (anteriores à coluna) falham fechado: não casam.
+
+#### Scenario: Plano divergente
+- **WHEN** o `planId` gravado no PENDING difere do 2º segmento do `external_reference`
+- **THEN** não ativa e audita `PAYMENT_UNMATCHED_REFERENCE`

@@ -61,6 +61,28 @@ Idempotência por `data.id` sozinho confunde "já vi este pagamento" com "já pr
   - **Incerteza registrada:** não confirmado em sandbox se a reentrega renova o `ts`. Ação de acompanhamento: confirmar
     com uma notificação real reenviada e, se renovar, estreitar a janela (a constante `REPLAY_WINDOW_SECONDS` é única).
 
+- **Auditoria de segurança do PR #379 (task 2.5): decisões dos achados MÉDIOS.**
+  - *Corrida approved x refunded (achado 4).* Escolhida a opção do lock: `pg_advisory_xact_lock(hashtext('mercadopago:<id>'))`
+    nos dois fluxos, depois do claim e antes de ler o Payment. Foi preferida a `SELECT ... FOR UPDATE` porque, no
+    cenário perigoso, a linha do `Payment` AINDA NÃO EXISTE (o `approved` a cria), então não há linha para travar. O lock
+    sozinho não cobre o caso em que o `approved` foi consultado na API antes do reembolso mas só entra na transação
+    depois de o `refunded` já ter commitado sem efeito; por isso o `approved` também consulta se há evento de reversão
+    `PROCESSED` do mesmo id e, havendo, é no-op registrado. Juntos fecham as duas ordens. A alternativa "deixar o
+    `refunded` sem `CONFIRMED` como RECEIVED" foi descartada: deixaria evento pendente sem fim para reembolsos legítimos
+    de pagamentos nunca vistos. `$executeRaw` e não `$queryRaw` porque a função devolve `void`.
+  - *Estado terminal (achado 3).* `REFUNDED` nunca é sobrescrito: o `upsert` do caminho Stripe passou a `update: {}`, e o
+    Mercado Pago só promove um PENDING.
+  - *PENDING obrigatório (achado 5).* Implementado com `Payment.planId` (migration nova, expand-only, nullable, sem FK,
+    timestamp 20261107050000). Sem PENDING que bata em usuário, plano, provedor e status, não ativa. Custo aceito: um
+    pagamento cuja preferência foi criada ANTES deste deploy (referência de 2 segmentos), por exemplo um Pix aprovado
+    horas depois, deixa de ativar sozinho e cai em `PAYMENT_UNMATCHED_REFERENCE` + `MISSING_LOCAL` na reconciliação
+    (ativação manual pelo suporte). **Pergunta ao dono do produto:** aceitar uma janela de compatibilidade (por exemplo
+    48 h após o deploy) em que a referência de 2 segmentos ainda ative com a checagem de valor? Padrão atual: não.
+  - *Pool de conexões (achado 2).* A leitura de indicação dentro da transação usa o `tx` (assinatura opcional).
+  - *Reconciliação (achado 1).* `fetchWithTimeout` em `searchPayments` e truncamento visível (warn + AuditLog + resumo).
+  - *Fora de escopo, com issue:* Stripe sem conferência de valor/moeda e claim não atômico; `Payment.ipAddress` sem
+    retenção/anonimização na exclusão de conta.
+
 ## Risks / Trade-offs
 
 - [Janela de 24 h aceita replay de assinatura capturada há menos de um dia] -> inofensivo (idempotente, status da API).

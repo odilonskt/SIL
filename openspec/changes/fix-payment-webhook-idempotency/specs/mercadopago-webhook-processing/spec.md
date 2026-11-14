@@ -109,3 +109,36 @@ O sistema SHALL continuar respondendo `503` sem `MERCADOPAGO_WEBHOOK_SECRET`, `4
 #### Scenario: Assinatura inválida
 - **WHEN** o HMAC não confere
 - **THEN** `UnauthorizedException`, sem tocar no banco nem chamar `fetch`
+
+## Requisitos adicionados pela auditoria de segurança do PR #379
+
+### Requirement: `approved` nunca reativa um pagamento revertido
+O sistema SHALL tratar `REFUNDED` (o enum não tem `CHARGED_BACK`; chargeback também vira `REFUNDED`) como estado terminal. Um `approved` cujo `Payment` local já está `REFUNDED`, ou cujo `refunded`/`charged_back` do mesmo pagamento já foi `PROCESSED` (mesmo sem efeito local), SHALL ser no-op: evento `PROCESSED` sem efeito, `AuditLog` `PAYMENT_APPROVED_AFTER_REVERSAL`, assinatura intocada e estado do `Payment` preservado.
+
+#### Scenario: approved sobre Payment REFUNDED
+- **WHEN** chega `approved` e o `Payment` local do id está `REFUNDED`
+- **THEN** o plano não é reativado, o `Payment` segue `REFUNDED` e `PAYMENT_APPROVED_AFTER_REVERSAL` é registrado
+
+#### Scenario: reversão processada antes de existir Payment local
+- **WHEN** o evento `<id>:refunded` (ou `charged_back`) já está `PROCESSED` e chega `approved` do mesmo id
+- **THEN** no-op registrado, plano não ativado
+
+### Requirement: approved e reversão do mesmo pagamento são serializados
+Dentro da `$transaction` de `approved` e de `refunded`/`charged_back`, depois do claim do evento e antes de qualquer decisão, o sistema SHALL tomar `pg_advisory_xact_lock(hashtext('mercadopago:<id do provedor>'))` via `$executeRaw`. O lock é liberado no commit/rollback.
+
+#### Scenario: refunded chega enquanto o approved ainda não commitou
+- **WHEN** as duas transações do mesmo pagamento rodam ao mesmo tempo
+- **THEN** a segunda espera a primeira; se a primeira é o `approved`, o `refunded` vê o `Payment` `CONFIRMED`, o marca `REFUNDED` e revoga o plano (nunca termina com plano ativo num pagamento reembolsado)
+
+#### Scenario: refunded commitou primeiro
+- **WHEN** o `refunded` commita sem encontrar `CONFIRMED` e o `approved` (consultado na API antes do reembolso) entra depois
+- **THEN** o `approved` vê o evento de reversão `PROCESSED` e é no-op registrado
+
+### Requirement: leituras dentro da transação usam o cliente transacional
+`ReferralsService.acceptedPaidCents(userId, plan, db?)` SHALL aceitar um cliente opcional, e o webhook SHALL passar o `tx`, para que uma transação do webhook nunca segure uma conexão do pool e peça uma segunda.
+
+### Requirement: `data.id` só aceita dígitos
+`MercadoPagoProvider.fetchRealPayment` SHALL rejeitar com 400, antes de qualquer `fetch`, um id que não case com `^\d+$` (o id é interpolado na URL).
+
+### Requirement: busca da reconciliação com tempo limite e truncamento visível
+`MercadoPagoProvider.searchPayments` SHALL usar `fetchWithTimeout` (#59) e devolver `{ payments, truncated }`; `truncated` é `true` quando o teto de páginas (20 x 50, ordem decrescente: os pagamentos mais ANTIGOS da janela ficam de fora) foi atingido com resultados restantes. A reconciliação SHALL então registrar `warn`, `AuditLog` `PAYMENT_RECONCILIATION_TRUNCATED` e devolver `truncated: true` no resumo.

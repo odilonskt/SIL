@@ -222,6 +222,11 @@ export class PaymentsService {
         if (claim.count === 0) {
           return null;
         }
+        // Serializa approved x refunded/charged_back do MESMO pagamento (eventos com chaves
+        // diferentes, transações concorrentes): sem isto, um `refunded` que roda antes de
+        // o `approved` commitar vê o Payment ainda inexistente, fica PROCESSED sem efeito e
+        // o plano acaba ativo num pagamento reembolsado. O lock cai no commit/rollback.
+        await this.lockProviderPayment(tx, String(payment.id));
         return payment.status === 'approved'
           ? this.applyApprovedPayment(tx, payment)
           : this.applyReversedPayment(tx, {
@@ -266,6 +271,14 @@ export class PaymentsService {
     }
 
     return { received: true, duplicate: false };
+  }
+
+  // `hashtext` reduz a chave a 32 bits: uma colisão só serializa dois pagamentos sem relação
+  // (nunca deixa de proteger o mesmo pagamento). `$executeRaw` (e não `$queryRaw`) porque
+  // `pg_advisory_xact_lock` devolve `void`, que o desserializador de linhas não aceita.
+  private async lockProviderPayment(tx: Prisma.TransactionClient, providerPaymentId: string) {
+    const key = `${PROVIDER}:${providerPaymentId}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
   }
 
   private async markWebhookEventFailed(eventId: string, error: unknown) {
@@ -398,6 +411,7 @@ export class PaymentsService {
         amount: minorToMajor(finalMinor, chargeCurrency),
         amountInMinor: finalMinor,
         currency: chargeCurrency,
+        // O webhook do Mercado Pago só ativa se este plano bater com o do external_reference.
         planId: plan.id,
         expiresAt,
         status: 'PENDING',
@@ -759,9 +773,34 @@ export class PaymentsService {
       return this.conversionOf(tx, payment, existing.id);
     }
 
+    // Estado terminal de reversão (o enum só tem REFUNDED; charged_back também cai nele):
+    // um `approved` que chega depois NUNCA reativa o plano nem sobrescreve o estado.
+    if (existing?.status === 'REFUNDED' || (await this.hasProcessedReversal(tx, payment.id))) {
+      await this.auditApprovedAfterReversal(tx, externalReference, existing?.userId);
+      return {};
+    }
+
     const reference = this.parseExternalReference(payment.external_reference);
     const plan = reference ? await tx.plan.findUnique({ where: { id: reference.planId } }) : null;
-    if (!reference || !plan) {
+
+    // O Payment PENDING criado no checkout é obrigatório: precisa existir, ser deste usuário
+    // e deste plano (3º e 2º segmentos do external_reference). Sem ele (referência antiga de
+    // 2 segmentos, id de outro usuário, plano trocado, pagamento extra sobre a mesma
+    // preferência ou linha local inesperada com este id do provedor) não ativa nada.
+    const pending =
+      reference?.checkoutPaymentId && !existing
+        ? await tx.payment.findFirst({
+            where: {
+              id: reference.checkoutPaymentId,
+              userId: reference.userId,
+              provider: PROVIDER,
+              status: 'PENDING',
+              planId: reference.planId,
+            },
+            select: { id: true },
+          })
+        : null;
+    if (!reference || !plan || !pending) {
       // Nunca descarta em silêncio: auditável, e responde 200 para o provedor não
       // reentregar para sempre. Sem userId no log (a referência não é confiável).
       await tx.auditLog.create({
@@ -777,9 +816,10 @@ export class PaymentsService {
     // Valor e moeda contra o plano. Aceita o preço do plano ou, para indicado, o
     // preço com desconto de indicação que o checkout pode ter cobrado. Divergência
     // (inclusive preço alterado entre checkout e pagamento) não ativa nada e fica
-    // para tratamento manual.
+    // para tratamento manual. A leitura usa `tx`: pelo `this.prisma` tomaria uma 2ª
+    // conexão do pool enquanto a transação segura a 1ª.
     const paidCents = Math.round(payment.transaction_amount * 100);
-    const acceptedCents = await this.referrals.acceptedPaidCents(reference.userId, plan);
+    const acceptedCents = await this.referrals.acceptedPaidCents(reference.userId, plan, tx);
     const amountMatches = acceptedCents.includes(paidCents);
     if (!amountMatches || payment.currency_id !== EXPECTED_CURRENCY) {
       await tx.auditLog.create({
@@ -804,13 +844,11 @@ export class PaymentsService {
       },
     });
 
-    const savedPayment = await this.settleConfirmedPayment(tx, {
-      userId: reference.userId,
-      provider: PROVIDER,
+    const savedPayment = await this.promotePendingPayment(tx, {
+      pendingId: pending.id,
       externalReference,
       amount: payment.transaction_amount,
       amountInMinor: paidCents,
-      checkoutPaymentId: reference.checkoutPaymentId,
     });
 
     await tx.auditLog.create({
@@ -940,12 +978,62 @@ export class PaymentsService {
     return !!newerConfirmed;
   }
 
+  // Reversão já processada (refunded/charged_back) para este pagamento do provedor, mesmo
+  // que sem efeito local (o `refunded` rodou antes de o Payment existir).
+  private async hasProcessedReversal(tx: Prisma.TransactionClient, providerPaymentId: number) {
+    const reversal = await tx.webhookEvent.findFirst({
+      where: {
+        provider: PROVIDER,
+        externalEventId: {
+          in: [`${providerPaymentId}:refunded`, `${providerPaymentId}:charged_back`],
+        },
+        status: 'PROCESSED',
+      },
+      select: { id: true },
+    });
+    return Boolean(reversal);
+  }
+
+  private async auditApprovedAfterReversal(
+    tx: Prisma.TransactionClient,
+    externalReference: string,
+    userId?: string | null,
+  ) {
+    await tx.auditLog.create({
+      data: {
+        action: 'PAYMENT_APPROVED_AFTER_REVERSAL',
+        entity: 'Payment',
+        entityId: externalReference,
+        userId: userId ?? undefined,
+      },
+    });
+  }
+
+  // PENDING do checkout -> CONFIRMED, com o id do pagamento no provedor (mesmo
+  // `Payment.id`, IP e planId preservados).
+  private promotePendingPayment(
+    db: Pick<PrismaService, 'payment'>,
+    input: { pendingId: string; externalReference: string; amount: number; amountInMinor: number },
+  ) {
+    return db.payment.update({
+      where: { id: input.pendingId },
+      data: {
+        externalReference: input.externalReference,
+        amount: input.amount,
+        amountInMinor: input.amountInMinor,
+        currency: MERCADOPAGO_CURRENCY,
+        status: 'CONFIRMED',
+        confirmedAt: new Date(),
+      },
+    });
+  }
+
   /**
-   * Confirma o pagamento: se o checkout deixou uma linha PENDING deste usuário
-   * (3º segmento do external_reference), ela é promovida (mesmo `Payment.id`, IP
-   * preservado, `externalReference` passa a ser o id do provedor); senão, upsert
-   * pelo id do provedor (checkouts anteriores a esta mudança, ou um segundo
-   * pagamento sobre a mesma preferência).
+   * Caminho da Stripe (o Mercado Pago NÃO passa por aqui: exige o PENDING do checkout em
+   * `applyApprovedPayment`). Se o checkout deixou uma linha PENDING deste usuário (3º
+   * segmento do external_reference), ela é promovida; senão, upsert pelo id do provedor.
+   * O upsert nunca sobrescreve um Payment já existente (CONFIRMED/REFUNDED): estado
+   * terminal não é reaberto. Conferência de valor/moeda da Stripe: issue de follow-up.
    */
   private async settleConfirmedPayment(
     db: Pick<PrismaService, 'payment'>,
@@ -964,23 +1052,18 @@ export class PaymentsService {
         select: { id: true },
       });
       if (pending) {
-        return db.payment.update({
-          where: { id: pending.id },
-          data: {
-            externalReference: input.externalReference,
-            amount: input.amount,
-            amountInMinor: input.amountInMinor,
-            currency: MERCADOPAGO_CURRENCY,
-            status: 'CONFIRMED',
-            confirmedAt: new Date(),
-          },
+        return this.promotePendingPayment(db, {
+          pendingId: pending.id,
+          externalReference: input.externalReference,
+          amount: input.amount,
+          amountInMinor: input.amountInMinor,
         });
       }
     }
 
     return db.payment.upsert({
       where: { externalReference: input.externalReference },
-      update: { status: 'CONFIRMED', confirmedAt: new Date() },
+      update: {},
       create: {
         userId: input.userId,
         provider: input.provider,
@@ -994,8 +1077,9 @@ export class PaymentsService {
     });
   }
 
-  // Convenção própria: external_reference = "<userId>:<planId>[:<paymentId>]"; o
-  // 3º segmento (Payment.id local) é opcional para aceitar checkouts antigos.
+  // Convenção própria: external_reference = "<userId>:<planId>:<paymentId>". O parse aceita
+  // 2 segmentos (referências antigas; Stripe), mas a ativação do Mercado Pago exige o 3º
+  // (Payment.id do PENDING do checkout) em `applyApprovedPayment`.
   private parseExternalReference(
     reference?: string | null,
   ): { userId: string; planId: string; checkoutPaymentId?: string } | null {

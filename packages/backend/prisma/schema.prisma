@@ -424,7 +424,8 @@ model Payment {
   // trazem a Checkout Session).
   providerPaymentIntentId String?
   // Plano que o checkout vendeu. Estorno/disputa da Stripe (que não trazem a sessão) e a restauração após
-  // disputa ganha dependem dele. Nulo em linhas anteriores e no Mercado Pago (a referência traz o plano).
+  // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
+  // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
   planId             String?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
