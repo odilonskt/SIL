@@ -2,7 +2,7 @@
 name: whatsapp-disparo
 description: Disparo de links e imagens por WhatsApp (Cloud API da Meta), Telegram e Discord no SIL — 1:1, template e grupo, com limites e políticas de cada plataforma. Use ao mexer em whatsapp/telegram/discord.publisher.ts, envio de imagem/link, templates, grupos ou webhooks de status.
 when_to_use: whatsapp, disparo, envio-imagem, envio-link, template, grupos, webhook-status
-version: 1.0
+version: 1.1
 user-invocable: true
 model: inherit
 allowed-tools: Read, Grep, Glob, Edit, Write, Bash
@@ -20,30 +20,67 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 ## Endpoint e auth
 
 `POST https://graph.facebook.com/<versão>/<PHONE_NUMBER_ID>/messages` + `Authorization: Bearer <token>`.
-Suba a versão num lugar só (constante). Token: System User (direto) com `whatsapp_business_messaging` +
-`whatsapp_business_management`; trate como string opaca, sem limite de tamanho. Erro `200` no corpo = system user
-sem acesso ao WhatsApp account **e** ao Messaging account.
+Suba a versão num lugar só (constante). Token de sistema: crie um system user e conceda as permissões
+`whatsapp_business_messaging` (enviar mensagens e receber webhooks de mensagem e de status) e
+`whatsapp_business_management` (metadados da conta, templates). A Meta diz "in general, you will need" as duas;
+trate o token como string opaca, sem limite de tamanho. Erro `200`: sem token (a API responde "Provide valid app ID")
+em alguns GET, ou app sem Advanced access na permissão (ex.: `whatsapp_business_management` em conta que não é do
+negócio). A versão 1.0 desta skill associava o `200` a "system user sem acesso às duas contas": isso não consta
+na documentação lida e foi removido.
 
 ## Payloads
 
-Link (preview do primeiro URL do corpo):
+Link com pré-visualização (`preview_url: true`; a página não diz que vale só para o primeiro link do corpo):
 ```json
 { "messaging_product": "whatsapp", "recipient_type": "individual", "to": "<E164>",
   "type": "text", "text": { "preview_url": true, "body": "Veja: https://..." } }
 ```
 
-Imagem por URL pública (HTTPS, JPEG/PNG, ≤5 MB) com legenda (pode conter o link):
+Imagem por URL pública, com legenda (JPEG, PNG e WebP estático até 5 MB; lado máximo 4.096 px; legenda até 1.024
+caracteres). A página diz só "URL of the media asset hosted on your public server": usar HTTPS é regra nossa, não
+da Meta, e ela não diz se um link na legenda gera pré-visualização:
 ```json
 { "messaging_product": "whatsapp", "to": "<E164>", "type": "image",
   "image": { "link": "https://.../foto.jpg", "caption": "Texto + https://..." } }
 ```
 Alternativa: upload em `POST /<PHONE_NUMBER_ID>/media` (multipart `file`, `messaging_product=whatsapp`) → usar `image: { "id": "<MEDIA_ID>" }`.
 
-Grupo: `"recipient_type": "group"`, `"to": "<GROUP_ID>"`. Texto, mídia e template funcionam; **interactive não**. Exige OBA.
+Grupo (Groups API): mesmo endpoint, com `"recipient_type": "group"` e `"to": "<GROUP_ID>"`. Texto, mídia e template
+funcionam; **interactive não**. Antes de implementar qualquer coisa de grupo, leia a seção "Grupos" abaixo: o teto é
+de 8 participantes e o grupo precisa ter sido criado pela própria API.
+
+## Grupos (Groups API): limites que decidem o produto
+
+Verificado em 2026-11-14 nas páginas oficiais `whatsapp/groups`, `groups/get-started`, `groups/groups-messaging`,
+`groups/reference`, `groups/pricing` e `groups/webhooks` (lista completa no fim). Resumo para o projeto em
+`docs/WHATSAPP_LIMITES.md` (está na `develop`; chega à `main` no próximo merge).
+
+- **Quem pode:** conta Official Business Account (OBA), número na Cloud API. Não vale para número do app WhatsApp
+  Business nem para Multi-solution Conversations.
+- **Tamanho:** no máximo **8 participantes** por grupo, 10.000 grupos por número, 1 empresa da Cloud API por grupo.
+- **Entrada só por convite:** a empresa cria o grupo (`POST /<PHONE_NUMBER_ID>/groups`), recebe o `invite_link` no
+  webhook `group_lifecycle_update` e o envia por template "Group invite link" (categoria utility, aprovação em até 24 h).
+  Não dá para adicionar participantes direto.
+- **Grupo que já existe:** as páginas documentam criar grupo e convidar, e **não documentam entrar em grupo criado
+  por pessoas**. Não é prova de que seja impossível, mas não prometa isso ao usuário. Para os grupos de divulgação que
+  o afiliado já administra (em geral grandes), o caminho do projeto é o modo assistido (`WHATSAPP_ASSISTED`, link
+  `wa.me`, #176). Nunca automação não oficial.
+- **Número de teste ou sandbox:** as páginas não dizem se grupos funcionam nele. Não assuma.
+- **Não suportado em grupo:** interactive, commerce, auth, ligação, mensagem temporária, visualização única; **não
+  dá para editar nem apagar** mensagem enviada. Fixar mensagem é suportado (até 3 fixadas, 1 a 30 dias).
+- **Webhooks:** campos `group_lifecycle_update`, `group_participants_update`, `group_settings_update`,
+  `group_status_update` e `messages`. Identifique participante por `user_id`: o `wa_id` pode vir omitido quando o
+  telefone não está disponível. O status de mensagem de grupo vem **agregado** em `statuses[]`, com
+  `recipient_type: "group"` e `recipient_participant_user_id`; um webhook refere-se a um só grupo e a um só status.
+- **Erros específicos de grupo:** a versão 1.0 listava 131041, 131020, 131207 e 131208. Esses códigos **não constam**
+  na tabela de erros da Meta que li (nem há ali uma seção de grupos), então foram removidos. Ao implementar, leia a
+  referência da Groups API e teste com um grupo real.
 
 ## Regra que decide o tipo (não pule)
 
-- Fora da janela de 24 h (usuário não falou com o número) → **só template** (`type: "template"`, aprovado). Texto/imagem livre falha.
+- Fora da janela de 24 h (usuário não falou com o número) → **só template** (`type: "template"`, aprovado). Texto/imagem
+  livre falha com o erro `131047` ("More than 24 hours have passed since the recipient last replied"). Em grupo, a
+  mensagem de qualquer participante abre a janela para o grupo inteiro.
 - Disparo de campanha = template de marketing com header de imagem:
 ```json
 { "type": "template", "template": { "name": "<nome>", "language": { "code": "pt_BR" },
@@ -57,20 +94,40 @@ Grupo: `"recipient_type": "group"`, `"to": "<GROUP_ID>"`. Texto, mídia e templa
 
 ## Limites e retry
 
-- 80 msg/s por número; par (mesmo destinatário) 1 a cada 6 s. Erro `131056` → retry com backoff `4^X` s (X=0,1,2…).
-- Erros de grupo: `131041` grupo inexistente, `131020` grupo de 1 membro, `131207` suspenso, `131208` rate limit.
+- **Vazão:** 80 msg/s por número por padrão, e sobe automaticamente para 1.000 msg/s se o número for elegível (conta
+  de mensagens ilimitada, 100 mil ou mais destinatários únicos fora da janela em 24 h, qualidade `YELLOW` ou melhor).
+  Durante a subida o número fica indisponível e a API devolve `131057`.
+- **Par (mesmo destinatário):** 1 mensagem a cada 6 s, com rajada de até 45 em 6 s que empresta da cota futura.
+  Erro `131056`: esperar e tentar de novo com backoff `4^X` s (X=0,1,2…).
 - Disparo em massa vai por fila (BullMQ do módulo automation), nunca loop síncrono no request.
 
 ## Webhooks (status/custo)
 
 Campo `messages` → `statuses[]` (`sent|delivered|read|failed`, `pricing.category/type`). Grupos: também assinar
-`group_lifecycle_update`, `group_participants_update`, `group_settings_update`, `group_status_update`.
-Validar `X-Hub-Signature-256` com o app secret antes de processar.
+`group_lifecycle_update`, `group_participants_update`, `group_settings_update`, `group_status_update` (detalhes na
+seção "Grupos"). Em grupo, o `pricing` vem em pelo menos um dos webhooks `delivered` ou `read` de uma mensagem
+cobrada, não em todos, com `pricing_model: "PMP"` e categoria `group_marketing`, `group_utility` ou `group_service`.
+Validar `X-Hub-Signature-256` com o app secret antes de processar: é a prática padrão de webhooks da Meta, mas as
+páginas de webhooks de grupo não tratam disso, então confirme na documentação geral de webhooks ao implementar.
 
-## Custos (out/2026)
+## Custos (valem desde 01/10/2026; verificado em 2026-11-14)
 
-Cobra por mensagem **entregue**. Marketing/utility/auth por template; service (resposta na janela) tem 1.000 grátis/mês por número.
-Em grupo, cobra por participante entregue. Brasil: conta em BRL obrigatória até 30/06/2027.
+Cobra por mensagem **entregue**, nunca por enviada. Marketing, utility e auth por template; mensagem de serviço
+(resposta na janela, sem template) tem **1.000 entregas grátis por mês por número**.
+
+Em grupo, a Meta cobra "each time a billable message is delivered to someone in the group": um template de
+marketing para um grupo de 5 entregue a todos são 5 cobranças. Detalhes (página `groups/pricing`):
+
+- Tarifa igual à do 1:1; utility de grupo **não** tem desconto por volume. Valores por moeda estão nas tabelas da
+  página geral de preços (USD, BRL, EUR etc.), que não reproduzimos aqui.
+- Categorias: `group_marketing` (template de marketing), `group_utility` (template de utility) e `group_service`
+  (mensagem sem template). Desde 01/10/2026 `group_service` também é cobrada depois do tier gratuito.
+- O tier gratuito de 1.000 é compartilhado com o 1:1 do mesmo número; cada envio a grupo consome 1 por destinatário
+  entregue.
+- Opt-in: só envie a quem optou por receber (política Meta e LGPD).
+- **Não verificado:** se o template "Group invite link" é cobrado (a página de preço não diz). A versão 1.0 afirmava
+  "conta em BRL obrigatória até 30/06/2027"; não achei isso em nenhuma página lida (a página geral de preços foi lida
+  só em parte), então foi removido. Confirme na página de preços antes de afirmar.
 
 ## Telegram (`telegram.publisher.ts`, já envia texto e `sendPhoto` com legenda)
 
@@ -104,3 +161,14 @@ Fonte de limites: docs.discord.com/developers/topics/rate-limits (14/11/2026).
 2. Teste unitário com `fetch` mockado: corpo enviado (text/image/template) e falha sem `wamid`.
 3. Jest com `--maxWorkers=2`.
 4. Nunca logar `accessToken` nem telefone completo.
+
+## Fontes e o que não foi verificado (2026-11-14)
+
+Páginas oficiais lidas (developers.facebook.com/documentation/business-messaging/whatsapp/): `groups`,
+`groups/get-started`, `groups/groups-messaging`, `groups/reference`, `groups/pricing`, `groups/webhooks`, `pricing`,
+`support/error-codes`, `messages/send-messages`, `messages/image-messages`, `about-the-platform`, `throughput`,
+`permissions`.
+
+Não verificado: entrada em grupo já existente (as páginas não dizem), grupos com número de teste, cobrança do template
+de convite, valores em reais, validação de `X-Hub-Signature-256` para grupos, e os códigos de erro específicos de
+grupo. A parte final da página geral de preços foi lida só por resumo.
