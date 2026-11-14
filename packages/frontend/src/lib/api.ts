@@ -89,6 +89,12 @@ export interface ClicksByMarketplace {
   clickCount: number;
 }
 
+export interface TopProduct {
+  productId: string;
+  name: string;
+  clickCount: number;
+}
+
 // --- Analytics por canal (#307/#308): contrato em openspec/changes/add-channel-analytics-and-plan-channels ---
 export type ChannelAnalyticsPeriod = "weekly" | "monthly";
 
@@ -131,12 +137,6 @@ export interface CorrelationsAnalytics {
   channel: CorrelationBlock<{ platform: string | null; clicks: number }>;
 }
 
-export interface TopProduct {
-  productId: string;
-  name: string;
-  clickCount: number;
-}
-
 export interface AutomationPipelineSummary {
   scheduled: number;
   queued: number;
@@ -176,6 +176,9 @@ export const getUserStats = async () => (await api.get<UserStats>("/analytics/st
 export const getClicksByMarketplace = async () =>
   (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace")).data;
 
+export const getTopProducts = async () =>
+  (await api.get<TopProduct[]>("/analytics/top-products")).data;
+
 export const getChannelAnalytics = async (period: ChannelAnalyticsPeriod) =>
   (await api.get<ChannelAnalytics>("/analytics/channels", { params: { period } })).data;
 
@@ -184,9 +187,6 @@ export const getAudienceAnalytics = async (period: ChannelAnalyticsPeriod) =>
 
 export const getCorrelationsAnalytics = async (period: ChannelAnalyticsPeriod) =>
   (await api.get<CorrelationsAnalytics>("/analytics/correlations", { params: { period } })).data;
-
-export const getTopProducts = async () =>
-  (await api.get<TopProduct[]>("/analytics/top-products")).data;
 
 export const getAutomationPipelineSummary = async () =>
   (await api.get<AutomationPipelineSummary>("/automation/pipeline-summary")).data;
