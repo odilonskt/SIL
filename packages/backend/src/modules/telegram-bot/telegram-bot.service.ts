@@ -8,6 +8,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { TelegramApiClient } from './telegram-api.client';
 import { telegramFriendlyErrorMessage } from './telegram-friendly-error';
+import { TelegramGroupSettingsService } from './telegram-group-settings.service';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
 import { TelegramUpdate } from './interfaces/telegram-update.interface';
 import { normalizeEmail } from '../shared/mail/normalize-email';
@@ -39,6 +40,20 @@ const PRIVATE_ONLY_COMMANDS: ReadonlySet<string> = new Set(['/stats', '/divulgar
 const privateOnlyMessage = (command: string): string =>
   `${command} mostra dados da sua conta e só funciona no chat privado comigo. Abra uma conversa privada com este bot e envie ${command} lá.`;
 
+// /linkauto (BR-CHAN-012): administradores do grupo ligam/desligam o link automático. Quem não é admin só recebe
+// o aviso; a confirmação para o admin vai no PRIVADO, e o grupo não vê o que foi consultado ou alterado.
+const LINKAUTO_GROUP_ONLY_MSG =
+  'O /linkauto configura o link automático de um grupo: envie-o dentro do grupo onde o bot está (só administradores do grupo podem).';
+const LINKAUTO_ADMIN_ONLY_MSG = 'Só administradores do grupo podem usar este comando.';
+const LINKAUTO_USAGE = [
+  'Use no grupo:',
+  '/linkauto status — mostra se o link automático está ligado',
+  '/linkauto ligar — liga',
+  '/linkauto desligar — desliga',
+].join('\n');
+const LINKAUTO_OPEN_PRIVATE_MSG =
+  'Não consegui te responder no privado. Abra uma conversa com este bot, envie /start e repita o comando. Se era ligar ou desligar, a mudança já foi aplicada.';
+
 const HELP_TEXT = [
   'Comandos disponíveis:',
   '/vincular seu@email.com — recebe um código por e-mail pra conectar sua conta',
@@ -50,6 +65,7 @@ const HELP_TEXT = [
   '/cancelar — cancela o assistente em andamento',
   '/desvincular — desconecta sua conta deste chat',
   '',
+  '/linkauto ligar|desligar|status — (administrador do grupo, dentro do grupo) liga ou desliga o link automático do grupo',
   'Em grupos: se sua conta estiver vinculada, cole a URL de um produto suportado que eu já respondo com o link de afiliado. /stats e /divulgar só funcionam aqui, no privado.',
 ].join('\n');
 
@@ -101,6 +117,7 @@ export class TelegramBotService {
     private readonly analytics: AnalyticsService,
     private readonly productWizard: TelegramProductWizardService,
     private readonly redis: RedisService,
+    private readonly groupSettings: TelegramGroupSettingsService,
   ) {}
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
@@ -179,6 +196,9 @@ export class TelegramBotService {
         case '/stats':
           await this.handleStats(userTelegramId, replyChatId);
           break;
+        case '/linkauto':
+          await this.handleLinkAuto(userTelegramId, replyChatId, arg, message, isGroup);
+          break;
         case '/montarproduto': {
           const userId = await this.requireLinkedUser(userTelegramId, replyChatId);
           if (userId) await this.productWizard.startMontarProduto(userId, replyChatId);
@@ -234,6 +254,9 @@ export class TelegramBotService {
     const marketplace = detectMarketplace(url);
     if (!marketplace) return;
 
+    // Administrador do grupo pode ter desligado o link automático (BR-CHAN-012): silêncio total.
+    if (!(await this.groupSettings.isAutoLinkEnabled(replyChatId))) return;
+
     const user = await this.prisma.user.findUnique({
       where: { telegramChatId: userTelegramId },
       select: { id: true },
@@ -252,6 +275,53 @@ export class TelegramBotService {
       // Erro em grupo fica só no log — não vale a pena expor "configure seu
       // ID de afiliado" pro grupo inteiro toda vez que alguém erra a URL.
       this.logger.warn(`Não foi possível gerar link automático em grupo: ${err}`);
+    }
+  }
+
+  /**
+   * `/linkauto ligar|desligar|status`: só administrador do grupo, conferido na API do Telegram (`getChatMember`),
+   * nunca por algo que venha na mensagem. O id do grupo é o chat do update autenticado pelo webhook. Quem não é
+   * admin não descobre nem os argumentos válidos (a checagem vem antes de olhar o argumento). A resposta ao admin
+   * vai no privado; se ele nunca abriu conversa com o bot, o Telegram recusa e o grupo recebe só um aviso fixo.
+   */
+  private async handleLinkAuto(
+    userTelegramId: string,
+    chatId: string,
+    arg: string,
+    message: NonNullable<TelegramUpdate['message']>,
+    isGroup: boolean,
+  ): Promise<void> {
+    if (!isGroup) {
+      await this.telegram.sendMessage(chatId, LINKAUTO_GROUP_ONLY_MSG);
+      return;
+    }
+
+    const reply = { replyToMessageId: message.message_id };
+    if (!(await this.telegram.isChatAdmin(chatId, userTelegramId))) {
+      await this.telegram.sendMessage(chatId, LINKAUTO_ADMIN_ONLY_MSG, reply);
+      return;
+    }
+
+    const groupName = message.chat.title ? `"${message.chat.title}"` : 'este grupo';
+    const action = arg.trim().toLowerCase();
+    let confirmation: string;
+    if (action === 'ligar' || action === 'desligar') {
+      const enabled = action === 'ligar';
+      await this.groupSettings.setAutoLink(chatId, enabled, userTelegramId);
+      confirmation = enabled
+        ? `Link automático LIGADO no grupo ${groupName}: quem tem conta vinculada e cola a URL de um produto suportado recebe o link de afiliado.`
+        : `Link automático DESLIGADO no grupo ${groupName}: o bot deixa de responder às URLs coladas ali.`;
+    } else if (action === 'status') {
+      const enabled = await this.groupSettings.isAutoLinkEnabled(chatId);
+      confirmation = `O link automático está ${enabled ? 'LIGADO' : 'DESLIGADO'} no grupo ${groupName}.`;
+    } else {
+      confirmation = LINKAUTO_USAGE;
+    }
+
+    // No privado, o chat com a pessoa tem o mesmo id dela no Telegram.
+    const delivered = await this.telegram.sendMessage(userTelegramId, confirmation);
+    if (!delivered) {
+      await this.telegram.sendMessage(chatId, LINKAUTO_OPEN_PRIVATE_MSG, reply);
     }
   }
 

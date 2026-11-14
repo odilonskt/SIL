@@ -28,6 +28,8 @@ Para publicar em um grupo ou canal:
 **Para grupo público:**
 - Use o nome do grupo com `@` como chat_id (ex: `@meu_canal_de_afiliados`)
 
+**Link automático no grupo (liga/desliga):** com o bot no grupo, quem tem conta vinculada e cola a URL de um produto suportado recebe o link de afiliado. Só o **dono ou administrador do grupo** controla isso, escrevendo no grupo `/linkauto desligar`, `/linkauto ligar` ou `/linkauto status`. A confirmação chega no **privado** do administrador (abra antes uma conversa com o bot e envie `/start`). Padrão: ligado.
+
 ### Passo 3: Conectar no SIL
 
 1. Acesse **Configurações → Conexões Sociais**

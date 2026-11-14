@@ -61,7 +61,8 @@ describe('TelegramBotService', () => {
   let rows: Row[];
   let users: Record<string, TestUser>;
   let prisma: any;
-  let telegram: { sendMessage: jest.Mock };
+  let telegram: { sendMessage: jest.Mock; isChatAdmin: jest.Mock };
+  let groupSettings: { isAutoLinkEnabled: jest.Mock; setAutoLink: jest.Mock };
   let mail: { sendTelegramLinkCodeEmail: jest.Mock };
   let affiliateLinks: { create: jest.Mock };
   let service: TelegramBotService;
@@ -80,6 +81,7 @@ describe('TelegramBotService', () => {
       {} as never,
       { hasActiveState: jest.fn() } as never,
       { client: redis } as never,
+      groupSettings as never,
     );
   }
 
@@ -129,7 +131,14 @@ describe('TelegramBotService', () => {
       auditLog: { create: jest.fn(async () => undefined) },
       $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
     };
-    telegram = { sendMessage: jest.fn().mockResolvedValue(undefined) };
+    telegram = {
+      sendMessage: jest.fn().mockResolvedValue(true),
+      isChatAdmin: jest.fn().mockResolvedValue(false),
+    };
+    groupSettings = {
+      isAutoLinkEnabled: jest.fn().mockResolvedValue(true),
+      setAutoLink: jest.fn().mockResolvedValue(undefined),
+    };
     mail = { sendTelegramLinkCodeEmail: jest.fn().mockResolvedValue(undefined) };
     affiliateLinks = { create: jest.fn().mockResolvedValue({ shortUrl: 'https://s/x' }) };
     build();
@@ -418,6 +427,7 @@ describe('TelegramBotService', () => {
         analytics as never,
         wizard as never,
         { client: redis } as never,
+        groupSettings as never,
       );
     });
 
@@ -491,6 +501,157 @@ describe('TelegramBotService', () => {
 
       expect(wizard.startDivulgar).toHaveBeenCalledWith('u1', '111');
       expect(telegram.sendMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('/linkauto e o link automático por grupo (BR-CHAN-012)', () => {
+    const GROUP_ID = -1005550001;
+    const ADMIN = 777;
+    const MEMBER = 111;
+    const AMAZON = 'https://www.amazon.com.br/dp/B0TEST123';
+
+    const inGroup = (from: number, text: string, type: 'group' | 'supergroup' = 'group') =>
+      service.handleUpdate({
+        update_id: ++updateId,
+        message: {
+          message_id: 55,
+          chat: { id: GROUP_ID, type, title: 'Ofertas Top' },
+          from: { id: from },
+          text,
+        },
+      } as TelegramUpdate);
+    const sentTo = (chat: string | number) =>
+      telegram.sendMessage.mock.calls
+        .filter((c) => c[0] === String(chat))
+        .map((c) => c[1] as string);
+
+    beforeEach(() => {
+      user('u1', 'v@x.com', { telegramChatId: String(MEMBER) });
+    });
+
+    describe('quem não é administrador do grupo', () => {
+      it.each(['ligar', 'desligar', 'status', 'qualquercoisa', ''])(
+        '"/linkauto %s": só avisa em reply e não altera nem consulta nada (nem os argumentos válidos)',
+        async (arg) => {
+          telegram.isChatAdmin.mockResolvedValue(false);
+
+          await inGroup(MEMBER, `/linkauto ${arg}`.trim());
+
+          expect(telegram.isChatAdmin).toHaveBeenCalledWith(String(GROUP_ID), String(MEMBER));
+          expect(groupSettings.setAutoLink).not.toHaveBeenCalled();
+          expect(groupSettings.isAutoLinkEnabled).not.toHaveBeenCalled();
+          expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+          expect(telegram.sendMessage).toHaveBeenCalledWith(
+            String(GROUP_ID),
+            'Só administradores do grupo podem usar este comando.',
+            { replyToMessageId: 55 },
+          );
+        },
+      );
+    });
+
+    describe('administrador do grupo', () => {
+      beforeEach(() => telegram.isChatAdmin.mockResolvedValue(true));
+
+      it.each([
+        ['desligar', false, 'DESLIGADO'],
+        ['ligar', true, 'LIGADO'],
+        ['DESLIGAR', false, 'DESLIGADO'],
+      ])(
+        '"/linkauto %s" grava, e a confirmação vai no PRIVADO, não no grupo',
+        async (arg, enabled, word) => {
+          await inGroup(ADMIN, `/linkauto ${arg}`);
+
+          expect(groupSettings.setAutoLink).toHaveBeenCalledWith(
+            String(GROUP_ID),
+            enabled,
+            String(ADMIN),
+          );
+          expect(sentTo(GROUP_ID)).toEqual([]);
+          expect(sentTo(ADMIN)).toHaveLength(1);
+          expect(sentTo(ADMIN)[0]).toContain(`Link automático ${word}`);
+          expect(sentTo(ADMIN)[0]).toContain('"Ofertas Top"');
+        },
+      );
+
+      it('"/linkauto status" consulta, não grava, e responde no privado', async () => {
+        groupSettings.isAutoLinkEnabled.mockResolvedValue(false);
+
+        await inGroup(ADMIN, '/linkauto status');
+
+        expect(groupSettings.setAutoLink).not.toHaveBeenCalled();
+        expect(groupSettings.isAutoLinkEnabled).toHaveBeenCalledWith(String(GROUP_ID));
+        expect(sentTo(GROUP_ID)).toEqual([]);
+        expect(sentTo(ADMIN)[0]).toContain('DESLIGADO');
+      });
+
+      it.each(['', 'talvez', 'ligar agora'])(
+        'argumento inválido (%j): não grava e manda o uso no privado',
+        async (arg) => {
+          await inGroup(ADMIN, `/linkauto ${arg}`.trim());
+
+          expect(groupSettings.setAutoLink).not.toHaveBeenCalled();
+          expect(sentTo(GROUP_ID)).toEqual([]);
+          expect(sentTo(ADMIN)[0]).toContain('/linkauto desligar');
+        },
+      );
+
+      it('funciona em supergrupo', async () => {
+        await inGroup(ADMIN, '/linkauto desligar', 'supergroup');
+        expect(groupSettings.setAutoLink).toHaveBeenCalledWith(
+          String(GROUP_ID),
+          false,
+          String(ADMIN),
+        );
+      });
+
+      it('se o admin nunca abriu conversa com o bot (privado recusado), o grupo recebe só um aviso fixo, sem dados', async () => {
+        telegram.sendMessage.mockImplementation(async (chat: string) => chat !== String(ADMIN));
+
+        await inGroup(ADMIN, '/linkauto desligar');
+
+        expect(groupSettings.setAutoLink).toHaveBeenCalledTimes(1);
+        const inTheGroup = sentTo(GROUP_ID);
+        expect(inTheGroup).toHaveLength(1);
+        expect(inTheGroup[0]).toContain('Abra uma conversa com este bot');
+        expect(inTheGroup[0]).not.toContain('DESLIGADO');
+        expect(inTheGroup[0]).not.toContain('Ofertas Top');
+      });
+    });
+
+    it('em chat privado o /linkauto só explica que é para o grupo e nem consulta admin', async () => {
+      await send(ADMIN, '/linkauto desligar');
+
+      expect(telegram.isChatAdmin).not.toHaveBeenCalled();
+      expect(groupSettings.setAutoLink).not.toHaveBeenCalled();
+      expect(lastReply()).toContain('dentro do grupo');
+    });
+
+    describe('o filtro no link automático', () => {
+      it('ligado (padrão): conta vinculada cola URL e recebe o link no grupo', async () => {
+        await inGroup(MEMBER, `olha ${AMAZON}`);
+
+        expect(groupSettings.isAutoLinkEnabled).toHaveBeenCalledWith(String(GROUP_ID));
+        expect(affiliateLinks.create).toHaveBeenCalledTimes(1);
+        expect(sentTo(GROUP_ID)[0]).toContain('https://s/x');
+      });
+
+      it('desligado: silêncio total, sem gerar link nem consultar a conta', async () => {
+        groupSettings.isAutoLinkEnabled.mockResolvedValue(false);
+
+        await inGroup(MEMBER, `olha ${AMAZON}`);
+
+        expect(affiliateLinks.create).not.toHaveBeenCalled();
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        expect(telegram.sendMessage).not.toHaveBeenCalled();
+      });
+
+      it('só consulta a configuração quando há URL de marketplace (mensagem comum não custa um acesso ao banco)', async () => {
+        await inGroup(MEMBER, 'bom dia pessoal');
+        await inGroup(MEMBER, 'veja https://example.com/x');
+
+        expect(groupSettings.isAutoLinkEnabled).not.toHaveBeenCalled();
+      });
     });
   });
 });
