@@ -31,6 +31,14 @@ const INVALID_CODE_MSG = 'Código inválido ou expirado.';
 const GENERIC_VINCULAR_MSG =
   'Se esse e-mail existir na nossa base, você vai receber um código. Confirme aqui com /confirmar CODIGO.';
 
+// Comandos que mostram dados da conta ou abrem o assistente (lista de links, números de cliques). Em grupo a
+// resposta iria para todos os membros, e o assistente não segue a conversa em grupo (texto livre é ignorado lá),
+// então só rodam em chat privado. Em grupo o bot só avisa, sem consultar a conta: a resposta é igual para quem
+// tem e para quem não tem vínculo.
+const PRIVATE_ONLY_COMMANDS: ReadonlySet<string> = new Set(['/stats', '/divulgar']);
+const privateOnlyMessage = (command: string): string =>
+  `${command} mostra dados da sua conta e só funciona no chat privado comigo. Abra uma conversa privada com este bot e envie ${command} lá.`;
+
 const HELP_TEXT = [
   'Comandos disponíveis:',
   '/vincular seu@email.com — recebe um código por e-mail pra conectar sua conta',
@@ -42,7 +50,7 @@ const HELP_TEXT = [
   '/cancelar — cancela o assistente em andamento',
   '/desvincular — desconecta sua conta deste chat',
   '',
-  'Em grupos: se sua conta estiver vinculada, cole a URL de um produto suportado que eu já respondo com o link de afiliado.',
+  'Em grupos: se sua conta estiver vinculada, cole a URL de um produto suportado que eu já respondo com o link de afiliado. /stats e /divulgar só funcionam aqui, no privado.',
 ].join('\n');
 
 // Detecção de marketplace pela URL, só pra saber qual link tentar gerar
@@ -144,7 +152,15 @@ export class TelegramBotService {
     const arg = rest.join(' ');
 
     try {
-      switch (command.split('@')[0]) {
+      const commandName = command.split('@')[0];
+      if (isGroup && PRIVATE_ONLY_COMMANDS.has(commandName)) {
+        await this.telegram.sendMessage(replyChatId, privateOnlyMessage(commandName), {
+          replyToMessageId: message.message_id,
+        });
+        return;
+      }
+
+      switch (commandName) {
         case '/start':
           await this.handleStart(userTelegramId, replyChatId, arg);
           break;

@@ -393,4 +393,104 @@ describe('TelegramBotService', () => {
       expect(JSON.stringify(warn.mock.calls)).not.toContain('amazon');
     });
   });
+
+  describe('/stats e /divulgar só no chat privado', () => {
+    const GROUP_ID = -1001234567890;
+    const PRIVATE_MSG = 'só funciona no chat privado';
+    let analytics: { getAffiliateLinkAnalytics: jest.Mock };
+    let wizard: { hasActiveState: jest.Mock; startDivulgar: jest.Mock };
+
+    beforeEach(() => {
+      user('u1', 'v@x.com', { telegramChatId: '111' });
+      analytics = {
+        getAffiliateLinkAnalytics: jest.fn().mockResolvedValue({
+          totalLinks: 7,
+          totalClicks: 42,
+          links: [{ marketplace: 'AMAZON', clicks: 30 }],
+        }),
+      };
+      wizard = { hasActiveState: jest.fn(), startDivulgar: jest.fn() };
+      service = new TelegramBotService(
+        prisma,
+        telegram as never,
+        mail as never,
+        affiliateLinks as never,
+        analytics as never,
+        wizard as never,
+        { client: redis } as never,
+      );
+    });
+
+    const inGroup = (type: 'group' | 'supergroup', from: number, text: string) =>
+      service.handleUpdate({
+        update_id: ++updateId,
+        message: { message_id: 55, chat: { id: GROUP_ID, type }, from: { id: from }, text },
+      } as TelegramUpdate);
+
+    describe.each(['group', 'supergroup'] as const)('em %s', (type) => {
+      it.each(['/stats', '/divulgar', '/stats@SilBot', '/divulgar@SilBot extra'])(
+        '%s de conta vinculada: só avisa (em reply), sem dados e sem abrir o assistente',
+        async (text) => {
+          await inGroup(type, 111, text);
+
+          expect(analytics.getAffiliateLinkAnalytics).not.toHaveBeenCalled();
+          expect(wizard.startDivulgar).not.toHaveBeenCalled();
+          expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+          const [chat, body, opts] = telegram.sendMessage.mock.calls[0];
+          expect(chat).toBe(String(GROUP_ID));
+          expect(body).toContain(PRIVATE_MSG);
+          // cita o comando que a pessoa digitou (sem o @bot e sem argumentos), para ela repetir no privado
+          expect(body).toContain(`envie ${text.split(/\s/)[0].split('@')[0]} lá`);
+          expect(body).not.toContain('42');
+          expect(opts).toEqual({ replyToMessageId: 55 });
+        },
+      );
+
+      it('quem não tem conta recebe a MESMA resposta para o mesmo comando, sem consultar a conta (não revela vínculo)', async () => {
+        await inGroup(type, 999, '/stats');
+        const strangerReply = telegram.sendMessage.mock.calls[0][1];
+
+        telegram.sendMessage.mockClear();
+        await inGroup(type, 111, '/stats');
+
+        expect(strangerReply).toBe(telegram.sendMessage.mock.calls[0][1]);
+        expect(strangerReply).not.toContain('/vincular');
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      });
+    });
+
+    it('o que já funcionava em grupo segue igual: URL de marketplace de conta vinculada gera o link', async () => {
+      await inGroup('group', 111, 'olha https://www.amazon.com.br/dp/B0TEST123');
+
+      expect(affiliateLinks.create).toHaveBeenCalledWith('u1', {
+        marketplace: 'AMAZON',
+        productUrl: 'https://www.amazon.com.br/dp/B0TEST123',
+      });
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        String(GROUP_ID),
+        expect.stringContaining('https://s/x'),
+        { replyToMessageId: 55 },
+      );
+    });
+
+    it('comando desconhecido em grupo continua em silêncio', async () => {
+      await inGroup('group', 111, '/qualquercoisa');
+      expect(telegram.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('no chat privado /stats mostra os números da conta', async () => {
+      await send(111, '/stats');
+
+      expect(analytics.getAffiliateLinkAnalytics).toHaveBeenCalledWith('u1');
+      expect(lastReply()).toContain('Cliques totais: 42');
+      expect(lastReply()).not.toContain(PRIVATE_MSG);
+    });
+
+    it('no chat privado /divulgar abre o assistente com o chat da pessoa', async () => {
+      await send(111, '/divulgar');
+
+      expect(wizard.startDivulgar).toHaveBeenCalledWith('u1', '111');
+      expect(telegram.sendMessage).not.toHaveBeenCalled();
+    });
+  });
 });
