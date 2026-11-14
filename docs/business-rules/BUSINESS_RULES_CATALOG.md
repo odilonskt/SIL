@@ -122,7 +122,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
-| BR-CONT-001 | Texto não afirma o que o dado não sustenta | parcial | `content/utils/template-facts.ts:43` | P0 | sim |
+| BR-CONT-001 | Texto não afirma o que o dado não sustenta | parcial | `content/utils/template-facts.ts:43-47` | P0 | sim |
 | BR-CONT-002 | IA limitada por usuário e plano | parcial | `content/ai-content.service.ts:15-133` | P1 | |
 | BR-CONT-003 | Template é do usuário | implementada | `content/content-templates.service.ts:43-73` | P0 | |
 | BR-CONT-004 | Variáveis fechadas | implementada | `content/utils/render-template.ts:13-46` | P1 | |
@@ -290,7 +290,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CAMP-020 | `run-once` com `jobId` nulo escapa da unique | — (#67) |
 | BR-CAMP-009 | Gate de modo contradiz a spec aprovada | `adopt-reference-product-structure` |
 | BR-CAMP-010 | Campanha não pausa quando o plano vence ou a conexão cai | — (#69) |
-| BR-CONT-001 | "De/por" invertido e presets com afirmação sem dado | — |
+| BR-CONT-001 | Saída da IA sem validação (o "de/por" invertido e os presets com afirmação sem dado já foram corrigidos) | — |
 | BR-ANLT-008 | Cliques de campanha contados em dobro; `ctr` não é CTR | — (#106) |
 | BR-REF-002 | Stripe não registra conversão de indicação | — |
 | BR-SEC-006, BR-SEC-007 | Logs com IP sem prazo; sem exportação/exclusão LGPD | `harden-api-keys-and-pii-retention` (parte), #78 |
