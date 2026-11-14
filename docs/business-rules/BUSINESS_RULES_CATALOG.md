@@ -151,7 +151,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-PUB-001 | Transições de estado do post | implementada | `automation/sales-post-transitions.ts:9-39` | P0 | |
 | BR-PUB-002 | Um envio por alvo (sem duplicar) | parcial | `automation/sales-posts.service.ts:159-168` | P0 | sim |
-| BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `telegram-bot/telegram-product-wizard.service.ts:425` | P0 | sim |
+| BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `composer/composer.service.ts:100,129,204` | P0 | sim |
 | BR-PUB-004 | Aprovar rascunho | parcial | `automation/sales-posts.service.ts:136-177` | P1 | |
 | BR-PUB-005 | Rejeitar rascunho | implementada | `automation/sales-posts.service.ts:179-199` | P3 | |
 | BR-PUB-006 | Falha isolada por alvo | implementada | `automation/sales-posts.service.ts:301-324` | P1 | |
@@ -281,7 +281,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CHAN-002 | Dois módulos de conexão com regras diferentes; um sem plano | `block-ssrf-in-channel-integrations` (parte) |
 | BR-CHAN-006, BR-CAMP-021 | Excluir conexão ou template apaga histórico e campanhas; post sem alvo vira SENT | — (#70) |
 | BR-PUB-002 | Aprovação dupla, job duplicado e `run-once` duplo publicam duas vezes | — (#58, #67) |
-| BR-PUB-003 | `/divulgar` do Telegram publica sem plano de automação | — |
+| BR-PUB-003 | Composer publica sem plano com automação (política em aberto, ver BR-CAMP-009) | — (decisão do dono antes) |
 | BR-PUB-009 | Sem intervalo mínimo por canal | — (#68) |
 | BR-PUB-010, BR-CAMP-018 | Aviso "link de afiliado" só em post com cupom | — |
 | BR-PUB-011, BR-CONT-007, BR-CONT-008 | Assinatura e limite de caracteres só na prévia | `validar-templates-de-conteudo` (parte) |
