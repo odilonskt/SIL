@@ -5,6 +5,7 @@ import { ptBR } from "date-fns/locale";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
+import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
 import { TopProducts } from "@/components/dashboard/top-products";
@@ -38,6 +39,8 @@ export default function DashboardPage() {
             </div>
             <TopProducts />
           </div>
+
+          <CategoryBreakdown />
         </AnalyticsProvider>
 
         <AutomationSummary />

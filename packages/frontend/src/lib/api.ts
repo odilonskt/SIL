@@ -89,6 +89,12 @@ export interface ClicksByMarketplace {
   clickCount: number;
 }
 
+export interface ClicksByCategory {
+  categoryId: string;
+  category: string;
+  clickCount: number;
+}
+
 export interface TopProduct {
   productId: string;
   name: string;
@@ -133,6 +139,9 @@ export const getUserStats = async () => (await api.get<UserStats>("/analytics/st
 
 export const getClicksByMarketplace = async () =>
   (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace")).data;
+
+export const getClicksByCategory = async () =>
+  (await api.get<ClicksByCategory[]>("/analytics/clicks-by-category")).data;
 
 export const getTopProducts = async () =>
   (await api.get<TopProduct[]>("/analytics/top-products")).data;
