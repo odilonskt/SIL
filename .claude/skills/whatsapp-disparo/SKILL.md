@@ -76,6 +76,9 @@ Verificado em 2026-11-14 nas páginas oficiais `whatsapp/groups`, `groups/get-st
   na tabela de erros da Meta que li (nem há ali uma seção de grupos), então foram removidos. Ao implementar, leia a
   referência da Groups API e teste com um grupo real.
 
+**Status do canal (`SOCIAL_CHANNELS.md`):** WhatsApp está "Parcial, não verificada" (só texto, sem grupos). Só Telegram
+e Discord podem ser anunciados como publicação automática; não venda WhatsApp assim antes de teste real da Cloud API.
+
 ## Regra que decide o tipo (não pule)
 
 - Fora da janela de 24 h (usuário não falou com o número) → **só template** (`type: "template"`, aprovado). Texto/imagem
@@ -90,7 +93,9 @@ Verificado em 2026-11-14 nas páginas oficiais `whatsapp/groups`, `groups/get-st
 ```
 - Opt-in do destinatário é obrigatório (política Meta / LGPD). Sem opt-in registrado, não envia: o CLAUDE.md proíbe
   disparo em massa não solicitado e qualquer API não oficial (Baileys, whatsapp-web.js etc.).
-- Limite de envios por plano passa por `PlanAccessService`; regra de negócio: skill `regras-de-negocio` (cite o `BR-`).
+- Plano: o `/divulgar` do bot confere `hasAutomationAccess` na abertura **e** logo antes de criar o post (BR-PUB-003; o
+  `PlanFeatureGuard` só roda em rota HTTP). Cota e limites passam por `PlanAccessService`. Regra de negócio: skill
+  `regras-de-negocio` (cite o `BR-`).
 
 ## Limites e retry
 
@@ -136,6 +141,8 @@ Fonte: core.telegram.org/bots/faq e telegram.org/tos/bot-developers (consultado 
   `retry_after`: espere esse tempo. Broadcast pago (até 1.000/s) exige 100 mil Stars e 100 mil usuários ativos/mês.
   Alternativa: espalhar o disparo em 8–12 h.
 - Arquivo até 50 MB por envio; `photo` por URL pública ou `file_id`.
+- Legenda de foto ≤ 1024 caracteres e texto ≤ 4096 (BR-CONT-007). Passou do limite: a API devolve 400 e o publisher
+  retorna erro claro, sem retry. Corte ou separe a legenda antes de enviar.
 - ToS §5.2(b): proibido spam e mensagem não solicitada; §6.2.5: broadcast só para quem autorizou contato.
 - §5.2(f): não contornar rate limit nem usar token de bot de terceiros. §5.2(d)/(h): sem phishing, sem enganar sobre o
   serviço, sem link para produto ilegal ou pirata.
