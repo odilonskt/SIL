@@ -51,6 +51,8 @@ extend an existing service instead of reimplementing its rules.
 - **Automation**: `automation-pipeline.service.ts` orchestrates; one publisher per channel in `publishers/` behind
   `social-publisher.interface.ts` and `publisher-registry.service.ts`; BullMQ dispatch in `queue/`. Jobs must be
   idempotent (BullMQ retries). `guards/plan-feature.guard.ts` gates by plan.
+- **WhatsApp**: no unofficial automation (whatsapp-web.js, Baileys, venom, WPPConnect, WAHA, Whapi): official Cloud API
+  or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`.
 - **Shared**: `shared/prisma/prisma.service.ts` is the only Prisma client. `shared/plan-access/plan-access.service.ts`
   centralizes plan limits (`assertUserActive`, `hasApiAccess`): route plan-gated logic through it.
   `shared/crypto/credential-crypto.service.ts` encrypts stored third-party credentials;

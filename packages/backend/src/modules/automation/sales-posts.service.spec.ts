@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -28,7 +29,7 @@ interface PrismaMock {
     update: jest.Mock;
     updateMany: jest.Mock;
   };
-  salesPostTarget: { findMany: jest.Mock; updateMany: jest.Mock };
+  salesPostTarget: { findMany: jest.Mock; findFirst: jest.Mock; updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
   $executeRaw: jest.Mock;
   $transaction: jest.Mock;
@@ -61,7 +62,7 @@ describe('SalesPostsService', () => {
         update: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      salesPostTarget: { findMany: jest.fn(), updateMany: jest.fn() },
+      salesPostTarget: { findMany: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       $executeRaw: jest.fn().mockResolvedValue(1),
       // Forma com callback (approve/reject): o próprio mock faz o papel do `tx`. Forma em lista (dispatch): só resolve.
@@ -144,7 +145,7 @@ describe('SalesPostsService', () => {
     it('cota atômica (#63): conta com o cliente da transação, depois da trava e antes de criar', async () => {
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
       prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
-      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1', targets: [] });
 
       await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
 
@@ -188,7 +189,7 @@ describe('SalesPostsService', () => {
       prisma.affiliateLink.findFirst.mockResolvedValue({ product: { status: 'APPROVED' } });
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
       prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
-      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1', targets: [] });
 
       await service.create('user-1', {
         message: 'oferta',
@@ -202,7 +203,7 @@ describe('SalesPostsService', () => {
     it('intervalo mínimo por canal (#68): checa a cadência sob a trava do usuário, antes de criar', async () => {
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
       prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
-      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1', targets: [] });
 
       await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
 
@@ -303,7 +304,7 @@ describe('SalesPostsService', () => {
     it('enfileira o dispatch quando todos os canais continuam ativos e do usuário', async () => {
       prisma.salesPost.findFirst
         .mockResolvedValueOnce(draft)
-        .mockResolvedValueOnce({ id: 'post-1' });
+        .mockResolvedValueOnce({ id: 'post-1', targets: [] });
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
 
       await service.approve('user-1', 'post-1');
@@ -335,7 +336,9 @@ describe('SalesPostsService', () => {
     });
 
     it('aprovar (#63): trava → cota → transição, na mesma transação', async () => {
-      prisma.salesPost.findFirst.mockResolvedValueOnce(draft).mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValue({ id: 'post-1', targets: [] });
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
 
       await service.approve('user-1', 'post-1');
@@ -346,7 +349,9 @@ describe('SalesPostsService', () => {
     });
 
     it('rejeitar (#63) não consome cota nem toma a trava de publicação', async () => {
-      prisma.salesPost.findFirst.mockResolvedValueOnce(draft).mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce(draft)
+        .mockResolvedValue({ id: 'post-1', targets: [] });
 
       await service.reject('user-1', 'post-1');
 
@@ -513,6 +518,291 @@ describe('SalesPostsService', () => {
       await service.reject('user-1', 'post-1');
 
       expect(JSON.stringify(prisma.auditLog.create.mock.calls)).not.toContain('texto-sigiloso');
+    });
+  });
+
+  describe('findOne: destino assistido (#176)', () => {
+    const SALES_POST_MESSAGE = 'oferta do post';
+    const detail = (targets: object[], extra: { affiliateLinkId?: string | null } = {}) => ({
+      id: 'post-1',
+      message: SALES_POST_MESSAGE,
+      imageUrl: null,
+      affiliateLinkId: null,
+      status: 'ASSISTED',
+      createdAt: new Date('2026-11-14T10:00:00Z'),
+      targets,
+      ...extra,
+    });
+    const assistedTarget = (message: string | null, status = 'ASSISTED') => ({
+      id: 'target-1',
+      connectionId: 'conn-1',
+      status,
+      sentAt: null,
+      errorMessage: null,
+      message,
+      connection: { platform: 'WHATSAPP_ASSISTED', label: 'Grupo Ofertas Tech' },
+    });
+
+    it('destino ASSISTED traz o texto do destino e o wa.me com o texto codificado', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(
+        detail([assistedTarget('Ofertão: https://sil.test/r/abc?t=target-1')]),
+      );
+
+      const result = await service.findOne('user-1', 'post-1');
+
+      expect(result.targets[0].assisted).toEqual({
+        text: 'Ofertão: https://sil.test/r/abc?t=target-1',
+        waMeUrl:
+          'https://wa.me/?text=' + encodeURIComponent('Ofertão: https://sil.test/r/abc?t=target-1'),
+      });
+      expect(result.targets[0].id).toBe('target-1');
+    });
+
+    it('emoji vira UTF-8, quebra de linha vira %0A e & vira %26', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(
+        detail([assistedTarget('Olá 🔥\nCompre & ganhe')]),
+      );
+
+      const result = await service.findOne('user-1', 'post-1');
+
+      expect(result.targets[0].assisted?.waMeUrl).toBe(
+        'https://wa.me/?text=Ol%C3%A1%20%F0%9F%94%A5%0ACompre%20%26%20ganhe',
+      );
+    });
+
+    it('sem texto no destino usa o texto do post (target.message ?? salesPost.message, como o dispatch)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(detail([assistedTarget(null)]));
+
+      const result = await service.findOne('user-1', 'post-1');
+
+      expect(result.targets[0].assisted).toEqual({
+        text: SALES_POST_MESSAGE,
+        waMeUrl: 'https://wa.me/?text=' + encodeURIComponent(SALES_POST_MESSAGE),
+      });
+    });
+
+    describe('texto final do destino (aviso de afiliado e assinatura, BR-PUB-010 e BR-PUB-011)', () => {
+      it('post com link de afiliado: o texto e o wa.me levam o aviso, como no envio', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('Ofertão https://sil.test/r/abc?t=t1')], {
+            affiliateLinkId: 'link-1',
+          }),
+        );
+
+        const { targets } = await service.findOne('user-1', 'post-1');
+
+        const finalText = 'Ofertão https://sil.test/r/abc?t=t1\n\n(link de afiliado)';
+        expect(targets[0].assisted).toEqual({
+          text: finalText,
+          waMeUrl: `https://wa.me/?text=${encodeURIComponent(finalText)}`,
+        });
+      });
+
+      it('assinatura do canal entra depois do aviso, resolvida pelo dono e pela conexão do destino', async () => {
+        signatures.resolveForTarget.mockResolvedValue('Siga @loja');
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('Ofertão https://sil.test/r/abc?t=t1')], {
+            affiliateLinkId: 'link-1',
+          }),
+        );
+
+        const { targets } = await service.findOne('user-1', 'post-1');
+
+        expect(targets[0].assisted?.text).toBe(
+          'Ofertão https://sil.test/r/abc?t=t1\n\n(link de afiliado)\n\nSiga @loja',
+        );
+        expect(signatures.resolveForTarget).toHaveBeenCalledWith('user-1', {
+          connectionId: 'conn-1',
+          platform: 'WHATSAPP_ASSISTED',
+        });
+      });
+
+      it('post sem link de afiliado não ganha aviso (seria falso)', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('texto livre')], { affiliateLinkId: null }),
+        );
+
+        const { targets } = await service.findOne('user-1', 'post-1');
+
+        expect(targets[0].assisted?.text).toBe('texto livre');
+      });
+
+      it('não expõe affiliateLinkId nem connectionId na resposta', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('x')], { affiliateLinkId: 'link-1' }),
+        );
+
+        const result = await service.findOne('user-1', 'post-1');
+
+        expect(result).not.toHaveProperty('affiliateLinkId');
+        expect(result.targets[0]).not.toHaveProperty('connectionId');
+      });
+
+      it('destino que não está ASSISTED não consulta assinatura nenhuma', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('texto', 'SENT')], { affiliateLinkId: 'link-1' }),
+        );
+
+        await service.findOne('user-1', 'post-1');
+
+        expect(signatures.resolveForTarget).not.toHaveBeenCalled();
+      });
+    });
+
+    it('destino que não está ASSISTED (ex.: já SENT) não traz assisted nem o texto do destino', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(
+        detail([
+          assistedTarget('texto', 'SENT'),
+          {
+            id: 'target-2',
+            status: 'SENT',
+            sentAt: null,
+            errorMessage: null,
+            message: 'texto do telegram',
+            connection: { platform: 'TELEGRAM', label: 'Canal' },
+          },
+        ]),
+      );
+
+      const result = await service.findOne('user-1', 'post-1');
+
+      for (const target of result.targets) {
+        expect(target).not.toHaveProperty('assisted');
+        expect(target).not.toHaveProperty('message');
+      }
+    });
+
+    it('é escopado pelo dono e a consulta nunca seleciona credencial', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(detail([assistedTarget('x')]));
+
+      const result = await service.findOne('user-1', 'post-1');
+
+      const args = prisma.salesPost.findFirst.mock.calls[0][0];
+      expect(args.where).toEqual({ id: 'post-1', userId: 'user-1' });
+      expect(JSON.stringify(args.select)).not.toContain('credential');
+      expect(JSON.stringify(result)).not.toContain('credential');
+      // o texto do destino só sai dentro de `assisted`, nunca solto no alvo
+      expect(result.targets[0]).not.toHaveProperty('message');
+    });
+
+    it('post de outro usuário continua 404', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(null);
+
+      await expect(service.findOne('user-2', 'post-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('confirmAssistedSent (#176)', () => {
+    const ownedPost = (status: string) => ({
+      id: 'post-1',
+      message: 'oferta',
+      imageUrl: null,
+      status,
+      createdAt: new Date('2026-11-14T10:00:00Z'),
+      targets: [],
+    });
+
+    beforeEach(() => {
+      prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 1 });
+      prisma.salesPost.updateMany.mockResolvedValue({ count: 1 });
+      prisma.salesPost.findFirst.mockResolvedValue(ownedPost('ASSISTED'));
+    });
+
+    it('fecha o destino e o post como SENT quando era o único pendente e os demais estão SENT', async () => {
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }, { status: 'SENT' }]);
+
+      await service.confirmAssistedSent('user-1', 'post-1', 'target-1');
+
+      const [targetCall] = prisma.salesPostTarget.updateMany.mock.calls[0];
+      expect(targetCall.data).toEqual({ status: 'SENT', sentAt: expect.any(Date) });
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'SENT' } }),
+      );
+    });
+
+    it('é compare-and-set pelo dono: where com id, post, status ASSISTED e salesPost.userId', async () => {
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+      await service.confirmAssistedSent('user-1', 'post-1', 'target-1');
+
+      expect(prisma.salesPostTarget.updateMany.mock.calls[0][0].where).toEqual({
+        id: 'target-1',
+        salesPostId: 'post-1',
+        status: 'ASSISTED',
+        salesPost: { userId: 'user-1' },
+      });
+    });
+
+    it('post de outro usuário (ou inexistente): 404 sem alterar nada e sem revelar o post', async () => {
+      prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 0 });
+      prisma.salesPostTarget.findFirst.mockResolvedValue(null);
+
+      await expect(service.confirmAssistedSent('user-2', 'post-1', 'target-1')).rejects.toThrow(
+        NotFoundException,
+      );
+
+      // a checagem de existência também é escopada pelo dono: não vaza que o destino existe
+      expect(prisma.salesPostTarget.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'target-1',
+        salesPostId: 'post-1',
+        salesPost: { userId: 'user-2' },
+      });
+      expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('destino já SENT (confirmação repetida): 409 sem alterar o post', async () => {
+      prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 0 });
+      prisma.salesPostTarget.findFirst.mockResolvedValue({ status: 'SENT' });
+
+      await expect(service.confirmAssistedSent('user-1', 'post-1', 'target-1')).rejects.toThrow(
+        ConflictException,
+      );
+
+      expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('destino que nunca foi assistido (ex.: SCHEDULED ou FAILED): 409', async () => {
+      prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 0 });
+      prisma.salesPostTarget.findFirst.mockResolvedValue({ status: 'SCHEDULED' });
+
+      await expect(service.confirmAssistedSent('user-1', 'post-1', 'target-1')).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('ainda há outro destino ASSISTED: o post continua ASSISTED (sem atualizar o post)', async () => {
+      prisma.salesPostTarget.findMany.mockResolvedValue([
+        { status: 'SENT' },
+        { status: 'ASSISTED' },
+      ]);
+
+      await service.confirmAssistedSent('user-1', 'post-1', 'target-1');
+
+      expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      expect(prisma.salesPost.update).not.toHaveBeenCalled();
+    });
+
+    it('agregação com um destino FAILED: o último confirm-sent fecha o post como FAILED', async () => {
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }, { status: 'FAILED' }]);
+
+      await service.confirmAssistedSent('user-1', 'post-1', 'target-1');
+
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'FAILED' } }),
+      );
+    });
+
+    it('o post só é atualizado pelo dono e a partir de SCHEDULED ou ASSISTED', async () => {
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+      await service.confirmAssistedSent('user-1', 'post-1', 'target-1');
+
+      expect(prisma.salesPost.updateMany.mock.calls[0][0].where).toEqual({
+        id: 'post-1',
+        userId: 'user-1',
+        status: { in: ['SCHEDULED', 'ASSISTED'] },
+      });
     });
   });
 
@@ -996,6 +1286,170 @@ describe('SalesPostsService', () => {
 
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
       expect(prisma.salesPost.update).not.toHaveBeenCalled();
+    });
+
+    describe('envio assistido (#176)', () => {
+      const assistedResult = { success: true, assisted: true };
+
+      it('destino assistido fica ASSISTED, não SENT, sem sentAt; o post só assistido fica ASSISTED', async () => {
+        const publish = jest.fn().mockResolvedValue(assistedResult);
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-w', 'WHATSAPP_ASSISTED')]),
+        );
+        publishers({ WHATSAPP_ASSISTED: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'ASSISTED' }]);
+
+        await expect(service.dispatch('post-1', 'job-1')).resolves.toBeUndefined();
+
+        expect(writtenFor('conn-w').data).toMatchObject({
+          status: 'ASSISTED',
+          sentAt: null,
+          claimedAt: null,
+        });
+        expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+          where: { id: 'post-1', status: 'SCHEDULED' },
+          data: { status: 'ASSISTED' },
+        });
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      });
+
+      it('post misto (Telegram ok + assistido): Telegram SENT, assistido ASSISTED, post ASSISTED', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-t', 'TELEGRAM'), target('conn-w', 'WHATSAPP_ASSISTED')]),
+        );
+        publishers({
+          TELEGRAM: jest.fn().mockResolvedValue({ success: true }),
+          WHATSAPP_ASSISTED: jest.fn().mockResolvedValue(assistedResult),
+        });
+        prisma.salesPostTarget.findMany.mockResolvedValue([
+          { status: 'SENT' },
+          { status: 'ASSISTED' },
+        ]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(writtenFor('conn-t').data.status).toBe('SENT');
+        expect(writtenFor('conn-w').data.status).toBe('ASSISTED');
+        expect(prisma.salesPost.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({ data: { status: 'ASSISTED' } }),
+        );
+      });
+
+      it('assistido + Telegram que falhou: o post fica ASSISTED até o dono confirmar', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-t', 'TELEGRAM'), target('conn-w', 'WHATSAPP_ASSISTED')]),
+        );
+        publishers({
+          TELEGRAM: jest
+            .fn()
+            .mockResolvedValue({ success: false, errorMessage: 'X respondeu 401' }),
+          WHATSAPP_ASSISTED: jest.fn().mockResolvedValue(assistedResult),
+        });
+        prisma.salesPostTarget.findMany.mockResolvedValue([
+          { status: 'FAILED' },
+          { status: 'ASSISTED' },
+        ]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(prisma.salesPost.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({ data: { status: 'ASSISTED' } }),
+        );
+      });
+
+      it('com outro alvo ainda SCHEDULED (retry) o post continua SCHEDULED, mesmo com um assistido', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-t', 'TELEGRAM'), target('conn-w', 'WHATSAPP_ASSISTED')]),
+        );
+        publishers({
+          TELEGRAM: jest.fn().mockResolvedValue({ success: false, retryable: true }),
+          WHATSAPP_ASSISTED: jest.fn().mockResolvedValue(assistedResult),
+        });
+        prisma.salesPostTarget.findMany.mockResolvedValue([
+          { status: 'SCHEDULED' },
+          { status: 'ASSISTED' },
+        ]);
+
+        await expect(service.dispatch('post-1', 'job-1')).rejects.toBeInstanceOf(
+          RetryableDispatchError,
+        );
+
+        expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+      });
+
+      it('não chama publisher externo: a credencial `{}` descriptografada chega ao publisher assistido', async () => {
+        credentialCrypto.decrypt.mockReturnValue('{}');
+        const publish = jest.fn().mockResolvedValue(assistedResult);
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...target('conn-w', 'WHATSAPP_ASSISTED'), message: 'texto do destino' }]),
+        );
+        publishers({ WHATSAPP_ASSISTED: publish, TELEGRAM: jest.fn() });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'ASSISTED' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publish).toHaveBeenCalledWith(
+          '{}',
+          expect.objectContaining({ message: 'texto do destino' }),
+        );
+        expect(publisherRegistry.resolve).toHaveBeenCalledWith('WHATSAPP_ASSISTED');
+      });
+
+      it('sem destino assistido o comportamento não muda: SENT e post SENT via update', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-t', 'TELEGRAM')]));
+        publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(writtenFor('conn-t').data.status).toBe('SENT');
+        expect(prisma.salesPost.update).toHaveBeenCalledWith({
+          where: { id: 'post-1' },
+          data: { status: 'SENT' },
+        });
+        expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('post ASSISTED nunca é reprocessado: nenhum claim, publisher ou escrita', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-w', 'WHATSAPP_ASSISTED')], 'ASSISTED'),
+        );
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.salesPost.update).not.toHaveBeenCalled();
+        expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('só alvos SCHEDULED são lidos: um destino ASSISTED não é reivindicado nem reenviado', async () => {
+        prisma.salesPost.findUnique.mockResolvedValue(post([]));
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'ASSISTED' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(prisma.salesPost.findUnique.mock.calls[0][0].select.targets.where).toEqual({
+          status: 'SCHEDULED',
+        });
+        expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('plataforma assistida fora do plano: o alvo falha sem publicar (barreira do dispatch)', async () => {
+        planAccess.getEnabledPlatforms.mockResolvedValue(new Set(['TELEGRAM']));
+        const publish = jest.fn();
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([target('conn-w', 'WHATSAPP_ASSISTED')]),
+        );
+        publishers({ WHATSAPP_ASSISTED: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'FAILED' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publish).not.toHaveBeenCalled();
+        expect(writtenFor('conn-w').data.status).toBe('FAILED');
+      });
     });
 
     describe('claim por alvo e lotes (#67, #71)', () => {

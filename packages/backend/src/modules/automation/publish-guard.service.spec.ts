@@ -63,7 +63,7 @@ describe('PublishGuardService.assertNoDuplicate (#208)', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('a consulta é escopada: usuário, link, só SCHEDULED/SENT, canais pedidos e janela configurável', async () => {
+  it('a consulta é escopada: usuário, link, só SCHEDULED/ASSISTED/SENT, canais pedidos e janela configurável', async () => {
     const { guard, db, findMany } = build([], { COMPOSER_DEDUPE_WINDOW_HOURS: 6 });
 
     await guard.assertNoDuplicate(db, {
@@ -76,7 +76,7 @@ describe('PublishGuardService.assertNoDuplicate (#208)', () => {
     const since = new Date(NOW.getTime() - 6 * 3_600_000);
     expect(findMany.mock.calls[0][0].where).toEqual({
       connectionId: { in: ['conn-a'] },
-      status: { in: ['SCHEDULED', 'SENT'] },
+      status: { in: ['SCHEDULED', 'ASSISTED', 'SENT'] },
       salesPost: {
         userId: U1,
         affiliateLinkId: 'link-1',
@@ -141,7 +141,7 @@ describe('PublishGuardService.assertCadence (#208)', () => {
     });
   });
 
-  it('a consulta só considera SCHEDULED/SENT do usuário nos canais pedidos, a partir de when - intervalo', async () => {
+  it('a consulta só considera SCHEDULED/ASSISTED/SENT do usuário nos canais pedidos, a partir de when - intervalo', async () => {
     const { guard, db, findMany } = build([], { COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: 30 });
 
     await guard.assertCadence(db, { userId: U1, targets: TARGETS, when: NOW });
@@ -149,7 +149,7 @@ describe('PublishGuardService.assertCadence (#208)', () => {
     const from = new Date(NOW.getTime() - 30 * 60_000);
     expect(findMany.mock.calls[0][0].where).toEqual({
       connectionId: { in: ['conn-a'] },
-      status: { in: ['SCHEDULED', 'SENT'] },
+      status: { in: ['SCHEDULED', 'ASSISTED', 'SENT'] },
       salesPost: {
         userId: U1,
         OR: [{ scheduledAt: { gt: from } }, { scheduledAt: null, createdAt: { gt: from } }],

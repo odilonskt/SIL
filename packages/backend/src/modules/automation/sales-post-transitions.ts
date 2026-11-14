@@ -5,10 +5,14 @@ import { SalesPostStatus } from '../../../generated/prisma/client';
  * que reusam o mesmo enum). O `dispatch` só processa alvos `SCHEDULED`, então
  * hoje nada recupera FAILED → SENT pelo fluxo normal; a transição fica
  * permitida por compatibilidade (reprocesso manual / dados já gravados).
+ *
+ * ASSISTED (#176): destino/post que aguarda o envio manual confirmado pelo dono. Entra por `SCHEDULED` (disparo) e
+ * só sai por `SENT` (confirmação) ou, no agregado do post com algum destino falho, `FAILED`.
  */
 const SALES_POST_TRANSITIONS: Record<SalesPostStatus, readonly SalesPostStatus[]> = {
   DRAFT: ['SCHEDULED', 'CANCELED'],
-  SCHEDULED: ['SENT', 'FAILED'],
+  SCHEDULED: ['ASSISTED', 'SENT', 'FAILED'],
+  ASSISTED: ['SENT', 'FAILED'],
   FAILED: ['SENT', 'FAILED'],
   SENT: [],
   CANCELED: [],

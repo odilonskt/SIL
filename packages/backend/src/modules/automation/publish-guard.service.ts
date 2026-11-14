@@ -26,8 +26,11 @@ const HOUR_MS = 60 * MINUTE_MS;
 // Teto de leitura por checagem: o usuário tem no máximo 20 alvos por compose e a janela é curta; evita varredura.
 const MAX_SLOTS_READ = 1000;
 
-/** Posts que ocupam um canal: só SCHEDULED e SENT (rascunho, cancelado e falho não contam). */
-const OCCUPYING_STATUSES = ['SCHEDULED', 'SENT'] as const;
+/**
+ * Posts que ocupam um canal: SCHEDULED, ASSISTED e SENT (rascunho, cancelado e falho não contam). ASSISTED (#176)
+ * ocupa o canal desde o disparo, e não só depois da confirmação, para a janela não abrir e fechar no meio.
+ */
+const OCCUPYING_STATUSES = ['SCHEDULED', 'ASSISTED', 'SENT'] as const;
 
 /**
  * Proteções de saída do composer (#208) que não são cota: dedupe (mesmo produto, mesmo canal, janela) e cadência

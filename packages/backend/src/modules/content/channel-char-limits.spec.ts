@@ -13,6 +13,11 @@ describe('CHANNEL_CHAR_LIMITS', () => {
     }
   });
 
+  it('WhatsApp em envio assistido usa o limite do WhatsApp (4096, #176)', () => {
+    expect(CHANNEL_CHAR_LIMITS.WHATSAPP_ASSISTED).toBe(4096);
+    expect(CHANNEL_CHAR_LIMITS.WHATSAPP_ASSISTED).toBe(CHANNEL_CHAR_LIMITS.WHATSAPP);
+  });
+
   it('getChannelCharLimit devolve o valor da tabela', () => {
     expect(getChannelCharLimit('X')).toBe(280);
     expect(getChannelCharLimit('TELEGRAM')).toBe(4096);

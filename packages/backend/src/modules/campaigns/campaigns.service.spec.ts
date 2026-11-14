@@ -756,6 +756,41 @@ describe('CampaignsService', () => {
       expect(result.salesPost.status).toBe('SENT');
     });
 
+    it('modo AUTOMATIC com destino assistido (#176): post e alvo ficam ASSISTED, nunca SENT, e sem sentAt', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({
+        ...BASE_CAMPAIGN,
+        approvalMode: 'AUTOMATIC',
+      });
+      prisma.salesPost.create.mockResolvedValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'SCHEDULED',
+      });
+      const publisher = {
+        publish: jest.fn().mockResolvedValue({ success: true, assisted: true }),
+      };
+      publisherRegistry.resolve.mockReturnValue(publisher);
+      const updatePost = { op: 'salesPost.update' };
+      const updateTargets = { op: 'salesPostTarget.updateMany' };
+      prisma.salesPost.update.mockReturnValue(updatePost);
+      prisma.salesPostTarget.updateMany.mockReturnValue(updateTargets);
+      prisma.$transaction
+        .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+        .mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'ASSISTED' }]);
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(prisma.salesPost.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'ASSISTED' } }),
+      );
+      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'ASSISTED', sentAt: null }),
+        }),
+      );
+      expect(result.salesPost.status).toBe('ASSISTED');
+    });
+
     it('modo AUTOMATIC marca o post como FAILED quando o disparo falha, sem reenviar automaticamente', async () => {
       prisma.campaign.findFirst.mockResolvedValue({
         ...BASE_CAMPAIGN,

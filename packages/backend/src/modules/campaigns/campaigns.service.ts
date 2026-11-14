@@ -508,7 +508,13 @@ export class CampaignsService {
     } catch {
       result = { success: false, errorMessage: 'Erro inesperado ao publicar' };
     }
-    const nextStatus = result.success ? 'SENT' : 'FAILED';
+    // Envio assistido (#176): `success` com `assisted` não é envio. Post e alvo ficam ASSISTED, sem `sentAt`, até o
+    // dono confirmar (`confirm-sent`); campanha automática nunca marca SENT por conta própria num canal assistido.
+    const nextStatus: SalesPostStatus = result.success
+      ? result.assisted
+        ? 'ASSISTED'
+        : 'SENT'
+      : 'FAILED';
     assertValidSalesPostTransition(salesPost.status as SalesPostStatus, nextStatus);
 
     const [updatedPost] = await this.prisma.$transaction([
@@ -521,7 +527,7 @@ export class CampaignsService {
         where: { salesPostId: salesPost.id },
         data: {
           status: nextStatus,
-          sentAt: result.success ? new Date() : null,
+          sentAt: result.success && !result.assisted ? new Date() : null,
           errorMessage: result.errorMessage,
         },
       }),

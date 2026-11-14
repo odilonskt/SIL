@@ -1,4 +1,12 @@
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { SocialPlatform } from '../../../../generated/prisma/client';
 
 // A credencial é um JSON pequeno (tokens, chaves, URL de webhook): o teto só impede armazenar texto arbitrário (#71).
@@ -14,10 +22,13 @@ export class CreateSocialConnectionDto {
   @MaxLength(LABEL_MAX_LENGTH)
   label: string;
 
+  // Só o envio assistido do WhatsApp (#176) dispensa a credencial: não chama API. Para ele o service ignora o que vier
+  // e grava `{}`. Toda outra plataforma continua exigindo.
+  @ValidateIf((dto: CreateSocialConnectionDto) => dto.platform !== 'WHATSAPP_ASSISTED')
   @IsString()
   @IsNotEmpty()
   @MaxLength(CREDENTIAL_MAX_LENGTH)
-  credential: string;
+  credential?: string;
 }
 
 export class UpdateSocialConnectionDto {

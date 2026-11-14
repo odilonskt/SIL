@@ -85,6 +85,47 @@ describe('SocialConnectionsService', () => {
     });
   });
 
+  describe('create: WhatsApp em envio assistido (#176)', () => {
+    it('sem credencial: grava `{}` criptografado, ativa e do usuário, e passa pela checagem de plano', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });
+
+      await service.create('user-1', {
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo Ofertas Tech',
+      });
+
+      expect(planAccess.assertCanUsePlatform).toHaveBeenCalledWith('user-1', 'WHATSAPP_ASSISTED');
+      expect(credentialCrypto.encrypt).toHaveBeenCalledWith('{}');
+      expect(prisma.socialConnection.create.mock.calls[0][0].data).toEqual({
+        userId: 'user-1',
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo Ofertas Tech',
+        credential: 'enc({})',
+      });
+    });
+
+    it('credencial enviada por engano para a plataforma assistida é descartada (nunca gravada)', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });
+
+      await service.create('user-1', {
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo',
+        credential: '{"accessToken":"segredo"}',
+      });
+
+      expect(credentialCrypto.encrypt).toHaveBeenCalledTimes(1);
+      expect(credentialCrypto.encrypt).toHaveBeenCalledWith('{}');
+    });
+
+    it('outra plataforma sem credencial (o DTO já barra) não cria nada', async () => {
+      await expect(service.create('user-1', { platform: 'TELEGRAM', label: 'x' })).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('create: webhook do Discord (#28)', () => {
     it.each([
       ['host interno', JSON.stringify({ webhookUrl: 'http://10.0.0.1/hook' })],
