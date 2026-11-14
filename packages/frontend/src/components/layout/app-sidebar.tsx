@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Activity,
   BarChart3,
   Bot,
   Home,
@@ -60,6 +61,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
     items: [
       { key: "dashboard", href: "/dashboard", icon: Home },
       { key: "reports", href: "/reports", icon: BarChart3 },
+      { key: "channelAnalytics", href: "/analytics", icon: Activity },
       { key: "feedback", href: "/feedback", icon: Star },
       { key: "users", href: "/users", icon: Users, roles: ["ADMIN"] },
     ],

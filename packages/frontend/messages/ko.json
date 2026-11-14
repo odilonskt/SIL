@@ -34,7 +34,8 @@
       "feedback": "피드백",
       "users": "사용자",
       "settings": "설정",
-      "help": "도움말"
+      "help": "도움말",
+      "channelAnalytics": "분석"
     },
     "more": "더보기",
     "mobileNav": "모바일 메인",
@@ -720,5 +721,43 @@
         "server": "스토어에서 이 값을 거부했습니다."
       }
     }
+  },
+  "ChannelAnalytics": {
+    "title": "채널별 분석",
+    "subtitle": "링크 클릭이 어디서 오는지",
+    "periodLegend": "기간",
+    "weekly": "최근 7일",
+    "monthly": "최근 30일",
+    "channelsTitle": "채널별 클릭",
+    "channelsSubtitle": "공유 채널별 링크의 사람 클릭",
+    "channelsEmpty": "이 기간에는 클릭이 없습니다. 링크를 공유하면 채널이 표시됩니다.",
+    "noOrigin": "출처 없음",
+    "totalClicks": "이 기간 {count, plural, other {#회 클릭}}",
+    "dailyTable": "일별 표 보기",
+    "colDate": "날짜 (UTC)",
+    "colChannel": "채널",
+    "colClicks": "클릭",
+    "audienceTitle": "오디언스",
+    "audienceSubtitle": "기기와 브라우저(집계만)",
+    "audienceEmpty": "이 기간에 클릭이 없어 오디언스를 표시할 수 없습니다.",
+    "devicesHeading": "기기",
+    "browsersHeading": "브라우저",
+    "deviceMobile": "모바일",
+    "deviceDesktop": "컴퓨터",
+    "deviceTablet": "태블릿",
+    "deviceOther": "기타",
+    "browserOther": "기타",
+    "correlationsTitle": "시간대와 채널",
+    "correlationsSubtitle": "시간대(UTC)별 및 채널별 클릭 분포",
+    "insufficient": "데이터 부족: 현재까지 {count, plural, other {#회 클릭}}입니다.",
+    "hourHeading": "시간대별 클릭 (UTC)",
+    "channelHeading": "채널별 클릭",
+    "sampleSize": "표본: {count, plural, other {#회 클릭}}",
+    "causalityNote": "클릭이 어떻게 분포하는지 보여줄 뿐 원인을 보여주지는 않습니다. 상관관계는 인과관계가 아닙니다.",
+    "truncatedNote": "이 기간에는 클릭이 너무 많아 최근 클릭만 표시합니다.",
+    "loadError": "데이터를 불러오지 못했습니다. 다시 시도해 주세요.",
+    "retry": "다시 시도",
+    "liveLoading": "분석을 불러오는 중…",
+    "liveLoaded": "분석이 업데이트되었습니다."
   }
 }

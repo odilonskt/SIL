@@ -34,7 +34,8 @@
       "feedback": "Feedback",
       "users": "Usuarios",
       "settings": "Configuración",
-      "help": "Ayuda"
+      "help": "Ayuda",
+      "channelAnalytics": "Análisis"
     },
     "more": "Más",
     "mobileNav": "Principal móvil",
@@ -720,5 +721,43 @@
         "server": "La tienda rechazó este valor."
       }
     }
+  },
+  "ChannelAnalytics": {
+    "title": "Análisis por canal",
+    "subtitle": "De dónde vienen los clics de tus enlaces",
+    "periodLegend": "Período",
+    "weekly": "Últimos 7 días",
+    "monthly": "Últimos 30 días",
+    "channelsTitle": "Clics por canal",
+    "channelsSubtitle": "Clics humanos en tus enlaces, por canal de difusión",
+    "channelsEmpty": "Ningún clic en el período. Comparte tus enlaces para ver los canales.",
+    "noOrigin": "Sin origen",
+    "totalClicks": "{count, plural, one {# clic} other {# clics}} en el período",
+    "dailyTable": "Ver tabla por día",
+    "colDate": "Día (UTC)",
+    "colChannel": "Canal",
+    "colClicks": "Clics",
+    "audienceTitle": "Audiencia",
+    "audienceSubtitle": "Dispositivo y navegador, solo agregado",
+    "audienceEmpty": "Sin clics en el período para mostrar la audiencia.",
+    "devicesHeading": "Dispositivos",
+    "browsersHeading": "Navegadores",
+    "deviceMobile": "Móvil",
+    "deviceDesktop": "Ordenador",
+    "deviceTablet": "Tableta",
+    "deviceOther": "Otro",
+    "browserOther": "Otro",
+    "correlationsTitle": "Horarios y canales",
+    "correlationsSubtitle": "Distribución de los clics por hora del día (UTC) y por canal",
+    "insufficient": "Datos insuficientes: {count, plural, one {# clic} other {# clics}} hasta ahora.",
+    "hourHeading": "Clics por hora (UTC)",
+    "channelHeading": "Clics por canal",
+    "sampleSize": "Muestra: {count, plural, one {# clic} other {# clics}}",
+    "causalityNote": "Esto muestra cómo se distribuyen los clics, no qué los causó. Correlación no es causalidad.",
+    "truncatedNote": "El período tiene demasiados clics: las cifras muestran solo los más recientes.",
+    "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "liveLoading": "Cargando análisis…",
+    "liveLoaded": "Análisis actualizado."
   }
 }

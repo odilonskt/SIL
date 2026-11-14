@@ -20,6 +20,10 @@ responde 400. `MIN_SAMPLE = 30` (sugerido).
   `{ hourOfDay: { sufficient: boolean, n: number, series?: [{ hour: 0-23, clicks }] },
      channel: { sufficient: boolean, n: number, series?: [{ platform, clicks }] } }`.
   Com `n < MIN_SAMPLE`: `sufficient: false` e sem `series`.
+- Campos extras, aditivos, nas três rotas acima: `truncated: boolean` (a consulta lê no máximo 100 mil cliques do
+  período; `true` = os números cobrem só os mais recentes) e, em `channels` e `correlations`, `timezone: "UTC"` (os
+  dias e as horas são UTC; o usuário não tem fuso gravado). `bucket` é sempre um dia UTC, em `weekly` e em `monthly`.
+  `period` ausente vale `weekly`.
 - `GET /payments/plans` (Fase 2): cada plano ganha `enabledPlatforms: SocialPlatform[]`.
 
 Origem do clique: o redirect `GET /r/:id` aceita `?t=<salesPostTargetId>`; o servidor confere que o target pertence

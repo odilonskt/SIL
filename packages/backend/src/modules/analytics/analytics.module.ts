@@ -4,6 +4,7 @@ import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
+import { ChannelAnalyticsService } from './channel-analytics.service';
 import { PublicAnalyticsController } from './public-analytics.controller';
 
 // PlanAccessModule: o `ApiKeyGuard` de `PublicAnalyticsController` depende de `PlanAccessService` (assinatura vencida),
@@ -11,7 +12,7 @@ import { PublicAnalyticsController } from './public-analytics.controller';
 @Module({
   imports: [PrismaModule, ApiKeysModule, PlanAccessModule],
   controllers: [AnalyticsController, PublicAnalyticsController],
-  providers: [AnalyticsService],
+  providers: [AnalyticsService, ChannelAnalyticsService],
   exports: [AnalyticsService],
 })
 export class AnalyticsModule {}
