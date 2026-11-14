@@ -31,6 +31,11 @@ export class PublicAnalyticsController {
     return this.analyticsService.getUserClicksByMarketplace(requireApiKeyUserId(request));
   }
 
+  @Get('clicks-by-category')
+  getClicksByCategory(@Req() request: ApiKeyRequest) {
+    return this.analyticsService.getUserClicksByCategory(requireApiKeyUserId(request));
+  }
+
   @Get('top-products')
   getTopProducts(@Req() request: ApiKeyRequest) {
     return this.analyticsService.getUserTopProducts(requireApiKeyUserId(request));

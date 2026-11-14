@@ -74,6 +74,70 @@ describe('AnalyticsService', () => {
     });
   });
 
+  describe('getUserClicksByCategory', () => {
+    const cat = (id: string, name: string) => ({ product: { category: { id, name } } });
+
+    it('soma os cliques por categoria, ordenado desc, e ignora link sem produto', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'l1', _count: { id: 2 } },
+        { affiliateLinkId: 'l2', _count: { id: 6 } },
+        { affiliateLinkId: 'l3', _count: { id: 3 } },
+        { affiliateLinkId: 'l4', _count: { id: 9 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([
+        { id: 'l1', ...cat('c-moda', 'Moda') },
+        { id: 'l2', ...cat('c-casa', 'Casa') },
+        { id: 'l3', ...cat('c-moda', 'Moda') },
+        { id: 'l4', product: null },
+      ]);
+
+      await expect(service.getUserClicksByCategory('user-1')).resolves.toEqual([
+        { categoryId: 'c-casa', category: 'Casa', clickCount: 6 },
+        { categoryId: 'c-moda', category: 'Moda', clickCount: 5 },
+      ]);
+    });
+
+    it('desempata por nome da categoria', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'l1', _count: { id: 4 } },
+        { affiliateLinkId: 'l2', _count: { id: 4 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([
+        { id: 'l1', ...cat('c-z', 'Zebra') },
+        { id: 'l2', ...cat('c-a', 'Alfa') },
+      ]);
+
+      const result = await service.getUserClicksByCategory('user-1');
+
+      expect(result.map((r) => r.category)).toEqual(['Alfa', 'Zebra']);
+    });
+
+    it('escopa as consultas pelo dono e exclui bots', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'l1', _count: { id: 1 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([{ id: 'l1', ...cat('c1', 'Moda') }]);
+
+      await service.getUserClicksByCategory('user-1');
+
+      expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { affiliateLink: { userId: 'user-1' }, isBot: false },
+        }),
+      );
+      expect(prisma.affiliateLink.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ['l1'] }, userId: 'user-1' } }),
+      );
+    });
+
+    it('sem cliques devolve lista vazia sem consultar links', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([]);
+
+      await expect(service.getUserClicksByCategory('user-1')).resolves.toEqual([]);
+      expect(prisma.affiliateLink.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getCampaignAnalytics', () => {
     it('lança NotFoundException pra uma campanha de outro usuário (não vaza 403 vs. 404)', async () => {
       // findFirst já filtra por { id, userId } — simula "não encontrada

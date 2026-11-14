@@ -43,6 +43,11 @@ export class AnalyticsController {
     return this.analyticsService.getUserClicksByMarketplace(user.userId);
   }
 
+  @Get('clicks-by-category')
+  async getClicksByCategory(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getUserClicksByCategory(user.userId);
+  }
+
   @Get('top-products')
   async getTopProducts(@CurrentUser() user: AuthenticatedUser) {
     return this.analyticsService.getUserTopProducts(user.userId);

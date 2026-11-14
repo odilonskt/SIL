@@ -29,6 +29,7 @@ jest.mock("recharts", () => {
 jest.mock("@/lib/api", () => ({
   getUserStats: jest.fn(),
   getClicksByMarketplace: jest.fn(),
+  getClicksByCategory: jest.fn(),
   getTopProducts: jest.fn(),
   getAutomationPipelineSummary: jest.fn(),
   getSalesPosts: jest.fn(),
@@ -46,6 +47,7 @@ beforeEach(() => {
     activeCampaigns: 4,
   });
   api.getClicksByMarketplace.mockResolvedValue([{ marketplace: "ml", clickCount: 2 }]);
+  api.getClicksByCategory.mockResolvedValue([]);
   api.getTopProducts.mockResolvedValue([{ productId: "p1", name: "Fone X", clickCount: 9 }]);
   api.getAutomationPipelineSummary.mockResolvedValue({
     scheduled: 1,
@@ -61,7 +63,7 @@ beforeEach(() => {
 });
 
 describe("DashboardPage", () => {
-  it("monta 1 provider: 3 de analytics, 2 de automação e 1 de atividade, com esqueleto inicial", async () => {
+  it("monta 1 provider: 3 de analytics, 1 de categoria, 2 de automação e 1 de atividade, com esqueleto inicial", async () => {
     const { container } = renderWithIntl(<DashboardPage />);
 
     expect(container.querySelectorAll("[class*='animate-pulse']").length).toBeGreaterThan(0);
@@ -71,6 +73,7 @@ describe("DashboardPage", () => {
     for (const fn of [
       api.getUserStats,
       api.getClicksByMarketplace,
+      api.getClicksByCategory,
       api.getTopProducts,
       api.getAutomationPipelineSummary,
       api.getSalesPosts,
