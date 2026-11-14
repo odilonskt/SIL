@@ -17,8 +17,10 @@ import { AffiliateLinksService } from '../affiliate-links/affiliate-links.servic
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
 import { getChannelCharLimit } from '../content/channel-char-limits';
 import { ChannelSignatureService } from '../content/channel-signature.service';
+import { activeCouponWhere } from '../coupons/coupon-validity';
 import { ContentTemplatesService } from '../content/content-templates.service';
 import { renderTemplate } from '../content/utils/render-template';
+import { withAffiliateDisclosure } from '../content/utils/affiliate-disclosure';
 import { buildTemplateFacts } from '../content/utils/template-facts';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
@@ -144,10 +146,16 @@ export class ComposerService {
       (await this.affiliateLinks.create(userId, { marketplace, productUrl: url.toString() }));
 
     const facts = this.productFacts(product);
+    // Cupom do link (só vale um link já existente com cupom, ex.: compartilhado de /coupons), conferido para o
+    // horário em que o post sai (BR-COUP-001); com cupom, o texto leva o aviso de afiliado (BR-COUP-007).
+    const coupon = await this.findActiveCoupon(existingLink?.couponId, scheduledAt ?? new Date());
     const renderFor = (trackedLink: string) =>
-      renderTemplate(
-        template.body,
-        buildTemplateFacts(facts.product, { link: trackedLink, marketplace }),
+      withAffiliateDisclosure(
+        renderTemplate(
+          template.body,
+          buildTemplateFacts(facts.product, { link: trackedLink, marketplace, coupon }),
+        ),
+        coupon !== null,
       );
     // SalesPost.message é o texto base (link sem ?t=); cada alvo guarda o próprio texto final.
     const baseText = renderFor(this.affiliateLinks.shortUrlFor(link.id));
@@ -452,7 +460,16 @@ export class ComposerService {
   private findAffiliateLink(userId: string, marketplace: Marketplace, url: string) {
     return this.prisma.affiliateLink.findFirst({
       where: { userId, marketplace, input: url },
-      select: { id: true },
+      select: { id: true, couponId: true },
+    });
+  }
+
+  /** Cupom vendável em `when` (ACTIVE e dentro da validade, filtro único de BR-COUP-001); sem cupom ou vencido: null. */
+  private async findActiveCoupon(couponId: string | null | undefined, when: Date) {
+    if (!couponId) return null;
+    return this.prisma.coupon.findFirst({
+      where: { id: couponId, ...activeCouponWhere(when) },
+      select: { code: true, kind: true, value: true, expiresAt: true },
     });
   }
 
