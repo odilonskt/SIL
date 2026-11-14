@@ -29,6 +29,7 @@ export const CHANNEL_CHAR_LIMITS: Record<SocialPlatform, number> = {
   POSTIZ: 2200, // agregador — usa o menor teto comum entre canais
   SAAS_FEED: 4096, // feed interno, sem limite externo real; teto alto de segurança
   NOTION: 2000, // corpo de página, aproximação
+  WHATSAPP_ASSISTED: 4096, // mesmo teto do WhatsApp; o texto vai no `wa.me?text=` (#176)
 };
 
 /**

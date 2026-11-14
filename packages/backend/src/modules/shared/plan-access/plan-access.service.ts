@@ -26,6 +26,16 @@ export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'aff
  */
 export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
 
+/**
+ * Plataformas que o plano libera por acompanharem outra (#176): `WHATSAPP_ASSISTED` (envio assistido, sem API) vale
+ * enquanto o plano incluir `WHATSAPP`. É um mapeamento central, sem backfill de `Plan.enabledPlatforms`: o valor novo
+ * do enum não está nas listas dos planos existentes, e a restrição comercial é a mesma do WhatsApp (nenhum valor
+ * comercial muda). A relação não é recíproca: só `WHATSAPP_ASSISTED` na lista não libera `WHATSAPP`.
+ */
+export const PLATFORMS_THAT_FOLLOW: Readonly<Partial<Record<SocialPlatform, SocialPlatform>>> = {
+  WHATSAPP_ASSISTED: 'WHATSAPP',
+};
+
 function startOfCurrentMonth(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -161,6 +171,7 @@ export class PlanAccessService {
    * Plataformas que o plano da assinatura válida libera (`Plan.enabledPlatforms`), ou `null` quando não há assinatura
    * válida: nesse caso quem decide é a outra checagem (`hasAutomationAccess`, `assertCanPublish`), não esta.
    * Único ponto da decisão por plataforma (#307, Fase 2): nenhuma query ad hoc a Plan/Subscription fora daqui.
+   * Plataformas de `PLATFORMS_THAT_FOLLOW` entram quando a plataforma-base está liberada.
    */
   async getEnabledPlatforms(userId: string): Promise<ReadonlySet<SocialPlatform> | null> {
     const subscription = await this.prisma.subscription.findUnique({
@@ -175,7 +186,16 @@ export class PlanAccessService {
     if (!subscription || !isSubscriptionValid(subscription)) {
       return null;
     }
-    return new Set(subscription.plan.enabledPlatforms);
+    const enabled = new Set(subscription.plan.enabledPlatforms);
+    for (const [follower, base] of Object.entries(PLATFORMS_THAT_FOLLOW) as [
+      SocialPlatform,
+      SocialPlatform,
+    ][]) {
+      if (enabled.has(base)) {
+        enabled.add(follower);
+      }
+    }
+    return enabled;
   }
 
   /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */

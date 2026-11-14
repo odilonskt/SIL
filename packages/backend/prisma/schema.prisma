@@ -988,11 +988,15 @@ enum SocialPlatform {
   VK
   LINE
   NOTION
+  // WhatsApp em envio assistido (#176): sem credencial nem chamada de API; o destino fica ASSISTED até o dono confirmar.
+  WHATSAPP_ASSISTED
 }
 
 enum SalesPostStatus {
   DRAFT
   SCHEDULED
+  // Destino/post que aguarda o envio manual confirmado pelo dono (WHATSAPP_ASSISTED, #176).
+  ASSISTED
   SENT
   FAILED
   CANCELED

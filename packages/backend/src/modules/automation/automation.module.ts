@@ -23,6 +23,7 @@ import { TikTokShopPublisher } from './publishers/tiktok-shop.publisher';
 import { VkPublisher } from './publishers/vk.publisher';
 import { WeChatPublisher } from './publishers/wechat.publisher';
 import { WeiboPublisher } from './publishers/weibo.publisher';
+import { WhatsAppAssistedPublisher } from './publishers/whatsapp-assisted.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
@@ -75,6 +76,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     VkPublisher,
     LinePublisher,
     NotionPublisher,
+    WhatsAppAssistedPublisher,
   ],
   exports: [
     PublisherRegistryService,

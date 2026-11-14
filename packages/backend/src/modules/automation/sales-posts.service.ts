@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -33,6 +34,29 @@ const POST_SUMMARY_SELECT = {
     },
   },
 } as const;
+
+// Detalhe de um post (GET :id): além do resumo, traz o id e o texto de cada destino. O id é o que o `confirm-sent`
+// recebe; o texto só sai pronto dentro de `assisted` (destinos ASSISTED, #176) e nunca solto no alvo. A credencial
+// da conexão nunca entra em nenhum select desta lista.
+const POST_DETAIL_SELECT = {
+  ...POST_SUMMARY_SELECT,
+  targets: {
+    select: {
+      ...POST_SUMMARY_SELECT.targets.select,
+      id: true,
+      message: true,
+    },
+  },
+} as const;
+
+/** O que a API expõe de um destino ASSISTED: o texto final e o deep link que o abre no WhatsApp do dono. */
+export interface AssistedDelivery {
+  text: string;
+  waMeUrl: string;
+}
+
+/** Base do deep link oficial do WhatsApp ("clique para conversa"): abre o app do usuário para ele escolher a conversa. */
+const WA_ME_TEXT_URL = 'https://wa.me/?text=';
 
 // Log de publicações de staff: o dono da conexão aparece só com id e nome, e a credencial nunca entra.
 // O e-mail é dado pessoal e fica restrito ao ADMIN (ADMIN_LOG_SELECT).
@@ -227,14 +251,95 @@ export class SalesPostsService {
   async findOne(userId: string, id: string) {
     const salesPost = await this.prisma.salesPost.findFirst({
       where: { id, userId },
-      select: POST_SUMMARY_SELECT,
+      select: POST_DETAIL_SELECT,
     });
 
     if (!salesPost) {
       throw new NotFoundException('Post não encontrado');
     }
 
-    return salesPost;
+    const { targets, ...post } = salesPost;
+    return {
+      ...post,
+      targets: targets.map(
+        ({ message, ...target }): typeof target & { assisted?: AssistedDelivery } =>
+          target.status === 'ASSISTED'
+            ? { ...target, assisted: this.buildAssisted(message ?? post.message) }
+            : target,
+      ),
+    };
+  }
+
+  /**
+   * Texto final e deep link do destino assistido (#176). O texto é o mesmo que um publisher receberia
+   * (`target.message ?? salesPost.message`, já com o `?t=<targetId>` do destino). `encodeURIComponent` codifica
+   * em UTF-8 (emoji), `\n` vira `%0A` e `&` vira `%26`. Texto puro: sem HTML nem Markdown de outro canal.
+   */
+  private buildAssisted(text: string): AssistedDelivery {
+    return { text, waMeUrl: WA_ME_TEXT_URL + encodeURIComponent(text) };
+  }
+
+  /**
+   * Confirmação do dono de que enviou um destino assistido (#176): ASSISTED -> SENT, com a data da confirmação.
+   * Compare-and-set escopado pelo dono (`salesPost: { userId }`): quem não é dono, ou erra o par post/destino, leva
+   * 404 sem nada mudar e sem saber se o post existe; destino que já não está ASSISTED leva 409. "Enviado" aqui é
+   * declaração do usuário: o sistema não sabe se a mensagem chegou ao grupo. Depois, a agregação fecha o post.
+   */
+  async confirmAssistedSent(userId: string, salesPostId: string, targetId: string) {
+    const { count } = await this.prisma.salesPostTarget.updateMany({
+      where: { id: targetId, salesPostId, status: 'ASSISTED', salesPost: { userId } },
+      data: { status: 'SENT', sentAt: new Date() },
+    });
+
+    if (count !== 1) {
+      // Diferencia 404 de 409 só dentro do que é do dono: a mesma consulta, escopada, nunca confirma o que é de outro.
+      const existing = await this.prisma.salesPostTarget.findFirst({
+        where: { id: targetId, salesPostId, salesPost: { userId } },
+        select: { status: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Destino não encontrado');
+      }
+      throw new ConflictException('Este destino não está aguardando confirmação de envio');
+    }
+
+    const salesPost = await this.prisma.salesPost.findFirst({
+      where: { id: salesPostId, userId },
+      select: { status: true },
+    });
+    const allTargets = await this.prisma.salesPostTarget.findMany({
+      where: { salesPostId },
+      select: { status: true },
+    });
+    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
+
+    if (salesPost && nextStatus !== null && nextStatus !== salesPost.status) {
+      assertValidSalesPostTransition(salesPost.status, nextStatus);
+      // O post sai de ASSISTED (ou de SCHEDULED, se a confirmação chegou antes do fechamento do dispatch).
+      await this.prisma.salesPost.updateMany({
+        where: { id: salesPostId, userId, status: { in: ['SCHEDULED', 'ASSISTED'] } },
+        data: { status: nextStatus },
+      });
+    }
+
+    return this.findOne(userId, salesPostId);
+  }
+
+  /**
+   * Estado agregado do post a partir dos destinos (D3 da change whatsapp-modo-assistido): `null` enquanto algum
+   * destino segue SCHEDULED (o post ainda não terminou); com destino ASSISTED, o post aguarda (ASSISTED); senão, todos
+   * SENT fecha SENT e qualquer outra coisa fecha FAILED. Sem nenhum destino nada foi enviado: FAILED, nunca SENT (#70).
+   */
+  private aggregatePostStatus(targetStatuses: SalesPostStatus[]): SalesPostStatus | null {
+    if (targetStatuses.some((status) => status === 'SCHEDULED')) {
+      return null;
+    }
+    if (targetStatuses.some((status) => status === 'ASSISTED')) {
+      return 'ASSISTED';
+    }
+    const allSent =
+      targetStatuses.length > 0 && targetStatuses.every((status) => status === 'SENT');
+    return allSent ? 'SENT' : 'FAILED';
   }
 
   async approve(userId: string, id: string) {
@@ -532,8 +637,16 @@ export class SalesPostsService {
           return this.prisma.salesPostTarget.updateMany({
             where: { salesPostId, connectionId },
             data: {
-              status: result.success ? 'SENT' : keepScheduled ? 'SCHEDULED' : 'FAILED',
-              sentAt: result.success ? new Date() : null,
+              // Envio assistido (#176): `success` com `assisted` não é envio. Fica ASSISTED, sem `sentAt`, até o dono
+              // confirmar. O `dispatch` só traduz o resultado, sem saber qual plataforma o produziu.
+              status: result.success
+                ? result.assisted
+                  ? 'ASSISTED'
+                  : 'SENT'
+                : keepScheduled
+                  ? 'SCHEDULED'
+                  : 'FAILED',
+              sentAt: result.success && !result.assisted ? new Date() : null,
               errorMessage: result.errorMessage,
               // Solta o claim junto com o resultado, na mesma transação (#67).
               claimedAt: null,
@@ -547,9 +660,9 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const hasPending = allTargets.some((target) => target.status === 'SCHEDULED');
+    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
 
-    if (!hasPending) {
+    if (nextStatus !== null) {
       // `every` sobre lista vazia é `true`: sem nenhum alvo (ex.: canal removido entre agendar e despachar) nada foi
       // enviado, então nunca pode virar SENT (#70).
       if (allTargets.length === 0) {
@@ -557,16 +670,22 @@ export class SalesPostsService {
           `[${correlationId}] sales post ${salesPostId} não tem nenhum alvo; fechando como FAILED`,
         );
       }
-      const allSent =
-        allTargets.length > 0 && allTargets.every((target) => target.status === 'SENT');
-      const nextStatus: SalesPostStatus = allSent ? 'SENT' : 'FAILED';
 
       assertValidSalesPostTransition(salesPost.status, nextStatus);
 
-      await this.prisma.salesPost.update({
-        where: { id: salesPostId },
-        data: { status: nextStatus },
-      });
+      if (nextStatus === 'ASSISTED') {
+        // Compare-and-set (#176): uma confirmação do dono pode ter fechado o post entre a leitura dos destinos e esta
+        // escrita; com o post já fora de SCHEDULED este update não faz nada e não o reabre.
+        await this.prisma.salesPost.updateMany({
+          where: { id: salesPostId, status: 'SCHEDULED' },
+          data: { status: 'ASSISTED' },
+        });
+      } else {
+        await this.prisma.salesPost.update({
+          where: { id: salesPostId },
+          data: { status: nextStatus },
+        });
+      }
 
       this.logger.log(`[${correlationId}] sales post ${salesPostId} finalizado: ${nextStatus}`);
     }

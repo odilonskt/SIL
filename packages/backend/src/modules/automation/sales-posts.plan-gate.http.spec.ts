@@ -91,6 +91,12 @@ const ROUTES: Route[] = [
     path: '/automation/posts/post-1/reject',
     handler: 'reject',
   },
+  {
+    name: 'confirmar envio assistido',
+    method: 'post',
+    path: '/automation/posts/post-1/targets/target-1/confirm-sent',
+    handler: 'confirmAssistedSent',
+  },
 ];
 
 function tokenFor(userId: string, options: { secret?: string; expiresIn?: string | number } = {}) {
@@ -115,6 +121,7 @@ describe('serviço principal: publicar exige login e plano com automação (HTTP
       findOne: jest.fn(),
       approve: jest.fn(),
       reject: jest.fn(),
+      confirmAssistedSent: jest.fn(),
       getPublicFeed: jest.fn(),
       findAllLogsForAdmin: jest.fn(),
     };
