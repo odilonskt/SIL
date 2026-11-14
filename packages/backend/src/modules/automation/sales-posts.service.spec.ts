@@ -523,16 +523,19 @@ describe('SalesPostsService', () => {
 
   describe('findOne: destino assistido (#176)', () => {
     const SALES_POST_MESSAGE = 'oferta do post';
-    const detail = (targets: object[]) => ({
+    const detail = (targets: object[], extra: { affiliateLinkId?: string | null } = {}) => ({
       id: 'post-1',
       message: SALES_POST_MESSAGE,
       imageUrl: null,
+      affiliateLinkId: null,
       status: 'ASSISTED',
       createdAt: new Date('2026-11-14T10:00:00Z'),
       targets,
+      ...extra,
     });
     const assistedTarget = (message: string | null, status = 'ASSISTED') => ({
       id: 'target-1',
+      connectionId: 'conn-1',
       status,
       sentAt: null,
       errorMessage: null,
@@ -575,6 +578,74 @@ describe('SalesPostsService', () => {
       expect(result.targets[0].assisted).toEqual({
         text: SALES_POST_MESSAGE,
         waMeUrl: 'https://wa.me/?text=' + encodeURIComponent(SALES_POST_MESSAGE),
+      });
+    });
+
+    describe('texto final do destino (aviso de afiliado e assinatura, BR-PUB-010 e BR-PUB-011)', () => {
+      it('post com link de afiliado: o texto e o wa.me levam o aviso, como no envio', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('Ofertão https://sil.test/r/abc?t=t1')], {
+            affiliateLinkId: 'link-1',
+          }),
+        );
+
+        const { targets } = await service.findOne('user-1', 'post-1');
+
+        const finalText = 'Ofertão https://sil.test/r/abc?t=t1\n\n(link de afiliado)';
+        expect(targets[0].assisted).toEqual({
+          text: finalText,
+          waMeUrl: `https://wa.me/?text=${encodeURIComponent(finalText)}`,
+        });
+      });
+
+      it('assinatura do canal entra depois do aviso, resolvida pelo dono e pela conexão do destino', async () => {
+        signatures.resolveForTarget.mockResolvedValue('Siga @loja');
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('Ofertão https://sil.test/r/abc?t=t1')], {
+            affiliateLinkId: 'link-1',
+          }),
+        );
+
+        const { targets } = await service.findOne('user-1', 'post-1');
+
+        expect(targets[0].assisted?.text).toBe(
+          'Ofertão https://sil.test/r/abc?t=t1\n\n(link de afiliado)\n\nSiga @loja',
+        );
+        expect(signatures.resolveForTarget).toHaveBeenCalledWith('user-1', {
+          connectionId: 'conn-1',
+          platform: 'WHATSAPP_ASSISTED',
+        });
+      });
+
+      it('post sem link de afiliado não ganha aviso (seria falso)', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('texto livre')], { affiliateLinkId: null }),
+        );
+
+        const { targets } = await service.findOne('user-1', 'post-1');
+
+        expect(targets[0].assisted?.text).toBe('texto livre');
+      });
+
+      it('não expõe affiliateLinkId nem connectionId na resposta', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('x')], { affiliateLinkId: 'link-1' }),
+        );
+
+        const result = await service.findOne('user-1', 'post-1');
+
+        expect(result).not.toHaveProperty('affiliateLinkId');
+        expect(result.targets[0]).not.toHaveProperty('connectionId');
+      });
+
+      it('destino que não está ASSISTED não consulta assinatura nenhuma', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(
+          detail([assistedTarget('texto', 'SENT')], { affiliateLinkId: 'link-1' }),
+        );
+
+        await service.findOne('user-1', 'post-1');
+
+        expect(signatures.resolveForTarget).not.toHaveBeenCalled();
       });
     });
 

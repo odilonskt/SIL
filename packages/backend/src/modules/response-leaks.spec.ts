@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { CampaignsService } from './campaigns/campaigns.service';
 import { SalesPostsService } from './automation/sales-posts.service';
+import { PublicationMessageService } from './content/publication-message.service';
 import { FeedbackService } from './feedback/feedback.service';
 import { ProductsService } from './products/products.service';
 import { PrismaService } from './shared/prisma/prisma.service';
@@ -654,6 +655,7 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
         {} as never,
         {} as never,
         {} as never,
+        new PublicationMessageService({ resolveForTarget: async () => '' } as never),
       );
     });
 
@@ -663,9 +665,11 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
       expect(leaksIn(post, A)).toEqual([]);
       expect(serialized(post)).not.toContain('enc:');
       expect(post.targets).toHaveLength(1);
+      // O texto do destino assistido é o final, o mesmo do envio: o post tem link de afiliado, então leva o aviso.
+      const finalText = 'Oferta da Ana 🔥 & cia\n\n(link de afiliado)';
       expect(post.targets[0].assisted).toEqual({
-        text: 'Oferta da Ana 🔥 & cia',
-        waMeUrl: `https://wa.me/?text=${encodeURIComponent('Oferta da Ana 🔥 & cia')}`,
+        text: finalText,
+        waMeUrl: `https://wa.me/?text=${encodeURIComponent(finalText)}`,
       });
       expect(post.targets[0]).not.toHaveProperty('message');
       expect(serialized(post)).not.toContain(B);

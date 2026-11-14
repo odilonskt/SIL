@@ -39,12 +39,16 @@ const POST_SUMMARY_SELECT = {
 // Detalhe de um post (GET :id): além do resumo, traz o id e o texto de cada destino. O id é o que o `confirm-sent`
 // recebe; o texto só sai pronto dentro de `assisted` (destinos ASSISTED, #176) e nunca solto no alvo. A credencial
 // da conexão nunca entra em nenhum select desta lista.
+// `affiliateLinkId` e `connectionId` entram só para montar o texto final do destino assistido (aviso de afiliado e
+// assinatura do canal) e são retirados da resposta.
 const POST_DETAIL_SELECT = {
   ...POST_SUMMARY_SELECT,
+  affiliateLinkId: true,
   targets: {
     select: {
       ...POST_SUMMARY_SELECT.targets.select,
       id: true,
+      connectionId: true,
       message: true,
     },
   },
@@ -54,6 +58,14 @@ const POST_DETAIL_SELECT = {
 export interface AssistedDelivery {
   text: string;
   waMeUrl: string;
+}
+
+/** Destino de um post com o bloco `assisted` opcional: só os destinos ASSISTED o trazem. */
+function withAssisted<T extends object>(
+  target: T,
+  assisted?: AssistedDelivery,
+): T & { assisted?: AssistedDelivery } {
+  return assisted ? { ...target, assisted } : target;
 }
 
 /** Base do deep link oficial do WhatsApp ("clique para conversa"): abre o app do usuário para ele escolher a conversa. */
@@ -263,21 +275,34 @@ export class SalesPostsService {
       throw new NotFoundException('Post não encontrado');
     }
 
-    const { targets, ...post } = salesPost;
+    const { targets, affiliateLinkId, ...post } = salesPost;
     return {
       ...post,
-      targets: targets.map(
-        ({ message, ...target }): typeof target & { assisted?: AssistedDelivery } =>
-          target.status === 'ASSISTED'
-            ? { ...target, assisted: this.buildAssisted(message ?? post.message) }
-            : target,
+      targets: await Promise.all(
+        targets.map(async ({ message, connectionId, ...target }) => {
+          if (target.status !== 'ASSISTED') {
+            return withAssisted(target);
+          }
+          // O mesmo texto final que o envio monta (aviso de afiliado, assinatura e limite do canal, BR-PUB-010 e
+          // BR-PUB-011): o que o dono copia para o grupo não pode ser mais pobre do que o que sairia por API.
+          const composed = await this.publicationMessage.forTarget(
+            userId,
+            { connectionId, platform: target.connection.platform },
+            {
+              text: message ?? post.message,
+              affiliate: Boolean(affiliateLinkId),
+              hasImage: Boolean(post.imageUrl),
+            },
+          );
+          return withAssisted(target, this.buildAssisted(composed.text));
+        }),
       ),
     };
   }
 
   /**
-   * Texto final e deep link do destino assistido (#176). O texto é o mesmo que um publisher receberia
-   * (`target.message ?? salesPost.message`, já com o `?t=<targetId>` do destino). `encodeURIComponent` codifica
+   * Deep link do destino assistido (#176) para o texto final já composto (o mesmo que um publisher receberia, com o
+   * `?t=<targetId>` do destino, o aviso de afiliado e a assinatura). `encodeURIComponent` codifica
    * em UTF-8 (emoji), `\n` vira `%0A` e `&` vira `%26`. Texto puro: sem HTML nem Markdown de outro canal.
    */
   private buildAssisted(text: string): AssistedDelivery {
