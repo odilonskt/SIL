@@ -60,7 +60,7 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 | BR-CONT-004 | Variáveis fechadas | implementada | P1 | `{nome}`, `{preco}`, `{preco_original}`, `{desconto}`, `{link}`, `{cupom}`, `{validade}`, `{marketplace}`; desconhecida → 400 com a lista; nome ≤ 100, corpo ≤ 4096 | `utils/render-template.ts:13-46`; `content-templates.service.ts:16-53`; `dto/create-content-template.dto.ts:4-30` | `render-template.spec.ts:11-45`; `content-templates.service.spec.ts:51-109` |
 | BR-CONT-005 | Linha sem valor some | implementada | P2 | Variável vazia ou indefinida remove a linha inteira; render não escapa (o publisher escapa) | `utils/render-template.ts:84-109` | `render-template.spec.ts:83-112` |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | P2 | Prévia e `run-once` recusam com 400; spec `validar-templates-de-conteudo` pede só aviso na prévia | `content-templates.service.ts:81-92`; `campaigns.service.ts:189-193` | `content-templates.service.spec.ts:161-184` |
-| BR-CONT-007 | Limite de caracteres por canal | parcial | P2 | X 280; Telegram, WhatsApp, Discord, VK, SAAS_FEED 4096; Instagram, TikTok Shop, Postiz 2200; LINE 5000; WeChat, Weibo, Notion 2000. Só aviso na prévia; o envio não corta nem recusa | `channel-char-limits.ts:18-32` | `channel-char-limits.spec.ts:5,12` |
+| BR-CONT-007 | Limite de caracteres por canal | parcial | P2 | X 280; Telegram, WhatsApp, Discord, VK, SAAS_FEED 4096; Instagram, TikTok Shop, Postiz 2200; LINE 5000; WeChat, Weibo, Notion 2000. **Telegram com foto: 1024** (legenda de `sendPhoto`; a API recusa acima disso com HTTP 400). Só aviso na prévia; o envio não corta nem recusa. O composer calcula o limite com a imagem que vai no post: publicar ou agendar acima dele dá 400 `TEXT_TOO_LONG`, rascunho só avisa | `channel-char-limits.ts:18-58`; `composer.service.ts:161-166,332,499` | `channel-char-limits.spec.ts:8-43`; `composer.service.spec.ts:535-599`; `telegram.publisher.spec.ts:73-120` |
 | BR-CONT-008 | Assinatura por canal | parcial | P2 | Exatamente um alvo (conexão ou plataforma); ≤ 300 caracteres; sem `{link}`/`{preco}`/`{preco_original}`/`{desconto}`; conexão própria; mais específica vence. **Só aplicada na prévia, nunca no envio**; variáveis desconhecidas passam literais | `channel-signature.service.ts:15-114`; `dto/exactly-one-channel-target.decorator.ts:30-58`; `prisma/schema.prisma:540-554` | `channel-signature.service.spec.ts:42-168` |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | P3 | `maxContentTemplates`/`maxChannelSignatures` (nulo = ilimitado) existem, mas o seed não define: ilimitado em todos os planos | `plan-access.service.ts:205-257`; `prisma/seed.ts:12-21` | `plan-access.service.spec.ts:208-284` |
 | BR-CONT-010 | Prévia | implementada | P2 | Template, conexão e link escopados por `userId`; sem link usa produto de exemplo (99,90/149,90); avisa limite, não corta | `content-preview.service.ts:57-155` | `content-preview.service.spec.ts:35-166` |
@@ -78,6 +78,7 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 1. Texto enganoso ("de/por" invertido, urgência sem dado, depoimento falso em preset) — BR-CONT-001.
 2. Custo de IA: modelo mais caro fixo, sem cache, falhas não contadas — BR-CONT-002.
 3. Post para X acima de 280 caracteres falha no envio (BR-CONT-007).
+4. Post do Telegram com foto e texto acima de 1024 caracteres criado fora do composer (`POST /sales-posts` com `imageUrl`) falha no envio com HTTP 400 (BR-CONT-007). O composer já recusa ou avisa, e o erro registrado diz a causa.
 
 ## Dúvidas para decisão humana
 
@@ -85,4 +86,5 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 - Qual modelo de IA (custo × qualidade)?
 - Remover ou reescrever os presets de urgência e de recomendação pessoal?
 - Limite de caracteres e assinatura passam a valer no envio (cortar, recusar ou avisar)?
+- Post do Telegram com foto e texto acima de 1024 criado fora do composer: recusar na criação, enviar sem a foto ou dividir em duas mensagens?
 - Valores de `maxContentTemplates` e `maxChannelSignatures` por plano.
