@@ -5,6 +5,8 @@ import { PublisherRegistryService } from '../automation/publishers/publisher-reg
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { PublicationMessageService } from '../content/publication-message.service';
+import { ChannelSignatureService } from '../content/channel-signature.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { CampaignsService } from './campaigns.service';
 import { CampaignQueueService } from './queue/campaign-queue.service';
@@ -77,6 +79,7 @@ describe('CampaignsService', () => {
   };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
+  let signatures: { resolveForTarget: jest.Mock };
   let redis: { claimOnce: jest.Mock; release: jest.Mock };
   let module: TestingModule;
 
@@ -118,6 +121,7 @@ describe('CampaignsService', () => {
     };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
+    signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
     redis = { claimOnce: jest.fn().mockResolvedValue(true), release: jest.fn() };
 
     module = await Test.createTestingModule({
@@ -133,6 +137,8 @@ describe('CampaignsService', () => {
         },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
         { provide: RedisService, useValue: redis },
+        PublicationMessageService,
+        { provide: ChannelSignatureService, useValue: signatures },
       ],
     }).compile();
 
@@ -811,7 +817,7 @@ describe('CampaignsService', () => {
         },
       );
 
-      it('template sem variaveis de cupom segue enviando mesmo com cupom invalido (sem aviso)', async () => {
+      it('template sem variaveis de cupom segue enviando mesmo com cupom invalido (e leva o aviso: há link de afiliado)', async () => {
         prisma.campaign.findFirst.mockResolvedValue({
           ...withCouponLink(),
           template: { body: '{nome} {link}' },
@@ -821,7 +827,51 @@ describe('CampaignsService', () => {
 
         await service.runOnce('user-1', 'camp-1');
         const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
-        expect(message).not.toContain('link de afiliado');
+        // BR-PUB-010: o aviso vale para todo post com link de afiliado, com cupom ou sem.
+        expect(message).toContain('(link de afiliado)');
+      });
+    });
+
+    describe('texto final: assinatura do canal, aviso e limite (BR-PUB-010, BR-PUB-011)', () => {
+      // Campanha com link de afiliado do usuário e sem cupom: o caso que antes saía sem aviso.
+      const withUserLink = () => ({
+        ...BASE_CAMPAIGN,
+        template: { body: '{nome} {link}' },
+        products: [
+          {
+            product: {
+              ...BASE_CAMPAIGN.products[0].product,
+              affiliateLinks: [
+                { id: 'l1', userId: 'user-1', marketplace: 'AMAZON', couponId: null },
+              ],
+            },
+          },
+        ],
+      });
+
+      it('assinatura do canal e aviso entram no post gravado, depois do corpo', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(withUserLink());
+        prisma.coupon.findMany.mockResolvedValue([]);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+        signatures.resolveForTarget.mockResolvedValue('Siga @loja');
+
+        await service.runOnce('user-1', 'camp-1');
+
+        const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
+        expect(message.endsWith('\n\n(link de afiliado)\n\nSiga @loja')).toBe(true);
+        expect(signatures.resolveForTarget).toHaveBeenCalledWith('user-1', {
+          connectionId: expect.any(String),
+          platform: expect.any(String),
+        });
+      });
+
+      it('assinatura que não cabe no limite do canal: não cria post nem alvo', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(withUserLink());
+        prisma.coupon.findMany.mockResolvedValue([]);
+        signatures.resolveForTarget.mockResolvedValue('assinatura enorme '.repeat(400));
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(/não cabem no limite/);
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
       });
     });
 
@@ -865,6 +915,41 @@ describe('CampaignsService', () => {
 
       expect(publisher.publish).toHaveBeenCalled();
       expect(posted(result).salesPost.status).toBe('SENT');
+    });
+
+    it('modo AUTOMATIC com destino assistido (#176): post e alvo ficam ASSISTED, nunca SENT, e sem sentAt', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({
+        ...BASE_CAMPAIGN,
+        approvalMode: 'AUTOMATIC',
+      });
+      prisma.salesPost.create.mockResolvedValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'SCHEDULED',
+      });
+      const publisher = {
+        publish: jest.fn().mockResolvedValue({ success: true, assisted: true }),
+      };
+      publisherRegistry.resolve.mockReturnValue(publisher);
+      const updatePost = { op: 'salesPost.update' };
+      const updateTargets = { op: 'salesPostTarget.updateMany' };
+      prisma.salesPost.update.mockReturnValue(updatePost);
+      prisma.salesPostTarget.updateMany.mockReturnValue(updateTargets);
+      prisma.$transaction
+        .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+        .mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'ASSISTED' }]);
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(prisma.salesPost.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'ASSISTED' } }),
+      );
+      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'ASSISTED', sentAt: null }),
+        }),
+      );
+      expect(result.salesPost.status).toBe('ASSISTED');
     });
 
     it('modo AUTOMATIC marca o post como FAILED quando o disparo falha, sem reenviar automaticamente', async () => {
@@ -1062,7 +1147,10 @@ describe('CampaignsService', () => {
 
         await service.runOnce('user-1', 'camp-1');
 
-        expect(prisma.socialConnection.findFirst).not.toHaveBeenCalled();
+        // Só a plataforma é lida (para o limite e a assinatura do canal): nenhuma consulta pede a credencial.
+        for (const [arg] of prisma.socialConnection.findFirst.mock.calls) {
+          expect(JSON.stringify(arg.select)).not.toContain('credential');
+        }
         expect(credentialCrypto.decrypt).not.toHaveBeenCalled();
       });
     });

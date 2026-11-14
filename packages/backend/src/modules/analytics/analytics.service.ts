@@ -151,6 +151,36 @@ export class AnalyticsService {
       .sort((a, b) => b.clickCount - a.clickCount);
   }
 
+  // Cliques humanos por categoria do produto, só dos links do dono. Product/Category não têm
+  // userId: o escopo vem dos links do usuário e links sem produto ficam de fora.
+  async getUserClicksByCategory(userId: string) {
+    const clicks = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: { affiliateLink: { userId }, isBot: false },
+      _count: { id: true },
+    });
+    if (clicks.length === 0) return [];
+
+    const links = await this.prisma.affiliateLink.findMany({
+      where: { id: { in: clicks.map((c) => c.affiliateLinkId) }, userId },
+      select: { id: true, product: { select: { category: { select: { id: true, name: true } } } } },
+    });
+    const linkToCategory = new Map(links.map((l) => [l.id, l.product?.category]));
+
+    const totals = new Map<string, { category: string; clickCount: number }>();
+    for (const c of clicks) {
+      const category = linkToCategory.get(c.affiliateLinkId);
+      if (!category) continue;
+      const entry = totals.get(category.id) ?? { category: category.name, clickCount: 0 };
+      entry.clickCount += c._count.id;
+      totals.set(category.id, entry);
+    }
+
+    return [...totals.entries()]
+      .map(([categoryId, { category, clickCount }]) => ({ categoryId, category, clickCount }))
+      .sort((a, b) => b.clickCount - a.clickCount || a.category.localeCompare(b.category));
+  }
+
   async getUserTopProducts(userId: string, limit = 10) {
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],

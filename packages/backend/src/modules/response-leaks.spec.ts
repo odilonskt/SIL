@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { CampaignsService } from './campaigns/campaigns.service';
 import { SalesPostsService } from './automation/sales-posts.service';
+import { PublicationMessageService } from './content/publication-message.service';
 import { FeedbackService } from './feedback/feedback.service';
 import { ProductsService } from './products/products.service';
 import { PrismaService } from './shared/prisma/prisma.service';
@@ -312,6 +313,14 @@ function buildDb(): Db {
         isActive: true,
       },
       {
+        id: 'conn-wa',
+        userId: A,
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo Ofertas Tech',
+        credential: 'enc:{}',
+        isActive: true,
+      },
+      {
         id: 'conn-feed',
         userId: B,
         platform: 'SAAS_FEED',
@@ -378,6 +387,15 @@ function buildDb(): Db {
     productViewLog: [{ id: 'view-1', productId: 'p1' }],
     salesPost: [
       {
+        id: 'sp-a',
+        userId: A,
+        affiliateLinkId: 'link-a',
+        message: 'Oferta da Ana',
+        imageUrl: null,
+        status: 'ASSISTED',
+        createdAt: CREATED_AT,
+      },
+      {
         id: 'sp-1',
         userId: B,
         affiliateLinkId: 'link-b',
@@ -388,6 +406,16 @@ function buildDb(): Db {
       },
     ],
     salesPostTarget: [
+      {
+        id: 'st-a',
+        salesPostId: 'sp-a',
+        connectionId: 'conn-wa',
+        status: 'ASSISTED',
+        sentAt: null,
+        errorMessage: null,
+        message: 'Oferta da Ana 🔥 & cia',
+        claimedAt: null,
+      },
       {
         id: 'st-1',
         salesPostId: 'sp-1',
@@ -452,6 +480,7 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
         {} as never,
         {} as never,
         queue as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -613,12 +642,77 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
     });
   });
 
+  describe('envio assistido do WhatsApp (automation/posts, #176)', () => {
+    let service: SalesPostsService;
+    const targetStatus = (id: string) => db.salesPostTarget.find((row) => row.id === id)?.status;
+    const postStatus = (id: string) => db.salesPost.find((row) => row.id === id)?.status;
+
+    beforeEach(() => {
+      service = new SalesPostsService(
+        prisma,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        new PublicationMessageService({ resolveForTarget: async () => '' } as never),
+      );
+    });
+
+    it('GET /automation/posts/:id do dono: assisted com texto e wa.me, sem credencial e sem dado de outro usuário', async () => {
+      const post = await service.findOne(A, 'sp-a');
+
+      expect(leaksIn(post, A)).toEqual([]);
+      expect(serialized(post)).not.toContain('enc:');
+      expect(post.targets).toHaveLength(1);
+      // O texto do destino assistido é o final, o mesmo do envio: o post tem link de afiliado, então leva o aviso.
+      const finalText = 'Oferta da Ana 🔥 & cia\n\n(link de afiliado)';
+      expect(post.targets[0].assisted).toEqual({
+        text: finalText,
+        waMeUrl: `https://wa.me/?text=${encodeURIComponent(finalText)}`,
+      });
+      expect(post.targets[0]).not.toHaveProperty('message');
+      expect(serialized(post)).not.toContain(B);
+    });
+
+    it('GET /automation/posts/:id de outro usuário: 404, sem texto nem link do dono', async () => {
+      await expect(service.findOne(B, 'sp-a')).rejects.toThrow(NotFoundException);
+    });
+
+    it('POST confirm-sent de outro usuário: 404 e o destino segue ASSISTED', async () => {
+      await expect(service.confirmAssistedSent(B, 'sp-a', 'st-a')).rejects.toThrow(
+        NotFoundException,
+      );
+
+      expect(targetStatus('st-a')).toBe('ASSISTED');
+      expect(postStatus('sp-a')).toBe('ASSISTED');
+    });
+
+    it('POST confirm-sent com o destino de um post e o id de outro post: 404', async () => {
+      await expect(service.confirmAssistedSent(A, 'sp-1', 'st-a')).rejects.toThrow(
+        NotFoundException,
+      );
+
+      expect(targetStatus('st-a')).toBe('ASSISTED');
+    });
+
+    it('POST confirm-sent do dono: destino e post ficam SENT, e a resposta não vaza credencial', async () => {
+      const post = await service.confirmAssistedSent(A, 'sp-a', 'st-a');
+
+      expect(targetStatus('st-a')).toBe('SENT');
+      expect(postStatus('sp-a')).toBe('SENT');
+      expect(leaksIn(post, A)).toEqual([]);
+      expect(post.targets[0]).not.toHaveProperty('assisted');
+    });
+  });
+
   describe('feed público e logs de admin (automation/posts)', () => {
     let service: SalesPostsService;
 
     beforeEach(() => {
       service = new SalesPostsService(
         prisma,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,

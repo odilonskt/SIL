@@ -99,6 +99,7 @@ const PLAN_SELECT = {
   maxApiRequestsPerMonth: true,
   maxPublicationsPerMonth: true,
   maxTeamMembers: true,
+  enabledPlatforms: true,
 } as const;
 
 const PAYMENT_HISTORY_SELECT = {

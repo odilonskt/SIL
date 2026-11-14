@@ -14,7 +14,8 @@ import {
   templateHasLink,
   templateUsesCoupon,
 } from '../content/utils/render-template';
-import { AFFILIATE_DISCLOSURE, buildTemplateFacts } from '../content/utils/template-facts';
+import { PublicationMessageService } from '../content/publication-message.service';
+import { buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
@@ -97,6 +98,7 @@ export class CampaignsService {
     private readonly affiliateLinksService: AffiliateLinksService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly redis: RedisService,
+    private readonly publicationMessage: PublicationMessageService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -359,7 +361,7 @@ export class CampaignsService {
     const trackedLink = this.affiliateLinksService.shortUrlFor(existingLink.id, targetId);
     const coupon = existingLink.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
-    let message = renderTemplate(
+    const renderedMessage = renderTemplate(
       campaign.template.body,
       buildTemplateFacts(product, {
         link: trackedLink,
@@ -367,11 +369,6 @@ export class CampaignsService {
         coupon,
       }),
     );
-    if (coupon && !message.toLowerCase().includes(AFFILIATE_DISCLOSURE)) {
-      message += `
-
-(${AFFILIATE_DISCLOSURE})`;
-    }
 
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
@@ -383,6 +380,22 @@ export class CampaignsService {
     const publishTarget = isSemiAutomatic
       ? null
       : await this.getOwnedConnectionForPublish(userId, campaign.connectionId);
+
+    // Texto final já na criação (rascunho inclusive): corpo + aviso de afiliado + assinatura do canal, dentro do
+    // limite (BR-PUB-010 e BR-PUB-011). O que o usuário aprova é o que sai; o envio reaplica a mesma função, sem mudar.
+    const platform =
+      publishTarget?.platform ?? (await this.getOwnedPlatform(userId, campaign.connectionId));
+    const publication = await this.publicationMessage.forTarget(
+      userId,
+      { connectionId: campaign.connectionId, platform },
+      { text: renderedMessage, affiliate: existingLink != null, hasImage: false },
+    );
+    if (!publication.fits) {
+      throw new BadRequestException(
+        'O link, o aviso de afiliado e a assinatura do canal não cabem no limite de caracteres do canal',
+      );
+    }
+    const message = publication.text;
 
     // Reserva o slot de idempotência ANTES de publicar: se esse (campanha,
     // job) já tiver um post (retry do BullMQ depois de sucesso parcial),
@@ -493,6 +506,18 @@ export class CampaignsService {
     return connection;
   }
 
+  /** Só a plataforma da conexão do usuário (rascunho não lê a credencial). */
+  private async getOwnedPlatform(userId: string, connectionId: string): Promise<SocialPlatform> {
+    const connection = await this.prisma.socialConnection.findFirst({
+      where: { id: connectionId, userId },
+      select: { platform: true },
+    });
+    if (!connection) {
+      throw new NotFoundException('Conexão não encontrada');
+    }
+    return connection.platform;
+  }
+
   /**
    * Publica e fecha post + alvo como SENT/FAILED. `resolve`, `decrypt` e
    * `publish` são protegidos: um erro vira FAILED em vez de deixar o post
@@ -514,7 +539,13 @@ export class CampaignsService {
     } catch {
       result = { success: false, errorMessage: 'Erro inesperado ao publicar' };
     }
-    const nextStatus = result.success ? 'SENT' : 'FAILED';
+    // Envio assistido (#176): `success` com `assisted` não é envio. Post e alvo ficam ASSISTED, sem `sentAt`, até o
+    // dono confirmar (`confirm-sent`); campanha automática nunca marca SENT por conta própria num canal assistido.
+    const nextStatus: SalesPostStatus = result.success
+      ? result.assisted
+        ? 'ASSISTED'
+        : 'SENT'
+      : 'FAILED';
     assertValidSalesPostTransition(salesPost.status as SalesPostStatus, nextStatus);
 
     const [updatedPost] = await this.prisma.$transaction([
@@ -527,7 +558,7 @@ export class CampaignsService {
         where: { salesPostId: salesPost.id },
         data: {
           status: nextStatus,
-          sentAt: result.success ? new Date() : null,
+          sentAt: result.success && !result.assisted ? new Date() : null,
           errorMessage: result.errorMessage,
         },
       }),

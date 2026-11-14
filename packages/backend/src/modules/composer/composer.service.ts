@@ -16,9 +16,14 @@ import {
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
 import { getChannelCharLimit } from '../content/channel-char-limits';
-import { ChannelSignatureService } from '../content/channel-signature.service';
+import { PublicationMessageService } from '../content/publication-message.service';
+import { activeCouponWhere } from '../coupons/coupon-validity';
 import { ContentTemplatesService } from '../content/content-templates.service';
 import { renderTemplate } from '../content/utils/render-template';
+import {
+  ComposedPublication,
+  composePublicationMessage,
+} from '../content/utils/publication-message';
 import { buildTemplateFacts } from '../content/utils/template-facts';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
@@ -54,7 +59,8 @@ interface Target {
 interface TargetText {
   postTargetId: string;
   target: Target;
-  text: string;
+  /** Texto final do alvo (corpo + aviso + assinatura, no limite do canal) e o limite que valeu para ele. */
+  composed: ComposedPublication & { limit: number };
 }
 
 export interface SalesPostSummary {
@@ -91,7 +97,7 @@ export class ComposerService {
     private readonly registry: MarketplaceProviderRegistry,
     private readonly affiliateLinks: AffiliateLinksService,
     private readonly templates: ContentTemplatesService,
-    private readonly signatures: ChannelSignatureService,
+    private readonly publicationMessage: PublicationMessageService,
     private readonly guard: PublishGuardService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
   ) {}
@@ -144,22 +150,38 @@ export class ComposerService {
       (await this.affiliateLinks.create(userId, { marketplace, productUrl: url.toString() }));
 
     const facts = this.productFacts(product);
+    // Cupom do link (só vale um link já existente com cupom, ex.: compartilhado de /coupons), conferido para o
+    // horário em que o post sai (BR-COUP-001); com cupom, o texto leva o aviso de afiliado (BR-COUP-007).
+    const coupon = await this.findActiveCoupon(existingLink?.couponId, scheduledAt ?? new Date());
     const renderFor = (trackedLink: string) =>
       renderTemplate(
         template.body,
-        buildTemplateFacts(facts.product, { link: trackedLink, marketplace }),
+        buildTemplateFacts(facts.product, { link: trackedLink, marketplace, coupon }),
       );
-    // SalesPost.message é o texto base (link sem ?t=); cada alvo guarda o próprio texto final.
-    const baseText = renderFor(this.affiliateLinks.shortUrlFor(link.id));
+    // A imagem vem antes do texto: o teto dele depende dela (Telegram: foto + legenda aceita só 1024).
+    const imageUrl = this.safeImageUrl(product.imageUrl);
+    // SalesPost.message é o texto base (link sem ?t=, com o aviso de afiliado, sem limite: não é de um canal só); cada
+    // alvo guarda o próprio texto final, montado pela mesma função que o envio reaplica (BR-PUB-010 e BR-PUB-011).
+    const baseText = composePublicationMessage({
+      text: renderFor(this.affiliateLinks.shortUrlFor(link.id)),
+      affiliate: true,
+      limit: Number.POSITIVE_INFINITY,
+    }).text;
     const items = await Promise.all(
       targets.map(async (target): Promise<TargetText> => {
         const postTargetId = randomUUID();
-        const body = renderFor(this.affiliateLinks.shortUrlFor(link.id, postTargetId));
-        return { postTargetId, target, text: await this.withSignature(userId, target, body) };
+        const composed = await this.publicationMessage.forTarget(
+          userId,
+          { connectionId: target.id, platform: target.platform },
+          {
+            text: renderFor(this.affiliateLinks.shortUrlFor(link.id, postTargetId)),
+            affiliate: true,
+            hasImage: imageUrl !== undefined,
+          },
+        );
+        return { postTargetId, target, composed };
       }),
     );
-    // A imagem vem antes da prévia: o teto do texto depende dela (Telegram: foto + legenda aceita só 1024).
-    const imageUrl = this.safeImageUrl(product.imageUrl);
     const previews = items.map((item) => this.previewFor(item, imageUrl !== undefined));
     if (publishing) {
       this.assertWithinCharLimits(previews);
@@ -180,7 +202,7 @@ export class ComposerService {
           id: item.postTargetId,
           connectionId: item.target.id,
           status,
-          message: item.text,
+          message: item.composed.text,
         })),
       },
     });
@@ -336,7 +358,8 @@ export class ComposerService {
         statusCode: 400,
         error: 'Bad Request',
         code: 'TEXT_TOO_LONG',
-        message: 'O texto excede o limite de caracteres de um ou mais canais. Encurte o template.',
+        message:
+          'O link, o aviso de afiliado e a assinatura não cabem no limite de caracteres de um ou mais canais.',
         channels: over.map((preview) => ({
           connectionId: preview.connectionId,
           label: preview.label,
@@ -452,7 +475,16 @@ export class ComposerService {
   private findAffiliateLink(userId: string, marketplace: Marketplace, url: string) {
     return this.prisma.affiliateLink.findFirst({
       where: { userId, marketplace, input: url },
-      select: { id: true },
+      select: { id: true, couponId: true },
+    });
+  }
+
+  /** Cupom vendável em `when` (ACTIVE e dentro da validade, filtro único de BR-COUP-001); sem cupom ou vencido: null. */
+  private async findActiveCoupon(couponId: string | null | undefined, when: Date) {
+    if (!couponId) return null;
+    return this.prisma.coupon.findFirst({
+      where: { id: couponId, ...activeCouponWhere(when) },
+      select: { code: true, kind: true, value: true, expiresAt: true },
     });
   }
 
@@ -488,25 +520,22 @@ export class ComposerService {
     }
   }
 
-  private async withSignature(userId: string, target: Target, baseText: string): Promise<string> {
-    const signature = await this.signatures.resolveForTarget(userId, {
-      connectionId: target.id,
-      platform: target.platform,
-    });
-    return signature ? `${baseText}\n\n${signature}` : baseText;
-  }
-
-  private previewFor({ target, text }: TargetText, hasImage: boolean): ComposePreview {
-    const limit = getChannelCharLimit(target.platform, { hasImage });
+  private previewFor({ target, composed }: TargetText, hasImage: boolean): ComposePreview {
+    const { text, limit } = composed;
     // Só quando a imagem de fato baixou o teto (hoje, o Telegram) o aviso diz de qual limite se trata.
     const photoNote =
       hasImage && limit < getChannelCharLimit(target.platform) ? ' (post com foto)' : '';
-    const warnings =
-      text.length > limit
-        ? [
-            `Texto com ${text.length} caracteres excede o limite de ${limit} do canal ${target.platform}${photoNote}`,
-          ]
-        : [];
+    const warnings: string[] = [];
+    if (composed.truncated) {
+      warnings.push(
+        `Texto encurtado para caber no limite de ${limit} do canal ${target.platform}${photoNote}; link, aviso e assinatura foram mantidos`,
+      );
+    }
+    if (!composed.fits) {
+      warnings.push(
+        `Texto com ${text.length} caracteres excede o limite de ${limit} do canal ${target.platform}${photoNote}: só o link, o aviso e a assinatura já não cabem`,
+      );
+    }
     return {
       connectionId: target.id,
       platform: target.platform,

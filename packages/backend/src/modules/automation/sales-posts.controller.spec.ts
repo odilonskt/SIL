@@ -1,4 +1,6 @@
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
+import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { SalesPostsController } from './sales-posts.controller';
@@ -55,5 +57,31 @@ describe('SalesPostsController: logs de admin e feed público', () => {
         true,
       );
     });
+  });
+});
+
+describe('SalesPostsController: confirm-sent (#176)', () => {
+  const user = { userId: 'user-1', email: 'a@example.com', role: 'USER', name: 'A' };
+  const handler = SalesPostsController.prototype.confirmAssistedSent;
+
+  it('passa o dono do token, o post e o destino da rota ao service (nunca um id do corpo)', async () => {
+    const service = { confirmAssistedSent: jest.fn().mockResolvedValue({ id: 'post-1' }) };
+    const controller = new SalesPostsController(service as unknown as SalesPostsService);
+
+    await controller.confirmAssistedSent(user, 'post-1', 'target-1');
+
+    expect(service.confirmAssistedSent).toHaveBeenCalledWith('user-1', 'post-1', 'target-1');
+  });
+
+  it('é POST :id/targets/:targetId/confirm-sent, autenticada e com plano de automação', () => {
+    expect(Reflect.getMetadata('path', handler)).toBe(':id/targets/:targetId/confirm-sent');
+    expect(Reflect.getMetadata('method', handler)).toBe(1); // RequestMethod.POST
+    expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).toBeUndefined();
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(PlanFeatureGuard);
+  });
+
+  it('não sai do limite de taxa global (sem @SkipThrottle em nenhum dos dois throttlers)', () => {
+    expect(Reflect.getMetadata('THROTTLER:SKIPdefault', handler)).toBeUndefined();
+    expect(Reflect.getMetadata('THROTTLER:SKIPapi-key', handler)).toBeUndefined();
   });
 });

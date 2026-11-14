@@ -9,6 +9,11 @@ describe('assertValidSalesPostTransition', () => {
     ['DRAFT', 'CANCELED'],
     ['SCHEDULED', 'SENT'],
     ['SCHEDULED', 'FAILED'],
+    // Envio assistido (#176): o disparo deixa o post aguardando e a confirmação do dono fecha.
+    ['SCHEDULED', 'ASSISTED'],
+    ['ASSISTED', 'SENT'],
+    ['ASSISTED', 'FAILED'],
+    ['ASSISTED', 'ASSISTED'],
     ['FAILED', 'SENT'],
     ['FAILED', 'FAILED'],
     ['SENT', 'SENT'],
@@ -28,6 +33,13 @@ describe('assertValidSalesPostTransition', () => {
     ['FAILED', 'DRAFT'],
     ['FAILED', 'CANCELED'],
     ['SCHEDULED', 'DRAFT'],
+    ['ASSISTED', 'DRAFT'],
+    ['ASSISTED', 'SCHEDULED'],
+    ['ASSISTED', 'CANCELED'],
+    ['SENT', 'ASSISTED'],
+    ['FAILED', 'ASSISTED'],
+    ['DRAFT', 'ASSISTED'],
+    ['CANCELED', 'ASSISTED'],
   ] as const)('rejeita %s -> %s', (from, to) => {
     expect(() => assertValidSalesPostTransition(from, to)).toThrow(InvalidSalesPostTransitionError);
   });

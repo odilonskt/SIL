@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { ContentModule } from '../content/content.module';
 import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
@@ -23,6 +24,7 @@ import { TikTokShopPublisher } from './publishers/tiktok-shop.publisher';
 import { VkPublisher } from './publishers/vk.publisher';
 import { WeChatPublisher } from './publishers/wechat.publisher';
 import { WeiboPublisher } from './publishers/weibo.publisher';
+import { WhatsAppAssistedPublisher } from './publishers/whatsapp-assisted.publisher';
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
@@ -38,6 +40,8 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     PrismaModule,
     PlanAccessModule,
     CryptoModule,
+    // Texto final por alvo (aviso, assinatura e limite) montado no envio: PublicationMessageService.
+    ContentModule,
     // Conexão Redis do BullMQ vem de shared/queue/queue.module.ts (antes dependia
     // implicitamente de CampaignsModule registrá-la primeiro); ver
     // openspec/changes/unify-email-sending-layer.
@@ -75,6 +79,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     VkPublisher,
     LinePublisher,
     NotionPublisher,
+    WhatsAppAssistedPublisher,
   ],
   exports: [
     PublisherRegistryService,

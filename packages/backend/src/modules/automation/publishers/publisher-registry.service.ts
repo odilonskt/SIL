@@ -12,6 +12,7 @@ import { TikTokShopPublisher } from './tiktok-shop.publisher';
 import { VkPublisher } from './vk.publisher';
 import { WeChatPublisher } from './wechat.publisher';
 import { WeiboPublisher } from './weibo.publisher';
+import { WhatsAppAssistedPublisher } from './whatsapp-assisted.publisher';
 import { WhatsAppPublisher } from './whatsapp.publisher';
 import { XPublisher } from './x.publisher';
 
@@ -31,6 +32,7 @@ export class PublisherRegistryService {
     private readonly vk: VkPublisher,
     private readonly line: LinePublisher,
     private readonly notion: NotionPublisher,
+    private readonly whatsappAssisted: WhatsAppAssistedPublisher,
   ) {}
 
   resolve(platform: SocialPlatform): SocialPublisher {
@@ -48,6 +50,7 @@ export class PublisherRegistryService {
       VK: this.vk,
       LINE: this.line,
       NOTION: this.notion,
+      WHATSAPP_ASSISTED: this.whatsappAssisted,
     };
 
     return publishers[platform];

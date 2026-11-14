@@ -34,6 +34,41 @@ describe('CreateSocialConnectionDto: limites (#71)', () => {
   });
 });
 
+describe('CreateSocialConnectionDto: envio assistido do WhatsApp (#176)', () => {
+  const assisted = { platform: 'WHATSAPP_ASSISTED', label: 'Grupo Ofertas Tech' };
+
+  it('WHATSAPP_ASSISTED aceita só o rótulo, sem credencial', async () => {
+    await expect(check(CreateSocialConnectionDto, assisted)).resolves.toMatchObject(assisted);
+  });
+
+  it('WHATSAPP_ASSISTED aceita credencial vazia', async () => {
+    await expect(
+      check(CreateSocialConnectionDto, { ...assisted, credential: '' }),
+    ).resolves.toBeDefined();
+  });
+
+  it('WHATSAPP_ASSISTED continua exigindo o rótulo', async () => {
+    await expect(
+      check(CreateSocialConnectionDto, { platform: 'WHATSAPP_ASSISTED' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      check(CreateSocialConnectionDto, { platform: 'WHATSAPP_ASSISTED', label: '' }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it.each(Object.values(SocialPlatform).filter((value) => value !== 'WHATSAPP_ASSISTED'))(
+    '%s continua exigindo credencial (ausente e vazia são recusadas)',
+    async (value) => {
+      await expect(
+        check(CreateSocialConnectionDto, { platform: value, label: 'Canal' }),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        check(CreateSocialConnectionDto, { platform: value, label: 'Canal', credential: '' }),
+      ).rejects.toMatchObject({ status: 400 });
+    },
+  );
+});
+
 describe('UpdateSocialConnectionDto: limites (#71)', () => {
   it('aceita label e credential no limite exato', async () => {
     const body = { label: 'l'.repeat(LABEL_MAX), credential: 'c'.repeat(CREDENTIAL_MAX) };
