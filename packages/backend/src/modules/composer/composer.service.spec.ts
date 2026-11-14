@@ -59,6 +59,7 @@ function build(
     socialConnection: { findMany: jest.fn() },
     channelList: { findFirst: jest.fn() },
     affiliateLink: { findFirst: jest.fn().mockResolvedValue(null) },
+    coupon: { findFirst: jest.fn().mockResolvedValue(null) },
     salesPostTarget: {
       findMany: jest.fn((args: { where: { salesPost: { affiliateLinkId?: string } } }) =>
         Promise.resolve(args.where.salesPost.affiliateLinkId ? slotRows.dedupe : slotRows.cadence),
@@ -1014,5 +1015,120 @@ describe('ComposerController.compose (#208)', () => {
     await expect(
       pipe.transform({ ...base, mode: 'schedule', scheduledAt: 'amanhã' }, meta),
     ).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)', () => {
+  const COUPON_BODY = '{nome}\nCupom {cupom} até {validade}\nCompre: {link}';
+  const EXPIRES = new Date('2027-03-15T12:00:00Z');
+  const VALID_COUPON = { code: 'AB10', kind: 'PERCENT', value: 10, expiresAt: EXPIRES };
+  const withLinkCoupon = (ctx: Ctx, coupon: unknown) => {
+    ctx.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1', couponId: 'cupom-1' });
+    ctx.prisma.coupon.findFirst.mockResolvedValue(coupon);
+  };
+  const baseText = (ctx: Ctx): string => ctx.prisma.salesPost.create.mock.calls[0][0].data.message;
+  const targetText = (ctx: Ctx): string =>
+    ctx.prisma.salesPost.create.mock.calls[0][0].data.targets.create[0].message;
+
+  it('link com cupom válido: o texto traz código e validade, e o aviso de afiliado (base e alvo)', async () => {
+    const ctx = build(undefined, { templateBody: COUPON_BODY });
+    ctx.connections(CONN_A);
+    withLinkCoupon(ctx, VALID_COUPON);
+
+    await composed(ctx, dto());
+
+    for (const text of [baseText(ctx), targetText(ctx)]) {
+      expect(text).toContain('Cupom AB10 até 15/03/2027');
+      expect(text.endsWith('\n\n(link de afiliado)')).toBe(true);
+    }
+  });
+
+  it('o cupom é buscado pelo id do link com o filtro único de validade (ACTIVE, startsAt <= agora < expiresAt)', async () => {
+    const ctx = build(undefined, { templateBody: COUPON_BODY });
+    ctx.connections(CONN_A);
+    withLinkCoupon(ctx, VALID_COUPON);
+    const before = Date.now();
+
+    await composed(ctx, dto());
+
+    const { where } = ctx.prisma.coupon.findFirst.mock.calls[0][0];
+    expect(where).toMatchObject({ id: 'cupom-1', status: 'ACTIVE' });
+    expect(where.startsAt.lte.getTime()).toBeGreaterThanOrEqual(before);
+    expect(where.expiresAt.gt).toBe(where.startsAt.lte);
+  });
+
+  it('cupom vencido, pausado ou futuro (a busca não devolve nada): sem cupom e sem aviso, e a linha do {cupom} some', async () => {
+    const ctx = build(undefined, { templateBody: COUPON_BODY });
+    ctx.connections(CONN_A);
+    withLinkCoupon(ctx, null);
+
+    await composed(ctx, dto());
+
+    for (const text of [baseText(ctx), targetText(ctx)]) {
+      expect(text).not.toContain('AB10');
+      expect(text).not.toContain('Cupom');
+      expect(text).not.toContain('afiliado');
+    }
+  });
+
+  it('agendado: o cupom precisa valer no HORÁRIO do envio, não só agora', async () => {
+    const ctx = build(undefined, { templateBody: COUPON_BODY });
+    ctx.connections(CONN_A);
+    withLinkCoupon(ctx, VALID_COUPON);
+    const when = new Date(Date.now() + 120 * 60_000);
+
+    await composed(
+      ctx,
+      dto({ mode: 'schedule', scheduledAt: when.toISOString() }),
+      'chave-idem-0001',
+    );
+
+    const { where } = ctx.prisma.coupon.findFirst.mock.calls[0][0];
+    expect(where.startsAt.lte).toEqual(when);
+    expect(where.expiresAt.gt).toEqual(when);
+  });
+
+  it('link sem cupom, ou link recém-criado: não consulta cupom e não acrescenta aviso', async () => {
+    const semCupom = build(undefined, { templateBody: COUPON_BODY });
+    semCupom.connections(CONN_A);
+    semCupom.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1', couponId: null });
+    await composed(semCupom, dto());
+
+    const novo = build(undefined, { templateBody: COUPON_BODY });
+    novo.connections(CONN_A);
+    await composed(novo, dto());
+
+    for (const ctx of [semCupom, novo]) {
+      expect(ctx.prisma.coupon.findFirst).not.toHaveBeenCalled();
+      expect(baseText(ctx)).not.toContain('afiliado');
+    }
+  });
+
+  it('template que já traz o aviso (em qualquer caixa): não duplica', async () => {
+    const ctx = build(undefined, { templateBody: `${COUPON_BODY}\n(Link de Afiliado)` });
+    ctx.connections(CONN_A);
+    withLinkCoupon(ctx, VALID_COUPON);
+
+    await composed(ctx, dto());
+
+    expect(
+      baseText(ctx)
+        .toLowerCase()
+        .match(/link de afiliado/g),
+    ).toHaveLength(1);
+  });
+
+  it('o cupom só entra no texto e não muda o preço nem inventa desconto', async () => {
+    const ctx = build(
+      { title: 'Fone X', price: 99.9, currency: 'BRL' },
+      { templateBody: `${COUPON_BODY}\nPor {preco}\nDe {preco_original}` },
+    );
+    ctx.connections(CONN_A);
+    withLinkCoupon(ctx, VALID_COUPON);
+
+    await composed(ctx, dto());
+
+    expect(baseText(ctx)).toContain('Por R$');
+    expect(baseText(ctx)).not.toContain('De R$');
   });
 });

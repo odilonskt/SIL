@@ -18,12 +18,13 @@ dá IDs às regras, aponta a evidência e registra o que diverge. Código: `modu
 - **Validações obrigatórias:** filtro único `coupon-validity.ts`; revalidação na hora do envio da campanha.
 - **Fluxos alternativos:** `share` de cupom vencido, pausado ou futuro → 404; template com `{cupom}`/`{validade}` e
   oferta sem cupom válido → oferta pulada; nenhuma sobra → 404 sem post.
+- **Compositor (`POST /sales-posts/compose`):** usa o cupom do link já existente (`AffiliateLink.couponId`, o link compartilhado de `/coupons`), só se for vendável **no horário em que o post sai** (`scheduledAt`, ou agora em rascunho e publicar). Cupom vencido, pausado ou futuro some do texto, como se não houvesse cupom. Link recém-criado não tem cupom.
 - **Restrição conhecida:** rascunho `SEMI_AUTOMATIC` aprovado depois do vencimento sai com o texto antigo (não
   revalida na aprovação, BR-PUB-004).
 - **Impacto no banco:** leitura de `Coupon`; `AffiliateLink(userId, couponId)` único.
 - **Impacto na API:** `GET /coupons`, `POST /coupons/:id/share`, execução de campanha.
-- **Evidência:** `coupons/coupon-validity.ts:2-4`; `coupons.service.ts:117-165`; `campaigns/campaigns.service.ts:196-257`.
-- **Cenários de teste:** existentes `coupons.service.spec.ts:88,102-161,184`; `campaigns.service.spec.ts:326,334,369`;
+- **Evidência:** `coupons/coupon-validity.ts:2-4`; `coupons.service.ts:117-165`; `campaigns/campaigns.service.ts:196-257`; `composer/composer.service.ts` (`findActiveCoupon`).
+- **Cenários de teste:** existentes `coupons.service.spec.ts:88,102-161,184`; `campaigns.service.spec.ts:326,334,369`; `composer.service.spec.ts` ("com o cupom do link");
   `affiliate-coupons.realdb.qa.spec.ts:90,186`. Falta: aprovar rascunho com cupom vencido → recusado ou texto
   atualizado (depende de decisão).
 
@@ -36,7 +37,7 @@ dá IDs às regras, aponta a evidência e registra o que diverge. Código: `modu
 | BR-COUP-004 | Compartilhar é idempotente | implementada | P1 | Um link por (usuário, cupom); corrida resolvida pelo `P2002`; passa por cota de links e tag do usuário; `couponId` nunca vem do corpo | `coupons.service.ts:137-165`; `prisma/schema.prisma:284` | `coupons.service.spec.ts:102-161` |
 | BR-COUP-005 | "Usos" = cliques | implementada | P0 | Uso real no marketplace não é observável; métrica = cliques nos links do cupom (BR-ANLT-007) | `analytics/analytics.service.ts:197-215` | `analytics.coupons.spec.ts:4,37` |
 | BR-COUP-006 | Excluir cupom preserva links | implementada | P3 | FK `SetNull` | `coupons.service.ts:100-106` | `coupons.service.spec.ts:250,263` |
-| BR-COUP-007 | Aviso "link de afiliado" em post com cupom | implementada | P1 | Acrescentado se ausente | `campaigns.service.ts:253-257` | `campaigns.service.spec.ts:300` |
+| BR-COUP-007 | Aviso "link de afiliado" em post com cupom | implementada | P1 | Acrescentado se ausente, em campanhas e no compositor (helper único `withAffiliateDisclosure`; nunca em post sem cupom) | `content/utils/affiliate-disclosure.ts`; `campaigns.service.ts`; `composer.service.ts` | `campaigns.service.spec.ts:300`; `affiliate-disclosure.spec.ts`; `composer.service.spec.ts` |
 | BR-COUP-008 | Ingestão por API oficial | ausente | P3 | Só cadastro manual (#182) | — | — |
 
 ## Divergências com `AFFILIATE_COUPONS.md`

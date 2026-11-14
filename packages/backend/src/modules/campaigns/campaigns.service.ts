@@ -14,7 +14,8 @@ import {
   templateHasLink,
   templateUsesCoupon,
 } from '../content/utils/render-template';
-import { AFFILIATE_DISCLOSURE, buildTemplateFacts } from '../content/utils/template-facts';
+import { withAffiliateDisclosure } from '../content/utils/affiliate-disclosure';
+import { buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
@@ -349,11 +350,7 @@ export class CampaignsService {
         coupon,
       }),
     );
-    if (coupon && !message.toLowerCase().includes(AFFILIATE_DISCLOSURE)) {
-      message += `
-
-(${AFFILIATE_DISCLOSURE})`;
-    }
+    message = withAffiliateDisclosure(message, coupon !== null);
 
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
