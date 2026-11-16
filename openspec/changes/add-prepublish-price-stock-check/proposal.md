@@ -15,6 +15,9 @@ conferência é possível onde a API oficial responde esses campos.
   a publicação (comportamento de hoje) e ficam registrados no log do bot como "não conferido".
 - Respeitar as regras das APIs oficiais já catalogadas (#552: Awin 429, preço original só quando a API devolve): nada
   de scraping, cache curto por URL para não gastar chamadas, sem desconto inventado.
+- **Cupom de afiliado (BR-COUP-001):** no mesmo ponto, revalidar o cupom do link na hora do envio. Hoje o compositor e a
+  campanha já fazem isso, mas o rascunho aprovado depois do vencimento sai com o texto antigo (restrição de BR-PUB-004).
+  A conferência fecha essa lacuna com o comportamento que o dono escolher (ver "Em aberto").
 - A tela de Bots passa a mostrar, no log, o motivo de um alvo não publicado por preço ou estoque.
 
 ## Capabilities
@@ -29,5 +32,6 @@ Nenhuma.
 
 - `automation/sales-posts.service.ts` (`dispatch`), `marketplace/` (cache curto e método de consulta), mensagens fixas
   de erro; `docs/business-rules/SOCIAL_CHANNELS.md` (nova regra BR-PUB) e `MARKETPLACES.md`.
-- Sem migração. Pode consumir a cota `maxMarketplacePreviewsPerMonth`? **Em aberto, decisão do dono:** a checagem
-  conta ou não na cota de prévias do plano, e qual a tolerância de variação de preço (percentual).
+- Sem migração. `coupons/coupon-validity.ts` é o filtro único de validade de cupom: reaproveitar, não duplicar.
+- Pode consumir a cota `maxMarketplacePreviewsPerMonth`? **Em aberto, decisão do dono:** a checagem
+  conta ou não na cota de prévias do plano, e qual a tolerância de variação de preço (percentual); e, para rascunho aprovado depois do vencimento do cupom, **recusar** a aprovação ou **publicar sem a linha do cupom** (pergunta já aberta em `docs/business-rules/COUPONS.md`).

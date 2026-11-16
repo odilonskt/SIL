@@ -15,13 +15,14 @@ jest.mock("@/lib/api", () => ({
 
 const summary = {
   periodDays: 30,
-  totals: { sent: 3, failed: 1, pending: 2 },
+  totals: { sent: 3, failed: 1, pending: 2, clicks: 7 },
   bots: [
     {
       connection: { id: "c1", platform: "TELEGRAM", label: "Meu canal", isActive: true },
       sent: 3,
       failed: 1,
       pending: 2,
+      clicks: 7,
       successRate: 75,
       lastSentAt: "2026-11-10T10:00:00.000Z",
       lastError: "Token do bot recusado",
@@ -48,7 +49,7 @@ describe("MyBotsPage", () => {
     mockApi();
     render(<MyBotsPage />);
     expect(
-      await screen.findByText(/3 enviados · 1 falhas · 2 pendentes · 75% de sucesso/)
+      await screen.findByText(/3 enviados · 1 falhas · 2 pendentes · 7 cliques · 75% de sucesso/)
     ).toBeInTheDocument();
     expect(screen.getByText("Último erro: Token do bot recusado")).toBeInTheDocument();
     expect(screen.getByText("Enviados")).toBeInTheDocument();

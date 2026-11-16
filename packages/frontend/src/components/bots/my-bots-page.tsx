@@ -22,6 +22,7 @@ interface BotSummary {
   sent: number;
   failed: number;
   pending: number;
+  clicks: number;
   successRate: number | null;
   lastSentAt: string | null;
   lastError: string | null;
@@ -30,7 +31,7 @@ interface BotSummary {
 
 interface BotsSummary {
   periodDays: number;
-  totals: { sent: number; failed: number; pending: number };
+  totals: { sent: number; failed: number; pending: number; clicks: number };
   usage: { used: number; limit: number | null };
   connectionUsage: { used: number; limit: number | null };
   bots: BotSummary[];
@@ -144,10 +145,11 @@ export function MyBotsPage(): React.JSX.Element {
 
       {summary && (
         <>
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-5">
             <Stat label="Enviados" value={summary.totals.sent} />
             <Stat label="Falhas" value={summary.totals.failed} />
             <Stat label="Pendentes" value={summary.totals.pending} />
+            <Stat label="Cliques nos links" value={summary.totals.clicks} />
             <Stat
               label={
                 summary.connectionUsage.limit === null
@@ -222,7 +224,8 @@ export function MyBotsPage(): React.JSX.Element {
                         </Button>
                       </div>
                       <p className="text-muted-foreground">
-                        {bot.sent} enviados · {bot.failed} falhas · {bot.pending} pendentes
+                        {bot.sent} enviados · {bot.failed} falhas · {bot.pending} pendentes ·{" "}
+                        {bot.clicks} cliques
                         {bot.successRate !== null && ` · ${bot.successRate}% de sucesso`}
                         {bot.lastSentAt &&
                           ` · último envio ${new Date(bot.lastSentAt).toLocaleString("pt-BR")}`}

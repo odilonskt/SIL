@@ -89,12 +89,18 @@ describe('ConnectionMonitorService', () => {
         { connectionId: 'a', status: 'FAILED', _count: { _all: 1 }, _max: { sentAt: null } },
         { connectionId: 'a', status: 'SCHEDULED', _count: { _all: 2 }, _max: { sentAt: null } },
       ]);
-      prisma.salesPostTarget.findMany.mockResolvedValue([
-        { connectionId: 'a', status: 'FAILED', errorMessage: 'token recusado' },
-        { connectionId: 'a', status: 'FAILED', errorMessage: 'erro antigo' },
-        { connectionId: 'a', status: 'SENT', errorMessage: null },
-        { connectionId: 'a', status: 'FAILED', errorMessage: 'falha velha' },
-      ]);
+      // 1ª chamada: envios recentes (falhas seguidas e último erro); 2ª: alvos com clique.
+      prisma.salesPostTarget.findMany
+        .mockResolvedValueOnce([
+          { connectionId: 'a', status: 'FAILED', errorMessage: 'token recusado' },
+          { connectionId: 'a', status: 'FAILED', errorMessage: 'erro antigo' },
+          { connectionId: 'a', status: 'SENT', errorMessage: null },
+          { connectionId: 'a', status: 'FAILED', errorMessage: 'falha velha' },
+        ])
+        .mockResolvedValueOnce([
+          { connectionId: 'a', _count: { clicks: 4 } },
+          { connectionId: 'a', _count: { clicks: 3 } },
+        ]);
       const result = await service.summary('u1', 30);
       expect(result.bots[0]).toMatchObject({
         sent: 3,
@@ -104,25 +110,38 @@ describe('ConnectionMonitorService', () => {
         lastSentAt: sentAt,
         lastError: 'token recusado',
         consecutiveFailures: 2,
+        clicks: 7,
       });
       expect(result.bots[1]).toMatchObject({
         sent: 0,
         failed: 0,
         successRate: null,
         lastError: null,
+        clicks: 0,
       });
-      expect(result.totals).toEqual({ sent: 3, failed: 1, pending: 2 });
+      expect(result.totals).toEqual({ sent: 3, failed: 1, pending: 2, clicks: 7 });
       expect(result.periodDays).toBe(30);
     });
 
     it('zera as falhas seguidas quando o último envio deu certo', async () => {
       prisma.socialConnection.findMany.mockResolvedValue([conn('a')]);
-      prisma.salesPostTarget.findMany.mockResolvedValue([
-        { connectionId: 'a', status: 'SENT', errorMessage: null },
-        { connectionId: 'a', status: 'FAILED', errorMessage: 'erro antigo' },
-      ]);
+      prisma.salesPostTarget.findMany
+        .mockResolvedValueOnce([
+          { connectionId: 'a', status: 'SENT', errorMessage: null },
+          { connectionId: 'a', status: 'FAILED', errorMessage: 'erro antigo' },
+        ])
+        .mockResolvedValueOnce([]);
       const result = await service.summary('u1', 30);
       expect(result.bots[0].consecutiveFailures).toBe(0);
+    });
+
+    it('conta só cliques humanos, de alvos do próprio usuário', async () => {
+      await service.summary('u1', 30);
+      const clickQuery = prisma.salesPostTarget.findMany.mock.calls[1][0];
+      expect(clickQuery.where.connection).toEqual({ userId: 'u1' });
+      expect(clickQuery.where.salesPost.userId).toBe('u1');
+      expect(clickQuery.where.clicks).toEqual({ some: { isBot: false } });
+      expect(clickQuery.select._count.select.clicks.where).toEqual({ isBot: false });
     });
 
     it('devolve o consumo da cota do plano do próprio usuário', async () => {

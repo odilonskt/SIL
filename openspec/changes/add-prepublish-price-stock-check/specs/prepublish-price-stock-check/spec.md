@@ -25,3 +25,12 @@ fixas, BR-PUB-007).
 #### Scenario: Consulta com 429
 - **WHEN** o provider responde 429
 - **THEN** o post é publicado e o log mostra "não conferido"
+
+### Requirement: Cupom vencido não sai no texto
+No envio, o `dispatch` SHALL revalidar o cupom do link com `coupon-validity.ts` no horário do envio. Cupom vencido,
+pausado ou futuro SHALL NOT aparecer no texto publicado, qualquer que seja a origem do post (campanha, compositor ou
+rascunho aprovado depois do vencimento).
+
+#### Scenario: Rascunho aprovado depois do vencimento
+- **WHEN** um rascunho com cupom é aprovado depois de `expiresAt` do cupom
+- **THEN** o texto publicado não contém o cupom (ou a aprovação é recusada, conforme a decisão do dono), e o aviso de link de afiliado continua presente (BR-PUB-010)

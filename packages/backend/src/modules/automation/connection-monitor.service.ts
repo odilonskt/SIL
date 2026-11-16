@@ -19,6 +19,8 @@ const LOG_SELECT = {
 } as const;
 
 const SUMMARY_RECENT_SCAN = 500;
+// Teto de alvos lidos para somar cliques por bot: a conta fica limitada em vez de varrer o histórico inteiro.
+const SUMMARY_CLICK_SCAN = 5000;
 const ERROR_PREVIEW_LENGTH = 200;
 
 export interface BotSummary {
@@ -26,6 +28,8 @@ export interface BotSummary {
   sent: number;
   failed: number;
   pending: number;
+  /** Cliques humanos (sem robôs) nos links dos posts deste bot, entre os criados na janela. */
+  clicks: number;
   /** Percentual de enviados sobre enviados + falhas; nulo quando ainda não houve nenhum dos dois. */
   successRate: number | null;
   lastSentAt: Date | null;
@@ -36,7 +40,7 @@ export interface BotSummary {
 
 export interface BotsSummary {
   periodDays: number;
-  totals: { sent: number; failed: number; pending: number };
+  totals: { sent: number; failed: number; pending: number; clicks: number };
   /** Consumo da cota mensal de publicações do plano (mês corrente); `limit` nulo = ilimitado. */
   usage: { used: number; limit: number | null };
   /** Bots conectados e o teto de bots do plano (nulo = ilimitado). */
@@ -102,7 +106,7 @@ export class ConnectionMonitorService {
       connection: { userId },
       salesPost: { userId, createdAt: { gte: since } },
     };
-    const [connections, grouped, recent, usage, connectionUsage] = await Promise.all([
+    const [connections, grouped, recent, usage, connectionUsage, clickTargets] = await Promise.all([
       this.prisma.socialConnection.findMany({
         where: { userId },
         orderBy: { createdAt: 'asc' },
@@ -122,7 +126,23 @@ export class ConnectionMonitorService {
       }),
       this.planAccess.getPublicationUsage(userId),
       this.planAccess.getConnectionUsage(userId),
+      this.prisma.salesPostTarget.findMany({
+        where: { ...where, clicks: { some: { isBot: false } } },
+        take: SUMMARY_CLICK_SCAN,
+        select: {
+          connectionId: true,
+          _count: { select: { clicks: { where: { isBot: false } } } },
+        },
+      }),
     ]);
+
+    const clicksByConnection = new Map<string, number>();
+    for (const target of clickTargets) {
+      clicksByConnection.set(
+        target.connectionId,
+        (clicksByConnection.get(target.connectionId) ?? 0) + target._count.clicks,
+      );
+    }
 
     // `recent` vem do mais novo para o mais antigo: a corrida de falhas de cada bot é o trecho antes do 1º SENT.
     const lastError = new Map<string, string>();
@@ -155,6 +175,7 @@ export class ConnectionMonitorService {
         sent,
         failed,
         pending: count('DRAFT', 'SCHEDULED', 'ASSISTED'),
+        clicks: clicksByConnection.get(connection.id) ?? 0,
         successRate: sent + failed === 0 ? null : Math.round((sent / (sent + failed)) * 100),
         lastSentAt,
         lastError: lastError.get(connection.id) ?? null,
@@ -168,6 +189,7 @@ export class ConnectionMonitorService {
         sent: bots.reduce((total, bot) => total + bot.sent, 0),
         failed: bots.reduce((total, bot) => total + bot.failed, 0),
         pending: bots.reduce((total, bot) => total + bot.pending, 0),
+        clicks: bots.reduce((total, bot) => total + bot.clicks, 0),
       },
       usage,
       connectionUsage,
