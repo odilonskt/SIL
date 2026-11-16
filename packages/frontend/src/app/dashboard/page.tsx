@@ -1,9 +1,8 @@
-import { getTranslations } from "next-intl/server";
-
-("use client");
+"use client";
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
@@ -16,8 +15,8 @@ import { ActivityFeed } from "@/components/profile/activity-feed";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
 
 /** Visão geral: no máximo 6 blocos, um Card cada, sem animação de entrada em dados. */
-export default async function DashboardPage() {
-  const t = await getTranslations("PageTitles");
+export default function DashboardPage() {
+  const t = useTranslations("PageTitles");
   const { user } = useAuth();
   const firstName = user?.name?.trim().split(" ")[0];
   const today = format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR });
