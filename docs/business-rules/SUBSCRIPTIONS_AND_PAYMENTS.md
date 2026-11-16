@@ -124,6 +124,42 @@ assinaturas: ilimitados em todos (campos não definidos no seed). `maxTeamMember
 | BR-PAY-019 | Upgrade, downgrade e cancelamento | ausente | P2 | Sem rota de cancelar nem troca com pró-rata (#102) | — | — |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | P3 | `IP_SECURITY_IMPLEMENTATION.md:107-140` descreve; não existe serviço nem coluna de IP em `Payment` | `auth/examples/ip-validation-usage.example.ts` (exemplo morto) | — |
 
+### BR-PAY-021 — Compra do pacote de posts extras (#557)
+
+- **Domínio:** Pagamentos · **Tipo:** negócio + técnica (segurança) · **Status:** parcial · **Prioridade:** P1
+- **Descrição:** o usuário compra, por pagamento único na Stripe, um pacote de posts que vira saldo
+  (`PublicationPackCredit`) gasto por `assertCanPublish` depois da cota do plano (BR-PUB-003).
+- **Ofertas (decisão do dono):** `pack_250_12m` = 250 posts, validade de 12 meses, **R$ 59,00 (5900 centavos, BRL)**;
+  `pack_250_1m` = 250 posts, validade de 1 mês (mesmo dia/hora do mês seguinte em UTC; 31/01 vira 28 ou 29/02), **preço
+  NÃO definido pelo dono**: `priceInMinor: null`, o checkout responde 400 "Oferta indisponível". Quando o dono informar
+  o valor, basta trocar o número em `payments/utils/publication-pack-offer.ts`. Moeda só BRL.
+- **Fluxo:** `POST /payments/publication-pack/checkout` (autenticado, throttler global, `assertUserActive`) com corpo
+  `{ offerId }` e nada mais (campo extra → 400). Quantidade, validade, valor e moeda são do servidor; usuário do token.
+  Cria `Payment` PENDING (`kind = PUBLICATION_PACK`, `packQuantity`, `packOfferId`, IP de origem, `planId` nulo) e uma
+  Checkout Session `mode: 'payment'` de valor avulso (sem Price de catálogo, sem desconto de indicação).
+- **Webhook:** `checkout.session.completed`/`async_payment_succeeded` pago, mesma assinatura e mesmo `WebhookEvent`
+  idempotente dos planos. Valor e moeda do evento são conferidos contra a linha gravada (divergência → FAILED +
+  `PAYMENT_AMOUNT_MISMATCH`). Na MESMA transação que marca CONFIRMED, `grantPublicationPack` credita a quantidade e a
+  validade da oferta gravada na linha (nunca metadado do evento), idempotente por `paymentId`. Não ativa nem troca
+  assinatura, não roda lógica de plano.
+- **Estorno e disputa:** `charge.refunded` total e `charge.dispute.created` marcam o pagamento REFUNDED e zeram o saldo
+  RESTANTE (`revokePublicationPack`); o já gasto não volta. Estorno de pacote nunca rebaixa plano e estorno de plano
+  nunca toca saldo; pagamento de pacote não conta como "renovação mais recente" do plano nem consome o desconto de
+  indicação da primeira assinatura. **Disputa ganha: o saldo NÃO é recriado automaticamente** (a revogação não guarda
+  quanto já fora gasto, e recriar o pacote inteiro devolveria posts usados): fica a auditoria
+  `PUBLICATION_PACK_DISPUTE_WON_REVIEW` para o suporte decidir caso a caso; o pagamento segue REFUNDED.
+- **Indicação:** pacote não gera recompensa nem desconto de indicação (o Stripe nem registra conversão, BR-PAY-009).
+- **Reconciliação:** `expirePending` (checkout vencido → EXPIRED) vale por status, inclusive para pacote; confirmação
+  tardia ainda credita. A reconciliação do Mercado Pago não trata pacote (só Stripe). Não existe reconciliação ativa
+  da Stripe: confirmação perdida depende da reentrega do webhook.
+- **Pendências do dono:** preço do pacote de 1 mês; política da disputa ganha; Stripe Tax indisponível no país.
+- **Impacto no banco:** `Payment.kind` (enum, padrão PLAN), `packQuantity`, `packOfferId` (migração
+  `20261117000000_payment_kind_publication_pack`, expand-only).
+- **Evidência:** `payments/payments.service.ts`; `payments/payments.controller.ts`; `dto/create-publication-pack-checkout.dto.ts`;
+  `utils/publication-pack-offer.ts`; `shared/plan-access/publication-pack.ts`.
+- **Cenários de teste:** `payments.publication-pack.spec.ts`; `publication-pack.spec.ts`; `payments.controller.spec.ts`;
+  `referrals.service.spec.ts`; `payment-reconciliation.service.spec.ts`.
+
 ## Inconsistências
 
 - `docs/SECURITY_ISSUES.md:221` marca "validação de assinatura do webhook" como pendente; está implementada.

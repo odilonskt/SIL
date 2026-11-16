@@ -412,7 +412,9 @@ export class PlanAccessService {
       if (await consumePublicationPack(db, userId)) {
         return;
       }
-      throw new ForbiddenException(`Limite de ${limit} publicações por mês do seu plano atingido`);
+      throw new ForbiddenException(
+        `Limite de ${limit} publicações por mês do seu plano atingido. Você pode comprar um pacote de posts extras na tela de Bots.`,
+      );
     }
   }
 

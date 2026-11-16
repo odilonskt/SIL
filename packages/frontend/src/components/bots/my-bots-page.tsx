@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { safeExternalRedirect } from "@/lib/safe-redirect";
 
 interface BotSummary {
   connection: { id: string; platform: SocialPlatform; label: string; isActive: boolean };
@@ -70,6 +71,7 @@ export function MyBotsPage(): React.JSX.Element {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [testing, setTesting] = useState<string | null>(null);
+  const [buyingPack, setBuyingPack] = useState(false);
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>(
     {}
   );
@@ -105,6 +107,22 @@ export function MyBotsPage(): React.JSX.Element {
       }));
     } finally {
       setTesting(null);
+    }
+  };
+
+  // Só o id da oferta: quantidade, validade e preço são do servidor (BR-PAY-021).
+  const handleBuyPack = async () => {
+    setBuyingPack(true);
+    setError("");
+    try {
+      const response = await api.post<{ checkoutUrl: string }>(
+        "/payments/publication-pack/checkout",
+        { offerId: "pack_250_12m" }
+      );
+      window.location.href = safeExternalRedirect(response.data.checkoutUrl);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao iniciar a compra do pacote"));
+      setBuyingPack(false);
     }
   };
 
@@ -194,6 +212,19 @@ export function MyBotsPage(): React.JSX.Element {
                     Limite do plano atingido: novas publicações serão recusadas.
                   </p>
                 )}
+              {summary.usage.limit !== null && (
+                <Button
+                  className="mt-3"
+                  size="sm"
+                  variant="outline"
+                  disabled={buyingPack}
+                  onClick={() => void handleBuyPack()}
+                >
+                  {buyingPack
+                    ? "Abrindo o pagamento..."
+                    : "Comprar 250 posts (validade de 12 meses)"}
+                </Button>
+              )}
             </CardContent>
           </Card>
 

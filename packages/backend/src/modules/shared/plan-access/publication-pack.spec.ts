@@ -34,10 +34,25 @@ describe('publication-pack', () => {
       expect(packExpiry(NOW, 'months12').toISOString()).toBe('2027-11-16T12:00:00.000Z');
     });
 
-    it('endOfMonth vence no último instante do mês (UTC)', () => {
-      expect(packExpiry(NOW, 'endOfMonth').toISOString()).toBe('2026-11-30T23:59:59.999Z');
-      expect(packExpiry(new Date('2026-12-31T10:00:00Z'), 'endOfMonth').toISOString()).toBe(
-        '2026-12-31T23:59:59.999Z',
+    it('months1 vence no mesmo dia e hora do mês seguinte (UTC)', () => {
+      expect(packExpiry(NOW, 'months1').toISOString()).toBe('2026-12-16T12:00:00.000Z');
+      expect(packExpiry(new Date('2026-12-20T08:30:15Z'), 'months1').toISOString()).toBe(
+        '2027-01-20T08:30:15.000Z',
+      );
+    });
+
+    it('months1 em fim de mês trava no último dia do mês seguinte (31/01 -> 28/02, ano bissexto 29/02)', () => {
+      expect(packExpiry(new Date('2027-01-31T10:00:00Z'), 'months1').toISOString()).toBe(
+        '2027-02-28T10:00:00.000Z',
+      );
+      expect(packExpiry(new Date('2028-01-31T10:00:00Z'), 'months1').toISOString()).toBe(
+        '2028-02-29T10:00:00.000Z',
+      );
+      expect(packExpiry(new Date('2026-03-31T10:00:00Z'), 'months1').toISOString()).toBe(
+        '2026-04-30T10:00:00.000Z',
+      );
+      expect(packExpiry(new Date('2026-12-31T23:59:59Z'), 'months1').toISOString()).toBe(
+        '2027-01-31T23:59:59.000Z',
       );
     });
   });

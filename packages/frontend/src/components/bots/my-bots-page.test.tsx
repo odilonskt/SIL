@@ -3,13 +3,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MyBotsPage } from "./my-bots-page";
 
 const get = jest.fn<Promise<unknown>, [string, unknown?]>();
-const post = jest.fn<Promise<unknown>, [string]>();
+const post = jest.fn<Promise<unknown>, [string, unknown?]>();
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
   default: {
     get: (url: string, config?: unknown) => get(url, config),
-    post: (url: string) => post(url),
+    post: (...args: [string, unknown?]) => post(...args),
   },
 }));
 
@@ -63,6 +63,19 @@ describe("MyBotsPage", () => {
     expect(screen.getByText("Publicações do plano neste mês")).toBeInTheDocument();
     expect(screen.getByText(/de 50/)).toBeInTheDocument();
     expect(screen.getByText("Pacote de posts extras: 30 disponíveis.")).toBeInTheDocument();
+  });
+
+  it("o botão de comprar pacote manda só o id da oferta e mostra o erro da API", async () => {
+    mockApi();
+    post.mockRejectedValueOnce(new Error("falhou"));
+    render(<MyBotsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Comprar 250 posts/ }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/payments/publication-pack/checkout", {
+        offerId: "pack_250_12m",
+      })
+    );
+    expect(await screen.findByText("Erro ao iniciar a compra do pacote")).toBeInTheDocument();
   });
 
   it("mostra os bots do plano e avisa quando o teto foi usado", async () => {

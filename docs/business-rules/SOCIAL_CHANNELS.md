@@ -134,8 +134,9 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
 - **Pacote de posts extras (#557, etapa 1):** passou da cota mensal, `assertCanPublish` gasta 1 unidade do saldo do
   usuário (`PublicationPackCredit`, o pacote que vence primeiro, compare-and-set, no mesmo cliente/transação da
   checagem) antes de recusar com 403. Crédito idempotente por `paymentId`; pacote vencido não conta. Decisão do dono em
-  2026-11-16: pacote de 250 posts por R$ 59; validade `months12` (padrão) ou `endOfMonth` (a confirmar qual vale).
-  **Ainda não há compra**: Checkout e webhook são a etapa 2 (`openspec/changes/add-extra-publication-packs`).
+  2026-11-16: dois pacotes de 250 posts, validade contada da compra: 12 meses por R$ 59,00 (`pack_250_12m`) e 1 mês
+  (`pack_250_1m`, **preço pendente do dono**, indisponível para compra). A compra (Checkout Stripe e crédito no webhook)
+  é BR-PAY-021; o 403 de cota agora orienta a comprar o pacote.
   `shared/plan-access/publication-pack.ts`; `publication-pack.spec.ts`, `plan-access.service.spec.ts`.
 
 ### BR-CHAN-001 — Vínculo de conta do Telegram/Discord só pelo dono
