@@ -30,6 +30,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [STAGING.md](STAGING.md) | Ambiente de homologação: `develop` → build/validação automáticos, deploy condicional a secrets, sempre com merge manual |
 | [EMAIL_DNS.md](EMAIL_DNS.md) | E-mail: captura em dev (Mailpit), variáveis `SMTP_*` e runbook de SPF, DKIM e DMARC |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |
+| [DEPENDENCIAS.md](DEPENDENCIAS.md) | Como as dependências npm são atualizadas (Dependabot), o relatório local de vulnerabilidades (`yarn deps:audit`) e como tratar versão major |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
 | [WHATSAPP_LIMITES.md](WHATSAPP_LIMITES.md) | WhatsApp: o que a API oficial permite (um número, grupos, canais), o modo assistido (`wa.me`) e a regra de nenhuma automação não oficial |
