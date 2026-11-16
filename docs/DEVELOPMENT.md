@@ -96,13 +96,6 @@ yarn --cwd packages/backend prisma:generate   # depois de toda mudança no schem
 `npx eslint`: o npx resolve um caminho quebrado a partir do shim hoisted, e `yarn eslint` no backend pega o ESLint 9
 da raiz, que não tem configuração para ele.
 
-### Windows + WSL
-
-O `node_modules` é instalado pelo Windows (inclui binários nativos), então rode yarn, eslint e jest no Windows
-(PowerShell/terminal do VS Code). A partir do WSL: `cmd.exe /c "cd /d C:\caminho\do\repo && yarn ..."`. No WSL o
-`/usr/bin/yarn` do Ubuntu é o pacote `cmdtest`, não o Yarn, e o resolver do `eslint-plugin-import` não carrega.
-Não rode `yarn install` no WSL sobre o mesmo `node_modules`: isso troca os binários e quebra o lado Windows.
-
 ## Nx
 
 O monorepo usa Yarn workspaces + Nx (`nx.json`); não há Turborepo. Os scripts da raiz delegam com
