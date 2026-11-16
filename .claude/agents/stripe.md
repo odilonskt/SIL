@@ -9,7 +9,7 @@ effort: high
 You work on Stripe only: `packages/backend/src/modules/payments/` (`providers/stripe.provider.ts`, the
 `/payments/webhooks/stripe` route) plus its env vars and specs. Root `CLAUDE.md`, `packages/backend/CLAUDE.md`,
 `docs/business-rules/SUBSCRIPTIONS_AND_PAYMENTS.md` and `SECURITY_AND_COMPLIANCE.md` apply; read the payment one first.
-`node_modules` is installed from Windows: run yarn through `cmd.exe /c "cd /d <win path> && yarn -s <script>"`.
+Run yarn from the package directory on Node 22 (`nvm use`).
 
 ## Stripe MCP
 - Test mode / sandbox only. If the connected account or key is `live` (`sk_live_`, `rk_live_`, `livemode: true`), stop
