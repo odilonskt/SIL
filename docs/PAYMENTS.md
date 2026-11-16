@@ -57,7 +57,12 @@ um Product novo a cada checkout (`StripeProvider.resolveLineItem`):
 O webhook compara valor e moeda ao `Payment` gravado (ver "Segurança do webhook"), então um Price do catálogo
 errado nunca ativa plano por valor menor. O catálogo da conta de teste foi criado pelo MCP da Stripe; para
 produção, criar os mesmos Products e Prices (mesmos ids e `lookup_key`) na conta live antes de depender deles.
-Valores USD/EUR são a proposta do seed, ainda sem aprovação do produto (BR-PAY-010).
+Os valores USD/EUR foram aprovados pelo dono em 2026-11-16 (tabela em `prisma/seed.ts`, `FOREIGN_PRICES_MINOR`):
+BRL convertido pelo câmbio de referência do BCE do dia (1 EUR = 1,1014 USD = 6,2838 BRL), arredondado para cima até
+"x,99". A entrada no mercado é por fases (Brasil, depois EUA, depois Europa): o que o cliente vê em cada fase é
+`STRIPE_ENABLED_CURRENCIES` (só `brl` na fase 1, `brl,usd` na 2, `brl,usd,eur` na 3), e o catálogo da Stripe ganha
+`currency_options` de cada moeda na fase dela. **O seed não sobrescreve** USD/EUR que já existem no banco: um banco
+que rodou o seed antigo (câmbio 5,5/6,0) precisa de um `UPDATE` em `PlanPrice` antes de liberar a moeda.
 
 Toda sessão vai com `adaptive_pricing: { enabled: false }`: a Stripe vem com o adaptive pricing ligado e, ligado,
 converteria o valor para a moeda local do cliente, o que contradiz "sem conversão cambial" (BR-PAY-010).
@@ -105,7 +110,7 @@ se há pagamento confirmado mais recente ou se a assinatura já está em outro p
 
 ## Pendências de produto
 
-- Preços USD/EUR do seed são uma proposta derivada do BRL (`prisma/seed.ts`), para revisão do produto. O seed não
-  sobrescreve USD/EUR já ajustados.
+- Preços USD/EUR do seed são os aprovados em 2026-11-16 (ver "Catálogo de planos na Stripe"). O seed não
+  sobrescreve USD/EUR já existentes: bancos que rodaram o seed antigo precisam de `UPDATE` em `PlanPrice`.
 - Comissão de indicação só é registrada para pagamentos do Mercado Pago (BRL).
 - Frontend (seletor de moeda, status com id e prazo): Fase 3, fora desta change.

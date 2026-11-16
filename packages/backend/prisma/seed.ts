@@ -170,24 +170,27 @@ const plans: PlanSeed[] = [
   },
 ];
 
-// PROPOSTA PARA REVISÃO DO PRODUTO (nada aqui foi aprovado): preços USD/EUR derivados do BRL por uma taxa de
-// referência (1 USD ~ 5,50 BRL; 1 EUR ~ 6,00 BRL) e arredondados para o próximo "x,99". O runtime nunca converte
-// câmbio: o que vale é a linha de PlanPrice. Plano gratuito (0) não tem preço em moeda estrangeira.
-const REFERENCE_BRL_PER_UNIT: Record<'usd' | 'eur', number> = { usd: 5.5, eur: 6 };
+// Preços USD/EUR APROVADOS pelo dono em 2026-11-16 (menor unidade: centavos). Vieram do preço em BRL pelo câmbio de
+// referência do BCE do dia (1 EUR = 1,1014 USD = 6,2838 BRL), arredondado para cima até o próximo "x,99". Não é
+// recalculado: o runtime nunca converte câmbio, vale a linha de PlanPrice. Plano gratuito não tem preço em moeda
+// estrangeira. O catálogo da Stripe (`sil_<tier>_<ciclo>`) usa os mesmos valores (docs/PAYMENTS.md).
+const FOREIGN_PRICES_MINOR: Record<string, { usd: number; eur: number }> = {
+  'STARTER:MONTHLY': { usd: 399, eur: 399 },
+  'STARTER:YEARLY': { usd: 3499, eur: 3199 },
+  'PRO:MONTHLY': { usd: 899, eur: 799 },
+  'PRO:YEARLY': { usd: 8799, eur: 7999 },
+  'BUSINESS:MONTHLY': { usd: 2299, eur: 2099 },
+  'BUSINESS:YEARLY': { usd: 22799, eur: 20699 },
+  'ENTERPRISE:MONTHLY': { usd: 5299, eur: 4799 },
+  'ENTERPRISE:YEARLY': { usd: 52499, eur: 47599 },
+};
 
-function proposedMinorPrice(brlCents: number, currency: 'usd' | 'eur'): number {
-  if (brlCents <= 0) {
-    return 0;
-  }
-  const major = brlCents / 100 / REFERENCE_BRL_PER_UNIT[currency];
-  return Math.ceil(major) * 100 - 1;
-}
-
-async function seedPlanPrices(planId: string, priceInCents: number) {
+async function seedPlanPrices(planId: string, planKey: string, priceInCents: number) {
+  const foreign = FOREIGN_PRICES_MINOR[planKey];
   const prices: Array<{ currency: string; amountMinor: number }> = [
     { currency: 'brl', amountMinor: priceInCents },
-    { currency: 'usd', amountMinor: proposedMinorPrice(priceInCents, 'usd') },
-    { currency: 'eur', amountMinor: proposedMinorPrice(priceInCents, 'eur') },
+    { currency: 'usd', amountMinor: foreign?.usd ?? 0 },
+    { currency: 'eur', amountMinor: foreign?.eur ?? 0 },
   ];
   for (const price of prices) {
     if (price.amountMinor <= 0) {
@@ -214,7 +217,7 @@ async function main() {
       update: plan,
       create: plan,
     });
-    await seedPlanPrices(saved.id, plan.priceInCents);
+    await seedPlanPrices(saved.id, `${plan.tier}:${plan.billingCycle}`, plan.priceInCents);
   }
 }
 
