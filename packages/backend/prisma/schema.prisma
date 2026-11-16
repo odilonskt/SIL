@@ -413,6 +413,8 @@ model PublicationPackCredit {
   userId    String
   quantity  Int
   remaining Int
+  // Saldo que o estorno/disputa zerou, guardado para a disputa ganha devolver só ele (nunca o que já foi gasto).
+  revokedQuantity Int @default(0)
   expiresAt DateTime
   paymentId String?  @unique
   createdAt DateTime @default(now())

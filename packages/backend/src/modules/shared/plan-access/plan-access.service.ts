@@ -448,6 +448,32 @@ export class PlanAccessService {
   }
 
   /**
+   * 403 quando o usuário não teria como usar um pacote de posts extras (#557): sem assinatura válida e plano com
+   * publicação automática o `assertCanPublish` recusa antes de olhar o saldo, e plano sem limite mensal nunca chega a
+   * ele. Evita cobrar R$ pelo que nunca seria gasto. Chamado antes de criar o checkout do pacote.
+   */
+  async assertCanBuyPublicationPack(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPublicationsPerMonth: true, automaticModeEnabled: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription?.plan.automaticModeEnabled) {
+      throw new ForbiddenException(
+        'Pacote de posts extras exige um plano com publicação automática',
+      );
+    }
+    if (subscription.plan.maxPublicationsPerMonth == null) {
+      throw new ForbiddenException(
+        'Seu plano não tem limite mensal de publicações: o pacote de posts extras não é necessário',
+      );
+    }
+  }
+
+  /**
    * Consumo da cota mensal de publicações, só leitura (mesma contagem de `assertCanPublish`), para o usuário ver
    * quanto já usou. `limit` nulo = ilimitado. Não decide nem altera nada: quem barra é `assertCanPublish`.
    */

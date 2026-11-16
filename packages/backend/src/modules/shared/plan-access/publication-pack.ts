@@ -118,14 +118,57 @@ export async function getPublicationPackBalance(
   return result._sum.remaining ?? 0;
 }
 
-/** Zera o saldo do pacote de um pagamento (estorno ou disputa). Sem pacote para o pagamento, não faz nada. */
+/**
+ * Zera o saldo restante do pacote de um pagamento (estorno ou disputa) e GUARDA quanto foi zerado em
+ * `revokedQuantity`, para a disputa ganha devolver só isso. O que o usuário já publicou não volta. Compare-and-set no
+ * `remaining` lido: uma publicação concorrente nunca faz o valor guardado divergir do que foi zerado.
+ */
 export async function revokePublicationPack(
   db: PublicationPackDb,
   paymentId: string,
 ): Promise<{ revoked: boolean }> {
-  const { count } = await db.publicationPackCredit.updateMany({
-    where: { paymentId, remaining: { gt: 0 } },
-    data: { remaining: 0 },
-  });
-  return { revoked: count > 0 };
+  for (let attempt = 0; attempt < MAX_CONSUME_ATTEMPTS; attempt += 1) {
+    const credit = await db.publicationPackCredit.findFirst({
+      where: { paymentId, remaining: { gt: 0 } },
+      select: { id: true, remaining: true },
+    });
+    if (!credit) {
+      return { revoked: false };
+    }
+    const { count } = await db.publicationPackCredit.updateMany({
+      where: { id: credit.id, remaining: credit.remaining },
+      data: { remaining: 0, revokedQuantity: { increment: credit.remaining } },
+    });
+    if (count === 1) {
+      return { revoked: true };
+    }
+  }
+  return { revoked: false };
+}
+
+/**
+ * Disputa ganha: devolve só o saldo que a revogação guardou (`revokedQuantity`), uma vez. Sem saldo guardado (nunca
+ * revogado, ou já restaurado) não faz nada, então reentrega do evento não devolve duas vezes.
+ */
+export async function restorePublicationPack(
+  db: PublicationPackDb,
+  paymentId: string,
+): Promise<{ restored: number }> {
+  for (let attempt = 0; attempt < MAX_CONSUME_ATTEMPTS; attempt += 1) {
+    const credit = await db.publicationPackCredit.findFirst({
+      where: { paymentId, revokedQuantity: { gt: 0 } },
+      select: { id: true, revokedQuantity: true },
+    });
+    if (!credit) {
+      return { restored: 0 };
+    }
+    const { count } = await db.publicationPackCredit.updateMany({
+      where: { id: credit.id, revokedQuantity: credit.revokedQuantity },
+      data: { remaining: { increment: credit.revokedQuantity }, revokedQuantity: 0 },
+    });
+    if (count === 1) {
+      return { restored: credit.revokedQuantity };
+    }
+  }
+  return { restored: 0 };
 }

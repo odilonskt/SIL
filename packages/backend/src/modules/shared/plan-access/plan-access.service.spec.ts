@@ -196,6 +196,41 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('quem pode comprar pacote de posts extras (#557)', () => {
+    const plan = (automaticModeEnabled: boolean, maxPublicationsPerMonth: number | null) =>
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { automaticModeEnabled, maxPublicationsPerMonth },
+      });
+
+    it('plano com automação e limite mensal pode comprar', async () => {
+      plan(true, 500);
+      await expect(service.assertCanBuyPublicationPack('user-1')).resolves.toBeUndefined();
+    });
+
+    it('plano sem automação não pode: o pacote nunca seria gasto', async () => {
+      plan(false, null);
+      await expect(service.assertCanBuyPublicationPack('user-1')).rejects.toThrow(
+        'exige um plano com publicação automática',
+      );
+    });
+
+    it('plano sem limite mensal não precisa de pacote', async () => {
+      plan(true, null);
+      await expect(service.assertCanBuyPublicationPack('user-1')).rejects.toThrow(
+        'não tem limite mensal',
+      );
+    });
+
+    it('sem assinatura válida não pode', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.assertCanBuyPublicationPack('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+  });
+
   describe('cota estourada com pacote de posts extras (#557)', () => {
     const overQuota = () => {
       prisma.subscription.findUnique.mockResolvedValue({
