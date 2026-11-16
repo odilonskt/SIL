@@ -40,6 +40,14 @@ describe('ConnectionMonitorService', () => {
       });
     });
 
+    it('ordena pela data do post (id é UUID, não cronológico)', async () => {
+      await service.findLogs('u1', {});
+      expect(prisma.salesPostTarget.findMany.mock.calls[0][0].orderBy).toEqual([
+        { salesPost: { createdAt: 'desc' } },
+        { id: 'desc' },
+      ]);
+    });
+
     it('não seleciona credencial e encurta a mensagem', async () => {
       prisma.salesPostTarget.findMany.mockResolvedValue([
         {
