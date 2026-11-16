@@ -78,7 +78,15 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    title: "12. Contato",
+    title: "12. Canais, grupos e bots",
+    paragraphs: [
+      "Para publicar em um grupo ou canal por meio de um bot (Telegram) ou de um webhook (Discord), o bot precisa ser adicionado por você como administrador do grupo ou canal, com permissão para publicar mensagens. No Discord, o webhook deve ser criado por quem tem permissão de gerenciar webhooks no canal. Sem essa permissão, a plataforma de destino pode recusar a publicação, e ela não será feita.",
+      "Ao conectar um grupo ou canal, você declara que é administrador dele ou que tem autorização de quem o administra para adicionar o bot. Conecte apenas grupos e canais seus ou que você tenha autorização para administrar, e respeite as regras do grupo e os termos do Telegram e do Discord.",
+      "Os bots publicam somente nos destinos que você conectou e pelos mecanismos oficiais de cada plataforma. Se o bot for removido ou perder a permissão de administrador, as publicações naquele destino falham, e nós não tentamos contornar a restrição. Você pode reconectar o destino depois de restaurar a permissão.",
+    ],
+  },
+  {
+    title: "13. Contato",
     paragraphs: ["Dúvidas sobre estes Termos: [e-mail de contato a definir]."],
   },
 ];
