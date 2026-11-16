@@ -67,6 +67,8 @@ export class SocialConnectionsService {
       );
     }
     return this.prisma.$transaction(async (tx) => {
+      // Teto de grupos/canais do plano (sob trava do usuário, na mesma transação da criação).
+      await this.planAccess.assertCanCreateConnection(userId, tx);
       const created = await tx.socialConnection.create({
         data: {
           userId,

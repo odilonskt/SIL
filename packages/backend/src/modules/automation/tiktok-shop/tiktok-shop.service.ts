@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { CredentialCryptoService } from '../../shared/crypto/credential-crypto.service';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
+import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -42,6 +43,7 @@ export class TikTokShopService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   getAuthorizeUrl(userId: string): string {
@@ -86,13 +88,17 @@ export class TikTokShopService {
           data: { credential, isActive: true },
         });
       } else {
-        await this.prisma.socialConnection.create({
-          data: {
-            userId,
-            platform: 'TIKTOK_SHOP',
-            label: 'TikTok Shop',
-            credential,
-          },
+        // Teto de grupos/canais do plano. Passar do teto cai no `tiktok=error` genérico do catch abaixo.
+        await this.prisma.$transaction(async (tx) => {
+          await this.planAccess.assertCanCreateConnection(userId, tx);
+          await tx.socialConnection.create({
+            data: {
+              userId,
+              platform: 'TIKTOK_SHOP',
+              label: 'TikTok Shop',
+              credential,
+            },
+          });
         });
       }
 

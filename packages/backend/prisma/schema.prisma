@@ -417,6 +417,9 @@ model Plan {
   // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
   maxChannelLists           Int?
   maxChannelListItems       Int?
+  // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
+  // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
+  maxSocialConnections      Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?

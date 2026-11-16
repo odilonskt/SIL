@@ -6,12 +6,18 @@ describe('SocialConnectionsService brand', () => {
 
   it('mensagem de teste do Discord usa SIL', async () => {
     const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true } as Response);
-    const prisma = {
+    const prisma: Record<string, unknown> = {
       auditLog: { create: jest.fn() },
       socialConnection: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
     };
     const crypto = { encrypt: jest.fn().mockReturnValue('enc') };
-    const service = new SocialConnectionsService(prisma as never, crypto as never);
+    const planAccess = { assertCanCreateConnection: jest.fn().mockResolvedValue(undefined) };
+    const service = new SocialConnectionsService(
+      prisma as never,
+      crypto as never,
+      planAccess as never,
+    );
 
     await service.createOrUpdate('u1', {
       provider: 'discord',
@@ -39,6 +45,7 @@ describe('SocialConnectionsService brand', () => {
       const service = new SocialConnectionsService(
         prisma as never,
         { encrypt: jest.fn() } as never,
+        { assertCanCreateConnection: jest.fn() } as never,
       );
 
       await expect(
@@ -62,7 +69,11 @@ describe('SocialConnectionsService.delete (#70)', () => {
       salesPostTarget: { count: jest.fn().mockResolvedValue(scheduled) },
       campaign: { count: jest.fn().mockResolvedValue(active) },
     };
-    const service = new SocialConnectionsService(prisma as never, { encrypt: jest.fn() } as never);
+    const service = new SocialConnectionsService(
+      prisma as never,
+      { encrypt: jest.fn() } as never,
+      { assertCanCreateConnection: jest.fn() } as never,
+    );
     return { service, prisma };
   };
 

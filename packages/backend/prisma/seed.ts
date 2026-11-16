@@ -20,6 +20,7 @@ interface PlanSeed {
   maxAiGenerationsPerMonth: number;
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
+  maxSocialConnections: number | null;
   maxMarketplacePreviewsPerMonth: number;
 }
 
@@ -38,6 +39,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 10,
     maxChannelLists: 1,
     maxChannelListItems: 5,
+    maxSocialConnections: 0,
     maxMarketplacePreviewsPerMonth: 20,
   },
   {
@@ -54,6 +56,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxSocialConnections: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -70,6 +73,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxSocialConnections: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -86,6 +90,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxSocialConnections: 3,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -102,6 +107,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxSocialConnections: 3,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -118,6 +124,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxSocialConnections: 15,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -134,6 +141,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxSocialConnections: 15,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -150,6 +158,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxSocialConnections: null,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -166,6 +175,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxSocialConnections: null,
     maxMarketplacePreviewsPerMonth: 200,
   },
 ];

@@ -278,6 +278,85 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('assertCanCreateConnection (limite de grupos/canais por plano)', () => {
+    const txWith = (
+      maxSocialConnections: number | null,
+      used = 0,
+      subscription: object | null = {},
+    ) => {
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        subscription: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue(
+              subscription === null
+                ? null
+                : {
+                    status: 'ACTIVE',
+                    expiresAt: null,
+                    plan: { maxSocialConnections },
+                    ...subscription,
+                  },
+            ),
+        },
+        socialConnection: { count: jest.fn().mockResolvedValue(used) },
+      };
+      return tx;
+    };
+    const run = (tx: ReturnType<typeof txWith>) =>
+      service.assertCanCreateConnection('user-1', tx as unknown as PrismaService);
+
+    it('pega a trava por usuário antes de contar (duas criações simultâneas não furam o teto)', async () => {
+      const tx = txWith(3, 0);
+      const order: string[] = [];
+      tx.$executeRaw.mockImplementation(async () => order.push('trava'));
+      tx.socialConnection.count.mockImplementation(async () => {
+        order.push('conta');
+        return 0;
+      });
+
+      await run(tx);
+
+      expect(order).toEqual(['trava', 'conta']);
+    });
+
+    it('sem assinatura válida: 403 e não conta', async () => {
+      const tx = txWith(3, 0, null);
+      await expect(run(tx)).rejects.toThrow('Assinatura ativa necessária');
+      expect(tx.socialConnection.count).not.toHaveBeenCalled();
+    });
+
+    it('assinatura vencida: 403', async () => {
+      const tx = txWith(3, 0, { expiresAt: new Date(Date.now() - 1000) });
+      await expect(run(tx)).rejects.toThrow(ForbiddenException);
+    });
+
+    it('nulo = ilimitado: libera sem contar', async () => {
+      const tx = txWith(null, 999);
+      await expect(run(tx)).resolves.toBeUndefined();
+      expect(tx.socialConnection.count).not.toHaveBeenCalled();
+    });
+
+    it('0 = o plano não conecta nenhum grupo (FREE e Iniciante): mensagem própria, sem contar', async () => {
+      const tx = txWith(0, 0);
+      await expect(run(tx)).rejects.toThrow('não inclui conexão de grupos ou canais');
+      expect(tx.socialConnection.count).not.toHaveBeenCalled();
+    });
+
+    it('abaixo do teto libera e acima ou no teto recusa com o número do plano', async () => {
+      await expect(run(txWith(3, 2))).resolves.toBeUndefined();
+      await expect(run(txWith(3, 3))).rejects.toThrow('Limite de 3 grupos ou canais');
+      await expect(run(txWith(3, 7))).rejects.toThrow(ForbiddenException);
+    });
+
+    it('conta só as conexões do próprio usuário (todas, ativas ou não)', async () => {
+      const tx = txWith(3, 0);
+      await run(tx);
+      expect(tx.socialConnection.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    });
+  });
+
   describe('assertCanGenerateAffiliateLink com transação (#63)', () => {
     it('usa o cliente da transação quando informado (recontagem sob a trava dos links)', async () => {
       const tx = {
