@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { formatDistanceToNowStrict } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import {
   CreditCard,
   KeyRound,
@@ -13,6 +11,7 @@ import {
   Send,
   type LucideIcon,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,20 +31,42 @@ interface ActivityItem {
 
 const PAGE_SIZE = 10;
 
-const ACTION_META: Record<string, { label: string; icon: LucideIcon }> = {
-  AFFILIATE_LINK_GENERATED: { label: "Link de afiliado gerado", icon: Link2 },
-  AUTOMATION_STARTED: { label: "Post publicado", icon: Send },
-  AUTOMATION_FAILED: { label: "Falha ao publicar", icon: Send },
-  API_KEY_CREATED: { label: "Chave de API criada", icon: KeyRound },
-  API_KEY_REVOKED: { label: "Chave de API revogada", icon: KeyRound },
-  PAYMENT_CONFIRMED: { label: "Pagamento confirmado", icon: CreditCard },
-  TELEGRAM_LINKED: { label: "Telegram conectado", icon: Send },
-  TELEGRAM_UNLINKED: { label: "Telegram desconectado", icon: Send },
-  SUPPORT_TICKET_CREATED: { label: "Chamado aberto", icon: MessageCircle },
-  SUPPORT_TICKET_UPDATED: { label: "Chamado atualizado", icon: MessageCircle },
+const ACTION_ICONS: Record<string, LucideIcon> = {
+  AFFILIATE_LINK_GENERATED: Link2,
+  AUTOMATION_STARTED: Send,
+  AUTOMATION_FAILED: Send,
+  API_KEY_CREATED: KeyRound,
+  API_KEY_REVOKED: KeyRound,
+  PAYMENT_CONFIRMED: CreditCard,
+  TELEGRAM_LINKED: Send,
+  TELEGRAM_UNLINKED: Send,
+  SUPPORT_TICKET_CREATED: MessageCircle,
+  SUPPORT_TICKET_UPDATED: MessageCircle,
 };
 
+const RELATIVE_UNITS: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
+  ["year", 31_536_000],
+  ["month", 2_592_000],
+  ["day", 86_400],
+  ["hour", 3600],
+  ["minute", 60],
+  ["second", 1],
+];
+
+/** "há 2 dias" / "2 days ago" no idioma atual, sem tabela de locales do date-fns. */
+function relativeTime(iso: string, locale: string): string {
+  const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
+  const [unit, size] =
+    RELATIVE_UNITS.find(([, secs]) => Math.abs(seconds) >= secs) ?? RELATIVE_UNITS[5];
+  return new Intl.RelativeTimeFormat(locale, { numeric: "always" }).format(
+    Math.round(seconds / size),
+    unit
+  );
+}
+
 export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
+  const t = useTranslations("Activity");
+  const locale = useLocale();
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -88,14 +109,14 @@ export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
   return (
     <Card className={cn("rounded-3xl", className)}>
       <CardHeader>
-        <CardTitle className="text-lg">Atividade recente</CardTitle>
+        <CardTitle className="text-lg">{t("title")}</CardTitle>
       </CardHeader>
       <CardContent aria-busy={items === null && !loadError}>
         {renderItems()}
 
         {loadMoreError && (
           <Alert variant="destructive" className="mt-4">
-            <AlertDescription>Não foi possível carregar mais atividades.</AlertDescription>
+            <AlertDescription>{t("loadMoreError")}</AlertDescription>
           </Alert>
         )}
 
@@ -112,10 +133,10 @@ export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
             {isLoadingMore ? (
               <>
                 <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                Carregando...
+                {t("loading")}
               </>
             ) : (
-              "Carregar mais"
+              t("loadMore")
             )}
           </Button>
         )}
@@ -125,29 +146,19 @@ export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
 
   function renderItems(): React.JSX.Element {
     if (loadError) {
-      return (
-        <LoadError message="Não foi possível carregar sua atividade." onRetry={loadFirstPage} />
-      );
+      return <LoadError message={t("loadError")} onRetry={loadFirstPage} />;
     }
     if (items === null) {
       return <SkeletonList variant="divided" count={3} />;
     }
     if (items.length === 0) {
-      return (
-        <p className="text-sm text-muted-foreground">
-          Sua atividade vai aparecer aqui assim que você gerar links, publicar posts ou criar
-          campanhas.
-        </p>
-      );
+      return <p className="text-sm text-muted-foreground">{t("empty")}</p>;
     }
     return (
       <ul className="space-y-1">
         {items.map((item) => {
-          const meta = ACTION_META[item.action] ?? {
-            label: item.action,
-            icon: Link2,
-          };
-          const Icon = meta.icon;
+          const label = t.has(`actions.${item.action}`) ? t(`actions.${item.action}`) : item.action;
+          const Icon = ACTION_ICONS[item.action] ?? Link2;
           return (
             <li
               key={item.id}
@@ -156,12 +167,9 @@ export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
                 <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm">{meta.label}</span>
+              <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
               <time dateTime={item.createdAt} className="shrink-0 text-xs text-muted-foreground">
-                {formatDistanceToNowStrict(new Date(item.createdAt), {
-                  locale: ptBR,
-                  addSuffix: true,
-                })}
+                {relativeTime(item.createdAt, locale)}
               </time>
             </li>
           );

@@ -1,16 +1,22 @@
 import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { UsersList } from "@/components/users/users-list";
 
-export const metadata: Metadata = {
-  title: "Usuários | SIL",
-  description: "Gerencie contas, papéis e acesso à plataforma",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
+  return {
+    title: `${t("users")} | SIL`,
+    description: tDesc("users"),
+  };
+}
 
-export default function UsersPage() {
+export default async function UsersPage() {
+  const t = await getTranslations("PageTitles");
   return (
-    <DashboardShell title="Usuários">
+    <DashboardShell title={t("users")}>
       <UsersList />
     </DashboardShell>
   );

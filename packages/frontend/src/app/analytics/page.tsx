@@ -1,16 +1,22 @@
 import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { ChannelAnalyticsView } from "@/components/analytics/channel-analytics-view";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
-export const metadata: Metadata = {
-  title: "Análises | SIL",
-  description: "De onde vêm os cliques dos seus links, por canal, público e horário",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
+  return {
+    title: `${t("analytics")} | SIL`,
+    description: tDesc("analytics"),
+  };
+}
 
-export default function AnalyticsRoutePage(): React.JSX.Element {
+export default async function AnalyticsRoutePage(): Promise<React.JSX.Element> {
+  const t = await getTranslations("PageTitles");
   return (
-    <DashboardShell title="Análises">
+    <DashboardShell title={t("analytics")}>
       <ChannelAnalyticsView />
     </DashboardShell>
   );

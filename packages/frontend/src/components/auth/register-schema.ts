@@ -1,24 +1,38 @@
 import * as z from "zod";
 
-export const registerSchema = z
-  .object({
-    name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
-    email: z.email("Email inválido"),
-    password: z
-      .string()
-      .min(8, "Senha deve ter pelo menos 8 caracteres")
-      .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-      .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-      .regex(/\d/, "Deve conter pelo menos um número")
-      .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
-    confirmPassword: z.string(),
-    terms: z.boolean().refine((val) => val === true, {
-      message: "Você deve aceitar os termos e condições",
-    }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Senhas não coincidem",
-    path: ["confirmPassword"],
-  });
+export interface RegisterMessages {
+  nameMin: string;
+  emailInvalid: string;
+  passwordMin: string;
+  mustUppercase: string;
+  mustLowercase: string;
+  mustNumber: string;
+  mustSpecial: string;
+  termsRequired: string;
+  mismatch: string;
+}
 
-export type RegisterFormData = z.infer<typeof registerSchema>;
+/** Mensagens vêm do chamador (namespace `Auth`), para o erro aparecer no idioma da tela. */
+export const buildRegisterSchema = (m: RegisterMessages) =>
+  z
+    .object({
+      name: z.string().min(2, m.nameMin),
+      email: z.email(m.emailInvalid),
+      password: z
+        .string()
+        .min(8, m.passwordMin)
+        .regex(/[A-Z]/, m.mustUppercase)
+        .regex(/[a-z]/, m.mustLowercase)
+        .regex(/\d/, m.mustNumber)
+        .regex(/[!@#$%^&*]/, m.mustSpecial),
+      confirmPassword: z.string(),
+      terms: z.boolean().refine((val) => val === true, {
+        message: m.termsRequired,
+      }),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: m.mismatch,
+      path: ["confirmPassword"],
+    });
+
+export type RegisterFormData = z.infer<ReturnType<typeof buildRegisterSchema>>;

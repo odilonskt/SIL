@@ -33,6 +33,7 @@ export function ForgotPasswordForm() {
   const [submitted, setSubmitted] = useState(false);
 
   const t = useTranslations("Forms");
+  const ta = useTranslations("Auth");
   const schema = useMemo(() => z.object({ email: z.email(t("emailInvalid")) }), [t]);
 
   const form = useForm<ForgotPasswordFormData>({
@@ -48,7 +49,7 @@ export function ForgotPasswordForm() {
       await api.post("/auth/forgot-password", { email: data.email });
       setSubmitted(true);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao solicitar redefinição de senha"));
+      setError(getApiErrorMessage(err, ta("forgot.failed")));
     } finally {
       setIsLoading(false);
     }
@@ -69,27 +70,24 @@ export function ForgotPasswordForm() {
               <Mail className="h-8 w-8 text-primary-foreground" />
             )}
           </div>
-          <CardTitle className="text-3xl font-semibold tracking-tight">Esqueceu a senha?</CardTitle>
+          <CardTitle className="text-3xl font-semibold tracking-tight">
+            {ta("login.forgot")}
+          </CardTitle>
           <CardDescription>
-            {submitted
-              ? "Verifique sua caixa de entrada"
-              : "Informe seu email para receber o link de redefinição"}
+            {submitted ? ta("forgot.checkInbox") : ta("forgot.prompt")}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="pb-10">
           {submitted ? (
             <div className="space-y-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                Se o email informado estiver cadastrado, você receberá um link para redefinir sua
-                senha em alguns instantes.
-              </p>
+              <p className="text-sm text-muted-foreground">{ta("forgot.sentNotice")}</p>
               <Link
                 href="/login"
                 className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Voltar para o login
+                {ta("twoFactor.back")}
               </Link>
             </div>
           ) : (
@@ -113,13 +111,13 @@ export function ForgotPasswordForm() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium">Email</FormLabel>
+                        <FormLabel className="text-sm font-medium">{ta("common.email")}</FormLabel>
                         <div className="relative">
                           <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                           <FormControl>
                             <Input
                               type="email"
-                              placeholder="seu@email.com"
+                              placeholder={ta("common.emailPlaceholder")}
                               className="h-12 ps-10"
                               autoComplete="email"
                               {...field}
@@ -140,11 +138,11 @@ export function ForgotPasswordForm() {
                     {isLoading ? (
                       <div className="flex items-center gap-2">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                        Enviando...
+                        {ta("forgot.sending")}
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        Enviar link de redefinição
+                        {ta("forgot.submit")}
                         <ArrowRight className="h-4 w-4" />
                       </div>
                     )}
@@ -156,7 +154,7 @@ export function ForgotPasswordForm() {
                       className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
                     >
                       <ArrowLeft className="h-4 w-4" />
-                      Voltar para o login
+                      {ta("twoFactor.back")}
                     </Link>
                   </div>
                 </form>

@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 const ACTIVITY_BARS = [30, 55, 40, 70, 50, 85, 65, 45];
 
 /**
@@ -8,6 +10,7 @@ const ACTIVITY_BARS = [30, 55, 40, 70, 50, 85, 65, 45];
  * cliente inventado.
  */
 export function AuthVisualPanel() {
+  const t = useTranslations("Auth.visual");
   return (
     <div className="relative hidden flex-1 items-center justify-center border-s border-border bg-muted/30 p-16 lg:flex">
       <div className="flex max-w-md flex-col gap-8">
@@ -16,7 +19,7 @@ export function AuthVisualPanel() {
           aria-hidden="true"
         >
           <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Atividade da conta
+            {t("activity")}
           </span>
           <div className="flex h-24 items-end gap-2">
             {ACTIVITY_BARS.map((height, index) => (
@@ -30,13 +33,8 @@ export function AuthVisualPanel() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Gere links, automatize publicações
-          </h2>
-          <p className="text-muted-foreground">
-            Conecte seus marketplaces e canais, gere links de afiliado e deixe as automações
-            publicarem por você — tudo em um só painel.
-          </p>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("title")}</h2>
+          <p className="text-muted-foreground">{t("text")}</p>
         </div>
       </div>
     </div>
