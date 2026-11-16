@@ -34,4 +34,4 @@ Nenhuma.
   de erro; `docs/business-rules/SOCIAL_CHANNELS.md` (nova regra BR-PUB) e `MARKETPLACES.md`.
 - Sem migração. `coupons/coupon-validity.ts` é o filtro único de validade de cupom: reaproveitar, não duplicar.
 - Pode consumir a cota `maxMarketplacePreviewsPerMonth`? **Em aberto, decisão do dono:** a checagem
-  conta ou não na cota de prévias do plano, e qual a tolerância de variação de preço (percentual); e, para rascunho aprovado depois do vencimento do cupom, **recusar** a aprovação ou **publicar sem a linha do cupom** (pergunta já aberta em `docs/business-rules/COUPONS.md`).
+  conta ou não na cota de prévias do plano, e qual a tolerância de variação de preço (percentual); e, para rascunho aprovado depois do vencimento do cupom, ~~recusar ou publicar sem a linha do cupom~~ **resolvido: a aprovação é recusada** (409), já implementado na aprovação do rascunho, porque o rascunho guarda só o texto final. Resta a revalidação no `dispatch` para os demais caminhos.

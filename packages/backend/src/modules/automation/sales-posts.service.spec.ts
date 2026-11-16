@@ -301,6 +301,64 @@ describe('SalesPostsService', () => {
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
     });
 
+    describe('cupom vencido (BR-COUP-001)', () => {
+      const withCoupon = {
+        ...draft,
+        message: 'Oferta com o cupom VERAO10',
+        affiliateLinkId: 'link-1',
+        targets: [
+          { connectionId: 'conn-1', message: null },
+          { connectionId: 'conn-2', message: null },
+        ],
+      };
+
+      beforeEach(() => {
+        prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      });
+
+      it('recusa aprovar quando o cupom do link venceu e o código está no texto', async () => {
+        prisma.salesPost.findFirst.mockResolvedValueOnce(withCoupon);
+        prisma.affiliateLink.findFirst
+          .mockResolvedValueOnce({ coupon: { code: 'VERAO10' } }) // link tem cupom
+          .mockResolvedValueOnce(null); // mas ele não é mais vendável
+
+        await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
+
+        expect(prisma.affiliateLink.findFirst.mock.calls[1][0].where).toMatchObject({
+          id: 'link-1',
+          userId: 'user-1',
+          coupon: { status: 'ACTIVE' },
+        });
+        expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+        expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+      });
+
+      it('aprova quando o cupom ainda vale', async () => {
+        prisma.salesPost.findFirst
+          .mockResolvedValueOnce(withCoupon)
+          .mockResolvedValueOnce({ id: 'post-1', targets: [] });
+        prisma.affiliateLink.findFirst
+          .mockResolvedValueOnce({ coupon: { code: 'VERAO10' } })
+          .mockResolvedValueOnce({ id: 'link-1' });
+
+        await service.approve('user-1', 'post-1');
+
+        expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
+      });
+
+      it('cupom vencido que não aparece no texto não bloqueia', async () => {
+        prisma.salesPost.findFirst
+          .mockResolvedValueOnce({ ...withCoupon, message: 'Oferta sem cupom' })
+          .mockResolvedValueOnce({ id: 'post-1', targets: [] });
+        prisma.affiliateLink.findFirst.mockResolvedValueOnce({ coupon: { code: 'VERAO10' } });
+
+        await service.approve('user-1', 'post-1');
+
+        expect(prisma.affiliateLink.findFirst).toHaveBeenCalledTimes(1);
+        expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
+      });
+    });
+
     it('enfileira o dispatch quando todos os canais continuam ativos e do usuário', async () => {
       prisma.salesPost.findFirst
         .mockResolvedValueOnce(draft)
