@@ -42,7 +42,7 @@ export interface BotsSummary {
   periodDays: number;
   totals: { sent: number; failed: number; pending: number; clicks: number };
   /** Consumo da cota mensal de publicações do plano (mês corrente); `limit` nulo = ilimitado. */
-  usage: { used: number; limit: number | null };
+  usage: { used: number; limit: number | null; extra: number };
   /** Bots conectados e o teto de bots do plano (nulo = ilimitado). */
   connectionUsage: { used: number; limit: number | null };
   bots: BotSummary[];

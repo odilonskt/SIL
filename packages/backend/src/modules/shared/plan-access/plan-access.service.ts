@@ -2,6 +2,7 @@ import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nest
 import { ConfigService } from '@nestjs/config';
 import { Marketplace, SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { consumePublicationPack, getPublicationPackBalance } from './publication-pack';
 
 interface SubscriptionValidity {
   status: string;
@@ -16,7 +17,10 @@ function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean
 }
 
 /** Cliente Prisma (ou transação) que `assertCanPublish` precisa: assinatura e contagem de posts. */
-export type PublishQuotaClient = Pick<PrismaService, 'subscription' | 'salesPost'>;
+export type PublishQuotaClient = Pick<
+  PrismaService,
+  'subscription' | 'salesPost' | 'publicationPackCredit'
+>;
 /** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
@@ -403,6 +407,11 @@ export class PlanAccessService {
     });
 
     if (usedThisMonth >= limit) {
+      // Passou da cota do plano: usa uma unidade do pacote de posts extras (#557), do que vence primeiro. Roda no
+      // mesmo `db` da checagem, então dentro da transação do compositor o consumo e a criação do post são atômicos.
+      if (await consumePublicationPack(db, userId)) {
+        return;
+      }
       throw new ForbiddenException(`Limite de ${limit} publicações por mês do seu plano atingido`);
     }
   }
@@ -440,7 +449,9 @@ export class PlanAccessService {
    * Consumo da cota mensal de publicações, só leitura (mesma contagem de `assertCanPublish`), para o usuário ver
    * quanto já usou. `limit` nulo = ilimitado. Não decide nem altera nada: quem barra é `assertCanPublish`.
    */
-  async getPublicationUsage(userId: string): Promise<{ used: number; limit: number | null }> {
+  async getPublicationUsage(
+    userId: string,
+  ): Promise<{ used: number; limit: number | null; extra: number }> {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
       select: { plan: { select: { maxPublicationsPerMonth: true } } },
@@ -452,7 +463,11 @@ export class PlanAccessService {
         createdAt: { gte: startOfCurrentMonth() },
       },
     });
-    return { used, limit: subscription?.plan.maxPublicationsPerMonth ?? null };
+    return {
+      used,
+      limit: subscription?.plan.maxPublicationsPerMonth ?? null,
+      extra: await getPublicationPackBalance(this.prisma, userId),
+    };
   }
 
   /**

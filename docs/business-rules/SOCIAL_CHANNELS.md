@@ -131,6 +131,12 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
   todas as rotas de `/automation/posts`: sem login 401, token falso, expirado ou sessão revogada 401, sem assinatura,
   cancelada, vencida ou plano sem automação 403, plano pago passa). Falta: composer com plano sem automação (depende
   da decisão de produto acima).
+- **Pacote de posts extras (#557, etapa 1):** passou da cota mensal, `assertCanPublish` gasta 1 unidade do saldo do
+  usuário (`PublicationPackCredit`, o pacote que vence primeiro, compare-and-set, no mesmo cliente/transação da
+  checagem) antes de recusar com 403. Crédito idempotente por `paymentId`; pacote vencido não conta. Decisão do dono em
+  2026-11-16: pacote de 250 posts por R$ 59; validade `months12` (padrão) ou `endOfMonth` (a confirmar qual vale).
+  **Ainda não há compra**: Checkout e webhook são a etapa 2 (`openspec/changes/add-extra-publication-packs`).
+  `shared/plan-access/publication-pack.ts`; `publication-pack.spec.ts`, `plan-access.service.spec.ts`.
 
 ### BR-CHAN-001 — Vínculo de conta do Telegram/Discord só pelo dono
 

@@ -32,7 +32,7 @@ interface BotSummary {
 interface BotsSummary {
   periodDays: number;
   totals: { sent: number; failed: number; pending: number; clicks: number };
-  usage: { used: number; limit: number | null };
+  usage: { used: number; limit: number | null; extra: number };
   connectionUsage: { used: number; limit: number | null };
   bots: BotSummary[];
 }
@@ -182,11 +182,18 @@ export function MyBotsPage(): React.JSX.Element {
                   {summary.usage.limit === null ? " (sem limite)" : ` de ${summary.usage.limit}`}
                 </span>
               </p>
-              {summary.usage.limit !== null && summary.usage.used >= summary.usage.limit && (
-                <p className="mt-1 text-sm text-destructive">
-                  Limite do plano atingido: novas publicações serão recusadas.
+              {summary.usage.extra > 0 && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Pacote de posts extras: {summary.usage.extra} disponíveis.
                 </p>
               )}
+              {summary.usage.limit !== null &&
+                summary.usage.used >= summary.usage.limit &&
+                summary.usage.extra === 0 && (
+                  <p className="mt-1 text-sm text-destructive">
+                    Limite do plano atingido: novas publicações serão recusadas.
+                  </p>
+                )}
             </CardContent>
           </Card>
 

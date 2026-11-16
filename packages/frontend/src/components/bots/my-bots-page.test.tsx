@@ -29,7 +29,7 @@ const summary = {
       consecutiveFailures: 3,
     },
   ],
-  usage: { used: 12, limit: 50 },
+  usage: { used: 12, limit: 50, extra: 30 },
   connectionUsage: { used: 1, limit: 1 },
 };
 
@@ -62,6 +62,7 @@ describe("MyBotsPage", () => {
     expect(await screen.findByText(/3 envios seguidos falharam/)).toBeInTheDocument();
     expect(screen.getByText("Publicações do plano neste mês")).toBeInTheDocument();
     expect(screen.getByText(/de 50/)).toBeInTheDocument();
+    expect(screen.getByText("Pacote de posts extras: 30 disponíveis.")).toBeInTheDocument();
   });
 
   it("mostra os bots do plano e avisa quando o teto foi usado", async () => {

@@ -23,6 +23,12 @@ Stripe, que soma à cota do mês. Sem fatura surpresa e simples de testar.
 ## Impact
 
 - Tabela nova (migração expand-only), `payments` (Checkout e webhook), `plan-access.service.ts`, tela de Bots.
-- **Em aberto, bloqueia a implementação, decisão do dono:** tamanho do pacote (quantos posts), preço, moeda e validade
-  do saldo (expira no fim do mês ou acumula). O preço não é inventado aqui: vira Price do Stripe com `lookup_key`
-  só depois que o dono definir. Stripe Tax indisponível no país (registrado em 2026-11-16).
+- **Decidido pelo dono em 2026-11-16:** pacote de **250 posts por R$ 59**. Validade: o dono marcou "ambos"
+  (acumular 12 meses e expirar no fim do mês), o que se contradiz; a base aceita as duas (`PackValidity`:
+  `months12` e `endOfMonth`) e o padrão é `months12` (recomendado). **A confirmar:** qual vale na compra.
+- **Em duas etapas.** Etapa 1 (feita): modelo `PublicationPackCredit`, crédito idempotente por `paymentId`, consumo
+  atômico em `assertCanPublish` e saldo na tela de Bots. Etapa 2 (pendente, **por agente Stripe + QA + segurança**, é
+  fluxo de pagamento): Checkout de pagamento único do pacote, crédito no webhook confirmado, estorno e disputa
+  revogando o saldo (`revokePublicationPack`) e reconciliação. `Payment` é centrado em plano (`planId`): precisa de um
+  tipo de produto ou referência do pacote, sem quebrar a reconciliação existente. O Price do pacote (250 posts, R$ 59)
+  só é criado no Stripe de teste na etapa 2. Stripe Tax indisponível no país (registrado em 2026-11-16).

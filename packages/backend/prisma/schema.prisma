@@ -61,6 +61,7 @@ model User {
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
   channelLists              ChannelList[]
+  publicationPackCredits    PublicationPackCredit[]
   marketplacePreviewUsages  MarketplacePreviewUsage[]
   clickDailies              AffiliateLinkClickDaily[]
   channelPerformanceDailies ChannelPerformanceDaily[]
@@ -402,6 +403,22 @@ model Subscription {
   plan      Plan               @relation(fields: [planId], references: [id])
 
   @@index([planId])
+}
+
+// Saldo de publicações extras comprado em pacote (#557). Cada linha é um pacote: `remaining` desce 1 por publicação
+// que passa da cota mensal do plano, do pacote que vence primeiro. `paymentId` (sem FK, como Payment.planId) faz o
+// crédito ser idempotente: um pagamento credita uma vez só. Pacote vencido (`expiresAt`) não é usado.
+model PublicationPackCredit {
+  id        String   @id @default(uuid())
+  userId    String
+  quantity  Int
+  remaining Int
+  expiresAt DateTime
+  paymentId String?  @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model Plan {

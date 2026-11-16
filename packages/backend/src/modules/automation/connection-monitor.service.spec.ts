@@ -27,7 +27,7 @@ describe('ConnectionMonitorService', () => {
     };
     crypto = { decrypt: jest.fn() };
     planAccess = {
-      getPublicationUsage: jest.fn().mockResolvedValue({ used: 0, limit: null }),
+      getPublicationUsage: jest.fn().mockResolvedValue({ used: 0, limit: null, extra: 0 }),
       getConnectionUsage: jest.fn().mockResolvedValue({ used: 0, limit: null }),
     };
     service = new ConnectionMonitorService(
@@ -145,10 +145,10 @@ describe('ConnectionMonitorService', () => {
     });
 
     it('devolve o consumo da cota do plano do próprio usuário', async () => {
-      planAccess.getPublicationUsage.mockResolvedValue({ used: 12, limit: 50 });
+      planAccess.getPublicationUsage.mockResolvedValue({ used: 12, limit: 50, extra: 30 });
       const result = await service.summary('u1', 30);
       expect(planAccess.getPublicationUsage).toHaveBeenCalledWith('u1');
-      expect(result.usage).toEqual({ used: 12, limit: 50 });
+      expect(result.usage).toEqual({ used: 12, limit: 50, extra: 30 });
       planAccess.getConnectionUsage.mockResolvedValue({ used: 2, limit: 5 });
       expect((await service.summary('u1', 30)).connectionUsage).toEqual({ used: 2, limit: 5 });
     });

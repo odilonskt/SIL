@@ -1,11 +1,10 @@
 # Tasks
 
-Executor: `backend`, `stripe` (modo teste apenas), depois `frontend`. **Bloqueado até o dono definir tamanho, preço
-e validade do pacote.**
+Executor: `backend`, `stripe` (modo teste apenas), depois `frontend`. Etapa 1 feita (itens 1.x). Etapa 2 (itens 2.x) vai por agente Stripe + QA + segurança.
 
 ## 1. Saldo e cota
-- [ ] 1.1 Testes (falhando) de `assertCanPublish` com saldo: usa cota, depois saldo, depois recusa.
-- [ ] 1.2 Migração nova (expand-only) do saldo; consumo atômico (sem saldo negativo sob concorrência).
+- [x] 1.1 Testes (falhando) de `assertCanPublish` com saldo: usa cota, depois saldo, depois recusa.
+- [x] 1.2 Migração nova (expand-only) do saldo; consumo atômico (sem saldo negativo sob concorrência).
 
 ## 2. Compra
 - [ ] 2.1 Criar o Price do pacote no Stripe de teste (`lookup_key`) com os valores do dono.
