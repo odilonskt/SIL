@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import "./globals.css";
 import { getLocaleDirection, type Locale } from "@/i18n/config";
-import { getSiteUrl, OG_LOCALES, SITE_NAME } from "@/lib/seo";
+import { getSiteUrl, getVerification, OG_LOCALES, SITE_NAME } from "@/lib/seo";
 
 import { Providers } from "./providers";
 
@@ -23,7 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
     // Sem title.template: as páginas já definem o título completo ("X | SIL").
     title,
     description,
+    // Google ignora meta keywords; Bing e outros buscadores ainda leem. O peso real está em título, descrição e títulos de seção.
+    keywords: t("keywords").split(",").map((k) => k.trim()),
     applicationName: SITE_NAME,
+    verification: getVerification(),
     openGraph: {
       type: "website",
       siteName: SITE_NAME,

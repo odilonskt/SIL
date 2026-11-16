@@ -28,6 +28,19 @@ export function getSiteUrl(): string {
   return raw.replace(/\/+$/, "");
 }
 
+/**
+ * Códigos de verificação de propriedade (Google Search Console e Bing Webmaster): saem como <meta> só quando a
+ * variável existe no build. Não são segredo: ficam no HTML público.
+ */
+export function getVerification() {
+  const google = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
+  return {
+    ...(google ? { google } : {}),
+    ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+  };
+}
+
 export function absoluteUrl(path = "/"): string {
   return `${getSiteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
@@ -74,3 +87,17 @@ export function localizedAlternates(path: string, locale: Locale) {
   languages["x-default"] = absoluteUrl(path);
   return { canonical: absoluteUrl(localePath(path, locale)), languages };
 }
+
+/**
+ * Robôs de assistentes e buscas de IA (citam o site em respostas). Rastreadores de treinamento (GPTBot, ClaudeBot,
+ * Google-Extended, CCBot...) ficam de fora de propósito: seguem a regra "*" e a decisão de liberar ou bloquear é do dono.
+ */
+export const AI_ASSISTANT_BOTS = [
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Claude-SearchBot",
+  "Claude-User",
+  "DuckAssistBot",
+] as const;

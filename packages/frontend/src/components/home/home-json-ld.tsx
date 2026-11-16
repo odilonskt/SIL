@@ -2,14 +2,16 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import type { Locale } from "@/i18n/config";
 import { localePath } from "@/i18n/paths";
+import { serializeJsonLd } from "@/lib/json-ld";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 
 import { FAQ_ITEMS } from "./faq-section";
 
-/** JSON-LD verdadeiro: só Organization e FAQPage do texto visível, sem dados de prova social (sem dado real). */
+/** JSON-LD verdadeiro: Organization, WebSite, SoftwareApplication (sem preço) e FAQPage do texto visível, sem prova social. */
 export async function HomeJsonLd() {
   const nav = await getTranslations("Nav");
   const t = await getTranslations("FAQ");
+  const seo = await getTranslations("Seo");
   const url = absoluteUrl(localePath("/", (await getLocale()) as Locale));
 
   const data = [
@@ -20,6 +22,16 @@ export async function HomeJsonLd() {
       url,
     },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: seo("description"),
+      keywords: seo("keywords"),
+    },
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
@@ -34,8 +46,8 @@ export async function HomeJsonLd() {
   return (
     <script
       type="application/ld+json"
-      // "<" escapado para o texto das mensagens nunca fechar a tag <script>.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replaceAll("<", "\u003c") }}
+      // "<" escapado (serializeJsonLd): o texto das mensagens nunca fecha a tag <script>.
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
     />
   );
 }

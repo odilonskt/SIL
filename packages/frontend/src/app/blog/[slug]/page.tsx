@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BlogJsonLd } from "@/components/blog/blog-json-ld";
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import {
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   return {
     title: `${page.data.title} | Blog SIL`,
     description: page.data.description,
+    keywords: page.data.keywords,
     alternates: { canonical: page.url },
     openGraph: {
       type: "article",
@@ -39,6 +41,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       description: page.data.description,
       publishedTime: page.data.date,
       ...(page.data.author ? { authors: [page.data.author] } : {}),
+      ...(page.data.keywords ? { tags: page.data.keywords } : {}),
     },
   };
 }
@@ -55,6 +58,14 @@ export default async function BlogPostPage({ params }: Readonly<BlogPostPageProp
 
   return (
     <div className="min-h-screen bg-background">
+      <BlogJsonLd
+        title={page.data.title}
+        description={page.data.description}
+        url={page.url}
+        date={page.data.date}
+        author={page.data.author}
+        keywords={page.data.keywords}
+      />
       <SiteHeader />
       <main
         id="conteudo-principal"

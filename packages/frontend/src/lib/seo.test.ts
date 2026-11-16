@@ -1,6 +1,6 @@
 import { locales } from "@/i18n/config";
 
-import { absoluteUrl, getSiteUrl, localizedAlternates, NOINDEX_PREFIXES, OG_LOCALES, PUBLIC_STATIC_PATHS } from "./seo";
+import { absoluteUrl, getSiteUrl, getVerification, localizedAlternates, NOINDEX_PREFIXES, OG_LOCALES, PUBLIC_STATIC_PATHS } from "./seo";
 
 describe("seo", () => {
   const original = process.env.NEXT_PUBLIC_APP_URL;
@@ -45,5 +45,26 @@ describe("seo", () => {
       "x-default": "https://exemplo.com.br/precos",
     });
     expect(Object.keys(alt.languages)).toHaveLength(8);
+  });
+
+  it("verificação de Google e Bing só aparece quando a variável existe", () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    delete process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+    expect(getVerification()).toEqual({});
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = " abc123 ";
+    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION = "def456";
+    expect(getVerification()).toEqual({ google: "abc123", other: { "msvalidate.01": "def456" } });
+    delete process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    delete process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+  });
+
+  it("títulos e descrições do SEO cabem no resultado do Google", () => {
+    const limit = (code: string) => (["zh", "ja", "ko"].includes(code) ? 90 : 160);
+    for (const code of locales) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const seo = (require(`../../messages/${code}.json`) as { Seo: Record<string, string> }).Seo;
+      expect(seo.title.length).toBeLessThanOrEqual(60);
+      expect(seo.description.length).toBeLessThanOrEqual(limit(code));
+    }
   });
 });

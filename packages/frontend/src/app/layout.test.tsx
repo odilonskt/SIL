@@ -32,6 +32,7 @@ describe("RootLayout", () => {
     expect(meta.metadataBase).toBeInstanceOf(URL);
     expect(meta.title).toBe("Seo.title");
     expect(meta.description).toBe("Seo.description");
+    expect(meta.keywords).toEqual(["Seo.keywords"]);
     expect(meta.openGraph).toMatchObject({ type: "website", siteName: "SIL", locale: "ja_JP" });
     expect(meta.twitter).toMatchObject({ card: "summary" });
   });

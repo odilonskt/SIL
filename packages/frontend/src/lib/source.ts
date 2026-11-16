@@ -14,6 +14,7 @@ export const blogCollection = defineCollections({
     description: z.string(),
     date: z.string(),
     author: z.string().optional(),
+    keywords: z.array(z.string()).optional(),
     published: z.boolean().default(true),
   }),
 });
