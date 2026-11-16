@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { BackToTopButton } from "@/components/home/back-to-top-button";
 import { CtaSection } from "@/components/home/cta-section";
 import { FaqSection } from "@/components/home/faq-section";
@@ -8,6 +10,8 @@ import { IntegrationsSection } from "@/components/home/integrations-section";
 import { PlansSection } from "@/components/home/plans-section";
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

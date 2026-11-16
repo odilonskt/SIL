@@ -763,5 +763,9 @@
     "retry": "Reintentar",
     "liveLoading": "Cargando análisis…",
     "liveLoaded": "Análisis actualizado."
+  },
+  "Seo": {
+    "title": "SIL | Automatización de marketing de afiliados",
+    "description": "Genera enlaces oficiales de afiliado de los principales marketplaces, crea campañas con filtros reales de oferta, publica automáticamente en tus canales y sigue las métricas de clics."
   }
 }

@@ -763,5 +763,9 @@
     "retry": "Try again",
     "liveLoading": "Loading analytics…",
     "liveLoaded": "Analytics updated."
+  },
+  "Seo": {
+    "title": "SIL | Affiliate marketing automation",
+    "description": "Generate official affiliate links for the top marketplaces, build campaigns with real offer filters, publish automatically to your channels and track click metrics."
   }
 }

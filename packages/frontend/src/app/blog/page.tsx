@@ -10,6 +10,7 @@ import { getBlogPosts } from "@/lib/source";
 export const metadata: Metadata = {
   title: "Blog | SIL",
   description: "Dicas e novidades sobre automação de marketing de afiliados",
+  alternates: { canonical: "/blog" },
 };
 
 function formatDate(date: string) {

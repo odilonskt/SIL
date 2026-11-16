@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${t("title")} | SIL`,
     description: t("description"),
+    alternates: { canonical: "/precos" },
   };
 }
 
