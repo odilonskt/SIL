@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from 'generated/prisma/client';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { fetchWithTimeout } from '../shared/http/fetch-with-timeout';
@@ -17,6 +18,7 @@ export class SocialConnectionsService {
   constructor(
     private prisma: PrismaService,
     private cryptoService: CredentialCryptoService,
+    private planAccess: PlanAccessService,
   ) {}
 
   async createOrUpdate(userId: string, dto: CreateSocialConnectionDto) {
@@ -55,22 +57,26 @@ export class SocialConnectionsService {
       });
     }
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'SOCIAL_CONNECTION_CREATED',
-        entity: 'SocialConnection',
-        entityId: '',
-        userId,
-      },
-    });
+    // Teto de grupos/canais do plano, sob trava do usuário e na mesma transação da criação.
+    return this.prisma.$transaction(async (tx) => {
+      await this.planAccess.assertCanCreateConnection(userId, tx);
+      await tx.auditLog.create({
+        data: {
+          action: 'SOCIAL_CONNECTION_CREATED',
+          entity: 'SocialConnection',
+          entityId: '',
+          userId,
+        },
+      });
 
-    return this.prisma.socialConnection.create({
-      data: {
-        userId,
-        platform,
-        credential: encryptedCredential,
-        label: `${dto.provider} Connection`,
-      },
+      return tx.socialConnection.create({
+        data: {
+          userId,
+          platform,
+          credential: encryptedCredential,
+          label: `${dto.provider} Connection`,
+        },
+      });
     });
   }
 

@@ -17,6 +17,11 @@ function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean
 
 /** Cliente Prisma (ou transação) que `assertCanPublish` precisa: assinatura e contagem de posts. */
 export type PublishQuotaClient = Pick<PrismaService, 'subscription' | 'salesPost'>;
+/** Transação que `assertCanCreateConnection` precisa: assinatura, contagem de conexões e a trava por usuário. */
+export type ConnectionQuotaClient = Pick<
+  PrismaService,
+  'subscription' | 'socialConnection' | '$executeRaw'
+>;
 /** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
@@ -404,6 +409,46 @@ export class PlanAccessService {
 
     if (usedThisMonth >= limit) {
       throw new ForbiddenException(`Limite de ${limit} publicações por mês do seu plano atingido`);
+    }
+  }
+
+  /**
+   * Teto de grupos/canais conectados (`Plan.maxSocialConnections`; nulo = ilimitado, 0 = nenhum). Único ponto da
+   * regra: todo caminho que cria `SocialConnection` chama isto DENTRO da transação da criação. A trava por usuário
+   * (advisory, solta no fim da transação) faz duas criações simultâneas com uma vaga só não passarem as duas. Conta
+   * todas as conexões, ativas ou não; quem passa do teto por downgrade mantém as que tem e só não cria novas.
+   */
+  async assertCanCreateConnection(userId: string, db: ConnectionQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`social-connection:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxSocialConnections: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para conectar grupos ou canais');
+    }
+
+    const limit = subscription?.plan.maxSocialConnections;
+    if (limit == null) {
+      return;
+    }
+    if (limit === 0) {
+      throw new ForbiddenException(
+        'Seu plano não inclui conexão de grupos ou canais. Assine um plano com automação',
+      );
+    }
+
+    const used = await db.socialConnection.count({ where: { userId } });
+    if (used >= limit) {
+      throw new ForbiddenException(
+        `Limite de ${limit} grupos ou canais conectados do seu plano atingido`,
+      );
     }
   }
 
