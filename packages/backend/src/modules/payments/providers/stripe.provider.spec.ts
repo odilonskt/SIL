@@ -289,6 +289,15 @@ describe('StripeProvider', () => {
       });
     });
 
+    it('adaptive pricing desligado: a Stripe não converte o valor para a moeda local do cliente', async () => {
+      const { provider } = build();
+      const create = withCreate(provider);
+
+      await provider.createCheckout(full);
+
+      expect(create.mock.calls[0][0].adaptive_pricing).toEqual({ enabled: false });
+    });
+
     it('Stripe Tax desligado por padrão: sem automatic_tax', async () => {
       const { provider } = build();
       const create = withCreate(provider);

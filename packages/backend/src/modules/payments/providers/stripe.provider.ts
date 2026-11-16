@@ -67,6 +67,9 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
+        // Sem conversão cambial (BR-PAY-010): o cliente paga na moeda e no valor que o servidor calculou. O
+        // adaptive pricing da Stripe vem ligado por padrão e converteria para a moeda local do cliente.
+        adaptive_pricing: { enabled: false },
         client_reference_id: params.paymentId ?? params.externalReference,
         ...(hasMetadata && { metadata, payment_intent_data: { metadata } }),
         ...(params.expiresAt && { expires_at: Math.floor(params.expiresAt.getTime() / 1000) }),

@@ -59,6 +59,9 @@ errado nunca ativa plano por valor menor. O catálogo da conta de teste foi cria
 produção, criar os mesmos Products e Prices (mesmos ids e `lookup_key`) na conta live antes de depender deles.
 Valores USD/EUR são a proposta do seed, ainda sem aprovação do produto (BR-PAY-010).
 
+Toda sessão vai com `adaptive_pricing: { enabled: false }`: a Stripe vem com o adaptive pricing ligado e, ligado,
+converteria o valor para a moeda local do cliente, o que contradiz "sem conversão cambial" (BR-PAY-010).
+
 ## Prazo e expiração
 
 A sessão é criada com `expires_at = agora + TTL + 1 min` (a folga evita que um TTL de 30 min chegue à Stripe com
