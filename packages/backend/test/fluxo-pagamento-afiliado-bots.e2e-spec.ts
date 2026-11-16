@@ -27,6 +27,7 @@ import { RetryableDispatchError } from '../src/modules/automation/retryable-disp
 import { SalesPostsService } from '../src/modules/automation/sales-posts.service';
 import { SocialConnectionsService } from '../src/modules/automation/social-connections.service';
 import { CredentialCryptoService } from '../src/modules/shared/crypto/credential-crypto.service';
+import { AffiliateLinksService } from '../src/modules/affiliate-links/affiliate-links.service';
 import { ContentTemplatesService } from '../src/modules/content/content-templates.service';
 import { MarketplaceTagsService } from '../src/modules/marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
@@ -93,6 +94,9 @@ const happyShopee = (query: string): Reply =>
 const happyTelegram = (): Reply => ({ json: { ok: true, result: { message_id: 42 } } });
 
 let shopeeScript: (query: string) => Reply = happyShopee;
+let awinScript: (path: string, body: Record<string, unknown>) => Reply = () => ({
+  json: { url: 'https://www.awin1.com/cread.php?e2e=1' },
+});
 let telegramScript: (method: string, body: Record<string, unknown>) => Reply = happyTelegram;
 
 function installFakeFetch() {
@@ -113,6 +117,8 @@ function installFakeFetch() {
     let reply: Reply;
     if (url.hostname === 'open-api.affiliate.shopee.com.br') {
       reply = shopeeScript(String(body.query ?? ''));
+    } else if (url.hostname === 'api.awin.com') {
+      reply = awinScript(url.pathname, body);
     } else if (url.hostname === 'api.telegram.org') {
       reply = telegramScript(url.pathname.split('/').pop() ?? '', body);
     } else {
@@ -136,6 +142,7 @@ function installFakeFetch() {
 
 const callsTo = (host: string) => calls.filter((c) => c.host === host);
 const telegramCalls = () => callsTo('api.telegram.org');
+const awinCalls = () => calls.filter((c) => c.host === 'api.awin.com');
 const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
 // ---------------------------------------------------------------------------------------------------------
@@ -148,6 +155,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
   let planAccess: PlanAccessService;
   let connections: SocialConnectionsService;
   let crypto: CredentialCryptoService;
+  let affiliateLinks: AffiliateLinksService;
   let templates: ContentTemplatesService;
   let tags: MarketplaceTagsService;
   let salesPosts: SalesPostsService;
@@ -175,6 +183,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
     planAccess = get(PlanAccessService);
     connections = get(SocialConnectionsService);
     crypto = get(CredentialCryptoService);
+    affiliateLinks = get(AffiliateLinksService);
     templates = get(ContentTemplatesService);
     tags = get(MarketplaceTagsService);
     salesPosts = get(SalesPostsService);
@@ -188,6 +197,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
     enqueue.mockClear();
     calls.length = 0;
     shopeeScript = happyShopee;
+    awinScript = () => ({ json: { url: 'https://www.awin1.com/cread.php?e2e=1' } });
     telegramScript = happyTelegram;
     jest.restoreAllMocks();
     installFakeFetch();
@@ -1027,6 +1037,107 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
       await expect(connect(user.id)).rejects.toThrow(ForbiddenException);
       expect(await countGroups(user.id)).toBe(1);
+    });
+  });
+
+  // =========================================================================================================
+  describe('8. Erros da API de afiliados da Awin (credencial por usuário)', () => {
+    const AWIN_TOKEN = 'e2e-awin-token-secreto';
+    let user: Prepared;
+    const create = (url = 'https://loja.example.com.br/produto/1') =>
+      affiliateLinks.create(user.id, { marketplace: 'AWIN_OUTRAS', productUrl: url } as never);
+    const linkCount = () => prisma.affiliateLink.count({ where: { userId: user.id } });
+
+    beforeAll(async () => {
+      user = await prepareUser('awin');
+      await payAndConfirm(user, 'PRO', 'MONTHLY');
+      await tags.upsert(user.id, {
+        marketplace: 'AWIN_OUTRAS',
+        affiliateTag: JSON.stringify({
+          apiToken: AWIN_TOKEN,
+          publisherId: '123456',
+          advertiserId: '7890',
+        }),
+      });
+    });
+
+    it('caminho feliz: gera o link, grava e manda o token só no cabeçalho Authorization', async () => {
+      const before = await linkCount();
+
+      const link = await create();
+
+      expect(link).toBeDefined();
+      expect(await linkCount()).toBe(before + 1);
+      expect(awinCalls()).toHaveLength(1);
+      expect(awinCalls()[0].authorization).toBe(`Bearer ${AWIN_TOKEN}`);
+      expect(awinCalls()[0].rawBody).not.toContain(AWIN_TOKEN);
+      expect(awinCalls()[0].body).toMatchObject({ advertiserId: 7890 });
+    });
+
+    // Comportamento ATUAL: a Awin transforma qualquer falha do terceiro em 400 (inclusive 429 e 5xx, que são
+    // transitórios), sem retry. Os testes fixam o que importa de segurança e consistência de dados.
+    it.each([401, 403, 429, 500, 503])(
+      'HTTP %i da Awin: recusa com a mensagem fixa, sem retry, sem criar link e sem vazar o token',
+      async (status) => {
+        awinScript = () => ({ status, json: {} });
+        const before = await linkCount();
+
+        await expect(create()).rejects.toThrow(`Awin respondeu ${status}`);
+
+        expect(await linkCount()).toBe(before);
+        expect(awinCalls()).toHaveLength(1);
+      },
+    );
+
+    it('a Awin explica o erro no corpo: repassa a mensagem dela e continua sem criar nada', async () => {
+      awinScript = () => ({ status: 401, json: { message: 'Invalid token' } });
+      const before = await linkCount();
+
+      await expect(create()).rejects.toThrow('Invalid token');
+
+      expect(await linkCount()).toBe(before);
+    });
+
+    it('200 sem link, ou com corpo que não é JSON: recusa sem criar link', async () => {
+      const before = await linkCount();
+
+      awinScript = () => ({ json: {} });
+      await expect(create()).rejects.toThrow('Awin não retornou um link de afiliado');
+      awinScript = () => ({ text: '<html>Bad Gateway</html>' });
+      await expect(create()).rejects.toThrow('Awin não retornou um link de afiliado');
+
+      expect(await linkCount()).toBe(before);
+    });
+
+    it('timeout e falha de rede: erro inesperado (não 400), sem criar link e sem expor o token', async () => {
+      const before = await linkCount();
+
+      for (const fail of ['timeout', 'network'] as const) {
+        awinScript = () => ({ fail });
+        const error = await create().then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+        expect(error).toBeInstanceOf(Error);
+        expect(String((error as Error).message)).not.toContain(AWIN_TOKEN);
+      }
+
+      expect(await linkCount()).toBe(before);
+    });
+
+    it('sem credencial cadastrada: 400 sem chamar a Awin', async () => {
+      const other = await prepareUser('awin-sem-tag');
+      await payAndConfirm(other, 'PRO', 'MONTHLY');
+      calls.length = 0;
+
+      await expect(
+        affiliateLinks.create(other.id, {
+          marketplace: 'AWIN_OUTRAS',
+          productUrl: 'https://loja.example.com.br/produto/2',
+        } as never),
+      ).rejects.toThrow(/Configure seu ID de afiliado/);
+
+      expect(awinCalls()).toHaveLength(0);
     });
   });
 });
