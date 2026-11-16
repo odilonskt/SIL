@@ -1,22 +1,22 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 
-import Link from 'next/link';
+import Link from "next/link";
 
-import { BotLogsSection } from '@/components/automations/bot-logs-section';
+import { BotLogsSection } from "@/components/automations/bot-logs-section";
 import {
   PLATFORM_LABEL,
   type SocialConnection,
   type SocialPlatform,
-} from '@/components/automations/types';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import api from '@/lib/api';
-import { getApiErrorMessage } from '@/lib/errors';
-import { safeExternalRedirect } from '@/lib/safe-redirect';
+} from "@/components/automations/types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import api from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
+import { safeExternalRedirect } from "@/lib/safe-redirect";
 
 interface BotSummary {
   connection: { id: string; platform: SocialPlatform; label: string; isActive: boolean };
@@ -68,7 +68,7 @@ function Stat({
 export function MyBotsPage(): React.JSX.Element {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
   const [summary, setSummary] = useState<BotsSummary | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [testing, setTesting] = useState<string | null>(null);
   const [buyingPack, setBuyingPack] = useState(false);
@@ -78,12 +78,12 @@ export function MyBotsPage(): React.JSX.Element {
 
   const load = useCallback(async () => {
     setIsLoading(true);
-    setError('');
+    setError("");
     try {
-      const response = await api.get<BotsSummary>('/automation/bots/summary', { params: { days } });
+      const response = await api.get<BotsSummary>("/automation/bots/summary", { params: { days } });
       setSummary(response.data);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Erro ao carregar os bots'));
+      setError(getApiErrorMessage(err, "Erro ao carregar os bots"));
     } finally {
       setIsLoading(false);
     }
@@ -103,7 +103,7 @@ export function MyBotsPage(): React.JSX.Element {
     } catch (err) {
       setTestResults((current) => ({
         ...current,
-        [id]: { ok: false, message: getApiErrorMessage(err, 'Erro ao testar o bot') },
+        [id]: { ok: false, message: getApiErrorMessage(err, "Erro ao testar o bot") },
       }));
     } finally {
       setTesting(null);
@@ -113,29 +113,29 @@ export function MyBotsPage(): React.JSX.Element {
   // Só o id da oferta: quantidade, validade e preço são do servidor (BR-PAY-021).
   const handleBuyPack = async () => {
     setBuyingPack(true);
-    setError('');
+    setError("");
     try {
       const response = await api.post<{ checkoutUrl: string }>(
-        '/payments/publication-pack/checkout',
-        { offerId: 'pack_250_12m' }
+        "/payments/publication-pack/checkout",
+        { offerId: "pack_250_12m" }
       );
       window.location.href = safeExternalRedirect(response.data.checkoutUrl);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Erro ao iniciar a compra do pacote'));
+      setError(getApiErrorMessage(err, "Erro ao iniciar a compra do pacote"));
       setBuyingPack(false);
     }
   };
 
   const connections: SocialConnection[] = (summary?.bots ?? []).map(({ connection }) => ({
     ...connection,
-    createdAt: '',
+    createdAt: "",
   }));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Envios, falhas e saúde de cada bot. Os cliques ficam em{' '}
+          Envios, falhas e saúde de cada bot. Os cliques ficam em{" "}
           <Link href="/analytics" className="underline">
             Análises
           </Link>
@@ -171,7 +171,7 @@ export function MyBotsPage(): React.JSX.Element {
             <Stat
               label={
                 summary.connectionUsage.limit === null
-                  ? 'Bots conectados (sem limite)'
+                  ? "Bots conectados (sem limite)"
                   : `Bots conectados (limite ${summary.connectionUsage.limit})`
               }
               value={summary.connectionUsage.used}
@@ -197,7 +197,7 @@ export function MyBotsPage(): React.JSX.Element {
               <p className="text-2xl font-semibold">
                 {summary.usage.used}
                 <span className="text-base font-normal text-muted-foreground">
-                  {summary.usage.limit === null ? ' (sem limite)' : ` de ${summary.usage.limit}`}
+                  {summary.usage.limit === null ? " (sem limite)" : ` de ${summary.usage.limit}`}
                 </span>
               </p>
               {summary.usage.extra > 0 && (
@@ -221,8 +221,8 @@ export function MyBotsPage(): React.JSX.Element {
                   onClick={() => void handleBuyPack()}
                 >
                   {buyingPack
-                    ? 'Abrindo o pagamento...'
-                    : 'Comprar 250 posts (validade de 12 meses)'}
+                    ? "Abrindo o pagamento..."
+                    : "Comprar 250 posts (validade de 12 meses)"}
                 </Button>
               )}
             </CardContent>
@@ -235,7 +235,7 @@ export function MyBotsPage(): React.JSX.Element {
             <CardContent>
               {summary.bots.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Nenhum bot conectado ainda. Conecte um canal em{' '}
+                  Nenhum bot conectado ainda. Conecte um canal em{" "}
                   <Link href="/automations" className="underline">
                     Automações
                   </Link>
@@ -262,11 +262,11 @@ export function MyBotsPage(): React.JSX.Element {
                         </Button>
                       </div>
                       <p className="text-muted-foreground">
-                        {bot.sent} enviados · {bot.failed} falhas · {bot.pending} pendentes ·{' '}
+                        {bot.sent} enviados · {bot.failed} falhas · {bot.pending} pendentes ·{" "}
                         {bot.clicks} cliques
                         {bot.successRate !== null && ` · ${bot.successRate}% de sucesso`}
                         {bot.lastSentAt &&
-                          ` · último envio ${new Date(bot.lastSentAt).toLocaleString('pt-BR')}`}
+                          ` · último envio ${new Date(bot.lastSentAt).toLocaleString("pt-BR")}`}
                       </p>
                       {bot.consecutiveFailures >= ATTENTION_FAILURES && (
                         <Alert variant="destructive">
@@ -283,8 +283,8 @@ export function MyBotsPage(): React.JSX.Element {
                         <p
                           className={
                             testResults[bot.connection.id].ok
-                              ? 'text-xs text-muted-foreground'
-                              : 'text-xs text-destructive'
+                              ? "text-xs text-muted-foreground"
+                              : "text-xs text-destructive"
                           }
                         >
                           {testResults[bot.connection.id].message}
