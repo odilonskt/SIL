@@ -105,10 +105,13 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
   `{id, userId, isActive}`.
 - **Fluxo esperado:** post manual nasce `SCHEDULED` e entra na fila.
 - **Fluxos alternativos:** conexão alheia, inativa ou id duplicado → 404; link alheio ou produto não aprovado → 404.
-- **Lacunas:**
-  1. O composer (`POST /sales-posts/compose`, modos de publicar e agendar) não confere `hasAutomationAccess` e não tem
-     `PlanFeatureGuard`: só usuário ativo, assinatura válida e cota (`composer/composer.service.ts:100,129,204`). Se
-     isso é intencional é decisão de produto, ligada à contradição de BR-CAMP-009; **não decidido aqui**.
+- **Lacunas:** nenhuma aberta neste ponto.
+- **Corrigido (decisão do dono em 2026-11-16: "para utilizar os bots tem que fazer pagamento"):** `assertCanPublish`
+  passa a exigir `plan.automaticModeEnabled`. Ele é o ponto único dos caminhos de publicação (composer, posts,
+  campanhas), então o composer (`POST /sales-posts/compose`, publicar e agendar), que não tinha `PlanFeatureGuard` e só
+  conferia assinatura válida e cota, deixa de publicar para FREE (assinatura FREE é válida: ativa e sem vencimento),
+  para Iniciante (sem automação) e para quem teve o plano revogado por estorno. Rascunho do composer continua liberado.
+  Provado em `test/fluxo-pagamento-afiliado-bots.e2e-spec.ts` (Postgres e Redis reais): antes, os três casos davam 201.
 - **Corrigido:** o `/divulgar` do bot chamava `SalesPostsService.create` direto, sem `PlanFeatureGuard`, e
   `assertCanPublish` não olha `automaticModeEnabled`: plano sem automação publicava pelo Telegram. Change
   `fix-telegram-divulgar-plan-gate`.
@@ -119,7 +122,7 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
 - **Impacto no banco:** leitura de `Subscription`/`Plan`; contagem de `SalesPost`.
 - **Impacto na API:** `POST /automation/posts`, `POST /automation/posts/:id/approve`; comando `/divulgar` do bot.
 - **Evidência:** `sales-posts.service.ts:59-92,229-244`; `guards/plan-feature.guard.ts:10-21`;
-  `shared/plan-access/plan-access.service.ts:61-83,172-198`;
+  `shared/plan-access/plan-access.service.ts:61-83,172-198,370-395`;
   `telegram-bot/telegram-product-wizard.service.ts:118-122,452-455`.
 - **Cenários de teste:** existentes `sales-posts.service.spec.ts:75,87,102,116,141,151,166`;
   `plan-access.service.spec.ts:135-198`; `sales-posts.service.spec.ts:290,304` (aprovar com cota estourada → 403);

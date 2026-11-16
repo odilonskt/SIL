@@ -373,12 +373,20 @@ export class PlanAccessService {
       select: {
         status: true,
         expiresAt: true,
-        plan: { select: { maxPublicationsPerMonth: true } },
+        plan: { select: { maxPublicationsPerMonth: true, automaticModeEnabled: true } },
       },
     });
 
     if (!isSubscriptionValid(subscription)) {
       throw new ForbiddenException('Assinatura ativa necessária para publicar automações');
+    }
+    // BR-PUB-003: publicar é recurso pago. A assinatura FREE é válida (ativa e sem vencimento), então só a flag do
+    // plano separa quem pagou. Este é o ponto único dos caminhos de publicação (compositor, posts, campanhas): o
+    // `PlanFeatureGuard` só cobre as rotas HTTP de /automation e deixaria o compositor passar.
+    if (!subscription?.plan.automaticModeEnabled) {
+      throw new ForbiddenException(
+        'Seu plano não inclui publicação automática. Assine um plano com automação para publicar',
+      );
     }
 
     const limit = subscription?.plan.maxPublicationsPerMonth;
