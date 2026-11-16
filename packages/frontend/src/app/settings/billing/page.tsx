@@ -8,9 +8,10 @@ import { BillingPage } from "@/components/settings/billing-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("billing")} | SIL`,
-    description: "Gerencie seu plano e veja seu histórico de pagamentos",
+    description: tDesc("billing"),
   };
 }
 

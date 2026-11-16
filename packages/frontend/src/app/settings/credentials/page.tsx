@@ -6,9 +6,10 @@ import { CredentialsPage } from "@/components/settings/credentials-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("credentials")} | SIL`,
-    description: "Gerencie suas chaves de API e IDs de afiliado",
+    description: tDesc("credentials"),
   };
 }
 

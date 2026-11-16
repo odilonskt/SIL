@@ -9,9 +9,10 @@ import { ProductsSkeleton } from "@/components/skeletons/page-skeletons";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("products")} | SIL`,
-    description: "Catálogo de produtos disponíveis para campanhas e links de afiliado",
+    description: tDesc("products"),
   };
 }
 

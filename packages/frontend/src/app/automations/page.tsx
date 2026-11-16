@@ -14,9 +14,10 @@ import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("automations")} | SIL`,
-    description: "Configure a divulgação automática de links de afiliado no Telegram e WhatsApp",
+    description: tDesc("automations"),
   };
 }
 

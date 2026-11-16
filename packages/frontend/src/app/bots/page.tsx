@@ -6,9 +6,10 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("bots")} | SIL`,
-    description: "Bots e conexões de canal cadastrados na plataforma, com log de publicações",
+    description: tDesc("bots"),
   };
 }
 

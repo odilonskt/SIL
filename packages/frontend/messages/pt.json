@@ -804,5 +804,26 @@
     "billing": "Assinatura e pagamentos",
     "credentials": "Credenciais",
     "users": "Usuários"
+  },
+  "PageDescriptions": {
+    "analytics": "De onde vêm os cliques dos seus links, por canal, público e horário",
+    "automations": "Configure a divulgação automática de links de afiliado no Telegram e no Discord",
+    "bots": "Bots e conexões de canal cadastrados na plataforma, com log de publicações",
+    "affiliateLinks": "Gere e acompanhe seus links de afiliado por marketplace",
+    "feedback": "Avaliações e comentários sobre os produtos",
+    "compose": "Cole o link do produto, veja a prévia por canal e salve o rascunho do anúncio",
+    "notifications": "Avisos sobre a sua conta e suas solicitações",
+    "profile": "Gerencie suas informações pessoais",
+    "products": "Catálogo de produtos disponíveis para campanhas e links de afiliado",
+    "reports": "Acompanhe o desempenho dos seus links de afiliado e da plataforma",
+    "settings": "Gerencie as configurações da sua conta",
+    "billing": "Gerencie seu plano e veja seu histórico de pagamentos",
+    "credentials": "Gerencie suas chaves de API e IDs de afiliado",
+    "users": "Gerencie contas, papéis e acesso à plataforma"
+  },
+  "DashboardHome": {
+    "greeting": "Olá, {name}",
+    "overview": "Visão geral",
+    "subtitle": "Analytics de afiliado em tempo real"
   }
 }

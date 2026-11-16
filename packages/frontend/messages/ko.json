@@ -804,5 +804,26 @@
     "billing": "구독 및 결제",
     "credentials": "자격 증명",
     "users": "사용자"
+  },
+  "PageDescriptions": {
+    "analytics": "링크 클릭이 어디서 오는지 채널, 독자, 시간대별로 확인",
+    "automations": "Telegram과 Discord에 제휴 링크 자동 게시를 설정",
+    "bots": "플랫폼에 등록된 봇과 채널 연결, 게시 로그 포함",
+    "affiliateLinks": "마켓플레이스별로 제휴 링크를 만들고 추적",
+    "feedback": "상품에 대한 평가와 댓글",
+    "compose": "상품 링크를 붙여넣고 채널별 미리보기를 확인한 뒤 초안을 저장",
+    "notifications": "계정과 요청에 대한 알림",
+    "profile": "개인 정보를 관리",
+    "products": "캠페인과 제휴 링크에 사용할 수 있는 상품 카탈로그",
+    "reports": "제휴 링크와 플랫폼의 성과를 확인",
+    "settings": "계정 설정을 관리",
+    "billing": "요금제를 관리하고 결제 내역을 확인",
+    "credentials": "API 키와 제휴 ID를 관리",
+    "users": "계정, 역할, 플랫폼 접근 권한을 관리"
+  },
+  "DashboardHome": {
+    "greeting": "안녕하세요, {name}님",
+    "overview": "개요",
+    "subtitle": "실시간 제휴 분석"
   }
 }

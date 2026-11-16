@@ -804,5 +804,26 @@
     "billing": "Subscription and payments",
     "credentials": "Credentials",
     "users": "Users"
+  },
+  "PageDescriptions": {
+    "analytics": "Where your link clicks come from, by channel, audience and time",
+    "automations": "Set up automatic publishing of affiliate links on Telegram and Discord",
+    "bots": "Bots and channel connections registered on the platform, with a publishing log",
+    "affiliateLinks": "Generate and track your affiliate links by marketplace",
+    "feedback": "Reviews and comments about products",
+    "compose": "Paste the product link, preview it per channel and save the ad draft",
+    "notifications": "Notices about your account and your requests",
+    "profile": "Manage your personal information",
+    "products": "Catalog of products available for campaigns and affiliate links",
+    "reports": "Track the performance of your affiliate links and the platform",
+    "settings": "Manage your account settings",
+    "billing": "Manage your plan and see your payment history",
+    "credentials": "Manage your API keys and affiliate IDs",
+    "users": "Manage accounts, roles and platform access"
+  },
+  "DashboardHome": {
+    "greeting": "Hello, {name}",
+    "overview": "Overview",
+    "subtitle": "Real-time affiliate analytics"
   }
 }

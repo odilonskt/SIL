@@ -6,9 +6,10 @@ import { ChangePasswordForm } from "@/components/settings/change-password-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("settings")} | SIL`,
-    description: "Gerencie as configurações da sua conta",
+    description: tDesc("settings"),
   };
 }
 

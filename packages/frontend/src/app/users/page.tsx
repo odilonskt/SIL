@@ -6,9 +6,10 @@ import { UsersList } from "@/components/users/users-list";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("users")} | SIL`,
-    description: "Gerencie contas, papéis e acesso à plataforma",
+    description: tDesc("users"),
   };
 }
 

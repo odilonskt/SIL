@@ -6,9 +6,10 @@ import { NotificationsList } from "@/components/notifications/notifications-list
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("notifications")} | SIL`,
-    description: "Avisos sobre a sua conta e suas solicitações",
+    description: tDesc("notifications"),
   };
 }
 

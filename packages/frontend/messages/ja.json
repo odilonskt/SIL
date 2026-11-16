@@ -804,5 +804,26 @@
     "billing": "サブスクリプションとお支払い",
     "credentials": "認証情報",
     "users": "ユーザー"
+  },
+  "PageDescriptions": {
+    "analytics": "リンクのクリック元をチャンネル、読者、時間帯別に確認",
+    "automations": "TelegramとDiscordでのアフィリエイトリンク自動投稿を設定",
+    "bots": "プラットフォームに登録されたボットとチャンネル接続、投稿ログ付き",
+    "affiliateLinks": "マーケットプレイスごとにアフィリエイトリンクを作成・管理",
+    "feedback": "商品に関するレビューとコメント",
+    "compose": "商品リンクを貼り付け、チャンネルごとにプレビューして下書きを保存",
+    "notifications": "アカウントとリクエストに関するお知らせ",
+    "profile": "個人情報を管理",
+    "products": "キャンペーンやアフィリエイトリンクで使える商品カタログ",
+    "reports": "アフィリエイトリンクとプラットフォームの成果を確認",
+    "settings": "アカウント設定を管理",
+    "billing": "プランを管理し、支払い履歴を確認",
+    "credentials": "APIキーとアフィリエイトIDを管理",
+    "users": "アカウント、ロール、アクセス権を管理"
+  },
+  "DashboardHome": {
+    "greeting": "こんにちは、{name}さん",
+    "overview": "概要",
+    "subtitle": "アフィリエイト分析をリアルタイムで"
   }
 }

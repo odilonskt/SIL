@@ -804,5 +804,26 @@
     "billing": "订阅与付款",
     "credentials": "凭据",
     "users": "用户"
+  },
+  "PageDescriptions": {
+    "analytics": "查看链接点击来自哪里：按渠道、受众和时段",
+    "automations": "设置在 Telegram 和 Discord 自动发布联盟链接",
+    "bots": "平台上登记的机器人与渠道连接，含发布日志",
+    "affiliateLinks": "按市场平台生成并追踪您的联盟链接",
+    "feedback": "关于商品的评价与评论",
+    "compose": "粘贴商品链接，按渠道预览并保存广告草稿",
+    "notifications": "关于您的账户和请求的通知",
+    "profile": "管理您的个人信息",
+    "products": "可用于推广活动和联盟链接的商品目录",
+    "reports": "追踪您的联盟链接和平台的表现",
+    "settings": "管理您的账户设置",
+    "billing": "管理您的套餐并查看付款记录",
+    "credentials": "管理您的 API 密钥和联盟 ID",
+    "users": "管理账户、角色和平台访问权限"
+  },
+  "DashboardHome": {
+    "greeting": "你好，{name}",
+    "overview": "概览",
+    "subtitle": "实时联盟数据分析"
   }
 }

@@ -6,9 +6,10 @@ import { ReportsPage } from "@/components/reports/reports-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
   return {
     title: `${t("reports")} | SIL`,
-    description: "Acompanhe o desempenho dos seus links de afiliado e da plataforma",
+    description: tDesc("reports"),
   };
 }
 
