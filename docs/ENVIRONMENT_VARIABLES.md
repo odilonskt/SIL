@@ -62,6 +62,9 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
 | `COMPOSER_DEDUPE_WINDOW_HOURS` | Janela (horas) em que o mesmo produto no mesmo canal pede `confirmDuplicate` no compose (inteiro 1 a 720) | `24` |
 | `COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES` | Intervalo mínimo (minutos) entre publicações do mesmo canal no compose; conflito responde 429 com `nextAvailableAt` (inteiro 1 a 1440) | `15` |
+| `PRODUCT_CHECK_ENABLED` | Liga a conferência de preço e estoque antes de publicar (#555); `false` desliga | `true` |
+| `PRODUCT_PRICE_TOLERANCE_PERCENT` | Alta de preço (%) acima do preço de referência do produto que impede o envio (0 a 100) | `5` |
+| `PRODUCT_CHECK_TIMEOUT_MS` | Tempo máximo (ms) da consulta ao marketplace; estourou, publica como sempre (500 a 15000) | `4000` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |

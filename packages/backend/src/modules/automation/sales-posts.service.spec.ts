@@ -13,6 +13,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { ChannelSignatureService } from '../content/channel-signature.service';
+import { ProductCheckService } from './product-check.service';
 import { PublishGuardService } from './publish-guard.service';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
@@ -49,6 +50,7 @@ describe('SalesPostsService', () => {
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
   let publishGuard: { assertCadence: jest.Mock };
+  let productCheck: { blockReason: jest.Mock };
   let signatures: { resolveForTarget: jest.Mock };
 
   beforeEach(async () => {
@@ -88,6 +90,8 @@ describe('SalesPostsService', () => {
     publishGuard = { assertCadence: jest.fn().mockResolvedValue(undefined) };
     signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
 
+    productCheck = { blockReason: jest.fn().mockResolvedValue(null) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SalesPostsService,
@@ -99,6 +103,7 @@ describe('SalesPostsService', () => {
         { provide: PublishGuardService, useValue: publishGuard },
         PublicationMessageService,
         { provide: ChannelSignatureService, useValue: signatures },
+        { provide: ProductCheckService, useValue: productCheck },
       ],
     }).compile();
 
@@ -924,6 +929,31 @@ describe('SalesPostsService', () => {
         }),
       );
       expect(writtenFor('c-ok').data.status).toBe('SENT');
+    });
+
+    it('preço ou estoque (#555): o alvo falha sem publicar, com a mensagem fixa, e confere uma vez por post', async () => {
+      productCheck.blockReason.mockResolvedValue('Produto indisponível no marketplace');
+      prisma.salesPost.findUnique.mockResolvedValue(
+        post([target('c-1', 'TELEGRAM'), target('c-2', 'TELEGRAM')], 'SCHEDULED', {
+          affiliateLinkId: 'link-1',
+        }),
+      );
+      const telegram = jest.fn().mockResolvedValue({ success: true });
+      publishers({ TELEGRAM: telegram });
+      prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'FAILED' }]);
+
+      await service.dispatch('post-1', 'job-1');
+
+      expect(productCheck.blockReason).toHaveBeenCalledTimes(1);
+      expect(productCheck.blockReason).toHaveBeenCalledWith('owner-1', 'link-1');
+      expect(telegram).not.toHaveBeenCalled();
+      expect(writtenFor('c-1').data).toEqual(
+        expect.objectContaining({
+          status: 'FAILED',
+          errorMessage: 'Produto indisponível no marketplace',
+        }),
+      );
+      expect(writtenFor('c-2').data.status).toBe('FAILED');
     });
 
     it('lê as plataformas do plano antes do claim (falha na leitura não deixa alvo reivindicado)', async () => {

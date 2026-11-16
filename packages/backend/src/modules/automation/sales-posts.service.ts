@@ -16,6 +16,7 @@ import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { DEFAULT_POSTS_LIMIT } from './dto/list-sales-posts-query.dto';
 import { SocialPublishResult } from './publishers/social-publisher.interface';
+import { ProductCheckService } from './product-check.service';
 import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
@@ -131,6 +132,7 @@ export class SalesPostsService {
     private readonly dispatchQueue: SalesPostDispatchQueueService,
     private readonly publishGuard: PublishGuardService,
     private readonly publicationMessage: PublicationMessageService,
+    private readonly productCheck: ProductCheckService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
@@ -641,6 +643,13 @@ export class SalesPostsService {
       );
     }
 
+    // Preço e disponibilidade (#555), uma consulta por post e só se há alvo para publicar. Falha aberta: não conferido
+    // devolve `null` e o post sai como sempre.
+    const productBlock =
+      claimedTargets.length > 0
+        ? await this.productCheck.blockReason(salesPost.userId, salesPost.affiliateLinkId)
+        : null;
+
     // Teto de concorrência do fan-out (#71): publica em lotes de tamanho fixo, não num Promise.all sem teto.
     const results: { connectionId: string; result: SocialPublishResult }[] = [];
     for (let i = 0; i < claimedTargets.length; i += DISPATCH_BATCH_SIZE) {
@@ -662,6 +671,10 @@ export class SalesPostsService {
                 connectionId,
                 result: { success: false, errorMessage: PLATFORM_NOT_IN_PLAN_MESSAGE },
               };
+            }
+
+            if (productBlock) {
+              return { connectionId, result: { success: false, errorMessage: productBlock } };
             }
 
             // Texto final do alvo, montado aqui para valer em qualquer caminho (campanha, composer, rascunho aprovado,

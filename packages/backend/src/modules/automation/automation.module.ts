@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ContentModule } from '../content/content.module';
 import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
+import { MarketplaceModule } from '../marketplace/marketplace.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { QueueModule } from '../shared/queue/queue.module';
 import { AutomationPipelineController } from './automation-pipeline.controller';
@@ -30,6 +31,7 @@ import { WhatsAppAssistedPublisher } from './publishers/whatsapp-assisted.publis
 import { WhatsAppPublisher } from './publishers/whatsapp.publisher';
 import { XPublisher } from './publishers/x.publisher';
 import { SalesPostsController } from './sales-posts.controller';
+import { ProductCheckService } from './product-check.service';
 import { PublishGuardService } from './publish-guard.service';
 import { SalesPostsService } from './sales-posts.service';
 import { SocialConnectionsController } from './social-connections.controller';
@@ -41,6 +43,8 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
   imports: [
     PrismaModule,
     PlanAccessModule,
+    // Conferência de preço e estoque antes de publicar: MarketplaceProviderRegistry.
+    MarketplaceModule,
     CryptoModule,
     // Texto final por alvo (aviso, assinatura e limite) montado no envio: PublicationMessageService.
     ContentModule,
@@ -62,6 +66,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     ConnectionMonitorService,
     SalesPostsService,
     PublishGuardService,
+    ProductCheckService,
     AutomationPipelineService,
     SalesPostDispatchQueueService,
     SalesPostDispatchProcessor,

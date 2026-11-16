@@ -163,6 +163,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PUB-009 | Intervalo mínimo por canal | ausente | — | P1 | sim |
 | BR-PUB-010 | Aviso "link de afiliado" em todo post | implementada | `content/publication-message.service.ts` | P1 | |
 | BR-PUB-011 | Assinatura e limite de caracteres no envio | implementada | `content/publication-message.service.ts`, `automation/sales-posts.service.ts` | P2 | |
+| BR-PUB-012 | Preço e estoque antes de publicar | implementada | `automation/product-check.service.ts` | P2 | |
 | BR-PUB-012 | Feed público SAAS_FEED | implementada | `automation/sales-posts.service.ts:246-266` | P2 | |
 | BR-PUB-013 | Logs de posts para admin | implementada | `automation/sales-posts.service.ts:111-121` | P3 | |
 

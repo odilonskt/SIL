@@ -10,6 +10,12 @@ const envObjectSchema = z.object({
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
   // Pool de conexoes do Postgres (por instancia). Total no banco = instancias x DATABASE_POOL_MAX.
   DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).default(2),
+  // Conferencia de preco e estoque antes de publicar (#555). Falha aberta: erro, timeout ou provider sem dados
+  // nunca bloqueiam. Desligar com PRODUCT_CHECK_ENABLED=false.
+  PRODUCT_CHECK_ENABLED: z.enum(['true', 'false']).default('true'),
+  // Alta de preco acima disso (em %) sobre o preco de referencia do produto impede o envio.
+  PRODUCT_PRICE_TOLERANCE_PERCENT: z.coerce.number().min(0).max(100).default(5),
+  PRODUCT_CHECK_TIMEOUT_MS: z.coerce.number().int().min(500).max(15000).default(4000),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
   DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
