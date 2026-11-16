@@ -13,6 +13,8 @@ describe('PlanAccessService', () => {
     subscription: { findUnique: jest.Mock; update: jest.Mock };
     plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
+    socialConnection: { count: jest.Mock };
+    publicationPackCredit: { findFirst: jest.Mock; updateMany: jest.Mock; aggregate: jest.Mock };
     user: { findUnique: jest.Mock };
     aiGeneration: { count: jest.Mock; create: jest.Mock };
     channelList: { count: jest.Mock };
@@ -26,6 +28,12 @@ describe('PlanAccessService', () => {
       subscription: { findUnique: jest.fn(), update: jest.fn() },
       plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
+      socialConnection: { count: jest.fn() },
+      publicationPackCredit: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn(),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { remaining: null } }),
+      },
       user: { findUnique: jest.fn() },
       aiGeneration: { count: jest.fn(), create: jest.fn() },
       channelList: { count: jest.fn() },
@@ -139,6 +147,123 @@ describe('PlanAccessService', () => {
       await service.recordAiGeneration('u1', 'p1', true);
       expect(prisma.aiGeneration.create).toHaveBeenCalledWith({
         data: { userId: 'u1', productId: 'p1', cached: true },
+      });
+    });
+  });
+
+  describe('quem pode comprar pacote de posts extras (#557)', () => {
+    const plan = (automaticModeEnabled: boolean, maxPublicationsPerMonth: number | null) =>
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { automaticModeEnabled, maxPublicationsPerMonth },
+      });
+
+    it('plano com automação e limite mensal pode comprar', async () => {
+      plan(true, 500);
+      await expect(service.assertCanBuyPublicationPack('user-1')).resolves.toBeUndefined();
+    });
+
+    it('plano sem automação não pode: o pacote nunca seria gasto', async () => {
+      plan(false, null);
+      await expect(service.assertCanBuyPublicationPack('user-1')).rejects.toThrow(
+        'exige um plano com publicação automática',
+      );
+    });
+
+    it('plano sem limite mensal não precisa de pacote', async () => {
+      plan(true, null);
+      await expect(service.assertCanBuyPublicationPack('user-1')).rejects.toThrow(
+        'não tem limite mensal',
+      );
+    });
+
+    it('sem assinatura válida não pode', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.assertCanBuyPublicationPack('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+  });
+
+  describe('cota estourada com pacote de posts extras (#557)', () => {
+    const overQuota = () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxPublicationsPerMonth: 10, automaticModeEnabled: true },
+      });
+      prisma.salesPost.count.mockResolvedValue(10);
+    };
+
+    it('cota esgotada com saldo: publica e consome 1 do pacote', async () => {
+      overQuota();
+      prisma.publicationPackCredit.findFirst.mockResolvedValue({ id: 'c1' });
+      prisma.publicationPackCredit.updateMany.mockResolvedValue({ count: 1 });
+
+      await expect(service.assertCanPublish('user-1')).resolves.toBeUndefined();
+
+      expect(prisma.publicationPackCredit.updateMany.mock.calls[0][0].data).toEqual({
+        remaining: { decrement: 1 },
+      });
+    });
+
+    it('cota esgotada sem saldo: 403 com a mensagem de sempre', async () => {
+      overQuota();
+      await expect(service.assertCanPublish('user-1')).rejects.toThrow(
+        'Limite de 10 publicações por mês do seu plano atingido',
+      );
+    });
+
+    it('dentro da cota do plano não toca no saldo', async () => {
+      overQuota();
+      prisma.salesPost.count.mockResolvedValue(9);
+      await service.assertCanPublish('user-1');
+      expect(prisma.publicationPackCredit.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('o consumo roda no cliente da transação recebido, não no global', async () => {
+      overQuota();
+      const tx = {
+        subscription: { findUnique: prisma.subscription.findUnique },
+        salesPost: { count: prisma.salesPost.count },
+        publicationPackCredit: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'c9' }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+
+      await service.assertCanPublish('user-1', tx as never);
+
+      expect(tx.publicationPackCredit.updateMany).toHaveBeenCalled();
+      expect(prisma.publicationPackCredit.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getPublicationUsage', () => {
+    it('devolve o consumo do mês e o limite do plano, sem lançar quando passou do limite', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({ plan: { maxPublicationsPerMonth: 10 } });
+      prisma.salesPost.count.mockResolvedValue(12);
+
+      await expect(service.getPublicationUsage('user-1')).resolves.toEqual({
+        used: 12,
+        limit: 10,
+        extra: 0,
+      });
+      expect(prisma.salesPost.count.mock.calls[0][0].where).toMatchObject({
+        userId: 'user-1',
+        status: { notIn: ['DRAFT', 'CANCELED'] },
+      });
+    });
+
+    it('sem assinatura ou com plano ilimitado, o limite é nulo', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.salesPost.count.mockResolvedValue(0);
+
+      await expect(service.getPublicationUsage('user-1')).resolves.toEqual({
+        used: 0,
+        limit: null,
+        extra: 0,
       });
     });
   });
@@ -266,6 +391,8 @@ describe('PlanAccessService', () => {
           }),
         },
         salesPost: { count: jest.fn().mockResolvedValue(1) },
+        // Sem pacote: a cota de 1 já está no teto e nada no saldo para gastar.
+        publicationPackCredit: { findFirst: jest.fn().mockResolvedValue(null) },
       };
 
       await expect(
@@ -287,18 +414,16 @@ describe('PlanAccessService', () => {
       const tx = {
         $executeRaw: jest.fn().mockResolvedValue(1),
         subscription: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue(
-              subscription === null
-                ? null
-                : {
-                    status: 'ACTIVE',
-                    expiresAt: null,
-                    plan: { maxSocialConnections },
-                    ...subscription,
-                  },
-            ),
+          findUnique: jest.fn().mockResolvedValue(
+            subscription === null
+              ? null
+              : {
+                  status: 'ACTIVE',
+                  expiresAt: null,
+                  plan: { maxSocialConnections },
+                  ...subscription,
+                },
+          ),
         },
         socialConnection: { count: jest.fn().mockResolvedValue(used) },
       };

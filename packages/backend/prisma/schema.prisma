@@ -61,6 +61,7 @@ model User {
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
   channelLists              ChannelList[]
+  publicationPackCredits    PublicationPackCredit[]
   marketplacePreviewUsages  MarketplacePreviewUsage[]
   clickDailies              AffiliateLinkClickDaily[]
   channelPerformanceDailies ChannelPerformanceDaily[]
@@ -404,6 +405,24 @@ model Subscription {
   @@index([planId])
 }
 
+// Saldo de publicações extras comprado em pacote (#557). Cada linha é um pacote: `remaining` desce 1 por publicação
+// que passa da cota mensal do plano, do pacote que vence primeiro. `paymentId` (sem FK, como Payment.planId) faz o
+// crédito ser idempotente: um pagamento credita uma vez só. Pacote vencido (`expiresAt`) não é usado.
+model PublicationPackCredit {
+  id        String   @id @default(uuid())
+  userId    String
+  quantity  Int
+  remaining Int
+  // Saldo que o estorno/disputa zerou, guardado para a disputa ganha devolver só ele (nunca o que já foi gasto).
+  revokedQuantity Int @default(0)
+  expiresAt DateTime
+  paymentId String?  @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
 model Plan {
   id                        String         @id @default(uuid())
   tier                      PlanTier
@@ -444,6 +463,11 @@ model Plan {
   @@unique([tier, billingCycle])
 }
 
+enum PaymentKind {
+  PLAN
+  PUBLICATION_PACK
+}
+
 model Payment {
   id                 String              @id @default(uuid())
   // Opcional de propósito: registro financeiro precisa sobreviver à exclusão
@@ -478,6 +502,14 @@ model Payment {
   // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
   // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
   planId             String?
+  // Tipo da venda (#557). PLAN = assinatura (o que toda linha anterior é); PUBLICATION_PACK = pacote de posts extras,
+  // que credita saldo em PublicationPackCredit e nunca mexe em assinatura, plano nem indicação.
+  kind               PaymentKind         @default(PLAN)
+  // Posts do pacote, fixados pelo SERVIDOR no checkout (nunca vêm do cliente nem do webhook). Nulo em pagamento de plano.
+  packQuantity       Int?
+  // Oferta de pacote escolhida na compra (id de `payments/utils/publication-pack-offer.ts`); define a validade do
+  // saldo no webhook. Gravada pelo servidor; nulo em pagamento de plano.
+  packOfferId        String?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 

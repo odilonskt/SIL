@@ -20,6 +20,7 @@ describe('PaymentsController', () => {
     getMySubscription: jest.Mock;
     getMyPaymentHistory: jest.Mock;
     createCheckout: jest.Mock;
+    createPublicationPackCheckout: jest.Mock;
     handleMercadoPagoWebhook: jest.Mock;
     handleStripeWebhook: jest.Mock;
     reprocessWebhookEvent: jest.Mock;
@@ -31,6 +32,7 @@ describe('PaymentsController', () => {
       getMySubscription: jest.fn(),
       getMyPaymentHistory: jest.fn(),
       createCheckout: jest.fn(),
+      createPublicationPackCheckout: jest.fn(),
       handleMercadoPagoWebhook: jest.fn(),
       handleStripeWebhook: jest.fn(),
       reprocessWebhookEvent: jest.fn(),
@@ -62,6 +64,20 @@ describe('PaymentsController', () => {
     await controller.getMyPaymentHistory(user);
 
     expect(service.getMyPaymentHistory).toHaveBeenCalledWith('user-1');
+  });
+
+  it('createPublicationPackCheckout usa o usuário do token, só o offerId do corpo e o IP da requisição', async () => {
+    service.createPublicationPackCheckout.mockResolvedValue({
+      checkoutUrl: 'https://stripe.example/c',
+    });
+
+    await controller.createPublicationPackCheckout(user, { offerId: 'pack_250_12m' }, req);
+
+    expect(service.createPublicationPackCheckout).toHaveBeenCalledWith(
+      'user-1',
+      'pack_250_12m',
+      '203.0.113.7',
+    );
   });
 
   it('createCheckout usa o usuário autenticado e o planId do corpo, nunca um userId do corpo', async () => {

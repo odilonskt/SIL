@@ -4,6 +4,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
+import { ProductCheckService } from './product-check.service';
 import { PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { SalesPostsService } from './sales-posts.service';
@@ -38,6 +39,7 @@ describe('SalesPostsService: dado pessoal em logs de admin e no feed público', 
         { provide: SalesPostDispatchQueueService, useValue: {} },
         { provide: PublishGuardService, useValue: {} },
         { provide: PublicationMessageService, useValue: {} },
+        { provide: ProductCheckService, useValue: {} },
       ],
     }).compile();
     return { service: mod.get(SalesPostsService), prisma };

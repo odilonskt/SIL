@@ -30,6 +30,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
+import { CreatePublicationPackCheckoutDto } from './dto/create-publication-pack-checkout.dto';
 import { PaymentsService } from './payments.service';
 
 // Teto do corpo do webhook da Stripe (eventos têm poucos KB). Conferido antes da assinatura: corpo enorme nunca
@@ -90,6 +91,32 @@ export class PaymentsController {
     // `req.ip` já respeita TRUST_PROXY_HOPS (applyTrustProxy em main.ts): sem proxy
     // confiável, não usa X-Forwarded-For forjável; com N hops, pega o cliente real.
     return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency, req.ip);
+  }
+
+  @Post('publication-pack/checkout')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cria o checkout do pacote de posts extras (Stripe, pagamento único, BRL)',
+    description:
+      'O corpo traz só `offerId` (`pack_250_12m` ou `pack_250_1m`): quantidade, validade, valor e moeda vêm do ' +
+      'servidor e o usuário vem do token; qualquer outro campo é recusado (400). Oferta sem preço definido ' +
+      'responde 400 "oferta indisponível". O saldo só é creditado quando a Stripe confirma o pagamento ' +
+      '(webhook). Devolve `checkoutUrl` e `transactionId` (o `Payment.id`).',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Checkout criado: redirecione o usuário para `checkoutUrl`',
+  })
+  @ApiBadRequestResponse({ description: 'Oferta inválida, indisponível ou campos não permitidos' })
+  @ApiResponse({ status: 403, description: 'Usuário inativo' })
+  @ApiResponse({ status: 503, description: 'Stripe não configurada' })
+  createPublicationPackCheckout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreatePublicationPackCheckoutDto,
+    @Req() req: Request,
+  ) {
+    // Mesmo cuidado do checkout de plano: `req.ip` já respeita TRUST_PROXY_HOPS.
+    return this.service.createPublicationPackCheckout(user.userId, dto.offerId, req.ip);
   }
 
   // Só ADMIN (RolesGuard no servidor). Mantém o throttling padrão (não é webhook).

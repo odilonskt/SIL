@@ -10,6 +10,11 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  grantPublicationPack,
+  restorePublicationPack,
+  revokePublicationPack,
+} from '../shared/plan-access/publication-pack';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CacheService } from '../shared/redis/cache.service';
 import {
@@ -19,6 +24,7 @@ import {
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
 import { minorToMajor } from './utils/currency';
+import { getPublicationPackOffer, PublicationPackOfferId } from './utils/publication-pack-offer';
 import { stripePriceLookupKey } from './utils/stripe-catalog';
 
 interface MercadoPagoWebhookParams {
@@ -112,6 +118,9 @@ const PAYMENT_HISTORY_SELECT = {
   status: true,
   createdAt: true,
   expiresAt: true,
+  kind: true,
+  packQuantity: true,
+  packOfferId: true,
 } as const;
 
 const ACTIVE_PLANS_CACHE_KEY = 'cache:plans:active';
@@ -455,6 +464,75 @@ export class PaymentsService {
     }
   }
 
+  /**
+   * Checkout do pacote de posts extras (#557, BR-PAY-021): pagamento único na Stripe, só BRL. O cliente escolhe só o
+   * id da oferta; quantidade, validade e valor vêm de `PUBLICATION_PACK_OFFERS` (servidor) e o usuário vem do token.
+   * Oferta sem preço aprovado (`priceInMinor` nulo) é recusada. Sem desconto de indicação e sem Price de catálogo: a
+   * Stripe cobra o valor avulso do servidor. O crédito só acontece no webhook confirmado.
+   */
+  async createPublicationPackCheckout(
+    userId: string,
+    offerId: PublicationPackOfferId,
+    ipAddress?: string,
+  ) {
+    await this.planAccess.assertUserActive(userId);
+    // Só vende pacote a quem consegue usá-lo (plano com automação e limite mensal).
+    await this.planAccess.assertCanBuyPublicationPack(userId);
+
+    const offer = getPublicationPackOffer(offerId);
+    if (!offer) {
+      throw new BadRequestException('Oferta de pacote inválida');
+    }
+    if (offer.priceInMinor === null) {
+      throw new BadRequestException(
+        'Oferta indisponível: o preço desta oferta ainda não foi definido',
+      );
+    }
+    const { quantity, priceInMinor: amountInMinor, currency, description } = offer;
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
+    const expiresAt = this.checkoutExpiry();
+
+    // Mesmo desenho do checkout de plano: o Payment nasce PENDING com o IP de origem e `Payment.id` é o número da
+    // transação (vai ao provedor e volta no webhook). `planId` fica nulo: pacote não é plano.
+    const paymentId = randomUUID();
+    await this.prisma.payment.create({
+      data: {
+        id: paymentId,
+        userId,
+        provider: STRIPE,
+        externalReference: `${PENDING_REFERENCE_PREFIX}${paymentId}`,
+        amount: minorToMajor(amountInMinor, currency),
+        amountInMinor,
+        currency,
+        kind: 'PUBLICATION_PACK',
+        packQuantity: quantity,
+        packOfferId: offer.id,
+        expiresAt,
+        status: 'PENDING',
+        ipAddress: ipAddress ?? null,
+      },
+    });
+
+    const provider = this.providerRegistry.resolve(STRIPE);
+    try {
+      const result = await provider.createCheckout({
+        amount: amountInMinor,
+        currency,
+        description,
+        externalReference: `${userId}:pack:${paymentId}`,
+        paymentId,
+        userId,
+        expiresAt,
+        successUrl: `${frontendUrl}/bots?pack=success`,
+        failureUrl: `${frontendUrl}/bots?pack=cancel`,
+      });
+      return { ...result, transactionId: paymentId };
+    } catch (error) {
+      await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
+      throw error;
+    }
+  }
+
   // Prazo do checkout Stripe: TTL configurado (30 min a 24 h) + folga, sempre dentro do teto de 24 h.
   private checkoutExpiry(now: number = Date.now()): Date {
     const ttlMinutes =
@@ -612,6 +690,11 @@ export class PaymentsService {
       return;
     }
 
+    if (local.kind === 'PUBLICATION_PACK') {
+      await this.confirmStripePack(tx, event, local);
+      return;
+    }
+
     const legacy = this.parseExternalReference(event.externalReference);
     const planId = local.planId ?? legacy?.planId;
     const plan = planId ? await tx.plan.findUnique({ where: { id: planId } }) : null;
@@ -653,6 +736,135 @@ export class PaymentsService {
     });
   }
 
+  /**
+   * Pacote de posts extras confirmado (BR-PAY-021). Só credita saldo: nunca toca em assinatura, plano nem indicação.
+   * A transição para CONFIRMED é o claim: só quem a faz credita, e o crédito ainda é idempotente por `paymentId`.
+   * A quantidade é a gravada pelo servidor no checkout, nunca a do evento.
+   */
+  private async confirmStripePack(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+    local: {
+      id: string;
+      userId: string | null;
+      packQuantity: number | null;
+      packOfferId: string | null;
+    },
+  ) {
+    // A validade vem da oferta gravada na linha (servidor), nunca de metadado do evento. Oferta desconhecida ou
+    // sem quantidade: não credita e deixa o rastro (sem reentrega infinita).
+    const offer = getPublicationPackOffer(local.packOfferId);
+    if (!local.userId || !offer || !local.packQuantity || local.packQuantity <= 0) {
+      await this.auditUnmatched(tx, event, local.userId ?? undefined);
+      return;
+    }
+    const confirmedAt = new Date();
+    const claimed = await tx.payment.updateMany({
+      where: { id: local.id, status: { in: CONFIRMABLE_STATUSES } },
+      data: {
+        status: 'CONFIRMED',
+        confirmedAt,
+        externalReference: event.paymentExternalReference,
+        providerPaymentIntentId: event.providerPaymentIntentId,
+      },
+    });
+    if (claimed.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: 'PUBLICATION_PACK_GRANTED',
+        entity: 'Payment',
+        entityId: local.id,
+        userId: local.userId,
+      },
+    });
+    await grantPublicationPack(tx, {
+      userId: local.userId,
+      quantity: local.packQuantity,
+      paymentId: local.id,
+      validity: offer.validity,
+      now: confirmedAt,
+    });
+  }
+
+  /**
+   * Estorno total ou disputa aberta de um pacote: o pagamento vira REFUNDED e o saldo RESTANTE é zerado; o que o
+   * usuário já publicou não volta. Não toca em assinatura nem em plano (BR-PAY-021).
+   */
+  private async applyPackReversed(
+    tx: Prisma.TransactionClient,
+    local: { id: string; userId: string | null; status: string; externalReference: string },
+    kind: 'refunded' | 'charged_back',
+  ) {
+    if (local.status !== 'CONFIRMED') {
+      return;
+    }
+    const reverted = await tx.payment.updateMany({
+      where: { id: local.id, status: 'CONFIRMED' },
+      data: { status: 'REFUNDED' },
+    });
+    if (reverted.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: kind === 'refunded' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGED_BACK',
+        entity: 'Payment',
+        entityId: local.externalReference,
+        userId: local.userId ?? undefined,
+      },
+    });
+    const { revoked } = await revokePublicationPack(tx, local.id);
+    if (revoked) {
+      await tx.auditLog.create({
+        data: {
+          action: 'PUBLICATION_PACK_REVOKED',
+          entity: 'Payment',
+          entityId: local.id,
+          userId: local.userId ?? undefined,
+        },
+      });
+    }
+  }
+
+  /**
+   * Disputa ganha de um pacote (BR-PAY-021): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
+   * devolvido, uma vez. Só o que sobrava na hora da disputa: o que o usuário já publicou não volta. Não toca em
+   * assinatura nem em plano.
+   */
+  private async restorePackAfterDispute(
+    tx: Prisma.TransactionClient,
+    local: { id: string; userId: string | null; externalReference: string },
+  ) {
+    const restored = await tx.payment.updateMany({
+      where: { id: local.id, status: 'REFUNDED' },
+      data: { status: 'CONFIRMED' },
+    });
+    if (restored.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: 'PAYMENT_DISPUTE_WON',
+        entity: 'Payment',
+        entityId: local.externalReference,
+        userId: local.userId ?? undefined,
+      },
+    });
+    const { restored: quantity } = await restorePublicationPack(tx, local.id);
+    if (quantity > 0) {
+      await tx.auditLog.create({
+        data: {
+          action: 'PUBLICATION_PACK_RESTORED',
+          entity: 'Payment',
+          entityId: local.id,
+          userId: local.userId ?? undefined,
+        },
+      });
+    }
+  }
+
   // FAILED/EXPIRED: só mexem no Payment ainda PENDING; nunca ativam nem revogam assinatura.
   private async markStripePayment(
     tx: Prisma.TransactionClient,
@@ -680,6 +892,10 @@ export class PaymentsService {
       throw new ServiceUnavailableException(
         'Estorno recebido antes da confirmação do pagamento; aguardando reentrega',
       );
+    }
+    if (local.kind === 'PUBLICATION_PACK') {
+      await this.applyPackReversed(tx, local, event.reversalKind ?? 'refunded');
+      return;
     }
     await this.applyReversedPayment(tx, {
       externalReference: local.externalReference,
@@ -711,6 +927,10 @@ export class PaymentsService {
       select: { id: true },
     });
     if (!chargedBack) {
+      return;
+    }
+    if (local.kind === 'PUBLICATION_PACK') {
+      await this.restorePackAfterDispute(tx, local);
       return;
     }
 
@@ -916,7 +1136,7 @@ export class PaymentsService {
     { externalReference, planId, kind }: ReversalInput,
   ): Promise<TerminalOutcome> {
     const local = await tx.payment.findUnique({ where: { externalReference } });
-    if (!local || local.status !== 'CONFIRMED') {
+    if (!local || local.status !== 'CONFIRMED' || local.kind === 'PUBLICATION_PACK') {
       return {};
     }
 
@@ -978,6 +1198,8 @@ export class PaymentsService {
       where: {
         userId: local.userId,
         status: 'CONFIRMED',
+        // Pacote de posts extras não sustenta plano: nunca impede o rebaixamento de um estorno de plano.
+        kind: 'PLAN',
         id: { not: local.id },
         OR: [
           { confirmedAt: { gt: confirmedAt } },

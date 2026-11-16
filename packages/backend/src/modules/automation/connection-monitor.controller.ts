@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ConnectionMonitorService } from './connection-monitor.service';
+import { BotsSummaryQueryDto } from './dto/bots-summary-query.dto';
 import { ListConnectionLogsQueryDto } from './dto/list-connection-logs-query.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 
@@ -17,6 +18,11 @@ export class ConnectionMonitorController {
   @Get('logs')
   logs(@CurrentUser() user: AuthenticatedUser, @Query() query: ListConnectionLogsQueryDto) {
     return this.service.findLogs(user.userId, query);
+  }
+
+  @Get('summary')
+  summary(@CurrentUser() user: AuthenticatedUser, @Query() query: BotsSummaryQueryDto) {
+    return this.service.summary(user.userId, query.days ?? 30);
   }
 
   // Cada teste chama a API do Telegram/WhatsApp com o token do próprio usuário: limite mais baixo que o global.

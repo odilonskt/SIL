@@ -143,7 +143,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-002 | Um só módulo de conexões | contraditória | `social-connections/social-connections.controller.ts:28` | P1 | sim |
 | BR-CHAN-003 | URL de canal não atinge rede interna (SSRF) | ausente | `automation/publishers/discord.publisher.ts:43` | P0 | sim |
 | BR-CHAN-004 | Credencial cifrada e nunca devolvida | parcial | `automation/social-connections.service.ts:10-21` | P0 | |
-| BR-CHAN-005 | Limite de conexões por plano | ausente | `prisma/schema.prisma:326-345` | P2 | |
+| BR-CHAN-005 | Limite de conexões por plano | implementada (ver BR-CHAN-015) | `shared/plan-access/plan-access.service.ts` | P2 | |
 | BR-CHAN-013 | Plataformas de divulgação liberadas por plano | parcial | `shared/plan-access/plan-access.service.ts` (`assertCanUsePlatform`), `automation/sales-posts.service.ts` (`dispatch`) | P2 | sim |
 | BR-CHAN-014 | WhatsApp em envio assistido: nada vira `SENT` sem confirmação do dono | implementada | `automation/sales-posts.service.ts` (`dispatch`, `confirmAssistedSent`), `automation/publishers/whatsapp-assisted.publisher.ts` | P2 | |
 | BR-CHAN-015 | Limite de grupos/canais conectados por plano | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanCreateConnection`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts`, `automation/tiktok-shop/tiktok-shop.service.ts` | P1 | |
@@ -164,6 +164,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PUB-009 | Intervalo mínimo por canal | ausente | — | P1 | sim |
 | BR-PUB-010 | Aviso "link de afiliado" em todo post | implementada | `content/publication-message.service.ts` | P1 | |
 | BR-PUB-011 | Assinatura e limite de caracteres no envio | implementada | `content/publication-message.service.ts`, `automation/sales-posts.service.ts` | P2 | |
+| BR-PUB-012 | Preço e estoque antes de publicar | implementada | `automation/product-check.service.ts` | P2 | |
 | BR-PUB-012 | Feed público SAAS_FEED | implementada | `automation/sales-posts.service.ts:246-266` | P2 | |
 | BR-PUB-013 | Logs de posts para admin | implementada | `automation/sales-posts.service.ts:111-121` | P3 | |
 
@@ -216,6 +217,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-018 | Valor monetário exato | parcial | `prisma/schema.prisma:351-366` | P2 | |
 | BR-PAY-019 | Upgrade, downgrade e cancelamento | ausente | — | P2 | |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | `auth/examples/ip-validation-usage.example.ts` | P3 | |
+| BR-PAY-021 | Compra do pacote de posts extras (Stripe, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/payments.service.ts` (`createPublicationPackCheckout`, `confirmStripePack`, `applyPackReversed`); `payments/utils/publication-pack-offer.ts` | P1 | sim |
 
 ## Métricas ([ANALYTICS.md](ANALYTICS.md))
 
