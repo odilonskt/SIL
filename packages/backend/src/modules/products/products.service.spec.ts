@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MAX_SUGGESTIONS_PER_DAY, ProductsService } from './products.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -64,6 +69,39 @@ describe('ProductsService', () => {
     prisma.$transaction.mockImplementation((fn: (tx: PrismaMock) => unknown) => fn(prisma));
 
     service = module.get<ProductsService>(ProductsService);
+  });
+
+  describe('preço original (BR-MKT-012)', () => {
+    const base = {
+      name: 'x',
+      description: 'd',
+      categoryId: 'c',
+      marketplace: 'AMAZON',
+      affiliateUrl: 'https://a.co/x',
+    };
+
+    beforeEach(() => prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' }));
+
+    it('create recusa originalPrice menor que price e não grava', async () => {
+      await expect(
+        service.create('admin-1', { ...base, price: 80, originalPrice: 50 } as never),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.product.create).not.toHaveBeenCalled();
+    });
+
+    it('update recusa o mesmo caso e aceita igual ou maior', async () => {
+      await expect(
+        service.update('p1', 'admin-1', { price: 80, originalPrice: 79.99 }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.product.update).not.toHaveBeenCalled();
+      await service.update('p1', 'admin-1', { price: 80, originalPrice: 80 });
+      expect(prisma.product.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('com um só dos campos não bloqueia', async () => {
+      await service.update('p1', 'admin-1', { originalPrice: 10 });
+      expect(prisma.product.update).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('create/update/remove (admin-only)', () => {
