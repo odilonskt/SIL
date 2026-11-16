@@ -1,0 +1,25 @@
+import { Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { ConnectionMonitorService } from './connection-monitor.service';
+import { ListConnectionLogsQueryDto } from './dto/list-connection-logs-query.dto';
+import { PlanFeatureGuard } from './guards/plan-feature.guard';
+
+/** Painel de bots do usuário: exige plano com automação (mesma regra das conexões). */
+@ApiTags('automation')
+@UseGuards(PlanFeatureGuard)
+@Controller('automation/bots')
+export class ConnectionMonitorController {
+  constructor(private readonly service: ConnectionMonitorService) {}
+
+  @Get('logs')
+  logs(@CurrentUser() user: AuthenticatedUser, @Query() query: ListConnectionLogsQueryDto) {
+    return this.service.findLogs(user.userId, query);
+  }
+
+  @Post(':id/test')
+  test(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.testConnection(user.userId, id);
+  }
+}
