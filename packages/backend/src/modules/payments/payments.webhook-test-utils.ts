@@ -393,7 +393,10 @@ export async function buildWebhookService(
   return {
     ...fake,
     service: moduleRef.get(PaymentsService),
-    stripeProvider: stripeProvider as unknown as { parseWebhookEvent: jest.Mock },
+    stripeProvider: stripeProvider as unknown as {
+      parseWebhookEvent: jest.Mock;
+      createCheckout: jest.Mock;
+    },
     config,
     referrals,
     planAccess,

@@ -4,14 +4,28 @@ import { PrismaService } from '../prisma/prisma.service';
 /** Cliente (ou transação) que o saldo de pacotes usa. */
 export type PublicationPackDb = Pick<PrismaService, 'publicationPackCredit'>;
 
-/** `months12`: o pacote vale 12 meses; `endOfMonth`: vence no último instante do mês (UTC) da compra. */
-export type PackValidity = 'months12' | 'endOfMonth';
+/** Validade contada a partir da compra: `months1` = 1 mês, `months12` = 12 meses (UTC). */
+export type PackValidity = 'months1' | 'months12';
 
 const MAX_CONSUME_ATTEMPTS = 3;
 
 export function packExpiry(now: Date, validity: PackValidity): Date {
-  if (validity === 'endOfMonth') {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 1);
+  if (validity === 'months1') {
+    // Mesmo dia e hora do mês seguinte; mês mais curto trava no último dia (31/01 -> 28 ou 29/02).
+    const lastDayOfNextMonth = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0),
+    ).getUTCDate();
+    return new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth() + 1,
+        Math.min(now.getUTCDate(), lastDayOfNextMonth),
+        now.getUTCHours(),
+        now.getUTCMinutes(),
+        now.getUTCSeconds(),
+        now.getUTCMilliseconds(),
+      ),
+    );
   }
   return new Date(
     Date.UTC(

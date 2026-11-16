@@ -193,8 +193,17 @@ describe('ReferralsService', () => {
       prisma.payment.findFirst.mockResolvedValue({ id: 'pay' });
       expect((await service.referralDiscountFor('u1', plan)).discountCents).toBe(0);
       expect(prisma.payment.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u1', status: 'CONFIRMED' } }),
+        expect.objectContaining({ where: { userId: 'u1', status: 'CONFIRMED', kind: 'PLAN' } }),
       );
+    });
+
+    it('comprar pacote de posts não gasta o desconto da primeira assinatura (só pagamento de PLANO conta)', async () => {
+      const { prisma, service } = build();
+      eligible(prisma);
+      prisma.payment.findFirst.mockResolvedValue(null);
+      expect((await service.referralDiscountFor('u1', plan)).discountCents).toBeGreaterThan(0);
+      const call = prisma.payment.findFirst.mock.calls[0][0] as { where: { kind: string } };
+      expect(call.where.kind).toBe('PLAN');
     });
   });
 

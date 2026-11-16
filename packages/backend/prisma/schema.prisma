@@ -461,6 +461,11 @@ model Plan {
   @@unique([tier, billingCycle])
 }
 
+enum PaymentKind {
+  PLAN
+  PUBLICATION_PACK
+}
+
 model Payment {
   id                 String              @id @default(uuid())
   // Opcional de propósito: registro financeiro precisa sobreviver à exclusão
@@ -495,6 +500,14 @@ model Payment {
   // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
   // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
   planId             String?
+  // Tipo da venda (#557). PLAN = assinatura (o que toda linha anterior é); PUBLICATION_PACK = pacote de posts extras,
+  // que credita saldo em PublicationPackCredit e nunca mexe em assinatura, plano nem indicação.
+  kind               PaymentKind         @default(PLAN)
+  // Posts do pacote, fixados pelo SERVIDOR no checkout (nunca vêm do cliente nem do webhook). Nulo em pagamento de plano.
+  packQuantity       Int?
+  // Oferta de pacote escolhida na compra (id de `payments/utils/publication-pack-offer.ts`); define a validade do
+  // saldo no webhook. Gravada pelo servidor; nulo em pagamento de plano.
+  packOfferId        String?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 
