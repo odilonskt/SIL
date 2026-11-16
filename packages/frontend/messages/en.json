@@ -786,5 +786,23 @@
   "Seo": {
     "title": "SIL | Affiliate marketing automation",
     "description": "Generate official affiliate links for the top marketplaces, build campaigns with real offer filters, publish automatically to your channels and track click metrics."
+  },
+  "PageTitles": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "affiliateLinks": "Affiliate links",
+    "automations": "Automations",
+    "bots": "Bots",
+    "analytics": "Analytics",
+    "dashboardCoupons": "Coupons",
+    "feedback": "Feedback",
+    "compose": "Compose",
+    "notifications": "Notifications",
+    "profile": "My profile",
+    "reports": "Reports",
+    "settings": "Settings",
+    "billing": "Subscription and payments",
+    "credentials": "Credentials",
+    "users": "Users"
   }
 }

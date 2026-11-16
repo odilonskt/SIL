@@ -786,5 +786,23 @@
   "Seo": {
     "title": "SIL | 联盟营销自动化",
     "description": "为主流电商平台生成官方联盟链接，用真实的商品筛选条件创建营销活动，自动发布到你的渠道，并查看点击数据。"
+  },
+  "PageTitles": {
+    "dashboard": "仪表盘",
+    "products": "商品",
+    "affiliateLinks": "联盟链接",
+    "automations": "自动化",
+    "bots": "机器人",
+    "analytics": "分析",
+    "dashboardCoupons": "优惠券",
+    "feedback": "反馈",
+    "compose": "撰写",
+    "notifications": "通知",
+    "profile": "我的资料",
+    "reports": "报告",
+    "settings": "设置",
+    "billing": "订阅与付款",
+    "credentials": "凭据",
+    "users": "用户"
   }
 }

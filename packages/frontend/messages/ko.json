@@ -786,5 +786,23 @@
   "Seo": {
     "title": "SIL | 제휴 마케팅 자동화",
     "description": "주요 마켓플레이스의 공식 제휴 링크를 생성하고, 실제 오퍼 필터로 캠페인을 만들고, 채널에 자동으로 게시하며 클릭 지표를 확인하세요."
+  },
+  "PageTitles": {
+    "dashboard": "대시보드",
+    "products": "상품",
+    "affiliateLinks": "제휴 링크",
+    "automations": "자동화",
+    "bots": "봇",
+    "analytics": "분석",
+    "dashboardCoupons": "쿠폰",
+    "feedback": "피드백",
+    "compose": "작성",
+    "notifications": "알림",
+    "profile": "내 프로필",
+    "reports": "보고서",
+    "settings": "설정",
+    "billing": "구독 및 결제",
+    "credentials": "자격 증명",
+    "users": "사용자"
   }
 }

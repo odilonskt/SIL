@@ -2,5 +2,5 @@ import { UsersSkeleton } from "@/components/skeletons/page-skeletons";
 import { RouteLoading } from "@/components/skeletons/route-loading";
 
 export default function Loading() {
-  return <RouteLoading title="Usuários" skeleton={UsersSkeleton} />;
+  return <RouteLoading titleKey="users" skeleton={UsersSkeleton} />;
 }

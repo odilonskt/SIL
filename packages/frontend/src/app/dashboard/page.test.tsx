@@ -1,10 +1,17 @@
 import { screen } from "@testing-library/react";
+import { createTranslator } from "use-intl/core";
 
 import * as client from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
+import pt from "../../../messages/pt.json";
+
 import DashboardPage from "./page";
 
+jest.mock("next-intl/server", () => ({
+  getTranslations: (namespace: string) =>
+    Promise.resolve(createTranslator({ locale: "pt", messages: pt, namespace } as never)),
+}));
 jest.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { name: "Ana Souza" } }),
 }));
@@ -64,7 +71,7 @@ beforeEach(() => {
 
 describe("DashboardPage", () => {
   it("monta 1 provider: 3 de analytics, 1 de categoria, 2 de automação e 1 de atividade, com esqueleto inicial", async () => {
-    const { container } = renderWithIntl(<DashboardPage />);
+    const { container } = renderWithIntl(await DashboardPage());
 
     expect(container.querySelectorAll("[class*='animate-pulse']").length).toBeGreaterThan(0);
     expect(await screen.findByText("Fone X", { selector: "p" })).toBeInTheDocument();

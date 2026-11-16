@@ -786,5 +786,23 @@
   "Seo": {
     "title": "SIL | アフィリエイトマーケティングの自動化",
     "description": "主要マーケットプレイスの公式アフィリエイトリンクを生成し、実際のオファーフィルターでキャンペーンを作成、チャンネルへ自動投稿し、クリック指標を確認できます。"
+  },
+  "PageTitles": {
+    "dashboard": "ダッシュボード",
+    "products": "商品",
+    "affiliateLinks": "アフィリエイトリンク",
+    "automations": "自動化",
+    "bots": "ボット",
+    "analytics": "分析",
+    "dashboardCoupons": "クーポン",
+    "feedback": "フィードバック",
+    "compose": "作成",
+    "notifications": "通知",
+    "profile": "マイプロフィール",
+    "reports": "レポート",
+    "settings": "設定",
+    "billing": "サブスクリプションとお支払い",
+    "credentials": "認証情報",
+    "users": "ユーザー"
   }
 }

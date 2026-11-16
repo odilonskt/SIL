@@ -1,4 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import { createTranslator } from "use-intl/core";
+
+import pt from "../../messages/pt.json";
 
 import AffiliateLinks from "./affiliate-links/loading";
 import Automations from "./automations/loading";
@@ -13,8 +16,8 @@ import Credentials from "./settings/credentials/loading";
 import Settings from "./settings/loading";
 
 jest.mock("next-intl/server", () => ({
-  getTranslations: () =>
-    Promise.resolve((key: string) => (key === "loading" ? "Carregando…" : key)),
+  getTranslations: (namespace: string) =>
+    Promise.resolve(createTranslator({ locale: "pt", messages: pt, namespace } as never)),
 }));
 jest.mock("@/components/layout/dashboard-shell", () => ({
   DashboardShell: ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -55,8 +58,8 @@ describe("loading.tsx das rotas autenticadas", () => {
       expect(screen.getAllByRole("status")).toHaveLength(1);
       const region = screen.getByRole("status");
       expect(region).toHaveAttribute("aria-busy", "true");
-      expect(region).toHaveTextContent(/^Carregando…$/);
-      expect(screen.getByRole("main").textContent).toBe("Carregando…");
+      expect(region).toHaveTextContent(pt.States.loading);
+      expect(screen.getByRole("main").textContent).toBe(pt.States.loading);
     }
   );
 });

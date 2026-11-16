@@ -786,5 +786,23 @@
   "Seo": {
     "title": "SIL | Automatización de marketing de afiliados",
     "description": "Genera enlaces oficiales de afiliado de los principales marketplaces, crea campañas con filtros reales de oferta, publica automáticamente en tus canales y sigue las métricas de clics."
+  },
+  "PageTitles": {
+    "dashboard": "Panel",
+    "products": "Productos",
+    "affiliateLinks": "Enlaces de afiliado",
+    "automations": "Automatizaciones",
+    "bots": "Bots",
+    "analytics": "Análisis",
+    "dashboardCoupons": "Cupones",
+    "feedback": "Comentarios",
+    "compose": "Redactar",
+    "notifications": "Notificaciones",
+    "profile": "Mi perfil",
+    "reports": "Informes",
+    "settings": "Configuración",
+    "billing": "Suscripción y pagos",
+    "credentials": "Credenciales",
+    "users": "Usuarios"
   }
 }

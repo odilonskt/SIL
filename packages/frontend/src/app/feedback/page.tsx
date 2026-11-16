@@ -1,16 +1,21 @@
 import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { FeedbackList } from "@/components/feedback/feedback-list";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
-export const metadata: Metadata = {
-  title: "Feedback | SIL",
-  description: "Avaliações e comentários sobre os produtos",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageTitles");
+  return {
+    title: `${t("feedback")} | SIL`,
+    description: "Avaliações e comentários sobre os produtos",
+  };
+}
 
-export default function FeedbackPage() {
+export default async function FeedbackPage() {
+  const t = await getTranslations("PageTitles");
   return (
-    <DashboardShell title="Feedback">
+    <DashboardShell title={t("feedback")}>
       <FeedbackList />
     </DashboardShell>
   );
