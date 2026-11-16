@@ -408,6 +408,25 @@ export class PlanAccessService {
   }
 
   /**
+   * Consumo da cota mensal de publicações, só leitura (mesma contagem de `assertCanPublish`), para o usuário ver
+   * quanto já usou. `limit` nulo = ilimitado. Não decide nem altera nada: quem barra é `assertCanPublish`.
+   */
+  async getPublicationUsage(userId: string): Promise<{ used: number; limit: number | null }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { plan: { select: { maxPublicationsPerMonth: true } } },
+    });
+    const used = await this.prisma.salesPost.count({
+      where: {
+        userId,
+        status: { notIn: [...QUOTA_FREE_SALES_POST_STATUSES] },
+        createdAt: { gte: startOfCurrentMonth() },
+      },
+    });
+    return { used, limit: subscription?.plan.maxPublicationsPerMonth ?? null };
+  }
+
+  /**
    * Chamado por ContentTemplatesService.create — único ponto que limita a
    * QUANTIDADE de ContentTemplate por usuário (nunca query ad hoc a
    * Plan/Subscription fora daqui, ver content-templates.service.ts).

@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { ConnectionMonitorService } from './connection-monitor.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 const json = (body: unknown, status = 200) =>
@@ -13,6 +14,7 @@ describe('ConnectionMonitorService', () => {
     socialConnection: { findFirst: jest.Mock; findMany: jest.Mock };
   };
   let crypto: { decrypt: jest.Mock };
+  let planAccess: { getPublicationUsage: jest.Mock };
   let fetchMock: jest.SpyInstance;
 
   beforeEach(() => {
@@ -24,9 +26,11 @@ describe('ConnectionMonitorService', () => {
       socialConnection: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     };
     crypto = { decrypt: jest.fn() };
+    planAccess = { getPublicationUsage: jest.fn().mockResolvedValue({ used: 0, limit: null }) };
     service = new ConnectionMonitorService(
       prisma as unknown as PrismaService,
       crypto as unknown as CredentialCryptoService,
+      planAccess as unknown as PlanAccessService,
     );
     fetchMock = jest.spyOn(global, 'fetch');
   });
@@ -83,8 +87,10 @@ describe('ConnectionMonitorService', () => {
         { connectionId: 'a', status: 'SCHEDULED', _count: { _all: 2 }, _max: { sentAt: null } },
       ]);
       prisma.salesPostTarget.findMany.mockResolvedValue([
-        { connectionId: 'a', errorMessage: 'token recusado' },
-        { connectionId: 'a', errorMessage: 'erro antigo' },
+        { connectionId: 'a', status: 'FAILED', errorMessage: 'token recusado' },
+        { connectionId: 'a', status: 'FAILED', errorMessage: 'erro antigo' },
+        { connectionId: 'a', status: 'SENT', errorMessage: null },
+        { connectionId: 'a', status: 'FAILED', errorMessage: 'falha velha' },
       ]);
       const result = await service.summary('u1', 30);
       expect(result.bots[0]).toMatchObject({
@@ -94,6 +100,7 @@ describe('ConnectionMonitorService', () => {
         successRate: 75,
         lastSentAt: sentAt,
         lastError: 'token recusado',
+        consecutiveFailures: 2,
       });
       expect(result.bots[1]).toMatchObject({
         sent: 0,
@@ -103,6 +110,23 @@ describe('ConnectionMonitorService', () => {
       });
       expect(result.totals).toEqual({ sent: 3, failed: 1, pending: 2 });
       expect(result.periodDays).toBe(30);
+    });
+
+    it('zera as falhas seguidas quando o último envio deu certo', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([conn('a')]);
+      prisma.salesPostTarget.findMany.mockResolvedValue([
+        { connectionId: 'a', status: 'SENT', errorMessage: null },
+        { connectionId: 'a', status: 'FAILED', errorMessage: 'erro antigo' },
+      ]);
+      const result = await service.summary('u1', 30);
+      expect(result.bots[0].consecutiveFailures).toBe(0);
+    });
+
+    it('devolve o consumo da cota do plano do próprio usuário', async () => {
+      planAccess.getPublicationUsage.mockResolvedValue({ used: 12, limit: 50 });
+      const result = await service.summary('u1', 30);
+      expect(planAccess.getPublicationUsage).toHaveBeenCalledWith('u1');
+      expect(result.usage).toEqual({ used: 12, limit: 50 });
     });
   });
 

@@ -25,8 +25,10 @@ const summary = {
       successRate: 75,
       lastSentAt: "2026-11-10T10:00:00.000Z",
       lastError: "Token do bot recusado",
+      consecutiveFailures: 3,
     },
   ],
+  usage: { used: 12, limit: 50 },
 };
 
 function mockApi(): void {
@@ -50,6 +52,14 @@ describe("MyBotsPage", () => {
     expect(screen.getByText("Último erro: Token do bot recusado")).toBeInTheDocument();
     expect(screen.getByText("Enviados")).toBeInTheDocument();
     expect(await screen.findByText("Log dos bots")).toBeInTheDocument();
+  });
+
+  it("mostra o consumo do plano e o alerta de falhas seguidas", async () => {
+    mockApi();
+    render(<MyBotsPage />);
+    expect(await screen.findByText(/3 envios seguidos falharam/)).toBeInTheDocument();
+    expect(screen.getByText("Publicações do plano neste mês")).toBeInTheDocument();
+    expect(screen.getByText(/de 50/)).toBeInTheDocument();
   });
 
   it("troca o período e pede à API com os dias escolhidos", async () => {

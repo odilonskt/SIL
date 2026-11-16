@@ -143,6 +143,29 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('getPublicationUsage', () => {
+    it('devolve o consumo do mês e o limite do plano, sem lançar quando passou do limite', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({ plan: { maxPublicationsPerMonth: 10 } });
+      prisma.salesPost.count.mockResolvedValue(12);
+
+      await expect(service.getPublicationUsage('user-1')).resolves.toEqual({ used: 12, limit: 10 });
+      expect(prisma.salesPost.count.mock.calls[0][0].where).toMatchObject({
+        userId: 'user-1',
+        status: { notIn: ['DRAFT', 'CANCELED'] },
+      });
+    });
+
+    it('sem assinatura ou com plano ilimitado, o limite é nulo', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.salesPost.count.mockResolvedValue(0);
+
+      await expect(service.getPublicationUsage('user-1')).resolves.toEqual({
+        used: 0,
+        limit: null,
+      });
+    });
+  });
+
   describe('assertCanPublish', () => {
     it('rejeita sem assinatura ativa', async () => {
       prisma.subscription.findUnique.mockResolvedValue(null);

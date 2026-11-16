@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { parseCredential, readJson, safeFetch } from './publishers/publisher-errors';
 
@@ -17,7 +18,7 @@ const LOG_SELECT = {
   salesPost: { select: { id: true, message: true, createdAt: true } },
 } as const;
 
-const SUMMARY_FAILURE_SCAN = 200;
+const SUMMARY_RECENT_SCAN = 500;
 const ERROR_PREVIEW_LENGTH = 200;
 
 export interface BotSummary {
@@ -29,11 +30,15 @@ export interface BotSummary {
   successRate: number | null;
   lastSentAt: Date | null;
   lastError: string | null;
+  /** Envios seguidos que falharam, do mais recente para trás, até o primeiro enviado. 0 = o último foi enviado. */
+  consecutiveFailures: number;
 }
 
 export interface BotsSummary {
   periodDays: number;
   totals: { sent: number; failed: number; pending: number };
+  /** Consumo da cota mensal de publicações do plano (mês corrente); `limit` nulo = ilimitado. */
+  usage: { used: number; limit: number | null };
   bots: BotSummary[];
 }
 
@@ -53,6 +58,7 @@ export class ConnectionMonitorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async findLogs(
@@ -94,7 +100,7 @@ export class ConnectionMonitorService {
       connection: { userId },
       salesPost: { userId, createdAt: { gte: since } },
     };
-    const [connections, grouped, failures] = await Promise.all([
+    const [connections, grouped, recent, usage] = await Promise.all([
       this.prisma.socialConnection.findMany({
         where: { userId },
         orderBy: { createdAt: 'asc' },
@@ -107,17 +113,28 @@ export class ConnectionMonitorService {
         _max: { sentAt: true },
       }),
       this.prisma.salesPostTarget.findMany({
-        where: { ...where, status: 'FAILED', errorMessage: { not: null } },
+        where: { ...where, status: { in: ['SENT', 'FAILED'] } },
         orderBy: { id: 'desc' },
-        take: SUMMARY_FAILURE_SCAN,
-        select: { connectionId: true, errorMessage: true },
+        take: SUMMARY_RECENT_SCAN,
+        select: { connectionId: true, status: true, errorMessage: true },
       }),
+      this.planAccess.getPublicationUsage(userId),
     ]);
 
+    // `recent` vem do mais novo para o mais antigo: a corrida de falhas de cada bot é o trecho antes do 1º SENT.
     const lastError = new Map<string, string>();
-    for (const failure of failures) {
-      if (failure.errorMessage && !lastError.has(failure.connectionId)) {
-        lastError.set(failure.connectionId, failure.errorMessage.slice(0, ERROR_PREVIEW_LENGTH));
+    const streak = new Map<string, number>();
+    const streakClosed = new Set<string>();
+    for (const row of recent) {
+      if (row.status === 'SENT') {
+        streakClosed.add(row.connectionId);
+        continue;
+      }
+      if (row.errorMessage && !lastError.has(row.connectionId)) {
+        lastError.set(row.connectionId, row.errorMessage.slice(0, ERROR_PREVIEW_LENGTH));
+      }
+      if (!streakClosed.has(row.connectionId)) {
+        streak.set(row.connectionId, (streak.get(row.connectionId) ?? 0) + 1);
       }
     }
 
@@ -138,6 +155,7 @@ export class ConnectionMonitorService {
         successRate: sent + failed === 0 ? null : Math.round((sent / (sent + failed)) * 100),
         lastSentAt,
         lastError: lastError.get(connection.id) ?? null,
+        consecutiveFailures: streak.get(connection.id) ?? 0,
       };
     });
 
@@ -148,6 +166,7 @@ export class ConnectionMonitorService {
         failed: bots.reduce((total, bot) => total + bot.failed, 0),
         pending: bots.reduce((total, bot) => total + bot.pending, 0),
       },
+      usage,
       bots,
     };
   }

@@ -25,15 +25,19 @@ interface BotSummary {
   successRate: number | null;
   lastSentAt: string | null;
   lastError: string | null;
+  consecutiveFailures: number;
 }
 
 interface BotsSummary {
   periodDays: number;
   totals: { sent: number; failed: number; pending: number };
+  usage: { used: number; limit: number | null };
   bots: BotSummary[];
 }
 
 const PERIODS = [7, 30, 90] as const;
+/** Falhas seguidas a partir das quais o bot ganha um alerta (o último envio bem-sucedido zera a conta). */
+const ATTENTION_FAILURES = 3;
 
 function Stat({
   label,
@@ -146,6 +150,27 @@ export function MyBotsPage(): React.JSX.Element {
           </div>
 
           <Card>
+            <CardHeader className="pb-1">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Publicações do plano neste mês
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-semibold">
+                {summary.usage.used}
+                <span className="text-base font-normal text-muted-foreground">
+                  {summary.usage.limit === null ? " (sem limite)" : ` de ${summary.usage.limit}`}
+                </span>
+              </p>
+              {summary.usage.limit !== null && summary.usage.used >= summary.usage.limit && (
+                <p className="mt-1 text-sm text-destructive">
+                  Limite do plano atingido: novas publicações serão recusadas.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
             <CardHeader>
               <CardTitle className="text-lg">Seus bots</CardTitle>
             </CardHeader>
@@ -184,6 +209,14 @@ export function MyBotsPage(): React.JSX.Element {
                         {bot.lastSentAt &&
                           ` · último envio ${new Date(bot.lastSentAt).toLocaleString("pt-BR")}`}
                       </p>
+                      {bot.consecutiveFailures >= ATTENTION_FAILURES && (
+                        <Alert variant="destructive">
+                          <AlertDescription>
+                            {bot.consecutiveFailures} envios seguidos falharam. Use Testar e confira
+                            o token e as permissões do bot.
+                          </AlertDescription>
+                        </Alert>
+                      )}
                       {bot.lastError && (
                         <p className="text-destructive">Último erro: {bot.lastError}</p>
                       )}
