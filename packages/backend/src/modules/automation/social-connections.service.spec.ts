@@ -27,7 +27,7 @@ describe('SocialConnectionsService', () => {
   let service: SocialConnectionsService;
   let prisma: PrismaMock;
   let credentialCrypto: { encrypt: jest.Mock; decrypt: jest.Mock };
-  let planAccess: { assertCanUsePlatform: jest.Mock };
+  let planAccess: { assertCanUsePlatform: jest.Mock; assertCanCreateConnection: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -49,13 +49,32 @@ describe('SocialConnectionsService', () => {
       decrypt: jest.fn(),
     };
 
-    planAccess = { assertCanUsePlatform: jest.fn().mockResolvedValue(undefined) };
+    planAccess = {
+      assertCanUsePlatform: jest.fn().mockResolvedValue(undefined),
+      assertCanCreateConnection: jest.fn().mockResolvedValue(undefined),
+    };
 
     service = new SocialConnectionsService(
       prisma as unknown as PrismaService,
       credentialCrypto as unknown as CredentialCryptoService,
       planAccess as unknown as PlanAccessService,
     );
+  });
+
+  describe('create: teto de bots do plano (BR-CHAN-005)', () => {
+    it('403 no teto, sem criar a conexão nem cifrar a credencial', async () => {
+      planAccess.assertCanCreateConnection.mockRejectedValue(
+        new ForbiddenException('Seu plano permite 1 bot'),
+      );
+
+      await expect(
+        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: 'x' }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(planAccess.assertCanCreateConnection).toHaveBeenCalledWith('user-1');
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+      expect(credentialCrypto.encrypt).not.toHaveBeenCalled();
+    });
   });
 
   describe('create: plataforma fora do plano (#307, Fase 2)', () => {

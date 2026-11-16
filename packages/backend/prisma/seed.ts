@@ -23,6 +23,15 @@ interface PlanSeed {
   maxMarketplacePreviewsPerMonth: number;
 }
 
+// Teto de bots por plano (BR-CHAN-005), definido pelo dono em 2026-11-16. Nulo = ilimitado.
+const MAX_CONNECTIONS_BY_TIER: Record<PlanTier, number | null> = {
+  FREE: 0,
+  STARTER: 1,
+  PRO: 5,
+  BUSINESS: 20,
+  ENTERPRISE: null,
+};
+
 const plans: PlanSeed[] = [
   {
     tier: 'FREE',
@@ -214,8 +223,8 @@ async function main() {
           billingCycle: plan.billingCycle,
         },
       },
-      update: plan,
-      create: plan,
+      update: { ...plan, maxConnections: MAX_CONNECTIONS_BY_TIER[plan.tier] },
+      create: { ...plan, maxConnections: MAX_CONNECTIONS_BY_TIER[plan.tier] },
     });
     await seedPlanPrices(saved.id, `${plan.tier}:${plan.billingCycle}`, plan.priceInCents);
   }

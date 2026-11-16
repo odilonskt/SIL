@@ -14,7 +14,7 @@ describe('ConnectionMonitorService', () => {
     socialConnection: { findFirst: jest.Mock; findMany: jest.Mock };
   };
   let crypto: { decrypt: jest.Mock };
-  let planAccess: { getPublicationUsage: jest.Mock };
+  let planAccess: { getPublicationUsage: jest.Mock; getConnectionUsage: jest.Mock };
   let fetchMock: jest.SpyInstance;
 
   beforeEach(() => {
@@ -26,7 +26,10 @@ describe('ConnectionMonitorService', () => {
       socialConnection: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     };
     crypto = { decrypt: jest.fn() };
-    planAccess = { getPublicationUsage: jest.fn().mockResolvedValue({ used: 0, limit: null }) };
+    planAccess = {
+      getPublicationUsage: jest.fn().mockResolvedValue({ used: 0, limit: null }),
+      getConnectionUsage: jest.fn().mockResolvedValue({ used: 0, limit: null }),
+    };
     service = new ConnectionMonitorService(
       prisma as unknown as PrismaService,
       crypto as unknown as CredentialCryptoService,
@@ -127,6 +130,8 @@ describe('ConnectionMonitorService', () => {
       const result = await service.summary('u1', 30);
       expect(planAccess.getPublicationUsage).toHaveBeenCalledWith('u1');
       expect(result.usage).toEqual({ used: 12, limit: 50 });
+      planAccess.getConnectionUsage.mockResolvedValue({ used: 2, limit: 5 });
+      expect((await service.summary('u1', 30)).connectionUsage).toEqual({ used: 2, limit: 5 });
     });
   });
 

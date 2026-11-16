@@ -408,6 +408,35 @@ export class PlanAccessService {
   }
 
   /**
+   * Bots (conexões de canal) do usuário e o teto do plano (BR-CHAN-005), só leitura. `limit` nulo = ilimitado.
+   * Conta todas as conexões, também as pausadas: pausar não libera vaga.
+   */
+  async getConnectionUsage(userId: string): Promise<{ used: number; limit: number | null }> {
+    const [subscription, used] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: { plan: { select: { maxConnections: true } } },
+      }),
+      this.prisma.socialConnection.count({ where: { userId } }),
+    ]);
+    return { used, limit: subscription?.plan.maxConnections ?? null };
+  }
+
+  /**
+   * 403 quando criar mais uma conexão passaria do teto de bots do plano. Só barra criar: conexões que já existem
+   * acima do teto (plano rebaixado) seguem funcionando. Plano sem teto, ou sem assinatura, não decide aqui:
+   * quem exige assinatura e plano com automação é o `PlanFeatureGuard`.
+   */
+  async assertCanCreateConnection(userId: string): Promise<void> {
+    const { used, limit } = await this.getConnectionUsage(userId);
+    if (limit !== null && used >= limit) {
+      throw new ForbiddenException(
+        `Seu plano permite ${limit} ${limit === 1 ? 'bot' : 'bots'}. Remova um bot ou mude de plano para conectar outro`,
+      );
+    }
+  }
+
+  /**
    * Consumo da cota mensal de publicações, só leitura (mesma contagem de `assertCanPublish`), para o usuário ver
    * quanto já usou. `limit` nulo = ilimitado. Não decide nem altera nada: quem barra é `assertCanPublish`.
    */

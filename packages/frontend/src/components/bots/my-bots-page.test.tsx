@@ -29,6 +29,7 @@ const summary = {
     },
   ],
   usage: { used: 12, limit: 50 },
+  connectionUsage: { used: 1, limit: 1 },
 };
 
 function mockApi(): void {
@@ -60,6 +61,13 @@ describe("MyBotsPage", () => {
     expect(await screen.findByText(/3 envios seguidos falharam/)).toBeInTheDocument();
     expect(screen.getByText("Publicações do plano neste mês")).toBeInTheDocument();
     expect(screen.getByText(/de 50/)).toBeInTheDocument();
+  });
+
+  it("mostra os bots do plano e avisa quando o teto foi usado", async () => {
+    mockApi();
+    render(<MyBotsPage />);
+    expect(await screen.findByText("Bots conectados (limite 1)")).toBeInTheDocument();
+    expect(screen.getByText(/Você usou todos os bots do seu plano/)).toBeInTheDocument();
   });
 
   it("troca o período e pede à API com os dias escolhidos", async () => {

@@ -143,7 +143,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-002 | Um só módulo de conexões | contraditória | `social-connections/social-connections.controller.ts:28` | P1 | sim |
 | BR-CHAN-003 | URL de canal não atinge rede interna (SSRF) | ausente | `automation/publishers/discord.publisher.ts:43` | P0 | sim |
 | BR-CHAN-004 | Credencial cifrada e nunca devolvida | parcial | `automation/social-connections.service.ts:10-21` | P0 | |
-| BR-CHAN-005 | Limite de conexões por plano | ausente | `prisma/schema.prisma:326-345` | P2 | |
+| BR-CHAN-005 | Limite de conexões por plano | parcial | `shared/plan-access/plan-access.service.ts` | P2 | |
 | BR-CHAN-013 | Plataformas de divulgação liberadas por plano | parcial | `shared/plan-access/plan-access.service.ts` (`assertCanUsePlatform`), `automation/sales-posts.service.ts` (`dispatch`) | P2 | sim |
 | BR-CHAN-014 | WhatsApp em envio assistido: nada vira `SENT` sem confirmação do dono | implementada | `automation/sales-posts.service.ts` (`dispatch`, `confirmAssistedSent`), `automation/publishers/whatsapp-assisted.publisher.ts` | P2 | |
 | BR-CHAN-006 | Excluir conexão preserva histórico | contraditória | `automation/sales-posts.service.ts:342-350` | P1 | sim |

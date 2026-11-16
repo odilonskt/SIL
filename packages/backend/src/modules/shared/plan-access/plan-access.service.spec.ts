@@ -13,6 +13,7 @@ describe('PlanAccessService', () => {
     subscription: { findUnique: jest.Mock; update: jest.Mock };
     plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
+    socialConnection: { count: jest.Mock };
     user: { findUnique: jest.Mock };
     aiGeneration: { count: jest.Mock; create: jest.Mock };
     channelList: { count: jest.Mock };
@@ -26,6 +27,7 @@ describe('PlanAccessService', () => {
       subscription: { findUnique: jest.fn(), update: jest.fn() },
       plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
+      socialConnection: { count: jest.fn() },
       user: { findUnique: jest.fn() },
       aiGeneration: { count: jest.fn(), create: jest.fn() },
       channelList: { count: jest.fn() },
@@ -140,6 +142,51 @@ describe('PlanAccessService', () => {
       expect(prisma.aiGeneration.create).toHaveBeenCalledWith({
         data: { userId: 'u1', productId: 'p1', cached: true },
       });
+    });
+  });
+
+  describe('teto de bots por plano (BR-CHAN-005)', () => {
+    const planWith = (maxConnections: number | null) =>
+      prisma.subscription.findUnique.mockResolvedValue({ plan: { maxConnections } });
+
+    it('recusa criar quando o usuário já está no teto e diz o teto', async () => {
+      planWith(5);
+      prisma.socialConnection.count.mockResolvedValue(5);
+
+      await expect(service.assertCanCreateConnection('user-1')).rejects.toThrow(
+        'Seu plano permite 5 bots',
+      );
+      expect(prisma.socialConnection.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    });
+
+    it('permite criar abaixo do teto e quando o plano é ilimitado', async () => {
+      planWith(5);
+      prisma.socialConnection.count.mockResolvedValue(4);
+      await expect(service.assertCanCreateConnection('user-1')).resolves.toBeUndefined();
+
+      planWith(null);
+      prisma.socialConnection.count.mockResolvedValue(999);
+      await expect(service.assertCanCreateConnection('user-1')).resolves.toBeUndefined();
+    });
+
+    it('plano com teto 0 recusa o primeiro bot, no singular quando o teto é 1', async () => {
+      planWith(0);
+      prisma.socialConnection.count.mockResolvedValue(0);
+      await expect(service.assertCanCreateConnection('user-1')).rejects.toThrow(
+        'Seu plano permite 0 bots',
+      );
+
+      planWith(1);
+      prisma.socialConnection.count.mockResolvedValue(1);
+      await expect(service.assertCanCreateConnection('user-1')).rejects.toThrow(
+        'Seu plano permite 1 bot.',
+      );
+    });
+
+    it('sem assinatura não decide (limite nulo)', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.socialConnection.count.mockResolvedValue(3);
+      await expect(service.getConnectionUsage('user-1')).resolves.toEqual({ used: 3, limit: null });
     });
   });
 

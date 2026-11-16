@@ -417,6 +417,9 @@ model Plan {
   // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
   maxChannelLists           Int?
   maxChannelListItems       Int?
+  // Teto de bots (conexões de canal) por usuário (BR-CHAN-005). Nulo = ilimitado. Só barra criar novo: conexões que já
+  // existem acima do teto continuam funcionando.
+  maxConnections            Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?

@@ -32,6 +32,7 @@ interface BotsSummary {
   periodDays: number;
   totals: { sent: number; failed: number; pending: number };
   usage: { used: number; limit: number | null };
+  connectionUsage: { used: number; limit: number | null };
   bots: BotSummary[];
 }
 
@@ -143,11 +144,28 @@ export function MyBotsPage(): React.JSX.Element {
 
       {summary && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-4">
             <Stat label="Enviados" value={summary.totals.sent} />
             <Stat label="Falhas" value={summary.totals.failed} />
             <Stat label="Pendentes" value={summary.totals.pending} />
+            <Stat
+              label={
+                summary.connectionUsage.limit === null
+                  ? "Bots conectados (sem limite)"
+                  : `Bots conectados (limite ${summary.connectionUsage.limit})`
+              }
+              value={summary.connectionUsage.used}
+            />
           </div>
+          {summary.connectionUsage.limit !== null &&
+            summary.connectionUsage.used >= summary.connectionUsage.limit && (
+              <Alert>
+                <AlertDescription>
+                  Você usou todos os bots do seu plano. Para conectar outro, remova um bot ou mude
+                  de plano.
+                </AlertDescription>
+              </Alert>
+            )}
 
           <Card>
             <CardHeader className="pb-1">

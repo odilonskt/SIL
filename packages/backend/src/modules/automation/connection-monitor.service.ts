@@ -39,6 +39,8 @@ export interface BotsSummary {
   totals: { sent: number; failed: number; pending: number };
   /** Consumo da cota mensal de publicações do plano (mês corrente); `limit` nulo = ilimitado. */
   usage: { used: number; limit: number | null };
+  /** Bots conectados e o teto de bots do plano (nulo = ilimitado). */
+  connectionUsage: { used: number; limit: number | null };
   bots: BotSummary[];
 }
 
@@ -100,7 +102,7 @@ export class ConnectionMonitorService {
       connection: { userId },
       salesPost: { userId, createdAt: { gte: since } },
     };
-    const [connections, grouped, recent, usage] = await Promise.all([
+    const [connections, grouped, recent, usage, connectionUsage] = await Promise.all([
       this.prisma.socialConnection.findMany({
         where: { userId },
         orderBy: { createdAt: 'asc' },
@@ -119,6 +121,7 @@ export class ConnectionMonitorService {
         select: { connectionId: true, status: true, errorMessage: true },
       }),
       this.planAccess.getPublicationUsage(userId),
+      this.planAccess.getConnectionUsage(userId),
     ]);
 
     // `recent` vem do mais novo para o mais antigo: a corrida de falhas de cada bot é o trecho antes do 1º SENT.
@@ -167,6 +170,7 @@ export class ConnectionMonitorService {
         pending: bots.reduce((total, bot) => total + bot.pending, 0),
       },
       usage,
+      connectionUsage,
       bots,
     };
   }
