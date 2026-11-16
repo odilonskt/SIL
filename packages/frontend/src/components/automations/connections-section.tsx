@@ -54,6 +54,25 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
     }
   };
 
+  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>(
+    {}
+  );
+
+  const handleTest = async (connection: SocialConnection) => {
+    setPendingId(connection.id);
+    setError("");
+    try {
+      const response = await api.post<{ ok: boolean; message: string }>(
+        `/automation/bots/${connection.id}/test`
+      );
+      setTestResults((current) => ({ ...current, [connection.id]: response.data }));
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao testar o canal"));
+    } finally {
+      setPendingId(null);
+    }
+  };
+
   const handleRemove = async (connection: SocialConnection) => {
     if (
       !window.confirm(
@@ -114,8 +133,29 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
                     <Badge variant="outline">{PLATFORM_LABEL[connection.platform]}</Badge>
                     {!connection.isActive && <Badge variant="secondary">Pausado</Badge>}
                   </div>
+                  {testResults[connection.id] && (
+                    <p
+                      className={
+                        testResults[connection.id].ok
+                          ? "mt-1 text-xs text-muted-foreground"
+                          : "mt-1 text-xs text-destructive"
+                      }
+                    >
+                      {testResults[connection.id].message}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={pendingId === connection.id}
+                    onClick={() => {
+                      void handleTest(connection);
+                    }}
+                  >
+                    Testar
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

@@ -7,6 +7,8 @@ import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { QueueModule } from '../shared/queue/queue.module';
 import { AutomationPipelineController } from './automation-pipeline.controller';
 import { AutomationPipelineService } from './automation-pipeline.service';
+import { ConnectionMonitorController } from './connection-monitor.controller';
+import { ConnectionMonitorService } from './connection-monitor.service';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { SalesPostDispatchProcessor } from './queue/sales-post-dispatch.processor';
@@ -50,12 +52,14 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
   ],
   controllers: [
     SocialConnectionsController,
+    ConnectionMonitorController,
     SalesPostsController,
     TikTokShopController,
     AutomationPipelineController,
   ],
   providers: [
     SocialConnectionsService,
+    ConnectionMonitorService,
     SalesPostsService,
     PublishGuardService,
     AutomationPipelineService,
