@@ -17,6 +17,26 @@ const LOG_SELECT = {
   salesPost: { select: { id: true, message: true, createdAt: true } },
 } as const;
 
+const SUMMARY_FAILURE_SCAN = 200;
+const ERROR_PREVIEW_LENGTH = 200;
+
+export interface BotSummary {
+  connection: { id: string; platform: SocialPlatform; label: string; isActive: boolean };
+  sent: number;
+  failed: number;
+  pending: number;
+  /** Percentual de enviados sobre enviados + falhas; nulo quando ainda não houve nenhum dos dois. */
+  successRate: number | null;
+  lastSentAt: Date | null;
+  lastError: string | null;
+}
+
+export interface BotsSummary {
+  periodDays: number;
+  totals: { sent: number; failed: number; pending: number };
+  bots: BotSummary[];
+}
+
 export interface ConnectionTestResult {
   supported: boolean;
   ok: boolean;
@@ -62,6 +82,74 @@ export class ConnectionMonitorService {
             : salesPost.message,
       },
     }));
+  }
+
+  /**
+   * Resumo por bot dos últimos `days` dias (pela criação do post): enviados, falhas, pendentes, última publicação
+   * e último erro. Só conta alvos do próprio usuário (conexão E post) e nunca seleciona credencial.
+   */
+  async summary(userId: string, days: number): Promise<BotsSummary> {
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const where = {
+      connection: { userId },
+      salesPost: { userId, createdAt: { gte: since } },
+    };
+    const [connections, grouped, failures] = await Promise.all([
+      this.prisma.socialConnection.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, platform: true, label: true, isActive: true },
+      }),
+      this.prisma.salesPostTarget.groupBy({
+        by: ['connectionId', 'status'],
+        where,
+        _count: { _all: true },
+        _max: { sentAt: true },
+      }),
+      this.prisma.salesPostTarget.findMany({
+        where: { ...where, status: 'FAILED', errorMessage: { not: null } },
+        orderBy: { id: 'desc' },
+        take: SUMMARY_FAILURE_SCAN,
+        select: { connectionId: true, errorMessage: true },
+      }),
+    ]);
+
+    const lastError = new Map<string, string>();
+    for (const failure of failures) {
+      if (failure.errorMessage && !lastError.has(failure.connectionId)) {
+        lastError.set(failure.connectionId, failure.errorMessage.slice(0, ERROR_PREVIEW_LENGTH));
+      }
+    }
+
+    const bots = connections.map((connection): BotSummary => {
+      const rows = grouped.filter((row) => row.connectionId === connection.id);
+      const count = (...statuses: SalesPostStatus[]): number =>
+        rows
+          .filter((row) => statuses.includes(row.status))
+          .reduce((total, row) => total + row._count._all, 0);
+      const sent = count('SENT');
+      const failed = count('FAILED');
+      const lastSentAt = rows.find((row) => row.status === 'SENT')?._max.sentAt ?? null;
+      return {
+        connection,
+        sent,
+        failed,
+        pending: count('DRAFT', 'SCHEDULED', 'ASSISTED'),
+        successRate: sent + failed === 0 ? null : Math.round((sent / (sent + failed)) * 100),
+        lastSentAt,
+        lastError: lastError.get(connection.id) ?? null,
+      };
+    });
+
+    return {
+      periodDays: days,
+      totals: {
+        sent: bots.reduce((total, bot) => total + bot.sent, 0),
+        failed: bots.reduce((total, bot) => total + bot.failed, 0),
+        pending: bots.reduce((total, bot) => total + bot.pending, 0),
+      },
+      bots,
+    };
   }
 
   async testConnection(userId: string, id: string): Promise<ConnectionTestResult> {

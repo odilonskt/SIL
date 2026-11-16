@@ -9,16 +9,19 @@ const json = (body: unknown, status = 200) =>
 describe('ConnectionMonitorService', () => {
   let service: ConnectionMonitorService;
   let prisma: {
-    salesPostTarget: { findMany: jest.Mock };
-    socialConnection: { findFirst: jest.Mock };
+    salesPostTarget: { findMany: jest.Mock; groupBy: jest.Mock };
+    socialConnection: { findFirst: jest.Mock; findMany: jest.Mock };
   };
   let crypto: { decrypt: jest.Mock };
   let fetchMock: jest.SpyInstance;
 
   beforeEach(() => {
     prisma = {
-      salesPostTarget: { findMany: jest.fn().mockResolvedValue([]) },
-      socialConnection: { findFirst: jest.fn() },
+      salesPostTarget: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      socialConnection: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     };
     crypto = { decrypt: jest.fn() };
     service = new ConnectionMonitorService(
@@ -53,6 +56,53 @@ describe('ConnectionMonitorService', () => {
         'credential',
       );
       expect(row.salesPost.message).toHaveLength(140);
+    });
+  });
+
+  describe('summary', () => {
+    const conn = (id: string) => ({ id, platform: 'TELEGRAM', label: id, isActive: true });
+
+    it('escopa pelo dono, na janela pedida, e não seleciona credencial', async () => {
+      await service.summary('u1', 7);
+      const { where } = prisma.salesPostTarget.groupBy.mock.calls[0][0];
+      expect(where.connection).toEqual({ userId: 'u1' });
+      expect(where.salesPost.userId).toBe('u1');
+      expect(where.salesPost.createdAt.gte).toBeInstanceOf(Date);
+      expect(prisma.socialConnection.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1' });
+      expect(
+        JSON.stringify(prisma.socialConnection.findMany.mock.calls[0][0].select),
+      ).not.toContain('credential');
+    });
+
+    it('soma por bot, calcula a taxa de sucesso e pega o último erro', async () => {
+      const sentAt = new Date('2026-11-10T10:00:00Z');
+      prisma.socialConnection.findMany.mockResolvedValue([conn('a'), conn('b')]);
+      prisma.salesPostTarget.groupBy.mockResolvedValue([
+        { connectionId: 'a', status: 'SENT', _count: { _all: 3 }, _max: { sentAt } },
+        { connectionId: 'a', status: 'FAILED', _count: { _all: 1 }, _max: { sentAt: null } },
+        { connectionId: 'a', status: 'SCHEDULED', _count: { _all: 2 }, _max: { sentAt: null } },
+      ]);
+      prisma.salesPostTarget.findMany.mockResolvedValue([
+        { connectionId: 'a', errorMessage: 'token recusado' },
+        { connectionId: 'a', errorMessage: 'erro antigo' },
+      ]);
+      const result = await service.summary('u1', 30);
+      expect(result.bots[0]).toMatchObject({
+        sent: 3,
+        failed: 1,
+        pending: 2,
+        successRate: 75,
+        lastSentAt: sentAt,
+        lastError: 'token recusado',
+      });
+      expect(result.bots[1]).toMatchObject({
+        sent: 0,
+        failed: 0,
+        successRate: null,
+        lastError: null,
+      });
+      expect(result.totals).toEqual({ sent: 3, failed: 1, pending: 2 });
+      expect(result.periodDays).toBe(30);
     });
   });
 

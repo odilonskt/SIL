@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { MyBotsPage } from "@/components/bots/my-bots-page";
 import { BotsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -119,13 +120,7 @@ export function BotsAdminPage() {
   }
 
   if (user?.role !== "ADMIN") {
-    return (
-      <div className="mx-auto max-w-5xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa ser admin para ver os bots da plataforma.
-        </p>
-      </div>
-    );
+    return <MyBotsPage />;
   }
 
   let connectionsBody: React.JSX.Element;

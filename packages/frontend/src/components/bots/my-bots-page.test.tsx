@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import { MyBotsPage } from "./my-bots-page";
+
+const get = jest.fn<Promise<unknown>, [string, unknown?]>();
+const post = jest.fn<Promise<unknown>, [string]>();
+
+jest.mock("@/lib/api", () => ({
+  __esModule: true,
+  default: {
+    get: (url: string, config?: unknown) => get(url, config),
+    post: (url: string) => post(url),
+  },
+}));
+
+const summary = {
+  periodDays: 30,
+  totals: { sent: 3, failed: 1, pending: 2 },
+  bots: [
+    {
+      connection: { id: "c1", platform: "TELEGRAM", label: "Meu canal", isActive: true },
+      sent: 3,
+      failed: 1,
+      pending: 2,
+      successRate: 75,
+      lastSentAt: "2026-11-10T10:00:00.000Z",
+      lastError: "Token do bot recusado",
+    },
+  ],
+};
+
+function mockApi(): void {
+  get.mockImplementation((url: string) =>
+    Promise.resolve({ data: url === "/automation/bots/summary" ? summary : [] })
+  );
+}
+
+describe("MyBotsPage", () => {
+  beforeEach(() => {
+    get.mockReset();
+    post.mockReset();
+  });
+
+  it("mostra totais, números por bot e o último erro", async () => {
+    mockApi();
+    render(<MyBotsPage />);
+    expect(
+      await screen.findByText(/3 enviados · 1 falhas · 2 pendentes · 75% de sucesso/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("Último erro: Token do bot recusado")).toBeInTheDocument();
+    expect(screen.getByText("Enviados")).toBeInTheDocument();
+    expect(await screen.findByText("Log dos bots")).toBeInTheDocument();
+  });
+
+  it("troca o período e pede à API com os dias escolhidos", async () => {
+    mockApi();
+    render(<MyBotsPage />);
+    await screen.findByText("Seus bots");
+    fireEvent.change(screen.getByLabelText("Período"), { target: { value: "7" } });
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith("/automation/bots/summary", { params: { days: 7 } })
+    );
+  });
+
+  it("Testar chama o teste do bot e mostra a mensagem", async () => {
+    mockApi();
+    post.mockResolvedValue({ data: { ok: true, message: "Bot conectado" } });
+    render(<MyBotsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Testar" }));
+    expect(await screen.findByText("Bot conectado")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/automation/bots/c1/test");
+  });
+
+  it("mostra o erro da API (ex.: plano sem automação)", async () => {
+    get.mockRejectedValue(new Error("x"));
+    render(<MyBotsPage />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});
