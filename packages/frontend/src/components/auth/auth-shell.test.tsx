@@ -38,7 +38,9 @@ describe("AuthShell", () => {
 
   it("mostra a logo como link para a Home", () => {
     renderWithIntl(<AuthShell>x</AuthShell>);
-    expect(screen.getByRole("link", { name: "SIL" })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("link", { name: "SIL Afiliados no piloto automático" })
+    ).toHaveAttribute("href", "/");
   });
 
   it("o alternador de tema tem nome acessível", async () => {

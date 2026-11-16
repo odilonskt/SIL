@@ -76,7 +76,6 @@ sudo apt-get install git-flow
 
 ```bash
 # Baixe do GitHub: https://github.com/nvie/gitflow/wiki/Installation
-# ou use WSL com Linux
 ```
 
 ### 2️⃣ Inicializar Git Flow no Projeto

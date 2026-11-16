@@ -40,13 +40,14 @@
     "more": "更多",
     "mobileNav": "移动主导航",
     "pricing": "价格",
-    "faq": "常见问题"
+    "faq": "常见问题",
+    "brandTagline": "联盟推广，自动运行"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
-    "titleStart": "推广联盟商品",
-    "titleHighlight": "无需手动操作",
-    "description": "为各大电商平台生成官方链接,基于真实优惠数据搭建推广活动,并自动发布到你的渠道——提供真实点击数据,而非估算。",
+    "titleStart": "您的联盟链接",
+    "titleHighlight": "自动运行",
+    "description": "生成官方链接、创建推广活动，并自动发布到 Telegram 和 Discord，点击数据真实可查。",
     "ctaSecondary": "我已有账号",
     "exampleBadge": "示例",
     "offersLabel": "示例优惠",
@@ -107,13 +108,29 @@
       },
       "scheduled": "已安排发布到 {destination}，{time}（示例）。",
       "cta": "创建账户以真正发布"
+    },
+    "steps": {
+      "heading": "使用方式",
+      "description": "从商品到点击，只需三步。",
+      "generate": {
+        "title": "生成链接",
+        "description": "添加商品，通过店铺官方集成创建链接。"
+      },
+      "schedule": {
+        "title": "定时发布",
+        "description": "撰写文案，选择渠道和发布时间。"
+      },
+      "track": {
+        "title": "追踪",
+        "description": "在同一面板查看每个链接的点击。"
+      }
     }
   },
   "Integrations": {
-    "heading": "所有电商平台和渠道,一站搞定",
-    "subheading": "为每个平台生成正确的链接,并自动发布到你受众所在的渠道。",
+    "heading": "市场平台与渠道，一个面板搞定",
+    "subheading": "为每家店铺生成正确的链接，并发布到受众所在的地方。",
     "marketplacesLabel": "支持的电商平台",
-    "channelsLabel": "自动发布至",
+    "channelsLabel": "目前可自动发布",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -157,7 +174,9 @@
       "hp": "HP"
     },
     "awinNote": "* 通过这些商店的官方联盟网络 Awin 生成链接。",
-    "channelsPaidNote": "部分渠道（如 X 和 WhatsApp）可能会对其 API 的使用收费。该费用由该渠道的平台收取，与你在这里的套餐无关。"
+    "channelsPaidNote": "部分渠道（如 X 和 WhatsApp）可能会对其 API 的使用收费。该费用由该渠道的平台收取，与你在这里的套餐无关。",
+    "soon": "即将推出",
+    "assisted": "辅助发送"
   },
   "Plans": {
     "heading": "从注册开始",

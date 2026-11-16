@@ -40,13 +40,14 @@
     "more": "더보기",
     "mobileNav": "모바일 메인",
     "pricing": "요금",
-    "faq": "자주 묻는 질문"
+    "faq": "자주 묻는 질문",
+    "brandTagline": "제휴 마케팅 자동 운영"
   },
   "Hero": {
     "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",
-    "titleStart": "제휴 상품을",
-    "titleHighlight": "수작업 없이 홍보하세요",
-    "description": "주요 마켓플레이스의 공식 링크를 생성하고, 실제 혜택 데이터로 캠페인을 구성하며, 채널에 자동으로 게시하세요 — 추정치가 아닌 실제 클릭 데이터로 측정합니다.",
+    "titleStart": "제휴 링크를",
+    "titleHighlight": "자동으로 운영하세요",
+    "description": "공식 링크를 만들고 캠페인을 구성해 Telegram과 Discord에 자동으로 게시하세요. 클릭 지표는 실제 데이터입니다.",
     "ctaSecondary": "이미 계정이 있어요",
     "exampleBadge": "예시",
     "offersLabel": "예시 혜택",
@@ -107,13 +108,29 @@
       },
       "scheduled": "{destination}, {time}에 예약됨 (예시).",
       "cta": "계정을 만들어 실제로 게시하기"
+    },
+    "steps": {
+      "heading": "이용 방법",
+      "description": "상품에서 클릭까지 세 단계.",
+      "generate": {
+        "title": "링크 생성",
+        "description": "상품을 등록하고 스토어 공식 연동으로 링크를 만드세요."
+      },
+      "schedule": {
+        "title": "예약",
+        "description": "문구를 작성하고 채널과 게시 시간을 고르세요."
+      },
+      "track": {
+        "title": "확인",
+        "description": "각 링크의 클릭 수를 같은 대시보드에서 확인하세요."
+      }
     }
   },
   "Integrations": {
-    "heading": "모든 마켓플레이스와 채널을 한곳에서",
-    "subheading": "각 스토어에 맞는 올바른 링크를 생성하고, 이미 청중이 있는 곳에 자동으로 게시하세요.",
+    "heading": "마켓플레이스와 채널을 하나의 대시보드에서",
+    "subheading": "스토어마다 알맞은 링크를 만들고 독자가 있는 곳에 게시하세요.",
     "marketplacesLabel": "지원되는 마켓플레이스",
-    "channelsLabel": "자동 게시 대상",
+    "channelsLabel": "현재 자동 게시 가능",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -157,7 +174,9 @@
       "hp": "HP"
     },
     "awinNote": "* 이 상점들의 공식 제휴 네트워크인 Awin을 통해 링크를 생성합니다.",
-    "channelsPaidNote": "X, WhatsApp 등 일부 채널은 API 사용에 요금을 부과할 수 있습니다. 이 요금은 해당 채널의 플랫폼에서 청구하며, 여기의 요금제와는 별개입니다."
+    "channelsPaidNote": "X, WhatsApp 등 일부 채널은 API 사용에 요금을 부과할 수 있습니다. 이 요금은 해당 채널의 플랫폼에서 청구하며, 여기의 요금제와는 별개입니다.",
+    "soon": "곧 제공",
+    "assisted": "보내기 지원"
   },
   "Plans": {
     "heading": "가입부터 시작하세요",
