@@ -135,6 +135,160 @@ describe('StripeProvider', () => {
       expect(first.cancel_url).toBe(params.failureUrl);
     });
 
+    describe('catálogo de planos (lookup_key)', () => {
+      const LOOKUP_KEY = 'sil_pro_monthly';
+      const catalogPrice = {
+        id: 'price_pro_monthly',
+        type: 'one_time',
+        currency: 'brl',
+        unit_amount: 4990,
+        product: 'sil_pro',
+        currency_options: { brl: { unit_amount: 4990 }, usd: { unit_amount: 999 } },
+      };
+
+      function withCatalog(provider: StripeProvider, list: jest.Mock) {
+        const create = fakeSessionsCreate({
+          id: 'cs_test_1',
+          url: 'https://checkout.stripe.com/cs_test_1',
+        });
+        (provider as unknown as { stripeClient: unknown }).stripeClient = {
+          checkout: { sessions: { create } },
+          prices: { list },
+        };
+        return create;
+      }
+
+      it('valor do servidor igual ao do catálogo: usa o Price e fixa a moeda da sessão', async () => {
+        const { provider } = build();
+        const list = jest.fn().mockResolvedValue({ data: [catalogPrice] });
+        const create = withCatalog(provider, list);
+
+        await provider.createCheckout({
+          ...full,
+          amount: 999,
+          currency: 'usd',
+          priceLookupKey: LOOKUP_KEY,
+        });
+
+        expect(list).toHaveBeenCalledWith(
+          expect.objectContaining({ lookup_keys: [LOOKUP_KEY], active: true }),
+        );
+        const [body] = create.mock.calls[0];
+        expect(body.line_items).toEqual([{ quantity: 1, price: 'price_pro_monthly' }]);
+        expect(body.currency).toBe('usd');
+      });
+
+      it('valor com desconto: cobra o valor do servidor ligado ao mesmo Product, nunca o do catálogo', async () => {
+        const { provider } = build();
+        const create = withCatalog(provider, jest.fn().mockResolvedValue({ data: [catalogPrice] }));
+
+        await provider.createCheckout({
+          ...full,
+          amount: 899,
+          currency: 'usd',
+          priceLookupKey: LOOKUP_KEY,
+        });
+
+        const [body] = create.mock.calls[0];
+        expect(body.line_items).toEqual([
+          { quantity: 1, price_data: { currency: 'usd', unit_amount: 899, product: 'sil_pro' } },
+        ]);
+        expect(body.currency).toBeUndefined();
+      });
+
+      it('Price do catálogo defasado (valor diferente do servidor): vale o servidor', async () => {
+        const { provider } = build();
+        const create = withCatalog(provider, jest.fn().mockResolvedValue({ data: [catalogPrice] }));
+
+        await provider.createCheckout({
+          ...full,
+          amount: 5990,
+          currency: 'brl',
+          priceLookupKey: LOOKUP_KEY,
+        });
+
+        expect(create.mock.calls[0][0].line_items[0].price_data).toMatchObject({
+          currency: 'brl',
+          unit_amount: 5990,
+        });
+      });
+
+      it('moeda que o Price não tem: cobra o valor do servidor ligado ao Product', async () => {
+        const { provider } = build();
+        const create = withCatalog(provider, jest.fn().mockResolvedValue({ data: [catalogPrice] }));
+
+        await provider.createCheckout({
+          ...full,
+          amount: 899,
+          currency: 'eur',
+          priceLookupKey: LOOKUP_KEY,
+        });
+
+        expect(create.mock.calls[0][0].line_items[0].price_data).toMatchObject({
+          currency: 'eur',
+          unit_amount: 899,
+          product: 'sil_pro',
+        });
+      });
+
+      it('conta sem o catálogo: comportamento antigo (Product avulso com o nome do plano)', async () => {
+        const { provider } = build();
+        const create = withCatalog(provider, jest.fn().mockResolvedValue({ data: [] }));
+
+        await provider.createCheckout({ ...full, priceLookupKey: LOOKUP_KEY });
+
+        expect(create.mock.calls[0][0].line_items[0].price_data).toMatchObject({
+          unit_amount: 12345,
+          product_data: { name: 'Plano Pro' },
+        });
+      });
+
+      it('Price recorrente no catálogo não entra em mode payment', async () => {
+        const { provider } = build();
+        const recurring = { ...catalogPrice, type: 'recurring' };
+        const create = withCatalog(provider, jest.fn().mockResolvedValue({ data: [recurring] }));
+
+        await provider.createCheckout({
+          ...full,
+          amount: 999,
+          currency: 'usd',
+          priceLookupKey: LOOKUP_KEY,
+        });
+
+        const [body] = create.mock.calls[0];
+        expect(body.line_items[0].price).toBeUndefined();
+        expect(body.line_items[0].price_data.product_data).toEqual({ name: 'Plano Pro' });
+      });
+
+      it('falha ao consultar o catálogo: cobra do jeito antigo e não loga a mensagem da Stripe', async () => {
+        const { provider } = build();
+        const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+        const create = withCatalog(
+          provider,
+          jest.fn().mockRejectedValue(new Error('segredo do erro da Stripe')),
+        );
+
+        await provider.createCheckout({ ...full, priceLookupKey: LOOKUP_KEY });
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(create.mock.calls[0][0].line_items[0].price_data.product_data).toEqual({
+          name: 'Plano Pro',
+        });
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('segredo');
+        warn.mockRestore();
+      });
+
+      it('sem priceLookupKey não consulta o catálogo', async () => {
+        const { provider } = build();
+        const list = jest.fn();
+        withCatalog(provider, list);
+
+        await provider.createCheckout(full);
+
+        expect(list).not.toHaveBeenCalled();
+      });
+    });
+
     it('Stripe Tax desligado por padrão: sem automatic_tax', async () => {
       const { provider } = build();
       const create = withCreate(provider);

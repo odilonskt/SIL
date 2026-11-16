@@ -62,6 +62,7 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
     const hasMetadata = Object.keys(metadata).length > 0;
 
     const taxEnabled = this.configService.get<boolean>('STRIPE_TAX_ENABLED') === true;
+    const { lineItem, usesCatalogPrice } = await this.resolveLineItem(stripe, params);
 
     const session = await stripe.checkout.sessions.create(
       {
@@ -70,18 +71,11 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
         ...(hasMetadata && { metadata, payment_intent_data: { metadata } }),
         ...(params.expiresAt && { expires_at: Math.floor(params.expiresAt.getTime() / 1000) }),
         ...(taxEnabled && { automatic_tax: { enabled: true } }),
+        // Price multi-moeda do catálogo: sem `currency` a Stripe escolheria a moeda pelo país do cliente.
+        ...(usesCatalogPrice && { currency: params.currency }),
         success_url: params.successUrl,
         cancel_url: params.failureUrl,
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: params.currency,
-              unit_amount: params.amount,
-              product_data: { name: params.description },
-            },
-          },
-        ],
+        line_items: [lineItem],
       },
       // Reenvio por timeout devolve a mesma sessão em vez de criar outra.
       params.paymentId ? { idempotencyKey: `payment:${params.paymentId}` } : undefined,
@@ -94,6 +88,77 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
     }
 
     return { checkoutUrl: session.url };
+  }
+
+  /**
+   * O valor cobrado é SEMPRE `params.amount` (calculado no servidor, já com o desconto de indicação). O catálogo
+   * da Stripe só evita um Product novo por checkout:
+   * - Price do catálogo com o mesmo valor nessa moeda: usa o Price.
+   * - Valor diferente (desconto, ou preço do catálogo defasado): cobra `params.amount` ligado ao mesmo Product.
+   * - Sem catálogo (conta sem os planos, Price recorrente, falha na consulta): comportamento antigo, Product
+   *   avulso com o nome do plano.
+   */
+  private async resolveLineItem(
+    stripe: Stripe,
+    params: CreateCheckoutParams,
+  ): Promise<{
+    lineItem: Stripe.Checkout.SessionCreateParams.LineItem;
+    usesCatalogPrice: boolean;
+  }> {
+    const standalone = {
+      lineItem: {
+        quantity: 1,
+        price_data: {
+          currency: params.currency,
+          unit_amount: params.amount,
+          product_data: { name: params.description },
+        },
+      },
+      usesCatalogPrice: false,
+    };
+    const lookupKey = params.priceLookupKey;
+    if (!lookupKey) return standalone;
+
+    let catalogPrice: Stripe.Price | undefined;
+    try {
+      const found = await stripe.prices.list({
+        lookup_keys: [lookupKey],
+        active: true,
+        limit: 1,
+        expand: ['data.currency_options'],
+      });
+      catalogPrice = found.data[0];
+    } catch {
+      // Sem mensagem do erro da Stripe: só a chave do catálogo, que não é dado pessoal.
+      this.logger.warn(`Catálogo da Stripe indisponível (${lookupKey}); usando preço avulso`);
+      return standalone;
+    }
+    // Price recorrente não pode entrar em `mode: 'payment'`.
+    if (!catalogPrice || catalogPrice.type !== 'one_time') return standalone;
+
+    const catalogAmount =
+      catalogPrice.currency_options?.[params.currency]?.unit_amount ??
+      (catalogPrice.currency === params.currency ? catalogPrice.unit_amount : null);
+    if (catalogAmount === params.amount) {
+      return { lineItem: { quantity: 1, price: catalogPrice.id }, usesCatalogPrice: true };
+    }
+
+    this.logger.log(
+      `Valor do checkout difere do catálogo (${lookupKey}, ${params.currency}); cobrando o valor do servidor`,
+    );
+    const productId =
+      typeof catalogPrice.product === 'string' ? catalogPrice.product : catalogPrice.product.id;
+    return {
+      lineItem: {
+        quantity: 1,
+        price_data: {
+          currency: params.currency,
+          unit_amount: params.amount,
+          product: productId,
+        },
+      },
+      usesCatalogPrice: false,
+    };
   }
 
   async parseWebhookEvent(raw: NormalizedPaymentEventRaw): Promise<NormalizedPaymentEvent> {
