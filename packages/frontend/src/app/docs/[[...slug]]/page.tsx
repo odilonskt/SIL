@@ -42,5 +42,6 @@ export async function generateMetadata({ params }: DocPageProps): Promise<Metada
   return {
     title: `${page.data.title} | Documentação SIL`,
     description: page.data.description,
+    alternates: { canonical: page.url },
   };
 }
