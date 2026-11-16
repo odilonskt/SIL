@@ -931,5 +931,25 @@
       "submit": "Redefinir senha",
       "failed": "Não foi possível redefinir a senha"
     }
+  },
+  "Activity": {
+    "title": "Atividade recente",
+    "loadMoreError": "Não foi possível carregar mais atividades.",
+    "loadMore": "Carregar mais",
+    "loading": "Carregando...",
+    "loadError": "Não foi possível carregar sua atividade.",
+    "empty": "Sua atividade vai aparecer aqui assim que você gerar links, publicar posts ou criar campanhas.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "Link de afiliado gerado",
+      "AUTOMATION_STARTED": "Post publicado",
+      "AUTOMATION_FAILED": "Falha ao publicar",
+      "API_KEY_CREATED": "Chave de API criada",
+      "API_KEY_REVOKED": "Chave de API revogada",
+      "PAYMENT_CONFIRMED": "Pagamento confirmado",
+      "TELEGRAM_LINKED": "Telegram conectado",
+      "TELEGRAM_UNLINKED": "Telegram desconectado",
+      "SUPPORT_TICKET_CREATED": "Chamado aberto",
+      "SUPPORT_TICKET_UPDATED": "Chamado atualizado"
+    }
   }
 }

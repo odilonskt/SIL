@@ -931,5 +931,25 @@
       "submit": "비밀번호 재설정",
       "failed": "비밀번호를 재설정할 수 없습니다"
     }
+  },
+  "Activity": {
+    "title": "최근 활동",
+    "loadMoreError": "더 많은 활동을 불러오지 못했습니다.",
+    "loadMore": "더 보기",
+    "loading": "불러오는 중...",
+    "loadError": "활동을 불러오지 못했습니다.",
+    "empty": "링크를 만들거나 게시물을 올리거나 캠페인을 만들면 활동이 여기에 표시됩니다.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "제휴 링크 생성됨",
+      "AUTOMATION_STARTED": "게시물 게시됨",
+      "AUTOMATION_FAILED": "게시 실패",
+      "API_KEY_CREATED": "API 키 생성됨",
+      "API_KEY_REVOKED": "API 키 폐기됨",
+      "PAYMENT_CONFIRMED": "결제 확인됨",
+      "TELEGRAM_LINKED": "Telegram 연결됨",
+      "TELEGRAM_UNLINKED": "Telegram 연결 해제됨",
+      "SUPPORT_TICKET_CREATED": "문의 접수됨",
+      "SUPPORT_TICKET_UPDATED": "문의 업데이트됨"
+    }
   }
 }

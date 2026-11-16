@@ -931,5 +931,25 @@
       "submit": "إعادة تعيين كلمة المرور",
       "failed": "تعذّرت إعادة تعيين كلمة المرور"
     }
+  },
+  "Activity": {
+    "title": "النشاط الأخير",
+    "loadMoreError": "تعذّر تحميل المزيد من النشاط.",
+    "loadMore": "تحميل المزيد",
+    "loading": "جارٍ التحميل...",
+    "loadError": "تعذّر تحميل نشاطك.",
+    "empty": "سيظهر نشاطك هنا بمجرد إنشاء الروابط أو نشر المنشورات أو إنشاء الحملات.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "تم إنشاء رابط أفلييت",
+      "AUTOMATION_STARTED": "تم نشر المنشور",
+      "AUTOMATION_FAILED": "فشل النشر",
+      "API_KEY_CREATED": "تم إنشاء مفتاح API",
+      "API_KEY_REVOKED": "تم إلغاء مفتاح API",
+      "PAYMENT_CONFIRMED": "تم تأكيد الدفع",
+      "TELEGRAM_LINKED": "تم ربط Telegram",
+      "TELEGRAM_UNLINKED": "تم فصل Telegram",
+      "SUPPORT_TICKET_CREATED": "تم فتح تذكرة",
+      "SUPPORT_TICKET_UPDATED": "تم تحديث التذكرة"
+    }
   }
 }

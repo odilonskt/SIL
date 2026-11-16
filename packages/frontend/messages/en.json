@@ -931,5 +931,25 @@
       "submit": "Reset password",
       "failed": "Couldn't reset the password"
     }
+  },
+  "Activity": {
+    "title": "Recent activity",
+    "loadMoreError": "Couldn't load more activity.",
+    "loadMore": "Load more",
+    "loading": "Loading...",
+    "loadError": "Couldn't load your activity.",
+    "empty": "Your activity will show up here as soon as you generate links, publish posts or create campaigns.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "Affiliate link generated",
+      "AUTOMATION_STARTED": "Post published",
+      "AUTOMATION_FAILED": "Publishing failed",
+      "API_KEY_CREATED": "API key created",
+      "API_KEY_REVOKED": "API key revoked",
+      "PAYMENT_CONFIRMED": "Payment confirmed",
+      "TELEGRAM_LINKED": "Telegram connected",
+      "TELEGRAM_UNLINKED": "Telegram disconnected",
+      "SUPPORT_TICKET_CREATED": "Ticket opened",
+      "SUPPORT_TICKET_UPDATED": "Ticket updated"
+    }
   }
 }

@@ -931,5 +931,25 @@
       "submit": "重置密码",
       "failed": "无法重置密码"
     }
+  },
+  "Activity": {
+    "title": "最近活动",
+    "loadMoreError": "无法加载更多活动。",
+    "loadMore": "加载更多",
+    "loading": "加载中...",
+    "loadError": "无法加载您的活动。",
+    "empty": "生成链接、发布内容或创建活动后，您的活动会显示在这里。",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "已生成联盟链接",
+      "AUTOMATION_STARTED": "内容已发布",
+      "AUTOMATION_FAILED": "发布失败",
+      "API_KEY_CREATED": "已创建 API 密钥",
+      "API_KEY_REVOKED": "已撤销 API 密钥",
+      "PAYMENT_CONFIRMED": "付款已确认",
+      "TELEGRAM_LINKED": "已连接 Telegram",
+      "TELEGRAM_UNLINKED": "已断开 Telegram",
+      "SUPPORT_TICKET_CREATED": "已创建工单",
+      "SUPPORT_TICKET_UPDATED": "工单已更新"
+    }
   }
 }

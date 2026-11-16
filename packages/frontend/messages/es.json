@@ -931,5 +931,25 @@
       "submit": "Restablecer contraseña",
       "failed": "No se pudo restablecer la contraseña"
     }
+  },
+  "Activity": {
+    "title": "Actividad reciente",
+    "loadMoreError": "No se pudo cargar más actividad.",
+    "loadMore": "Cargar más",
+    "loading": "Cargando...",
+    "loadError": "No se pudo cargar tu actividad.",
+    "empty": "Tu actividad aparecerá aquí en cuanto generes enlaces, publiques posts o crees campañas.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "Enlace de afiliado generado",
+      "AUTOMATION_STARTED": "Post publicado",
+      "AUTOMATION_FAILED": "Error al publicar",
+      "API_KEY_CREATED": "Clave de API creada",
+      "API_KEY_REVOKED": "Clave de API revocada",
+      "PAYMENT_CONFIRMED": "Pago confirmado",
+      "TELEGRAM_LINKED": "Telegram conectado",
+      "TELEGRAM_UNLINKED": "Telegram desconectado",
+      "SUPPORT_TICKET_CREATED": "Ticket abierto",
+      "SUPPORT_TICKET_UPDATED": "Ticket actualizado"
+    }
   }
 }

@@ -931,5 +931,25 @@
       "submit": "パスワードを再設定",
       "failed": "パスワードを再設定できませんでした"
     }
+  },
+  "Activity": {
+    "title": "最近のアクティビティ",
+    "loadMoreError": "これ以上のアクティビティを読み込めませんでした。",
+    "loadMore": "さらに読み込む",
+    "loading": "読み込み中...",
+    "loadError": "アクティビティを読み込めませんでした。",
+    "empty": "リンクの作成、投稿の公開、キャンペーンの作成を行うと、ここにアクティビティが表示されます。",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "アフィリエイトリンクを作成",
+      "AUTOMATION_STARTED": "投稿を公開",
+      "AUTOMATION_FAILED": "公開に失敗",
+      "API_KEY_CREATED": "APIキーを作成",
+      "API_KEY_REVOKED": "APIキーを無効化",
+      "PAYMENT_CONFIRMED": "支払いを確認",
+      "TELEGRAM_LINKED": "Telegramを接続",
+      "TELEGRAM_UNLINKED": "Telegramの接続を解除",
+      "SUPPORT_TICKET_CREATED": "チケットを作成",
+      "SUPPORT_TICKET_UPDATED": "チケットを更新"
+    }
   }
 }
