@@ -33,7 +33,34 @@ Session e são casados por ele. `Payment.planId` guarda o plano vendido.
 `Payment.amountInMinor` (inteiro na menor unidade) e `Payment.currency` (ISO 4217 minúsculo) são a fonte de verdade;
 `Payment.amount` (Float) fica por compatibilidade. Moedas sem casas (JPY, KRW...) e com 3 casas (BHD, KWD...) seguem
 `utils/currency.ts`: nunca se divide por 100 às cegas. O desconto de indicação incide sobre o preço da moeda. Stripe
-Tax (`automatic_tax`) só liga com `STRIPE_TAX_ENABLED=true` e exige cadastro fiscal no painel.
+Tax (`automatic_tax`) só liga com `STRIPE_TAX_ENABLED=true` e exige cadastro fiscal no painel (não está disponível
+para contas de todos os países: na conta de teste do projeto a Stripe responde "Stripe Tax isn't yet supported for
+your country").
+
+## Catálogo de planos na Stripe
+
+Cada plano pago existe na Stripe como um Product por tier (`sil_starter`, `sil_pro`, `sil_business`,
+`sil_enterprise`; FREE não é cobrado) e um Price **avulso** (`one_time`) por tier e ciclo, com `lookup_key`
+`sil_<tier>_<monthly|yearly>` e as moedas em `currency_options`. Os ids de Product e os `lookup_key` são únicos na
+conta: recriar falha em vez de duplicar. Só `app`, `plan_tier` e `billing_cycle` vão no `metadata` (nada de dado
+pessoal). A chave é derivada em `utils/stripe-catalog.ts`; nada novo no banco.
+
+**O valor cobrado continua vindo do banco** (`PlanPrice`, já com o desconto de indicação). O catálogo só evita criar
+um Product novo a cada checkout (`StripeProvider.resolveLineItem`):
+
+| Situação | Item do checkout |
+| --- | --- |
+| Price do catálogo com o mesmo valor na moeda | O Price do catálogo (e `currency` fixada na sessão) |
+| Valor diferente (desconto de indicação, ou catálogo defasado) | `price_data` com o valor do servidor ligado ao Product do catálogo |
+| Sem catálogo na conta, Price recorrente ou falha na consulta | Comportamento antigo: Product avulso com o nome do plano |
+
+O webhook compara valor e moeda ao `Payment` gravado (ver "Segurança do webhook"), então um Price do catálogo
+errado nunca ativa plano por valor menor. O catálogo da conta de teste foi criado pelo MCP da Stripe; para
+produção, criar os mesmos Products e Prices (mesmos ids e `lookup_key`) na conta live antes de depender deles.
+Valores USD/EUR são a proposta do seed, ainda sem aprovação do produto (BR-PAY-010).
+
+Toda sessão vai com `adaptive_pricing: { enabled: false }`: a Stripe vem com o adaptive pricing ligado e, ligado,
+converteria o valor para a moeda local do cliente, o que contradiz "sem conversão cambial" (BR-PAY-010).
 
 ## Prazo e expiração
 

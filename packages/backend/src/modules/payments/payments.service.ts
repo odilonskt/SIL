@@ -19,6 +19,7 @@ import {
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
 import { minorToMajor } from './utils/currency';
+import { stripePriceLookupKey } from './utils/stripe-catalog';
 
 interface MercadoPagoWebhookParams {
   dataId: string;
@@ -370,7 +371,14 @@ export class PaymentsService {
 
     const plan = await this.prisma.plan.findUnique({
       where: { id: planId },
-      select: { id: true, isActive: true, name: true, priceInCents: true },
+      select: {
+        id: true,
+        isActive: true,
+        name: true,
+        priceInCents: true,
+        tier: true,
+        billingCycle: true,
+      },
     });
     if (!plan || !plan.isActive) {
       throw new NotFoundException('Plano não encontrado');
@@ -420,6 +428,7 @@ export class PaymentsService {
       },
     });
 
+    const lookupKey = plan.tier ? stripePriceLookupKey(plan.tier, plan.billingCycle) : undefined;
     const provider = this.providerRegistry.resolve(providerName);
     try {
       const result = await provider.createCheckout({
@@ -432,6 +441,7 @@ export class PaymentsService {
         userId,
         planId: plan.id,
         ...(expiresAt && { expiresAt }),
+        ...(isStripe && lookupKey && { priceLookupKey: lookupKey }),
         successUrl: `${frontendUrl}/settings/billing?status=success`,
         failureUrl: `${frontendUrl}/settings/billing?status=failure`,
         pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
