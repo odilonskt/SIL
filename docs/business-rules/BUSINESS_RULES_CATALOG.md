@@ -285,7 +285,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CHAN-002 | Dois módulos de conexão com regras diferentes; um sem plano | `block-ssrf-in-channel-integrations` (parte) |
 | BR-CHAN-006, BR-CAMP-021 | Excluir conexão ou template apaga histórico e campanhas; post sem alvo vira SENT | — (#70) |
 | BR-PUB-002 | Aprovação dupla, job duplicado e `run-once` duplo publicam duas vezes | — (#58, #67) |
-| BR-PUB-003 | Composer publica sem plano com automação (política em aberto, ver BR-CAMP-009) | — (decisão do dono antes) |
+| BR-PUB-003 | ~~Composer publica sem plano com automação~~ RESOLVIDO em 2026-11-16 (decisão do dono: bot só com pagamento; `assertCanPublish` exige automação) | — |
 | BR-PUB-009 | Sem intervalo mínimo por canal | — (#68) |
 | BR-CAMP-015 | Campanha publica oferta sem link de afiliado | — (#125) |
 | BR-CAMP-014 | Mesmo produto publicado a cada tick | — (#125) |

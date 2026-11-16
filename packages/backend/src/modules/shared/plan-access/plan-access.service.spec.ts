@@ -151,11 +151,42 @@ describe('PlanAccessService', () => {
       expect(prisma.salesPost.count).not.toHaveBeenCalled();
     });
 
+    it('BR-PUB-003: plano sem automação (FREE ou Iniciante) é recusado, mesmo com assinatura válida', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxPublicationsPerMonth: null, automaticModeEnabled: false },
+      });
+
+      await expect(service.assertCanPublish('user-1')).rejects.toThrow(
+        'Seu plano não inclui publicação automática',
+      );
+      expect(prisma.salesPost.count).not.toHaveBeenCalled();
+    });
+
+    it('BR-PUB-003: a checagem de automação também vale dentro da transação do compositor', async () => {
+      const tx = {
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue({
+            status: 'ACTIVE',
+            expiresAt: null,
+            plan: { maxPublicationsPerMonth: null, automaticModeEnabled: false },
+          }),
+        },
+        salesPost: { count: jest.fn() },
+      };
+
+      await expect(
+        service.assertCanPublish('user-1', tx as unknown as PrismaService),
+      ).rejects.toThrow(ForbiddenException);
+      expect(tx.salesPost.count).not.toHaveBeenCalled();
+    });
+
     it('permite sem limitar quando o plano não define maxPublicationsPerMonth', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: null },
+        plan: { maxPublicationsPerMonth: null, automaticModeEnabled: true },
       });
 
       await expect(service.assertCanPublish('user-1')).resolves.toBeUndefined();
@@ -166,7 +197,7 @@ describe('PlanAccessService', () => {
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 500 },
+        plan: { maxPublicationsPerMonth: 500, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockResolvedValue(500);
 
@@ -177,7 +208,7 @@ describe('PlanAccessService', () => {
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 500 },
+        plan: { maxPublicationsPerMonth: 500, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockResolvedValue(499);
 
@@ -188,7 +219,7 @@ describe('PlanAccessService', () => {
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 10 },
+        plan: { maxPublicationsPerMonth: 10, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockResolvedValue(0);
 
@@ -210,7 +241,7 @@ describe('PlanAccessService', () => {
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 4 },
+        plan: { maxPublicationsPerMonth: 4, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockImplementation(
         ({ where }: { where: { status: { notIn: string[] } } }) =>
@@ -231,7 +262,7 @@ describe('PlanAccessService', () => {
           findUnique: jest.fn().mockResolvedValue({
             status: 'ACTIVE',
             expiresAt: null,
-            plan: { maxPublicationsPerMonth: 1 },
+            plan: { maxPublicationsPerMonth: 1, automaticModeEnabled: true },
           }),
         },
         salesPost: { count: jest.fn().mockResolvedValue(1) },
