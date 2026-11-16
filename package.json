@@ -55,6 +55,8 @@
     "test:cov": "nx run-many -t test:cov",
     "lint": "nx run-many -t lint",
     "lint:fix": "nx run-many -t lint -- --fix",
+    "deps:audit": "node scripts/deps-audit.js",
+    "deps:audit:strict": "node scripts/deps-audit.js --strict",
     "type-check": "nx run-many -t type-check",
     "tsc:backend": "cd packages/backend && yarn tsc --noEmit",
     "tsc:frontend": "cd packages/frontend && yarn tsc --noEmit",
