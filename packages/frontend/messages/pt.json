@@ -908,6 +908,28 @@
       "activity": "Atividade da conta",
       "title": "Gere links, automatize publicações",
       "text": "Conecte seus marketplaces e canais, gere links de afiliado e deixe as automações publicarem por você — tudo em um só painel."
+    },
+    "forgot": {
+      "checkInbox": "Verifique sua caixa de entrada",
+      "prompt": "Informe seu email para receber o link de redefinição",
+      "sentNotice": "Se o email informado estiver cadastrado, você receberá um link para redefinir sua senha em alguns instantes.",
+      "sending": "Enviando...",
+      "submit": "Enviar link de redefinição",
+      "failed": "Erro ao solicitar redefinição de senha"
+    },
+    "reset": {
+      "title": "Nova senha",
+      "titleDone": "Senha redefinida",
+      "prompt": "Escolha uma nova senha para sua conta",
+      "doneText": "Sua senha foi alterada com sucesso",
+      "invalidLink": "Link de redefinição inválido ou incompleto.",
+      "newLink": "Solicitar um novo link",
+      "toLogin": "Ir para o login",
+      "newPassword": "Nova senha",
+      "confirmNew": "Confirmar nova senha",
+      "submitting": "Redefinindo...",
+      "submit": "Redefinir senha",
+      "failed": "Não foi possível redefinir a senha"
     }
   }
 }

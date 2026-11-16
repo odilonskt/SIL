@@ -908,6 +908,28 @@
       "activity": "Actividad de la cuenta",
       "title": "Genera enlaces, automatiza publicaciones",
       "text": "Conecta tus marketplaces y canales, genera enlaces de afiliado y deja que las automatizaciones publiquen por ti, todo en un solo panel."
+    },
+    "forgot": {
+      "checkInbox": "Revisa tu bandeja de entrada",
+      "prompt": "Introduce tu correo para recibir el enlace de restablecimiento",
+      "sentNotice": "Si el correo introducido está registrado, recibirás en unos instantes un enlace para restablecer tu contraseña.",
+      "sending": "Enviando...",
+      "submit": "Enviar enlace de restablecimiento",
+      "failed": "Error al solicitar el restablecimiento de contraseña"
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "titleDone": "Contraseña restablecida",
+      "prompt": "Elige una nueva contraseña para tu cuenta",
+      "doneText": "Tu contraseña se cambió correctamente",
+      "invalidLink": "El enlace de restablecimiento no es válido o está incompleto.",
+      "newLink": "Solicitar un nuevo enlace",
+      "toLogin": "Ir al inicio de sesión",
+      "newPassword": "Nueva contraseña",
+      "confirmNew": "Confirmar nueva contraseña",
+      "submitting": "Restableciendo...",
+      "submit": "Restablecer contraseña",
+      "failed": "No se pudo restablecer la contraseña"
     }
   }
 }

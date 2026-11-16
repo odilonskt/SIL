@@ -908,6 +908,28 @@
       "activity": "Account activity",
       "title": "Generate links, automate publishing",
       "text": "Connect your marketplaces and channels, generate affiliate links and let automations publish for you, all in one dashboard."
+    },
+    "forgot": {
+      "checkInbox": "Check your inbox",
+      "prompt": "Enter your email to receive the reset link",
+      "sentNotice": "If the email you entered is registered, you will receive a link to reset your password in a few moments.",
+      "sending": "Sending...",
+      "submit": "Send reset link",
+      "failed": "Couldn't request a password reset"
+    },
+    "reset": {
+      "title": "New password",
+      "titleDone": "Password reset",
+      "prompt": "Choose a new password for your account",
+      "doneText": "Your password was changed successfully",
+      "invalidLink": "The reset link is invalid or incomplete.",
+      "newLink": "Request a new link",
+      "toLogin": "Go to sign in",
+      "newPassword": "New password",
+      "confirmNew": "Confirm new password",
+      "submitting": "Resetting...",
+      "submit": "Reset password",
+      "failed": "Couldn't reset the password"
     }
   }
 }
