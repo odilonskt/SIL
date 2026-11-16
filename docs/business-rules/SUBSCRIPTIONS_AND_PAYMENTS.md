@@ -145,14 +145,17 @@ assinaturas: ilimitados em todos (campos não definidos no seed). `maxTeamMember
 - **Estorno e disputa:** `charge.refunded` total e `charge.dispute.created` marcam o pagamento REFUNDED e zeram o saldo
   RESTANTE (`revokePublicationPack`); o já gasto não volta. Estorno de pacote nunca rebaixa plano e estorno de plano
   nunca toca saldo; pagamento de pacote não conta como "renovação mais recente" do plano nem consome o desconto de
-  indicação da primeira assinatura. **Disputa ganha: o saldo NÃO é recriado automaticamente** (a revogação não guarda
-  quanto já fora gasto, e recriar o pacote inteiro devolveria posts usados): fica a auditoria
-  `PUBLICATION_PACK_DISPUTE_WON_REVIEW` para o suporte decidir caso a caso; o pagamento segue REFUNDED.
+  indicação da primeira assinatura. **Disputa ganha (decisão do dono, 2026-11-16):** a revogação GUARDA o saldo
+  zerado em `PublicationPackCredit.revokedQuantity` e a disputa ganha devolve só ele, uma vez (`restorePublicationPack`,
+  compare-and-set), com o pagamento voltando a CONFIRMED e a auditoria `PUBLICATION_PACK_RESTORED`. O que o usuário
+  já publicou antes da disputa não volta. Reentrega do evento não devolve de novo. Disputa ganha depois de um
+  reembolso de verdade (sem `PAYMENT_CHARGED_BACK`) não restaura nada.
 - **Indicação:** pacote não gera recompensa nem desconto de indicação (o Stripe nem registra conversão, BR-PAY-009).
 - **Reconciliação:** `expirePending` (checkout vencido → EXPIRED) vale por status, inclusive para pacote; confirmação
   tardia ainda credita. A reconciliação do Mercado Pago não trata pacote (só Stripe). Não existe reconciliação ativa
   da Stripe: confirmação perdida depende da reentrega do webhook.
-- **Pendências do dono:** preço do pacote de 1 mês; política da disputa ganha; Stripe Tax indisponível no país.
+- **Pendências do dono:** preço do pacote de 1 mês; Stripe Tax indisponível no país (a conta de teste não suporta; com
+  Tax ligado o `amount_total` incluiria imposto e daria `PAYMENT_AMOUNT_MISMATCH`, o mesmo problema dos planos).
 - **Impacto no banco:** `Payment.kind` (enum, padrão PLAN), `packQuantity`, `packOfferId` (migração
   `20261117000000_payment_kind_publication_pack`, expand-only).
 - **Evidência:** `payments/payments.service.ts`; `payments/payments.controller.ts`; `dto/create-publication-pack-checkout.dto.ts`;

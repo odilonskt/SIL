@@ -92,12 +92,18 @@ function attachDb(ctx: Ctx) {
           clientVersion: 'test',
         });
       }
-      credits.push({ id: `credit-${credits.length + 1}`, ...data });
+      credits.push({ id: `credit-${credits.length + 1}`, revokedQuantity: 0, ...data });
     }),
     findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) => {
       const hit = credits.filter((c) => matches(c, where));
       hit.sort((a, b) => (a.expiresAt as Date).getTime() - (b.expiresAt as Date).getTime());
-      return hit[0] ? { id: hit[0].id } : null;
+      return hit[0]
+        ? {
+            id: hit[0].id,
+            remaining: hit[0].remaining,
+            revokedQuantity: hit[0].revokedQuantity,
+          }
+        : null;
     }),
     updateMany: jest.fn(
       async ({
@@ -108,12 +114,18 @@ function attachDb(ctx: Ctx) {
         data: Record<string, unknown>;
       }) => {
         const hit = credits.filter((c) => matches(c, where));
+        type Change = number | { decrement?: number; increment?: number };
+        const apply = (current: number, change: Change | undefined): number => {
+          if (change === undefined) return current;
+          if (typeof change === 'number') return change;
+          return current - (change.decrement ?? 0) + (change.increment ?? 0);
+        };
         hit.forEach((c) => {
-          const remaining = data.remaining as number | { decrement: number };
-          c.remaining =
-            typeof remaining === 'number'
-              ? remaining
-              : (c.remaining as number) - remaining.decrement;
+          c.remaining = apply(c.remaining as number, data.remaining as Change | undefined);
+          c.revokedQuantity = apply(
+            c.revokedQuantity as number,
+            data.revokedQuantity as Change | undefined,
+          );
         });
         return { count: hit.length };
       },
@@ -596,10 +608,13 @@ describe('Pacote de posts extras (#557, BR-PAY-021)', () => {
       expect(actions().filter((a) => a === 'PUBLICATION_PACK_REVOKED')).toHaveLength(1);
     });
 
-    it('disputa ganha: o saldo NÃO é recriado; fica a auditoria para o suporte e o pagamento segue REFUNDED', async () => {
+    it('disputa ganha: devolve só o saldo que sobrava e o pagamento volta a CONFIRMED', async () => {
       db.add();
       await deliver(event());
+      // 70 posts do pacote de 250 já foram publicados antes da disputa.
+      db.credits[0].remaining = 180;
       await deliver(reversed('charged_back', 'evt_d'));
+      expect(await getPublicationPackBalance(db.packDb, USER)).toBe(0);
 
       await deliver(
         event({
@@ -610,11 +625,33 @@ describe('Pacote de posts extras (#557, BR-PAY-021)', () => {
         }),
       );
 
-      expect(db.get()?.status).toBe('REFUNDED');
+      expect(db.get()?.status).toBe('CONFIRMED');
       expect(db.credits).toHaveLength(1);
-      expect(await getPublicationPackBalance(db.packDb, USER)).toBe(0);
-      expect(actions()).toContain('PUBLICATION_PACK_DISPUTE_WON_REVIEW');
+      expect(db.credits[0].remaining).toBe(180);
+      expect(db.credits[0].revokedQuantity).toBe(0);
+      expect(await getPublicationPackBalance(db.packDb, USER)).toBe(180);
+      expect(actions()).toContain('PUBLICATION_PACK_RESTORED');
       expect(ctx.prisma.subscription.upsert).not.toHaveBeenCalled();
+    });
+
+    it('disputa ganha reentregue: não devolve duas vezes', async () => {
+      db.add();
+      await deliver(event());
+      db.credits[0].remaining = 180;
+      await deliver(reversed('charged_back', 'evt_d'));
+      const won = (id: string) =>
+        event({
+          externalEventId: id,
+          eventType: 'charge.dispute.closed',
+          status: 'RESTORED',
+          paymentId: null,
+        });
+
+      await deliver(won('evt_won'));
+      await deliver(won('evt_won_2'));
+
+      expect(db.credits[0].remaining).toBe(180);
+      expect(actions().filter((a) => a === 'PUBLICATION_PACK_RESTORED')).toHaveLength(1);
     });
 
     it('disputa ganha depois de um reembolso de verdade: nem auditoria de restauração', async () => {
@@ -631,7 +668,7 @@ describe('Pacote de posts extras (#557, BR-PAY-021)', () => {
         }),
       );
 
-      expect(actions()).not.toContain('PUBLICATION_PACK_DISPUTE_WON_REVIEW');
+      expect(actions()).not.toContain('PUBLICATION_PACK_RESTORED');
       expect(await getPublicationPackBalance(db.packDb, USER)).toBe(0);
     });
 

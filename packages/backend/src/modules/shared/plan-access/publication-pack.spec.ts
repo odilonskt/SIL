@@ -5,6 +5,7 @@ import {
   grantPublicationPack,
   packExpiry,
   PublicationPackDb,
+  restorePublicationPack,
   revokePublicationPack,
 } from './publication-pack';
 
@@ -165,18 +166,57 @@ describe('publication-pack', () => {
   });
 
   describe('revokePublicationPack', () => {
-    it('zera o saldo do pacote do pagamento estornado', async () => {
+    it('zera o saldo restante e guarda quanto foi zerado, com compare-and-set no valor lido', async () => {
+      credit.findFirst.mockResolvedValue({ id: 'c1', remaining: 180 });
       credit.updateMany.mockResolvedValue({ count: 1 });
+
       await expect(revokePublicationPack(db, 'pay-1')).resolves.toEqual({ revoked: true });
+
+      expect(credit.findFirst.mock.calls[0][0].where).toEqual({
+        paymentId: 'pay-1',
+        remaining: { gt: 0 },
+      });
       expect(credit.updateMany.mock.calls[0][0]).toEqual({
-        where: { paymentId: 'pay-1', remaining: { gt: 0 } },
-        data: { remaining: 0 },
+        where: { id: 'c1', remaining: 180 },
+        data: { remaining: 0, revokedQuantity: { increment: 180 } },
       });
     });
 
     it('pagamento sem pacote (ou já zerado) não faz nada', async () => {
-      credit.updateMany.mockResolvedValue({ count: 0 });
+      credit.findFirst.mockResolvedValue(null);
       await expect(revokePublicationPack(db, 'pay-2')).resolves.toEqual({ revoked: false });
+      expect(credit.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('uma publicação concorrente mudou o saldo: relê e guarda o valor certo', async () => {
+      credit.findFirst
+        .mockResolvedValueOnce({ id: 'c1', remaining: 180 })
+        .mockResolvedValueOnce({ id: 'c1', remaining: 179 });
+      credit.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+
+      await expect(revokePublicationPack(db, 'pay-1')).resolves.toEqual({ revoked: true });
+
+      expect(credit.updateMany.mock.calls[1][0].data.revokedQuantity).toEqual({ increment: 179 });
+    });
+  });
+
+  describe('restorePublicationPack', () => {
+    it('devolve só o saldo guardado na revogação e zera o guardado', async () => {
+      credit.findFirst.mockResolvedValue({ id: 'c1', revokedQuantity: 180 });
+      credit.updateMany.mockResolvedValue({ count: 1 });
+
+      await expect(restorePublicationPack(db, 'pay-1')).resolves.toEqual({ restored: 180 });
+
+      expect(credit.updateMany.mock.calls[0][0]).toEqual({
+        where: { id: 'c1', revokedQuantity: 180 },
+        data: { remaining: { increment: 180 }, revokedQuantity: 0 },
+      });
+    });
+
+    it('sem saldo guardado (nunca revogado ou já restaurado) não devolve nada', async () => {
+      credit.findFirst.mockResolvedValue(null);
+      await expect(restorePublicationPack(db, 'pay-1')).resolves.toEqual({ restored: 0 });
+      expect(credit.updateMany).not.toHaveBeenCalled();
     });
   });
 });

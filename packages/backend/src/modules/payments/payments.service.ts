@@ -12,6 +12,7 @@ import { ReferralsService } from '../referrals/referrals.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import {
   grantPublicationPack,
+  restorePublicationPack,
   revokePublicationPack,
 } from '../shared/plan-access/publication-pack';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -825,6 +826,43 @@ export class PaymentsService {
     }
   }
 
+  /**
+   * Disputa ganha de um pacote (BR-PAY-021): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
+   * devolvido, uma vez. Só o que sobrava na hora da disputa: o que o usuário já publicou não volta. Não toca em
+   * assinatura nem em plano.
+   */
+  private async restorePackAfterDispute(
+    tx: Prisma.TransactionClient,
+    local: { id: string; userId: string | null; externalReference: string },
+  ) {
+    const restored = await tx.payment.updateMany({
+      where: { id: local.id, status: 'REFUNDED' },
+      data: { status: 'CONFIRMED' },
+    });
+    if (restored.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: 'PAYMENT_DISPUTE_WON',
+        entity: 'Payment',
+        entityId: local.externalReference,
+        userId: local.userId ?? undefined,
+      },
+    });
+    const { restored: quantity } = await restorePublicationPack(tx, local.id);
+    if (quantity > 0) {
+      await tx.auditLog.create({
+        data: {
+          action: 'PUBLICATION_PACK_RESTORED',
+          entity: 'Payment',
+          entityId: local.id,
+          userId: local.userId ?? undefined,
+        },
+      });
+    }
+  }
+
   // FAILED/EXPIRED: só mexem no Payment ainda PENDING; nunca ativam nem revogam assinatura.
   private async markStripePayment(
     tx: Prisma.TransactionClient,
@@ -890,17 +928,7 @@ export class PaymentsService {
       return;
     }
     if (local.kind === 'PUBLICATION_PACK') {
-      // Disputa ganha de um pacote: o saldo NÃO é recriado automaticamente (BR-PAY-021). A revogação zerou o
-      // restante sem guardar quanto já tinha sido gasto, e recriar o pacote inteiro devolveria posts já usados.
-      // Fica o rastro para o suporte decidir caso a caso; o pagamento segue REFUNDED.
-      await tx.auditLog.create({
-        data: {
-          action: 'PUBLICATION_PACK_DISPUTE_WON_REVIEW',
-          entity: 'Payment',
-          entityId: local.externalReference,
-          userId: local.userId,
-        },
-      });
+      await this.restorePackAfterDispute(tx, local);
       return;
     }
 

@@ -11,8 +11,8 @@ Executor: `backend`, `stripe` (modo teste apenas), depois `frontend`. Etapa 1 fe
   Price de catálogo); criar o Price só se o dono quiser o catálogo. Preço do pacote de 1 mês: **pendente do dono**.
 - [x] 2.2 Checkout de pagamento único (`POST /payments/publication-pack/checkout`, só `offerId`) e crédito idempotente
   no webhook (mesma transação da confirmação), com duas ofertas (12 m, R$ 59; 1 m, sem preço: recusada).
-- [x] 2.3 Estorno e disputa aberta revogam o saldo restante; disputa ganha NÃO recria saldo (auditoria
-  `PUBLICATION_PACK_DISPUTE_WON_REVIEW`); estorno de plano x pacote isolados (`Payment.kind`).
+- [x] 2.3 Estorno e disputa aberta revogam o saldo restante; disputa ganha devolve só o saldo guardado na
+  revogação (`revokedQuantity`, auditoria `PUBLICATION_PACK_RESTORED`); estorno de plano x pacote isolados (`Payment.kind`).
 - [x] 2.4 Reconciliação: `expirePending` é por status (vale para pacote); a reconciliação do Mercado Pago não trata
   pacote (só Stripe). Não há reconciliação ativa da Stripe: confirmação perdida depende da reentrega do webhook.
 
