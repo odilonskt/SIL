@@ -10,8 +10,13 @@ const JP_IP = "133.1.1.1";
 const env = process.env as Record<string, string | undefined>;
 const saved = { ...env };
 
-function req(headers: Record<string, string> = {}) {
-  return new NextRequest("http://127.0.0.1:3000/login", { headers });
+/** Só o caminho: o Next normaliza 127.0.0.1 para localhost na NextURL. */
+function pathOf(res: Response) {
+  return new URL(res.headers.get("location") ?? "").pathname;
+}
+
+function req(headers: Record<string, string> = {}, path = "/login") {
+  return new NextRequest(`http://127.0.0.1:3000${path}`, { headers });
 }
 
 afterEach(() => {
@@ -65,5 +70,56 @@ describe("proxy", () => {
     expect(a.headers.get("x-middleware-request-x-nonce")).not.toBe(
       b.headers.get("x-middleware-request-x-nonce")
     );
+  });
+
+  describe("URL por idioma", () => {
+    it("reescreve /en/precos para /precos e informa o idioma por header", async () => {
+      const res = await proxy(req({}, "/en/precos"));
+      expect(res.headers.get("x-middleware-rewrite")).toContain("/precos");
+      expect(res.headers.get("x-middleware-rewrite")).not.toContain("/en/");
+      expect(res.headers.get("x-middleware-request-x-locale")).toBe("en");
+      expect(res.cookies.get("NEXT_LOCALE")?.value).toBe("en");
+    });
+
+    it("ignora um x-locale forjado pelo cliente", async () => {
+      const res = await proxy(req({ "x-locale": "ja" }, "/login"));
+      expect(res.headers.get("x-middleware-request-x-locale")).toBeNull();
+    });
+
+    it("redireciona prefixo em rota sem tradução e /pt para a URL sem prefixo", async () => {
+      const a = await proxy(req({}, "/en/login"));
+      expect(a.status).toBe(308);
+      expect(pathOf(a)).toBe("/login");
+      const b = await proxy(req({}, "/pt/precos"));
+      expect(b.status).toBe(308);
+      expect(pathOf(b)).toBe("/precos");
+    });
+
+    it("manda quem tem cookie ou Accept-Language não-pt para a URL do idioma", async () => {
+      const a = await proxy(req({ cookie: "NEXT_LOCALE=es" }, "/"));
+      expect(a.status).toBe(307);
+      expect(pathOf(a)).toBe("/es");
+      const b = await proxy(req({ "accept-language": "ja-JP,ja;q=0.9" }, "/precos"));
+      expect(pathOf(b)).toBe("/ja/precos");
+    });
+
+    it("robôs nunca são redirecionados: veem a URL sem prefixo em pt", async () => {
+      const res = await proxy(
+        req({ "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)", "accept-language": "en-US" }, "/")
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-middleware-request-x-locale")).toBe("pt");
+    });
+
+    it("sem preferência diferente de pt, / segue em pt sem redirecionar", async () => {
+      const res = await proxy(req({ cookie: "NEXT_LOCALE=pt" }, "/"));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-middleware-request-x-locale")).toBe("pt");
+    });
+
+    it("não redireciona rotas que não têm tradução", async () => {
+      const res = await proxy(req({ cookie: "NEXT_LOCALE=es" }, "/blog"));
+      expect(res.status).toBe(200);
+    });
   });
 });

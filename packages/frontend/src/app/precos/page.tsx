@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import { PricingMatrix } from "@/components/pricing/pricing-matrix";
+import type { Locale } from "@/i18n/config";
+import { localizedAlternates } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Pricing");
+  const locale = (await getLocale()) as Locale;
   return {
     title: `${t("title")} | SIL`,
     description: t("description"),
-    alternates: { canonical: "/precos" },
+    alternates: localizedAlternates("/precos", locale),
   };
 }
 

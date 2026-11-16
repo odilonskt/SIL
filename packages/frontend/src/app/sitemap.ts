@@ -1,14 +1,27 @@
 import type { MetadataRoute } from "next";
 
-import { absoluteUrl, PUBLIC_STATIC_PATHS } from "@/lib/seo";
+import { locales } from "@/i18n/config";
+import { isLocalizedPath, localePath } from "@/i18n/paths";
+import { absoluteUrl, localizedAlternates, PUBLIC_STATIC_PATHS } from "@/lib/seo";
 import { docsSource, getBlogPosts } from "@/lib/source";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticEntries: MetadataRoute.Sitemap = PUBLIC_STATIC_PATHS.map((path) => ({
-    url: absoluteUrl(path),
-    changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority: path === "/" ? 1 : 0.7,
-  }));
+  // Páginas traduzidas: uma entrada por idioma, cada uma listando todas as versões (hreflang recíproco).
+  const staticEntries: MetadataRoute.Sitemap = PUBLIC_STATIC_PATHS.flatMap((path) => {
+    const base = {
+      changeFrequency: path === "/" ? ("weekly" as const) : ("monthly" as const),
+      priority: path === "/" ? 1 : 0.7,
+    };
+    if (!isLocalizedPath(path)) {
+      return [{ url: absoluteUrl(path), ...base }];
+    }
+    const { languages } = localizedAlternates(path, "pt");
+    return locales.map((locale) => ({
+      url: absoluteUrl(localePath(path, locale)),
+      alternates: { languages },
+      ...base,
+    }));
+  });
 
   const blogEntries: MetadataRoute.Sitemap = getBlogPosts().map((post) => ({
     url: absoluteUrl(post.url),

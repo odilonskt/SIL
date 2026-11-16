@@ -1,5 +1,7 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
+import type { Locale } from "@/i18n/config";
+import { localePath } from "@/i18n/paths";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 
 import { FAQ_ITEMS } from "./faq-section";
@@ -8,15 +10,16 @@ import { FAQ_ITEMS } from "./faq-section";
 export async function HomeJsonLd() {
   const nav = await getTranslations("Nav");
   const t = await getTranslations("FAQ");
+  const url = absoluteUrl(localePath("/", (await getLocale()) as Locale));
 
   const data = [
     {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: nav("brand"),
-      url: absoluteUrl("/"),
+      url,
     },
-    { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/") },
+    { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url },
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",

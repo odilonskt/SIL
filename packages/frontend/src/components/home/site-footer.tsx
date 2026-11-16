@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
+import type { Locale } from "@/i18n/config";
+import { localePath } from "@/i18n/paths";
 
 import { LanguageSwitcher } from "./language-switcher";
 
@@ -11,13 +13,14 @@ const linkClass =
 export async function SiteFooter() {
   const t = await getTranslations("Footer");
   const nav = await getTranslations("Nav");
+  const locale = (await getLocale()) as Locale;
 
   // Só rotas que existem em src/app (verificado por site-footer.test.tsx).
   const columns = [
     {
       title: t("productTitle"),
       links: [
-        { href: "/precos", label: nav("pricing") },
+        { href: localePath("/precos", locale), label: nav("pricing") },
         { href: "/docs", label: nav("docs") },
         { href: "/blog", label: nav("blog") },
         { href: "/status", label: t("status") },
@@ -46,7 +49,7 @@ export async function SiteFooter() {
         <div className="grid gap-8 py-section sm:grid-cols-2 lg:grid-cols-5">
           <div className="flex flex-col gap-4 lg:col-span-2">
             <Link
-              href="/"
+              href={localePath("/", locale)}
               className="inline-flex min-h-11 items-center gap-2 font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <BrandLogo label={nav("brand")} iconClassName="h-6 w-6" />

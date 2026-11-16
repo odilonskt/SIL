@@ -1,22 +1,22 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 
-import { defaultLocale, isLocale, localeCookieName } from "./config";
+import { isLocale, localeCookieName } from "./config";
+import { LOCALE_HEADER, preferredLocale } from "./paths";
 
 async function resolveLocale() {
+  const requestHeaders = await headers();
+  // URL por idioma (/en/precos): o proxy decide e sobrescreve este header; ele manda sobre cookie e Accept-Language.
+  const fromUrl = requestHeaders.get(LOCALE_HEADER);
+  if (fromUrl && isLocale(fromUrl)) {
+    return fromUrl;
+  }
+
   const cookieStore = await cookies();
-  const cookieLocale = cookieStore.get(localeCookieName)?.value;
-  if (cookieLocale && isLocale(cookieLocale)) {
-    return cookieLocale;
-  }
-
-  const acceptLanguage = (await headers()).get("accept-language");
-  const preferred = acceptLanguage?.split(",")[0]?.split("-")[0];
-  if (preferred && isLocale(preferred)) {
-    return preferred;
-  }
-
-  return defaultLocale;
+  return preferredLocale(
+    cookieStore.get(localeCookieName)?.value,
+    requestHeaders.get("accept-language")
+  );
 }
 
 interface MessagesModule {

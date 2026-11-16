@@ -1,9 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { BlurFade } from "@/components/magicui/blur-fade";
 import { buttonVariants } from "@/components/ui/button";
+import type { Locale } from "@/i18n/config";
+import { localePath } from "@/i18n/paths";
 
 import { StartingPrice } from "./starting-price";
 
@@ -11,6 +13,7 @@ import { StartingPrice } from "./starting-price";
 export async function PlansSection() {
   const t = await getTranslations("Plans");
   const nav = await getTranslations("Nav");
+  const locale = (await getLocale()) as Locale;
 
   return (
     <section id="planos" aria-labelledby="plans-heading" className="scroll-mt-20 py-section">
@@ -29,7 +32,10 @@ export async function PlansSection() {
                 {nav("ctaPrimary")}
                 <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
               </Link>
-              <Link href="/precos" className={buttonVariants({ variant: "outline", size: "lg" })}>
+              <Link
+                href={localePath("/precos", locale)}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
                 {t("seeAll")}
               </Link>
             </div>

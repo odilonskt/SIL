@@ -9,6 +9,7 @@ import pt from "../../../messages/pt.json";
 import { SiteFooter } from "./site-footer";
 
 jest.mock("next-intl/server", () => ({
+  getLocale: () => Promise.resolve("pt"),
   getTranslations: (namespace: string) =>
     Promise.resolve(createTranslator({ locale: "pt", messages: pt, namespace } as never)),
 }));

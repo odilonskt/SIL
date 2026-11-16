@@ -1,3 +1,7 @@
+// Imports relativos: o next.config.ts importa este arquivo antes do alias "@/" existir.
+import { locales, type Locale } from "../i18n/config";
+import { localePath } from "../i18n/paths";
+
 /**
  * Fonte única do SEO: URL do site, páginas públicas e áreas que os buscadores não devem indexar.
  * robots.ts, sitemap.ts, next.config.ts (X-Robots-Tag) e o layout raiz leem daqui, para as listas não divergirem.
@@ -61,3 +65,12 @@ export const NOINDEX_PREFIXES = [
   "/story-backgrounds",
   "/users",
 ] as const;
+
+/** canonical do idioma atual + hreflang de todos os idiomas (e x-default = pt) de uma página localizada. */
+export function localizedAlternates(path: string, locale: Locale) {
+  const languages: Record<string, string> = Object.fromEntries(
+    locales.map((code) => [code, absoluteUrl(localePath(path, code))]),
+  );
+  languages["x-default"] = absoluteUrl(path);
+  return { canonical: absoluteUrl(localePath(path, locale)), languages };
+}

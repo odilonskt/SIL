@@ -6,6 +6,7 @@ import { FAQ_ITEMS } from "./faq-section";
 import { HomeJsonLd } from "./home-json-ld";
 
 jest.mock("next-intl/server", () => ({
+  getLocale: () => Promise.resolve("pt"),
   getTranslations: (namespace: string) =>
     Promise.resolve(createTranslator({ locale: "pt", messages: pt, namespace } as never)),
 }));

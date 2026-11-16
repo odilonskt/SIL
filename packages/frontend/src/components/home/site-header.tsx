@@ -8,6 +8,7 @@ import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { SkipLink } from "@/components/layout/skip-link";
 import { buttonVariants } from "@/components/ui/button";
 import { getLocaleDirection, type Locale } from "@/i18n/config";
+import { localePath } from "@/i18n/paths";
 
 const navLinkClass =
   "inline-flex min-h-6 items-center rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11";
@@ -17,10 +18,10 @@ export async function SiteHeader() {
   const locale = (await getLocale()) as Locale;
 
   const navLinks = [
-    { href: "/#recursos", label: t("features") },
-    { href: "/#integracoes", label: t("integrations") },
-    { href: "/precos", label: t("pricing") },
-    { href: "/#faq", label: t("faq") },
+    { href: localePath("/#recursos", locale), label: t("features") },
+    { href: localePath("/#integracoes", locale), label: t("integrations") },
+    { href: localePath("/precos", locale), label: t("pricing") },
+    { href: localePath("/#faq", locale), label: t("faq") },
     { href: "/docs", label: t("docs") },
     { href: "/blog", label: t("blog") },
   ];
@@ -33,7 +34,7 @@ export async function SiteHeader() {
       {/* Abaixo de lg só cabem logo, tema e menu: o cabeçalho completo estourava a janela (48 px a 768 px). */}
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-gutter">
         <Link
-          href="/"
+          href={localePath("/", locale)}
           className="flex items-center gap-2 rounded-md font-semibold tracking-tight pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <BrandLogo label={t("brand")} />

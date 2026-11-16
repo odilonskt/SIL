@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { locales, localeCookieName, type Locale } from "@/i18n/config";
+import { isLocalizedPath, localePath, parseLocalePrefix } from "@/i18n/paths";
 
 const LOCALE_LABELS: Record<Locale, string> = {
   pt: "Português",
@@ -36,8 +37,14 @@ export function LanguageSwitcher({ showLabel = false }: Readonly<{ showLabel?: b
       return;
     }
     document.cookie = `${localeCookieName}=${next};path=/;max-age=31536000;samesite=lax${location.protocol === "https:" ? ";secure" : ""}`;
+    // Páginas com URL por idioma (/, /precos): a troca navega para /en, /en/precos...; nas demais só recarrega.
+    const { rest } = parseLocalePrefix(location.pathname);
     startTransition(() => {
-      router.refresh();
+      if (isLocalizedPath(rest)) {
+        router.push(`${localePath(rest, next)}${location.hash}`);
+      } else {
+        router.refresh();
+      }
     });
   }
 
