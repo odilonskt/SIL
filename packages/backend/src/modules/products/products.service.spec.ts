@@ -98,6 +98,14 @@ describe('ProductsService', () => {
       expect(prisma.product.update).toHaveBeenCalledTimes(1);
     });
 
+    it('suggest (usuário comum e bot) recusa o mesmo caso sem gastar a cota', async () => {
+      await expect(
+        service.suggest('user-1', { ...base, price: 80, originalPrice: 50 } as never),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.product.count).not.toHaveBeenCalled();
+      expect(prisma.product.create).not.toHaveBeenCalled();
+    });
+
     it('com um só dos campos não bloqueia', async () => {
       await service.update('p1', 'admin-1', { originalPrice: 10 });
       expect(prisma.product.update).toHaveBeenCalledTimes(1);

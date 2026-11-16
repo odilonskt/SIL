@@ -120,6 +120,7 @@ export class ProductsService {
    * de `create()`, que é ação de admin e já entra aprovada.
    */
   async suggest(userId: string, createProductDto: CreateProductDto) {
+    assertOriginalPriceNotBelowPrice(createProductDto);
     const recentSuggestions = await this.prisma.product.count({
       where: {
         suggestedByUserId: userId,
