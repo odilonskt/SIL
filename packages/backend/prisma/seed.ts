@@ -56,7 +56,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
-    maxSocialConnections: 0,
+    maxSocialConnections: 1,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -73,7 +73,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
-    maxSocialConnections: 0,
+    maxSocialConnections: 1,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -90,7 +90,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
-    maxSocialConnections: 3,
+    maxSocialConnections: 5,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -107,7 +107,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
-    maxSocialConnections: 3,
+    maxSocialConnections: 5,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -124,7 +124,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
-    maxSocialConnections: 15,
+    maxSocialConnections: 20,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -141,7 +141,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
-    maxSocialConnections: 15,
+    maxSocialConnections: 20,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
