@@ -47,7 +47,7 @@ export function LoginForm() {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pendingToken, setPendingToken] = useState<string | null>(null);
-  // O callback do login social (Google/Microsoft/Meta) é um redirect, não
+  // O callback do login social (Google) é um redirect, não
   // dá pra devolver JSON — ele volta pra cá com esses parâmetros em vez
   // (fix-oauth-account-takeover, AuthController.handleOAuthCallback).
   // `oauthTwoFactor` é distinto de `pendingToken`: aqui o token está num

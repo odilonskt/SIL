@@ -40,13 +40,14 @@
     "more": "Más",
     "mobileNav": "Principal móvil",
     "pricing": "Precios",
-    "faq": "Preguntas"
+    "faq": "Preguntas",
+    "brandTagline": "Afiliados en piloto automático"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
-    "titleStart": "Promociona productos de afiliado",
-    "titleHighlight": "sin esfuerzo manual",
-    "description": "Genera enlaces oficiales de los principales marketplaces, arma campañas con filtros reales de oferta y publica automáticamente en tus canales — con métricas de clic reales, no estimaciones.",
+    "titleStart": "Tus enlaces de afiliado",
+    "titleHighlight": "en piloto automático",
+    "description": "Genera enlaces oficiales, crea campañas y publica automáticamente en Telegram y Discord, con métricas de clics reales.",
     "ctaSecondary": "Ya tengo una cuenta",
     "exampleBadge": "Ejemplo",
     "offersLabel": "Ofertas de ejemplo",
@@ -107,13 +108,29 @@
       },
       "scheduled": "Programado para {destination}, {time} (ejemplo).",
       "cta": "Crea una cuenta para publicar de verdad"
+    },
+    "steps": {
+      "heading": "Cómo funciona",
+      "description": "Del producto al clic en tres pasos.",
+      "generate": {
+        "title": "Genera el enlace",
+        "description": "Registra el producto y crea el enlace con la integración oficial de la tienda."
+      },
+      "schedule": {
+        "title": "Programa",
+        "description": "Escribe el texto, elige el canal y la hora de publicación."
+      },
+      "track": {
+        "title": "Sigue",
+        "description": "Mira los clics de cada enlace en el mismo panel."
+      }
     }
   },
   "Integrations": {
-    "heading": "Un solo lugar para todos los marketplaces y canales",
-    "subheading": "Genera el enlace correcto para cada tienda y publica automáticamente donde ya está tu audiencia.",
+    "heading": "Marketplaces y canales, en un solo panel",
+    "subheading": "Genera el enlace correcto para cada tienda y publica donde ya está tu público.",
     "marketplacesLabel": "Marketplaces compatibles",
-    "channelsLabel": "Publica automáticamente en",
+    "channelsLabel": "Publicación automática hoy",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -157,7 +174,9 @@
       "hp": "HP"
     },
     "awinNote": "* Enlaces generados mediante Awin, la red oficial de afiliados de estas tiendas.",
-    "channelsPaidNote": "Algunos canales, como X y WhatsApp, pueden cobrar por el uso de su API. Ese cobro lo hace la plataforma del canal y es independiente de tu plan aquí."
+    "channelsPaidNote": "Algunos canales, como X y WhatsApp, pueden cobrar por el uso de su API. Ese cobro lo hace la plataforma del canal y es independiente de tu plan aquí.",
+    "soon": "Próximamente",
+    "assisted": "Envío asistido"
   },
   "Plans": {
     "heading": "Empieza con el registro",

@@ -40,13 +40,14 @@
     "more": "その他",
     "mobileNav": "モバイルメイン",
     "pricing": "料金",
-    "faq": "よくある質問"
+    "faq": "よくある質問",
+    "brandTagline": "アフィリエイトを自動運転に"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",
-    "titleStart": "アフィリエイト商品を",
-    "titleHighlight": "手間をかけずに紹介",
-    "description": "主要マーケットプレイスの公式リンクを生成し、実際のオファーデータでキャンペーンを作成、チャンネルへ自動投稿——推定ではなく本当のクリックデータで計測します。",
+    "titleStart": "アフィリエイトリンクを",
+    "titleHighlight": "自動運転で",
+    "description": "公式リンクを作成し、キャンペーンを組んで、TelegramとDiscordへ自動投稿。クリック数は実測値で確認できます。",
     "ctaSecondary": "すでにアカウントをお持ちの方",
     "exampleBadge": "例",
     "offersLabel": "サンプルのオファー",
@@ -107,13 +108,29 @@
       },
       "scheduled": "{destination} に {time} で予約しました (例)。",
       "cta": "アカウントを作成して実際に投稿"
+    },
+    "steps": {
+      "heading": "使い方",
+      "description": "商品からクリックまで、3ステップ。",
+      "generate": {
+        "title": "リンクを作成",
+        "description": "商品を登録し、ストア公式の連携でリンクを作ります。"
+      },
+      "schedule": {
+        "title": "スケジュール",
+        "description": "文章を書き、チャンネルと投稿時刻を選びます。"
+      },
+      "track": {
+        "title": "確認",
+        "description": "各リンクのクリック数を同じパネルで確認します。"
+      }
     }
   },
   "Integrations": {
-    "heading": "すべてのマーケットプレイスとチャンネルをひとつに",
-    "subheading": "各ストアに合わせた正しいリンクを生成し、あなたのオーディエンスがいる場所へ自動投稿。",
+    "heading": "マーケットプレイスとチャンネルを一つのパネルで",
+    "subheading": "ストアごとに正しいリンクを作成し、読者のいる場所に投稿します。",
     "marketplacesLabel": "対応マーケットプレイス",
-    "channelsLabel": "自動投稿先",
+    "channelsLabel": "現在自動投稿できるチャンネル",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -157,7 +174,9 @@
       "hp": "HP"
     },
     "awinNote": "* これらの店舗の公式アフィリエイトネットワーク、Awin を通じてリンクを生成します。",
-    "channelsPaidNote": "X や WhatsApp など一部のチャンネルでは、API の利用が有料になる場合があります。この料金はそのチャンネルのプラットフォームが請求するもので、こちらのプランとは別です。"
+    "channelsPaidNote": "X や WhatsApp など一部のチャンネルでは、API の利用が有料になる場合があります。この料金はそのチャンネルのプラットフォームが請求するもので、こちらのプランとは別です。",
+    "soon": "近日公開",
+    "assisted": "手動送信サポート"
   },
   "Plans": {
     "heading": "まずは登録から",

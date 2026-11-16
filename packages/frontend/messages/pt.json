@@ -40,13 +40,14 @@
     "more": "Mais",
     "mobileNav": "Principal móvel",
     "pricing": "Preços",
-    "faq": "Perguntas"
+    "faq": "Perguntas",
+    "brandTagline": "Afiliados no piloto automático"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",
-    "titleStart": "Divulgue produtos de afiliado",
-    "titleHighlight": "sem esforço manual",
-    "description": "Gere links oficiais dos principais marketplaces, monte campanhas com filtros reais de oferta e publique automaticamente nos seus canais — com métricas de clique de verdade, não estimativas.",
+    "titleStart": "Seus links de afiliado",
+    "titleHighlight": "no piloto automático",
+    "description": "Gere links oficiais, monte campanhas e publique automaticamente no Telegram e no Discord, com métricas de clique reais.",
     "ctaSecondary": "Já tenho conta",
     "exampleBadge": "Exemplo",
     "offersLabel": "Ofertas de exemplo",
@@ -107,6 +108,22 @@
       },
       "scheduled": "Agendado para {destination}, {time} (exemplo).",
       "cta": "Criar conta para publicar de verdade"
+    },
+    "steps": {
+      "heading": "Como funciona",
+      "description": "Do produto ao clique em três passos.",
+      "generate": {
+        "title": "Gere o link",
+        "description": "Cadastre o produto e crie o link pela integração oficial da loja."
+      },
+      "schedule": {
+        "title": "Agende",
+        "description": "Escreva o texto, escolha o canal e o horário da publicação."
+      },
+      "track": {
+        "title": "Acompanhe",
+        "description": "Veja os cliques de cada link no mesmo painel."
+      }
     }
   },
   "CTA": {
@@ -171,10 +188,10 @@
     }
   },
   "Integrations": {
-    "heading": "Um só lugar pra todos os marketplaces e canais",
-    "subheading": "Gere o link certo pra cada loja e divulgue automaticamente onde o seu público já está.",
+    "heading": "Marketplaces e canais, num só painel",
+    "subheading": "Gere o link certo para cada loja e publique onde o seu público já está.",
     "marketplacesLabel": "Marketplaces suportados",
-    "channelsLabel": "Divulgue automaticamente em",
+    "channelsLabel": "Publicação automática hoje",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -218,7 +235,9 @@
       "hp": "HP"
     },
     "awinNote": "* Links gerados pela Awin, rede oficial de afiliados dessas lojas.",
-    "channelsPaidNote": "Alguns canais, como X e WhatsApp, podem cobrar pelo uso da API deles. Essa cobrança é feita pela plataforma do canal, separada do seu plano aqui."
+    "channelsPaidNote": "Alguns canais, como X e WhatsApp, podem cobrar pelo uso da API deles. Essa cobrança é feita pela plataforma do canal, separada do seu plano aqui.",
+    "soon": "Em breve",
+    "assisted": "Envio assistido"
   },
   "Plans": {
     "heading": "Comece pelo cadastro",
