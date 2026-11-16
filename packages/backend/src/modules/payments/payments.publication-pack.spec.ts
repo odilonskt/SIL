@@ -1,4 +1,4 @@
-import { ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
+import { ForbiddenException, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import {
   consumePublicationPack,
@@ -215,6 +215,9 @@ describe('Pacote de posts extras (#557, BR-PAY-021)', () => {
     ctx = await buildWebhookService();
     db = attachDb(ctx);
     (ctx.planAccess as unknown as { assertUserActive: jest.Mock }).assertUserActive = jest.fn();
+    (
+      ctx.planAccess as unknown as { assertCanBuyPublicationPack: jest.Mock }
+    ).assertCanBuyPublicationPack = jest.fn();
     ctx.prisma.subscription.findUnique.mockResolvedValue({ planId: 'plan-1' });
   });
 
@@ -302,6 +305,20 @@ describe('Pacote de posts extras (#557, BR-PAY-021)', () => {
       await expect(
         ctx.service.createPublicationPackCheckout(USER, 'pack_250_12m', IP),
       ).rejects.toThrow('Usuário inativo');
+      expect(db.paymentCreate).not.toHaveBeenCalled();
+      expect(ctx.stripeProvider.createCheckout).not.toHaveBeenCalled();
+    });
+
+    it('plano que não usaria o pacote (sem automação ou sem limite): recusa antes de gravar ou cobrar', async () => {
+      (
+        ctx.planAccess as unknown as { assertCanBuyPublicationPack: jest.Mock }
+      ).assertCanBuyPublicationPack = jest
+        .fn()
+        .mockRejectedValue(new ForbiddenException('plano sem automação'));
+
+      await expect(
+        ctx.service.createPublicationPackCheckout(USER, 'pack_250_12m', IP),
+      ).rejects.toThrow(ForbiddenException);
       expect(db.paymentCreate).not.toHaveBeenCalled();
       expect(ctx.stripeProvider.createCheckout).not.toHaveBeenCalled();
     });

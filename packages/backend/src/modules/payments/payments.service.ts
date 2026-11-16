@@ -476,6 +476,8 @@ export class PaymentsService {
     ipAddress?: string,
   ) {
     await this.planAccess.assertUserActive(userId);
+    // Só vende pacote a quem consegue usá-lo (plano com automação e limite mensal).
+    await this.planAccess.assertCanBuyPublicationPack(userId);
 
     const offer = getPublicationPackOffer(offerId);
     if (!offer) {

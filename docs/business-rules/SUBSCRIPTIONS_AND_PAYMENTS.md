@@ -150,6 +150,9 @@ assinaturas: ilimitados em todos (campos não definidos no seed). `maxTeamMember
   compare-and-set), com o pagamento voltando a CONFIRMED e a auditoria `PUBLICATION_PACK_RESTORED`. O que o usuário
   já publicou antes da disputa não volta. Reentrega do evento não devolve de novo. Disputa ganha depois de um
   reembolso de verdade (sem `PAYMENT_CHARGED_BACK`) não restaura nada.
+- **Quem pode comprar:** só plano com automação e limite mensal de publicações (`assertCanBuyPublicationPack`, 403
+  caso contrário): sem isso o `assertCanPublish` recusa antes de olhar o saldo, ou nunca chega a ele (plano sem limite), e o
+  usuário pagaria por um pacote que nunca seria gasto.
 - **Indicação:** pacote não gera recompensa nem desconto de indicação (o Stripe nem registra conversão, BR-PAY-009).
 - **Reconciliação:** `expirePending` (checkout vencido → EXPIRED) vale por status, inclusive para pacote; confirmação
   tardia ainda credita. A reconciliação do Mercado Pago não trata pacote (só Stripe). Não existe reconciliação ativa
