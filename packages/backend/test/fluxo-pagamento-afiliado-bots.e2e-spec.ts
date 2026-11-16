@@ -15,7 +15,7 @@
  *   DATABASE_URL=... prisma migrate deploy && ts-node prisma/seed.ts
  *   E2E_FLUXO=1 jest --config ./test/jest-e2e.json test/fluxo-pagamento-afiliado-bots --runInBand --forceExit
  */
-import { INestApplication } from '@nestjs/common';
+import { ForbiddenException, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
@@ -26,6 +26,7 @@ import { SalesPostDispatchQueueService } from '../src/modules/automation/queue/s
 import { RetryableDispatchError } from '../src/modules/automation/retryable-dispatch.error';
 import { SalesPostsService } from '../src/modules/automation/sales-posts.service';
 import { SocialConnectionsService } from '../src/modules/automation/social-connections.service';
+import { CredentialCryptoService } from '../src/modules/shared/crypto/credential-crypto.service';
 import { ContentTemplatesService } from '../src/modules/content/content-templates.service';
 import { MarketplaceTagsService } from '../src/modules/marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
@@ -146,6 +147,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
   let prisma: PrismaService;
   let planAccess: PlanAccessService;
   let connections: SocialConnectionsService;
+  let crypto: CredentialCryptoService;
   let templates: ContentTemplatesService;
   let tags: MarketplaceTagsService;
   let salesPosts: SalesPostsService;
@@ -172,6 +174,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
     prisma = get(PrismaService);
     planAccess = get(PlanAccessService);
     connections = get(SocialConnectionsService);
+    crypto = get(CredentialCryptoService);
     templates = get(ContentTemplatesService);
     tags = get(MarketplaceTagsService);
     salesPosts = get(SalesPostsService);
@@ -215,16 +218,25 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
   }
   type TestUser = Awaited<ReturnType<typeof createUser>>;
 
+  /**
+   * Grava a conexão direto no banco, SEM passar pelo teto de grupos do plano: os cenários 1 a 6 precisam de usuários
+   * FREE e Iniciante com um grupo já conectado. O teto em si é testado no cenário 7, pelo serviço e pela rota.
+   */
   async function addTelegramGroup(userId: string) {
     seq += 1;
-    const created = await connections.create(userId, {
-      platform: 'TELEGRAM',
-      label: `Grupo e2e ${seq}`,
-      credential: JSON.stringify({
-        botToken: `${100000 + seq}:${FAKE_BOT_TOKEN_MARK}_${seq}`,
-        chatId: `-100123456${seq}`,
-      }),
-    } as never);
+    const credential = JSON.stringify({
+      botToken: `${100000 + seq}:${FAKE_BOT_TOKEN_MARK}_${seq}`,
+      chatId: `-100123456${seq}`,
+    });
+    const created = await prisma.socialConnection.create({
+      data: {
+        userId,
+        platform: 'TELEGRAM',
+        label: `Grupo e2e ${seq}`,
+        credential: crypto.encrypt(credential),
+      },
+      select: { id: true },
+    });
     return created.id;
   }
 
@@ -907,6 +919,114 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
       expect(await planAccess.hasAutomationAccess(user.id)).toBe(false);
       expect((await compose(user, { mode: 'publish' })).status).toBe(403);
+    });
+  });
+
+  // =========================================================================================================
+  describe('7. Limite de grupos/canais por plano', () => {
+    let n = 0;
+    const credential = () => {
+      n += 1;
+      return JSON.stringify({
+        botToken: `${300000 + n}:${FAKE_BOT_TOKEN_MARK}_L${n}`,
+        chatId: `-100777${n}`,
+      });
+    };
+    const connect = (userId: string) =>
+      connections.create(userId, {
+        platform: 'TELEGRAM',
+        label: `Grupo limite ${n + 1}`,
+        credential: credential(),
+      } as never);
+    const countGroups = (userId: string) => prisma.socialConnection.count({ where: { userId } });
+
+    it('FREE: o plano não inclui grupos (403) e nada é gravado', async () => {
+      const user = await createUser('limite-free');
+
+      await expect(connect(user.id)).rejects.toThrow('não inclui conexão de grupos ou canais');
+      expect(await countGroups(user.id)).toBe(0);
+    });
+
+    it('Iniciante (pago, sem automação): também não conecta grupo', async () => {
+      const user = await createUser('limite-starter');
+      await payAndConfirm(user, 'STARTER', 'MONTHLY');
+
+      await expect(connect(user.id)).rejects.toThrow('não inclui conexão de grupos ou canais');
+      expect(await countGroups(user.id)).toBe(0);
+    });
+
+    it('PRO (limite 3): aceita três e o quarto é recusado, também pela rota HTTP', async () => {
+      const user = await createUser('limite-pro');
+      await payAndConfirm(user, 'PRO', 'MONTHLY');
+
+      for (let i = 0; i < 3; i += 1) await connect(user.id);
+      expect(await countGroups(user.id)).toBe(3);
+
+      await expect(connect(user.id)).rejects.toThrow('Limite de 3 grupos ou canais');
+      const http = await request(server)
+        .post('/api/v1/automation/connections')
+        .set('Cookie', user.cookie)
+        .send({ platform: 'TELEGRAM', label: 'Quarto', credential: credential() });
+      expect(http.status).toBe(403);
+      expect(JSON.stringify(http.body)).toContain('Limite de 3 grupos ou canais');
+      expect(await countGroups(user.id)).toBe(3);
+    });
+
+    it('PRO com uma vaga e doze criações ao mesmo tempo: nunca passa do teto (exatamente uma entra)', async () => {
+      const user = await createUser('limite-corrida');
+      await payAndConfirm(user, 'PRO', 'MONTHLY');
+      await connect(user.id);
+      await connect(user.id); // 2 de 3
+
+      // Atenção: este teste NÃO prova a trava advisory. Tirando a trava ele continua passando neste ambiente (um
+      // processo, a corrida não aparece). Ele confere o invariante; a ordem trava-antes-de-contar é do teste unitário.
+      const results = await Promise.allSettled(Array.from({ length: 12 }, () => connect(user.id)));
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(results.filter((r) => r.status === 'rejected')).toHaveLength(11);
+      expect(await countGroups(user.id)).toBe(3);
+    });
+
+    it('limite de um usuário não conta as conexões de outro', async () => {
+      const a = await createUser('limite-a');
+      const b = await createUser('limite-b');
+      await payAndConfirm(a, 'PRO', 'MONTHLY');
+      await payAndConfirm(b, 'PRO', 'MONTHLY');
+      for (let i = 0; i < 3; i += 1) await connect(a.id);
+
+      await expect(connect(b.id)).resolves.toBeDefined();
+    });
+
+    it('Enterprise (sem limite): conecta cinco sem problema', async () => {
+      const user = await createUser('limite-enterprise');
+      await payAndConfirm(user, 'ENTERPRISE', 'MONTHLY');
+
+      for (let i = 0; i < 5; i += 1) await connect(user.id);
+
+      expect(await countGroups(user.id)).toBe(5);
+    });
+
+    it('plano revogado por estorno: quem já tem grupos os mantém, mas não cria novos', async () => {
+      const user = await createUser('limite-estorno');
+      const { paymentId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
+      await connect(user.id);
+      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+
+      await sendWebhook(
+        stripeEvent('charge.refunded', {
+          id: `ch_${randomUUID().replace(/-/g, '')}`,
+          object: 'charge',
+          amount: payment.amountInMinor,
+          amount_refunded: payment.amountInMinor,
+          refunded: true,
+          currency: 'brl',
+          payment_intent: payment.providerPaymentIntentId,
+          metadata: { payment_id: paymentId },
+        }),
+      );
+
+      await expect(connect(user.id)).rejects.toThrow(ForbiddenException);
+      expect(await countGroups(user.id)).toBe(1);
     });
   });
 });

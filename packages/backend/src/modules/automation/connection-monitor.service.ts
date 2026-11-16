@@ -79,7 +79,8 @@ export class ConnectionMonitorService {
         ...(filters.connectionId ? { connectionId: filters.connectionId } : {}),
         ...(filters.status ? { status: filters.status } : {}),
       },
-      orderBy: { id: 'desc' },
+      // `id` é UUID aleatório: a ordem cronológica vem da data do post (o `id` só desempata).
+      orderBy: [{ salesPost: { createdAt: 'desc' } }, { id: 'desc' }],
       take: LOG_PAGE_SIZE,
       select: LOG_SELECT,
     });

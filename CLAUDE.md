@@ -66,9 +66,8 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 yarn ci:agent <stage>                        # local validation (GitHub Actions may be down): docs/CI_AGENTS.md
 ```
 
-- **Run Node tooling on Windows.** `node_modules` is installed from Windows (native binaries); in WSL `yarn` is
-  Ubuntu's `cmdtest` and eslint's resolver fails. From WSL use `cmd.exe /c "cd /d <win path> && yarn ..."`.
-  Never `npx eslint` (npx resolves a broken path).
+- **Node must be 22.x** (`engines.node` in the root `package.json`, `.nvmrc`): run `nvm use` first, or root `yarn <script>`
+  commands and the `pre-push` hook fail on another major.
 - **`yarn lint` rewrites files**: the backend lint script runs eslint with `--fix`. To only check, use
   `yarn --cwd packages/backend lint:check`.
 - How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`

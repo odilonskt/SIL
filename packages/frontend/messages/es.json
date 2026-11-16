@@ -40,13 +40,14 @@
     "more": "Más",
     "mobileNav": "Principal móvil",
     "pricing": "Precios",
-    "faq": "Preguntas"
+    "faq": "Preguntas",
+    "brandTagline": "Afiliados en piloto automático"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
-    "titleStart": "Promociona productos de afiliado",
-    "titleHighlight": "sin esfuerzo manual",
-    "description": "Genera enlaces oficiales de los principales marketplaces, arma campañas con filtros reales de oferta y publica automáticamente en tus canales — con métricas de clic reales, no estimaciones.",
+    "titleStart": "Tus enlaces de afiliado",
+    "titleHighlight": "en piloto automático",
+    "description": "Genera enlaces oficiales, crea campañas y publica automáticamente en Telegram y Discord, con métricas de clics reales.",
     "ctaSecondary": "Ya tengo una cuenta",
     "exampleBadge": "Ejemplo",
     "offersLabel": "Ofertas de ejemplo",
@@ -107,13 +108,29 @@
       },
       "scheduled": "Programado para {destination}, {time} (ejemplo).",
       "cta": "Crea una cuenta para publicar de verdad"
+    },
+    "steps": {
+      "heading": "Cómo funciona",
+      "description": "Del producto al clic en tres pasos.",
+      "generate": {
+        "title": "Genera el enlace",
+        "description": "Registra el producto y crea el enlace con la integración oficial de la tienda."
+      },
+      "schedule": {
+        "title": "Programa",
+        "description": "Escribe el texto, elige el canal y la hora de publicación."
+      },
+      "track": {
+        "title": "Sigue",
+        "description": "Mira los clics de cada enlace en el mismo panel."
+      }
     }
   },
   "Integrations": {
-    "heading": "Un solo lugar para todos los marketplaces y canales",
-    "subheading": "Genera el enlace correcto para cada tienda y publica automáticamente donde ya está tu audiencia.",
+    "heading": "Marketplaces y canales, en un solo panel",
+    "subheading": "Genera el enlace correcto para cada tienda y publica donde ya está tu público.",
     "marketplacesLabel": "Marketplaces compatibles",
-    "channelsLabel": "Publica automáticamente en",
+    "channelsLabel": "Publicación automática hoy",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -157,7 +174,9 @@
       "hp": "HP"
     },
     "awinNote": "* Enlaces generados mediante Awin, la red oficial de afiliados de estas tiendas.",
-    "channelsPaidNote": "Algunos canales, como X y WhatsApp, pueden cobrar por el uso de su API. Ese cobro lo hace la plataforma del canal y es independiente de tu plan aquí."
+    "channelsPaidNote": "Algunos canales, como X y WhatsApp, pueden cobrar por el uso de su API. Ese cobro lo hace la plataforma del canal y es independiente de tu plan aquí.",
+    "soon": "Próximamente",
+    "assisted": "Envío asistido"
   },
   "Plans": {
     "heading": "Empieza con el registro",
@@ -767,5 +786,170 @@
   "Seo": {
     "title": "SIL | Automatización de marketing de afiliados",
     "description": "Genera enlaces oficiales de afiliado de los principales marketplaces, crea campañas con filtros reales de oferta, publica automáticamente en tus canales y sigue las métricas de clics."
+  },
+  "PageTitles": {
+    "dashboard": "Panel",
+    "products": "Productos",
+    "affiliateLinks": "Enlaces de afiliado",
+    "automations": "Automatizaciones",
+    "bots": "Bots",
+    "analytics": "Análisis",
+    "dashboardCoupons": "Cupones",
+    "feedback": "Comentarios",
+    "compose": "Redactar",
+    "notifications": "Notificaciones",
+    "profile": "Mi perfil",
+    "reports": "Informes",
+    "settings": "Configuración",
+    "billing": "Suscripción y pagos",
+    "credentials": "Credenciales",
+    "users": "Usuarios"
+  },
+  "PageDescriptions": {
+    "analytics": "De dónde vienen los clics de tus enlaces, por canal, público y horario",
+    "automations": "Configura la publicación automática de enlaces de afiliado en Telegram y Discord",
+    "bots": "Bots y conexiones de canal registrados en la plataforma, con registro de publicaciones",
+    "affiliateLinks": "Genera y sigue tus enlaces de afiliado por marketplace",
+    "feedback": "Valoraciones y comentarios sobre los productos",
+    "compose": "Pega el enlace del producto, mira la vista previa por canal y guarda el borrador",
+    "notifications": "Avisos sobre tu cuenta y tus solicitudes",
+    "profile": "Gestiona tu información personal",
+    "products": "Catálogo de productos disponibles para campañas y enlaces de afiliado",
+    "reports": "Sigue el rendimiento de tus enlaces de afiliado y de la plataforma",
+    "settings": "Gestiona la configuración de tu cuenta",
+    "billing": "Gestiona tu plan y consulta tu historial de pagos",
+    "credentials": "Gestiona tus claves de API e IDs de afiliado",
+    "users": "Gestiona cuentas, roles y acceso a la plataforma"
+  },
+  "DashboardHome": {
+    "greeting": "Hola, {name}",
+    "overview": "Resumen",
+    "subtitle": "Analítica de afiliados en tiempo real"
+  },
+  "Auth": {
+    "common": {
+      "email": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "password": "Contraseña",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña",
+      "orContinue": "O continúa con",
+      "emailInvalid": "Correo electrónico no válido"
+    },
+    "login": {
+      "title": "Te damos la bienvenida de nuevo",
+      "subtitle": "Inicia sesión en tu cuenta para continuar",
+      "remember": "Recuérdame",
+      "forgot": "¿Olvidaste tu contraseña?",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión...",
+      "noAccount": "¿No tienes una cuenta?",
+      "signUp": "Regístrate gratis",
+      "passwordRequired": "La contraseña es obligatoria",
+      "invalidCredentials": "Credenciales no válidas",
+      "failed": "No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en unos instantes.",
+      "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña."
+    },
+    "twoFactor": {
+      "title": "Verificación en dos pasos",
+      "description": "Introduce el código de tu app de autenticación o un código de respaldo",
+      "codeLabel": "Código de verificación",
+      "codeRequired": "Introduce el código",
+      "confirm": "Confirmar",
+      "confirming": "Verificando...",
+      "back": "Volver al inicio de sesión",
+      "invalidCode": "Código de verificación no válido",
+      "failed": "No pudimos verificar el código ahora. Inténtalo de nuevo en unos instantes."
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "subtitle": "Completa los datos para empezar",
+      "name": "Nombre completo",
+      "namePlaceholder": "Tu nombre",
+      "confirmPassword": "Confirmar contraseña",
+      "showConfirm": "Mostrar confirmación de contraseña",
+      "hideConfirm": "Ocultar confirmación de contraseña",
+      "strength": "Seguridad de la contraseña",
+      "strengthWeak": "Débil",
+      "strengthMedium": "Media",
+      "strengthStrong": "Fuerte",
+      "reqLength": "Al menos 8 caracteres",
+      "reqUppercase": "Al menos una letra mayúscula",
+      "reqLowercase": "Al menos una letra minúscula",
+      "reqNumber": "Al menos un número",
+      "reqSpecial": "Al menos un carácter especial",
+      "met": "(cumplido)",
+      "pending": "(pendiente)",
+      "termsPrefix": "Acepto los",
+      "termsLink": "términos y condiciones",
+      "termsAnd": "y la",
+      "privacyLink": "política de privacidad",
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta...",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "signIn": "Inicia sesión",
+      "failed": "Error al registrarte",
+      "nameMin": "El nombre debe tener al menos 2 caracteres",
+      "passwordMin": "La contraseña debe tener al menos 8 caracteres",
+      "mustUppercase": "Debe contener al menos una letra mayúscula",
+      "mustLowercase": "Debe contener al menos una letra minúscula",
+      "mustNumber": "Debe contener al menos un número",
+      "mustSpecial": "Debe contener al menos un carácter especial",
+      "termsRequired": "Debes aceptar los términos y condiciones",
+      "mismatch": "Las contraseñas no coinciden",
+      "panelTitle": "Empieza a promocionar en minutos",
+      "panelText": "Genera enlaces de afiliado, conecta tus canales y automatiza la promoción de tus productos.",
+      "feature1": "Enlaces de afiliado por marketplace",
+      "feature2": "Automatización de publicaciones",
+      "feature3": "Analítica de clics y conversiones",
+      "feature4": "Tus credenciales, siempre cifradas"
+    },
+    "visual": {
+      "activity": "Actividad de la cuenta",
+      "title": "Genera enlaces, automatiza publicaciones",
+      "text": "Conecta tus marketplaces y canales, genera enlaces de afiliado y deja que las automatizaciones publiquen por ti, todo en un solo panel."
+    },
+    "forgot": {
+      "checkInbox": "Revisa tu bandeja de entrada",
+      "prompt": "Introduce tu correo para recibir el enlace de restablecimiento",
+      "sentNotice": "Si el correo introducido está registrado, recibirás en unos instantes un enlace para restablecer tu contraseña.",
+      "sending": "Enviando...",
+      "submit": "Enviar enlace de restablecimiento",
+      "failed": "Error al solicitar el restablecimiento de contraseña"
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "titleDone": "Contraseña restablecida",
+      "prompt": "Elige una nueva contraseña para tu cuenta",
+      "doneText": "Tu contraseña se cambió correctamente",
+      "invalidLink": "El enlace de restablecimiento no es válido o está incompleto.",
+      "newLink": "Solicitar un nuevo enlace",
+      "toLogin": "Ir al inicio de sesión",
+      "newPassword": "Nueva contraseña",
+      "confirmNew": "Confirmar nueva contraseña",
+      "submitting": "Restableciendo...",
+      "submit": "Restablecer contraseña",
+      "failed": "No se pudo restablecer la contraseña"
+    }
+  },
+  "Activity": {
+    "title": "Actividad reciente",
+    "loadMoreError": "No se pudo cargar más actividad.",
+    "loadMore": "Cargar más",
+    "loading": "Cargando...",
+    "loadError": "No se pudo cargar tu actividad.",
+    "empty": "Tu actividad aparecerá aquí en cuanto generes enlaces, publiques posts o crees campañas.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "Enlace de afiliado generado",
+      "AUTOMATION_STARTED": "Post publicado",
+      "AUTOMATION_FAILED": "Error al publicar",
+      "API_KEY_CREATED": "Clave de API creada",
+      "API_KEY_REVOKED": "Clave de API revocada",
+      "PAYMENT_CONFIRMED": "Pago confirmado",
+      "TELEGRAM_LINKED": "Telegram conectado",
+      "TELEGRAM_UNLINKED": "Telegram desconectado",
+      "SUPPORT_TICKET_CREATED": "Ticket abierto",
+      "SUPPORT_TICKET_UPDATED": "Ticket actualizado"
+    }
   }
 }

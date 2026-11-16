@@ -67,6 +67,7 @@
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-logo-nudge: logo-nudge 500ms var(--ease-out-soft);
+  --animate-page-in: page-in var(--duration-ui) var(--ease-out-soft) both;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -101,6 +102,17 @@
     }
     to {
       transform: translate3d(0, calc(-100% - var(--gap)), 0);
+    }
+  }
+  /* Entrada das telas internas: só opacidade e 6 px de subida, uma vez ao montar. */
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
   /* Giro curto do logo ao passar o mouse no card (sem scale: o guard de minimalismo barra). */
@@ -264,7 +276,8 @@
 
   .animate-marquee,
   .animate-marquee-vertical,
-  .animate-logo-nudge {
+  .animate-logo-nudge,
+  .animate-page-in {
     animation: none;
   }
 

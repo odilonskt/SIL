@@ -12,6 +12,8 @@ interface IntegrationBadgeProps {
   // Cor oficial da marca (ver integration-brands.ts): pinta o ícone e o destaque de hover. Sem ela, o card fica neutro.
   brandColor?: string;
   label: string;
+  /** Selo opcional sob o nome (p.ex. "Em breve"); deixa o card mais apagado. */
+  tag?: string;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function IntegrationBadge({
   imageSrc,
   brandColor,
   label,
+  tag,
   className,
 }: Readonly<IntegrationBadgeProps>) {
   let mark: React.ReactNode = null;
@@ -67,6 +70,9 @@ export function IntegrationBadge({
         {mark}
       </span>
       <span className="text-sm font-medium">{label}</span>
+      {tag ? (
+        <span className="rounded-full border border-border px-2 py-0.5 text-sm">{tag}</span>
+      ) : null}
     </div>
   );
 }

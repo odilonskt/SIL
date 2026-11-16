@@ -11,10 +11,6 @@
 export const BRAND_COLORS: Readonly<Record<string, string>> = {
   // Marketplaces
   aliexpress: "#FF4747",
-  shopee: "#EE4D2D",
-  ebay: "#E53238",
-  etsy: "#F16521",
-  rakuten: "#BF0000",
   "leroy-merlin": "#78BE20",
   ikea: "#0058A3",
   nike: "#111111",
@@ -33,9 +29,4 @@ export const BRAND_COLORS: Readonly<Record<string, string>> = {
   whatsapp: "#25D366",
   instagram: "#FF0069",
   x: "#000000",
-  wechat: "#07C160",
-  weibo: "#E6162D",
-  vk: "#0077FF",
-  line: "#00C300",
-  notion: "#000000",
 };

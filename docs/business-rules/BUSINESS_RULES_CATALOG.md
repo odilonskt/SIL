@@ -10,11 +10,11 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 81 |
+| implementada | 82 |
 | parcial | 48 |
 | ausente | 31 |
 | contraditória | 16 |
-| **Total** | **176** |
+| **Total** | **177** |
 
 Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
 
@@ -143,9 +143,10 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-002 | Um só módulo de conexões | contraditória | `social-connections/social-connections.controller.ts:28` | P1 | sim |
 | BR-CHAN-003 | URL de canal não atinge rede interna (SSRF) | ausente | `automation/publishers/discord.publisher.ts:43` | P0 | sim |
 | BR-CHAN-004 | Credencial cifrada e nunca devolvida | parcial | `automation/social-connections.service.ts:10-21` | P0 | |
-| BR-CHAN-005 | Limite de conexões por plano | parcial | `shared/plan-access/plan-access.service.ts` | P2 | |
+| BR-CHAN-005 | Limite de conexões por plano | implementada (ver BR-CHAN-015) | `shared/plan-access/plan-access.service.ts` | P2 | |
 | BR-CHAN-013 | Plataformas de divulgação liberadas por plano | parcial | `shared/plan-access/plan-access.service.ts` (`assertCanUsePlatform`), `automation/sales-posts.service.ts` (`dispatch`) | P2 | sim |
 | BR-CHAN-014 | WhatsApp em envio assistido: nada vira `SENT` sem confirmação do dono | implementada | `automation/sales-posts.service.ts` (`dispatch`, `confirmAssistedSent`), `automation/publishers/whatsapp-assisted.publisher.ts` | P2 | |
+| BR-CHAN-015 | Limite de grupos/canais conectados por plano | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanCreateConnection`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts`, `automation/tiktok-shop/tiktok-shop.service.ts` | P1 | |
 | BR-CHAN-006 | Excluir conexão preserva histórico | contraditória | `automation/sales-posts.service.ts:342-350` | P1 | sim |
 | BR-CHAN-007 | TikTok Shop não recebe post | ausente | `automation/publishers/tiktok-shop.publisher.ts:12-17` | P2 | |
 | BR-CHAN-008 | Webhook do Telegram autenticado | implementada | `telegram-bot/telegram-bot.controller.ts:42-45` | P0 | |

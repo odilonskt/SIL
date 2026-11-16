@@ -53,8 +53,6 @@ export class SocialConnectionsService {
   async create(userId: string, dto: CreateSocialConnectionDto) {
     // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
     await this.planAccess.assertCanUsePlatform(userId, dto.platform);
-    // Teto de bots do plano (BR-CHAN-005).
-    await this.planAccess.assertCanCreateConnection(userId);
     // Envio assistido (#176): sem credencial. Grava `{}` cifrado e descarta o que vier, para o `dispatch` (que sempre
     // descriptografa) ter um JSON válido e nenhum segredo ficar guardado à toa.
     const credential =
@@ -69,6 +67,8 @@ export class SocialConnectionsService {
       );
     }
     return this.prisma.$transaction(async (tx) => {
+      // Teto de grupos/canais do plano (sob trava do usuário, na mesma transação da criação).
+      await this.planAccess.assertCanCreateConnection(userId, tx);
       const created = await tx.socialConnection.create({
         data: {
           userId,

@@ -61,22 +61,6 @@ describe('SocialConnectionsService', () => {
     );
   });
 
-  describe('create: teto de bots do plano (BR-CHAN-005)', () => {
-    it('403 no teto, sem criar a conexão nem cifrar a credencial', async () => {
-      planAccess.assertCanCreateConnection.mockRejectedValue(
-        new ForbiddenException('Seu plano permite 1 bot'),
-      );
-
-      await expect(
-        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: 'x' }),
-      ).rejects.toThrow(ForbiddenException);
-
-      expect(planAccess.assertCanCreateConnection).toHaveBeenCalledWith('user-1');
-      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
-      expect(credentialCrypto.encrypt).not.toHaveBeenCalled();
-    });
-  });
-
   describe('create: plataforma fora do plano (#307, Fase 2)', () => {
     it('403 sem criar a conexão, sem cifrar a credencial e sem auditar', async () => {
       planAccess.assertCanUsePlatform.mockRejectedValue(
@@ -101,6 +85,35 @@ describe('SocialConnectionsService', () => {
 
       expect(planAccess.assertCanUsePlatform).toHaveBeenCalledWith('user-1', 'TELEGRAM');
       expect(prisma.socialConnection.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('create: teto de grupos/canais do plano', () => {
+    it('confere o teto DENTRO da transação (com o tx) antes de gravar a conexão', async () => {
+      const order: string[] = [];
+      planAccess.assertCanCreateConnection.mockImplementation(async () => {
+        order.push('limite');
+      });
+      prisma.socialConnection.create.mockImplementation(async () => {
+        order.push('create');
+        return { id: 'c1' };
+      });
+
+      await service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' });
+
+      expect(planAccess.assertCanCreateConnection).toHaveBeenCalledWith('user-1', prisma);
+      expect(order).toEqual(['limite', 'create']);
+    });
+
+    it('teto atingido: 403 sem gravar conexão nem auditoria', async () => {
+      planAccess.assertCanCreateConnection.mockRejectedValue(new ForbiddenException('limite'));
+
+      await expect(
+        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
     });
   });
 

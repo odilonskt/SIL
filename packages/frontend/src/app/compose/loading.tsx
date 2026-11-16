@@ -2,5 +2,5 @@ import { ComposeSkeleton } from "@/components/skeletons/page-skeletons";
 import { RouteLoading } from "@/components/skeletons/route-loading";
 
 export default function Loading() {
-  return <RouteLoading title="Compor" skeleton={ComposeSkeleton} />;
+  return <RouteLoading titleKey="compose" skeleton={ComposeSkeleton} />;
 }

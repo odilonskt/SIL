@@ -1,5 +1,6 @@
 import { Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ConnectionMonitorService } from './connection-monitor.service';
@@ -24,6 +25,8 @@ export class ConnectionMonitorController {
     return this.service.summary(user.userId, query.days ?? 30);
   }
 
+  // Cada teste chama a API do Telegram/WhatsApp com o token do próprio usuário: limite mais baixo que o global.
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/test')
   test(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.testConnection(user.userId, id);

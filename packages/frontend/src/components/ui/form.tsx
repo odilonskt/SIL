@@ -5,6 +5,7 @@ import * as React from "react";
 import * as LabelPrimitive from "@radix-ui/react-label";
 import { Label } from "@radix-ui/react-label";
 import { Slot } from "@radix-ui/react-slot";
+import { AlertCircle } from "lucide-react";
 import {
   Controller,
   FormProvider,
@@ -77,9 +78,11 @@ const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
   ({ className, ...props }, ref) => {
     const id = React.useId();
 
+    // flex-col + order: rótulo primeiro, mensagem de erro logo acima do campo, o resto (campo, dica) depois, sem
+    // mover o <FormMessage /> em cada tela. `order-3` nos filhos cobre campos dentro de wrappers.
     return (
       <FormItemContext.Provider value={{ id }}>
-        <div ref={ref} className={cn("space-y-2", className)} {...props} />
+        <div ref={ref} className={cn("flex flex-col gap-2 [&>*]:order-3", className)} {...props} />
       </FormItemContext.Provider>
     );
   }
@@ -95,7 +98,7 @@ const FormLabel = React.forwardRef<
   return (
     <Label
       ref={ref}
-      className={cn(error && "text-destructive", className)}
+      className={cn("order-1!", error && "text-destructive", className)}
       htmlFor={formItemId}
       {...props}
     />
@@ -155,10 +158,16 @@ const FormMessage = React.forwardRef<
       ref={ref}
       id={formMessageId}
       role={error ? "alert" : undefined}
-      className={cn("text-[0.8rem] font-medium text-destructive", className)}
+      className={cn(
+        error
+          ? "order-2! flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1"
+          : "text-[0.8rem] font-medium text-destructive",
+        className
+      )}
       {...props}
     >
-      {body}
+      {error ? <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : null}
+      <span>{body}</span>
     </p>
   );
 });

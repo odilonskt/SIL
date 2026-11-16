@@ -12,12 +12,20 @@ import type { PageSkeletonProps } from "./page-skeletons";
  */
 export async function RouteLoading({
   title,
+  titleKey,
   skeleton: PageSkeleton,
-}: Readonly<{ title: string; skeleton: ComponentType<PageSkeletonProps> }>) {
+}: Readonly<{
+  /** Título já traduzido (rotas que usam outro namespace). */
+  title?: string;
+  /** Chave de `PageTitles`: o mesmo título da página, no idioma atual. */
+  titleKey?: string;
+  skeleton: ComponentType<PageSkeletonProps>;
+}>) {
   const t = await getTranslations("States");
+  const tTitles = await getTranslations("PageTitles");
 
   return (
-    <DashboardShell title={title}>
+    <DashboardShell title={title ?? tTitles(titleKey as never)}>
       <PageSkeleton label={t("loading")} />
     </DashboardShell>
   );

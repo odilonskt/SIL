@@ -21,6 +21,11 @@ export type PublishQuotaClient = Pick<
   PrismaService,
   'subscription' | 'salesPost' | 'publicationPackCredit'
 >;
+/** Transação que `assertCanCreateConnection` precisa: assinatura, contagem de conexões e a trava por usuário. */
+export type ConnectionQuotaClient = Pick<
+  PrismaService,
+  'subscription' | 'socialConnection' | '$executeRaw'
+>;
 /** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
@@ -419,32 +424,19 @@ export class PlanAccessService {
   }
 
   /**
-   * Bots (conexões de canal) do usuário e o teto do plano (BR-CHAN-005), só leitura. `limit` nulo = ilimitado.
-   * Conta todas as conexões, também as pausadas: pausar não libera vaga.
+   * Bots (conexões de canal) do usuário e o teto do plano (`Plan.maxSocialConnections`, BR-CHAN-005), só leitura, para a
+   * tela de Bots. `limit` nulo = ilimitado. Conta todas as conexões, também as pausadas. Não decide nada: quem barra
+   * é `assertCanCreateConnection`.
    */
   async getConnectionUsage(userId: string): Promise<{ used: number; limit: number | null }> {
     const [subscription, used] = await Promise.all([
       this.prisma.subscription.findUnique({
         where: { userId },
-        select: { plan: { select: { maxConnections: true } } },
+        select: { plan: { select: { maxSocialConnections: true } } },
       }),
       this.prisma.socialConnection.count({ where: { userId } }),
     ]);
-    return { used, limit: subscription?.plan.maxConnections ?? null };
-  }
-
-  /**
-   * 403 quando criar mais uma conexão passaria do teto de bots do plano. Só barra criar: conexões que já existem
-   * acima do teto (plano rebaixado) seguem funcionando. Plano sem teto, ou sem assinatura, não decide aqui:
-   * quem exige assinatura e plano com automação é o `PlanFeatureGuard`.
-   */
-  async assertCanCreateConnection(userId: string): Promise<void> {
-    const { used, limit } = await this.getConnectionUsage(userId);
-    if (limit !== null && used >= limit) {
-      throw new ForbiddenException(
-        `Seu plano permite ${limit} ${limit === 1 ? 'bot' : 'bots'}. Remova um bot ou mude de plano para conectar outro`,
-      );
-    }
+    return { used, limit: subscription?.plan.maxSocialConnections ?? null };
   }
 
   /**
@@ -469,6 +461,46 @@ export class PlanAccessService {
     if (subscription.plan.maxPublicationsPerMonth == null) {
       throw new ForbiddenException(
         'Seu plano não tem limite mensal de publicações: o pacote de posts extras não é necessário',
+      );
+    }
+  }
+
+  /**
+   * Teto de grupos/canais conectados (`Plan.maxSocialConnections`; nulo = ilimitado, 0 = nenhum). Único ponto da
+   * regra: todo caminho que cria `SocialConnection` chama isto DENTRO da transação da criação. A trava por usuário
+   * (advisory, solta no fim da transação) faz duas criações simultâneas com uma vaga só não passarem as duas. Conta
+   * todas as conexões, ativas ou não; quem passa do teto por downgrade mantém as que tem e só não cria novas.
+   */
+  async assertCanCreateConnection(userId: string, db: ConnectionQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`social-connection:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxSocialConnections: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para conectar grupos ou canais');
+    }
+
+    const limit = subscription?.plan.maxSocialConnections;
+    if (limit == null) {
+      return;
+    }
+    if (limit === 0) {
+      throw new ForbiddenException(
+        'Seu plano não inclui conexão de grupos ou canais. Assine um plano com automação',
+      );
+    }
+
+    const used = await db.socialConnection.count({ where: { userId } });
+    if (used >= limit) {
+      throw new ForbiddenException(
+        `Limite de ${limit} grupos ou canais conectados do seu plano atingido`,
       );
     }
   }

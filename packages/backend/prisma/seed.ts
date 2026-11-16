@@ -20,17 +20,9 @@ interface PlanSeed {
   maxAiGenerationsPerMonth: number;
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
+  maxSocialConnections: number | null;
   maxMarketplacePreviewsPerMonth: number;
 }
-
-// Teto de bots por plano (BR-CHAN-005), definido pelo dono em 2026-11-16. Nulo = ilimitado.
-const MAX_CONNECTIONS_BY_TIER: Record<PlanTier, number | null> = {
-  FREE: 0,
-  STARTER: 1,
-  PRO: 5,
-  BUSINESS: 20,
-  ENTERPRISE: null,
-};
 
 const plans: PlanSeed[] = [
   {
@@ -47,6 +39,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 10,
     maxChannelLists: 1,
     maxChannelListItems: 5,
+    maxSocialConnections: 0,
     maxMarketplacePreviewsPerMonth: 20,
   },
   {
@@ -63,6 +56,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxSocialConnections: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -79,6 +73,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxSocialConnections: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -95,6 +90,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxSocialConnections: 3,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -111,6 +107,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxSocialConnections: 3,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -127,6 +124,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxSocialConnections: 15,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -143,6 +141,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxSocialConnections: 15,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -159,6 +158,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxSocialConnections: null,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -175,6 +175,7 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxSocialConnections: null,
     maxMarketplacePreviewsPerMonth: 200,
   },
 ];
@@ -223,8 +224,8 @@ async function main() {
           billingCycle: plan.billingCycle,
         },
       },
-      update: { ...plan, maxConnections: MAX_CONNECTIONS_BY_TIER[plan.tier] },
-      create: { ...plan, maxConnections: MAX_CONNECTIONS_BY_TIER[plan.tier] },
+      update: plan,
+      create: plan,
     });
     await seedPlanPrices(saved.id, `${plan.tier}:${plan.billingCycle}`, plan.priceInCents);
   }

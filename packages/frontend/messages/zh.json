@@ -40,13 +40,14 @@
     "more": "更多",
     "mobileNav": "移动主导航",
     "pricing": "价格",
-    "faq": "常见问题"
+    "faq": "常见问题",
+    "brandTagline": "联盟推广，自动运行"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
-    "titleStart": "推广联盟商品",
-    "titleHighlight": "无需手动操作",
-    "description": "为各大电商平台生成官方链接,基于真实优惠数据搭建推广活动,并自动发布到你的渠道——提供真实点击数据,而非估算。",
+    "titleStart": "您的联盟链接",
+    "titleHighlight": "自动运行",
+    "description": "生成官方链接、创建推广活动，并自动发布到 Telegram 和 Discord，点击数据真实可查。",
     "ctaSecondary": "我已有账号",
     "exampleBadge": "示例",
     "offersLabel": "示例优惠",
@@ -107,13 +108,29 @@
       },
       "scheduled": "已安排发布到 {destination}，{time}（示例）。",
       "cta": "创建账户以真正发布"
+    },
+    "steps": {
+      "heading": "使用方式",
+      "description": "从商品到点击，只需三步。",
+      "generate": {
+        "title": "生成链接",
+        "description": "添加商品，通过店铺官方集成创建链接。"
+      },
+      "schedule": {
+        "title": "定时发布",
+        "description": "撰写文案，选择渠道和发布时间。"
+      },
+      "track": {
+        "title": "追踪",
+        "description": "在同一面板查看每个链接的点击。"
+      }
     }
   },
   "Integrations": {
-    "heading": "所有电商平台和渠道,一站搞定",
-    "subheading": "为每个平台生成正确的链接,并自动发布到你受众所在的渠道。",
+    "heading": "市场平台与渠道，一个面板搞定",
+    "subheading": "为每家店铺生成正确的链接，并发布到受众所在的地方。",
     "marketplacesLabel": "支持的电商平台",
-    "channelsLabel": "自动发布至",
+    "channelsLabel": "目前可自动发布",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -157,7 +174,9 @@
       "hp": "HP"
     },
     "awinNote": "* 通过这些商店的官方联盟网络 Awin 生成链接。",
-    "channelsPaidNote": "部分渠道（如 X 和 WhatsApp）可能会对其 API 的使用收费。该费用由该渠道的平台收取，与你在这里的套餐无关。"
+    "channelsPaidNote": "部分渠道（如 X 和 WhatsApp）可能会对其 API 的使用收费。该费用由该渠道的平台收取，与你在这里的套餐无关。",
+    "soon": "即将推出",
+    "assisted": "辅助发送"
   },
   "Plans": {
     "heading": "从注册开始",
@@ -767,5 +786,170 @@
   "Seo": {
     "title": "SIL | 联盟营销自动化",
     "description": "为主流电商平台生成官方联盟链接，用真实的商品筛选条件创建营销活动，自动发布到你的渠道，并查看点击数据。"
+  },
+  "PageTitles": {
+    "dashboard": "仪表盘",
+    "products": "商品",
+    "affiliateLinks": "联盟链接",
+    "automations": "自动化",
+    "bots": "机器人",
+    "analytics": "分析",
+    "dashboardCoupons": "优惠券",
+    "feedback": "反馈",
+    "compose": "撰写",
+    "notifications": "通知",
+    "profile": "我的资料",
+    "reports": "报告",
+    "settings": "设置",
+    "billing": "订阅与付款",
+    "credentials": "凭据",
+    "users": "用户"
+  },
+  "PageDescriptions": {
+    "analytics": "查看链接点击来自哪里：按渠道、受众和时段",
+    "automations": "设置在 Telegram 和 Discord 自动发布联盟链接",
+    "bots": "平台上登记的机器人与渠道连接，含发布日志",
+    "affiliateLinks": "按市场平台生成并追踪您的联盟链接",
+    "feedback": "关于商品的评价与评论",
+    "compose": "粘贴商品链接，按渠道预览并保存广告草稿",
+    "notifications": "关于您的账户和请求的通知",
+    "profile": "管理您的个人信息",
+    "products": "可用于推广活动和联盟链接的商品目录",
+    "reports": "追踪您的联盟链接和平台的表现",
+    "settings": "管理您的账户设置",
+    "billing": "管理您的套餐并查看付款记录",
+    "credentials": "管理您的 API 密钥和联盟 ID",
+    "users": "管理账户、角色和平台访问权限"
+  },
+  "DashboardHome": {
+    "greeting": "你好，{name}",
+    "overview": "概览",
+    "subtitle": "实时联盟数据分析"
+  },
+  "Auth": {
+    "common": {
+      "email": "电子邮箱",
+      "emailPlaceholder": "you@email.com",
+      "password": "密码",
+      "showPassword": "显示密码",
+      "hidePassword": "隐藏密码",
+      "orContinue": "或使用以下方式继续",
+      "emailInvalid": "邮箱格式无效"
+    },
+    "login": {
+      "title": "欢迎回来",
+      "subtitle": "登录您的账户以继续",
+      "remember": "记住我",
+      "forgot": "忘记密码？",
+      "submit": "登录",
+      "submitting": "正在登录...",
+      "noAccount": "还没有账户？",
+      "signUp": "免费注册",
+      "passwordRequired": "请输入密码",
+      "invalidCredentials": "凭据无效",
+      "failed": "暂时无法登录，请稍后重试。",
+      "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。"
+    },
+    "twoFactor": {
+      "title": "两步验证",
+      "description": "请输入验证器应用中的验证码或备份码",
+      "codeLabel": "验证码",
+      "codeRequired": "请输入验证码",
+      "confirm": "确认",
+      "confirming": "正在验证...",
+      "back": "返回登录",
+      "invalidCode": "验证码无效",
+      "failed": "暂时无法验证验证码，请稍后重试。"
+    },
+    "register": {
+      "title": "创建账户",
+      "subtitle": "填写以下信息即可开始",
+      "name": "姓名",
+      "namePlaceholder": "您的姓名",
+      "confirmPassword": "确认密码",
+      "showConfirm": "显示确认密码",
+      "hideConfirm": "隐藏确认密码",
+      "strength": "密码强度",
+      "strengthWeak": "弱",
+      "strengthMedium": "中",
+      "strengthStrong": "强",
+      "reqLength": "至少 8 个字符",
+      "reqUppercase": "至少一个大写字母",
+      "reqLowercase": "至少一个小写字母",
+      "reqNumber": "至少一个数字",
+      "reqSpecial": "至少一个特殊字符",
+      "met": "（已满足）",
+      "pending": "（未满足）",
+      "termsPrefix": "我同意",
+      "termsLink": "条款与条件",
+      "termsAnd": "以及",
+      "privacyLink": "隐私政策",
+      "submit": "创建账户",
+      "submitting": "正在创建账户...",
+      "haveAccount": "已有账户？",
+      "signIn": "登录",
+      "failed": "注册失败",
+      "nameMin": "姓名至少需要 2 个字符",
+      "passwordMin": "密码至少需要 8 个字符",
+      "mustUppercase": "必须包含至少一个大写字母",
+      "mustLowercase": "必须包含至少一个小写字母",
+      "mustNumber": "必须包含至少一个数字",
+      "mustSpecial": "必须包含至少一个特殊字符",
+      "termsRequired": "您必须接受条款与条件",
+      "mismatch": "两次密码不一致",
+      "panelTitle": "几分钟即可开始推广",
+      "panelText": "生成联盟链接、连接渠道，并自动化商品推广。",
+      "feature1": "按市场平台生成联盟链接",
+      "feature2": "发布自动化",
+      "feature3": "点击与转化分析",
+      "feature4": "您的凭据始终加密"
+    },
+    "visual": {
+      "activity": "账户活动",
+      "title": "生成链接，自动发布",
+      "text": "连接市场平台和渠道，生成联盟链接，让自动化为您发布，一切尽在一个面板。"
+    },
+    "forgot": {
+      "checkInbox": "请查看您的收件箱",
+      "prompt": "请输入邮箱以接收重置链接",
+      "sentNotice": "如果您输入的邮箱已注册，稍后将收到重置密码的链接。",
+      "sending": "正在发送...",
+      "submit": "发送重置链接",
+      "failed": "无法请求重置密码"
+    },
+    "reset": {
+      "title": "新密码",
+      "titleDone": "密码已重置",
+      "prompt": "为您的账户设置新密码",
+      "doneText": "您的密码已成功修改",
+      "invalidLink": "重置链接无效或不完整。",
+      "newLink": "重新获取链接",
+      "toLogin": "前往登录",
+      "newPassword": "新密码",
+      "confirmNew": "确认新密码",
+      "submitting": "正在重置...",
+      "submit": "重置密码",
+      "failed": "无法重置密码"
+    }
+  },
+  "Activity": {
+    "title": "最近活动",
+    "loadMoreError": "无法加载更多活动。",
+    "loadMore": "加载更多",
+    "loading": "加载中...",
+    "loadError": "无法加载您的活动。",
+    "empty": "生成链接、发布内容或创建活动后，您的活动会显示在这里。",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "已生成联盟链接",
+      "AUTOMATION_STARTED": "内容已发布",
+      "AUTOMATION_FAILED": "发布失败",
+      "API_KEY_CREATED": "已创建 API 密钥",
+      "API_KEY_REVOKED": "已撤销 API 密钥",
+      "PAYMENT_CONFIRMED": "付款已确认",
+      "TELEGRAM_LINKED": "已连接 Telegram",
+      "TELEGRAM_UNLINKED": "已断开 Telegram",
+      "SUPPORT_TICKET_CREATED": "已创建工单",
+      "SUPPORT_TICKET_UPDATED": "工单已更新"
+    }
   }
 }
