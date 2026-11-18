@@ -10,6 +10,10 @@ Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit 
 unauthorized scraping. Every marketplace/channel integration must use an official API; if the API can't do it, flag
 the limitation instead of building a workaround.
 
+The one owner-approved exception (2026-11-18): publishing to WhatsApp **groups** through Z-API (unofficial), opt-in
+with a risk term, own instance only, bot must be group admin and the group admins-only, with anti-ban limits
+(`docs/ZAPI_WHATSAPP_GRUPOS.md`). No other unofficial integration.
+
 Competitor references (e.g. DivulgaNinja) inspire features and UX only: never copy their text, brand, images,
 pricing, metrics claims or testimonials, and never build their unofficial-API features (reading/monitoring WhatsApp
 groups, scraping offers). Every claim on our pages must be true for our product or labeled "Exemplo".

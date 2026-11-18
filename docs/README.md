@@ -33,6 +33,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [DEPENDENCIAS.md](DEPENDENCIAS.md) | Como as dependências npm são atualizadas (Dependabot), o relatório local de vulnerabilidades (`yarn deps:audit`) e como tratar versão major |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
+| [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md) | WhatsApp em grupos pela Z-API (opt-in com termo de risco): rotas `/zapi`, regra de grupo (bot admin + só admin fala), limites anti-banimento, camadas DDD e como alterar |
 | [WHATSAPP_LIMITES.md](WHATSAPP_LIMITES.md) | WhatsApp: o que a API oficial permite (um número, grupos, canais), o modo assistido (`wa.me`) e a regra de nenhuma automação não oficial |
 
 ## Arquitetura, padrões e qualidade

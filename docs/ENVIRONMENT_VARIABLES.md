@@ -60,6 +60,11 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
+| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno da Z-API em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite) | `22` / `7` |
+| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesma instância Z-API (30 a 3600 s) | `90` |
+| `ZAPI_GAP_JITTER_SECONDS` | Variação aleatória somada ao intervalo (0 a 1800 s) | `60` |
+| `ZAPI_MAX_WAIT_SECONDS` | Espera máxima dentro do job pelo intervalo; acima disso o envio é adiado com retry (0 a 120 s) | `30` |
+| `ZAPI_HOURLY_CAP` | Teto de envios por hora por instância Z-API (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
 | `COMPOSER_DEDUPE_WINDOW_HOURS` | Janela (horas) em que o mesmo produto no mesmo canal pede `confirmDuplicate` no compose (inteiro 1 a 720) | `24` |
 | `COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES` | Intervalo mínimo (minutos) entre publicações do mesmo canal no compose; conflito responde 429 com `nextAvailableAt` (inteiro 1 a 1440) | `15` |
 | `PRODUCT_CHECK_ENABLED` | Liga a conferência de preço e estoque antes de publicar (#555); `false` desliga | `true` |

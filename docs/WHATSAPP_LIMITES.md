@@ -42,11 +42,21 @@ Limites do modo assistido:
 - Não há "descartar": um destino assistido sem confirmação fica `ASSISTED`.
 - Conta na cota de publicações do plano como qualquer outro destino (BR-CHAN-014).
 
-## Fora do projeto, por regra
+## Z-API: grupos que o afiliado já tem (exceção opt-in, 2026-11-18)
 
-Nenhuma biblioteca ou serviço de automação não oficial do WhatsApp (automação do WhatsApp Web ou de sessão pessoal)
-entra no projeto: whatsapp-web.js, Baileys, venom-bot, WPPConnect, WAHA, Whapi e afins. Violam os termos do
-WhatsApp e levam ao banimento do número do usuário. Verificação:
+O modo assistido não publica sozinho. Para quem quer automação em **grupos existentes**, o dono decidiu abrir **uma
+exceção**: a Z-API (não oficial), só por opt-in com termo de risco, só com a instância do próprio cliente, só em
+grupo onde o bot é administrador e **só administradores falam**, e com limites anti-banimento. Tudo em
+[ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md). O risco de banimento do número é do cliente e está nos termos
+(`/terms`, seção 13).
+
+## Continua fora do projeto, por regra
+
+Nenhuma biblioteca ou serviço de automação não oficial do WhatsApp entra **por conta própria** no projeto:
+whatsapp-web.js, Baileys, venom-bot, WPPConnect, WAHA, Whapi e afins. A **única** integração não oficial permitida é a
+Z-API, pelo módulo `modules/zapi`, atrás do aceite do termo de risco. **Ler ou monitorar conversas de grupos**
+(o "monitor de grupos" de concorrentes) segue proibido, com ou sem Z-API. Verificação (a Z-API é HTTP, não aparece no
+`package.json`):
 
 ```bash
 grep -rniE "whatsapp-web|baileys|venom-bot|wppconnect|waha|whapi" packages/*/package.json
