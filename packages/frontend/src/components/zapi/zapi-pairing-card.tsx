@@ -9,28 +9,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { usePairing } from "./use-pairing";
-import type { ZapiInstanceAuth } from "./zapi-types";
+import type { ZapiChannelAuth } from "./zapi-types";
 
-const FIELDS: ReadonlyArray<{ name: keyof ZapiInstanceAuth; label: string }> = [
-  { name: "instanceId", label: "Instance ID" },
-  { name: "token", label: "Token da instância" },
-  { name: "clientToken", label: "Client-Token" },
+const FIELDS: ReadonlyArray<{ name: keyof ZapiChannelAuth; label: string; secret?: boolean }> = [
+  { name: "channelId", label: "ID do canal (Omni)" },
+  { name: "secretKey", label: "Secret Key (Omni)", secret: true },
 ];
 
 interface ZapiPairingCardProps {
   enabled: boolean;
-  /** Instância pareada: devolve as credenciais (só em memória) e o número do bot. */
-  onConnected: (auth: ZapiInstanceAuth, botPhone: string) => void;
+  /** Canal pareado: devolve as credenciais (só em memória) e o número conectado. */
+  onConnected: (auth: ZapiChannelAuth, botPhone: string) => void;
 }
 
-/** Passo 2: credenciais da instância e QR Code para escanear em WhatsApp > Aparelhos conectados. */
+/** Passo 2: dados do canal no Omni Z-API e QR Code para escanear em WhatsApp > Aparelhos conectados. */
 export function ZapiPairingCard({ enabled, onConnected }: Readonly<ZapiPairingCardProps>) {
-  const [values, setValues] = useState<ZapiInstanceAuth>({
-    instanceId: "",
-    token: "",
-    clientToken: "",
-  });
-  const [activeAuth, setActiveAuth] = useState<ZapiInstanceAuth | null>(null);
+  const [values, setValues] = useState<ZapiChannelAuth>({ channelId: "", secretKey: "" });
+  const [activeAuth, setActiveAuth] = useState<ZapiChannelAuth | null>(null);
   const { result, error } = usePairing(activeAuth);
 
   // Avisa a tela uma vez por pareamento (o polling para ao conectar, então `result` não muda mais).
@@ -42,13 +37,8 @@ export function ZapiPairingCard({ enabled, onConnected }: Readonly<ZapiPairingCa
   }, [result]);
 
   const complete = FIELDS.every(({ name }) => values[name].trim() !== "");
-  const start = () => {
-    setActiveAuth({
-      instanceId: values.instanceId.trim(),
-      token: values.token.trim(),
-      clientToken: values.clientToken.trim(),
-    });
-  };
+  const start = () =>
+    setActiveAuth({ channelId: values.channelId.trim(), secretKey: values.secretKey.trim() });
 
   return (
     <Card>
@@ -57,15 +47,18 @@ export function ZapiPairingCard({ enabled, onConnected }: Readonly<ZapiPairingCa
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <p className="text-muted-foreground">
-          Informe os dados da sua instância no painel da Z-API (você contrata e paga a Z-API
-          diretamente). Eles ficam guardados criptografados e só ao conectar um grupo.
+          Crie no painel do Omni Z-API um canal de <strong>WhatsApp por QR Code</strong> e informe o
+          ID dele e a sua Secret Key (menu Segurança do Omni; você contrata e paga o Omni
+          diretamente). A Secret Key dá acesso à sua conta no Omni: ela fica guardada criptografada
+          e é usada só para este canal.
         </p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {FIELDS.map(({ name, label }) => (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {FIELDS.map(({ name, label, secret }) => (
             <div key={name} className="space-y-1">
               <Label htmlFor={`zapi-${name}`}>{label}</Label>
               <Input
                 id={`zapi-${name}`}
+                type={secret ? "password" : "text"}
                 autoComplete="off"
                 disabled={!enabled}
                 value={values[name]}
@@ -86,7 +79,7 @@ export function ZapiPairingCard({ enabled, onConnected }: Readonly<ZapiPairingCa
           </Alert>
         )}
 
-        {result?.connected === false && "qrCode" in result && (
+        {result?.connected === false && (
           <div className="flex flex-col items-center gap-3 rounded-md border p-4 sm:flex-row">
             {/* data URL de imagem validada no backend (só PNG/JPEG em base64) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -102,14 +95,6 @@ export function ZapiPairingCard({ enabled, onConnected }: Readonly<ZapiPairingCa
               <li>O QR Code se renova sozinho; aguarde a confirmação aqui.</li>
             </ol>
           </div>
-        )}
-
-        {result?.connected === false && "passkeyRequired" in result && (
-          <Alert variant="warning">
-            <AlertDescription>
-              Este aparelho exige Passkey. Conclua a conexão pelo painel da Z-API e volte aqui.
-            </AlertDescription>
-          </Alert>
         )}
 
         {result?.connected && (

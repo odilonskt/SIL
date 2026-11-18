@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { zapiApi } from "./zapi-api";
-import type { PairingResult, ZapiInstanceAuth } from "./zapi-types";
+import type { PairingResult, ZapiChannelAuth } from "./zapi-types";
 
 /** O QR Code da Z-API expira em segundos: a tela pede um novo (e confere se já conectou) nesse ritmo. */
 export const PAIRING_POLL_MS = 6000;
@@ -15,10 +15,10 @@ interface PairingState {
 
 /**
  * Pareamento por QR Code: enquanto `auth` estiver preenchido, consulta `/zapi/instance/pairing` e repete até a
- * instância conectar. Para sozinho ao conectar, ao trocar `auth` para `null` ou ao desmontar. As credenciais ficam
+ * canal conectar. Para sozinho ao conectar, ao trocar `auth` para `null` ou ao desmontar. As credenciais ficam
  * só em memória (nunca em storage do navegador).
  */
-export function usePairing(auth: ZapiInstanceAuth | null): PairingState {
+export function usePairing(auth: ZapiChannelAuth | null): PairingState {
   const [state, setState] = useState<PairingState>({ result: null, error: "" });
   const authRef = useRef(auth);
   authRef.current = auth;

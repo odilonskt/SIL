@@ -47,7 +47,7 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-muted-foreground">
-          A publicação em grupos de WhatsApp usa a Z-API, um serviço de terceiros que{" "}
+          A publicação em grupos de WhatsApp usa o Omni Z-API, um serviço de terceiros que{" "}
           <strong>não é a API oficial do WhatsApp</strong>. O WhatsApp pode restringir ou banir o
           número, mesmo seguindo todas as boas práticas. Use um número dedicado à divulgação e leia
           a seção 13 dos{" "}
@@ -70,7 +70,7 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
                 aria-label="Li e aceito os riscos"
               />
               <span>
-                Li e aceito os riscos de usar a Z-API, inclusive o de banimento do número.
+                Li e aceito os riscos de usar o Omni Z-API, inclusive o de banimento do número.
               </span>
             </label>
             <Button type="button" disabled={!checked || isSaving} onClick={() => void accept()}>

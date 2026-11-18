@@ -16,7 +16,7 @@ interface ZapiConnectionsCardProps {
   onRemoved: (id: string) => void;
 }
 
-/** Grupos já conectados: reconferir (bot ainda admin? grupo ainda só-admin?) e remover. */
+/** Grupos já conectados: reconferir (canal ainda conectado?) e remover. */
 export function ZapiConnectionsCard({
   connections,
   onRemoved,

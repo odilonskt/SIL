@@ -8,10 +8,17 @@ import type {
   VerifyResult,
   ZapiConnection,
   ZapiConsent,
-  ZapiGroup,
-  ZapiInstanceAuth,
+  ZapiChannelAuth,
   ZapiLimits,
 } from "./zapi-types";
+
+/** Grupo a conectar e as duas confirmações do cliente (o Omni não deixa o sistema conferir). */
+export interface GroupInput {
+  label: string;
+  groupId: string;
+  botIsAdmin: boolean;
+  adminOnlyMessages: boolean;
+}
 
 /** Chamadas de `/zapi/*`. Um só lugar: a tela não monta URL nem corpo por conta própria. */
 export const zapiApi = {
@@ -19,13 +26,9 @@ export const zapiApi = {
   acceptConsent: () =>
     api.post<ZapiConsent>("/zapi/consent", { acceptRisks: true }).then((r) => r.data),
   getLimits: () => api.get<ZapiLimits>("/zapi/limits").then((r) => r.data),
-  pairing: (auth: ZapiInstanceAuth) =>
+  pairing: (auth: ZapiChannelAuth) =>
     api.post<PairingResult>("/zapi/instance/pairing", auth).then((r) => r.data),
-  discoverGroups: (auth: ZapiInstanceAuth) =>
-    api
-      .post<{ botPhone: string; groups: ZapiGroup[] }>("/zapi/groups/discover", auth)
-      .then((r) => r.data),
-  connectGroup: (auth: ZapiInstanceAuth, input: { label: string; groupId: string }) =>
+  connectGroup: (auth: ZapiChannelAuth, input: GroupInput) =>
     api.post<ZapiConnection>("/zapi/connections", { ...auth, ...input }).then((r) => r.data),
   listConnections: () => api.get<ZapiConnection[]>("/zapi/connections").then((r) => r.data),
   verifyConnection: (id: string) =>
@@ -33,7 +36,7 @@ export const zapiApi = {
   removeConnection: (id: string) => api.delete(`/zapi/connections/${id}`).then(() => undefined),
 };
 
-/** Problemas do grupo (bot não admin, grupo aberto) que o backend manda no 422 da conexão. */
+/** Confirmações que faltaram (bot admin, só-admin-fala) que o backend manda no 422 da conexão. */
 export function getGroupProblems(error: unknown): GroupProblem[] {
   if (!axios.isAxiosError<{ problems?: GroupProblem[] }>(error) || error.response?.status !== 422) {
     return [];

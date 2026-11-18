@@ -18,7 +18,7 @@ export function ZapiLimitsCard({ limits }: Readonly<{ limits: ZapiLimits }>) {
             Até <strong>{limits.dailyLimitByPlan}</strong> envios por dia no seu plano (horário de
             Brasília).
           </li>
-          <li>Até {limits.hourlyLimitPerInstance} envios por hora por número.</li>
+          <li>Até {limits.hourlyLimitPerChannel} envios por hora por canal.</li>
           <li>
             Intervalo mínimo de {limits.minGapSeconds}s entre envios, mais uma variação aleatória de
             até {limits.gapJitterSeconds}s.

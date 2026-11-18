@@ -1,9 +1,8 @@
 /** Formas das respostas de `/zapi/*` (backend: `modules/zapi`, docs/ZAPI_WHATSAPP_GRUPOS.md). */
 
-export interface ZapiInstanceAuth {
-  instanceId: string;
-  token: string;
-  clientToken: string;
+export interface ZapiChannelAuth {
+  channelId: string;
+  secretKey: string;
 }
 
 export interface ZapiConsent {
@@ -13,7 +12,7 @@ export interface ZapiConsent {
 
 export interface ZapiLimits {
   dailyLimitByPlan: number;
-  hourlyLimitPerInstance: number;
+  hourlyLimitPerChannel: number;
   minGapSeconds: number;
   gapJitterSeconds: number;
   quietHours: { startHour: number; endHour: number; timeZone: string };
@@ -21,14 +20,7 @@ export interface ZapiLimits {
 }
 
 export type PairingResult =
-  | { connected: true; botPhone: string }
-  | { connected: false; qrCode: string }
-  | { connected: false; passkeyRequired: true };
-
-export interface ZapiGroup {
-  phone: string;
-  name: string;
-}
+  { connected: true; botPhone: string } | { connected: false; qrCode: string };
 
 export interface ZapiConnection {
   id: string;
@@ -44,5 +36,6 @@ export interface GroupProblem {
 
 export interface VerifyResult {
   approved: boolean;
+  adminDeclaredAt: string;
   problems: GroupProblem[];
 }

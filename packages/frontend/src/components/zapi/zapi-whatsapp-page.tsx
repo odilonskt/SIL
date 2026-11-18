@@ -11,7 +11,7 @@ import { ZapiConsentCard } from "./zapi-consent-card";
 import { ZapiGroupsCard } from "./zapi-groups-card";
 import { ZapiLimitsCard } from "./zapi-limits-card";
 import { ZapiPairingCard } from "./zapi-pairing-card";
-import type { ZapiConnection, ZapiConsent, ZapiInstanceAuth, ZapiLimits } from "./zapi-types";
+import type { ZapiConnection, ZapiConsent, ZapiChannelAuth, ZapiLimits } from "./zapi-types";
 
 /**
  * Tela "WhatsApp em grupos (Z-API)": termo de risco, QR Code, grupo e conexões. Só orquestra os cartões; as regras
@@ -21,7 +21,7 @@ export function ZapiWhatsappPage(): React.JSX.Element {
   const [consent, setConsent] = useState<ZapiConsent | null>(null);
   const [limits, setLimits] = useState<ZapiLimits | null>(null);
   const [connections, setConnections] = useState<ZapiConnection[]>([]);
-  const [auth, setAuth] = useState<ZapiInstanceAuth | null>(null);
+  const [auth, setAuth] = useState<ZapiChannelAuth | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {

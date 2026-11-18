@@ -17,10 +17,15 @@ jest.mock("@/lib/api", () => ({
 }));
 
 const GENERATE_QR = "Gerar QR Code";
+const CHANNEL_LABEL = "ID do canal (Omni)";
+const SECRET_LABEL = "Secret Key (Omni)";
+const CONNECTED_TEXT = "Número conectado: 5531999990000";
+const BOT_ADMIN_LABEL = "O número conectado é administrador do grupo";
+const ADMIN_ONLY_LABEL = "Somente administradores enviam mensagens no grupo";
 
 const limits = {
   dailyLimitByPlan: 60,
-  hourlyLimitPerInstance: 10,
+  hourlyLimitPerChannel: 10,
   minGapSeconds: 90,
   gapJitterSeconds: 60,
   quietHours: { startHour: 22, endHour: 7, timeZone: "America/Sao_Paulo" },
@@ -38,12 +43,11 @@ function mockGets(accepted: boolean): void {
   });
 }
 
-function fillInstance(): void {
-  fireEvent.change(screen.getByLabelText("Instance ID"), { target: { value: "INSTANCE01" } });
-  fireEvent.change(screen.getByLabelText("Token da instância"), {
-    target: { value: "TOKEN00001" },
+function fillChannel(): void {
+  fireEvent.change(screen.getByLabelText(CHANNEL_LABEL), { target: { value: "CHANNEL0001" } });
+  fireEvent.change(screen.getByLabelText(SECRET_LABEL), {
+    target: { value: "sk_live-0123456789abcdef" },
   });
-  fireEvent.change(screen.getByLabelText("Client-Token"), { target: { value: "client-token-1" } });
 }
 
 describe("ZapiWhatsappPage", () => {
@@ -59,7 +63,7 @@ describe("ZapiWhatsappPage", () => {
     render(<ZapiWhatsappPage />);
 
     expect(await screen.findByText("1. Termo de risco")).toBeTruthy();
-    expect(screen.getByLabelText<HTMLInputElement>("Instance ID").disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(CHANNEL_LABEL).disabled).toBe(true);
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Aceitar e continuar" }).disabled
     ).toBe(true);
@@ -76,8 +80,15 @@ describe("ZapiWhatsappPage", () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledWith("/zapi/consent", { acceptRisks: true }));
     await waitFor(() =>
-      expect(screen.getByLabelText<HTMLInputElement>("Instance ID").disabled).toBe(false)
+      expect(screen.getByLabelText<HTMLInputElement>(CHANNEL_LABEL).disabled).toBe(false)
     );
+  });
+
+  it("a Secret Key é um campo de senha (não aparece na tela)", async () => {
+    mockGets(true);
+    render(<ZapiWhatsappPage />);
+    await screen.findByText("Aceito");
+    expect(screen.getByLabelText<HTMLInputElement>(SECRET_LABEL).type).toBe("password");
   });
 
   it("mostra o QR Code, repete a consulta e confirma o número ao conectar", async () => {
@@ -89,22 +100,21 @@ describe("ZapiWhatsappPage", () => {
     render(<ZapiWhatsappPage />);
 
     await screen.findByText("Aceito");
-    fillInstance();
+    fillChannel();
     fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
 
     const qr = await screen.findByAltText<HTMLImageElement>("QR Code para conectar o WhatsApp");
     expect(qr.src).toBe("data:image/png;base64,AAAA");
     expect(post).toHaveBeenCalledWith("/zapi/instance/pairing", {
-      instanceId: "INSTANCE01",
-      token: "TOKEN00001",
-      clientToken: "client-token-1",
+      channelId: "CHANNEL0001",
+      secretKey: "sk_live-0123456789abcdef",
     });
 
     await act(async () => {
       jest.advanceTimersByTime(PAIRING_POLL_MS);
       await Promise.resolve();
     });
-    expect(await screen.findByText("Número conectado: 5531999990000")).toBeTruthy();
+    expect(await screen.findByText(CONNECTED_TEXT)).toBeTruthy();
     expect(screen.queryByAltText("QR Code para conectar o WhatsApp")).toBeNull();
 
     // conectou: não consulta mais
@@ -115,16 +125,41 @@ describe("ZapiWhatsappPage", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
-  it("aparelho com Passkey: orienta a concluir no painel da Z-API", async () => {
+  it("conecta o grupo só depois de pareado e com as duas confirmações marcadas", async () => {
     mockGets(true);
-    post.mockResolvedValue({ data: { connected: false, passkeyRequired: true } });
+    post
+      .mockResolvedValueOnce({ data: { connected: true, botPhone: "5531999990000" } })
+      .mockResolvedValueOnce({
+        data: { id: "c1", label: "Ofertas", isActive: true, createdAt: "2026-11-18T12:00:00Z" },
+      });
     render(<ZapiWhatsappPage />);
 
     await screen.findByText("Aceito");
-    fillInstance();
-    fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
+    expect(screen.getByLabelText<HTMLInputElement>("Identificador do grupo").disabled).toBe(true);
 
-    expect(await screen.findByText(/exige Passkey/)).toBeTruthy();
+    fillChannel();
+    fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
+    await screen.findByText(CONNECTED_TEXT);
+
+    fireEvent.change(screen.getByLabelText("Identificador do grupo"), {
+      target: { value: "120363019502650977-group" },
+    });
+    fireEvent.change(screen.getByLabelText("Nome desta conexão"), { target: { value: "Ofertas" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: BOT_ADMIN_LABEL }));
+    fireEvent.click(screen.getByRole("checkbox", { name: ADMIN_ONLY_LABEL }));
+    fireEvent.click(screen.getByRole("button", { name: "Conectar grupo" }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith("/zapi/connections", {
+        channelId: "CHANNEL0001",
+        secretKey: "sk_live-0123456789abcdef",
+        label: "Ofertas",
+        groupId: "120363019502650977-group",
+        botIsAdmin: true,
+        adminOnlyMessages: true,
+      })
+    );
+    expect(await screen.findByText("Ofertas", { selector: "span" })).toBeTruthy();
   });
 
   it("mostra os limites de proteção do número", async () => {
