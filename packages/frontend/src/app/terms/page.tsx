@@ -82,11 +82,22 @@ const sections: LegalSection[] = [
     paragraphs: [
       "Para publicar em um grupo ou canal por meio de um bot (Telegram) ou de um webhook (Discord), o bot precisa ser adicionado por você como administrador do grupo ou canal, com permissão para publicar mensagens. No Discord, o webhook deve ser criado por quem tem permissão de gerenciar webhooks no canal. Sem essa permissão, a plataforma de destino pode recusar a publicação, e ela não será feita.",
       "Ao conectar um grupo ou canal, você declara que é administrador dele ou que tem autorização de quem o administra para adicionar o bot. Conecte apenas grupos e canais seus ou que você tenha autorização para administrar, e respeite as regras do grupo e os termos do Telegram e do Discord.",
-      "Os bots publicam somente nos destinos que você conectou e pelos mecanismos oficiais de cada plataforma. Se o bot for removido ou perder a permissão de administrador, as publicações naquele destino falham, e nós não tentamos contornar a restrição. Você pode reconectar o destino depois de restaurar a permissão.",
+      "Os bots do Telegram e do Discord publicam somente nos destinos que você conectou e pelos mecanismos oficiais de cada plataforma. O WhatsApp em grupos é a única exceção e segue as regras da seção 13. Se o bot for removido ou perder a permissão de administrador, as publicações naquele destino falham, e nós não tentamos contornar a restrição. Você pode reconectar o destino depois de restaurar a permissão.",
     ],
   },
   {
-    title: "13. Contato",
+    title: "13. WhatsApp em grupos pela Z-API (recurso opcional e não oficial)",
+    paragraphs: [
+      "Para publicar em grupos de WhatsApp, oferecemos um recurso opcional que usa a Z-API, serviço de terceiros (Four Pixel Tecnologia da Informação Ltda.). A Z-API não é a API oficial do WhatsApp nem da Meta. O WhatsApp pode restringir, suspender ou banir números que usam integrações desse tipo, mesmo quando todas as boas práticas são seguidas. O recurso só é liberado depois que você aceita expressamente o termo de risco na plataforma, e você assume esse risco ao aceitar.",
+      "Você usa a sua própria instância da Z-API, contratada e paga por você diretamente com a Z-API, e aceita os termos dela. Nós não somos parte desse contrato, não controlamos a disponibilidade, o preço nem as regras da Z-API, e ela atua como intermediária entre a plataforma e o WhatsApp. Se a instância cair, for desconectada ou suspensa, as publicações naquele destino falham.",
+      "Para conectar um grupo, o número do WhatsApp da instância (o bot) precisa ser administrador do grupo e o grupo precisa estar configurado para que somente administradores enviem mensagens. Conferimos essas duas condições ao conectar o grupo e antes de cada publicação. Se deixarem de valer, a publicação não é feita, e não tentamos contornar a restrição. Conecte apenas grupos seus ou que você tenha autorização para administrar.",
+      "Para reduzir o risco de bloqueio, aplicamos limites que você não consegue desativar: nenhum envio entre 22h e 7h (horário de Brasília); limite diário de envios conforme o seu plano; limite por hora; intervalo mínimo, com variação aleatória, entre dois envios do mesmo número; e limite reduzido nos primeiros dias de um número novo. Posts que esbarram nesses limites são adiados ou falham com o motivo registrado. Esses limites reduzem o risco, mas não garantem que o número não será bloqueado.",
+      "Recomendamos usar um número dedicado à divulgação, e não o seu número pessoal ou de atendimento. Não nos responsabilizamos por bloqueio, suspensão ou perda do número, do grupo ou dos contatos, nem por lucros cessantes decorrentes disso. É proibido usar o recurso para spam, envio em massa não solicitado, conteúdo ilícito ou grupos de terceiros sem autorização.",
+      "O Instance ID, o token e o Client-Token da sua instância são guardados criptografados e usados somente para verificar o grupo e publicar as mensagens que você pediu. Não lemos, não monitoramos e não armazenamos as conversas dos seus grupos. Ao remover a conexão do grupo, as credenciais daquele destino são apagadas. A Z-API trata os dados conforme os termos e a política de privacidade dela.",
+    ],
+  },
+  {
+    title: "14. Contato",
     paragraphs: ["Dúvidas sobre estes Termos: [e-mail de contato a definir]."],
   },
 ];
