@@ -22,9 +22,9 @@ import { ZapiController } from './presentation/zapi.controller';
 import { ZapiPublisher } from './zapi.publisher';
 
 /**
- * WhatsApp em grupos pela Z-API (não oficial, opt-in). Camadas (docs/ZAPI_WHATSAPP_GRUPOS.md):
- * `domain/` regras puras e portas, `application/` casos de uso, `infrastructure/` adaptadores das portas
- * (HTTP, Redis, Prisma), `presentation/` rotas. Para trocar um adaptador, mude só o `useClass` abaixo.
+ * WhatsApp em grupos pelo Omni Z-API (WhatsApp por QR Code, não oficial, opt-in). Camadas
+ * (docs/ZAPI_WHATSAPP_GRUPOS.md): `domain/` regras puras e portas, `application/` casos de uso, `infrastructure/`
+ * adaptadores das portas (HTTP, Redis, Prisma), `presentation/` rotas. Para trocar um adaptador, mude só o `useClass`.
  */
 @Module({
   imports: [PrismaModule, PlanAccessModule, CryptoModule, RedisModule],

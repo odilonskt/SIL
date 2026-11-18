@@ -1,7 +1,12 @@
 import { ZapiHttpGateway, toImageDataUrl } from './zapi-http.gateway';
 
-const auth = { instanceId: 'INSTANCE01', token: 'TOKEN00001', clientToken: 'client-token-1' };
-const credential = { ...auth, groupId: '120363019502650977-group', botPhone: '5531999990000' };
+const auth = { channelId: 'CHANNEL0001', secretKey: 'sk_live-0123456789abcdef' };
+const credential = {
+  ...auth,
+  groupId: '120363019502650977-group',
+  adminDeclaredAt: '2026-11-18T12:00:00Z',
+};
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk';
 
 function respond(status: number, body: unknown) {
   return jest
@@ -9,148 +14,136 @@ function respond(status: number, body: unknown) {
     .mockResolvedValue(new Response(JSON.stringify(body), { status }));
 }
 
-describe('ZapiHttpGateway', () => {
+describe('ZapiHttpGateway (Omni Z-API)', () => {
   const gateway = new ZapiHttpGateway();
   afterEach(() => jest.restoreAllMocks());
 
-  it('chama só o host da Z-API, com o Client-Token no cabeçalho', async () => {
-    const fetchMock = respond(200, { connected: true });
-    await gateway.status(auth);
+  it('chama só o host do Omni, com a Secret Key como Bearer', async () => {
+    const fetchMock = respond(200, { type: 'Z_API_WHATSAPP', whatsappConnected: true });
+    await gateway.channelStatus(auth);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe('https://api.z-api.io/instances/INSTANCE01/token/TOKEN00001/status');
-    expect((init?.headers as Record<string, string>)['Client-Token']).toBe('client-token-1');
+    expect(String(url)).toBe('https://api.omni.z-api.io/v1/channels/CHANNEL0001');
+    expect((init?.headers as Record<string, string>).Authorization).toBe(
+      `Bearer ${auth.secretKey}`,
+    );
   });
 
-  it('status: connected só quando é true', async () => {
-    respond(200, { connected: false });
-    expect(await gateway.status(auth)).toEqual({ ok: true, data: { connected: false } });
-  });
-
-  it('401 vira unauthorized e 500 vira http com o status', async () => {
-    respond(401, {});
-    expect(await gateway.status(auth)).toEqual({ ok: false, reason: 'unauthorized', status: 401 });
-    respond(500, {});
-    expect(await gateway.status(auth)).toEqual({ ok: false, reason: 'http', status: 500 });
-  });
-
-  it('falha de rede vira network', async () => {
-    jest.spyOn(global, 'fetch').mockRejectedValue(new Error('boom'));
-    expect(await gateway.status(auth)).toEqual({ ok: false, reason: 'network' });
-  });
-
-  it('device devolve só os dígitos do telefone', async () => {
-    respond(200, { phone: '+55 (31) 99999-0000' });
-    expect(await gateway.device(auth)).toEqual({ ok: true, data: { phone: '5531999990000' } });
-  });
-
-  it('listGroups filtra o que não é grupo', async () => {
-    respond(200, [
-      { phone: '120363019502650977-group', name: 'Ofertas' },
-      { phone: '5511999999999', name: 'Contato' },
-    ]);
-    expect(await gateway.listGroups(auth)).toEqual({
-      ok: true,
-      data: [{ phone: '120363019502650977-group', name: 'Ofertas' }],
+  describe('channelStatus', () => {
+    it('conectado, com número e tipo QR', async () => {
+      respond(200, {
+        type: 'Z_API_WHATSAPP',
+        whatsappConnected: true,
+        phoneConnected: true,
+        phoneNumberConnected: '+55 (31) 99999-0000',
+      });
+      expect(await gateway.channelStatus(auth)).toEqual({
+        ok: true,
+        data: { connected: true, phone: '5531999990000', isQrWhatsapp: true },
+      });
     });
-  });
 
-  it('groupMetadata sem adminOnlyMessage booleano é resposta inesperada (não dá para provar só-admin)', async () => {
-    respond(200, { participants: [] });
-    expect(await gateway.groupMetadata(auth, '120363019502650977-group')).toEqual({
-      ok: false,
-      reason: 'unexpected',
+    it('whatsapp desconectado ou celular offline não conta como conectado', async () => {
+      respond(200, { type: 'Z_API_WHATSAPP', whatsappConnected: false });
+      expect(await gateway.channelStatus(auth)).toMatchObject({ data: { connected: false } });
+      respond(200, { type: 'Z_API_WHATSAPP', whatsappConnected: true, phoneConnected: false });
+      expect(await gateway.channelStatus(auth)).toMatchObject({ data: { connected: false } });
     });
-  });
 
-  it('groupMetadata normaliza participantes', async () => {
-    respond(200, {
-      adminOnlyMessage: true,
-      participants: [{ phone: '5531999990000', isAdmin: true }],
+    it('canal de outro tipo (ex.: API oficial) não é WhatsApp por QR', async () => {
+      respond(200, { type: 'META_WHATSAPP', whatsappConnected: true });
+      expect(await gateway.channelStatus(auth)).toMatchObject({ data: { isQrWhatsapp: false } });
     });
-    const result = await gateway.groupMetadata(auth, '120363019502650977-group');
-    expect(result).toMatchObject({
-      ok: true,
-      data: {
-        adminOnlyMessage: true,
-        participants: [{ phone: '5531999990000', isAdmin: true, isSuperAdmin: false }],
-      },
-    });
-  });
 
-  it('groupMetadata recusa id de grupo malformado sem chamar a rede', async () => {
-    const fetchMock = respond(200, {});
-    expect(await gateway.groupMetadata(auth, '../x')).toMatchObject({ ok: false });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+    it('401 vira unauthorized, 404 not_found, 500 http com o status', async () => {
+      respond(401, {});
+      expect(await gateway.channelStatus(auth)).toEqual({
+        ok: false,
+        reason: 'unauthorized',
+        status: 401,
+      });
+      respond(404, {});
+      expect(await gateway.channelStatus(auth)).toEqual({
+        ok: false,
+        reason: 'not_found',
+        status: 404,
+      });
+      respond(500, {});
+      expect(await gateway.channelStatus(auth)).toEqual({ ok: false, reason: 'http', status: 500 });
+    });
 
-  it('sendToGroup texto: send-text com atrasos; id da mensagem confirma', async () => {
-    const fetchMock = respond(200, { messageId: 'ABC123', zaapId: 'z' });
-    const result = await gateway.sendToGroup(credential, {
-      text: 'oferta',
-      delayMessageSeconds: 5,
-      delayTypingSeconds: 3,
+    it('falha de rede vira network', async () => {
+      jest.spyOn(global, 'fetch').mockRejectedValue(new Error('boom'));
+      expect(await gateway.channelStatus(auth)).toEqual({ ok: false, reason: 'network' });
     });
-    expect(result).toEqual({ ok: true, data: { messageId: 'ABC123' } });
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toMatch(/\/send-text$/);
-    expect(JSON.parse(String(init?.body))).toEqual({
-      phone: credential.groupId,
-      message: 'oferta',
-      delayMessage: 5,
-      delayTyping: 3,
-    });
-  });
-
-  it('sendToGroup com imagem usa send-image e a mensagem vira legenda', async () => {
-    const fetchMock = respond(200, { messageId: 'ABC123' });
-    await gateway.sendToGroup(credential, {
-      text: 'legenda',
-      imageUrl: 'https://img.example/a.png',
-      delayMessageSeconds: 5,
-      delayTypingSeconds: 3,
-    });
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toMatch(/\/send-image$/);
-    expect(JSON.parse(String(init?.body))).toMatchObject({
-      image: 'https://img.example/a.png',
-      caption: 'legenda',
-    });
-  });
-
-  it('200 sem id de mensagem não conta como enviado', async () => {
-    respond(200, { ok: true });
-    expect(
-      await gateway.sendToGroup(credential, {
-        text: 'x',
-        delayMessageSeconds: 1,
-        delayTypingSeconds: 1,
-      }),
-    ).toEqual({ ok: false, reason: 'unexpected' });
   });
 
   describe('pairingQr', () => {
-    const png =
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk';
-
-    it('chama qr-code/image e devolve o QR como data URL', async () => {
-      const fetchMock = respond(200, { value: png });
-      expect(await gateway.pairingQr(auth)).toEqual({
-        ok: true,
-        data: { kind: 'qr', imageDataUrl: png },
-      });
-      expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/qr-code\/image$/);
+    it('chama zapi/qr-code/image e devolve o QR como data URL', async () => {
+      const fetchMock = respond(200, { qrcode: PNG, connected: false });
+      expect(await gateway.pairingQr(auth)).toEqual({ ok: true, data: { imageDataUrl: PNG } });
+      expect(String(fetchMock.mock.calls[0][0])).toMatch(
+        /\/channels\/CHANNEL0001\/zapi\/qr-code\/image$/,
+      );
     });
 
-    it('aparelho com Passkey: avisa, sem repassar o desafio', async () => {
-      respond(200, { challenge: { challenge: 'segredo-do-desafio' } });
-      const result = await gateway.pairingQr(auth);
-      expect(result).toEqual({ ok: true, data: { kind: 'passkey' } });
-      expect(JSON.stringify(result)).not.toContain('segredo-do-desafio');
+    it('já conectado: sem QR', async () => {
+      respond(200, { connected: true });
+      expect(await gateway.pairingQr(auth)).toEqual({ ok: true, data: { imageDataUrl: null } });
     });
 
     it('valor que não é imagem (ex.: javascript:) é resposta inesperada', async () => {
-      respond(200, { value: 'javascript:alert(1)' });
+      respond(200, { qrcode: 'javascript:alert(1)', connected: false });
       expect(await gateway.pairingQr(auth)).toEqual({ ok: false, reason: 'unexpected' });
+    });
+  });
+
+  describe('sendToGroup', () => {
+    it('texto: POST /messages com recipient.identifier = grupo; id da mensagem confirma', async () => {
+      const fetchMock = respond(200, { messageId: 'ABC123' });
+      const result = await gateway.sendToGroup(credential, { text: 'oferta' });
+      expect(result).toEqual({ ok: true, data: { messageId: 'ABC123' } });
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(String(url)).toBe('https://api.omni.z-api.io/v1/channels/CHANNEL0001/messages');
+      expect(init?.method).toBe('POST');
+      expect(JSON.parse(String(init?.body))).toEqual({
+        recipient: { identifier: credential.groupId },
+        content: { type: 'TEXT', body: { message: 'oferta' } },
+      });
+    });
+
+    it('imagem: attachments com url e a mensagem vira legenda', async () => {
+      const fetchMock = respond(200, { messageId: 'ABC123' });
+      await gateway.sendToGroup(credential, {
+        text: 'legenda',
+        imageUrl: 'https://img.example/a.png',
+      });
+      expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).content).toEqual({
+        type: 'IMAGE',
+        attachments: [{ url: 'https://img.example/a.png', caption: 'legenda' }],
+      });
+    });
+
+    it('422 CHANNEL_DISCONNECTED vira not_connected; outro 422 vira http', async () => {
+      respond(422, { code: 'BUSINESS_RULE_VIOLATION', subCode: 'CHANNEL_DISCONNECTED' });
+      expect(await gateway.sendToGroup(credential, { text: 'x' })).toEqual({
+        ok: false,
+        reason: 'not_connected',
+        status: 422,
+      });
+      respond(422, { code: 'BUSINESS_RULE_VIOLATION', message: 'outra regra' });
+      expect(await gateway.sendToGroup(credential, { text: 'x' })).toEqual({
+        ok: false,
+        reason: 'http',
+        status: 422,
+      });
+    });
+
+    it('200 sem id de mensagem não conta como enviado', async () => {
+      respond(200, { ok: true });
+      expect(await gateway.sendToGroup(credential, { text: 'x' })).toEqual({
+        ok: false,
+        reason: 'unexpected',
+      });
     });
   });
 });

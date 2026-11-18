@@ -1,47 +1,35 @@
-/** Linguagem do domínio da Z-API: tipos puros, sem Nest, Prisma nem HTTP. */
+/** Linguagem do domínio da Z-API Omni: tipos puros, sem Nest, Prisma nem HTTP. */
 
-/** Dados para falar com UMA instância (um número de WhatsApp) na Z-API. */
-export interface ZapiInstanceAuth {
-  instanceId: string;
-  token: string;
-  clientToken: string;
+/** Dados para falar com UM canal (um número de WhatsApp conectado por QR Code) no Omni Z-API. */
+export interface ZapiChannelAuth {
+  channelId: string;
+  /** Secret Key do workspace (header `Authorization: Bearer`). Nunca vai para o navegador nem para log. */
+  secretKey: string;
 }
 
-/** Conexão = uma instância + um grupo. É o que fica guardado (cifrado) na `SocialConnection`. */
-export interface ZapiCredential extends ZapiInstanceAuth {
-  /** Id do grupo na Z-API, ex.: `120363019502650977-group`. */
+/** Conexão = um canal + um grupo. É o que fica guardado (cifrado) na `SocialConnection`. */
+export interface ZapiCredential extends ZapiChannelAuth {
+  /** Identificador do grupo, informado pelo cliente (o Omni não lista grupos). */
   groupId: string;
-  /** Número do WhatsApp da instância (só dígitos): é como achamos o bot na lista de participantes do grupo. */
-  botPhone: string;
+  /** Quando o cliente declarou que o número é admin do grupo e que só admins falam (ISO 8601). */
+  adminDeclaredAt: string;
+  /** Número do canal (só dígitos) no momento da conexão; informativo. */
+  botPhone?: string;
 }
 
-export interface ZapiParticipant {
+/** Estado do canal no Omni. */
+export interface ZapiChannelStatus {
+  /** `true` quando o WhatsApp do canal está conectado (QR escaneado e celular online). */
+  connected: boolean;
+  /** Número conectado (só dígitos); vazio se ainda não conectado. */
   phone: string;
-  isAdmin: boolean;
-  isSuperAdmin: boolean;
+  /** Só canais `Z_API_WHATSAPP` (WhatsApp por QR Code) servem a este recurso. */
+  isQrWhatsapp: boolean;
 }
 
-export interface ZapiGroupMetadata {
-  phone: string;
-  subject: string;
-  adminOnlyMessage: boolean;
-  participants: ZapiParticipant[];
-}
-
-export interface ZapiGroupSummary {
-  phone: string;
-  name: string;
-}
-
-/**
- * O que a Z-API devolve para parear o número: o QR Code (imagem em data URL) ou, em aparelhos que exigem Passkey,
- * um desafio que só se conclui no painel da Z-API (o desafio em si nunca sai do servidor).
- */
-export type PairingQr = { kind: 'qr'; imageDataUrl: string } | { kind: 'passkey' };
-
-/** Por que uma chamada à Z-API falhou. Nunca carrega corpo de resposta de terceiro. */
+/** Por que uma chamada ao Omni falhou. Nunca carrega corpo de resposta de terceiro. */
 export type ZapiFailureReason =
-  'network' | 'unauthorized' | 'not_connected' | 'http' | 'unexpected';
+  'network' | 'unauthorized' | 'not_found' | 'not_connected' | 'http' | 'unexpected';
 
 export type ZapiResult<T> =
   { ok: true; data: T } | { ok: false; reason: ZapiFailureReason; status?: number };

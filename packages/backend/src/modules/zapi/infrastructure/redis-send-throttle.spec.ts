@@ -1,7 +1,7 @@
 import { DEFAULT_SEND_POLICY } from '../domain/send-policy';
 import { RedisSendThrottle } from './redis-send-throttle';
 
-const input = { userId: 'u1', instanceId: 'INST0001', planDailyLimit: 40 };
+const input = { userId: 'u1', channelId: 'CHAN0001', planDailyLimit: 40 };
 const now = new Date('2026-11-18T15:00:00Z'); // 12h em Brasília
 
 function throttleWith(evalResult: unknown, firstSend: string | null = null) {
@@ -63,6 +63,6 @@ describe('RedisSendThrottle', () => {
     await throttle.reserve(input, DEFAULT_SEND_POLICY, late);
     const keys = client.eval.mock.calls[0].slice(2, 6);
     expect(keys[0]).toBe('zapi:u:u1:day:2026-11-18');
-    expect(keys[2]).toBe('zapi:i:INST0001:hour:2026-11-18T23');
+    expect(keys[2]).toBe('zapi:c:CHAN0001:hour:2026-11-18T23');
   });
 });

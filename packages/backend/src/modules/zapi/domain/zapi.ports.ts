@@ -1,12 +1,5 @@
 import { Reservation, ZapiSendPolicy } from './send-policy';
-import {
-  PairingQr,
-  ZapiCredential,
-  ZapiGroupMetadata,
-  ZapiGroupSummary,
-  ZapiInstanceAuth,
-  ZapiResult,
-} from './zapi.types';
+import { ZapiChannelAuth, ZapiChannelStatus, ZapiCredential, ZapiResult } from './zapi.types';
 
 /**
  * Portas do domínio: o que a aplicação precisa do mundo de fora. São classes abstratas (e não interfaces) para
@@ -14,32 +7,22 @@ import {
  * Z-API ou o banco é escrever outra implementação, sem tocar na aplicação.
  */
 
-/** Fala com a Z-API. */
+/** Fala com o Omni Z-API. */
 export abstract class ZapiGateway {
-  abstract status(auth: ZapiInstanceAuth): Promise<ZapiResult<{ connected: boolean }>>;
-  abstract device(auth: ZapiInstanceAuth): Promise<ZapiResult<{ phone: string }>>;
-  /** QR Code para o cliente escanear no WhatsApp (Aparelhos conectados). Só faz sentido com a instância desconectada. */
-  abstract pairingQr(auth: ZapiInstanceAuth): Promise<ZapiResult<PairingQr>>;
-  abstract listGroups(auth: ZapiInstanceAuth): Promise<ZapiResult<ZapiGroupSummary[]>>;
-  abstract groupMetadata(
-    auth: ZapiInstanceAuth,
-    groupId: string,
-  ): Promise<ZapiResult<ZapiGroupMetadata>>;
+  /** Estado do canal (conectado? número? é WhatsApp por QR Code?). */
+  abstract channelStatus(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiChannelStatus>>;
+  /** QR Code (imagem em data URL) para escanear em WhatsApp > Aparelhos conectados; `null` se já conectado. */
+  abstract pairingQr(auth: ZapiChannelAuth): Promise<ZapiResult<{ imageDataUrl: string | null }>>;
   abstract sendToGroup(
     credential: ZapiCredential,
-    message: {
-      text: string;
-      imageUrl?: string;
-      delayMessageSeconds: number;
-      delayTypingSeconds: number;
-    },
+    message: { text: string; imageUrl?: string },
   ): Promise<ZapiResult<{ messageId: string }>>;
 }
 
 export interface ReserveSendInput {
   userId: string;
-  instanceId: string;
-  /** Teto diário do plano, somando todas as instâncias do usuário. */
+  channelId: string;
+  /** Teto diário do plano, somando todos os canais do usuário. */
   planDailyLimit: number;
 }
 

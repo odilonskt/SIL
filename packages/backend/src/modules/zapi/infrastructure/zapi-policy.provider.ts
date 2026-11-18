@@ -17,7 +17,7 @@ export class ZapiPolicyProvider {
       minGapSeconds: read('ZAPI_MIN_GAP_SECONDS', d.minGapSeconds),
       gapJitterSeconds: read('ZAPI_GAP_JITTER_SECONDS', d.gapJitterSeconds),
       maxWaitSeconds: read('ZAPI_MAX_WAIT_SECONDS', d.maxWaitSeconds),
-      hourlyCapPerInstance: read('ZAPI_HOURLY_CAP', d.hourlyCapPerInstance),
+      hourlyCapPerChannel: read('ZAPI_HOURLY_CAP', d.hourlyCapPerChannel),
     };
   }
 }

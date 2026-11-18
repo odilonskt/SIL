@@ -53,8 +53,8 @@ extend an existing service instead of reimplementing its rules.
   idempotent (BullMQ retries). `guards/plan-feature.guard.ts` gates by plan.
 - **WhatsApp**: no unofficial automation (whatsapp-web.js, Baileys, venom, WPPConnect, WAHA, Whapi): official Cloud API
   or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **One
-  owner-approved exception:** groups via Z-API (`WHATSAPP_ZAPI`), module `modules/zapi/` (DDD layers: `domain`,
-  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, bot admin + admins-only
+  owner-approved exception:** groups via Omni Z-API (`WHATSAPP_ZAPI`), module `modules/zapi/` (DDD layers: `domain`,
+  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, declared bot admin + admins-only
   group, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Reading/monitoring groups stays forbidden.
 - **Shared**: `shared/prisma/prisma.service.ts` is the only Prisma client. `shared/plan-access/plan-access.service.ts`
   centralizes plan limits (`assertUserActive`, `hasApiAccess`): route plan-gated logic through it.

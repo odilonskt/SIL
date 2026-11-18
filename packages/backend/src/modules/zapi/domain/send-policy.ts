@@ -6,12 +6,12 @@ export interface ZapiSendPolicy {
   /** Janela de silêncio no horário de Brasília: início inclusive, fim exclusive (22 → 7 atravessa a meia-noite). */
   quietStartHour: number;
   quietEndHour: number;
-  /** Intervalo mínimo entre dois envios da mesma instância, mais uma variação aleatória de 0 a `gapJitterSeconds`. */
+  /** Intervalo mínimo entre dois envios da mesmo canal, mais uma variação aleatória de 0 a `gapJitterSeconds`. */
   minGapSeconds: number;
   gapJitterSeconds: number;
   /** Se o próximo horário livre estiver além disso, o envio é adiado em vez de segurar o job. */
   maxWaitSeconds: number;
-  hourlyCapPerInstance: number;
+  hourlyCapPerChannel: number;
   /** Número novo na nossa base: `warmupDailyLimit` envios por dia nos primeiros `warmupDays` dias. */
   warmupDays: number;
   warmupDailyLimit: number;
@@ -23,7 +23,7 @@ export const DEFAULT_SEND_POLICY: ZapiSendPolicy = {
   minGapSeconds: 90,
   gapJitterSeconds: 60,
   maxWaitSeconds: 30,
-  hourlyCapPerInstance: 10,
+  hourlyCapPerChannel: 10,
   warmupDays: 3,
   warmupDailyLimit: 10,
 };

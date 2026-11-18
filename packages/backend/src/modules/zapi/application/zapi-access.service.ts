@@ -52,7 +52,7 @@ export class ZapiAccessService {
     const policy = this.policy.get();
     return {
       dailyLimitByPlan: await this.planAccess.getZapiDailyLimit(userId),
-      hourlyLimitPerInstance: policy.hourlyCapPerInstance,
+      hourlyLimitPerChannel: policy.hourlyCapPerChannel,
       minGapSeconds: policy.minGapSeconds,
       gapJitterSeconds: policy.gapJitterSeconds,
       quietHours: {

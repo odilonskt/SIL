@@ -197,9 +197,9 @@ const envObjectSchema = z.object({
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
-  // Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
-  // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios da mesma
-  // instancia (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
+  // Omni Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios do mesmo
+  // canal (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
   // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.
   ZAPI_QUIET_START_HOUR: z.coerce.number().int().min(0).max(23).default(22),
   ZAPI_QUIET_END_HOUR: z.coerce.number().int().min(0).max(23).default(7),

@@ -16,9 +16,9 @@ import { AuthenticatedUser } from '../../auth/interfaces/authenticated-user.inte
 import { PlanFeatureGuard } from '../../automation/guards/plan-feature.guard';
 import { ZapiAccessService } from '../application/zapi-access.service';
 import { ZapiConnectionService } from '../application/zapi-connection.service';
-import { AcceptZapiConsentDto, CreateZapiConnectionDto, ZapiInstanceDto } from './dto/zapi.dto';
+import { AcceptZapiConsentDto, CreateZapiConnectionDto, ZapiChannelDto } from './dto/zapi.dto';
 
-// Rotas que recebem credencial de terceiro ou chamam a Z-API: teto de tentativas baixo.
+// Rotas que recebem credencial de terceiro ou chamam o Omni: teto de tentativas baixo.
 const STRICT = { default: { limit: 10, ttl: 60000 } };
 
 /**
@@ -58,26 +58,18 @@ export class ZapiController {
   // A tela repete esta chamada a cada poucos segundos enquanto o cliente escaneia: teto maior que o das demais.
   @ApiOperation({
     summary:
-      'Pareamento por QR Code: devolve o QR atual (ou {connected:true, botPhone}); não grava as credenciais',
+      'Pareamento por QR Code: devolve o QR atual (ou {connected:true, botPhone}); não grava a Secret Key',
   })
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(200)
   @Post('instance/pairing')
-  pairing(@CurrentUser() user: AuthenticatedUser, @Body() dto: ZapiInstanceDto) {
+  pairing(@CurrentUser() user: AuthenticatedUser, @Body() dto: ZapiChannelDto) {
     return this.connections.pairing(user.userId, dto);
-  }
-
-  @ApiOperation({ summary: 'Lista os grupos de uma instância Z-API (não grava as credenciais)' })
-  @Throttle(STRICT)
-  @HttpCode(200)
-  @Post('groups/discover')
-  discoverGroups(@CurrentUser() user: AuthenticatedUser, @Body() dto: ZapiInstanceDto) {
-    return this.connections.discoverGroups(user.userId, dto);
   }
 
   @ApiOperation({
     summary:
-      'Conecta um grupo (exige bot administrador e grupo só-admin-fala; credenciais gravadas cifradas)',
+      'Conecta um grupo (o cliente declara bot admin e só-admin-fala; Secret Key gravada cifrada)',
   })
   @Throttle(STRICT)
   @Post('connections')
@@ -92,7 +84,7 @@ export class ZapiController {
   }
 
   @ApiOperation({
-    summary: 'Reconfere agora se o bot ainda é admin e se o grupo ainda é só-admin-fala',
+    summary: 'Reconfere agora se o canal continua conectado ao WhatsApp',
   })
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(200)

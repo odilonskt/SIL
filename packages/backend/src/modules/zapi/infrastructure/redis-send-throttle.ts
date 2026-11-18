@@ -16,8 +16,8 @@ const FIRST_SEND_TTL_SECONDS = 30 * 24 * 3600;
 
 /**
  * Tudo numa chamada atômica: confere os quatro tetos antes de gastar qualquer um, para uma recusa nunca consumir cota.
- * KEYS: usuário/dia, instância/dia, instância/hora, instância/próximo envio permitido.
- * ARGV: teto do plano, teto da instância (aquecimento), teto por hora, agora (ms), intervalo (ms), jitter (ms),
+ * KEYS: usuário/dia, canal/dia, canal/hora, canal/próximo envio permitido.
+ * ARGV: teto do plano, teto do canal (aquecimento), teto por hora, agora (ms), intervalo (ms), jitter (ms),
  * espera máxima (ms), TTL dia, TTL hora.
  * Retorno: [0, esperaMs] reservado | [1] plano | [2] aquecimento | [3] hora | [4] cedo demais.
  */
@@ -58,11 +58,11 @@ export class RedisSendThrottle extends SendThrottle {
 
   async reserve(input: ReserveSendInput, policy: ZapiSendPolicy, now: Date): Promise<Reservation> {
     const { day, hour } = brazilClock(now);
-    const { userId, instanceId } = input;
+    const { userId, channelId } = input;
     try {
       const instanceCap = effectiveDailyCap(
         input.planDailyLimit,
-        await this.firstSendAt(instanceId, now),
+        await this.firstSendAt(channelId, now),
         now,
         policy,
       );
@@ -70,12 +70,12 @@ export class RedisSendThrottle extends SendThrottle {
         RESERVE_SCRIPT,
         4,
         `zapi:u:${userId}:day:${day}`,
-        `zapi:i:${instanceId}:day:${day}`,
-        `zapi:i:${instanceId}:hour:${day}T${hour}`,
-        `zapi:i:${instanceId}:next`,
+        `zapi:c:${channelId}:day:${day}`,
+        `zapi:c:${channelId}:hour:${day}T${hour}`,
+        `zapi:c:${channelId}:next`,
         input.planDailyLimit,
         instanceCap,
-        policy.hourlyCapPerInstance,
+        policy.hourlyCapPerChannel,
         now.getTime(),
         policy.minGapSeconds * 1000,
         randomJitterMs(policy),
@@ -94,9 +94,9 @@ export class RedisSendThrottle extends SendThrottle {
     }
   }
 
-  /** Primeiro envio da instância na nossa base (grava agora se for o primeiro). */
-  private async firstSendAt(instanceId: string, now: Date): Promise<Date | null> {
-    const key = `zapi:i:${instanceId}:first`;
+  /** Primeiro envio do canal na nossa base (grava agora se for o primeiro). */
+  private async firstSendAt(channelId: string, now: Date): Promise<Date | null> {
+    const key = `zapi:c:${channelId}:first`;
     await this.redis.client.set(key, String(now.getTime()), 'EX', FIRST_SEND_TTL_SECONDS, 'NX');
     const stored = Number(await this.redis.client.get(key));
     return Number.isFinite(stored) && stored > 0 ? new Date(stored) : null;

@@ -5,17 +5,26 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { describeProblems, findGroupProblems } from '../domain/group-eligibility';
+import {
+  GroupDeclaration,
+  describeProblems,
+  findDeclarationProblems,
+} from '../domain/group-eligibility';
 import { ZapiConnectionRepository, ZapiGateway } from '../domain/zapi.ports';
-import { ZapiCredential, ZapiFailureReason, ZapiInstanceAuth } from '../domain/zapi.types';
-import { CONNECT_FAILURE_MESSAGES } from './zapi-messages';
+import { ZapiChannelAuth, ZapiCredential, ZapiFailureReason } from '../domain/zapi.types';
 import { ZapiAccessService } from './zapi-access.service';
+import { CONNECT_FAILURE_MESSAGES, WRONG_CHANNEL_TYPE_MESSAGE } from './zapi-messages';
 
 function failed(reason: ZapiFailureReason): never {
   throw new BadRequestException(CONNECT_FAILURE_MESSAGES[reason]);
 }
 
-/** Casos de uso de conectar, listar, reverificar e remover grupos. Sem HTTP, sem banco: só orquestra as portas. */
+export interface ConnectGroupInput extends ZapiChannelAuth, GroupDeclaration {
+  label: string;
+  groupId: string;
+}
+
+/** Casos de uso de parear, conectar, listar, reverificar e remover grupos. Sem HTTP, sem banco: só orquestra as portas. */
 @Injectable()
 export class ZapiConnectionService {
   constructor(
@@ -24,55 +33,50 @@ export class ZapiConnectionService {
     private readonly connections: ZapiConnectionRepository,
   ) {}
 
-  /** Lista os grupos da instância para o cliente escolher. Não grava nada, nem as credenciais. */
-  async discoverGroups(userId: string, auth: ZapiInstanceAuth) {
-    await this.access.assertCanUse(userId);
-    const botPhone = await this.connectedPhone(auth);
-    const groups = await this.gateway.listGroups(auth);
-    if (groups.ok === false) {
-      return failed(groups.reason);
-    }
-    return { botPhone, groups: groups.data };
-  }
-
   /**
-   * Parear o número por QR Code. Conectada: devolve o número do bot (nada de QR). Desconectada: devolve o QR atual
-   * (ele expira em poucos segundos, a tela repete a chamada) ou avisa que o aparelho exige Passkey no painel da Z-API.
-   * Não grava nada. Mesmos requisitos de conectar grupo (termo aceito e plano com Z-API).
+   * Parear o número por QR Code. Conectado: devolve o número (nada de QR). Desconectado: devolve o QR atual (ele
+   * expira em segundos, a tela repete a chamada). Não grava nada. Mesmos requisitos de conectar grupo.
    */
-  async pairing(userId: string, auth: ZapiInstanceAuth) {
+  async pairing(userId: string, auth: ZapiChannelAuth) {
     await this.access.assertCanUse(userId);
-    const status = await this.gateway.status(auth);
-    if (status.ok === false) {
-      return failed(status.reason);
-    }
-    if (status.data.connected) {
-      const device = await this.gateway.device(auth);
-      if (device.ok === false) {
-        return failed(device.reason);
-      }
-      return { connected: true as const, botPhone: device.data.phone };
+    const status = await this.qrChannelStatus(auth);
+    if (status.connected) {
+      return { connected: true as const, botPhone: status.phone };
     }
     const qr = await this.gateway.pairingQr(auth);
     if (qr.ok === false) {
       return failed(qr.reason);
     }
-    return qr.data.kind === 'qr'
+    // O QR some quando o canal acaba de conectar entre as duas chamadas: a tela confirma na próxima volta.
+    return qr.data.imageDataUrl
       ? { connected: false as const, qrCode: qr.data.imageDataUrl }
-      : { connected: false as const, passkeyRequired: true as const };
+      : { connected: true as const, botPhone: status.phone };
   }
 
-  async connect(userId: string, input: ZapiInstanceAuth & { label: string; groupId: string }) {
+  /**
+   * Conecta um grupo. O Omni não permite conferir admin nem "só admin fala": o cliente DECLARA os dois (regra em
+   * `group-eligibility.ts`) e a data da declaração fica na credencial.
+   */
+  async connect(userId: string, input: ConnectGroupInput) {
     await this.access.assertCanUse(userId);
-    const botPhone = await this.connectedPhone(input);
-    await this.assertGroupApproved(input, input.groupId, botPhone);
-    await this.assertNotAlreadyConnected(userId, input.instanceId, input.groupId);
+    const problems = findDeclarationProblems(input);
+    if (problems.length > 0) {
+      throw new UnprocessableEntityException({
+        message: 'Confirme as duas condições do grupo para divulgar',
+        problems: describeProblems(problems),
+      });
+    }
+    const status = await this.qrChannelStatus(input);
+    if (!status.connected) {
+      return failed('not_connected');
+    }
+    await this.assertNotAlreadyConnected(userId, input.channelId, input.groupId);
     const credential: ZapiCredential = {
-      instanceId: input.instanceId,
-      token: input.token,
-      clientToken: input.clientToken,
+      channelId: input.channelId,
+      secretKey: input.secretKey,
       groupId: input.groupId,
-      botPhone,
+      adminDeclaredAt: new Date().toISOString(),
+      botPhone: status.phone || undefined,
     };
     return this.connections.create(userId, input.label, credential);
   }
@@ -81,18 +85,29 @@ export class ZapiConnectionService {
     return this.connections.list(userId);
   }
 
-  /** Reconfere agora (bot admin + só admin fala), sem enviar nada. */
+  /** Reconfere agora se o canal continua conectado, sem enviar nada. */
   async verify(userId: string, connectionId: string) {
     const credential = await this.connections.findCredential(userId, connectionId);
     if (!credential) {
       throw new NotFoundException('Conexão não encontrada');
     }
-    const metadata = await this.gateway.groupMetadata(credential, credential.groupId);
-    if (metadata.ok === false) {
-      return failed(metadata.reason);
+    const status = await this.gateway.channelStatus(credential);
+    if (status.ok === false) {
+      return failed(status.reason);
     }
-    const problems = findGroupProblems(metadata.data, credential.botPhone);
-    return { approved: problems.length === 0, problems: describeProblems(problems) };
+    const connected = status.data.connected;
+    return {
+      approved: connected,
+      adminDeclaredAt: credential.adminDeclaredAt,
+      problems: connected
+        ? []
+        : [
+            {
+              code: 'CHANNEL_DISCONNECTED',
+              message: 'O canal está desconectado do WhatsApp. Escaneie o QR Code de novo',
+            },
+          ],
+    };
   }
 
   async remove(userId: string, connectionId: string) {
@@ -102,39 +117,21 @@ export class ZapiConnectionService {
     return { message: 'Conexão removida com sucesso' };
   }
 
-  /** Instância responde, está pareada ao WhatsApp e devolve o número do bot. */
-  private async connectedPhone(auth: ZapiInstanceAuth): Promise<string> {
-    const status = await this.gateway.status(auth);
+  /** Canal existe neste workspace, é WhatsApp por QR Code e a chave vale. */
+  private async qrChannelStatus(auth: ZapiChannelAuth) {
+    const status = await this.gateway.channelStatus(auth);
     if (status.ok === false) {
       return failed(status.reason);
     }
-    if (!status.data.connected) {
-      return failed('not_connected');
+    if (!status.data.isQrWhatsapp) {
+      throw new BadRequestException(WRONG_CHANNEL_TYPE_MESSAGE);
     }
-    const device = await this.gateway.device(auth);
-    if (device.ok === false) {
-      return failed(device.reason);
-    }
-    return device.data.phone;
+    return status.data;
   }
 
-  private async assertGroupApproved(auth: ZapiInstanceAuth, groupId: string, botPhone: string) {
-    const metadata = await this.gateway.groupMetadata(auth, groupId);
-    if (metadata.ok === false) {
-      return failed(metadata.reason);
-    }
-    const problems = findGroupProblems(metadata.data, botPhone);
-    if (problems.length > 0) {
-      throw new UnprocessableEntityException({
-        message: 'Este grupo ainda não atende às regras para divulgação',
-        problems: describeProblems(problems),
-      });
-    }
-  }
-
-  private async assertNotAlreadyConnected(userId: string, instanceId: string, groupId: string) {
+  private async assertNotAlreadyConnected(userId: string, channelId: string, groupId: string) {
     const existing = await this.connections.listCredentials(userId);
-    if (existing.some((c) => c.instanceId === instanceId && c.groupId === groupId)) {
+    if (existing.some((c) => c.channelId === channelId && c.groupId === groupId)) {
       throw new ConflictException('Este grupo já está conectado');
     }
   }

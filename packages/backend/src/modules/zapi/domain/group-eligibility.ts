@@ -1,33 +1,35 @@
-import { ZapiGroupMetadata } from './zapi.types';
+/**
+ * Regra do produto: só se divulga em grupo onde o número é administrador E só administradores falam.
+ *
+ * O Omni Z-API NÃO expõe lista de grupos, admins nem configuração do grupo (docs: "Limitações", grupos "não
+ * suportado" ou "em desenvolvimento"), então o sistema não consegue verificar. A regra vira uma DECLARAÇÃO do
+ * cliente, guardada com a data na credencial, exigida para conectar e para publicar. Quando o Omni liberar
+ * "metadados do grupo", a verificação real volta aqui (e ao gateway) sem mexer nas camadas de cima.
+ */
+export interface GroupDeclaration {
+  botIsAdmin: boolean;
+  adminOnlyMessages: boolean;
+}
 
-export type GroupProblem = 'BOT_NOT_IN_GROUP' | 'BOT_NOT_ADMIN' | 'GROUP_NOT_ADMIN_ONLY';
+export type DeclarationProblem = 'BOT_NOT_ADMIN_DECLARED' | 'GROUP_NOT_ADMIN_ONLY_DECLARED';
 
-export const GROUP_PROBLEM_MESSAGES: Readonly<Record<GroupProblem, string>> = {
-  BOT_NOT_IN_GROUP: 'O número conectado à instância não está neste grupo',
-  BOT_NOT_ADMIN: 'O número conectado à instância precisa ser administrador do grupo',
-  GROUP_NOT_ADMIN_ONLY:
-    'O grupo precisa estar configurado para que apenas administradores enviem mensagens',
+export const DECLARATION_PROBLEM_MESSAGES: Readonly<Record<DeclarationProblem, string>> = {
+  BOT_NOT_ADMIN_DECLARED: 'Confirme que o número conectado é administrador do grupo',
+  GROUP_NOT_ADMIN_ONLY_DECLARED:
+    'Confirme que o grupo está configurado para que apenas administradores enviem mensagens',
 };
 
-/**
- * Regra do produto: só se divulga em grupo onde o bot é administrador E só administradores falam.
- * Devolve os problemas encontrados; lista vazia = grupo aprovado. Mude a regra só aqui.
- */
-export function findGroupProblems(metadata: ZapiGroupMetadata, botPhone: string): GroupProblem[] {
-  const bot = metadata.participants.find((p) => p.phone !== '' && p.phone === botPhone);
-  if (!bot) {
-    return ['BOT_NOT_IN_GROUP'];
+export function findDeclarationProblems(declaration: GroupDeclaration): DeclarationProblem[] {
+  const problems: DeclarationProblem[] = [];
+  if (declaration.botIsAdmin !== true) {
+    problems.push('BOT_NOT_ADMIN_DECLARED');
   }
-  const problems: GroupProblem[] = [];
-  if (!bot.isAdmin && !bot.isSuperAdmin) {
-    problems.push('BOT_NOT_ADMIN');
-  }
-  if (!metadata.adminOnlyMessage) {
-    problems.push('GROUP_NOT_ADMIN_ONLY');
+  if (declaration.adminOnlyMessages !== true) {
+    problems.push('GROUP_NOT_ADMIN_ONLY_DECLARED');
   }
   return problems;
 }
 
-export function describeProblems(problems: GroupProblem[]) {
-  return problems.map((code) => ({ code, message: GROUP_PROBLEM_MESSAGES[code] }));
+export function describeProblems(problems: DeclarationProblem[]) {
+  return problems.map((code) => ({ code, message: DECLARATION_PROBLEM_MESSAGES[code] }));
 }

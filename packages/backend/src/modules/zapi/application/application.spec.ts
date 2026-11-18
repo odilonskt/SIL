@@ -1,34 +1,27 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { DEFAULT_SEND_POLICY } from '../domain/send-policy';
+import { ZapiCredential } from '../domain/zapi.types';
 import { ZapiConnectionService } from './zapi-connection.service';
 import { ZapiSendService } from './zapi-send.service';
-import { DEFAULT_SEND_POLICY } from '../domain/send-policy';
-import { ZapiCredential, ZapiGroupMetadata } from '../domain/zapi.types';
 
-const BOT = '5531999990000';
 const credential: ZapiCredential = {
-  instanceId: 'INSTANCE01',
-  token: 'TOKEN00001',
-  clientToken: 'client-token-1',
+  channelId: 'CHANNEL0001',
+  secretKey: 'sk_live-0123456789abcdef',
   groupId: '120363019502650977-group',
-  botPhone: BOT,
-};
-const approvedGroup: ZapiGroupMetadata = {
-  phone: credential.groupId,
-  subject: 'Ofertas',
-  adminOnlyMessage: true,
-  participants: [{ phone: BOT, isAdmin: true, isSuperAdmin: false }],
+  adminDeclaredAt: '2026-11-18T12:00:00Z',
+  botPhone: '5531999990000',
 };
 const context = { userId: 'u1', connectionId: 'c1' };
 
 function sendService(overrides: { quiet?: boolean; consent?: boolean } = {}) {
   const access = { hasAcceptedRisks: jest.fn().mockResolvedValue(overrides.consent ?? true) };
   const gateway = {
-    groupMetadata: jest.fn().mockResolvedValue({ ok: true, data: approvedGroup }),
     sendToGroup: jest.fn().mockResolvedValue({ ok: true, data: { messageId: 'M1' } }),
   };
   const throttle = { reserve: jest.fn().mockResolvedValue({ allowed: true, waitMs: 0 }) };
@@ -48,37 +41,38 @@ function sendService(overrides: { quiet?: boolean; consent?: boolean } = {}) {
     policy as never,
     planAccess as never,
   );
-  return { service, access, gateway, throttle };
+  return { service, gateway, throttle };
 }
 
 describe('ZapiSendService.publishToGroup', () => {
-  it('caminho feliz: verifica o grupo, reserva e envia', async () => {
+  it('caminho feliz: reserva na guarda e envia', async () => {
     const { service, gateway, throttle } = sendService();
     expect(await service.publishToGroup(credential, { message: 'oferta' }, context)).toEqual({
       success: true,
     });
     expect(throttle.reserve).toHaveBeenCalledWith(
-      { userId: 'u1', instanceId: 'INSTANCE01', planDailyLimit: 40 },
+      { userId: 'u1', channelId: 'CHANNEL0001', planDailyLimit: 40 },
       expect.anything(),
       expect.any(Date),
     );
-    expect(gateway.sendToGroup).toHaveBeenCalledWith(
-      credential,
-      expect.objectContaining({ text: 'oferta' }),
-    );
+    expect(gateway.sendToGroup).toHaveBeenCalledWith(credential, {
+      text: 'oferta',
+      imageUrl: undefined,
+    });
   });
 
-  it('sem aceite do termo de risco: nada é consultado nem enviado', async () => {
-    const { service, gateway } = sendService({ consent: false });
+  it('sem aceite do termo de risco: nada é enviado', async () => {
+    const { service, gateway, throttle } = sendService({ consent: false });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
     expect(result).toMatchObject({
       success: false,
       errorMessage: expect.stringContaining('termo de risco'),
     });
-    expect(gateway.groupMetadata).not.toHaveBeenCalled();
+    expect(throttle.reserve).not.toHaveBeenCalled();
+    expect(gateway.sendToGroup).not.toHaveBeenCalled();
   });
 
-  it('silêncio noturno: falha sem retry e sem tocar na Z-API', async () => {
+  it('silêncio noturno: falha sem retry e sem tocar no Omni', async () => {
     const { service, gateway } = sendService({ quiet: true });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
     expect(result).toMatchObject({
@@ -86,38 +80,6 @@ describe('ZapiSendService.publishToGroup', () => {
       errorMessage: expect.stringContaining('horário'),
     });
     expect(result.retryable).toBeUndefined();
-    expect(gateway.groupMetadata).not.toHaveBeenCalled();
-  });
-
-  it('bot deixou de ser admin: recusa antes de gastar cota', async () => {
-    const { service, gateway, throttle } = sendService();
-    gateway.groupMetadata.mockResolvedValue({
-      ok: true,
-      data: {
-        ...approvedGroup,
-        participants: [{ phone: BOT, isAdmin: false, isSuperAdmin: false }],
-      },
-    });
-    const result = await service.publishToGroup(credential, { message: 'x' }, context);
-    expect(result).toMatchObject({
-      success: false,
-      errorMessage: expect.stringContaining('administrador'),
-    });
-    expect(throttle.reserve).not.toHaveBeenCalled();
-    expect(gateway.sendToGroup).not.toHaveBeenCalled();
-  });
-
-  it('grupo liberado para todos falarem: recusa', async () => {
-    const { service, gateway } = sendService();
-    gateway.groupMetadata.mockResolvedValue({
-      ok: true,
-      data: { ...approvedGroup, adminOnlyMessage: false },
-    });
-    const result = await service.publishToGroup(credential, { message: 'x' }, context);
-    expect(result).toMatchObject({
-      success: false,
-      errorMessage: expect.stringContaining('apenas administradores'),
-    });
     expect(gateway.sendToGroup).not.toHaveBeenCalled();
   });
 
@@ -136,29 +98,38 @@ describe('ZapiSendService.publishToGroup', () => {
     expect(gateway.sendToGroup).not.toHaveBeenCalled();
   });
 
-  it('erro 5xx da Z-API no envio é transitório; 400 é permanente', async () => {
+  it('5xx e 429 do Omni são transitórios; 400 e canal desconectado são permanentes', async () => {
     const { service, gateway } = sendService();
     gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'http', status: 503 });
     expect(await service.publishToGroup(credential, { message: 'x' }, context)).toMatchObject({
       retryable: true,
     });
+    gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'http', status: 429 });
+    expect(await service.publishToGroup(credential, { message: 'x' }, context)).toMatchObject({
+      retryable: true,
+    });
     gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'http', status: 400 });
-    const permanent = await service.publishToGroup(credential, { message: 'x' }, context);
-    expect(permanent.success).toBe(false);
-    expect(permanent.retryable).toBeUndefined();
+    expect(
+      (await service.publishToGroup(credential, { message: 'x' }, context)).retryable,
+    ).toBeUndefined();
+    gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'not_connected', status: 422 });
+    const disconnected = await service.publishToGroup(credential, { message: 'x' }, context);
+    expect(disconnected.retryable).toBeUndefined();
+    expect(disconnected.errorMessage).toContain('QR Code');
   });
 
-  it('mensagens de erro nunca repassam corpo de terceiro', async () => {
+  it('mensagens de erro nunca repassam a Secret Key', async () => {
     const { service, gateway } = sendService();
     gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'unauthorized', status: 401 });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
-    expect(result.errorMessage).not.toContain(credential.token);
-    expect(result.errorMessage).not.toContain(credential.clientToken);
+    expect(result.errorMessage).not.toContain(credential.secretKey);
   });
 });
 
+const QR_PNG = 'data:image/png;base64,AAAA';
+
 function connectionService(
-  opts: { canUse?: boolean; connected?: boolean; group?: ZapiGroupMetadata } = {},
+  opts: { canUse?: boolean; connected?: boolean; qrWhatsapp?: boolean } = {},
 ) {
   const access = {
     assertCanUse:
@@ -167,16 +138,15 @@ function connectionService(
         : jest.fn().mockResolvedValue(undefined),
   };
   const gateway = {
-    status: jest.fn().mockResolvedValue({ ok: true, data: { connected: opts.connected ?? true } }),
-    device: jest.fn().mockResolvedValue({ ok: true, data: { phone: BOT } }),
-    listGroups: jest
-      .fn()
-      .mockResolvedValue({ ok: true, data: [{ phone: credential.groupId, name: 'Ofertas' }] }),
-    groupMetadata: jest.fn().mockResolvedValue({ ok: true, data: opts.group ?? approvedGroup }),
-    pairingQr: jest.fn().mockResolvedValue({
+    channelStatus: jest.fn().mockResolvedValue({
       ok: true,
-      data: { kind: 'qr', imageDataUrl: 'data:image/png;base64,AAAA' },
+      data: {
+        connected: opts.connected ?? true,
+        phone: '5531999990000',
+        isQrWhatsapp: opts.qrWhatsapp ?? true,
+      },
     }),
+    pairingQr: jest.fn().mockResolvedValue({ ok: true, data: { imageDataUrl: QR_PNG } }),
   };
   const connections = {
     create: jest
@@ -192,41 +162,57 @@ function connectionService(
     gateway as never,
     connections as never,
   );
-  return { service, access, gateway, connections };
+  return { service, gateway, connections };
 }
 
 const connectInput = {
-  instanceId: credential.instanceId,
-  token: credential.token,
-  clientToken: credential.clientToken,
+  channelId: credential.channelId,
+  secretKey: credential.secretKey,
   groupId: credential.groupId,
   label: 'Ofertas',
+  botIsAdmin: true,
+  adminOnlyMessages: true,
 };
 
 describe('ZapiConnectionService', () => {
-  it('conecta grupo aprovado e grava a credencial com o número do bot descoberto na Z-API', async () => {
+  it('conecta com a declaração, grava a data dela e o número do canal', async () => {
     const { service, connections } = connectionService();
     await service.connect('u1', connectInput);
-    expect(connections.create).toHaveBeenCalledWith('u1', 'Ofertas', credential);
+    expect(connections.create).toHaveBeenCalledWith(
+      'u1',
+      'Ofertas',
+      expect.objectContaining({
+        channelId: credential.channelId,
+        groupId: credential.groupId,
+        botPhone: '5531999990000',
+        adminDeclaredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      }),
+    );
   });
 
-  it('sem termo/plano: 403 antes de falar com a Z-API', async () => {
+  it('sem declarar as duas condições: 422 com os motivos, sem falar com o Omni nem gravar', async () => {
+    const { service, gateway, connections } = connectionService();
+    await expect(
+      service.connect('u1', { ...connectInput, adminOnlyMessages: false }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(gateway.channelStatus).not.toHaveBeenCalled();
+    expect(connections.create).not.toHaveBeenCalled();
+  });
+
+  it('sem termo/plano: 403 antes de falar com o Omni', async () => {
     const { service, gateway } = connectionService({ canUse: false });
     await expect(service.connect('u1', connectInput)).rejects.toThrow(ForbiddenException);
-    expect(gateway.status).not.toHaveBeenCalled();
+    expect(gateway.channelStatus).not.toHaveBeenCalled();
   });
 
-  it('instância desconectada do WhatsApp: 400 com orientação do QR Code', async () => {
+  it('canal desconectado: 400 com orientação do QR Code', async () => {
     const { service } = connectionService({ connected: false });
     await expect(service.connect('u1', connectInput)).rejects.toThrow(/QR Code/);
   });
 
-  it('grupo que não é só-admin-fala: 422 com a lista de problemas, sem gravar', async () => {
-    const { service, connections } = connectionService({
-      group: { ...approvedGroup, adminOnlyMessage: false },
-    });
-    await expect(service.connect('u1', connectInput)).rejects.toThrow(UnprocessableEntityException);
-    expect(connections.create).not.toHaveBeenCalled();
+  it('canal que não é WhatsApp por QR Code: 400', async () => {
+    const { service } = connectionService({ qrWhatsapp: false });
+    await expect(service.connect('u1', connectInput)).rejects.toThrow(BadRequestException);
   });
 
   it('grupo já conectado pelo mesmo usuário: 409', async () => {
@@ -236,53 +222,43 @@ describe('ZapiConnectionService', () => {
   });
 
   describe('pairing (QR Code)', () => {
-    it('instância desconectada: devolve o QR e não chama device', async () => {
-      const { service, gateway } = connectionService({ connected: false });
+    it('canal desconectado: devolve o QR', async () => {
+      const { service } = connectionService({ connected: false });
       expect(await service.pairing('u1', connectInput)).toEqual({
         connected: false,
-        qrCode: 'data:image/png;base64,AAAA',
+        qrCode: QR_PNG,
       });
-      expect(gateway.device).not.toHaveBeenCalled();
     });
 
-    it('já conectada: devolve o número do bot e não pede QR', async () => {
+    it('já conectado: devolve o número e não pede QR', async () => {
       const { service, gateway } = connectionService({ connected: true });
-      expect(await service.pairing('u1', connectInput)).toEqual({ connected: true, botPhone: BOT });
+      expect(await service.pairing('u1', connectInput)).toEqual({
+        connected: true,
+        botPhone: '5531999990000',
+      });
       expect(gateway.pairingQr).not.toHaveBeenCalled();
     });
 
-    it('aparelho com Passkey: avisa que se conclui no painel da Z-API', async () => {
+    it('QR sumiu porque conectou no meio: devolve conectado', async () => {
       const { service, gateway } = connectionService({ connected: false });
-      gateway.pairingQr.mockResolvedValue({ ok: true, data: { kind: 'passkey' } });
-      expect(await service.pairing('u1', connectInput)).toEqual({
-        connected: false,
-        passkeyRequired: true,
-      });
+      gateway.pairingQr.mockResolvedValue({ ok: true, data: { imageDataUrl: null } });
+      expect(await service.pairing('u1', connectInput)).toMatchObject({ connected: true });
     });
 
-    it('sem termo/plano: 403 antes de falar com a Z-API', async () => {
+    it('sem termo/plano: 403 antes de falar com o Omni', async () => {
       const { service, gateway } = connectionService({ canUse: false });
       await expect(service.pairing('u1', connectInput)).rejects.toThrow(ForbiddenException);
-      expect(gateway.status).not.toHaveBeenCalled();
+      expect(gateway.channelStatus).not.toHaveBeenCalled();
     });
   });
 
-  it('discoverGroups devolve o número do bot e os grupos, sem gravar nada', async () => {
-    const { service, connections } = connectionService();
-    expect(await service.discoverGroups('u1', connectInput)).toEqual({
-      botPhone: BOT,
-      groups: [{ phone: credential.groupId, name: 'Ofertas' }],
-    });
-    expect(connections.create).not.toHaveBeenCalled();
-  });
-
-  it('verify: aprovado e reprovado', async () => {
-    const ok = connectionService();
-    expect(await ok.service.verify('u1', 'c1')).toEqual({ approved: true, problems: [] });
-    const bad = connectionService({ group: { ...approvedGroup, adminOnlyMessage: false } });
+  it('verify: canal conectado aprova; desconectado reprova com o motivo', async () => {
+    const ok = connectionService({ connected: true });
+    expect(await ok.service.verify('u1', 'c1')).toMatchObject({ approved: true, problems: [] });
+    const bad = connectionService({ connected: false });
     expect(await bad.service.verify('u1', 'c1')).toMatchObject({
       approved: false,
-      problems: [{ code: 'GROUP_NOT_ADMIN_ONLY' }],
+      problems: [{ code: 'CHANNEL_DISCONNECTED' }],
     });
   });
 
