@@ -54,6 +54,23 @@ describe('CampaignRunProcessor: falha do job (#74)', () => {
     expect(warns).toBe(1);
   });
 
+  it('execução pulada (#125) conclui o job com o motivo, sem lançar (o BullMQ não retenta)', async () => {
+    const skipped = { outcome: 'SKIPPED', reason: 'ALL_RECENTLY_POSTED' } as const;
+    const campaigns = {
+      findCampaignOwner: jest.fn().mockResolvedValue({ userId: 'user-1' }),
+      runOnce: jest.fn().mockResolvedValue(skipped),
+    };
+    const skipProcessor = new CampaignRunProcessor(
+      campaigns as unknown as CampaignsService,
+      {} as unknown as CampaignQueueService,
+    );
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+
+    await expect(skipProcessor.process(job(0, 3))).resolves.toEqual(skipped);
+    log.mockRestore();
+    expect(campaigns.runOnce).toHaveBeenCalledWith('user-1', 'camp-1', 'job-9');
+  });
+
   it('evento sem job não lança', () => {
     const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
 
