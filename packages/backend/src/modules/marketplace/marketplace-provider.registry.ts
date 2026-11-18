@@ -34,6 +34,12 @@ interface MarketplaceProviderClass {
 // BOOKING_COM e HP são marcas globais confirmadas (via merchant-profile
 // público na própria Awin) que também rodam o programa de afiliados
 // através dela — mesmo mecanismo, alcance internacional.
+//
+// TEMU também roda o programa de afiliados através da Awin, mas sem
+// confirmação ainda (conta Awin real, termos de postagem automática) —
+// ver o portão em openspec/changes/adicionar-temu-awin/tasks.md seção 4
+// antes de liberar geração em produção. hostPattern cobre só temu.com;
+// domínios regionais (ex.: temu.com.br) entram só com evidência.
 @Injectable()
 export class MarketplaceProviderRegistry implements OnModuleInit {
   private readonly byMarketplace = new Map<Marketplace, MarketplaceProvider>();

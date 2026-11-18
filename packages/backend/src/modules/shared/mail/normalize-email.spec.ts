@@ -16,7 +16,10 @@ describe('normalizeEmailTransform', () => {
     expect(normalizeEmailTransform({ value: ' Ana@X.com ' })).toBe('ana@x.com');
   });
 
-  it.each([[undefined], [null], [42], [['a@x.com']]])('deixa %j como veio (o @IsEmail recusa)', (value) => {
-    expect(normalizeEmailTransform({ value })).toBe(value);
-  });
+  it.each([[undefined], [null], [42], [['a@x.com']]])(
+    'deixa %j como veio (o @IsEmail recusa)',
+    (value) => {
+      expect(normalizeEmailTransform({ value })).toBe(value);
+    },
+  );
 });

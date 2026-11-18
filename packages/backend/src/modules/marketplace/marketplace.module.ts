@@ -46,6 +46,7 @@ import { SamsungProvider } from './providers/samsung.provider';
 import { SephoraProvider } from './providers/sephora.provider';
 import { ShopeeProvider } from './providers/shopee.provider';
 import { SkyProvider } from './providers/sky.provider';
+import { TemuProvider } from './providers/temu.provider';
 import { TokStokProvider } from './providers/tok-stok.provider';
 import { TripComProvider } from './providers/trip-com.provider';
 import { UnderArmourProvider } from './providers/under-armour.provider';
@@ -98,6 +99,7 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
   NordvpnProvider,
   BookingComProvider,
   HpProvider,
+  TemuProvider,
 ] as const;
 
 @Module({
