@@ -30,6 +30,7 @@ export const CHANNEL_CHAR_LIMITS: Record<SocialPlatform, number> = {
   SAAS_FEED: 4096, // feed interno, sem limite externo real; teto alto de segurança
   NOTION: 2000, // corpo de página, aproximação
   WHATSAPP_ASSISTED: 4096, // mesmo teto do WhatsApp; o texto vai no `wa.me?text=` (#176)
+  WHATSAPP_ZAPI: 4096, // texto puro pela Z-API, teto conservador; com imagem a legenda cai para 1024 (abaixo)
 };
 
 /**
@@ -42,6 +43,8 @@ export const TELEGRAM_PHOTO_CAPTION_LIMIT = 1024;
 /** Canais em que a imagem muda o teto do texto: o post vira "mídia + legenda", e a legenda tem teto menor. */
 const PHOTO_CAPTION_LIMITS: Partial<Record<SocialPlatform, number>> = {
   TELEGRAM: TELEGRAM_PHOTO_CAPTION_LIMIT,
+  // Legenda de imagem do WhatsApp: aproximação conservadora (1024), a Z-API repassa a legenda ao app.
+  WHATSAPP_ZAPI: 1024,
 };
 
 export interface ChannelCharLimitOptions {

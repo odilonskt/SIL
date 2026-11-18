@@ -51,6 +51,13 @@ export class SocialConnectionsService {
   ) {}
 
   async create(userId: string, dto: CreateSocialConnectionDto) {
+    // A Z-API tem rotas próprias (`/zapi/*`): termo de risco, verificação de grupo (bot admin + só admin fala) e
+    // limites anti-banimento. Criar por aqui pularia tudo isso.
+    if (dto.platform === 'WHATSAPP_ZAPI') {
+      throw new BadRequestException(
+        'WhatsApp pela Z-API é conectado em POST /zapi/connections, não em /automation/connections',
+      );
+    }
     // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
     await this.planAccess.assertCanUsePlatform(userId, dto.platform);
     // Envio assistido (#176): sem credencial. Grava `{}` cifrado e descarta o que vier, para o `dispatch` (que sempre

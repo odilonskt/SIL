@@ -197,6 +197,38 @@ const envObjectSchema = z.object({
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
+  // Omni Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios do mesmo
+  // canal (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
+  // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.
+  ZAPI_QUIET_START_HOUR: z.coerce.number().int().min(0).max(23).default(22),
+  ZAPI_QUIET_END_HOUR: z.coerce.number().int().min(0).max(23).default(7),
+  ZAPI_MIN_GAP_SECONDS: z.coerce.number().int().min(30).max(3600).default(90),
+  ZAPI_GAP_JITTER_SECONDS: z.coerce.number().int().min(0).max(1800).default(60),
+  ZAPI_MAX_WAIT_SECONDS: z.coerce.number().int().min(0).max(120).default(30),
+  ZAPI_HOURLY_CAP: z.coerce.number().int().min(1).max(60).default(10),
+
+  // Monitor de ofertas (change add-offer-monitor). O piso do intervalo para destino WhatsApp NAO tem variavel propria:
+  // sai da politica de envio (ZAPI_*). Detalhes e o porque de cada numero: docs/MIGRACAO_MONITOR.md.
+  MONITOR_MIN_INTERVAL_SECONDS: z.coerce.number().int().min(60).max(86400).default(300),
+  MONITOR_QUEUE_MAX: z.coerce.number().int().min(1).max(200).default(20),
+  MONITOR_OFFER_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(120),
+  MONITOR_DEDUPE_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  MONITOR_BREAKER_THRESHOLD: z.coerce.number().int().min(1).max(20).default(3),
+  MONITOR_ABUSE_STRIKES: z.coerce.number().int().min(1).max(100).default(5),
+  MONITOR_ABUSE_WINDOW_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+  MONITOR_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+  MONITOR_INGEST_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
+  MONITOR_MAX_SOURCE_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
+  MONITOR_MAX_SCAN_URLS: z.coerce.number().int().min(1).max(50).default(5),
+  MONITOR_WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+  MONITOR_OFFER_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  // Scanner de paginas de listagem: nunca baixa pagina de produto de loja (dados vem dos providers oficiais).
+  SCAN_MIN_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(15),
+  SCAN_HOST_MIN_GAP_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
+  SCAN_MAX_BYTES: z.coerce.number().int().min(10000).max(10000000).default(2000000),
+  SCAN_MAX_LINKS_PER_PAGE: z.coerce.number().int().min(1).max(500).default(50),
+
   // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
   COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),

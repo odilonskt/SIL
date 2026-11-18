@@ -43,6 +43,8 @@ export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
  */
 export const PLATFORMS_THAT_FOLLOW: Readonly<Partial<Record<SocialPlatform, SocialPlatform>>> = {
   WHATSAPP_ASSISTED: 'WHATSAPP',
+  // A Z-API também vale com `WHATSAPP` no plano; o teto próprio (`maxZapiSendsPerDay`) é conferido à parte.
+  WHATSAPP_ZAPI: 'WHATSAPP',
 };
 
 function startOfCurrentMonth(): Date {
@@ -205,6 +207,41 @@ export class PlanAccessService {
       }
     }
     return enabled;
+  }
+
+  /**
+   * Teto diário de envios pela Z-API do plano do usuário. 0 sem assinatura válida ou quando o plano não usa Z-API:
+   * quem chama trata 0 como "recusar", nunca como "sem limite".
+   */
+  async getZapiDailyLimit(userId: string): Promise<number> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxZapiSendsPerDay: true } } },
+    });
+    return isSubscriptionValid(subscription) ? (subscription?.plan.maxZapiSendsPerDay ?? 0) : 0;
+  }
+
+  /**
+   * Tetos do monitor de ofertas no plano do usuário (change add-offer-monitor): quantos monitores e quantas fontes por
+   * monitor. Sem assinatura válida é 0, e 0 significa "o plano não inclui": quem chama trata como recusa, nunca como
+   * "sem limite".
+   */
+  async getMonitorLimits(userId: string): Promise<{ maxMonitors: number; maxSources: number }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxMonitors: true, maxMonitorSources: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription) {
+      return { maxMonitors: 0, maxSources: 0 };
+    }
+    return {
+      maxMonitors: subscription.plan.maxMonitors,
+      maxSources: subscription.plan.maxMonitorSources,
+    };
   }
 
   /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */

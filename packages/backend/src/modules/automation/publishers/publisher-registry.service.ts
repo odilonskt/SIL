@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SocialPlatform } from '../../../../generated/prisma/client';
+import { ZapiPublisher } from '../../zapi/zapi.publisher';
 import { DiscordPublisher } from './discord.publisher';
 import { InstagramPublisher } from './instagram.publisher';
 import { LinePublisher } from './line.publisher';
@@ -33,6 +34,7 @@ export class PublisherRegistryService {
     private readonly line: LinePublisher,
     private readonly notion: NotionPublisher,
     private readonly whatsappAssisted: WhatsAppAssistedPublisher,
+    private readonly zapi: ZapiPublisher,
   ) {}
 
   resolve(platform: SocialPlatform): SocialPublisher {
@@ -51,6 +53,7 @@ export class PublisherRegistryService {
       LINE: this.line,
       NOTION: this.notion,
       WHATSAPP_ASSISTED: this.whatsappAssisted,
+      WHATSAPP_ZAPI: this.zapi,
     };
 
     return publishers[platform];

@@ -1059,10 +1059,12 @@ describe('SalesPostsService', () => {
       expect(publishA).toHaveBeenCalledWith(
         'decrypted',
         expect.objectContaining({ message: 'texto do A\n\n— assinatura' }),
+        { connectionId: 'conn-a', userId: 'owner-1' },
       );
       expect(publishB).toHaveBeenCalledWith(
         'decrypted',
         expect.objectContaining({ message: 'oferta' }),
+        { connectionId: 'conn-b', userId: 'owner-1' },
       );
       expect(prisma.salesPost.findUnique.mock.calls[0][0].select.targets.select.message).toBe(true);
     });
@@ -1480,6 +1482,7 @@ describe('SalesPostsService', () => {
         expect(publish).toHaveBeenCalledWith(
           '{}',
           expect.objectContaining({ message: 'texto do destino' }),
+          { connectionId: 'conn-w', userId: 'owner-1' },
         );
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('WHATSAPP_ASSISTED');
       });

@@ -15,6 +15,16 @@ export interface SocialPublishResult {
   assisted?: true;
 }
 
+/** Quem é o dono da conexão: só os publishers que aplicam limites por usuário (Z-API) usam. */
+export interface SocialPublishContext {
+  userId: string;
+  connectionId: string;
+}
+
 export interface SocialPublisher {
-  publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult>;
+  publish(
+    credential: string,
+    payload: SocialPublishPayload,
+    context?: SocialPublishContext,
+  ): Promise<SocialPublishResult>;
 }

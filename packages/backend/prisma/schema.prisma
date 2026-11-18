@@ -65,6 +65,9 @@ model User {
   marketplacePreviewUsages  MarketplacePreviewUsage[]
   clickDailies              AffiliateLinkClickDaily[]
   channelPerformanceDailies ChannelPerformanceDaily[]
+  zapiConsent               ZapiConsent?
+  offerMonitors             OfferMonitor[]
+  offerMonitorWebhook       OfferMonitorWebhook?
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -439,6 +442,13 @@ model Plan {
   // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
   // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
   maxSocialConnections      Int?
+  // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
+  // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
+  maxZapiSendsPerDay        Int            @default(0)
+  // Monitor de ofertas (change add-offer-monitor): quantos monitores e quantas fontes por monitor o plano permite.
+  // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
+  maxMonitors               Int            @default(0)
+  maxMonitorSources         Int            @default(0)
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -859,6 +869,7 @@ model SocialConnection {
   campaigns  Campaign[]
   channelSignatures ChannelSignature[]
   channelListItems  ChannelListItem[]
+  offerMonitors     OfferMonitor[]
 
   @@index([userId])
 }
@@ -1068,6 +1079,8 @@ enum SocialPlatform {
   NOTION
   // WhatsApp em envio assistido (#176): sem credencial nem chamada de API; o destino fica ASSISTED até o dono confirmar.
   WHATSAPP_ASSISTED
+  // WhatsApp em grupos pela Z-API (não oficial, opt-in com termo de risco). Só nasce por `POST /zapi/connections`.
+  WHATSAPP_ZAPI
 }
 
 enum SalesPostStatus {
@@ -1172,4 +1185,122 @@ model LoginAttempt {
   @@index([email, createdAt])
   @@index([ipAddress, createdAt])
   @@index([success])
+}
+
+// Aceite do termo de risco da Z-API (WhatsApp não oficial): sem ele, nenhuma conexão WHATSAPP_ZAPI é criada nem publica.
+// Uma linha por usuário; `termsVersion` guarda qual versão do termo (LegalDocument TERMS) ele leu ao aceitar.
+model ZapiConsent {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  termsVersion Int
+  acceptedAt   DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Monitor de ofertas (change add-offer-monitor). Documentação: docs/MIGRACAO_MONITOR.md e docs/LGPD_MONITOR.md.
+// Nada aqui guarda texto de mensagem, nome ou telefone de terceiros: só a URL da oferta e o hash.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum OfferMonitorStatus {
+  ACTIVE
+  PAUSED
+  // Pausado pelo disjuntor (falhas seguidas de envio). Só o usuário retoma.
+  PAUSED_BY_GUARD
+}
+
+enum OfferSourceKind {
+  WHATSAPP_GROUP
+  PAGE_SCAN
+}
+
+enum OfferSourceStatus {
+  ACTIVE
+  // O site respondeu 403/429/CAPTCHA ou o robots.txt proíbe: o scanner para e não contorna.
+  BLOCKED_BY_SITE
+  DISABLED
+}
+
+enum MonitorOfferStatus {
+  QUEUED
+  PUBLISHED
+  DISCARDED
+}
+
+model OfferMonitor {
+  id                      String             @id @default(uuid())
+  userId                  String
+  name                    String
+  status                  OfferMonitorStatus @default(PAUSED)
+  destinationConnectionId String
+  // Segundos entre publicações. Nunca abaixo do piso derivado da política de envio (OfferMonitorPolicy).
+  intervalSeconds         Int
+  // Janela de publicação no horário de Brasília (início inclusive, fim exclusive); o silêncio noturno corta por cima.
+  windowStartHour         Int
+  windowEndHour           Int
+  minDiscountPct          Int                @default(0)
+  // Qualquer uma das palavras no título do produto (sem distinção de maiúscula). Vazio = qualquer produto.
+  keywords                String[]
+  // Lojas aceitas. Vazio = qualquer loja com provider.
+  stores                  Marketplace[]
+  consecutiveFailures     Int                @default(0)
+  lastTickAt              DateTime?
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination             SocialConnection   @relation(fields: [destinationConnectionId], references: [id], onDelete: Cascade)
+  sources                 OfferMonitorSource[]
+  offers                  MonitorOffer[]
+
+  @@index([userId])
+  @@index([status, lastTickAt])
+  @@index([destinationConnectionId])
+}
+
+model OfferMonitorSource {
+  id        String            @id @default(uuid())
+  monitorId String
+  kind      OfferSourceKind
+  // WHATSAPP_GROUP: id do grupo no Omni (ex.: 120363430845284251-group). PAGE_SCAN: url da página.
+  groupId   String?
+  url       String?
+  status    OfferSourceStatus @default(ACTIVE)
+  // Código fixo do último problema (ex.: ROBOTS_DISALLOW, HTTP_403), nunca o texto cru de uma resposta.
+  lastError String?
+  lastRunAt DateTime?
+  createdAt DateTime          @default(now())
+  monitor   OfferMonitor      @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId])
+  @@index([kind, groupId])
+}
+
+model MonitorOffer {
+  id            String             @id @default(uuid())
+  monitorId     String
+  // sha256 de loja + produto normalizado: a mesma oferta não sai de novo no mesmo destino dentro da janela de dedupe.
+  dedupeHash    String
+  url           String
+  status        MonitorOfferStatus @default(QUEUED)
+  // Código fixo (DUPLICATE, EXPIRED, QUEUE_FULL, UNSUPPORTED_STORE, BELOW_MIN_DISCOUNT, ...), nunca texto de terceiros.
+  discardReason String?
+  expiresAt     DateTime
+  salesPostId   String?
+  createdAt     DateTime           @default(now())
+  publishedAt   DateTime?
+  monitor       OfferMonitor       @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, status, createdAt])
+  @@index([monitorId, dedupeHash, createdAt])
+  @@index([createdAt])
+}
+
+// Endpoint de webhook do Omni por usuário: o id vai na URL (não adivinhável) e o segredo assina cada entrega (HMAC).
+model OfferMonitorWebhook {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  // Segredo de assinatura, cifrado como as demais credenciais; nunca volta em resposta.
+  signingSecret String
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -134,13 +134,20 @@ export function MyBotsPage(): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          Envios, falhas e saúde de cada bot. Os cliques ficam em{" "}
-          <Link href="/analytics" className="underline">
-            Análises
-          </Link>
-          .
-        </p>
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p>
+            Envios, falhas e saúde de cada bot. Os cliques ficam em{" "}
+            <Link href="/analytics" className="underline">
+              Análises
+            </Link>
+            .
+          </p>
+          <p>
+            <Link href="/bots/whatsapp" className="underline">
+              Conectar WhatsApp em grupos (QR Code, Z-API)
+            </Link>
+          </p>
+        </div>
         <select
           aria-label="Período"
           className="h-9 rounded-md border bg-background px-2 text-sm"

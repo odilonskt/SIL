@@ -32,7 +32,7 @@ de `localhost`, não lê `.env*` reais.
 4. Webhook: assinatura, janela de tempo e idempotência gravada só em estado terminal (BR-PAY-004, BR-PAY-005, BR-CHAN-008).
 5. Job revalida usuário, plano e recurso; retry não duplica envio (BR-PUB-002, BR-CAMP-020).
 6. URL do usuário não alcança rede interna (BR-CHAN-003); chamada externa com `fetchWithTimeout` (BR-SEC-016).
-7. Só API oficial: sem scraping, bypass, envio em massa, conta falsa ou fraude de clique (BR-SEC-001, BR-SEC-002).
+7. Só API oficial, com as exceções do dono (2026-11-18: Omni Z-API, leitura de grupos e scanner de listagem, sempre com opt-in e limites anti-banimento; ver BR-SEC-001). Continuam proibidos: bypass de CAPTCHA ou de limite, envio em massa, conta falsa, fraude de clique, e baixar página de produto de loja (BR-SEC-001, BR-SEC-002).
 8. Pular throttle é pular os dois nomes, `default` e `api-key` (BR-AUTH-001).
 9. Erro previsível não vira 500 nem leva detalhe interno (BR-SEC-015); log sem segredo nem PII (BR-SEC-006).
 

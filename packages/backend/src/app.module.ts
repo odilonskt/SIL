@@ -11,6 +11,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
 import { AutomationModule } from './modules/automation/automation.module';
+import { OfferMonitorModule } from './modules/offer-monitor/offer-monitor.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ChannelListsModule } from './modules/channel-lists/channel-lists.module';
@@ -97,6 +98,7 @@ import { validateEnv } from './config/env.schema';
     FeedbackModule,
     AnalyticsModule,
     AutomationModule,
+    OfferMonitorModule,
     ApiKeysModule,
     MarketplaceModule,
     AffiliateLinksModule,

@@ -19,6 +19,7 @@ interface PrismaMock {
   };
   salesPostTarget: { count: jest.Mock };
   campaign: { count: jest.Mock };
+  offerMonitor: { count: jest.Mock };
   auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
 }
@@ -40,6 +41,7 @@ describe('SocialConnectionsService', () => {
       },
       salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
       campaign: { count: jest.fn().mockResolvedValue(0) },
+      offerMonitor: { count: jest.fn().mockResolvedValue(0) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
       $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
@@ -114,6 +116,17 @@ describe('SocialConnectionsService', () => {
 
       expect(prisma.socialConnection.create).not.toHaveBeenCalled();
       expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create: WhatsApp pela Z-API só nasce em /zapi/connections', () => {
+    it('recusa com 400, sem checar plano nem gravar nada', async () => {
+      await expect(
+        service.create('user-1', { platform: 'WHATSAPP_ZAPI', label: 'Grupo', credential: '{}' }),
+      ).rejects.toThrow('POST /zapi/connections');
+
+      expect(planAccess.assertCanUsePlatform).not.toHaveBeenCalled();
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
     });
   });
 

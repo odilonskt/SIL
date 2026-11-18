@@ -68,6 +68,7 @@ describe('SocialConnectionsService.delete (#70)', () => {
       },
       salesPostTarget: { count: jest.fn().mockResolvedValue(scheduled) },
       campaign: { count: jest.fn().mockResolvedValue(active) },
+      offerMonitor: { count: jest.fn().mockResolvedValue(0) },
     };
     const service = new SocialConnectionsService(
       prisma as never,
