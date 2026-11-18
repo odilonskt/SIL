@@ -24,6 +24,7 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 
 1. **Code map first:** `graphify explain "<Symbol>"`, `graphify query "<question>"`, `graphify path "A" "B"`
    (graph lives in `graphify-out/`, refresh with `graphify update .`). Don't read `graphify-out/graph.json`.
+   `graphify` is not installed on every machine: with no `graphify` binary or no `graphify-out/`, fall back to `grep`.
 2. **Docs:** `docs/README.md` is a one-line-per-doc index. Skip `docs/archive/`.
 3. **Per-area detail** loads on its own: `packages/backend/CLAUDE.md`, `packages/frontend/CLAUDE.md`.
 4. **Specs:** OpenSpec (`openspec/`). Spec Kit is installed on this machine but is not used in this repo; don't run
@@ -55,8 +56,16 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 
 ## Monorepo
 
-Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). `packages/backend` (NestJS, Prisma, PostgreSQL) and
-`packages/frontend` (Next.js, React, Tailwind). Root scripts fan out with `nx run-many`.
+Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). Root scripts fan out with `nx run-many`. Packages:
+
+- `packages/backend`: NestJS, Prisma, PostgreSQL.
+- `packages/frontend`: Next.js, React, Tailwind; published to Cloudflare Workers through OpenNext
+  (`docs/PIPELINE_FRONTEND.md`).
+- `packages/mcp`: local read-only MCP server (stdio) over the public API-key surface; see its `README.md`.
+
+Backend dependencies are **nohoisted** (`packages/backend/node_modules`); the rest are hoisted to the root. So the two
+apps run different tool majors: backend = Jest 29 + ESLint 8 (`.eslintrc.js`), frontend = Jest 30 + ESLint 9 flat
+config (`eslint.config.mjs`). The root ESLint 9 cannot read the backend config: lint from inside each package.
 
 ## Commands (repo root)
 
@@ -64,16 +73,34 @@ Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). `packages/backend` (NestJS
 yarn install
 yarn dev | dev:backend | dev:frontend       # backend :3001, frontend :3000
 yarn build | type-check | test | test:cov
-yarn lint:fix | format                       # see the lint warning below
+yarn lint:fix                                # see the lint warning below
 yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
-yarn ci:agent <stage>                        # local validation (GitHub Actions may be down): docs/CI_AGENTS.md
+
+# One spec / one case. The flag differs per package (Jest 29 backend, Jest 30 frontend); `-t` filters by test title
+yarn --cwd packages/backend test --testPathPattern=<regex>
+yarn --cwd packages/backend test --testPathPattern=<regex> -t "<describe or it title>"
+yarn --cwd packages/frontend test --testPathPatterns=<regex>
+
+# Local validation (GitHub Actions may be down)
+yarn ci:agent <stage>     # conflicts|migrations|pr|backend|frontend|e2e|full|all|setup|teardown: docs/CI_AGENTES.md
+yarn ci:frontend [stage]  # lint|verify (default)|build|cloudflare|all: docs/PIPELINE_FRONTEND.md
 ```
 
-- **Node must be 22.x** (`engines.node` in the root `package.json`, `.nvmrc`): run `nvm use` first, or root `yarn <script>`
-  commands and the `pre-push` hook fail on another major.
+- **Wrong Jest flag, wrong result.** Backend (Jest 29) silently ignores `--testPathPatterns` and runs the **whole**
+  suite; frontend (Jest 30) rejects `--testPathPattern` with an error. A `-t` title that matches nothing exits 0 with
+  every test skipped: check the `passed` count, not the exit code.
+- **Node must be 22.x.** The root `package.json` has `engines.node: ">=22 <23"` and Yarn 1 enforces it: on another
+  major every root `yarn <script>` (`dev`, `build`, `test`, `ci:*`, ...) exits with "engine node is incompatible"
+  before running anything. `yarn --cwd packages/<x> ...` is not affected (no `engines` there), nor is a binary called
+  directly (`node_modules/.bin/prettier`). The `pre-push` hook enforces the same (see Git hooks).
 - **`yarn lint` rewrites files**: the backend lint script runs eslint with `--fix`. To only check, use
   `yarn --cwd packages/backend lint:check`.
+- **Don't run `yarn format` or `format:check` at the root.** The root `.prettierrc.json` has `singleQuote: true`, but the
+  frontend code uses double quotes and has no Prettier config of its own, so the root commands would rewrite or reject
+  the whole frontend (`packages/frontend/src/lib/api.ts` fails on `develop`). Match the style of the file you edit and
+  check only your files: `node_modules/.bin/prettier --check <files>`. The backend has its own
+  `packages/backend/.prettierrc` and passes.
 - How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`
   (`dev.sh`, `prod.sh`) and the `Makefile`; see `docs/DOCKER.md` and `docs/DEPLOY.md`.
 
@@ -84,6 +111,19 @@ yarn ci:agent <stage>                        # local validation (GitHub Actions 
   user to run it with `! <command>`. A blocked call is a rule, not an obstacle: change the approach.
 - The other hooks (edit reminders, subagent handoff and verdict blocks, the issue queue at session start, capped at 10
   lines) are described in `docs/WORKFLOW.md` and the headers of `.claude/hooks/*.js`.
+
+## Git hooks and PRs (Husky, active through `core.hooksPath=.husky/_`)
+
+- `commit-msg`: commitlint, Conventional Commits. Lower-case type and scope, subject not Start-Case/UPPER-CASE and
+  without a trailing period, header up to 100 chars. Types:
+  `feat fix docs style refactor perf test chore ci build revert`.
+- `pre-push`: the branch must be `main`, `develop` or `<prefix>/<description>` (prefixes in
+  `scripts/check-branch-name.js`: feat, fix, chore, docs, ci, refactor, test, perf, build, style, ai, ...), **and the
+  running Node major must equal `.nvmrc`** (`scripts/check-node-version.js`, which also compares every `node-version:`
+  in the workflows). Run `nvm use` first; ask the user before bypassing with `--no-verify`.
+- There is no pre-commit hook: `.lintstagedrc.json` exists but nothing runs it.
+- PR descriptions: `Refs #N`, never `Closes`/`Fixes`/`Resolves` (they do not close the issue on `develop`, and
+  `yarn ci:agent pr --pr N` fails on them), plus "Verificado" / "Não verificado" sections (a missing one only warns).
 
 ## Rules that always apply
 

@@ -8,8 +8,8 @@ Loaded when working in `packages/backend`. Repo-wide rules are in the root `CLAU
 yarn dev                                   # nest start --watch (:3001)
 yarn type-check                            # tsc --noEmit
 yarn test                                  # unit tests (Jest, rootDir = src)
-yarn test --testPathPattern=<name>         # one spec file
-yarn test -- -t "<test name>"              # one test case
+yarn test --testPathPattern=<name>         # one spec file (Jest 29: singular flag; the plural one is ignored and runs everything)
+yarn test --testPathPattern=<name> -t "<title>"  # one describe/it by title (no match = exit 0, all skipped)
 yarn test:e2e                              # jest --config ./test/jest-e2e.json (test/ is E2E only)
 yarn prisma:generate                       # re-run after every schema.prisma change
 ```
@@ -20,8 +20,9 @@ Specs (`*.spec.ts`) live next to the code they test, not in `test/`.
 ## Modules (`src/modules/`)
 
 One directory per bounded concern: `auth`, `users`, `products`, `categories`, `marketplace`, `affiliate-links`,
-`campaigns`, `content`, `automation`, `api-keys`, `analytics`, `payments`, plan logic, `support`, `legal`,
-`notifications`, `telegram-bot`, `discord-bot`, `social-connections`, `feedback`, `activity`, `health`, and `shared`
+`campaigns`, `content`, `composer`, `channel-lists`, `coupons`, `referrals`, `automation`, `api-keys`, `analytics`,
+`payments`, plan logic, `support`, `legal`, `data-retention`, `notifications`, `telegram-bot`, `discord-bot`,
+`social-connections`, `feedback`, `activity`, `health`, and `shared`
 (cross-cutting: `prisma`, `mail`, `crypto`, `plan-access`). Feature modules follow `*.module.ts`, `*.controller.ts`,
 `*.service.ts`, `dto/`, sometimes `guards/`, `interfaces/`, `entities/`. Don't leak business logic across modules:
 extend an existing service instead of reimplementing its rules.
