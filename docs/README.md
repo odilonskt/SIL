@@ -34,6 +34,9 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
 | [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md) | WhatsApp em grupos pela Z-API (opt-in com termo de risco): rotas `/zapi`, regra de grupo (bot admin + só admin fala), limites anti-banimento, camadas DDD e como alterar |
+| [MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md) | Monitor de ofertas (leitura de grupos e páginas): migration, ordem de deploy, verificação, rollback, tetos por plano, teste ao vivo, trocar de provedor, extração para microsserviço |
+| [LGPD_MONITOR.md](LGPD_MONITOR.md) | LGPD do monitor: papéis, dados tratados e não tratados, base legal, teste de balanceamento, retenção (rascunho para advogado) |
+| [ANALISE_FUNCIONAL_DIVULGANINJA.md](ANALISE_FUNCIONAL_DIVULGANINJA.md) | Análise funcional de um concorrente a partir de fontes públicas (COMPROVADO/INFERIDO/NÃO CONFIRMADO), comparação com o SIL e roadmap |
 | [WHATSAPP_LIMITES.md](WHATSAPP_LIMITES.md) | WhatsApp: o que a API oficial permite (um número, grupos, canais), o modo assistido (`wa.me`) e a regra de nenhuma automação não oficial |
 
 ## Arquitetura, padrões e qualidade
