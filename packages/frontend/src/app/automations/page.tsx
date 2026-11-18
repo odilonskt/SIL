@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { AutomationsPage } from "@/components/automations/automations-page";
 import { AutomationsTabs } from "@/components/automations/automations-tabs";
@@ -11,14 +12,19 @@ import { AutomationsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export const metadata: Metadata = {
-  title: "Automações | SIL",
-  description: "Configure a divulgação automática de links de afiliado no Telegram e WhatsApp",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
+  return {
+    title: `${t("automations")} | SIL`,
+    description: tDesc("automations"),
+  };
+}
 
-export default function AutomationsRoutePage() {
+export default async function AutomationsRoutePage() {
+  const t = await getTranslations("PageTitles");
   return (
-    <DashboardShell title="Automações">
+    <DashboardShell title={t("automations")}>
       <Suspense fallback={<AutomationsSkeleton />}>
         <AutomationsTabs>
           <TabsList className="grid w-full max-w-2xl grid-cols-3 lg:w-auto">

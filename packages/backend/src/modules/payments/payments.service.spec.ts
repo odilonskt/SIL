@@ -288,6 +288,29 @@ describe('PaymentsService', () => {
       });
     });
 
+    it('Stripe: manda o lookup_key do catálogo derivado de tier e ciclo do plano', async () => {
+      prisma.plan.findUnique.mockResolvedValue({
+        id: PLAN_ID,
+        isActive: true,
+        name: 'Profissional',
+        priceInCents: 49900,
+        tier: 'PRO',
+        billingCycle: 'YEARLY',
+      });
+
+      await service.createCheckout('user-1', PLAN_ID, 'stripe', 'usd');
+
+      expect(stripeProvider.createCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({ priceLookupKey: 'sil_pro_yearly' }),
+      );
+    });
+
+    it('Stripe: plano sem tier conhecido não manda lookup_key (comportamento antigo)', async () => {
+      await service.createCheckout('user-1', PLAN_ID, 'stripe', 'usd');
+
+      expect(stripeProvider.createCheckout.mock.calls[0][0]).not.toHaveProperty('priceLookupKey');
+    });
+
     it('aceita a moeda em qualquer caixa e grava minúscula', async () => {
       await service.createCheckout('user-1', PLAN_ID, 'stripe', 'EUR');
 

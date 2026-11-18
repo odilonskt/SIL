@@ -15,6 +15,7 @@ import { SettingsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FeedbackDialog } from "@/components/ui/feedback-dialog";
 import {
   Form,
   FormControl,
@@ -152,11 +153,14 @@ export function ChangePasswordForm() {
             </Alert>
           )}
           <LiveRegion>{success ? tLive("saved") : ""}</LiveRegion>
-          {success && (
-            <Alert>
-              <AlertDescription>Senha alterada com sucesso.</AlertDescription>
-            </Alert>
-          )}
+          <FeedbackDialog
+            open={success}
+            onOpenChange={(open) => setSuccess(open)}
+            variant="success"
+            title="Senha alterada"
+            description="Senha alterada com sucesso."
+            actionLabel="Entendi"
+          />
 
           <Form {...form}>
             <form

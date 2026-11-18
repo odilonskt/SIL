@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -28,26 +29,29 @@ import {
 import { Input } from "@/components/ui/input";
 import { getApiErrorStatus } from "@/lib/errors";
 
-const loginSchema = z.object({
-  email: z.email("Email inválido"),
-  password: z.string().min(1, "Senha é obrigatória"),
-  remember: z.boolean().optional(),
-});
+const buildLoginSchema = (m: { emailInvalid: string; passwordRequired: string }) =>
+  z.object({
+    email: z.email(m.emailInvalid),
+    password: z.string().min(1, m.passwordRequired),
+    remember: z.boolean().optional(),
+  });
 
-type LoginFormData = z.infer<typeof loginSchema>;
+type LoginFormData = z.infer<ReturnType<typeof buildLoginSchema>>;
 
-const twoFactorSchema = z.object({
-  code: z.string().min(1, "Informe o código"),
-});
+const buildTwoFactorSchema = (codeRequired: string) =>
+  z.object({
+    code: z.string().min(1, codeRequired),
+  });
 
-type TwoFactorFormData = z.infer<typeof twoFactorSchema>;
+type TwoFactorFormData = z.infer<ReturnType<typeof buildTwoFactorSchema>>;
 
 export function LoginForm() {
+  const t = useTranslations("Auth");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pendingToken, setPendingToken] = useState<string | null>(null);
-  // O callback do login social (Google/Microsoft/Meta) é um redirect, não
+  // O callback do login social (Google) é um redirect, não
   // dá pra devolver JSON — ele volta pra cá com esses parâmetros em vez
   // (fix-oauth-account-takeover, AuthController.handleOAuthCallback).
   // `oauthTwoFactor` é distinto de `pendingToken`: aqui o token está num
@@ -63,10 +67,20 @@ export function LoginForm() {
     if (searchParams.get("error") === "oauth_unavailable") {
       // Mensagem genérica de propósito: não revela se já existe conta com
       // esse e-mail nem por que o vínculo foi recusado.
-      setError("Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha.");
+      setError(t("login.oauthUnavailable"));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const loginSchema = useMemo(
+    () =>
+      buildLoginSchema({
+        emailInvalid: t("common.emailInvalid"),
+        passwordRequired: t("login.passwordRequired"),
+      }),
+    [t]
+  );
+  const twoFactorSchema = useMemo(() => buildTwoFactorSchema(t("twoFactor.codeRequired")), [t]);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -92,11 +106,7 @@ export function LoginForm() {
         setPendingToken(result.pendingToken);
       }
     } catch (err) {
-      setError(
-        getApiErrorStatus(err) === 401
-          ? "Credenciais inválidas"
-          : "Não foi possível entrar agora. Tente novamente em instantes."
-      );
+      setError(getApiErrorStatus(err) === 401 ? t("login.invalidCredentials") : t("login.failed"));
       form.resetField("password");
     } finally {
       setIsLoading(false);
@@ -113,11 +123,7 @@ export function LoginForm() {
     try {
       await verifyTwoFactorLogin(pendingToken ?? undefined, data.code.trim());
     } catch (err) {
-      setError(
-        getApiErrorStatus(err) === 401
-          ? "Código de verificação inválido"
-          : "Não foi possível verificar o código agora. Tente novamente em instantes."
-      );
+      setError(getApiErrorStatus(err) === 401 ? t("twoFactor.invalidCode") : t("twoFactor.failed"));
     } finally {
       setIsLoading(false);
     }
@@ -141,11 +147,9 @@ export function LoginForm() {
                     <Lock className="h-8 w-8 text-primary-foreground" />
                   </div>
                   <CardTitle className="text-3xl font-semibold tracking-tight">
-                    Verificação em duas etapas
+                    {t("twoFactor.title")}
                   </CardTitle>
-                  <CardDescription>
-                    Digite o código do seu app autenticador ou um código de backup
-                  </CardDescription>
+                  <CardDescription>{t("twoFactor.description")}</CardDescription>
                 </CardHeader>
 
                 <CardContent className="pb-10">
@@ -163,7 +167,7 @@ export function LoginForm() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-sm font-medium">
-                              Código de verificação
+                              {t("twoFactor.codeLabel")}
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -187,7 +191,7 @@ export function LoginForm() {
                         className="h-12 w-full text-lg font-semibold"
                         disabled={isLoading}
                       >
-                        {isLoading ? "Verificando..." : "Confirmar"}
+                        {isLoading ? t("twoFactor.confirming") : t("twoFactor.confirm")}
                       </Button>
 
                       <Button
@@ -200,7 +204,7 @@ export function LoginForm() {
                           setError("");
                         }}
                       >
-                        Voltar para o login
+                        {t("twoFactor.back")}
                       </Button>
                     </form>
                   </Form>
@@ -213,9 +217,9 @@ export function LoginForm() {
                     <Lock className="h-8 w-8 text-primary-foreground" />
                   </div>
                   <CardTitle className="text-3xl font-semibold tracking-tight">
-                    Bem-vindo de volta
+                    {t("login.title")}
                   </CardTitle>
-                  <CardDescription>Entre na sua conta para continuar</CardDescription>
+                  <CardDescription>{t("login.subtitle")}</CardDescription>
                 </CardHeader>
 
                 <CardContent className="pb-10">
@@ -233,13 +237,15 @@ export function LoginForm() {
                           name="email"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-sm font-medium">Email</FormLabel>
+                              <FormLabel className="text-sm font-medium">
+                                {t("common.email")}
+                              </FormLabel>
                               <div className="relative">
                                 <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <FormControl>
                                   <Input
                                     type="email"
-                                    placeholder="seu@email.com"
+                                    placeholder={t("common.emailPlaceholder")}
                                     className="h-12 ps-10"
                                     autoComplete="email"
                                     {...field}
@@ -257,7 +263,9 @@ export function LoginForm() {
                           name="password"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-sm font-medium">Senha</FormLabel>
+                              <FormLabel className="text-sm font-medium">
+                                {t("common.password")}
+                              </FormLabel>
                               <div className="relative">
                                 <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <FormControl>
@@ -274,7 +282,11 @@ export function LoginForm() {
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                                  aria-label={
+                                    showPassword
+                                      ? t("common.hidePassword")
+                                      : t("common.showPassword")
+                                  }
                                   aria-pressed={showPassword}
                                   className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
                                   onClick={() => setShowPassword((v) => !v)}
@@ -306,7 +318,7 @@ export function LoginForm() {
                                     disabled={isLoading}
                                   />
                                 </FormControl>
-                                Lembrar-me
+                                {t("login.remember")}
                               </FormLabel>
                             </FormItem>
                           )}
@@ -316,7 +328,7 @@ export function LoginForm() {
                           href="/forgot-password"
                           className="inline-flex min-h-6 items-center text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline pointer-coarse:min-h-11"
                         >
-                          Esqueceu a senha?
+                          {t("login.forgot")}
                         </Link>
                       </div>
 
@@ -328,11 +340,11 @@ export function LoginForm() {
                         {isLoading ? (
                           <div className="flex items-center gap-2">
                             <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                            Entrando...
+                            {t("login.submitting")}
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            Entrar
+                            {t("login.submit")}
                             <ArrowRight className="h-4 w-4" />
                           </div>
                         )}
@@ -344,7 +356,7 @@ export function LoginForm() {
                         </div>
                         <div className="relative flex justify-center text-xs uppercase">
                           <span className="bg-card px-2 text-muted-foreground">
-                            Ou continue com
+                            {t("common.orContinue")}
                           </span>
                         </div>
                       </div>
@@ -355,12 +367,12 @@ export function LoginForm() {
 
                   <div className="mt-8 text-center">
                     <p className="text-muted-foreground">
-                      Não tem uma conta?{" "}
+                      {t("login.noAccount")}{" "}
                       <Link
                         href="/register"
                         className="font-semibold text-foreground underline underline-offset-4 hover:no-underline"
                       >
-                        Cadastre-se gratuitamente
+                        {t("login.signUp")}
                       </Link>
                     </p>
                   </div>

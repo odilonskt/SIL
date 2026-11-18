@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -65,6 +66,16 @@ const PUBLIC_PRODUCT_SELECT = {
 
 const VIEW_DEDUPE_SECONDS = 30 * 60;
 
+/**
+ * BR-MKT-012: preço original abaixo do preço atual geraria um "de/por" falso nos textos (BR-CONT-001). Só confere
+ * quando os dois vêm na mesma requisição; no PATCH com um só campo o outro valor está no banco.
+ */
+function assertOriginalPriceNotBelowPrice(dto: { price?: number; originalPrice?: number }): void {
+  if (dto.price !== undefined && dto.originalPrice !== undefined && dto.originalPrice < dto.price) {
+    throw new BadRequestException('O preço original não pode ser menor que o preço atual');
+  }
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -75,6 +86,7 @@ export class ProductsService {
 
   async create(userId: string, createProductDto: CreateProductDto) {
     await this.assertAdmin(userId, 'criar produtos');
+    assertOriginalPriceNotBelowPrice(createProductDto);
 
     return this.prisma.product.create({
       data: {
@@ -108,6 +120,7 @@ export class ProductsService {
    * de `create()`, que é ação de admin e já entra aprovada.
    */
   async suggest(userId: string, createProductDto: CreateProductDto) {
+    assertOriginalPriceNotBelowPrice(createProductDto);
     const recentSuggestions = await this.prisma.product.count({
       where: {
         suggestedByUserId: userId,
@@ -243,6 +256,7 @@ export class ProductsService {
 
   async update(id: string, userId: string, updateProductDto: UpdateProductDto) {
     await this.assertAdmin(userId, 'atualizar produtos');
+    assertOriginalPriceNotBelowPrice(updateProductDto);
 
     return this.prisma.product.update({
       where: { id },

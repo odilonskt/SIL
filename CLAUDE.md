@@ -6,13 +6,17 @@ SaaS for **affiliate marketing automation** (not a feedback app: the repo name a
 register products from marketplaces, generate affiliate links through official integrations, run campaigns and
 content, schedule automated posts to channels, and track clicks and metrics.
 
-Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit bypass, click fraud, fake reviews, or
-unauthorized scraping. Every marketplace/channel integration must use an official API; if the API can't do it, flag
-the limitation instead of building a workaround.
+Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit bypass, click fraud or fake reviews.
+
+Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Omni Z-API (unofficial QR-code
+channel; opt-in with a risk term, own instance only, bot must be group admin and the group admins-only, declared by the
+client because Omni cannot verify; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
+and **page scanning/scraping for offers**. Each needs, in its spec and in the product, the declared risk (number ban,
+store/WhatsApp terms, LGPD for third-party messages), a per-user opt-in, and rate limits that keep the user's number and
+our infra safe (change `add-offer-monitor`). Prefer an official API where one exists.
 
 Competitor references (e.g. DivulgaNinja) inspire features and UX only: never copy their text, brand, images,
-pricing, metrics claims or testimonials, and never build their unofficial-API features (reading/monitoring WhatsApp
-groups, scraping offers). Every claim on our pages must be true for our product or labeled "Exemplo".
+pricing, metrics claims or testimonials. Every claim on our pages must be true for our product or labeled "Exemplo".
 
 Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econômico/padrão/profundo).
 
@@ -66,9 +70,8 @@ yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 yarn ci:agent <stage>                        # local validation (GitHub Actions may be down): docs/CI_AGENTS.md
 ```
 
-- **Run Node tooling on Windows.** `node_modules` is installed from Windows (native binaries); in WSL `yarn` is
-  Ubuntu's `cmdtest` and eslint's resolver fails. From WSL use `cmd.exe /c "cd /d <win path> && yarn ..."`.
-  Never `npx eslint` (npx resolves a broken path).
+- **Node must be 22.x** (`engines.node` in the root `package.json`, `.nvmrc`): run `nvm use` first, or root `yarn <script>`
+  commands and the `pre-push` hook fail on another major.
 - **`yarn lint` rewrites files**: the backend lint script runs eslint with `--fix`. To only check, use
   `yarn --cwd packages/backend lint:check`.
 - How to run (host vs Docker, env files): `docs/DEVELOPMENT.md`. Docker/deploy wrappers live in `scripts/`

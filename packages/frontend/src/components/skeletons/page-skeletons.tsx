@@ -454,3 +454,52 @@ export function AffiliationsSkeleton({ label }: PageSkeletonProps) {
     </SkeletonRegion>
   );
 }
+
+/**
+ * Login e cadastro: selo da logo, título, campos e botão dentro do cartão de `max-w-md` (mesmo contêiner
+ * dos formulários), para a troca pelo formulário real não pular. Fica fora do `DashboardShell`.
+ */
+export function AuthFormSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion
+      label={label}
+      className="flex min-h-dvh items-center justify-center px-gutter py-8"
+    >
+      <Card className="w-full max-w-md overflow-hidden border">
+        <CardHeader className="items-center space-y-3 pb-8 pt-10">
+          <Skeleton className="size-12 rounded-xl" />
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-4 w-56 max-w-full" />
+        </CardHeader>
+        <CardContent className="space-y-4 pb-10">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <div className="flex items-center gap-3 pt-2">
+            <Skeleton className="h-px flex-1" />
+            <Skeleton className="h-3 w-8" />
+            <Skeleton className="h-px flex-1" />
+          </div>
+          <Skeleton className="h-10 w-full" />
+        </CardContent>
+      </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Página pública de preços: título centralizado e a grade de cartões de plano. */
+export function PricingSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-6xl px-gutter py-section">
+      <div aria-hidden="true" className="mx-auto flex max-w-2xl flex-col items-center gap-3">
+        <Skeleton className="h-9 w-72 max-w-full" />
+        <Skeleton className="h-5 w-96 max-w-full" />
+      </div>
+      <div className="mt-10 grid gap-6 md:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <SkeletonCard key={i} lines={5} />
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}

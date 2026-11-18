@@ -5,30 +5,20 @@ import {
   SiAliexpress,
   SiBookingdotcom,
   SiDiscord,
-  SiEbay,
-  SiEtsy,
   SiExpedia,
   SiHilton,
   SiHp,
   SiIkea,
   SiInstagram,
   SiLeroymerlin,
-  SiLine,
   SiNike,
   SiNordvpn,
-  SiNotion,
-  SiPostiz,
-  SiRakuten,
-  SiShopee,
-  SiSinaweibo,
   SiSky,
   SiSamsung,
   SiTelegram,
   SiTripdotcom,
   SiUnderarmour,
-  SiVk,
   SiVodafone,
-  SiWechat,
   SiWhatsapp,
   SiX,
 } from "react-icons/si";
@@ -51,14 +41,10 @@ const marketplaces = [
   { imageSrc: "/logos/marketplaces/mercado-livre.svg", id: "mercado-livre" },
   { imageSrc: "/logos/marketplaces/amazon.svg", id: "amazon" },
   { icon: SiAliexpress, id: "aliexpress" },
-  { icon: SiShopee, id: "shopee" },
   { imageSrc: "/logos/marketplaces/magazine-luiza.svg", id: "magazine-luiza", awin: true },
   { imageSrc: "/logos/marketplaces/americanas.svg", id: "americanas", awin: true },
   { imageSrc: "/logos/marketplaces/casas-bahia.svg", id: "casas-bahia", awin: true },
-  { icon: SiEbay, id: "ebay" },
-  { icon: SiEtsy, id: "etsy" },
   { icon: Store, id: "jd" },
-  { icon: SiRakuten, id: "rakuten" },
   { imageSrc: "/logos/marketplaces/kabum.webp", id: "kabum", awin: true },
   { imageSrc: "/logos/marketplaces/natura.svg", id: "natura", awin: true },
   { imageSrc: "/logos/marketplaces/netshoes.svg", id: "netshoes", awin: true },
@@ -91,18 +77,15 @@ const marketplaces = [
   { icon: Store, id: "temu", awin: true },
 ];
 
+// WhatsApp entra como envio assistido (BR-CHAN-014: sem API, o dono confirma pelo wa.me). Só Telegram e Discord têm publicação automática comprovada (docs/business-rules/SOCIAL_CHANNELS.md); os demais
+// ficam como "Em breve" até um teste com conta real. Shopee, Rakuten, eBay e Etsy saíram da lista de lojas: a
+// comissão vai para a conta da plataforma ou o link não é gerado (docs/business-rules/MARKETPLACES.md).
 const channels = [
-  { icon: SiTelegram, id: "telegram", label: "Telegram" },
-  { icon: SiDiscord, id: "discord", label: "Discord" },
-  { icon: SiWhatsapp, id: "whatsapp", label: "WhatsApp" },
-  { icon: SiInstagram, id: "instagram", label: "Instagram" },
-  { icon: SiX, id: "x", label: "X" },
-  { icon: SiPostiz, id: "postiz", label: "Postiz" },
-  { icon: SiWechat, id: "wechat", label: "WeChat" },
-  { icon: SiSinaweibo, id: "weibo", label: "Weibo" },
-  { icon: SiVk, id: "vk", label: "VK" },
-  { icon: SiLine, id: "line", label: "LINE" },
-  { icon: SiNotion, id: "notion", label: "Notion" },
+  { icon: SiTelegram, id: "telegram", label: "Telegram", tag: null },
+  { icon: SiDiscord, id: "discord", label: "Discord", tag: null },
+  { icon: SiWhatsapp, id: "whatsapp", label: "WhatsApp", tag: "assisted" },
+  { icon: SiInstagram, id: "instagram", label: "Instagram", tag: "soon" },
+  { icon: SiX, id: "x", label: "X", tag: "soon" },
 ];
 
 export async function IntegrationsSection() {
@@ -135,7 +118,7 @@ export async function IntegrationsSection() {
               {t("marketplacesLabel")}
             </h3>
             <div className="marquee-fade">
-              {/* shortcut: duração fixa para 40 itens (~65 px/s); recalcular se a lista crescer */}
+              {/* shortcut: duração fixa para ~35 itens (~65 px/s); recalcular se a lista crescer */}
               {/* inertCopies={false}: os badges não têm nada focável nem clicável, e o inert tiraria o hover das cópias. */}
               <Marquee pauseOnHover inertCopies={false} className="[--duration:110s]">
                 {marketplaces.map((item) => (
@@ -170,6 +153,7 @@ export async function IntegrationsSection() {
                     icon={item.icon}
                     brandColor={BRAND_COLORS[item.id]}
                     label={item.label}
+                    tag={item.tag ? t(item.tag) : undefined}
                     className="w-32"
                   />
                 </li>

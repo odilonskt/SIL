@@ -29,7 +29,9 @@ function build(remotePayments: unknown[], days?: number, truncated = false) {
     auditLog: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
     user: { findMany: jest.fn().mockResolvedValue([{ id: 'admin-1' }, { id: 'admin-2' }]) },
   };
-  const provider = { searchPayments: jest.fn().mockResolvedValue({ payments: remotePayments, truncated }) };
+  const provider = {
+    searchPayments: jest.fn().mockResolvedValue({ payments: remotePayments, truncated }),
+  };
   const notifications = { create: jest.fn() };
   const config = { get: jest.fn((k: string) => (k === 'RECONCILE_DAYS' ? days : undefined)) };
   const service = new PaymentReconciliationService(
@@ -321,6 +323,18 @@ describe('PaymentReconciliationService', () => {
         where: { status: 'PENDING', expiresAt: { lt: NOW } },
         data: { status: 'EXPIRED' },
       });
+    });
+
+    it('vale para qualquer tipo de pagamento: só o status muda, nada de plano nem de saldo (pacote incluso)', async () => {
+      const { payment, service } = buildExpiry(1);
+
+      await service.expirePending(NOW);
+
+      const [call] = payment.updateMany.mock.calls[0] as [
+        { where: Record<string, unknown>; data: Record<string, unknown> },
+      ];
+      expect(Object.keys(call.where).sort()).toEqual(['expiresAt', 'status']);
+      expect(call.data).toEqual({ status: 'EXPIRED' });
     });
 
     it('é idempotente: sem vencidos devolve 0', async () => {

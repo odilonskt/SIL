@@ -11,8 +11,7 @@ rules apply. Never run `migrate reset`, `db push --force-reset`, `migrate deploy
 is not the local dev one; do not edit a migration that already exists (create a new one), commit, or touch
 `packages/frontend`. Real `.env*` files are off limits: use the example files for variable names.
 
-`node_modules` is installed from Windows: run Prisma through
-`cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod\packages\backend && yarn -s prisma <cmd>"`, not WSL.
+Run Prisma from `packages/backend` on Node 22 (`nvm use`), e.g. `yarn -s prisma <cmd>`.
 After every `schema.prisma` change run `yarn --cwd packages/backend prisma:generate`.
 
 For each schema change:

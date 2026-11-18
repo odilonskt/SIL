@@ -19,6 +19,7 @@ interface PrismaMock {
   };
   salesPostTarget: { count: jest.Mock };
   campaign: { count: jest.Mock };
+  offerMonitor: { count: jest.Mock };
   auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
 }
@@ -27,7 +28,7 @@ describe('SocialConnectionsService', () => {
   let service: SocialConnectionsService;
   let prisma: PrismaMock;
   let credentialCrypto: { encrypt: jest.Mock; decrypt: jest.Mock };
-  let planAccess: { assertCanUsePlatform: jest.Mock };
+  let planAccess: { assertCanUsePlatform: jest.Mock; assertCanCreateConnection: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -40,6 +41,7 @@ describe('SocialConnectionsService', () => {
       },
       salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
       campaign: { count: jest.fn().mockResolvedValue(0) },
+      offerMonitor: { count: jest.fn().mockResolvedValue(0) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
       $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
@@ -49,7 +51,10 @@ describe('SocialConnectionsService', () => {
       decrypt: jest.fn(),
     };
 
-    planAccess = { assertCanUsePlatform: jest.fn().mockResolvedValue(undefined) };
+    planAccess = {
+      assertCanUsePlatform: jest.fn().mockResolvedValue(undefined),
+      assertCanCreateConnection: jest.fn().mockResolvedValue(undefined),
+    };
 
     service = new SocialConnectionsService(
       prisma as unknown as PrismaService,
@@ -82,6 +87,46 @@ describe('SocialConnectionsService', () => {
 
       expect(planAccess.assertCanUsePlatform).toHaveBeenCalledWith('user-1', 'TELEGRAM');
       expect(prisma.socialConnection.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('create: teto de grupos/canais do plano', () => {
+    it('confere o teto DENTRO da transação (com o tx) antes de gravar a conexão', async () => {
+      const order: string[] = [];
+      planAccess.assertCanCreateConnection.mockImplementation(async () => {
+        order.push('limite');
+      });
+      prisma.socialConnection.create.mockImplementation(async () => {
+        order.push('create');
+        return { id: 'c1' };
+      });
+
+      await service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' });
+
+      expect(planAccess.assertCanCreateConnection).toHaveBeenCalledWith('user-1', prisma);
+      expect(order).toEqual(['limite', 'create']);
+    });
+
+    it('teto atingido: 403 sem gravar conexão nem auditoria', async () => {
+      planAccess.assertCanCreateConnection.mockRejectedValue(new ForbiddenException('limite'));
+
+      await expect(
+        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create: WhatsApp pela Z-API só nasce em /zapi/connections', () => {
+    it('recusa com 400, sem checar plano nem gravar nada', async () => {
+      await expect(
+        service.create('user-1', { platform: 'WHATSAPP_ZAPI', label: 'Grupo', credential: '{}' }),
+      ).rejects.toThrow('POST /zapi/connections');
+
+      expect(planAccess.assertCanUsePlatform).not.toHaveBeenCalled();
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
     });
   });
 

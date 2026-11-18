@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
+import { activeCouponWhere } from '../coupons/coupon-validity';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -15,6 +16,7 @@ import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { DEFAULT_POSTS_LIMIT } from './dto/list-sales-posts-query.dto';
 import { SocialPublishResult } from './publishers/social-publisher.interface';
+import { ProductCheckService } from './product-check.service';
 import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
@@ -130,6 +132,7 @@ export class SalesPostsService {
     private readonly dispatchQueue: SalesPostDispatchQueueService,
     private readonly publishGuard: PublishGuardService,
     private readonly publicationMessage: PublicationMessageService,
+    private readonly productCheck: ProductCheckService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
@@ -393,6 +396,8 @@ export class SalesPostsService {
       );
     }
 
+    await this.assertCouponStillValid(userId, salesPost);
+
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
     await this.leaveDraft(userId, id, 'SCHEDULED');
@@ -411,6 +416,45 @@ export class SalesPostsService {
     return this.findOne(userId, id);
   }
 
+  /**
+   * BR-COUP-001: rascunho aprovado depois do vencimento do cupom não sai com o texto antigo. O rascunho guarda só o
+   * texto final (sem marca de onde está o cupom), então só recusa quando o cupom do link do post venceu (ou foi
+   * pausado) E o código dele aparece no texto de algum destino. Cupom do link que não está no texto não bloqueia.
+   */
+  private async assertCouponStillValid(
+    userId: string,
+    salesPost: {
+      message: string;
+      affiliateLinkId: string | null;
+      targets: { message: string | null }[];
+    },
+  ): Promise<void> {
+    if (!salesPost.affiliateLinkId) {
+      return;
+    }
+    const link = await this.prisma.affiliateLink.findFirst({
+      where: { id: salesPost.affiliateLinkId, userId, couponId: { not: null } },
+      select: { coupon: { select: { code: true } } },
+    });
+    const code = link?.coupon?.code;
+    if (!code) {
+      return;
+    }
+    const texts = [salesPost.message, ...salesPost.targets.map((target) => target.message ?? '')];
+    if (!texts.some((text) => text.includes(code))) {
+      return;
+    }
+    const stillValid = await this.prisma.affiliateLink.findFirst({
+      where: { id: salesPost.affiliateLinkId, userId, coupon: activeCouponWhere(new Date()) },
+      select: { id: true },
+    });
+    if (!stillValid) {
+      throw new ConflictException(
+        'O cupom deste rascunho venceu ou foi pausado. Rejeite o rascunho e gere outro sem o cupom',
+      );
+    }
+  }
+
   private async getOwnedDraft(userId: string, id: string) {
     const salesPost = await this.prisma.salesPost.findFirst({
       where: { id, userId },
@@ -419,7 +463,8 @@ export class SalesPostsService {
         message: true,
         imageUrl: true,
         status: true,
-        targets: { select: { connectionId: true } },
+        affiliateLinkId: true,
+        targets: { select: { connectionId: true, message: true } },
       },
     });
 
@@ -598,6 +643,13 @@ export class SalesPostsService {
       );
     }
 
+    // Preço e disponibilidade (#555), uma consulta por post e só se há alvo para publicar. Falha aberta: não conferido
+    // devolve `null` e o post sai como sempre.
+    const productBlock =
+      claimedTargets.length > 0
+        ? await this.productCheck.blockReason(salesPost.userId, salesPost.affiliateLinkId)
+        : null;
+
     // Teto de concorrência do fan-out (#71): publica em lotes de tamanho fixo, não num Promise.all sem teto.
     const results: { connectionId: string; result: SocialPublishResult }[] = [];
     for (let i = 0; i < claimedTargets.length; i += DISPATCH_BATCH_SIZE) {
@@ -619,6 +671,10 @@ export class SalesPostsService {
                 connectionId,
                 result: { success: false, errorMessage: PLATFORM_NOT_IN_PLAN_MESSAGE },
               };
+            }
+
+            if (productBlock) {
+              return { connectionId, result: { success: false, errorMessage: productBlock } };
             }
 
             // Texto final do alvo, montado aqui para valer em qualquer caminho (campanha, composer, rascunho aprovado,
@@ -655,10 +711,11 @@ export class SalesPostsService {
 
             const publisher = this.publisherRegistry.resolve(connection.platform);
             const credential = this.credentialCrypto.decrypt(connection.credential);
-            const result: SocialPublishResult = await publisher.publish(credential, {
-              message: publication.text,
-              imageUrl: salesPost.imageUrl ?? undefined,
-            });
+            const result: SocialPublishResult = await publisher.publish(
+              credential,
+              { message: publication.text, imageUrl: salesPost.imageUrl ?? undefined },
+              { userId: salesPost.userId, connectionId },
+            );
             return { connectionId, result };
           } catch {
             // Violação do contrato (publisher lançou) ou credencial ilegível: não dá

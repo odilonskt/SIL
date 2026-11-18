@@ -2,20 +2,38 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import "./globals.css";
 import { getLocaleDirection, type Locale } from "@/i18n/config";
+import { getSiteUrl, OG_LOCALES, SITE_NAME } from "@/lib/seo";
 
 import { Providers } from "./providers";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-export const metadata: Metadata = {
-  title: "SIL | Automação de marketing de afiliados",
-  description:
-    "Plataforma de automação de marketing de afiliados: produtos, links, campanhas e automações de publicação",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = await getTranslations("Seo");
+  const title = t("title");
+  const description = t("description");
+
+  return {
+    metadataBase: new URL(getSiteUrl()),
+    // Sem title.template: as páginas já definem o título completo ("X | SIL").
+    title,
+    description,
+    applicationName: SITE_NAME,
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      title,
+      description,
+      locale: OG_LOCALES[locale],
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = await getLocale();

@@ -87,7 +87,8 @@ export class ReferralsService {
         select: { id: true },
       }),
       this.prisma.payment.findFirst({
-        where: { userId, status: 'CONFIRMED' },
+        // Só pagamento de plano: comprar pacote de posts não gasta o desconto da primeira assinatura.
+        where: { userId, status: 'CONFIRMED', kind: 'PLAN' },
         select: { id: true },
       }),
     ]);

@@ -18,7 +18,7 @@ const sections: LegalSection[] = [
   {
     title: "2. Quais dados coletamos",
     paragraphs: [
-      "Dados de cadastro: nome, e-mail e senha (armazenada apenas como hash, nunca em texto puro). Se você entrar por Google, Microsoft ou Meta, recebemos o e-mail e nome associados à conta do provedor.",
+      "Dados de cadastro: nome, e-mail e senha (armazenada apenas como hash, nunca em texto puro). Se você entrar pelo Google, recebemos o e-mail e nome associados à sua conta Google.",
       "Dados de uso: produtos importados, campanhas, links de afiliado gerados, cliques e métricas de uso do próprio serviço. Cookies de navegação — os não essenciais só são usados mediante seu consentimento.",
     ],
   },

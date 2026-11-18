@@ -131,7 +131,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
           tabIndex={-1}
           className="flex-1 overflow-y-auto p-gutter pb-24 focus:outline-none lg:pb-0"
         >
-          {children}
+          <div className="motion-safe:animate-page-in">{children}</div>
         </main>
       </SidebarInset>
       {!sidebar && <MobileDock />}

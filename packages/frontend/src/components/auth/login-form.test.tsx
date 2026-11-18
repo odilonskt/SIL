@@ -60,6 +60,18 @@ describe("LoginForm", () => {
     jest.resetAllMocks();
   });
 
+  it("em inglês traduz título, campos, botão e o erro de e-mail inválido", async () => {
+    renderWithIntl(<LoginForm />, "en");
+
+    expect(screen.getByText("Welcome back")).toBeInTheDocument();
+    fill("Email", "sem-arroba");
+    fireEvent.click(screen.getByRole("button", { name: /^Sign in/ }));
+
+    expect(await screen.findByText("Invalid email")).toBeInTheDocument();
+    expect(screen.getByText("Password is required")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+  });
+
   it("envio válido chama login(email, senha)", async () => {
     login.mockResolvedValue({ requires2FA: false });
     renderWithIntl(<LoginForm />);

@@ -19,8 +19,8 @@ async function data() {
 describe("HomeJsonLd", () => {
   it("tem Organization e FAQPage com as perguntas do idioma atual", async () => {
     const { parsed } = await data();
-    expect(parsed.map((d) => d["@type"])).toEqual(["Organization", "FAQPage"]);
-    const faq = parsed[1] as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
+    expect(parsed.map((d) => d["@type"])).toEqual(["Organization", "WebSite", "FAQPage"]);
+    const faq = parsed[2] as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
     expect(faq.mainEntity).toHaveLength(FAQ_ITEMS.length);
     expect(faq.mainEntity[0].name).toBe(pt.FAQ.beginners.question);
     expect(faq.mainEntity[0].acceptedAnswer.text).toBe(pt.FAQ.beginners.answer);

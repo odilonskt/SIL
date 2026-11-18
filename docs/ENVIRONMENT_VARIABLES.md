@@ -60,8 +60,33 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
+| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno do WhatsApp em grupos (Omni Z-API) em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite) | `22` / `7` |
+| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesmo canal do Omni Z-API (30 a 3600 s) | `90` |
+| `ZAPI_GAP_JITTER_SECONDS` | Variação aleatória somada ao intervalo (0 a 1800 s) | `60` |
+| `ZAPI_MAX_WAIT_SECONDS` | Espera máxima dentro do job pelo intervalo; acima disso o envio é adiado com retry (0 a 120 s) | `30` |
+| `ZAPI_HOURLY_CAP` | Teto de envios por hora por canal do Omni Z-API (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
+| `MONITOR_MIN_INTERVAL_SECONDS` | Piso do intervalo do monitor quando o destino NÃO é WhatsApp (60 a 86400 s). Para WhatsApp o piso sai das variáveis `ZAPI_*`: `max(MIN_GAP + JITTER, ceil(3600 / HOURLY_CAP))`. Ver `docs/MIGRACAO_MONITOR.md` | `300` |
+| `MONITOR_QUEUE_MAX` | Ofertas esperando vez por monitor (1 a 200); ao encher, a mais antiga é descartada. Ver `docs/MIGRACAO_MONITOR.md` | `20` |
+| `MONITOR_OFFER_TTL_MINUTES` | Validade de uma oferta na fila (5 a 1440 min); vencida não é publicada. Ver `docs/MIGRACAO_MONITOR.md` | `120` |
+| `MONITOR_DEDUPE_HOURS` | A mesma oferta não sai de novo no mesmo destino dentro desta janela (1 a 720 h). Ver `docs/MIGRACAO_MONITOR.md` | `24` |
+| `MONITOR_BREAKER_THRESHOLD` | Falhas de envio seguidas que pausam o monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
+| `MONITOR_ABUSE_STRIKES` | Violações de limite do usuário na janela que disparam o bloqueio temporário (1 a 100). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
+| `MONITOR_ABUSE_WINDOW_MINUTES` | Janela de contagem das violações (1 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
+| `MONITOR_LOCKOUT_MINUTES` | Duração do bloqueio temporário do usuário (1 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
+| `MONITOR_INGEST_PER_MINUTE` | Mensagens de grupo processadas por minuto e por grupo; o excesso é ignorado (1 a 600). Ver `docs/MIGRACAO_MONITOR.md` | `30` |
+| `MONITOR_MAX_SOURCE_GROUPS` | Grupos de origem por monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
+| `MONITOR_MAX_SCAN_URLS` | Páginas de listagem por monitor (1 a 50). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
+| `MONITOR_WEBHOOK_TOLERANCE_SECONDS` | Diferença máxima de relógio aceita na assinatura do webhook do Omni, contra replay (30 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `300` |
+| `MONITOR_OFFER_RETENTION_DAYS` | Retenção das ofertas do monitor (1 a 365 dias); só URL e hash, nunca texto de terceiros. Ver `docs/MIGRACAO_MONITOR.md` | `30` |
+| `SCAN_MIN_INTERVAL_MINUTES` | Intervalo mínimo entre duas leituras da mesma página de listagem (5 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `15` |
+| `SCAN_HOST_MIN_GAP_SECONDS` | Intervalo mínimo entre duas leituras do mesmo site, de qualquer usuário (10 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
+| `SCAN_MAX_BYTES` | Tamanho máximo da resposta do scanner (10000 a 10000000 bytes). Ver `docs/MIGRACAO_MONITOR.md` | `2000000` |
+| `SCAN_MAX_LINKS_PER_PAGE` | Links aproveitados por leitura de página (1 a 500). Ver `docs/MIGRACAO_MONITOR.md` | `50` |
 | `COMPOSER_DEDUPE_WINDOW_HOURS` | Janela (horas) em que o mesmo produto no mesmo canal pede `confirmDuplicate` no compose (inteiro 1 a 720) | `24` |
 | `COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES` | Intervalo mínimo (minutos) entre publicações do mesmo canal no compose; conflito responde 429 com `nextAvailableAt` (inteiro 1 a 1440) | `15` |
+| `PRODUCT_CHECK_ENABLED` | Liga a conferência de preço e estoque antes de publicar (#555); `false` desliga | `true` |
+| `PRODUCT_PRICE_TOLERANCE_PERCENT` | Alta de preço (%) acima do preço de referência do produto que impede o envio (0 a 100) | `5` |
+| `PRODUCT_CHECK_TIMEOUT_MS` | Tempo máximo (ms) da consulta ao marketplace; estourou, publica como sempre (500 a 15000) | `4000` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |

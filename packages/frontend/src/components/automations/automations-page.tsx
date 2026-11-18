@@ -17,6 +17,7 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { AutomationWizard } from "./automation-wizard";
+import { BotLogsSection } from "./bot-logs-section";
 import { CampaignEditDialog } from "./campaign-edit-dialog";
 import { ConnectionsSection } from "./connections-section";
 import { PendingPostsSection } from "./pending-posts-section";
@@ -268,6 +269,7 @@ export function AutomationsPage() {
 
       <div className="mt-8 space-y-6">
         <ConnectionsSection connections={connections} onChanged={() => void loadConnections()} />
+        <BotLogsSection connections={connections} />
         <TemplatesSection
           templates={templates}
           previewProduct={products[0]}

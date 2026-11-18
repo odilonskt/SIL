@@ -32,8 +32,16 @@ describe('getChannelCharLimit com imagem', () => {
     expect(getChannelCharLimit('TELEGRAM')).toBe(4096);
   });
 
+  it('WhatsApp pela Z-API com imagem: a legenda vai até 1024, não os 4096 do texto', () => {
+    expect(getChannelCharLimit('WHATSAPP_ZAPI', { hasImage: true })).toBe(1024);
+    expect(getChannelCharLimit('WHATSAPP_ZAPI', { hasImage: false })).toBe(4096);
+  });
+
   it('os outros canais não mudam por causa da imagem', () => {
-    for (const platform of Object.values(SocialPlatform).filter((p) => p !== 'TELEGRAM')) {
+    const withCaptionLimit = ['TELEGRAM', 'WHATSAPP_ZAPI'];
+    for (const platform of Object.values(SocialPlatform).filter(
+      (p) => !withCaptionLimit.includes(p),
+    )) {
       expect(getChannelCharLimit(platform, { hasImage: true })).toBe(CHANNEL_CHAR_LIMITS[platform]);
     }
   });
