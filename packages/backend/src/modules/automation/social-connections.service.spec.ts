@@ -19,6 +19,7 @@ interface PrismaMock {
   };
   salesPostTarget: { count: jest.Mock };
   campaign: { count: jest.Mock };
+  offerMonitor: { count: jest.Mock };
   auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
 }
@@ -40,6 +41,7 @@ describe('SocialConnectionsService', () => {
       },
       salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
       campaign: { count: jest.fn().mockResolvedValue(0) },
+      offerMonitor: { count: jest.fn().mockResolvedValue(0) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
       $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),

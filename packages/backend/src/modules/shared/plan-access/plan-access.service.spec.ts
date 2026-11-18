@@ -949,6 +949,39 @@ describe('PlanAccessService', () => {
       });
     });
 
+    describe('getMonitorLimits (monitor de ofertas)', () => {
+      const withLimits = (maxMonitors: number, maxMonitorSources: number, extra: object = {}) => ({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxMonitors, maxMonitorSources },
+        ...extra,
+      });
+
+      it('devolve os tetos do plano da assinatura válida', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withLimits(3, 4));
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual({ maxMonitors: 3, maxSources: 4 });
+      });
+
+      it('sem assinatura, cancelada ou vencida: 0 e 0 (recusar, nunca "sem limite")', async () => {
+        const none = { maxMonitors: 0, maxSources: 0 };
+        prisma.subscription.findUnique.mockResolvedValue(null);
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual(none);
+
+        prisma.subscription.findUnique.mockResolvedValue(withLimits(3, 4, { status: 'CANCELED' }));
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual(none);
+
+        prisma.subscription.findUnique.mockResolvedValue(
+          withLimits(3, 4, { expiresAt: new Date('2020-01-01') }),
+        );
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual(none);
+      });
+
+      it('plano sem monitor (padrão da migration) tem teto 0', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withLimits(0, 0));
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual({ maxMonitors: 0, maxSources: 0 });
+      });
+    });
+
     describe('WHATSAPP_ASSISTED acompanha WHATSAPP (#176, sem backfill)', () => {
       it('plano com WHATSAPP libera WHATSAPP_ASSISTED, mesmo sem o valor na lista da coluna', async () => {
         prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM', 'WHATSAPP']));

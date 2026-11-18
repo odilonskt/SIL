@@ -221,6 +221,29 @@ export class PlanAccessService {
     return isSubscriptionValid(subscription) ? (subscription?.plan.maxZapiSendsPerDay ?? 0) : 0;
   }
 
+  /**
+   * Tetos do monitor de ofertas no plano do usuário (change add-offer-monitor): quantos monitores e quantas fontes por
+   * monitor. Sem assinatura válida é 0, e 0 significa "o plano não inclui": quem chama trata como recusa, nunca como
+   * "sem limite".
+   */
+  async getMonitorLimits(userId: string): Promise<{ maxMonitors: number; maxSources: number }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxMonitors: true, maxMonitorSources: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription) {
+      return { maxMonitors: 0, maxSources: 0 };
+    }
+    return {
+      maxMonitors: subscription.plan.maxMonitors,
+      maxSources: subscription.plan.maxMonitorSources,
+    };
+  }
+
   /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */
   async assertCanUsePlatform(userId: string, platform: SocialPlatform): Promise<void> {
     await this.assertCanUsePlatforms(userId, [platform]);
