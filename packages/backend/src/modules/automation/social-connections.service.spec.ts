@@ -117,6 +117,17 @@ describe('SocialConnectionsService', () => {
     });
   });
 
+  describe('create: WhatsApp pela Z-API só nasce em /zapi/connections', () => {
+    it('recusa com 400, sem checar plano nem gravar nada', async () => {
+      await expect(
+        service.create('user-1', { platform: 'WHATSAPP_ZAPI', label: 'Grupo', credential: '{}' }),
+      ).rejects.toThrow('POST /zapi/connections');
+
+      expect(planAccess.assertCanUsePlatform).not.toHaveBeenCalled();
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('create: WhatsApp em envio assistido (#176)', () => {
     it('sem credencial: grava `{}` criptografado, ativa e do usuário, e passa pela checagem de plano', async () => {
       prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });

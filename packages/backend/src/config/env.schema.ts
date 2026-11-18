@@ -197,6 +197,17 @@ const envObjectSchema = z.object({
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
+  // Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios da mesma
+  // instancia (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
+  // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.
+  ZAPI_QUIET_START_HOUR: z.coerce.number().int().min(0).max(23).default(22),
+  ZAPI_QUIET_END_HOUR: z.coerce.number().int().min(0).max(23).default(7),
+  ZAPI_MIN_GAP_SECONDS: z.coerce.number().int().min(30).max(3600).default(90),
+  ZAPI_GAP_JITTER_SECONDS: z.coerce.number().int().min(0).max(1800).default(60),
+  ZAPI_MAX_WAIT_SECONDS: z.coerce.number().int().min(0).max(120).default(30),
+  ZAPI_HOURLY_CAP: z.coerce.number().int().min(1).max(60).default(10),
+
   // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
   COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),

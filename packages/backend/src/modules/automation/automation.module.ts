@@ -4,6 +4,7 @@ import { ContentModule } from '../content/content.module';
 import { CryptoModule } from '../shared/crypto/crypto.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { MarketplaceModule } from '../marketplace/marketplace.module';
+import { ZapiModule } from '../zapi/zapi.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { QueueModule } from '../shared/queue/queue.module';
 import { AutomationPipelineController } from './automation-pipeline.controller';
@@ -46,6 +47,8 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     // Conferência de preço e estoque antes de publicar: MarketplaceProviderRegistry.
     MarketplaceModule,
     CryptoModule,
+    // Publisher da Z-API (WhatsApp em grupos, não oficial).
+    ZapiModule,
     // Texto final por alvo (aviso, assinatura e limite) montado no envio: PublicationMessageService.
     ContentModule,
     // Conexão Redis do BullMQ vem de shared/queue/queue.module.ts (antes dependia

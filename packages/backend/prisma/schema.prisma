@@ -65,6 +65,7 @@ model User {
   marketplacePreviewUsages  MarketplacePreviewUsage[]
   clickDailies              AffiliateLinkClickDaily[]
   channelPerformanceDailies ChannelPerformanceDaily[]
+  zapiConsent               ZapiConsent?
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -439,6 +440,9 @@ model Plan {
   // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
   // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
   maxSocialConnections      Int?
+  // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
+  // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
+  maxZapiSendsPerDay        Int            @default(0)
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -1068,6 +1072,8 @@ enum SocialPlatform {
   NOTION
   // WhatsApp em envio assistido (#176): sem credencial nem chamada de API; o destino fica ASSISTED até o dono confirmar.
   WHATSAPP_ASSISTED
+  // WhatsApp em grupos pela Z-API (não oficial, opt-in com termo de risco). Só nasce por `POST /zapi/connections`.
+  WHATSAPP_ZAPI
 }
 
 enum SalesPostStatus {
@@ -1172,4 +1178,14 @@ model LoginAttempt {
   @@index([email, createdAt])
   @@index([ipAddress, createdAt])
   @@index([success])
+}
+
+// Aceite do termo de risco da Z-API (WhatsApp não oficial): sem ele, nenhuma conexão WHATSAPP_ZAPI é criada nem publica.
+// Uma linha por usuário; `termsVersion` guarda qual versão do termo (LegalDocument TERMS) ele leu ao aceitar.
+model ZapiConsent {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  termsVersion Int
+  acceptedAt   DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

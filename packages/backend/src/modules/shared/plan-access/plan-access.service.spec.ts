@@ -905,6 +905,50 @@ describe('PlanAccessService', () => {
       },
     );
 
+    describe('WHATSAPP_ZAPI acompanha WHATSAPP e tem teto diário próprio', () => {
+      it('plano com WHATSAPP libera WHATSAPP_ZAPI; sem WHATSAPP, 403', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(subWith(['WHATSAPP']));
+        await expect(service.assertCanUsePlatform('u1', 'WHATSAPP_ZAPI')).resolves.toBeUndefined();
+
+        prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM']));
+        await expect(service.assertCanUsePlatform('u1', 'WHATSAPP_ZAPI')).rejects.toThrow(
+          'A plataforma WHATSAPP_ZAPI não está incluída no seu plano',
+        );
+      });
+    });
+
+    describe('getZapiDailyLimit', () => {
+      const withLimit = (limit: number, extra: object = {}) => ({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { maxZapiSendsPerDay: limit },
+        ...extra,
+      });
+
+      it('devolve o teto do plano da assinatura válida', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withLimit(60));
+        await expect(service.getZapiDailyLimit('u1')).resolves.toBe(60);
+      });
+
+      it('sem assinatura, cancelada ou vencida: 0 (recusar, nunca "sem limite")', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(null);
+        await expect(service.getZapiDailyLimit('u1')).resolves.toBe(0);
+
+        prisma.subscription.findUnique.mockResolvedValue(withLimit(60, { status: 'CANCELED' }));
+        await expect(service.getZapiDailyLimit('u1')).resolves.toBe(0);
+
+        prisma.subscription.findUnique.mockResolvedValue(
+          withLimit(60, { expiresAt: new Date('2020-01-01') }),
+        );
+        await expect(service.getZapiDailyLimit('u1')).resolves.toBe(0);
+      });
+
+      it('plano que não usa Z-API tem teto 0', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withLimit(0));
+        await expect(service.getZapiDailyLimit('u1')).resolves.toBe(0);
+      });
+    });
+
     describe('WHATSAPP_ASSISTED acompanha WHATSAPP (#176, sem backfill)', () => {
       it('plano com WHATSAPP libera WHATSAPP_ASSISTED, mesmo sem o valor na lista da coluna', async () => {
         prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM', 'WHATSAPP']));

@@ -43,6 +43,8 @@ export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
  */
 export const PLATFORMS_THAT_FOLLOW: Readonly<Partial<Record<SocialPlatform, SocialPlatform>>> = {
   WHATSAPP_ASSISTED: 'WHATSAPP',
+  // A Z-API também vale com `WHATSAPP` no plano; o teto próprio (`maxZapiSendsPerDay`) é conferido à parte.
+  WHATSAPP_ZAPI: 'WHATSAPP',
 };
 
 function startOfCurrentMonth(): Date {
@@ -205,6 +207,18 @@ export class PlanAccessService {
       }
     }
     return enabled;
+  }
+
+  /**
+   * Teto diário de envios pela Z-API do plano do usuário. 0 sem assinatura válida ou quando o plano não usa Z-API:
+   * quem chama trata 0 como "recusar", nunca como "sem limite".
+   */
+  async getZapiDailyLimit(userId: string): Promise<number> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxZapiSendsPerDay: true } } },
+    });
+    return isSubscriptionValid(subscription) ? (subscription?.plan.maxZapiSendsPerDay ?? 0) : 0;
   }
 
   /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */

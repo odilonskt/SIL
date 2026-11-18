@@ -21,6 +21,8 @@ interface PlanSeed {
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
   maxSocialConnections: number | null;
+  // Envios por dia pela Z-API (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
+  maxZapiSendsPerDay: number;
   maxMarketplacePreviewsPerMonth: number;
 }
 
@@ -40,6 +42,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 1,
     maxChannelListItems: 5,
     maxSocialConnections: 0,
+    maxZapiSendsPerDay: 0,
     maxMarketplacePreviewsPerMonth: 20,
   },
   {
@@ -57,6 +60,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 3,
     maxChannelListItems: 10,
     maxSocialConnections: 1,
+    maxZapiSendsPerDay: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -74,6 +78,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 3,
     maxChannelListItems: 10,
     maxSocialConnections: 1,
+    maxZapiSendsPerDay: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -91,6 +96,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 10,
     maxChannelListItems: 30,
     maxSocialConnections: 5,
+    maxZapiSendsPerDay: 60,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -108,6 +114,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 10,
     maxChannelListItems: 30,
     maxSocialConnections: 5,
+    maxZapiSendsPerDay: 60,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -125,6 +132,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 30,
     maxChannelListItems: 100,
     maxSocialConnections: 20,
+    maxZapiSendsPerDay: 150,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -142,6 +150,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: 30,
     maxChannelListItems: 100,
     maxSocialConnections: 20,
+    maxZapiSendsPerDay: 150,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -159,6 +168,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: null,
     maxChannelListItems: null,
     maxSocialConnections: null,
+    maxZapiSendsPerDay: 300,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -176,6 +186,7 @@ const plans: PlanSeed[] = [
     maxChannelLists: null,
     maxChannelListItems: null,
     maxSocialConnections: null,
+    maxZapiSendsPerDay: 300,
     maxMarketplacePreviewsPerMonth: 200,
   },
 ];

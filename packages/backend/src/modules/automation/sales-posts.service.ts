@@ -711,10 +711,11 @@ export class SalesPostsService {
 
             const publisher = this.publisherRegistry.resolve(connection.platform);
             const credential = this.credentialCrypto.decrypt(connection.credential);
-            const result: SocialPublishResult = await publisher.publish(credential, {
-              message: publication.text,
-              imageUrl: salesPost.imageUrl ?? undefined,
-            });
+            const result: SocialPublishResult = await publisher.publish(
+              credential,
+              { message: publication.text, imageUrl: salesPost.imageUrl ?? undefined },
+              { userId: salesPost.userId, connectionId },
+            );
             return { connectionId, result };
           } catch {
             // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
