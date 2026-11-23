@@ -70,3 +70,13 @@ Os limites existentes da Z-API SHALL NOT ser alterados por esta change.
 
 - **WHEN** o usuário já usou `maxZapiSendsPerDay` envios no dia
 - **THEN** o envio é adiado, a campanha segue `ACTIVE` e nenhuma chamada ao Omni é feita
+
+### Requirement: O admin filtra a lista de modelos
+
+`GET /admin/bot-templates` SHALL aceitar `kind` (`generic` ou `custom`), `isActive` e `minTier`, aplicados na consulta ao
+banco; valor inválido SHALL resultar em 400. Cada item SHALL trazer `owner` com apenas `id` e `name`, ou `null` sem dono.
+
+#### Scenario: Só os personalizados ativos
+
+- **WHEN** o ADMIN chama `GET /admin/bot-templates?kind=custom&isActive=true`
+- **THEN** só voltam modelos com dono e ativos, e o dono não expõe e-mail

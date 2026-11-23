@@ -206,4 +206,40 @@ describe('BotTemplatesService', () => {
       expect(prisma.botTemplate.create.mock.calls[0][0].data.createdById).toBe('admin-1');
     });
   });
+
+  describe('listAll (admin) com filtros', () => {
+    const whereOf = async (filters?: Record<string, unknown>) => {
+      await service.listAll(filters);
+      return prisma.botTemplate.findMany.mock.calls[0][0].where;
+    };
+
+    it('sem filtros: where vazio', async () => {
+      expect(await whereOf()).toEqual({});
+    });
+
+    it('kind=generic e custom filtram por ownerUserId', async () => {
+      expect(await whereOf({ kind: 'generic' })).toEqual({ ownerUserId: null });
+      prisma.botTemplate.findMany.mockClear();
+      expect(await whereOf({ kind: 'custom' })).toEqual({ ownerUserId: { not: null } });
+    });
+
+    it('isActive=false não é ignorado', async () => {
+      expect(await whereOf({ isActive: false })).toEqual({ isActive: false });
+    });
+
+    it('filtros combinados', async () => {
+      expect(await whereOf({ kind: 'custom', isActive: true, minTier: 'PRO' })).toEqual({
+        ownerUserId: { not: null },
+        isActive: true,
+        minTier: 'PRO',
+      });
+    });
+
+    it('mantém o teto e traz do dono só id e name', async () => {
+      await service.listAll({});
+      const args = prisma.botTemplate.findMany.mock.calls[0][0];
+      expect(args.take).toBeDefined();
+      expect(args.select.owner).toEqual({ select: { id: true, name: true } });
+    });
+  });
 });
