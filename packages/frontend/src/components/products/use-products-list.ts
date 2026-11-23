@@ -32,6 +32,9 @@ interface ProductsListState {
   setPage: (update: (page: number) => number) => void;
   loadCategories: () => Promise<void>;
   loadProducts: () => Promise<void>;
+  productToDelete: Product | null;
+  setProductToDelete: (product: Product | null) => void;
+  isDeleting: boolean;
   handleDelete: (product: Product) => Promise<void>;
   handleStatusChange: (product: Product, action: StatusAction) => Promise<void>;
 }
@@ -52,6 +55,8 @@ export function useProductsList(): ProductsListState {
   const [stats, setStats] = useState<ProductStats | null>(null);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [error, setError] = useState("");
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
@@ -133,14 +138,15 @@ export function useProductsList(): ProductsListState {
   };
 
   const handleDelete = async (product: Product): Promise<void> => {
-    if (!window.confirm(`Excluir "${product.name}"? Essa ação não pode ser desfeita.`)) {
-      return;
-    }
+    setIsDeleting(true);
     try {
       await api.delete(`/products/${product.id}`);
       await loadProducts();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir o produto"));
+    } finally {
+      setIsDeleting(false);
+      setProductToDelete(null);
     }
   };
 
@@ -171,6 +177,9 @@ export function useProductsList(): ProductsListState {
     setPage,
     loadCategories,
     loadProducts,
+    productToDelete,
+    setProductToDelete,
+    isDeleting,
     handleDelete,
     handleStatusChange,
   };

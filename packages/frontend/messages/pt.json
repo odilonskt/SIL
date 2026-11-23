@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "Novo cupom",
       "editTitle": "Editar cupom",
+      "dialogDescription": "Preencha os dados do cupom e salve.",
       "marketplace": "Marketplace",
       "code": "Código",
       "title": "Título",

@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "새 쿠폰",
       "editTitle": "쿠폰 편집",
+      "dialogDescription": "쿠폰 정보를 입력하고 저장합니다.",
       "marketplace": "마켓플레이스",
       "code": "코드",
       "title": "제목",
