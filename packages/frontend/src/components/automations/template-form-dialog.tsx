@@ -22,14 +22,16 @@ import { getApiErrorMessage } from "@/lib/errors";
 
 import type { ContentTemplate, ProductOption } from "./types";
 
+// Mesmo conjunto fechado do backend (`TEMPLATE_VARIABLES`, content/utils/render-template.ts), em chave simples.
 const KNOWN_PLACEHOLDERS = [
-  "productName",
-  "productDescription",
-  "price",
-  "originalPrice",
-  "discountPercent",
-  "marketplace",
+  "nome",
+  "preco",
+  "preco_original",
+  "desconto",
   "link",
+  "cupom",
+  "validade",
+  "marketplace",
 ] as const;
 
 function getSubmitLabel(isSaving: boolean, isEditing: boolean): string {
@@ -54,18 +56,17 @@ type TemplateFormData = z.infer<typeof templateSchema>;
 
 function renderPreview(body: string, product: ProductOption | undefined): string {
   const facts: Record<string, string> = {
-    productName: product?.name ?? "Nome do produto",
-    productDescription: product?.description ?? "Descrição do produto",
-    price: "R$ 129,90",
-    originalPrice: "R$ 179,90",
-    discountPercent: "28%",
-    marketplace: "MERCADO_LIVRE",
+    nome: product?.name ?? "Nome do produto",
+    preco: "R$ 129,90",
+    preco_original: "R$ 179,90",
+    desconto: "28%",
     link: "https://exemplo.com/r/abc123",
+    cupom: "CUPOM10",
+    validade: "31/12",
+    marketplace: "MERCADO_LIVRE",
   };
 
-  return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key: string) =>
-    key in facts ? facts[key] : match
-  );
+  return body.replace(/\{(\w+)\}/g, (match, key: string) => (key in facts ? facts[key] : match));
 }
 
 interface TemplateFormDialogProps {
@@ -209,16 +210,14 @@ export function TemplateFormDialog({
             <textarea
               id="templateBody"
               rows={4}
-              placeholder={
-                "🔥 {{productName}} com condição especial!\n\n{{productDescription}}\n\nConfira: {{link}}"
-              }
+              placeholder={"🔥 {nome} com condição especial!\n\nConfira: {link}"}
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               {...register("body")}
               disabled={isSaving}
             />
             {errors.body && <p className="mt-1 text-sm text-destructive">{errors.body.message}</p>}
             <p className="mt-1 text-xs text-muted-foreground">
-              Placeholders disponíveis: {KNOWN_PLACEHOLDERS.map((p) => `{{${p}}}`).join(", ")}
+              Placeholders disponíveis: {KNOWN_PLACEHOLDERS.map((p) => `{${p}}`).join(", ")}
             </p>
           </div>
 
