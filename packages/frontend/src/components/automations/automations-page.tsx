@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Pencil, Plus } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -12,6 +12,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -223,25 +229,6 @@ export function AutomationsPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      {campaign.status === "ACTIVE" ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={pendingAction === `${campaign.id}:pause`}
-                          onClick={() => void runAction(campaign, "pause")}
-                        >
-                          Pausar
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={pendingAction === `${campaign.id}:activate`}
-                          onClick={() => void runAction(campaign, "activate")}
-                        >
-                          Ativar
-                        </Button>
-                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -250,14 +237,38 @@ export function AutomationsPage() {
                       >
                         Publicar agora
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label="Editar automação"
-                        onClick={() => setEditingCampaign(campaign)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Ações de ${campaign.name}`}
+                          >
+                            Ações
+                            <MoreHorizontal className="ml-2 h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {campaign.status === "ACTIVE" ? (
+                            <DropdownMenuItem
+                              disabled={pendingAction === `${campaign.id}:pause`}
+                              onClick={() => void runAction(campaign, "pause")}
+                            >
+                              Pausar
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              disabled={pendingAction === `${campaign.id}:activate`}
+                              onClick={() => void runAction(campaign, "activate")}
+                            >
+                              Ativar
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={() => setEditingCampaign(campaign)}>
+                            Editar
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </CardContent>
                 </Card>
