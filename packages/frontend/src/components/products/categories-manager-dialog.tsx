@@ -6,7 +6,13 @@ import { Trash2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,6 +41,8 @@ export function CategoriesManagerDialog({
   const [error, setError] = useState("");
   const [newName, setNewName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [removing, setRemoving] = useState<CategoryWithCount | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const load = async () => {
     setIsLoading(true);
@@ -74,9 +82,7 @@ export function CategoriesManagerDialog({
   };
 
   const handleRemove = async (category: CategoryWithCount): Promise<void> => {
-    if (!window.confirm(`Excluir a categoria "${category.name}"?`)) {
-      return;
-    }
+    setIsRemoving(true);
     setError("");
     try {
       await api.delete(`/categories/${category.id}`);
@@ -84,6 +90,9 @@ export function CategoriesManagerDialog({
       onChanged();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir a categoria"));
+    } finally {
+      setIsRemoving(false);
+      setRemoving(null);
     }
   };
 
@@ -92,6 +101,9 @@ export function CategoriesManagerDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Gerenciar categorias</DialogTitle>
+          <DialogDescription className="sr-only">
+            Crie novas categorias de produtos ou exclua as existentes.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (
@@ -129,6 +141,21 @@ export function CategoriesManagerDialog({
         </div>
 
         {renderCategoriesList()}
+
+        <ConfirmDialog
+          open={removing !== null}
+          title="Excluir categoria"
+          description={`Excluir a categoria "${removing?.name ?? ""}"?`}
+          confirmLabel="Excluir"
+          destructive
+          isPending={isRemoving}
+          onConfirm={() => {
+            if (removing) {
+              void handleRemove(removing);
+            }
+          }}
+          onCancel={() => setRemoving(null)}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -158,9 +185,7 @@ export function CategoriesManagerDialog({
               size="icon"
               className="h-8 w-8 text-destructive hover:text-destructive"
               aria-label={`Excluir categoria ${category.name}`}
-              onClick={() => {
-                void handleRemove(category);
-              }}
+              onClick={() => setRemoving(category)}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

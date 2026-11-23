@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -31,21 +32,20 @@ export function TemplatesSection({
   const [presetId, setPresetId] = useState(initialPresetId ?? null);
   const [editingTemplate, setEditingTemplate] = useState<ContentTemplate | null>(null);
   const [error, setError] = useState("");
+  const [removing, setRemoving] = useState<ContentTemplate | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const handleRemove = async (template: ContentTemplate) => {
-    if (
-      !window.confirm(
-        `Excluir o template "${template.name}"? Campanhas que usam esse template vão parar de funcionar.`
-      )
-    ) {
-      return;
-    }
+    setIsRemoving(true);
     setError("");
     try {
       await api.delete(`/content-templates/${template.id}`);
       onChanged();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir o template"));
+    } finally {
+      setIsRemoving(false);
+      setRemoving(null);
     }
   };
 
@@ -100,9 +100,7 @@ export function TemplatesSection({
                     variant="outline"
                     size="sm"
                     className="text-destructive hover:text-destructive"
-                    onClick={() => {
-                      void handleRemove(template);
-                    }}
+                    onClick={() => setRemoving(template)}
                   >
                     Excluir
                   </Button>
@@ -125,6 +123,21 @@ export function TemplatesSection({
         previewProduct={previewProduct}
         template={editingTemplate}
         onCreated={() => onChanged()}
+      />
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Excluir template"
+        description={`Excluir o template "${removing?.name ?? ""}"? Campanhas que usam esse template vão parar de funcionar.`}
+        confirmLabel="Excluir"
+        destructive
+        isPending={isRemoving}
+        onConfirm={() => {
+          if (removing) {
+            void handleRemove(removing);
+          }
+        }}
+        onCancel={() => setRemoving(null)}
       />
     </Card>
   );
