@@ -43,7 +43,15 @@ export interface AdminBotTemplate extends BotTemplate {
   categoryIds: string[];
   repeatCooldownHours: number;
   ownerUserId: string | null;
+  owner: { id: string; name: string } | null;
   isActive: boolean;
+}
+
+/** Filtros da lista de admin; todos opcionais, vão como query para o backend. */
+export interface AdminBotTemplateFilters {
+  kind?: "generic" | "custom";
+  isActive?: "true" | "false";
+  minTier?: string;
 }
 
 /** Corpo de criar/editar; `ownerUserId` ausente = bot genérico do SIL. */
@@ -76,9 +84,14 @@ export interface BotOwnerCandidate {
   email: string;
 }
 
-/** Chamadas de admin. A lista não aceita filtros no backend: a tela não filtra no cliente. */
+/** Chamadas de admin. Os filtros são aplicados pelo backend: a tela não filtra no cliente. */
 export const adminBotTemplatesApi = {
-  list: () => api.get<AdminBotTemplate[]>("/admin/bot-templates").then((r) => r.data),
+  list: (filters: AdminBotTemplateFilters = {}) =>
+    api
+      .get<AdminBotTemplate[]>("/admin/bot-templates", {
+        params: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+      })
+      .then((r) => r.data),
   create: (input: BotTemplateInput) =>
     api.post<AdminBotTemplate>("/admin/bot-templates", input).then((r) => r.data),
   update: (id: string, input: Partial<BotTemplateInput>) =>

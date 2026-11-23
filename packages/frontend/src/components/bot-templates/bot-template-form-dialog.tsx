@@ -173,8 +173,9 @@ function ToggleList({
 /** Dono do bot: busca pelo `GET /users?search=` (ADMIN); sem escolha = bot genérico do SIL. */
 function OwnerPicker({
   value,
+  initialName,
   onChange,
-}: Readonly<{ value: string; onChange: (id: string) => void }>) {
+}: Readonly<{ value: string; initialName?: string; onChange: (id: string) => void }>) {
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<BotOwnerCandidate[]>([]);
   const [owner, setOwner] = useState<BotOwnerCandidate | null>(null);
@@ -195,7 +196,8 @@ function OwnerPicker({
 
   let current = "Genérico do SIL (vale para todos)";
   if (value) {
-    current = owner ? `${owner.name} (${owner.email})` : `Cliente ${value}`;
+    // Só o nome: o e-mail aparece apenas nos resultados da busca.
+    current = owner?.id === value ? owner.name : (initialName ?? `Cliente ${value}`);
   }
 
   return (
@@ -444,7 +446,13 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
           <Controller
             name="ownerUserId"
             control={control}
-            render={({ field }) => <OwnerPicker value={field.value} onChange={field.onChange} />}
+            render={({ field }) => (
+              <OwnerPicker
+                value={field.value}
+                initialName={editing?.owner?.id === field.value ? editing.owner.name : undefined}
+                onChange={field.onChange}
+              />
+            )}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">

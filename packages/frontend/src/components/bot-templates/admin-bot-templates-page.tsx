@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MoreHorizontal } from "lucide-react";
 
@@ -17,17 +17,76 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
 import { LoadError } from "@/components/ui/load-error";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { BotTemplateFormDialog } from "./bot-template-form-dialog";
-import { adminBotTemplatesApi, type AdminBotTemplate } from "./bot-templates-api";
+import {
+  adminBotTemplatesApi,
+  type AdminBotTemplate,
+  type AdminBotTemplateFilters,
+} from "./bot-templates-api";
 
-/**
- * Admin dos bots prontos. `GET /admin/bot-templates` não aceita query: sem filtros aqui
- * (a regra do repo proíbe filtrar no cliente); eles dependem de uma mudança no backend.
- */
+const ALL = "all";
+const TIER_ORDER: PlanTier[] = ["FREE", "STARTER", "PRO", "BUSINESS", "ENTERPRISE"];
+
+/** Sentinela "all" do Select vira filtro ausente; a query só leva o que foi escolhido. */
+function toFilters(kind: string, status: string, tier: string): AdminBotTemplateFilters {
+  return {
+    kind: kind === ALL ? undefined : (kind as AdminBotTemplateFilters["kind"]),
+    isActive: status === ALL ? undefined : (status as AdminBotTemplateFilters["isActive"]),
+    minTier: tier === ALL ? undefined : tier,
+  };
+}
+
+/** Nome do dono; o id só quando o backend não devolveu o `owner`. */
+function ownerLabel(bot: AdminBotTemplate): string {
+  return bot.owner?.name ?? `Cliente ${bot.ownerUserId ?? ""}`;
+}
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: Readonly<{
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+}>) {
+  const id = `bt-filter-${label}`;
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id} className="text-sm">
+        {label}
+      </Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} aria-label={label} className="w-48">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([v, l]) => (
+            <SelectItem key={v} value={v}>
+              {l}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+/** Admin dos bots prontos. Os filtros vão ao backend (`GET /admin/bot-templates?...`), nunca no cliente. */
 export function AdminBotTemplatesPage(): React.JSX.Element {
   const [bots, setBots] = useState<AdminBotTemplate[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -37,18 +96,38 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
   const [editing, setEditing] = useState<AdminBotTemplate | null>(null);
   const [deleting, setDeleting] = useState<AdminBotTemplate | null>(null);
 
+  const [kind, setKind] = useState(ALL);
+  const [status, setStatus] = useState(ALL);
+  const [tier, setTier] = useState(ALL);
+  const hasFilter = kind !== ALL || status !== ALL || tier !== ALL;
+  // Cada carga ganha um número; resposta de carga anterior é descartada.
+  const requestSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setLoadError("");
+    setBots(null);
     try {
-      setBots(await adminBotTemplatesApi.list());
+      const list = await adminBotTemplatesApi.list(toFilters(kind, status, tier));
+      if (seq === requestSeq.current) {
+        setBots(list);
+      }
     } catch (err) {
-      setLoadError(getApiErrorMessage(err, "Erro ao carregar os bots prontos"));
+      if (seq === requestSeq.current) {
+        setLoadError(getApiErrorMessage(err, "Erro ao carregar os bots prontos"));
+      }
     }
-  }, []);
+  }, [kind, status, tier]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const clearFilters = () => {
+    setKind(ALL);
+    setStatus(ALL);
+    setTier(ALL);
+  };
 
   const replace = (saved: AdminBotTemplate) => {
     setBots((prev) =>
@@ -104,7 +183,14 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
       </div>
     );
   } else if (bots.length === 0) {
-    content = (
+    content = hasFilter ? (
+      <div className="space-y-3 py-8 text-center">
+        <p className="text-sm text-muted-foreground">Nenhum bot com esses filtros</p>
+        <Button variant="outline" size="sm" onClick={clearFilters}>
+          Limpar filtros
+        </Button>
+      </div>
+    ) : (
       <p className="py-8 text-center text-sm text-muted-foreground">
         Nenhum bot pronto criado ainda. Use &quot;Novo bot&quot; para começar.
       </p>
@@ -117,7 +203,7 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
             <div className="min-w-0">
               <p className="font-medium">{bot.name}</p>
               <p className="text-sm text-muted-foreground">
-                {bot.ownerUserId ? "Personalizado" : "Genérico do SIL"} · Plano{" "}
+                {bot.ownerUserId ? `Personalizado (${ownerLabel(bot)})` : "Genérico do SIL"} · Plano{" "}
                 {PLAN_TIER_LABEL[bot.minTier as PlanTier] ?? bot.minTier} ·{" "}
                 {bot.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(", ")}
               </p>
@@ -182,6 +268,37 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
+      <div className="flex flex-wrap items-end gap-3">
+        <FilterSelect
+          label="Tipo"
+          value={kind}
+          onChange={setKind}
+          options={[
+            [ALL, "Todos"],
+            ["generic", "Genéricos do SIL"],
+            ["custom", "Personalizados"],
+          ]}
+        />
+        <FilterSelect
+          label="Status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            [ALL, "Todos"],
+            ["true", "Ativos"],
+            ["false", "Inativos"],
+          ]}
+        />
+        <FilterSelect
+          label="Plano mínimo"
+          value={tier}
+          onChange={setTier}
+          options={[
+            [ALL, "Todos"],
+            ...TIER_ORDER.map((t): [string, string] => [t, PLAN_TIER_LABEL[t]]),
+          ]}
+        />
+      </div>
       <Card>
         <CardContent className="pt-6">{content}</CardContent>
       </Card>

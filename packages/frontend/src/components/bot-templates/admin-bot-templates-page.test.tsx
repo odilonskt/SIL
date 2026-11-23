@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { AdminBotTemplatesPage } from "./admin-bot-templates-page";
 
-const get = jest.fn<Promise<unknown>, [string]>();
+const get = jest.fn<Promise<unknown>, [string, { params?: Record<string, string> }?]>();
 const post = jest.fn<Promise<unknown>, [string, unknown?]>();
 const del = jest.fn<Promise<unknown>, [string]>();
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
   default: {
-    get: (url: string) => get(url),
+    get: (url: string, config?: { params?: Record<string, string> }) => get(url, config),
     post: (url: string, body?: unknown) => post(url, body),
     patch: jest.fn(),
     delete: (url: string) => del(url),
@@ -45,6 +45,7 @@ const BOT = {
   minRating: null,
   repeatCooldownHours: 24,
   ownerUserId: null,
+  owner: null,
   isActive: true,
 };
 
@@ -72,6 +73,78 @@ describe("AdminBotTemplatesPage", () => {
     expect(screen.getByText(/Profissional/)).toBeInTheDocument();
     expect(screen.getByText(/WhatsApp \(grupos\)/)).toBeInTheDocument();
     expect(screen.queryByText(/WHATSAPP_ZAPI/)).not.toBeInTheDocument();
+  });
+
+  async function pick(label: string, option: string) {
+    fireEvent.keyDown(await screen.findByRole("combobox", { name: label }), { key: "Enter" });
+    fireEvent.keyDown(await screen.findByRole("option", { name: option }), { key: "Enter" });
+  }
+
+  const botCalls = () => get.mock.calls.filter(([url]) => url === "/admin/bot-templates");
+
+  it("sem filtro não manda parâmetros", async () => {
+    render(<AdminBotTemplatesPage />);
+    await screen.findByText("Ofertas Tech");
+    expect(botCalls()[0][1]).toEqual({ params: {} });
+  });
+
+  it("mudar o filtro recarrega com a query certa", async () => {
+    render(<AdminBotTemplatesPage />);
+    await screen.findByText("Ofertas Tech");
+    await pick("Tipo", "Personalizados");
+    await pick("Status", "Inativos");
+    await pick("Plano mínimo", "Agência");
+    await waitFor(() => {
+      expect(botCalls().at(-1)?.[1]).toEqual({
+        params: { kind: "custom", isActive: "false", minTier: "BUSINESS" },
+      });
+    });
+  });
+
+  it("descarta a resposta antiga depois de mudar o filtro", async () => {
+    let resolveOld: ((v: unknown) => void) | undefined;
+    get.mockImplementation((url: string, config) => {
+      if (url === "/categories") {
+        return Promise.resolve({ data: [] });
+      }
+      if (!config?.params?.kind) {
+        return new Promise((r) => {
+          resolveOld = r;
+        });
+      }
+      return Promise.resolve({ data: [{ ...BOT, id: "bot-2", name: "Novo filtrado" }] });
+    });
+    render(<AdminBotTemplatesPage />);
+    await pick("Tipo", "Personalizados");
+    expect(await screen.findByText("Novo filtrado")).toBeInTheDocument();
+    resolveOld?.({ data: [BOT] });
+    await Promise.resolve();
+    expect(screen.queryByText("Ofertas Tech")).not.toBeInTheDocument();
+    expect(screen.getByText("Novo filtrado")).toBeInTheDocument();
+  });
+
+  it("mostra o nome do dono, não o id", async () => {
+    get.mockImplementation(() =>
+      Promise.resolve({
+        data: [{ ...BOT, ownerUserId: "user-99", owner: { id: "user-99", name: "Maria Souza" } }],
+      })
+    );
+    render(<AdminBotTemplatesPage />);
+    expect(await screen.findByText(/Maria Souza/)).toBeInTheDocument();
+    expect(screen.queryByText(/user-99/)).not.toBeInTheDocument();
+  });
+
+  it("vazio com filtro oferece limpar e volta a chamar sem filtros", async () => {
+    get.mockImplementation((url: string, config) =>
+      Promise.resolve({ data: url !== "/admin/bot-templates" || config?.params?.kind ? [] : [BOT] })
+    );
+    render(<AdminBotTemplatesPage />);
+    await screen.findByText("Ofertas Tech");
+    await pick("Tipo", "Personalizados");
+    expect(await screen.findByText("Nenhum bot com esses filtros")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(await screen.findByText("Ofertas Tech")).toBeInTheDocument();
+    expect(botCalls().at(-1)?.[1]).toEqual({ params: {} });
   });
 
   async function fillValidForm(interval: string) {
