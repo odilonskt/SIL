@@ -80,3 +80,14 @@ banco; valor inválido SHALL resultar em 400. Cada item SHALL trazer `owner` com
 
 - **WHEN** o ADMIN chama `GET /admin/bot-templates?kind=custom&isActive=true`
 - **THEN** só voltam modelos com dono e ativos, e o dono não expõe e-mail
+
+### Requirement: O cliente vê a análise de cada bot que ativou
+
+`GET /analytics/bots` e `GET /analytics/bots/:id` SHALL aceitar `period` (`weekly` ou `monthly`) e devolver, por bot com
+campanha do usuário logado, `campaigns`, `sent`, `clicks` (sem robôs), `clicksPerSent` (nulo com 0 envios) e até 3
+`topProducts`. O escopo SHALL vir do JWT; bot sem campanha do usuário SHALL responder 404.
+
+#### Scenario: Bot de outro usuário
+
+- **WHEN** o usuário chama `GET /analytics/bots/:id` com um bot em que não tem campanha
+- **THEN** a resposta é 404, igual à de um id inexistente

@@ -242,6 +242,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-ANLT-011 | Painel admin | implementada | `analytics/analytics.controller.ts:14-19` | P3 | |
 | BR-ANLT-012 | Linha do tempo de atividade | implementada | `activity/activity.service.ts:10-60` | P3 | |
 | BR-ANLT-013 | Tabelas de análise derivadas (rollup e correlação) | implementada | `analytics/analytics-rollup.service.ts`, `analytics/channel-performance.service.ts` | P2 | |
+| BR-ANLT-014 | Análise por bot pronto (envios, cliques, cliques por envio, top produtos) | implementada | `analytics/bot-analytics.service.ts` | P2 | |
 
 ## Segurança e conformidade ([SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md))
 
