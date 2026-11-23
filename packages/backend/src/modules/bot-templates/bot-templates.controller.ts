@@ -34,6 +34,12 @@ export class BotTemplatesController {
     return this.service.listVisible(user.userId);
   }
 
+  /** Antes de `:id`: senão "usage" seria lido como id e recusado pelo ParseUUIDPipe. */
+  @Get('usage')
+  usage(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.usage(user.userId);
+  }
+
   @Get(':id')
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.findVisible(user.userId, id);

@@ -52,6 +52,10 @@ export class BotTemplatesService {
     private readonly planAccess: PlanAccessService,
   ) {}
 
+  usage(userId: string) {
+    return this.planAccess.getBotUsage(userId);
+  }
+
   async listVisible(userId: string) {
     const tier = await this.planAccess.getPlanTier(userId);
     return this.prisma.botTemplate.findMany({

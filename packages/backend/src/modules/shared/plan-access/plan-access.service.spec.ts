@@ -1099,4 +1099,27 @@ describe('PlanAccessService', () => {
       await expect(run(txWith(2, 1))).resolves.toBeUndefined();
     });
   });
+
+  describe('getBotUsage (galeria de bots, #580)', () => {
+    const usageWith = (sub: unknown, used: number) => {
+      const db = {
+        subscription: { findUnique: jest.fn().mockResolvedValue(sub) },
+        campaign: { count: jest.fn().mockResolvedValue(used) },
+      };
+      return new PlanAccessService(
+        db as unknown as PrismaService,
+        config as unknown as ConfigService,
+      );
+    };
+
+    it('assinatura válida: devolve usados e o teto do plano', async () => {
+      const svc = usageWith({ status: 'ACTIVE', expiresAt: null, plan: { maxActiveBots: 3 } }, 2);
+      await expect(svc.getBotUsage('user-1')).resolves.toEqual({ used: 2, limit: 3 });
+    });
+
+    it('sem assinatura válida: teto 0, nunca o do plano', async () => {
+      const svc = usageWith({ status: 'CANCELED', expiresAt: null, plan: { maxActiveBots: 3 } }, 1);
+      await expect(svc.getBotUsage('user-1')).resolves.toEqual({ used: 1, limit: 0 });
+    });
+  });
 });
