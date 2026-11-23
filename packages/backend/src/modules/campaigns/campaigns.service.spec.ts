@@ -474,6 +474,7 @@ describe('CampaignsService', () => {
       prisma.feedback.groupBy.mockResolvedValue([]);
       // Credencial buscada no ponto de publicar, escopada por dono: o detalhe da campanha não a traz.
       prisma.socialConnection.findFirst.mockResolvedValue({
+        id: 'conn-1',
         platform: 'TELEGRAM',
         credential: 'enc',
       });
@@ -1076,9 +1077,11 @@ describe('CampaignsService', () => {
           }),
         );
         expect(publisher.publish).toHaveBeenCalledTimes(1);
-        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
-          message: 'mensagem gravada',
-        });
+        expect(publisher.publish).toHaveBeenCalledWith(
+          'decrypted',
+          { message: 'mensagem gravada' },
+          expect.objectContaining({ userId: 'user-1' }),
+        );
         expect(prisma.salesPost.update).toHaveBeenCalledWith(
           expect.objectContaining({ where: { id: 'existing-post' }, data: { status: 'SENT' } }),
         );
@@ -1158,13 +1161,16 @@ describe('CampaignsService', () => {
 
         expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith({
           where: { id: 'conn-1', userId: 'user-1' },
-          select: { platform: true, credential: true },
+          select: { id: true, platform: true, credential: true },
         });
         expect(credentialCrypto.decrypt).toHaveBeenCalledWith('enc');
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('TELEGRAM');
-        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
-          message: expect.any(String),
-        });
+        // A Z-API recusa a publicação sem o contexto { userId, connectionId } (zapi.publisher.ts).
+        expect(publisher.publish).toHaveBeenCalledWith(
+          'decrypted',
+          { message: expect.any(String) },
+          { userId: 'user-1', connectionId: 'conn-1' },
+        );
       });
 
       it('conexão que não é do usuário (a consulta não acha): 404 e o publisher não é chamado', async () => {

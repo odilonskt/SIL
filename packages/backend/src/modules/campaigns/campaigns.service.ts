@@ -81,10 +81,7 @@ function isUniqueConstraintViolation(error: unknown): boolean {
 
 /** Por que uma execução não publicou (#125): a etapa do funil de elegibilidade que esvaziou. */
 export type CampaignSkipReason =
-  | 'NO_PRODUCT_MATCH'
-  | 'NO_VALID_COUPON'
-  | 'NO_LINK'
-  | 'ALL_RECENTLY_POSTED';
+  'NO_PRODUCT_MATCH' | 'NO_VALID_COUPON' | 'NO_LINK' | 'ALL_RECENTLY_POSTED';
 
 @Injectable()
 export class CampaignsService {
@@ -498,7 +495,7 @@ export class CampaignsService {
   private async getOwnedConnectionForPublish(userId: string, connectionId: string) {
     const connection = await this.prisma.socialConnection.findFirst({
       where: { id: connectionId, userId },
-      select: { platform: true, credential: true },
+      select: { id: true, platform: true, credential: true },
     });
     if (!connection) {
       throw new NotFoundException('Conexão não encontrada');
@@ -529,13 +526,18 @@ export class CampaignsService {
     campaignId: string,
     salesPost: { id: string; status: string },
     message: string,
-    connection: { platform: SocialPlatform; credential: string },
+    connection: { id: string; platform: SocialPlatform; credential: string },
   ) {
     let result: SocialPublishResult;
     try {
       const publisher = this.publisherRegistry.resolve(connection.platform);
       const credential = this.credentialCrypto.decrypt(connection.credential);
-      result = await publisher.publish(credential, { message });
+      // O contexto é exigido pela Z-API (limites por usuário e por conexão); os demais publishers o ignoram.
+      result = await publisher.publish(
+        credential,
+        { message },
+        { userId, connectionId: connection.id },
+      );
     } catch {
       result = { success: false, errorMessage: 'Erro inesperado ao publicar' };
     }
