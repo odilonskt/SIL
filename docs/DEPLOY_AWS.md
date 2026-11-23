@@ -79,8 +79,12 @@ Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
 | Onde | O que guarda |
 | --- | --- |
 | `.env` local | só desenvolvimento, com chaves de **teste** (Stripe `sk_test_`, bots de teste). Nunca commitado, nunca com chave live. |
-| AWS Secrets Manager (`sil/prod/app`) | produção: `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, tokens dos bots (Telegram, Discord), `TELEGRAM_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Injetados na tarefa pela task definition (`secrets`). |
+| AWS Secrets Manager (`sil/prod/app`) | produção: `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, tokens dos bots (Telegram, Discord), `TELEGRAM_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_USER`, `SMTP_PASSWORD`. Injetados na tarefa pela task definition (`secrets`). |
 | GitHub (vars) | só identificadores não secretos (ARNs, nomes, URLs). Nenhum segredo de aplicação. |
+
+Variáveis **não secretas** vão direto na task definition do backend: `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`,
+`API_BASE_URL=https://api.<dominio>`, `FRONTEND_URL=https://app.<dominio>`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+`MAIL_FROM` (o `EMAIL_PROVIDER` só aceita `smtp`; Amazon SES funciona pela interface SMTP).
 
 Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; Stripe live e test nunca se misturam
 (o webhook secret é do endpoint live); chave Stripe restrita ao que o app usa; rotacione tokens de bot e chaves da Stripe

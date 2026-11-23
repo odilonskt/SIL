@@ -283,6 +283,18 @@ for k in JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET; do
   ask_secret "$k" "$k (Enter = gerar):"
   [[ -n "${!k}" ]] || { printf -v "$k" '%s' "$(openssl rand -hex 32)"; note "$k gerado (64 hex)"; }
 done
+open_url "https://${AWS_REGION}.console.aws.amazon.com/rds/home?region=${AWS_REGION}#databases:"
+step "RDS → sua instância → Connectivity: copie o Endpoint. Monte: postgresql://USUARIO:SENHA@ENDPOINT:5432/BANCO?sslmode=require"
+note "Senha com @ : / ? # precisa de percent-encoding (ex.: @ vira %40)."
+ask_secret DATABASE_URL "DATABASE_URL:"
+[[ "$DATABASE_URL" == postgres*://* ]] || { warn "DATABASE_URL precisa começar com postgresql://"; exit 1; }
+open_url "https://${AWS_REGION}.console.aws.amazon.com/elasticache/home?region=${AWS_REGION}#/redis"
+step "ElastiCache → seu cluster: copie o Primary endpoint. Com criptografia em trânsito: rediss://:TOKEN@ENDPOINT:6379"
+ask_secret REDIS_URL "REDIS_URL:"
+[[ "$REDIS_URL" == redis*://* ]] || { warn "REDIS_URL precisa começar com redis:// ou rediss://; sem ela filas e rate limit param"; exit 1; }
+step "E-mail: o backend só fala SMTP. Se for o Amazon SES, gere as credenciais SMTP em SES → SMTP settings (não são as chaves IAM)."
+ask_secret SMTP_USER "SMTP_USER:"
+ask_secret SMTP_PASSWORD "SMTP_PASSWORD:"
 open_url "https://t.me/BotFather"
 step "BotFather → /mybots → seu bot → API Token."
 ask_secret TELEGRAM_BOT_TOKEN "TELEGRAM_BOT_TOKEN:"
@@ -302,7 +314,7 @@ confirm "Gravar o segredo $SEGREDO_ID em $AWS_REGION?" || { SKIPPED+=("segredos 
 _tmp=$(umask 077; mktemp); trap 'rm -f "$_tmp"' EXIT
 export JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
 python3 -I -c 'import json,os
-k="JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET".split()
+k="JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD".split()
 print(json.dumps({x:os.environ[x] for x in k if os.environ.get(x)}))' > "$_tmp"
 # Sem o valor na linha de comando (não aparece em `ps`): o JSON vai por arquivo temporário 0600, apagado ao sair.
 if (( SEGREDO_EXISTE )); then
