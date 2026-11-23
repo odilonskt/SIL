@@ -27,6 +27,7 @@ const PLATFORM_NAMES: Readonly<Record<string, string>> = {
   TELEGRAM: "Telegram",
   DISCORD: "Discord",
   WHATSAPP: "WhatsApp",
+  WHATSAPP_ASSISTED: "WhatsApp (envio assistido)",
   INSTAGRAM: "Instagram",
   SAAS_FEED: "Feed",
   X: "X",

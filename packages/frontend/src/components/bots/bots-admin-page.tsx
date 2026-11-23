@@ -19,14 +19,16 @@ import { SkeletonList, SkeletonRegion, SkeletonTable } from "@/components/ui/ske
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
-type Platform = "TELEGRAM" | "DISCORD" | "WHATSAPP" | "INSTAGRAM" | "SAAS_FEED" | "X";
+type Platform =
+  "TELEGRAM" | "DISCORD" | "WHATSAPP" | "WHATSAPP_ASSISTED" | "INSTAGRAM" | "SAAS_FEED" | "X";
 
-type LogStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
+type LogStatus = "DRAFT" | "SCHEDULED" | "ASSISTED" | "SENT" | "FAILED" | "CANCELED";
 
 const PLATFORM_LABEL: Record<Platform, string> = {
   TELEGRAM: "Telegram",
   DISCORD: "Discord",
   WHATSAPP: "WhatsApp",
+  WHATSAPP_ASSISTED: "WhatsApp (envio assistido)",
   INSTAGRAM: "Instagram",
   SAAS_FEED: "Feed do SaaS",
   X: "X (Twitter)",
@@ -35,6 +37,7 @@ const PLATFORM_LABEL: Record<Platform, string> = {
 const LOG_STATUS_LABEL: Record<LogStatus, string> = {
   DRAFT: "Rascunho",
   SCHEDULED: "Agendado",
+  ASSISTED: "Aguardando envio manual",
   SENT: "Enviado",
   FAILED: "Falhou",
   CANCELED: "Cancelado",
@@ -43,6 +46,7 @@ const LOG_STATUS_LABEL: Record<LogStatus, string> = {
 const LOG_STATUS_VARIANT: Record<LogStatus, "default" | "destructive" | "outline" | "secondary"> = {
   DRAFT: "outline",
   SCHEDULED: "secondary",
+  ASSISTED: "secondary",
   SENT: "default",
   FAILED: "destructive",
   CANCELED: "outline",

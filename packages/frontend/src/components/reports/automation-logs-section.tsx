@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { PLATFORM_LABEL, type SocialPlatform } from "@/components/automations/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 
 interface AutomationLog {
   id: string;
-  status: "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
+  status: "DRAFT" | "SCHEDULED" | "ASSISTED" | "SENT" | "FAILED" | "CANCELED";
   sentAt: string | null;
   errorMessage: string | null;
   salesPost: { id: string; message: string; createdAt: string };
@@ -25,9 +26,21 @@ const STATUS_VARIANT: Record<
   SENT: "default",
   FAILED: "destructive",
   SCHEDULED: "secondary",
+  ASSISTED: "secondary",
   DRAFT: "outline",
   CANCELED: "outline",
 };
+
+const STATUS_TEXT: Record<AutomationLog["status"], string> = {
+  DRAFT: "Rascunho",
+  SCHEDULED: "Agendado",
+  ASSISTED: "Aguardando envio manual",
+  SENT: "Enviado",
+  FAILED: "Falhou",
+  CANCELED: "Cancelado",
+};
+
+const platformName = (p: string): string => PLATFORM_LABEL[p as SocialPlatform] ?? p;
 
 /** Visão de ANALYST/ADMIN: log de publicações de todos os bots/canais, pra auditoria cross-user. */
 export function AutomationLogsSection() {
@@ -82,9 +95,9 @@ export function AutomationLogsSection() {
                 <div className="min-w-0 flex-1">
                   <p
                     className="truncate font-medium"
-                    title={`${log.connection.platform} — ${log.connection.label}`}
+                    title={`${platformName(log.connection.platform)} — ${log.connection.label}`}
                   >
-                    {log.connection.platform} — {log.connection.label}
+                    {platformName(log.connection.platform)} — {log.connection.label}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {log.connection.user.name}
@@ -97,7 +110,7 @@ export function AutomationLogsSection() {
                       {new Date(log.sentAt).toLocaleString("pt-BR")}
                     </span>
                   )}
-                  <Badge variant={STATUS_VARIANT[log.status]}>{log.status}</Badge>
+                  <Badge variant={STATUS_VARIANT[log.status]}>{STATUS_TEXT[log.status]}</Badge>
                 </div>
               </li>
             ))}
