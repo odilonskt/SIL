@@ -959,7 +959,10 @@ describe('PlanAccessService', () => {
 
       it('devolve os tetos do plano da assinatura válida', async () => {
         prisma.subscription.findUnique.mockResolvedValue(withLimits(3, 4));
-        await expect(service.getMonitorLimits('u1')).resolves.toEqual({ maxMonitors: 3, maxSources: 4 });
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual({
+          maxMonitors: 3,
+          maxSources: 4,
+        });
       });
 
       it('sem assinatura, cancelada ou vencida: 0 e 0 (recusar, nunca "sem limite")', async () => {
@@ -978,7 +981,10 @@ describe('PlanAccessService', () => {
 
       it('plano sem monitor (padrão da migration) tem teto 0', async () => {
         prisma.subscription.findUnique.mockResolvedValue(withLimits(0, 0));
-        await expect(service.getMonitorLimits('u1')).resolves.toEqual({ maxMonitors: 0, maxSources: 0 });
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual({
+          maxMonitors: 0,
+          maxSources: 0,
+        });
       });
     });
 
@@ -1050,6 +1056,47 @@ describe('PlanAccessService', () => {
           .filter((platform) => !followers.includes(platform))
           .sort(),
       );
+    });
+  });
+
+  describe('assertCanActivateBot (bots prontos ativos, #578)', () => {
+    const txWith = (maxActiveBots: number, used = 0, status = 'ACTIVE') => ({
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      subscription: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status, expiresAt: null, plan: { maxActiveBots } }),
+      },
+      campaign: { count: jest.fn().mockResolvedValue(used) },
+    });
+    const run = (tx: ReturnType<typeof txWith>) =>
+      service.assertCanActivateBot('user-1', tx as unknown as PrismaService);
+
+    it('plano com 0 bots: 403 sem contar', async () => {
+      const tx = txWith(0);
+      await expect(run(tx)).rejects.toThrow('Seu plano não inclui bots prontos');
+      expect(tx.campaign.count).not.toHaveBeenCalled();
+    });
+
+    it('assinatura inválida: 403', async () => {
+      await expect(run(txWith(3, 0, 'CANCELED'))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('teto atingido: 403; conta só campanhas de bot em ACTIVE ou DRAFT, sob a trava', async () => {
+      const tx = txWith(2, 2);
+      await expect(run(tx)).rejects.toThrow('Limite de 2 bots ativos do seu plano atingido');
+      expect(tx.$executeRaw).toHaveBeenCalled();
+      expect(tx.campaign.count).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-1',
+          botTemplateId: { not: null },
+          status: { in: ['ACTIVE', 'DRAFT'] },
+        },
+      });
+    });
+
+    it('abaixo do teto: passa', async () => {
+      await expect(run(txWith(2, 1))).resolves.toBeUndefined();
     });
   });
 });

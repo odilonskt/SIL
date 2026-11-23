@@ -34,6 +34,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
 | [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md) | WhatsApp em grupos pela Z-API (opt-in com termo de risco): rotas `/zapi`, regra de grupo (bot admin + só admin fala), limites anti-banimento, camadas DDD e como alterar |
+| [BOT_TEMPLATES.md](BOT_TEMPLATES.md) | Bots prontos por plano (#578): modelo do admin, rotas `/bots/templates` e `/admin/bot-templates`, ativação, teto `maxActiveBots` |
 | [MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md) | Monitor de ofertas (leitura de grupos e páginas): migration, ordem de deploy, verificação, rollback, tetos por plano, teste ao vivo, trocar de provedor, extração para microsserviço |
 | [LGPD_MONITOR.md](LGPD_MONITOR.md) | LGPD do monitor: papéis, dados tratados e não tratados, base legal, teste de balanceamento, retenção (rascunho para advogado) |
 | [ANALISE_FUNCIONAL_DIVULGANINJA.md](ANALISE_FUNCIONAL_DIVULGANINJA.md) | Análise funcional de um concorrente a partir de fontes públicas (COMPROVADO/INFERIDO/NÃO CONFIRMADO), comparação com o SIL e roadmap |

@@ -117,6 +117,10 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CAMP-021 | Excluir template/conexão preserva campanhas | contraditória | `prisma/schema.prisma:571-573` | P1 | sim |
 | BR-CAMP-022 | TikTok Shop não é alvo de campanha | ausente | `campaigns/campaigns.service.ts:57-87` | P2 | |
 | BR-CAMP-023 | Limite de campanhas por plano | ausente | `campaigns/campaigns.service.ts:57-87` | P3 | |
+| BR-CAMP-024 | Bot pronto visível conforme conta e plano (404 fora) | implementada | `modules/bot-templates/application/bot-templates.service.ts` | P1 | |
+| BR-CAMP-025 | Teto de bots prontos ativos (`maxActiveBots`) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
+| BR-CAMP-026 | Ativar bot só aperta o modelo (400) | implementada | `bot-templates/domain/bot-template-policy.ts` | P1 | |
+| BR-CAMP-027 | Ativar bot cria ContentTemplate + Campaign DRAFT | implementada | `modules/bot-templates/application/bot-templates.service.ts` | P1 | |
 
 ## Conteúdo ([CONTENT.md](CONTENT.md))
 

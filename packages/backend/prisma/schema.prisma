@@ -44,6 +44,7 @@ model User {
   contentTemplates          ContentTemplate[]
   channelSignatures         ChannelSignature[]
   campaigns                 Campaign[]
+  botTemplates              BotTemplate[]
   passwordResetTokens       PasswordResetToken[]
   notifications             Notification[]
   requestLogs               RequestLog[]
@@ -445,6 +446,8 @@ model Plan {
   // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
   // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
   maxZapiSendsPerDay        Int            @default(0)
+  // Bots prontos ativos (#578): campanhas com botTemplateId em ACTIVE ou DRAFT. 0 = nenhum; o dono define por plano.
+  maxActiveBots             Int            @default(0)
   // Monitor de ofertas (change add-offer-monitor): quantos monitores e quantas fontes por monitor o plano permite.
   // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
   maxMonitors               Int            @default(0)
@@ -812,10 +815,44 @@ model Campaign {
   connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   products           CampaignProduct[]
   posts              SalesPost[]
+  /// Bot pronto que gerou a campanha (#578); nulo em campanha criada à mão.
+  botTemplateId      String?
+  botTemplate        BotTemplate?         @relation(fields: [botTemplateId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([templateId])
   @@index([connectionId])
+  @@index([botTemplateId])
+}
+
+/// Bot pronto (#578): modelo de campanha criado pelo ADMIN. Ativar copia o texto e cria uma Campaign DRAFT.
+model BotTemplate {
+  id                  String               @id @default(uuid())
+  name                String
+  description         String
+  body                String
+  categoryIds         String[]
+  platforms           SocialPlatform[]
+  minTier             PlanTier
+  /// Nulo = catálogo de todos; preenchido = bot personalizado só desse usuário.
+  ownerUserId         String?
+  intervalMinutes     Int
+  approvalMode        CampaignApprovalMode @default(AUTOMATIC)
+  minPrice            Float?
+  maxPrice            Float?
+  minDiscountPercent  Float?
+  minRating           Float?
+  repeatCooldownHours Int                  @default(24)
+  isActive            Boolean              @default(true)
+  /// Admin que criou (sem FK: apagar o admin não apaga o catálogo).
+  createdById         String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  owner               User?                @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  campaigns           Campaign[]
+
+  @@index([ownerUserId])
+  @@index([isActive, minTier])
 }
 
 model CampaignProduct {
