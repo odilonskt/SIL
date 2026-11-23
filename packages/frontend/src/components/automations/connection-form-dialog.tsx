@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -89,6 +90,9 @@ export function ConnectionFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Conectar canal</DialogTitle>
+          <DialogDescription className="sr-only">
+            Informe as credenciais do canal que será conectado.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (

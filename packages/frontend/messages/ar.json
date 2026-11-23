@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "قسيمة جديدة",
       "editTitle": "تعديل القسيمة",
+      "dialogDescription": "املأ بيانات القسيمة ثم احفظها.",
       "marketplace": "المتجر",
       "code": "الرمز",
       "title": "العنوان",
