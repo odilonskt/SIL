@@ -541,6 +541,23 @@ export class PlanAccessService {
     }
   }
 
+  /** Bots prontos ativos do usuário e o teto do plano, só leitura, para a galeria. Mesma contagem de `assertCanActivateBot`. */
+  async getBotUsage(userId: string): Promise<{ used: number; limit: number }> {
+    const [subscription, used] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+      }),
+      this.prisma.campaign.count({
+        where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+      }),
+    ]);
+    return {
+      used,
+      limit: isSubscriptionValid(subscription) ? (subscription?.plan.maxActiveBots ?? 0) : 0,
+    };
+  }
+
   /**
    * Teto de grupos/canais conectados (`Plan.maxSocialConnections`; nulo = ilimitado, 0 = nenhum). Único ponto da
    * regra: todo caminho que cria `SocialConnection` chama isto DENTRO da transação da criação. A trava por usuário

@@ -1,0 +1,188 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import Link from "next/link";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { zapiApi } from "@/components/zapi/zapi-api";
+import { ZapiConsentCard } from "@/components/zapi/zapi-consent-card";
+import { ZapiGroupsCard } from "@/components/zapi/zapi-groups-card";
+import { ZapiPairingCard } from "@/components/zapi/zapi-pairing-card";
+import type { ZapiChannelAuth, ZapiConnection, ZapiConsent } from "@/components/zapi/zapi-types";
+import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
+
+import { botTemplatesApi, type ActivatedCampaign, type BotTemplate } from "./bot-templates-api";
+
+interface BotActivationWizardProps {
+  bot: BotTemplate;
+  onCancel: () => void;
+  /** Depois de criar a campanha, a galeria recarrega o uso do plano. */
+  onActivated: () => void;
+}
+
+const ACTIVATE_ERRORS: Record<number, string> = {
+  404: "Bot ou grupo não encontrado. Atualize a página e tente de novo.",
+};
+
+/**
+ * Assistente do cliente: bot escolhido, grupo (QR Code e declaração, pelos cartões da Z-API) e criação da campanha.
+ * Não decide regra de plano nem de limite: o backend recusa e a tela só mostra a mensagem.
+ */
+export function BotActivationWizard({
+  bot,
+  onCancel,
+  onActivated,
+}: Readonly<BotActivationWizardProps>): React.JSX.Element {
+  const [consent, setConsent] = useState<ZapiConsent | null>(null);
+  const [connections, setConnections] = useState<ZapiConnection[]>([]);
+  const [auth, setAuth] = useState<ZapiChannelAuth | null>(null);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [showNew, setShowNew] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [created, setCreated] = useState<ActivatedCampaign | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([zapiApi.getConsent(), zapiApi.listConnections()])
+      .then(([loadedConsent, loadedConnections]) => {
+        if (cancelled) {
+          return;
+        }
+        setConsent(loadedConsent);
+        setConnections(loadedConnections);
+        setShowNew(loadedConnections.length === 0);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err, "Erro ao carregar seus grupos"));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const activate = async () => {
+    if (!chosenId || isSaving) {
+      return;
+    } // evita criar duas campanhas com clique duplo
+    setIsSaving(true);
+    setError("");
+    try {
+      setCreated(await botTemplatesApi.activate(bot.id, chosenId));
+      onActivated();
+    } catch (err) {
+      const status = getApiErrorStatus(err);
+      setError(
+        (status === undefined ? undefined : ACTIVATE_ERRORS[status]) ??
+          getApiErrorMessage(err, "Erro ao criar o bot")
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (created) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Bot criado como rascunho</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p>
+            A campanha <strong>{created.name}</strong> ainda não publicou nada. Revise e ative em{" "}
+            <Link href="/automations" className="underline underline-offset-4">
+              Automações
+            </Link>
+            .
+          </p>
+          <Button variant="outline" onClick={onCancel}>
+            Voltar aos bots
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const activeConnections = connections.filter((c) => c.isActive);
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Usar o bot: {bot.name}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>{bot.description}</p>
+          <p>Publica a cada {bot.intervalMinutes} minutos, dentro dos limites do seu plano.</p>
+        </CardContent>
+      </Card>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">1. Escolha o grupo</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {activeConnections.length > 0 && (
+            <ul className="space-y-2">
+              {activeConnections.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-2">
+                  <span className="text-sm">{c.label}</span>
+                  <Button
+                    size="sm"
+                    variant={chosenId === c.id ? "default" : "outline"}
+                    aria-pressed={chosenId === c.id}
+                    onClick={() => setChosenId(c.id)}
+                  >
+                    {chosenId === c.id ? "Escolhido" : "Usar este grupo"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!showNew && (
+            <Button variant="outline" size="sm" onClick={() => setShowNew(true)}>
+              Conectar um novo grupo
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {showNew && (
+        <div className="space-y-4">
+          {consent && <ZapiConsentCard consent={consent} onAccepted={setConsent} />}
+          <ZapiPairingCard enabled={consent?.accepted === true} onConnected={(a) => setAuth(a)} />
+          {consent?.accepted && (
+            <ZapiGroupsCard
+              auth={auth}
+              onConnected={(connection) => {
+                setConnections((current) => [connection, ...current]);
+                setChosenId(connection.id);
+                setShowNew(false);
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={!chosenId || isSaving} onClick={() => void activate()}>
+          {isSaving ? "Criando..." : "Criar o bot"}
+        </Button>
+        <Button variant="outline" onClick={onCancel} disabled={isSaving}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
+  );
+}
