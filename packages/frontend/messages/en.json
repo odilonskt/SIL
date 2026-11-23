@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "New coupon",
       "editTitle": "Edit coupon",
+      "dialogDescription": "Fill in the coupon details and save.",
       "marketplace": "Marketplace",
       "code": "Code",
       "title": "Title",

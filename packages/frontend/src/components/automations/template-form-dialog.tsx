@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -156,6 +157,9 @@ export function TemplateFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{template ? "Editar template" : "Novo template de conteúdo"}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Defina o texto do template usado nas postagens das automações.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (
