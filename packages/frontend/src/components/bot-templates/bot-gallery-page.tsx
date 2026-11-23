@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { BotActivationWizard } from "./bot-activation-wizard";
+import { BotAnalyticsSection } from "./bot-analytics-section";
 import { botTemplatesApi, type BotTemplate, type BotUsage } from "./bot-templates-api";
 
 /** Galeria de bots prontos que a conta e o plano liberam. Texto, filtros e limites vêm da API. */
@@ -112,6 +113,8 @@ export function BotGalleryPage(): React.JSX.Element {
           </li>
         ))}
       </ul>
+
+      <BotAnalyticsSection />
     </div>
   );
 }
