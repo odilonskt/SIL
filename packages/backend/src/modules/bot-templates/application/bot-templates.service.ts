@@ -12,6 +12,7 @@ import { looserOverrides, visibleBotsWhere } from '../domain/bot-template-policy
 import {
   ActivateBotTemplateDto,
   CreateBotTemplateDto,
+  ListBotTemplatesQueryDto,
   UpdateBotTemplateDto,
 } from '../dto/bot-template.dto';
 
@@ -39,6 +40,8 @@ const CLIENT_SELECT = {
 const ADMIN_SELECT = {
   ...CLIENT_SELECT,
   ownerUserId: true,
+  // Só id e nome do dono: nunca e-mail nem outros campos do usuário.
+  owner: { select: { id: true, name: true } },
   isActive: true,
   createdById: true,
   createdAt: true,
@@ -162,8 +165,14 @@ export class BotTemplatesService {
     });
   }
 
-  listAll() {
+  listAll(filters: ListBotTemplatesQueryDto = {}) {
+    const { kind, isActive, minTier } = filters;
     return this.prisma.botTemplate.findMany({
+      where: {
+        ...(kind && { ownerUserId: kind === 'generic' ? null : { not: null } }),
+        ...(isActive !== undefined && { isActive }),
+        ...(minTier && { minTier }),
+      },
       select: ADMIN_SELECT,
       orderBy: { createdAt: 'desc' },
       take: MAX_LIST_ITEMS,

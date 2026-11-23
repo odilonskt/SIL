@@ -14,6 +14,10 @@ o fluxo de campanhas já executa, então limites de plano e anti-banimento conti
 | `POST /bots/templates/:id/activate` | cliente | `{ connectionId, intervalMinutes?, minPrice?, maxPrice?, minDiscountPercent?, minRating? }` |
 | `GET/POST /admin/bot-templates`, `PATCH/DELETE /admin/bot-templates/:id` | `ADMIN` | CRUD do modelo (`intervalMinutes >= 5`) |
 
+`GET /admin/bot-templates` aceita filtros opcionais na query string (valor inválido = 400; sem query, lista tudo até o
+teto): `kind=generic|custom` (sem dono = catálogo, com dono = personalizado), `isActive=true|false` e
+`minTier=FREE|STARTER|PRO`. Cada item traz `ownerUserId` e `owner: { id, name } | null` (nunca o e-mail do dono).
+
 ## Ativação
 
 1. Assinatura válida (403), bot visível (404), filtros só apertam o modelo (400, BR-CAMP-026).

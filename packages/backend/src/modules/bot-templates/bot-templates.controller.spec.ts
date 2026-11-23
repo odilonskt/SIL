@@ -5,10 +5,13 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { AdminBotTemplatesController, BotTemplatesController } from './bot-templates.controller';
 
-/** Contexto HTTP do handler `create` do admin, como o Nest monta. */
-function adminCreateContext(userId: string): ExecutionContext {
+/** Contexto HTTP de um handler do admin, como o Nest monta. */
+function adminContext(
+  userId: string,
+  handler: keyof AdminBotTemplatesController = 'create',
+): ExecutionContext {
   return {
-    getHandler: () => AdminBotTemplatesController.prototype.create,
+    getHandler: () => AdminBotTemplatesController.prototype[handler],
     getClass: () => AdminBotTemplatesController,
     switchToHttp: () => ({ getRequest: () => ({ user: { userId } }) }),
   } as unknown as ExecutionContext;
@@ -25,13 +28,19 @@ describe('rotas de bots prontos', () => {
   });
 
   it('usuário comum em POST /admin/bot-templates: 403 antes do handler', async () => {
-    await expect(guardFor('USER').canActivate(adminCreateContext('u1'))).rejects.toBeInstanceOf(
+    await expect(guardFor('USER').canActivate(adminContext('u1'))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('usuário comum em GET /admin/bot-templates com filtros: 403', async () => {
+    await expect(guardFor('USER').canActivate(adminContext('u1', 'list'))).rejects.toBeInstanceOf(
       ForbiddenException,
     );
   });
 
   it('ADMIN passa', async () => {
-    await expect(guardFor('ADMIN').canActivate(adminCreateContext('a1'))).resolves.toBe(true);
+    await expect(guardFor('ADMIN').canActivate(adminContext('a1'))).resolves.toBe(true);
   });
 
   it('rotas do cliente não exigem papel (só JWT e rate limit globais)', () => {

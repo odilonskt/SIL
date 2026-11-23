@@ -15,6 +15,8 @@ Rodar com 1 worker: `node ../../node_modules/jest/bin/jest.js <padrão> --maxWor
 - [x] 1.7 Specs de segurança: bot alheio → 404; conexão alheia → 404; override não afrouxa o modelo
 - [x] 1.8 Docs: `docs/BOT_TEMPLATES.md`, linha em `docs/README.md`, novas BR- em `docs/business-rules/CAMPAIGNS.md` e no catálogo
 
+- [x] 1.9 Lista do admin com filtros `kind`, `isActive`, `minTier` e `owner { id, name }` (#579). Verificar: `jest bot-templates`
+
 ## 2. Frontend (issues separadas)
 
 - [ ] 2.1 Admin: criar e editar modelos
