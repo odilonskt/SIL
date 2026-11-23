@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import Link from "next/link";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -51,6 +53,13 @@ export function ZapiWhatsappPage(): React.JSX.Element {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+      <p className="text-sm text-muted-foreground">
+        Prefere um bot pronto?{" "}
+        <Link href="/bots/prontos" className="underline underline-offset-4">
+          Veja os bots do seu plano
+        </Link>
+        .
+      </p>
       {consent && <ZapiConsentCard consent={consent} onAccepted={setConsent} />}
       <ZapiPairingCard
         enabled={consent?.accepted === true}
