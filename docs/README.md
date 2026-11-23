@@ -22,11 +22,10 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
-| [DEPLOY_AWS.md](DEPLOY_AWS.md) | Checklist do backend na AWS: variáveis, RDS, ElastiCache `noeviction`, ALB e `TRUST_PROXY_HOPS`, IMDSv2, avatares em EFS |
+| [DEPLOY_AWS.md](DEPLOY_AWS.md) | Produção na AWS (ECS Fargate, ECR, Route 53): workflow de deploy, OIDC, ALB, RDS, ElastiCache `noeviction`, EFS, migração do DNS |
 | [CI_AGENTES.md](CI_AGENTES.md) | Validação local para agentes (`yarn ci:agent`): conflitos, migrations, PR, tsc/ESLint/jest, e2e, fila e proteção de RAM |
 | [COPY_DETERMINISTICA.md](COPY_DETERMINISTICA.md) | Texto do anúncio por regras (sem IA): `POST /content-templates/auto-copy`, layouts, garantias e limite do canal |
 | [PIPELINE_FRONTEND.md](PIPELINE_FRONTEND.md) | Pipeline do frontend: etapas, onde rodam, `yarn ci:frontend` e lacunas |
-| [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md) | Runbook e deploy contínuo (Workers Builds) do frontend na Cloudflare Workers (OpenNext); backend publicado à parte |
 | [STAGING.md](STAGING.md) | Ambiente de homologação: `develop` → build/validação automáticos, deploy condicional a secrets, sempre com merge manual |
 | [EMAIL_DNS.md](EMAIL_DNS.md) | E-mail: captura em dev (Mailpit), variáveis `SMTP_*` e runbook de SPF, DKIM e DMARC |
 | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) | Resumo da configuração de produção (Docker, nginx, scripts) |

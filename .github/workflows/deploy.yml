@@ -1,43 +1,118 @@
-name: Deploy Frontend (Cloudflare)
+name: Deploy (AWS)
 
-# Reserva manual. O deploy contínuo do frontend (push na main) é o Workers Builds da Cloudflare, configurado no painel;
-# este workflow publica o MESMO Worker (sil-frontend), então só use quando o Workers Builds estiver fora do ar.
-# Runbook: docs/DEPLOY_CLOUDFLARE.md. O backend é publicado à parte (AWS ou docs/DEPLOY.md).
-# Secrets do environment `production`: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-# Variável do environment: NEXT_PUBLIC_API_URL (URL pública da API, embutida no build)
+# Publica backend e frontend no ECS Fargate. Runbook e infraestrutura que precisa existir: docs/DEPLOY_AWS.md.
+# Sem chave fixa da AWS: o GitHub troca um token OIDC por uma role de curta duração (AWS_DEPLOY_ROLE_ARN).
+# Variáveis do environment `production` (vars, nada aqui é segredo):
+#   AWS_REGION, AWS_DEPLOY_ROLE_ARN, ECS_CLUSTER, ECS_BACKEND_SERVICE, ECS_FRONTEND_SERVICE,
+#   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL
+# Ordem: imagens (tag = SHA, imutável no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
-  group: deploy-frontend-production
+  group: deploy-production
   cancel-in-progress: false
 
 jobs:
-  frontend:
-    name: Frontend (Cloudflare Workers)
+  deploy:
+    name: Deploy produção (ECS Fargate)
     runs-on: ubuntu-24.04
     environment: production
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      CLUSTER: ${{ vars.ECS_CLUSTER }}
+      TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+
+      - name: Credenciais AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          node-version: '22'
-          cache: 'yarn'
-      - run: yarn install --frozen-lockfile
-      - name: Build OpenNext e deploy
-        run: bash scripts/deploy-frontend.sh
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login no ECR
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
+
+      - name: Imagens (build e push)
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Opcional: com a variável FRONTEND_URL (ex.: https://app.<dominio>) confere as páginas públicas depois de publicar.
+        run: |
+          bash scripts/deploy-frontend.sh --check
+          docker build -f packages/backend/Dockerfile --target production -t "$REGISTRY/sil-backend:$TAG" .
+          docker build -f packages/frontend/Dockerfile --target production \
+            --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" -t "$REGISTRY/sil-frontend:$TAG" .
+          docker push "$REGISTRY/sil-backend:$TAG"
+          docker push "$REGISTRY/sil-frontend:$TAG"
+
+      # Gera uma revisão da task definition atual trocando só a imagem; o resto (secrets, role, logs) vem da AWS.
+      - name: Task definitions novas
+        env:
+          BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+          FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+        run: |
+          revise() { # $1 serviço, $2 imagem → imprime o ARN da revisão nova
+            local cur
+            cur="$(aws ecs describe-services --cluster "$CLUSTER" --services "$1" --query 'services[0].taskDefinition' --output text)"
+            aws ecs describe-task-definition --task-definition "$cur" --query taskDefinition \
+              | jq --arg img "$2" '.containerDefinitions[0].image = $img
+                  | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
+              > td.json
+            aws ecs register-task-definition --cli-input-json file://td.json --query taskDefinition.taskDefinitionArn --output text
+          }
+          echo "BACKEND_TD=$(revise "$BACKEND_SERVICE" "$REGISTRY/sil-backend:$TAG")" >> "$GITHUB_ENV"
+          echo "FRONTEND_TD=$(revise "$FRONTEND_SERVICE" "$REGISTRY/sil-frontend:$TAG")" >> "$GITHUB_ENV"
+          rm -f td.json
+
+      - name: Snapshot do RDS
+        env:
+          RDS_INSTANCE_ID: ${{ vars.RDS_INSTANCE_ID }}
+        run: |
+          SNAP="pre-deploy-${TAG::12}-$(date +%s)"
+          aws rds create-db-snapshot --db-instance-identifier "$RDS_INSTANCE_ID" --db-snapshot-identifier "$SNAP" >/dev/null
+          aws rds wait db-snapshot-available --db-snapshot-identifier "$SNAP"
+          echo "snapshot: $SNAP"
+
+      - name: Migração (prisma migrate deploy)
+        env:
+          SUBNETS: ${{ vars.ECS_SUBNETS }}
+          SG: ${{ vars.ECS_SECURITY_GROUP }}
+        run: |
+          NAME="$(aws ecs describe-task-definition --task-definition "$BACKEND_TD" --query 'taskDefinition.containerDefinitions[0].name' --output text)"
+          ARN="$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$BACKEND_TD" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+            --overrides "{\"containerOverrides\":[{\"name\":\"$NAME\",\"command\":[\"npx\",\"prisma\",\"migrate\",\"deploy\"]}]}" \
+            --query 'tasks[0].taskArn' --output text)"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$ARN"
+          CODE="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$ARN" --query 'tasks[0].containers[0].exitCode' --output text)"
+          [[ "$CODE" == "0" ]] || { echo "migração falhou (exit $CODE): veja o CloudWatch Logs; nada foi publicado" >&2; exit 1; }
+
+      # O circuit breaker do serviço (deploymentCircuitBreaker com rollback) volta sozinho se a versão nova não ficar saudável.
+      - name: Backend
+        env:
+          SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$BACKEND_TD" >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+
+      - name: Frontend
+        env:
+          SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$FRONTEND_TD" >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+
       - name: Fumaça pós-deploy
         if: ${{ vars.FRONTEND_URL != '' }}
         env:
