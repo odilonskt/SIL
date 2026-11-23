@@ -16,6 +16,7 @@ import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
+import { AssistedPostsSection } from "./assisted-posts-section";
 import { AutomationWizard } from "./automation-wizard";
 import { BotLogsSection } from "./bot-logs-section";
 import { CampaignEditDialog } from "./campaign-edit-dialog";
@@ -188,6 +189,7 @@ export function AutomationsPage() {
 
       <div className="mt-6">
         <PendingPostsSection />
+        <AssistedPostsSection />
       </div>
 
       <div className="mt-6">

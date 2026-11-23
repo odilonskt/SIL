@@ -51,6 +51,13 @@ export function ConnectionPlatformFields({
           </div>
         </div>
       );
+    case "WHATSAPP_ASSISTED":
+      return (
+        <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
+          Sem credenciais: o sistema monta a mensagem e você a envia pelo seu próprio WhatsApp, no
+          grupo que escolher. O envio só conta como feito depois que você confirmar.
+        </p>
+      );
     case "WHATSAPP":
       return (
         <div className="space-y-4 rounded-lg border border-border p-3">
