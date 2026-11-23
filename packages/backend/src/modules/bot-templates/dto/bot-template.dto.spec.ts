@@ -1,6 +1,10 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { ActivateBotTemplateDto, CreateBotTemplateDto } from './bot-template.dto';
+import {
+  ActivateBotTemplateDto,
+  CreateBotTemplateDto,
+  ListBotTemplatesQueryDto,
+} from './bot-template.dto';
 
 const base = {
   name: 'Ofertas',
@@ -26,5 +30,25 @@ describe('DTOs de bots prontos', () => {
       plainToInstance(ActivateBotTemplateDto, { connectionId: 'x', intervalMinutes: 1 }),
     );
     expect(errors.map((e) => e.property).sort()).toEqual(['connectionId', 'intervalMinutes']);
+  });
+
+  describe('filtros da lista do admin', () => {
+    const check = async (query: Record<string, unknown>) => {
+      const dto = plainToInstance(ListBotTemplatesQueryDto, query);
+      return { dto, errors: (await validate(dto, { whitelist: true })).map((e) => e.property) };
+    };
+
+    it('sem query e com filtros válidos passam; isActive vira boolean', async () => {
+      expect((await check({})).errors).toEqual([]);
+      const { dto, errors } = await check({ kind: 'custom', isActive: 'false', minTier: 'PRO' });
+      expect(errors).toEqual([]);
+      expect(dto).toMatchObject({ kind: 'custom', isActive: false, minTier: 'PRO' });
+    });
+
+    it('kind, minTier e isActive inválidos são recusados (400 no ValidationPipe)', async () => {
+      expect((await check({ kind: 'xyz' })).errors).toEqual(['kind']);
+      expect((await check({ minTier: 'FOO' })).errors).toEqual(['minTier']);
+      expect((await check({ isActive: 'talvez' })).errors).toEqual(['isActive']);
+    });
   });
 });

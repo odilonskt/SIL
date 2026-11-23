@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -20,6 +21,7 @@ import { BotTemplatesService } from './application/bot-templates.service';
 import {
   ActivateBotTemplateDto,
   CreateBotTemplateDto,
+  ListBotTemplatesQueryDto,
   UpdateBotTemplateDto,
 } from './dto/bot-template.dto';
 
@@ -63,8 +65,8 @@ export class AdminBotTemplatesController {
   constructor(private readonly service: BotTemplatesService) {}
 
   @Get()
-  list() {
-    return this.service.listAll();
+  list(@Query() query: ListBotTemplatesQueryDto) {
+    return this.service.listAll(query);
   }
 
   @Post()

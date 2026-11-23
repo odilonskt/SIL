@@ -1,9 +1,11 @@
 import { PartialType } from '@nestjs/mapped-types';
+import { Transform } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -117,6 +119,26 @@ export class CreateBotTemplateDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+}
+
+/** Filtros da lista do admin (query string); todos opcionais. */
+export class ListBotTemplatesQueryDto {
+  /** generic = sem dono (catálogo); custom = com dono. */
+  @IsOptional()
+  @IsIn(['generic', 'custom'])
+  kind?: 'generic' | 'custom';
+
+  // Query string chega como texto: só 'true'/'false' viram boolean, o resto cai no @IsBoolean (400).
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsEnum(PlanTier)
+  minTier?: PlanTier;
 }
 
 export class UpdateBotTemplateDto extends PartialType(CreateBotTemplateDto) {}
