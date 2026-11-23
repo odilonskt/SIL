@@ -62,6 +62,7 @@ describe("BotGalleryPage", () => {
     render(<BotGalleryPage />);
     expect(await screen.findByText("Ofertas Tech")).toBeTruthy();
     expect(screen.getByText(/Você usa 1 de 3 bots/)).toBeTruthy();
+    expect(screen.getByText("WhatsApp (grupos)")).toBeTruthy();
     expect(screen.queryByText("WHATSAPP_ZAPI")).toBeNull();
   });
 

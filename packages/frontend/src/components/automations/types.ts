@@ -2,6 +2,7 @@ export type SocialPlatform =
   | "TELEGRAM"
   | "DISCORD"
   | "WHATSAPP"
+  | "WHATSAPP_ZAPI"
   | "INSTAGRAM"
   | "X"
   | "TIKTOK_SHOP"
@@ -16,6 +17,7 @@ export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   TELEGRAM: "Telegram",
   DISCORD: "Discord",
   WHATSAPP: "WhatsApp",
+  WHATSAPP_ZAPI: "WhatsApp (grupos)",
   INSTAGRAM: "Instagram (Meta)",
   X: "X (Twitter)",
   TIKTOK_SHOP: "TikTok Shop",
