@@ -123,6 +123,9 @@ function build(
     assertUserActive: jest.fn().mockResolvedValue(undefined),
     assertCanGenerateAffiliateLink: jest.fn().mockResolvedValue(undefined),
     assertCanPublish: jest.fn().mockResolvedValue(undefined),
+    getChannelPacing: jest
+      .fn()
+      .mockResolvedValue({ maxPostsPerDay: null, minIntervalMinutes: null }),
   };
   const affiliateLinks = {
     create: jest.fn().mockResolvedValue({ id: 'link-1', marketplace: 'AMAZON' }),

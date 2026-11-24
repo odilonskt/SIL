@@ -443,6 +443,10 @@ model Plan {
   // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
   // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
   maxSocialConnections      Int?
+  // Ritmo por canal (#478): posts por canal em 24h e intervalo mínimo entre posts no mesmo canal. Nulo = sem teto
+  // diário / vale o padrão do ambiente (COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES). O dono define os valores por plano.
+  maxPostsPerChannelPerDay  Int?
+  minChannelIntervalMinutes Int?
   // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
   // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
   maxZapiSendsPerDay        Int            @default(0)
@@ -779,6 +783,18 @@ model ChannelListItem {
   @@index([socialConnectionId])
 }
 
+model CampaignChannel {
+  id           String           @id @default(uuid())
+  campaignId   String
+  connectionId String
+  createdAt    DateTime         @default(now())
+  campaign     Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  connection   SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, connectionId])
+  @@index([connectionId])
+}
+
 model Campaign {
   id                 String               @id @default(uuid())
   userId             String
@@ -813,6 +829,8 @@ model Campaign {
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   template           ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
   connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// Canais de publicação (#478). `connectionId` segue como o canal principal (o primeiro).
+  channels           CampaignChannel[]
   products           CampaignProduct[]
   posts              SalesPost[]
   /// Bot pronto que gerou a campanha (#578); nulo em campanha criada à mão.
@@ -906,6 +924,7 @@ model SocialConnection {
   user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   targets    SalesPostTarget[]
   campaigns  Campaign[]
+  campaignChannels  CampaignChannel[]
   channelSignatures ChannelSignature[]
   channelListItems  ChannelListItem[]
   offerMonitors     OfferMonitor[]

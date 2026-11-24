@@ -168,7 +168,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PUB-006 | Falha isolada por alvo | implementada | `automation/sales-posts.service.ts:301-324` | P1 | |
 | BR-PUB-007 | Retry só de falha transitória | implementada | `automation/publishers/publisher-errors.ts:4-27` | P1 | |
 | BR-PUB-008 | Resultado agregado do post | implementada | `automation/sales-posts.service.ts:342-360` | P2 | |
-| BR-PUB-009 | Intervalo mínimo por canal | ausente | — | P1 | sim |
+| BR-PUB-009 | Ritmo por canal | parcial | `automation/publish-guard.service.ts` | P1 | sim (valores por plano) |
 | BR-PUB-010 | Aviso "link de afiliado" em todo post | implementada | `content/publication-message.service.ts` | P1 | |
 | BR-PUB-011 | Assinatura e limite de caracteres no envio | implementada | `content/publication-message.service.ts`, `automation/sales-posts.service.ts` | P2 | |
 | BR-PUB-012 | Preço e estoque antes de publicar | implementada | `automation/product-check.service.ts` | P2 | |
@@ -297,7 +297,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CHAN-006, BR-CAMP-021 | Excluir conexão ou template apaga histórico e campanhas; post sem alvo vira SENT | — (#70) |
 | BR-PUB-002 | Aprovação dupla, job duplicado e `run-once` duplo publicam duas vezes | — (#58, #67) |
 | BR-PUB-003 | ~~Composer publica sem plano com automação~~ RESOLVIDO em 2026-11-16 (decisão do dono: bot só com pagamento; `assertCanPublish` exige automação) | — |
-| BR-PUB-009 | Sem intervalo mínimo por canal | — (#68) |
+| BR-PUB-009 | Limites de ritmo por plano ainda sem valor (nulos): intervalo cai no padrão do ambiente e não há teto diário | — (#478) |
 | BR-CAMP-015 | Campanha publica oferta sem link de afiliado | — (#125) |
 | BR-CAMP-014 | Mesmo produto publicado a cada tick | — (#125) |
 | BR-CAMP-020 | `run-once` com `jobId` nulo escapa da unique | — (#67) |

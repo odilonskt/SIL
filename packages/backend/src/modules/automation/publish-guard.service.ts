@@ -105,14 +105,15 @@ export class PublishGuardService {
   }
 
   /**
-   * 429 `CADENCE_TOO_SOON` quando algum canal já tem publicação a menos do intervalo mínimo de `when` (antes ou
-   * depois). Nunca reprograma: devolve `nextAvailableAt`, a próxima janela livre para TODOS os canais pedidos.
+   * Canais com publicação a menos do intervalo mínimo de `when` (antes ou depois) e a próxima janela livre para
+   * TODOS eles. Só lê. `minIntervalMinutes` (do plano, #478) vence o padrão do ambiente.
    */
-  async assertCadence(
+  private async cadenceBlocks(
     db: PublishGuardDb,
-    params: { userId: string; targets: GuardTarget[]; when: Date },
-  ): Promise<void> {
-    const interval = this.minIntervalMinutes * MINUTE_MS;
+    params: { userId: string; targets: GuardTarget[]; when: Date; minIntervalMinutes?: number },
+  ): Promise<{ blocked: string[]; nextAvailable: number; minutes: number }> {
+    const minutes = params.minIntervalMinutes ?? this.minIntervalMinutes;
+    const interval = minutes * MINUTE_MS;
     const from = new Date(params.when.getTime() - interval);
 
     const rows = await db.salesPostTarget.findMany({
@@ -151,6 +152,18 @@ export class PublishGuardService {
         nextAvailable = Math.max(nextAvailable, candidate);
       }
     }
+    return { blocked, nextAvailable, minutes };
+  }
+
+  /**
+   * 429 `CADENCE_TOO_SOON` quando algum canal já tem publicação a menos do intervalo mínimo de `when` (antes ou
+   * depois). Nunca reprograma: devolve `nextAvailableAt`, a próxima janela livre para TODOS os canais pedidos.
+   */
+  async assertCadence(
+    db: PublishGuardDb,
+    params: { userId: string; targets: GuardTarget[]; when: Date; minIntervalMinutes?: number },
+  ): Promise<void> {
+    const { blocked, nextAvailable, minutes } = await this.cadenceBlocks(db, params);
     if (blocked.length === 0) {
       return;
     }
@@ -161,13 +174,91 @@ export class PublishGuardService {
         error: 'Too Many Requests',
         code: 'CADENCE_TOO_SOON',
         message:
-          `Há outra publicação a menos de ${this.minIntervalMinutes} minutos neste canal. ` +
+          `Há outra publicação a menos de ${minutes} minutos neste canal. ` +
           'Escolha um horário a partir de nextAvailableAt.',
-        minIntervalMinutes: this.minIntervalMinutes,
+        minIntervalMinutes: minutes,
         nextAvailableAt: new Date(nextAvailable).toISOString(),
         connectionIds: blocked,
       },
       HttpStatus.TOO_MANY_REQUESTS,
     );
+  }
+
+  /** Canais que já têm `maxPostsPerDay` posts nas 24h até `when` (#478). `null` = sem teto. Só lê. */
+  private async dailyCapBlocks(
+    db: PublishGuardDb,
+    params: { userId: string; targets: GuardTarget[]; when: Date; maxPostsPerDay: number | null },
+  ): Promise<string[]> {
+    if (params.maxPostsPerDay == null) {
+      return [];
+    }
+    const since = new Date(params.when.getTime() - 24 * HOUR_MS);
+    const counts = await db.salesPostTarget.groupBy({
+      by: ['connectionId'],
+      where: {
+        connectionId: { in: params.targets.map((target) => target.id) },
+        status: { in: [...OCCUPYING_STATUSES] },
+        salesPost: {
+          userId: params.userId,
+          OR: [
+            { scheduledAt: { gte: since, lte: params.when } },
+            { scheduledAt: null, createdAt: { gte: since, lte: params.when } },
+          ],
+        },
+      },
+      _count: { _all: true },
+    });
+    return counts
+      .filter((row) => row.connectionId != null && row._count._all >= params.maxPostsPerDay!)
+      .map((row) => row.connectionId as string);
+  }
+
+  /** 429 `DAILY_CAP_REACHED` quando algum canal bateu o teto de posts do dia (#478). */
+  async assertDailyCap(
+    db: PublishGuardDb,
+    params: { userId: string; targets: GuardTarget[]; when: Date; maxPostsPerDay: number | null },
+  ): Promise<void> {
+    const blocked = await this.dailyCapBlocks(db, params);
+    if (blocked.length === 0) {
+      return;
+    }
+    throw new HttpException(
+      {
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
+        error: 'Too Many Requests',
+        code: 'DAILY_CAP_REACHED',
+        message: `Um canal já recebeu o máximo de ${params.maxPostsPerDay} posts nas últimas 24 horas.`,
+        maxPostsPerDay: params.maxPostsPerDay,
+        connectionIds: blocked,
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+
+  /**
+   * Por canal, por que NÃO publicar agora (#478): teto do dia ou intervalo mínimo. Não lança: a campanha publica nos
+   * demais canais e registra o motivo dos bloqueados.
+   */
+  async blockedChannels(
+    db: PublishGuardDb,
+    params: {
+      userId: string;
+      targets: GuardTarget[];
+      when: Date;
+      maxPostsPerDay: number | null;
+      minIntervalMinutes?: number;
+    },
+  ): Promise<Map<string, 'DAILY_CAP_REACHED' | 'CADENCE_TOO_SOON'>> {
+    const result = new Map<string, 'DAILY_CAP_REACHED' | 'CADENCE_TOO_SOON'>();
+    for (const id of await this.dailyCapBlocks(db, params)) {
+      result.set(id, 'DAILY_CAP_REACHED');
+    }
+    const { blocked } = await this.cadenceBlocks(db, params);
+    for (const id of blocked) {
+      if (!result.has(id)) {
+        result.set(id, 'CADENCE_TOO_SOON');
+      }
+    }
+    return result;
   }
 }

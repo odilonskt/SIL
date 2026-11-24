@@ -484,6 +484,7 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
       );
     });
 

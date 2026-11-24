@@ -344,10 +344,19 @@ export class ComposerService {
     if (!dto.confirmDuplicate) {
       await this.guard.assertNoDuplicate(db, { userId, affiliateLinkId, targets: guardTargets });
     }
+    const when = scheduledAt ?? new Date();
+    const pacing = await this.planAccess.getChannelPacing(userId);
     await this.guard.assertCadence(db, {
       userId,
       targets: guardTargets,
-      when: scheduledAt ?? new Date(),
+      when,
+      minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+    });
+    await this.guard.assertDailyCap(db, {
+      userId,
+      targets: guardTargets,
+      when,
+      maxPostsPerDay: pacing.maxPostsPerDay,
     });
   }
 
