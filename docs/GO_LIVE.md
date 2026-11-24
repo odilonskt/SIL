@@ -64,7 +64,7 @@ Fontes: `docs/DEPLOY.md` ("Checklist Pré-Deploy"), `docs/PRODUCTION_SETUP.md`, 
 - [ ] Banco: `DATABASE_POOL_MAX` x instâncias abaixo do `max_connections` do Postgres.
 - [ ] Redis das filas e do throttler com `noeviction`, AOF e `maxmemory` explícitos: a política (#378) foi aplicada em dev
       e staging; **conferir/replicar em `docker-compose.prod.yml`** (o serviço `redis` de produção veio no hotfix #356).
-- [ ] **[HUMANO]** E-mail: SPF, DKIM e DMARC no DNS; conferir porta e `SMTP_SECURE` do provedor; enviar um e-mail
+- [ ] **[HUMANO]** **Bloqueador (#76):** sem e-mail real chegando, ninguém novo confirma a conta nem entra. E-mail: SPF, DKIM e DMARC no DNS; conferir porta e `SMTP_SECURE` do provedor; enviar um e-mail
       real de teste (`openspec/changes/add-billing-transactional-emails` e `unify-email-sending-layer`).
 - [ ] **[HUMANO]** TLS/HTTPS no nginx, domínio apontado.
 - [ ] Fuso: containers sem `TZ` fixo (issue #279; `startOfCurrentMonth()` usa fuso local).

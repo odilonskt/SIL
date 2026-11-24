@@ -57,12 +57,20 @@ export function LoginForm() {
   // `oauthTwoFactor` é distinto de `pendingToken`: aqui o token está num
   // cookie httpOnly que o navegador já manda sozinho, nunca em JS.
   const [oauthTwoFactor, setOauthTwoFactor] = useState(false);
+  // Aviso (não erro): cadastro feito, ou senha certa com e-mail ainda sem confirmar (#76).
+  const [notice, setNotice] = useState("");
   const searchParams = useSearchParams();
   const { login, verifyTwoFactorLogin } = useAuth();
 
   useEffect(() => {
     if (searchParams.get("requires2fa") === "1") {
       setOauthTwoFactor(true);
+    }
+    if (searchParams.get("registered") === "1") {
+      setNotice(t("login.registeredNotice"));
+    }
+    if (searchParams.get("verify") === "1") {
+      setNotice(t("login.verifyNotice"));
     }
     if (searchParams.get("error") === "oauth_unavailable") {
       // Mensagem genérica de propósito: não revela se já existe conta com
@@ -99,11 +107,17 @@ export function LoginForm() {
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     setError("");
+    setNotice("");
 
     try {
-      const result = await login(data.email, data.password);
+      const next = searchParams.get("next");
+      const result = next
+        ? await login(data.email, data.password, next)
+        : await login(data.email, data.password);
       if (result.requires2FA) {
         setPendingToken(result.pendingToken);
+      } else if (result.requiresEmailVerification) {
+        setNotice(t("login.verifyNotice"));
       }
     } catch (err) {
       setError(getApiErrorStatus(err) === 401 ? t("login.invalidCredentials") : t("login.failed"));
@@ -129,6 +143,12 @@ export function LoginForm() {
     }
   };
 
+  const noticeAlert = notice && (
+    <Alert className="mb-6 animate-in slide-in-from-top" role="status">
+      <AlertDescription>{notice}</AlertDescription>
+    </Alert>
+  );
+
   const errorAlert = error && (
     <Alert variant="destructive" className="mb-6 animate-in slide-in-from-top">
       <AlertDescription>{error}</AlertDescription>
@@ -153,6 +173,7 @@ export function LoginForm() {
                 </CardHeader>
 
                 <CardContent className="pb-10">
+                  {noticeAlert}
                   {errorAlert}
 
                   <Form {...twoFactorForm}>
@@ -223,6 +244,7 @@ export function LoginForm() {
                 </CardHeader>
 
                 <CardContent className="pb-10">
+                  {noticeAlert}
                   {errorAlert}
 
                   <Form {...form}>

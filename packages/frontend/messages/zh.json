@@ -850,7 +850,9 @@
       "passwordRequired": "请输入密码",
       "invalidCredentials": "凭据无效",
       "failed": "暂时无法登录，请稍后重试。",
-      "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。"
+      "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。",
+      "registeredNotice": "账号已创建。我们已发送邮箱确认链接：请先打开链接，再在此登录。",
+      "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。"
     },
     "twoFactor": {
       "title": "两步验证",
@@ -932,6 +934,13 @@
       "submitting": "正在重置...",
       "submit": "重置密码",
       "failed": "无法重置密码"
+    },
+    "verifyEmail": {
+      "title": "确认邮箱",
+      "verifying": "正在确认您的邮箱...",
+      "success": "邮箱已确认，现在可以登录。",
+      "invalid": "链接无效或已过期。请用邮箱和密码登录以获取新链接。",
+      "goLogin": "前往登录"
     }
   },
   "Activity": {

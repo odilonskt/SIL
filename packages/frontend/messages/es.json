@@ -850,7 +850,9 @@
       "passwordRequired": "La contraseña es obligatoria",
       "invalidCredentials": "Credenciales no válidas",
       "failed": "No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en unos instantes.",
-      "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña."
+      "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
+      "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
+      "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada."
     },
     "twoFactor": {
       "title": "Verificación en dos pasos",
@@ -932,6 +934,13 @@
       "submitting": "Restableciendo...",
       "submit": "Restablecer contraseña",
       "failed": "No se pudo restablecer la contraseña"
+    },
+    "verifyEmail": {
+      "title": "Confirmar correo",
+      "verifying": "Confirmando tu correo...",
+      "success": "Correo confirmado. Ya puedes iniciar sesión.",
+      "invalid": "Enlace inválido o vencido. Inicia sesión con tu correo y contraseña para recibir uno nuevo.",
+      "goLogin": "Ir al inicio de sesión"
     }
   },
   "Activity": {
