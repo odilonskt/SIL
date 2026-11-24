@@ -44,6 +44,7 @@ import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { TwoFactorService } from './two-factor.service';
 import { detectImageType } from './utils/image-signature.util';
+import { resolveJwtExpiration } from './utils/jwt-expiration';
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -296,7 +297,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.configService.get('NODE_ENV') === 'production',
       sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: resolveJwtExpiration(this.configService.get('JWT_EXPIRATION')).ms,
     });
   }
 

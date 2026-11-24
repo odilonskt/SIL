@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { resolveLogLevels } from './config/log-levels';
 import { uploadsStaticOptions } from './config/static-assets';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
@@ -23,6 +24,7 @@ async function bootstrap() {
   // o job atual terminar) e as conexões antes de sair.
   app.enableShutdownHooks();
   const configService = app.get(ConfigService);
+  app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
@@ -94,7 +96,7 @@ async function bootstrap() {
   // em andamento terminar) e o Prisma e o Redis só desconectam pelos hooks de encerramento do Nest (#60).
   app.enableShutdownHooks();
 
-  const port = configService.get('PORT') || 3001; // ← Porta 3001
+  const port = configService.get<number>('PORT') ?? 3001;
   await app.listen(port);
   console.log(`🚀 Servidor rodando em: http://localhost:${port}`);
 }

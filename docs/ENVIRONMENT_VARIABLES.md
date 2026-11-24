@@ -27,7 +27,6 @@ projeto-feedback-prod/
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
-| `PORT`         | Porta da API                 | `3001`                                              |
 
 ### Pool de conexões do banco
 
@@ -45,7 +44,9 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 
 | Variável         | Descrição                         | Valor Padrão            |
 | ---------------- | --------------------------------- | ----------------------- |
-| `JWT_EXPIRATION` | Duração do token JWT              | `7d`                    |
+| `JWT_EXPIRATION` | Duração do JWT, da sessão e do cookie `access_token`: inteiro + unidade `s`, `m`, `h`, `d` ou `w` (sem unidade é rejeitado na validação) | `7d` |
+| `PORT`           | Porta HTTP em que a API escuta (1 a 65535). `APP_PORT` do compose é só o mapeamento da porta do host; o backend não a lê | `3001` |
+| `LOG_LEVEL`      | Nível mínimo do logger do Nest: `error`, `warn`, `info`, `debug` ou `verbose` | `info` |
 | `CORS_ORIGIN`    | URL permitida para CORS           | `http://localhost:3000` |
 | `API_VERSION`    | Prefixo de versão da API          | `v1`                    |
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
@@ -120,7 +121,8 @@ JWT_EXPIRATION="7d"
 
 # Environment
 NODE_ENV="development"
-APP_PORT=3001
+PORT=3001
+LOG_LEVEL="info"
 
 # CORS
 CORS_ORIGIN="http://localhost:3000"
