@@ -99,7 +99,7 @@ export function MarketplaceBreakdown() {
 
         {/* Tabela de detalhes */}
         <div className="mt-6 space-y-2">
-          <h4 className="text-sm font-medium">{t("marketplaceSummary")}</h4>
+          <h3 className="text-sm font-medium">{t("marketplaceSummary")}</h3>
           <div className="space-y-2">
             {data.map((item) => {
               const total = data.reduce((acc, d) => acc + d.cliques, 0);
