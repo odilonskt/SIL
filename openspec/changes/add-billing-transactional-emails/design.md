@@ -24,13 +24,11 @@ providers de pagamento realmente expõem.
 \* Campo `userId` do `EmailJobData` de #164 (usado também para compor o `jobId` quando presente).
 
 Limite aceito (herdado de #164, não resolvido aqui): o `jobId` só impede duplicata enquanto o job anterior está
-pendente/ativo na fila ou dentro da janela de `removeOnComplete`/`removeOnFail`. Depois disso, o mesmo `jobId` pode
-voltar a ser aceito. Para os e-mails de pagamento isso é irrelevante na prática (o evento que dispara não se repete
-fora de reentrega de webhook, que acontece em minutos, não depois do `removeOnComplete` evictar o job). Para os de
-expiração, like o job roda uma vez por dia com a mesma `dedupeKey` durante a janela, um reenvio só aconteceria se o
-job rodasse duas vezes no mesmo dia E o primeiro job já tivesse saído do `removeOnComplete` nesse meio tempo —
-aceito como risco baixo, não coberto por um ledger novo (mesma decisão que #164 tomou para o registro durável de
-entrega, adiado para uma issue própria).
+retido na fila (`removeOnComplete`/`removeOnFail: { count: 200 }`, contagem compartilhada por todos os e-mails). Depois
+disso, o mesmo `jobId` volta a ser aceito. Para os e-mails de pagamento isso é irrelevante (o evento que dispara não
+se repete fora de reentrega de webhook, que acontece em minutos). Para os de expiração NÃO dá para confiar nisso:
+o job roda todo dia, então as consultas usam janelas de 1 dia (ver abaixo) e cada assinatura cai em uma só execução;
+a dedupe do `jobId` fica só como segunda proteção.
 
 ### 2. Job diário de verificação de expiração
 
@@ -47,14 +45,13 @@ await this.queue.upsertJobScheduler(
 ```
 
 O processor, a cada execução:
-1. `WHERE status = 'ACTIVE' AND expiresAt BETWEEN now() AND now() + N days` -> enfileira `billing.subscription-expiring`
-   para cada linha (`N` = `BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS`).
-2. `WHERE status = 'ACTIVE' AND expiresAt < now() AND expiresAt >= now() - 7 days` -> enfileira
-   `billing.subscription-expired` para cada linha. A janela de 7 dias para trás é só para não reconsultar/reenfileirar
-   indefinidamente assinaturas vencidas há meses (o `jobId` já impede duplicata dentro da janela, mas a query fica
-   mais barata limitando o universo). Sete dias é a mesma ordem de grandeza do período de retenção que #164 usa
-   (`removeOnComplete`/`removeOnFail: { count: 200 }`, >> que uma execução diária); não é um requisito do spec, é um
-   detalhe de implementação documentado aqui.
+1. `WHERE status = 'ACTIVE' AND expiresAt >= now() + (N-1) days AND expiresAt < now() + N days` -> enfileira
+   `billing.subscription-expiring` (`N` = `BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS`).
+2. `WHERE status = 'ACTIVE' AND expiresAt < now() AND expiresAt >= now() - 1 day` -> enfileira
+   `billing.subscription-expired`.
+   As duas janelas têm 1 dia, igual ao intervalo do job: cada assinatura entra na janela de uma única execução e o
+   cliente recebe um aviso, não um por dia. Limite aceito: se o job ficar um dia inteiro sem rodar, quem caiu nessa
+   janela não é avisado (reenvio manual).
 
 **`N = 3` dias por padrão** (`BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS`, `z.coerce.number().int().positive().default(3)`
 em `config/env.schema.ts`). Não é uma decisão bloqueante do dono: 3 dias dá tempo de reagir a um Pix/boleto que falhou

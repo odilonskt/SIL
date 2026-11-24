@@ -20,7 +20,7 @@ const remote = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function build(remotePayments: unknown[], days?: number) {
+function build(remotePayments: unknown[], days?: number, truncated = false) {
   const prisma = {
     payment: {
       findUnique: jest.fn().mockResolvedValue(null),
@@ -29,7 +29,9 @@ function build(remotePayments: unknown[], days?: number) {
     auditLog: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
     user: { findMany: jest.fn().mockResolvedValue([{ id: 'admin-1' }, { id: 'admin-2' }]) },
   };
-  const provider = { searchPayments: jest.fn().mockResolvedValue(remotePayments) };
+  const provider = {
+    searchPayments: jest.fn().mockResolvedValue({ payments: remotePayments, truncated }),
+  };
   const notifications = { create: jest.fn() };
   const config = { get: jest.fn((k: string) => (k === 'RECONCILE_DAYS' ? days : undefined)) };
   const service = new PaymentReconciliationService(
@@ -42,12 +44,50 @@ function build(remotePayments: unknown[], days?: number) {
 }
 
 describe('PaymentReconciliationService', () => {
+  it('teto de páginas atingido: warn, AuditLog PAYMENT_RECONCILIATION_TRUNCATED e truncated no resultado', async () => {
+    const { prisma, service } = build([remote()], undefined, true);
+    const warn = jest.spyOn(service['logger'], 'warn').mockImplementation(() => undefined);
+
+    const summary = await service.reconcile(NOW);
+
+    expect(summary.truncated).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('truncada'));
+    expect(prisma.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        action: 'PAYMENT_RECONCILIATION_TRUNCATED',
+        entity: 'Payment',
+        entityId: '2026-11-03T12:00:00.000Z..2026-11-06T12:00:00.000Z',
+      },
+    });
+    // O que veio continua sendo reconciliado normalmente.
+    expect(summary.checked).toBe(1);
+  });
+
+  it('janela completa: nenhum registro nem aviso de truncamento', async () => {
+    const { prisma, service } = build([remote()]);
+    const warn = jest.spyOn(service['logger'], 'warn').mockImplementation(() => undefined);
+
+    const summary = await service.reconcile(NOW);
+
+    expect(summary.truncated).toBe(false);
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('truncada'));
+    expect(prisma.auditLog.create).not.toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'PAYMENT_RECONCILIATION_TRUNCATED' }),
+    });
+  });
+
   it('detecta pagamento aprovado no provedor sem Payment local: registra e notifica ADMINs', async () => {
     const { prisma, notifications, service } = build([remote()]);
 
     const summary = await service.reconcile(NOW);
 
-    expect(summary).toEqual({ checked: 1, findings: 1, newFindings: 1, notifiedAdmins: 2 });
+    expect(summary).toEqual({
+      checked: 1,
+      findings: 1,
+      newFindings: 1,
+      notifiedAdmins: 2,
+      truncated: false,
+    });
     expect(prisma.auditLog.create).toHaveBeenCalledWith({
       data: { action: 'PAYMENT_RECONCILIATION_MISSING_LOCAL', entity: 'Payment', entityId: '1001' },
     });
@@ -151,7 +191,13 @@ describe('PaymentReconciliationService', () => {
 
     const summary = await service.reconcile(NOW);
 
-    expect(summary).toEqual({ checked: 1, findings: 0, newFindings: 0, notifiedAdmins: 0 });
+    expect(summary).toEqual({
+      checked: 1,
+      findings: 0,
+      newFindings: 0,
+      notifiedAdmins: 0,
+      truncated: false,
+    });
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
     expect(notifications.create).not.toHaveBeenCalled();
   });
@@ -201,7 +247,13 @@ describe('PaymentReconciliationService', () => {
 
     const summary = await service.reconcile(NOW);
 
-    expect(summary).toEqual({ checked: 1, findings: 1, newFindings: 0, notifiedAdmins: 0 });
+    expect(summary).toEqual({
+      checked: 1,
+      findings: 1,
+      newFindings: 0,
+      notifiedAdmins: 0,
+      truncated: false,
+    });
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
     expect(notifications.create).not.toHaveBeenCalled();
   });
@@ -251,5 +303,43 @@ describe('PaymentReconciliationService', () => {
 
     await expect(service.reconcile(NOW)).rejects.toThrow('API fora');
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  describe('expirePending (checkout Stripe vencido)', () => {
+    function buildExpiry(count: number) {
+      const { prisma, service } = build([]);
+      const payment = { updateMany: jest.fn().mockResolvedValue({ count }) };
+      (prisma as unknown as { payment: unknown }).payment = payment;
+      return { payment, service };
+    }
+
+    it('só PENDING com expiresAt no passado vira EXPIRED (Mercado Pago, confirmados e no prazo ficam)', async () => {
+      const { payment, service } = buildExpiry(3);
+
+      const result = await service.expirePending(NOW);
+
+      expect(result).toEqual({ expired: 3 });
+      expect(payment.updateMany).toHaveBeenCalledWith({
+        where: { status: 'PENDING', expiresAt: { lt: NOW } },
+        data: { status: 'EXPIRED' },
+      });
+    });
+
+    it('vale para qualquer tipo de pagamento: só o status muda, nada de plano nem de saldo (pacote incluso)', async () => {
+      const { payment, service } = buildExpiry(1);
+
+      await service.expirePending(NOW);
+
+      const [call] = payment.updateMany.mock.calls[0] as [
+        { where: Record<string, unknown>; data: Record<string, unknown> },
+      ];
+      expect(Object.keys(call.where).sort()).toEqual(['expiresAt', 'status']);
+      expect(call.data).toEqual({ status: 'EXPIRED' });
+    });
+
+    it('é idempotente: sem vencidos devolve 0', async () => {
+      const { service } = buildExpiry(0);
+      await expect(service.expirePending(NOW)).resolves.toEqual({ expired: 0 });
+    });
   });
 });

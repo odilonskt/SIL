@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -115,6 +116,9 @@ export function CampaignEditDialog({ campaign, onOpenChange, onSaved }: Campaign
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Editar automação</DialogTitle>
+          <DialogDescription className="sr-only">
+            Altere as configurações desta automação e salve.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (

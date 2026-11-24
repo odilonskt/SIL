@@ -18,6 +18,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -219,6 +220,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, onSaved }: Coupon
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{coupon ? t("editTitle") : t("newTitle")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("dialogDescription")}</DialogDescription>
         </DialogHeader>
 
         {error && (

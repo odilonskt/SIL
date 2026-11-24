@@ -6,6 +6,7 @@ dist/
 .env.*.local
 .env.docker
 .env.bak
+.env.pre-bots
 *.log
 .DS_Store
 .vscode/
@@ -23,3 +24,7 @@ tasks/evidence/
 .open-next/
 .wrangler/
 .dev.vars
+
+# Checkpoint do skill limpar-contexto (local, por sessão)
+.claude/checkpoint.md
+.wizard-aws.state

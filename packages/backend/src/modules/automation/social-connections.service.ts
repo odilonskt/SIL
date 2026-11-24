@@ -3,11 +3,15 @@ import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   CreateSocialConnectionDto,
   UpdateSocialConnectionDto,
 } from './dto/create-social-connection.dto';
+
+// Credencial gravada (cifrada) na conexão de WhatsApp em envio assistido: nada a guardar (#176).
+const ASSISTED_CREDENTIAL = '{}';
 
 const CONNECTION_SUMMARY_SELECT = {
   id: true,
@@ -43,25 +47,41 @@ export class SocialConnectionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly credentialCrypto: CredentialCryptoService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async create(userId: string, dto: CreateSocialConnectionDto) {
+    // A Z-API tem rotas próprias (`/zapi/*`): termo de risco, verificação de grupo (bot admin + só admin fala) e
+    // limites anti-banimento. Criar por aqui pularia tudo isso.
+    if (dto.platform === 'WHATSAPP_ZAPI') {
+      throw new BadRequestException(
+        'WhatsApp pela Z-API é conectado em POST /zapi/connections, não em /automation/connections',
+      );
+    }
+    // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
+    await this.planAccess.assertCanUsePlatform(userId, dto.platform);
+    // Envio assistido (#176): sem credencial. Grava `{}` cifrado e descarta o que vier, para o `dispatch` (que sempre
+    // descriptografa) ter um JSON válido e nenhum segredo ficar guardado à toa.
+    const credential =
+      dto.platform === 'WHATSAPP_ASSISTED' ? ASSISTED_CREDENTIAL : (dto.credential ?? '');
+    if (credential === '') {
+      throw new BadRequestException('Informe a credencial do canal');
+    }
     // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
-    if (
-      dto.platform === 'DISCORD' &&
-      !isDiscordWebhookUrl(this.discordWebhookUrl(dto.credential))
-    ) {
+    if (dto.platform === 'DISCORD' && !isDiscordWebhookUrl(this.discordWebhookUrl(credential))) {
       throw new BadRequestException(
         'Credencial de Discord inválida: use o webhook https do Discord',
       );
     }
     return this.prisma.$transaction(async (tx) => {
+      // Teto de grupos/canais do plano (sob trava do usuário, na mesma transação da criação).
+      await this.planAccess.assertCanCreateConnection(userId, tx);
       const created = await tx.socialConnection.create({
         data: {
           userId,
           platform: dto.platform,
           label: dto.label,
-          credential: this.credentialCrypto.encrypt(dto.credential),
+          credential: this.credentialCrypto.encrypt(credential),
         },
         select: CONNECTION_SUMMARY_SELECT,
       });

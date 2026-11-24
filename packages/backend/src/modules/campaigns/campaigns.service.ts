@@ -14,7 +14,8 @@ import {
   templateHasLink,
   templateUsesCoupon,
 } from '../content/utils/render-template';
-import { AFFILIATE_DISCLOSURE, buildTemplateFacts } from '../content/utils/template-facts';
+import { PublicationMessageService } from '../content/publication-message.service';
+import { buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
@@ -78,6 +79,10 @@ function isUniqueConstraintViolation(error: unknown): boolean {
   );
 }
 
+/** Por que uma execução não publicou (#125): a etapa do funil de elegibilidade que esvaziou. */
+export type CampaignSkipReason =
+  'NO_PRODUCT_MATCH' | 'NO_VALID_COUPON' | 'NO_LINK' | 'ALL_RECENTLY_POSTED';
+
 @Injectable()
 export class CampaignsService {
   private readonly logger = new Logger(CampaignsService.name);
@@ -90,6 +95,7 @@ export class CampaignsService {
     private readonly affiliateLinksService: AffiliateLinksService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly redis: RedisService,
+    private readonly publicationMessage: PublicationMessageService,
   ) {}
 
   async create(userId: string, dto: CreateCampaignDto) {
@@ -116,6 +122,7 @@ export class CampaignsService {
         maxPrice: dto.maxPrice,
         minDiscountPercent: dto.minDiscountPercent,
         minRating: dto.minRating,
+        repeatCooldownHours: dto.repeatCooldownHours,
         products: {
           create: dto.productIds.map((productId) => ({ productId })),
         },
@@ -306,54 +313,59 @@ export class CampaignsService {
       : [];
     const couponById = new Map(validCoupons.map((c) => [c.id, c]));
 
+    // Nada a publicar não é falha do job (o BullMQ retentaria à toa): a execução termina com o motivo (#125).
+    const skip = (reason: CampaignSkipReason) => {
+      this.logger.warn(`Campanha ${id}: execução pulada (${reason})`);
+      return { outcome: 'SKIPPED' as const, reason };
+    };
+
+    // Funil de elegibilidade (#125, design D1): filtros -> cupom -> link do dono -> janela de repetição.
+    let ranked = await this.rankOffers(campaign);
+    if (ranked.length === 0) return skip('NO_PRODUCT_MATCH');
+
     // Template com variáveis de cupom: oferta sem cupom válido é pulada (nunca "Cupom : em").
-    let candidates = campaign;
     if (templateUsesCoupon(campaign.template.body)) {
-      const products = campaign.products.filter((cp) => {
-        const couponId = userLink(cp.product)?.couponId;
+      ranked = ranked.filter((product) => {
+        const couponId = userLink(product)?.couponId;
         return couponId != null && couponById.has(couponId);
       });
-      if (products.length < campaign.products.length) {
-        this.logger.warn(
-          `Campanha ${id}: ${campaign.products.length - products.length} oferta(s) puladas por cupom ausente/inválido`,
-        );
-      }
-      if (products.length === 0) {
-        throw new NotFoundException(
-          'Nenhuma oferta da campanha tem cupom válido no momento (o template usa variáveis de cupom)',
-        );
-      }
-      candidates = { ...campaign, products };
+      if (ranked.length === 0) return skip('NO_VALID_COUPON');
     }
 
-    const product = await this.selectBestOffer(candidates);
+    // Só link já gerado pelo próprio usuário: nunca inventamos marketplace/tag na hora, nem publicamos sem link.
+    const withLink = ranked.flatMap((product) => {
+      const link = userLink(product);
+      return link ? [{ product, link }] : [];
+    });
+    if (withLink.length === 0) return skip('NO_LINK');
 
-    // Reaproveita um link de afiliado já gerado pelo usuário pra esse
-    // produto (se existir) — nunca inventamos marketplace/tag na hora.
-    const existingLink = userLink(product);
+    const recentlyPosted = await this.recentlyPostedProductIds(
+      userId,
+      id,
+      campaign.repeatCooldownHours,
+      withLink.map(({ product }) => product.id),
+      jobId,
+    );
+    const choice = withLink.find(({ product }) => !recentlyPosted.has(product.id));
+    if (!choice) return skip('ALL_RECENTLY_POSTED');
+    const { product, link: existingLink } = choice;
+
     // Id gerado aqui (em vez de deixar o Prisma gerar) pra poder embutir
     // `?t=<salesPostTargetId>` na URL rastreada ANTES de criar a linha —
     // sem isso, dois posts/canais do mesmo produto reaproveitariam o mesmo
     // affiliateLinkId e ficariam indistinguíveis na atribuição de cliques.
     const targetId = randomUUID();
-    const trackedLink = existingLink
-      ? this.affiliateLinksService.shortUrlFor(existingLink.id, targetId)
-      : '';
-    const coupon = existingLink?.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
+    const trackedLink = this.affiliateLinksService.shortUrlFor(existingLink.id, targetId);
+    const coupon = existingLink.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
-    let message = renderTemplate(
+    const renderedMessage = renderTemplate(
       campaign.template.body,
       buildTemplateFacts(product, {
         link: trackedLink,
-        marketplace: existingLink?.marketplace ?? '',
+        marketplace: existingLink.marketplace,
         coupon,
       }),
     );
-    if (coupon && !message.toLowerCase().includes(AFFILIATE_DISCLOSURE)) {
-      message += `
-
-(${AFFILIATE_DISCLOSURE})`;
-    }
 
     const isSemiAutomatic = campaign.approvalMode === 'SEMI_AUTOMATIC';
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
@@ -365,6 +377,22 @@ export class CampaignsService {
     const publishTarget = isSemiAutomatic
       ? null
       : await this.getOwnedConnectionForPublish(userId, campaign.connectionId);
+
+    // Texto final já na criação (rascunho inclusive): corpo + aviso de afiliado + assinatura do canal, dentro do
+    // limite (BR-PUB-010 e BR-PUB-011). O que o usuário aprova é o que sai; o envio reaplica a mesma função, sem mudar.
+    const platform =
+      publishTarget?.platform ?? (await this.getOwnedPlatform(userId, campaign.connectionId));
+    const publication = await this.publicationMessage.forTarget(
+      userId,
+      { connectionId: campaign.connectionId, platform },
+      { text: renderedMessage, affiliate: existingLink != null, hasImage: false },
+    );
+    if (!publication.fits) {
+      throw new BadRequestException(
+        'O link, o aviso de afiliado e a assinatura do canal não cabem no limite de caracteres do canal',
+      );
+    }
+    const message = publication.text;
 
     // Reserva o slot de idempotência ANTES de publicar: se esse (campanha,
     // job) já tiver um post (retry do BullMQ depois de sucesso parcial),
@@ -418,9 +446,14 @@ export class CampaignsService {
               existing.message,
               publishTarget,
             );
-            return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
+            return {
+              outcome: 'POSTED' as const,
+              salesPost: updatedPost,
+              product: { id: product.id, name: product.name },
+            };
           }
           return {
+            outcome: 'POSTED' as const,
             salesPost: existing,
             product: { id: product.id, name: product.name },
             deduped: true,
@@ -442,24 +475,44 @@ export class CampaignsService {
         },
       });
 
-      return { salesPost, product: { id: product.id, name: product.name } };
+      return {
+        outcome: 'POSTED' as const,
+        salesPost,
+        product: { id: product.id, name: product.name },
+      };
     }
 
     const updatedPost = await this.publishAndClose(userId, id, salesPost, message, publishTarget);
 
-    return { salesPost: updatedPost, product: { id: product.id, name: product.name } };
+    return {
+      outcome: 'POSTED' as const,
+      salesPost: updatedPost,
+      product: { id: product.id, name: product.name },
+    };
   }
 
   /** Conexão do dono com a credencial cifrada, só para publicar. 404 se não for dele (ou não existir). */
   private async getOwnedConnectionForPublish(userId: string, connectionId: string) {
     const connection = await this.prisma.socialConnection.findFirst({
       where: { id: connectionId, userId },
-      select: { platform: true, credential: true },
+      select: { id: true, platform: true, credential: true },
     });
     if (!connection) {
       throw new NotFoundException('Conexão não encontrada');
     }
     return connection;
+  }
+
+  /** Só a plataforma da conexão do usuário (rascunho não lê a credencial). */
+  private async getOwnedPlatform(userId: string, connectionId: string): Promise<SocialPlatform> {
+    const connection = await this.prisma.socialConnection.findFirst({
+      where: { id: connectionId, userId },
+      select: { platform: true },
+    });
+    if (!connection) {
+      throw new NotFoundException('Conexão não encontrada');
+    }
+    return connection.platform;
   }
 
   /**
@@ -473,17 +526,28 @@ export class CampaignsService {
     campaignId: string,
     salesPost: { id: string; status: string },
     message: string,
-    connection: { platform: SocialPlatform; credential: string },
+    connection: { id: string; platform: SocialPlatform; credential: string },
   ) {
     let result: SocialPublishResult;
     try {
       const publisher = this.publisherRegistry.resolve(connection.platform);
       const credential = this.credentialCrypto.decrypt(connection.credential);
-      result = await publisher.publish(credential, { message });
+      // O contexto é exigido pela Z-API (limites por usuário e por conexão); os demais publishers o ignoram.
+      result = await publisher.publish(
+        credential,
+        { message },
+        { userId, connectionId: connection.id },
+      );
     } catch {
       result = { success: false, errorMessage: 'Erro inesperado ao publicar' };
     }
-    const nextStatus = result.success ? 'SENT' : 'FAILED';
+    // Envio assistido (#176): `success` com `assisted` não é envio. Post e alvo ficam ASSISTED, sem `sentAt`, até o
+    // dono confirmar (`confirm-sent`); campanha automática nunca marca SENT por conta própria num canal assistido.
+    const nextStatus: SalesPostStatus = result.success
+      ? result.assisted
+        ? 'ASSISTED'
+        : 'SENT'
+      : 'FAILED';
     assertValidSalesPostTransition(salesPost.status as SalesPostStatus, nextStatus);
 
     const [updatedPost] = await this.prisma.$transaction([
@@ -496,7 +560,7 @@ export class CampaignsService {
         where: { salesPostId: salesPost.id },
         data: {
           status: nextStatus,
-          sentAt: result.success ? new Date() : null,
+          sentAt: result.success && !result.assisted ? new Date() : null,
           errorMessage: result.errorMessage,
         },
       }),
@@ -540,7 +604,8 @@ export class CampaignsService {
     }
   }
 
-  private async selectBestOffer(campaign: Awaited<ReturnType<typeof this.getOwnedForRun>>) {
+  /** Produtos aprovados e dentro dos filtros, do maior score ao menor; vazio quando nenhum passa (#125). */
+  private async rankOffers(campaign: Awaited<ReturnType<typeof this.getOwnedForRun>>) {
     const priceFiltered = campaign.products
       .map((campaignProduct) => campaignProduct.product)
       .filter((product) => product.status === 'APPROVED')
@@ -566,9 +631,7 @@ export class CampaignsService {
       });
 
     if (priceFiltered.length === 0) {
-      throw new NotFoundException(
-        'Nenhum produto aprovado atende aos filtros de preço/desconto da campanha no momento',
-      );
+      return [];
     }
 
     const ratings = await this.prisma.feedback.groupBy({
@@ -606,14 +669,34 @@ export class CampaignsService {
       });
     }
 
-    if (scored.length === 0) {
-      throw new NotFoundException(
-        'Nenhum produto aprovado atende ao filtro de nota mínima da campanha no momento',
-      );
-    }
-
     scored.sort((a, b) => b.score - a.score);
-    return scored[0].product;
+    return scored.map(({ product }) => product);
+  }
+
+  /**
+   * Produtos que esta campanha publicou dentro da janela de repetição (#125, design D2). Post FAILED não conta (não
+   * chegou ao canal). O post do próprio job fica de fora: no retry do BullMQ ele é retomado pelo dedupe, não pulado.
+   */
+  private async recentlyPostedProductIds(
+    userId: string,
+    campaignId: string,
+    repeatCooldownHours: number,
+    productIds: string[],
+    jobId?: string,
+  ): Promise<Set<string | null | undefined>> {
+    const posts = await this.prisma.salesPost.findMany({
+      where: {
+        campaignId,
+        userId,
+        createdAt: { gte: new Date(Date.now() - repeatCooldownHours * 3_600_000) },
+        status: { not: 'FAILED' },
+        affiliateLink: { productId: { in: productIds } },
+        // `jobId: { not }` sozinho também excluiria os posts sem job (NULL <> x é NULL no SQL).
+        ...(jobId ? { OR: [{ jobId: null }, { jobId: { not: jobId } }] } : {}),
+      },
+      select: { affiliateLink: { select: { productId: true } } },
+    });
+    return new Set(posts.map((post) => post.affiliateLink?.productId));
   }
 
   private async getOwnedWithDetails(userId: string, id: string) {

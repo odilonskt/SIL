@@ -76,7 +76,7 @@ Onde: `modules/automation/publishers/` (`publisher-errors.ts` tem `safeFetch` e 
 - [ ] Loja nova só como provider no `marketplace-provider.registry.ts`, por API oficial? (BR-MKT-001, BR-SEC-001)
 - [ ] URL vinda do usuário (`webhookUrl`, `baseUrl`, `imageUrl` de credencial ou DTO) bloqueia rede interna, loopback, link-local e redirect para eles? (BR-CHAN-003)
 - [ ] Toda chamada de saída usa `fetchWithTimeout` (ou `safeFetch` nos publishers)? (BR-SEC-016, BR-MKT-007)
-- [ ] Limite da API oficial declarado em vez de contornado (scraping, CAPTCHA, envio em massa)? (BR-SEC-001, BR-SEC-002)
+- [ ] Limite da API oficial declarado em vez de contornado (CAPTCHA, envio em massa)? Scanner só lê listagem, respeita robots.txt e para no primeiro bloqueio? (BR-SEC-001, BR-SEC-002, BR-MON-006)
 
 ## 9. Rate limit e abuso
 Onde: `app.module.ts` (throttlers), decorators `@Throttle`/`@SkipThrottle`/`@Public` nos controllers.

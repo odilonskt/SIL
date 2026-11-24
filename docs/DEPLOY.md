@@ -3,7 +3,7 @@
 Este documento descreve o deploy do backend com Docker e CI/CD. O frontend não tem deploy automático desde a
 remoção da Vercel; a hospedagem virá do Terraform (`infra/`).
 
-> Frontend na Cloudflare Workers: veja [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md). O backend é publicado à parte (AWS ou este Docker Compose).
+> Produção roda na AWS (ECS Fargate): veja [DEPLOY_AWS.md](DEPLOY_AWS.md). Este guia (Docker Compose) serve para servidor próprio e homologação.
 
 ## 🧪 Staging (homologação)
 
@@ -68,6 +68,7 @@ DATABASE_URL
 REDIS_URL
 JWT_SECRET
 STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
 ```
 
 ## 📁 Estrutura de Deployment
@@ -121,7 +122,7 @@ git push origin feature/minha-feature
 
 ### 3. Deploy
 
-O backend é publicado como imagem Docker (ghcr.io) pelo workflow `backend-deploy.yml` ao fazer merge na `main`. O frontend é publicado na Cloudflare Workers pelo Workers Builds a cada push na `main` (e, como reserva, pelo workflow manual `deploy.yml`): [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md).
+Produção: o workflow manual `deploy.yml` builda as imagens do backend e do frontend, publica no ECR e atualiza os serviços no ECS Fargate: [DEPLOY_AWS.md](DEPLOY_AWS.md).
 make build           # Build
 make docker:rebuild  # Rebuild Docker
 make docker:up       # Iniciar
@@ -561,8 +562,9 @@ docker-compose -f docker-compose.prod.yml ps
 
 ### Rodar a partir de uma imagem publicada e rollback manual
 
-O workflow `backend-deploy.yml` publica a imagem do backend no GHCR (`ghcr.io/<owner>/<repo>-backend`, tags de
-branch, `<branch>-<sha>`, semver e `latest` na `main`). Por padrão o `docker-compose.prod.yml` continua buildando do
+As imagens de produção ficam no ECR (`<conta>.dkr.ecr.<regiao>.amazonaws.com/sil-backend:<sha>`, publicadas pelo
+`deploy.yml`); o GHCR só recebe as de homologação (`:staging`). Para usar o ECR aqui, faça `aws ecr get-login-password
+| docker login` antes do `pull`. Por padrão o `docker-compose.prod.yml` continua buildando do
 código-fonte; o override `docker-compose.prod.image.yml` troca `backend` **e** `migrate` por uma imagem publicada
 (os dois usam a mesma imagem; o frontend não tem imagem publicada e continua com `build:`). Requer Docker Compose
 2.24 ou mais novo.

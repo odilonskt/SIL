@@ -1,6 +1,12 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { SocialConnectionsService } from './social-connections.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 interface PrismaMock {
@@ -13,6 +19,7 @@ interface PrismaMock {
   };
   salesPostTarget: { count: jest.Mock };
   campaign: { count: jest.Mock };
+  offerMonitor: { count: jest.Mock };
   auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
 }
@@ -21,6 +28,7 @@ describe('SocialConnectionsService', () => {
   let service: SocialConnectionsService;
   let prisma: PrismaMock;
   let credentialCrypto: { encrypt: jest.Mock; decrypt: jest.Mock };
+  let planAccess: { assertCanUsePlatform: jest.Mock; assertCanCreateConnection: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -33,6 +41,7 @@ describe('SocialConnectionsService', () => {
       },
       salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
       campaign: { count: jest.fn().mockResolvedValue(0) },
+      offerMonitor: { count: jest.fn().mockResolvedValue(0) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
       $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
@@ -42,10 +51,124 @@ describe('SocialConnectionsService', () => {
       decrypt: jest.fn(),
     };
 
+    planAccess = {
+      assertCanUsePlatform: jest.fn().mockResolvedValue(undefined),
+      assertCanCreateConnection: jest.fn().mockResolvedValue(undefined),
+    };
+
     service = new SocialConnectionsService(
       prisma as unknown as PrismaService,
       credentialCrypto as unknown as CredentialCryptoService,
+      planAccess as unknown as PlanAccessService,
     );
+  });
+
+  describe('create: plataforma fora do plano (#307, Fase 2)', () => {
+    it('403 sem criar a conexão, sem cifrar a credencial e sem auditar', async () => {
+      planAccess.assertCanUsePlatform.mockRejectedValue(
+        new ForbiddenException('A plataforma DISCORD não está incluída no seu plano'),
+      );
+      const credential = JSON.stringify({ webhookUrl: 'https://discord.com/api/webhooks/1/x' });
+
+      await expect(
+        service.create('user-1', { platform: 'DISCORD', label: 'd', credential }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(planAccess.assertCanUsePlatform).toHaveBeenCalledWith('user-1', 'DISCORD');
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+      expect(credentialCrypto.encrypt).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it('plataforma incluída no plano cria normalmente', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });
+
+      await service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' });
+
+      expect(planAccess.assertCanUsePlatform).toHaveBeenCalledWith('user-1', 'TELEGRAM');
+      expect(prisma.socialConnection.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('create: teto de grupos/canais do plano', () => {
+    it('confere o teto DENTRO da transação (com o tx) antes de gravar a conexão', async () => {
+      const order: string[] = [];
+      planAccess.assertCanCreateConnection.mockImplementation(async () => {
+        order.push('limite');
+      });
+      prisma.socialConnection.create.mockImplementation(async () => {
+        order.push('create');
+        return { id: 'c1' };
+      });
+
+      await service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' });
+
+      expect(planAccess.assertCanCreateConnection).toHaveBeenCalledWith('user-1', prisma);
+      expect(order).toEqual(['limite', 'create']);
+    });
+
+    it('teto atingido: 403 sem gravar conexão nem auditoria', async () => {
+      planAccess.assertCanCreateConnection.mockRejectedValue(new ForbiddenException('limite'));
+
+      await expect(
+        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: '{}' }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create: WhatsApp pela Z-API só nasce em /zapi/connections', () => {
+    it('recusa com 400, sem checar plano nem gravar nada', async () => {
+      await expect(
+        service.create('user-1', { platform: 'WHATSAPP_ZAPI', label: 'Grupo', credential: '{}' }),
+      ).rejects.toThrow('POST /zapi/connections');
+
+      expect(planAccess.assertCanUsePlatform).not.toHaveBeenCalled();
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create: WhatsApp em envio assistido (#176)', () => {
+    it('sem credencial: grava `{}` criptografado, ativa e do usuário, e passa pela checagem de plano', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });
+
+      await service.create('user-1', {
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo Ofertas Tech',
+      });
+
+      expect(planAccess.assertCanUsePlatform).toHaveBeenCalledWith('user-1', 'WHATSAPP_ASSISTED');
+      expect(credentialCrypto.encrypt).toHaveBeenCalledWith('{}');
+      expect(prisma.socialConnection.create.mock.calls[0][0].data).toEqual({
+        userId: 'user-1',
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo Ofertas Tech',
+        credential: 'enc({})',
+      });
+    });
+
+    it('credencial enviada por engano para a plataforma assistida é descartada (nunca gravada)', async () => {
+      prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });
+
+      await service.create('user-1', {
+        platform: 'WHATSAPP_ASSISTED',
+        label: 'Grupo',
+        credential: '{"accessToken":"segredo"}',
+      });
+
+      expect(credentialCrypto.encrypt).toHaveBeenCalledTimes(1);
+      expect(credentialCrypto.encrypt).toHaveBeenCalledWith('{}');
+    });
+
+    it('outra plataforma sem credencial (o DTO já barra) não cria nada', async () => {
+      await expect(service.create('user-1', { platform: 'TELEGRAM', label: 'x' })).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('create: webhook do Discord (#28)', () => {

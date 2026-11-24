@@ -25,7 +25,7 @@ Fonte: `openspec/changes/rotate-leaked-env-secrets/` (tasks 1.x a 4.x).
 - [ ] **[HUMANO]** Registrar a decisão sobre o histórico (rotacionar e aceitar, purgar ou repositório novo).
 - [ ] Definir `TELEGRAM_WEBHOOK_SECRET` (32+ caracteres, obrigatório em produção quando há bot).
 - [ ] `CREDENTIAL_ENCRYPTION_KEY` (criptografa as credenciais dos canais; sem ela o backend recusa gravar) e as chaves de
-      pagamento (Mercado Pago, Stripe) só nos secrets do ambiente, nunca no repositório.
+      pagamento (Stripe) só nos secrets do ambiente, nunca no repositório.
 
 ## 2. Repositório e CI
 
@@ -36,9 +36,9 @@ Fonte: vereditos do devops em `.claude/board/ci-mcp-workflow.md`, `openspec/chan
       testes, build, commits semânticos, fluxo de branches) e o deploy automático de staging também não. Resolver em
       Settings, Billing & plans, e re-executar os checks dos PRs abertos. Até lá, a única validação é a feita localmente.
       `The job was not started because recent account payments have failed or your spending limit needs to be increased`
-- [ ] **[HUMANO]** Deploy contínuo do frontend: reconectar o Workers Builds ao Worker `sil-frontend` (hoje o check
-      `Workers Builds: sil` falha porque a integração aponta para um Worker `sil` que não existe) com os comandos e
-      variáveis de `docs/DEPLOY_CLOUDFLARE.md` ("Deploy contínuo"). Não depende da cobrança do GitHub Actions.
+- [ ] **[HUMANO]** Infraestrutura da AWS (ECR, OIDC, ECS, ALB, RDS, Redis, EFS) e o environment `production` do
+      GitHub: `docs/DEPLOY_AWS.md` ("Uma vez"). Desligar a integração Workers Builds da Cloudflare.
+- [ ] **[HUMANO]** DNS da Cloudflare para o Route 53: `docs/DEPLOY_AWS.md` ("DNS").
 - [ ] **[HUMANO]** Mergear `dependabot.yml` na `main`.
 - [ ] **[HUMANO]** Em Settings do GitHub: proteção de branch, secret scanning, push protection, code scanning e
       private vulnerability reporting (se o plano permitir).
@@ -77,8 +77,7 @@ Fontes: `docs/DEPLOY.md` ("Checklist Pré-Deploy"), `docs/PRODUCTION_SETUP.md`, 
 - [ ] `docker compose -f docker-compose.prod.yml up -d --build`
 - [ ] `docker compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy`
 - [ ] Health: `make health` e `GET /api/v1/status` respondendo.
-- [ ] Frontend: push na `main` publica pelo Workers Builds com `NEXT_PUBLIC_API_URL` real; conferir o build no painel e
-      a fumaça de `docs/DEPLOY_CLOUDFLARE.md` ("Conferir depois de publicar").
+- [ ] Rodar o workflow **Deploy (AWS)** com `NEXT_PUBLIC_API_URL` real e conferir a fumaça (`docs/DEPLOY_AWS.md`).
 - [ ] Fumaça em produção: login, `GET /api/v1/auth/me`, uma listagem e uma publicação de teste em canal próprio.
 
 ## 6. Pós-lançamento

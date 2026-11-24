@@ -34,18 +34,20 @@
       "feedback": "Feedback",
       "users": "Usuários",
       "settings": "Configurações",
-      "help": "Ajuda"
+      "help": "Ajuda",
+      "channelAnalytics": "Análises"
     },
     "more": "Mais",
     "mobileNav": "Principal móvel",
     "pricing": "Preços",
-    "faq": "Perguntas"
+    "faq": "Perguntas",
+    "brandTagline": "Afiliados no piloto automático"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",
-    "titleStart": "Divulgue produtos de afiliado",
-    "titleHighlight": "sem esforço manual",
-    "description": "Gere links oficiais dos principais marketplaces, monte campanhas com filtros reais de oferta e publique automaticamente nos seus canais — com métricas de clique de verdade, não estimativas.",
+    "titleStart": "Seus links de afiliado",
+    "titleHighlight": "no piloto automático",
+    "description": "Gere links oficiais, monte campanhas e publique automaticamente no Telegram e no Discord, com métricas de clique reais.",
     "ctaSecondary": "Já tenho conta",
     "exampleBadge": "Exemplo",
     "offersLabel": "Ofertas de exemplo",
@@ -106,6 +108,22 @@
       },
       "scheduled": "Agendado para {destination}, {time} (exemplo).",
       "cta": "Criar conta para publicar de verdade"
+    },
+    "steps": {
+      "heading": "Como funciona",
+      "description": "Do produto ao clique em três passos.",
+      "generate": {
+        "title": "Gere o link",
+        "description": "Cadastre o produto e crie o link pela integração oficial da loja."
+      },
+      "schedule": {
+        "title": "Agende",
+        "description": "Escreva o texto, escolha o canal e o horário da publicação."
+      },
+      "track": {
+        "title": "Acompanhe",
+        "description": "Veja os cliques de cada link no mesmo painel."
+      }
     }
   },
   "CTA": {
@@ -170,10 +188,10 @@
     }
   },
   "Integrations": {
-    "heading": "Um só lugar pra todos os marketplaces e canais",
-    "subheading": "Gere o link certo pra cada loja e divulgue automaticamente onde o seu público já está.",
+    "heading": "Marketplaces e canais, num só painel",
+    "subheading": "Gere o link certo para cada loja e publique onde o seu público já está.",
     "marketplacesLabel": "Marketplaces suportados",
-    "channelsLabel": "Divulgue automaticamente em",
+    "channelsLabel": "Publicação automática hoje",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -214,10 +232,13 @@
       "wayfair": "Wayfair",
       "nordvpn": "NordVPN",
       "booking-com": "Booking.com",
-      "hp": "HP"
+      "hp": "HP",
+      "temu": "Temu"
     },
     "awinNote": "* Links gerados pela Awin, rede oficial de afiliados dessas lojas.",
-    "channelsPaidNote": "Alguns canais, como X e WhatsApp, podem cobrar pelo uso da API deles. Essa cobrança é feita pela plataforma do canal, separada do seu plano aqui."
+    "channelsPaidNote": "Alguns canais, como X e WhatsApp, podem cobrar pelo uso da API deles. Essa cobrança é feita pela plataforma do canal, separada do seu plano aqui.",
+    "soon": "Em breve",
+    "assisted": "Envio assistido"
   },
   "Plans": {
     "heading": "Comece pelo cadastro",
@@ -392,6 +413,10 @@
     "marketplaceSubtitle": "Distribuição de cliques entre os marketplaces",
     "marketplaceEmptyTitle": "Nenhum clique registrado ainda",
     "marketplaceEmptyHint": "Crie campanhas e gere cliques para ver a análise",
+    "categoryTitle": "Cliques por categoria",
+    "categorySubtitle": "Distribuição de cliques entre as categorias dos produtos",
+    "categoryEmptyTitle": "Nenhum clique por categoria ainda",
+    "categoryEmptyHint": "Gere cliques em links de produtos para ver quais categorias rendem mais",
     "marketplaceUnknown": "Desconhecido",
     "marketplaceSummary": "Resumo",
     "clicksLabel": "Cliques",
@@ -601,6 +626,7 @@
     "form": {
       "newTitle": "Novo cupom",
       "editTitle": "Editar cupom",
+      "dialogDescription": "Preencha os dados do cupom e salve.",
       "marketplace": "Marketplace",
       "code": "Código",
       "title": "Título",
@@ -649,5 +675,283 @@
     "noCommission": "A plataforma não paga comissão por indicação; o benefício é o desconto de quem entra.",
     "loadError": "Erro ao carregar sua indicação.",
     "applied": "Código de indicação aplicado: desconto na primeira assinatura"
+  },
+  "Affiliations": {
+    "title": "Minhas afiliações",
+    "subtitle": "Conecte seu ID de afiliado em cada loja para gerar links oficiais.",
+    "honestNote": "Só conseguimos verificar a conexão nas lojas cuja plataforma oferece uma API para isso. Nas demais, validamos apenas o formato do ID: não há como conferir se ele está ativo na loja.",
+    "sessionRequired": "Você precisa estar logado para ver suas afiliações.",
+    "loading": "Carregando afiliações…",
+    "errorLoad": "Não foi possível carregar as lojas. Tente novamente.",
+    "errorRefresh": "Não foi possível atualizar o estado das afiliações.",
+    "retry": "Tentar novamente",
+    "empty": "Nenhuma loja disponível no momento.",
+    "card": {
+      "requiredFields": "{count, plural, one {# campo obrigatório} other {# campos obrigatórios}}",
+      "configure": "Configurar",
+      "edit": "Editar",
+      "test": "Testar conexão",
+      "testing": "Testando…"
+    },
+    "state": {
+      "coming_soon": "Em breve",
+      "not_configured": "Não configurada",
+      "pending": "Pendente",
+      "unverifiable": "Não verificável",
+      "connected": "Conectada",
+      "invalid": "Inválida"
+    },
+    "stateHint": {
+      "coming_soon": "Esta loja ainda não tem integração oficial disponível; por isso não dá para configurá-la.",
+      "not_configured": "Informe seus dados de afiliado para gerar links desta loja.",
+      "pending": "Salva, ainda sem verificação.",
+      "unverifiable": "Só o formato foi validado: esta loja não tem API para conferir a conexão.",
+      "connected": "A conexão foi verificada com sucesso.",
+      "invalid": "A verificação falhou. Revise os dados e salve de novo."
+    },
+    "feedback": {
+      "connected": "Conexão verificada.",
+      "invalid": "A verificação falhou. Revise os dados e salve de novo.",
+      "pending": "Ainda pendente de verificação.",
+      "unverifiable": "Não verificável: só o formato foi validado, esta loja não tem API para conferir a conexão.",
+      "saved": "Dados salvos.",
+      "testFailed": "Não foi possível testar a conexão agora.",
+      "rateLimited": "Muitos testes em pouco tempo. Aguarde cerca de um minuto e tente de novo.",
+      "cannotVerifyNow": "Não foi possível verificar agora. Tente novamente em instantes."
+    },
+    "config": {
+      "title": "Configurar {name}",
+      "description": "Os dados são guardados criptografados e nunca são mostrados de novo depois de salvos.",
+      "step1": "Abra o painel de afiliados da loja (use o link de ajuda, quando houver).",
+      "step2": "Copie o dado pedido em cada campo abaixo.",
+      "step3": "Salve: validamos o formato e, se a loja permitir, verificamos a conexão.",
+      "alreadyConfigured": "Já configurada. Para trocar, preencha todos os campos novamente: os valores salvos não são exibidos.",
+      "secretConfigured": "Configurado (oculto)",
+      "optional": "opcional",
+      "helpLink": "Onde encontrar",
+      "opensNewTab": "(abre em nova aba)",
+      "later": "Depois",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "close": "Fechar",
+      "invalidField": "Campo inválido: {field}.",
+      "invalidGeneric": "Os dados informados são inválidos. Confira os campos.",
+      "saveFailed": "Não foi possível salvar agora. Tente novamente.",
+      "savedTestLimited": "Dados salvos. O teste de conexão foi limitado por excesso de tentativas; tente de novo em cerca de um minuto.",
+      "savedTestFailed": "Dados salvos, mas não foi possível testar a conexão agora.",
+      "errors": {
+        "required": "Campo obrigatório.",
+        "tooLong": "Use no máximo {max} caracteres.",
+        "format": "Formato inválido. Confira o valor copiado.",
+        "server": "A loja recusou este valor."
+      }
+    }
+  },
+  "ChannelAnalytics": {
+    "title": "Análises por canal",
+    "subtitle": "De onde vêm os cliques dos seus links",
+    "periodLegend": "Período",
+    "weekly": "Últimos 7 dias",
+    "monthly": "Últimos 30 dias",
+    "channelsTitle": "Cliques por canal",
+    "channelsSubtitle": "Cliques humanos nos seus links, por canal de divulgação",
+    "channelsEmpty": "Nenhum clique no período. Divulgue seus links para ver os canais.",
+    "noOrigin": "Sem origem",
+    "totalClicks": "{count, plural, one {# clique} other {# cliques}} no período",
+    "dailyTable": "Ver tabela por dia",
+    "colDate": "Dia (UTC)",
+    "colChannel": "Canal",
+    "colClicks": "Cliques",
+    "audienceTitle": "Público",
+    "audienceSubtitle": "Dispositivo e navegador, só em agregado",
+    "audienceEmpty": "Sem cliques no período para mostrar o público.",
+    "devicesHeading": "Dispositivos",
+    "browsersHeading": "Navegadores",
+    "deviceMobile": "Celular",
+    "deviceDesktop": "Computador",
+    "deviceTablet": "Tablet",
+    "deviceOther": "Outro",
+    "browserOther": "Outro",
+    "correlationsTitle": "Horários e canais",
+    "correlationsSubtitle": "Distribuição dos cliques por hora do dia (UTC) e por canal",
+    "insufficient": "Dados insuficientes: {count, plural, one {# clique} other {# cliques}} até agora.",
+    "hourHeading": "Cliques por hora (UTC)",
+    "channelHeading": "Cliques por canal",
+    "sampleSize": "Amostra: {count, plural, one {# clique} other {# cliques}}",
+    "causalityNote": "Isto mostra como os cliques se distribuem, não o que os causou. Correlação não é causalidade.",
+    "truncatedNote": "O período tem cliques demais: os números mostram só os mais recentes.",
+    "loadError": "Não foi possível carregar os dados. Tente novamente.",
+    "retry": "Tentar novamente",
+    "liveLoading": "Carregando análises…",
+    "liveLoaded": "Análises atualizadas."
+  },
+  "Seo": {
+    "title": "SIL | Automação de marketing de afiliados",
+    "description": "Gere links oficiais de afiliado dos principais marketplaces, monte campanhas com filtros reais de oferta, publique automaticamente nos seus canais e acompanhe as métricas de clique."
+  },
+  "PageTitles": {
+    "dashboard": "Dashboard",
+    "products": "Produtos",
+    "affiliateLinks": "Links de Afiliado",
+    "automations": "Automações",
+    "bots": "Bots",
+    "analytics": "Análises",
+    "dashboardCoupons": "Cupons",
+    "feedback": "Feedback",
+    "compose": "Compor",
+    "notifications": "Notificações",
+    "profile": "Meu Perfil",
+    "reports": "Relatórios",
+    "settings": "Configurações",
+    "billing": "Assinatura e pagamentos",
+    "credentials": "Credenciais",
+    "users": "Usuários"
+  },
+  "PageDescriptions": {
+    "analytics": "De onde vêm os cliques dos seus links, por canal, público e horário",
+    "automations": "Configure a divulgação automática de links de afiliado no Telegram e no Discord",
+    "bots": "Bots e conexões de canal cadastrados na plataforma, com log de publicações",
+    "affiliateLinks": "Gere e acompanhe seus links de afiliado por marketplace",
+    "feedback": "Avaliações e comentários sobre os produtos",
+    "compose": "Cole o link do produto, veja a prévia por canal e salve o rascunho do anúncio",
+    "notifications": "Avisos sobre a sua conta e suas solicitações",
+    "profile": "Gerencie suas informações pessoais",
+    "products": "Catálogo de produtos disponíveis para campanhas e links de afiliado",
+    "reports": "Acompanhe o desempenho dos seus links de afiliado e da plataforma",
+    "settings": "Gerencie as configurações da sua conta",
+    "billing": "Gerencie seu plano e veja seu histórico de pagamentos",
+    "credentials": "Gerencie suas chaves de API e IDs de afiliado",
+    "users": "Gerencie contas, papéis e acesso à plataforma"
+  },
+  "DashboardHome": {
+    "greeting": "Olá, {name}",
+    "overview": "Visão geral",
+    "subtitle": "Analytics de afiliado em tempo real"
+  },
+  "Auth": {
+    "common": {
+      "email": "Email",
+      "emailPlaceholder": "seu@email.com",
+      "password": "Senha",
+      "showPassword": "Mostrar senha",
+      "hidePassword": "Ocultar senha",
+      "orContinue": "Ou continue com",
+      "emailInvalid": "Email inválido"
+    },
+    "login": {
+      "title": "Bem-vindo de volta",
+      "subtitle": "Entre na sua conta para continuar",
+      "remember": "Lembrar-me",
+      "forgot": "Esqueceu a senha?",
+      "submit": "Entrar",
+      "submitting": "Entrando...",
+      "noAccount": "Não tem uma conta?",
+      "signUp": "Cadastre-se gratuitamente",
+      "passwordRequired": "Senha é obrigatória",
+      "invalidCredentials": "Credenciais inválidas",
+      "failed": "Não foi possível entrar agora. Tente novamente em instantes.",
+      "oauthUnavailable": "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha."
+    },
+    "twoFactor": {
+      "title": "Verificação em duas etapas",
+      "description": "Digite o código do seu app autenticador ou um código de backup",
+      "codeLabel": "Código de verificação",
+      "codeRequired": "Informe o código",
+      "confirm": "Confirmar",
+      "confirming": "Verificando...",
+      "back": "Voltar para o login",
+      "invalidCode": "Código de verificação inválido",
+      "failed": "Não foi possível verificar o código agora. Tente novamente em instantes."
+    },
+    "register": {
+      "title": "Criar conta",
+      "subtitle": "Preencha os dados abaixo para começar",
+      "name": "Nome completo",
+      "namePlaceholder": "Seu nome",
+      "confirmPassword": "Confirmar senha",
+      "showConfirm": "Mostrar confirmação da senha",
+      "hideConfirm": "Ocultar confirmação da senha",
+      "strength": "Força da senha",
+      "strengthWeak": "Fraca",
+      "strengthMedium": "Média",
+      "strengthStrong": "Forte",
+      "reqLength": "Pelo menos 8 caracteres",
+      "reqUppercase": "Pelo menos uma letra maiúscula",
+      "reqLowercase": "Pelo menos uma letra minúscula",
+      "reqNumber": "Pelo menos um número",
+      "reqSpecial": "Pelo menos um caractere especial",
+      "met": "(atendido)",
+      "pending": "(pendente)",
+      "termsPrefix": "Eu concordo com os",
+      "termsLink": "termos e condições",
+      "termsAnd": "e a",
+      "privacyLink": "política de privacidade",
+      "submit": "Criar conta",
+      "submitting": "Criando conta...",
+      "haveAccount": "Já tem uma conta?",
+      "signIn": "Faça login",
+      "failed": "Erro ao cadastrar",
+      "nameMin": "Nome deve ter pelo menos 2 caracteres",
+      "passwordMin": "Senha deve ter pelo menos 8 caracteres",
+      "mustUppercase": "Deve conter pelo menos uma letra maiúscula",
+      "mustLowercase": "Deve conter pelo menos uma letra minúscula",
+      "mustNumber": "Deve conter pelo menos um número",
+      "mustSpecial": "Deve conter pelo menos um caractere especial",
+      "termsRequired": "Você deve aceitar os termos e condições",
+      "mismatch": "Senhas não coincidem",
+      "panelTitle": "Comece a divulgar em minutos",
+      "panelText": "Gere links de afiliado, conecte seus canais e automatize a divulgação dos seus produtos.",
+      "feature1": "Links de afiliado por marketplace",
+      "feature2": "Automação de publicações",
+      "feature3": "Analytics de cliques e conversões",
+      "feature4": "Suas credenciais, sempre criptografadas"
+    },
+    "visual": {
+      "activity": "Atividade da conta",
+      "title": "Gere links, automatize publicações",
+      "text": "Conecte seus marketplaces e canais, gere links de afiliado e deixe as automações publicarem por você — tudo em um só painel."
+    },
+    "forgot": {
+      "checkInbox": "Verifique sua caixa de entrada",
+      "prompt": "Informe seu email para receber o link de redefinição",
+      "sentNotice": "Se o email informado estiver cadastrado, você receberá um link para redefinir sua senha em alguns instantes.",
+      "sending": "Enviando...",
+      "submit": "Enviar link de redefinição",
+      "failed": "Erro ao solicitar redefinição de senha"
+    },
+    "reset": {
+      "title": "Nova senha",
+      "titleDone": "Senha redefinida",
+      "prompt": "Escolha uma nova senha para sua conta",
+      "doneText": "Sua senha foi alterada com sucesso",
+      "invalidLink": "Link de redefinição inválido ou incompleto.",
+      "newLink": "Solicitar um novo link",
+      "toLogin": "Ir para o login",
+      "newPassword": "Nova senha",
+      "confirmNew": "Confirmar nova senha",
+      "submitting": "Redefinindo...",
+      "submit": "Redefinir senha",
+      "failed": "Não foi possível redefinir a senha"
+    }
+  },
+  "Activity": {
+    "title": "Atividade recente",
+    "loadMoreError": "Não foi possível carregar mais atividades.",
+    "loadMore": "Carregar mais",
+    "loading": "Carregando...",
+    "loadError": "Não foi possível carregar sua atividade.",
+    "empty": "Sua atividade vai aparecer aqui assim que você gerar links, publicar posts ou criar campanhas.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "Link de afiliado gerado",
+      "AUTOMATION_STARTED": "Post publicado",
+      "AUTOMATION_FAILED": "Falha ao publicar",
+      "API_KEY_CREATED": "Chave de API criada",
+      "API_KEY_REVOKED": "Chave de API revogada",
+      "PAYMENT_CONFIRMED": "Pagamento confirmado",
+      "TELEGRAM_LINKED": "Telegram conectado",
+      "TELEGRAM_UNLINKED": "Telegram desconectado",
+      "SUPPORT_TICKET_CREATED": "Chamado aberto",
+      "SUPPORT_TICKET_UPDATED": "Chamado atualizado"
+    }
   }
 }

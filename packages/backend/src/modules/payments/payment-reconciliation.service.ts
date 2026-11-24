@@ -16,6 +16,8 @@ export interface ReconciliationSummary {
   findings: number;
   newFindings: number;
   notifiedAdmins: number;
+  /** Teto de páginas atingido: os pagamentos mais antigos da janela NÃO foram verificados. */
+  truncated: boolean;
 }
 
 const DEFAULT_RECONCILE_DAYS = 3;
@@ -43,12 +45,40 @@ export class PaymentReconciliationService {
     private readonly notifications: NotificationsService,
   ) {}
 
+  /**
+   * Checkout Stripe abandonado: `PENDING` com `expiresAt` no passado vira `EXPIRED`. Idempotente (BullMQ
+   * retenta) e restrito ao necessário: Mercado Pago (`expiresAt` nulo), pagamentos confirmados e os ainda no
+   * prazo não são tocados. Pagamento confirmado depois ainda vira CONFIRMED (a confirmação vence a expiração).
+   */
+  async expirePending(now: Date = new Date()): Promise<{ expired: number }> {
+    const result = await this.prisma.payment.updateMany({
+      where: { status: 'PENDING', expiresAt: { lt: now } },
+      data: { status: 'EXPIRED' },
+    });
+    return { expired: result.count };
+  }
+
   async reconcile(now: Date = new Date()): Promise<ReconciliationSummary> {
     const days = this.config.get<number>('RECONCILE_DAYS') ?? DEFAULT_RECONCILE_DAYS;
-    const remotePayments = await this.mercadoPagoProvider.searchPayments({
-      beginDate: new Date(now.getTime() - days * DAY_MS),
+    const beginDate = new Date(now.getTime() - days * DAY_MS);
+    const { payments: remotePayments, truncated } = await this.mercadoPagoProvider.searchPayments({
+      beginDate,
       endDate: now,
     });
+    if (truncated) {
+      // A busca é em ordem decrescente: o que ficou de fora é o mais antigo da janela, e
+      // divergências ali não seriam vistas. Nunca silencioso: log + AuditLog + resumo.
+      this.logger.warn(
+        `Reconciliação de pagamentos truncada pelo teto de páginas (${remotePayments.length} verificáveis desde ${beginDate.toISOString()}): pagamentos mais antigos da janela não foram conferidos`,
+      );
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'PAYMENT_RECONCILIATION_TRUNCATED',
+          entity: 'Payment',
+          entityId: `${beginDate.toISOString()}..${now.toISOString()}`,
+        },
+      });
+    }
 
     const findings: ReconciliationFinding[] = [];
     let checked = 0;
@@ -105,6 +135,7 @@ export class PaymentReconciliationService {
       findings: findings.length,
       newFindings: fresh.length,
       notifiedAdmins,
+      truncated,
     };
   }
 

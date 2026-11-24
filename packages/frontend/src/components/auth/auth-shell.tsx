@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { BrandLogo } from "@/components/brand/brand-logo";
+import { AuthBrand } from "@/components/brand/auth-brand";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { SkipLink } from "@/components/layout/skip-link";
 
@@ -20,9 +20,9 @@ export function AuthShell({ children }: Readonly<{ children: ReactNode }>) {
       <SkipLink>{t("skipToContent")}</SkipLink>
       <Link
         href="/"
-        className="absolute start-4 top-4 z-10 rounded-md font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="absolute start-4 top-4 z-10 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <BrandLogo label={t("brand")} />
+        <AuthBrand label={t("brand")} tagline={t("brandTagline")} />
       </Link>
       <div className="absolute end-4 top-4 z-10">
         <ThemeToggleButton />

@@ -34,18 +34,20 @@
       "feedback": "피드백",
       "users": "사용자",
       "settings": "설정",
-      "help": "도움말"
+      "help": "도움말",
+      "channelAnalytics": "분석"
     },
     "more": "더보기",
     "mobileNav": "모바일 메인",
     "pricing": "요금",
-    "faq": "자주 묻는 질문"
+    "faq": "자주 묻는 질문",
+    "brandTagline": "제휴 마케팅 자동 운영"
   },
   "Hero": {
     "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",
-    "titleStart": "제휴 상품을",
-    "titleHighlight": "수작업 없이 홍보하세요",
-    "description": "주요 마켓플레이스의 공식 링크를 생성하고, 실제 혜택 데이터로 캠페인을 구성하며, 채널에 자동으로 게시하세요 — 추정치가 아닌 실제 클릭 데이터로 측정합니다.",
+    "titleStart": "제휴 링크를",
+    "titleHighlight": "자동으로 운영하세요",
+    "description": "공식 링크를 만들고 캠페인을 구성해 Telegram과 Discord에 자동으로 게시하세요. 클릭 지표는 실제 데이터입니다.",
     "ctaSecondary": "이미 계정이 있어요",
     "exampleBadge": "예시",
     "offersLabel": "예시 혜택",
@@ -106,13 +108,29 @@
       },
       "scheduled": "{destination}, {time}에 예약됨 (예시).",
       "cta": "계정을 만들어 실제로 게시하기"
+    },
+    "steps": {
+      "heading": "이용 방법",
+      "description": "상품에서 클릭까지 세 단계.",
+      "generate": {
+        "title": "링크 생성",
+        "description": "상품을 등록하고 스토어 공식 연동으로 링크를 만드세요."
+      },
+      "schedule": {
+        "title": "예약",
+        "description": "문구를 작성하고 채널과 게시 시간을 고르세요."
+      },
+      "track": {
+        "title": "확인",
+        "description": "각 링크의 클릭 수를 같은 대시보드에서 확인하세요."
+      }
     }
   },
   "Integrations": {
-    "heading": "모든 마켓플레이스와 채널을 한곳에서",
-    "subheading": "각 스토어에 맞는 올바른 링크를 생성하고, 이미 청중이 있는 곳에 자동으로 게시하세요.",
+    "heading": "마켓플레이스와 채널을 하나의 대시보드에서",
+    "subheading": "스토어마다 알맞은 링크를 만들고 독자가 있는 곳에 게시하세요.",
     "marketplacesLabel": "지원되는 마켓플레이스",
-    "channelsLabel": "자동 게시 대상",
+    "channelsLabel": "현재 자동 게시 가능",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -153,10 +171,13 @@
       "wayfair": "Wayfair",
       "nordvpn": "NordVPN",
       "booking-com": "Booking.com",
-      "hp": "HP"
+      "hp": "HP",
+      "temu": "Temu"
     },
     "awinNote": "* 이 상점들의 공식 제휴 네트워크인 Awin을 통해 링크를 생성합니다.",
-    "channelsPaidNote": "X, WhatsApp 등 일부 채널은 API 사용에 요금을 부과할 수 있습니다. 이 요금은 해당 채널의 플랫폼에서 청구하며, 여기의 요금제와는 별개입니다."
+    "channelsPaidNote": "X, WhatsApp 등 일부 채널은 API 사용에 요금을 부과할 수 있습니다. 이 요금은 해당 채널의 플랫폼에서 청구하며, 여기의 요금제와는 별개입니다.",
+    "soon": "곧 제공",
+    "assisted": "보내기 지원"
   },
   "Plans": {
     "heading": "가입부터 시작하세요",
@@ -392,6 +413,10 @@
     "marketplaceSubtitle": "마켓플레이스 간 클릭 분포",
     "marketplaceEmptyTitle": "아직 기록된 클릭이 없습니다",
     "marketplaceEmptyHint": "캠페인을 만들고 클릭을 발생시키면 분석이 표시됩니다",
+    "categoryTitle": "카테고리별 클릭",
+    "categorySubtitle": "상품 카테고리 간 클릭 분포",
+    "categoryEmptyTitle": "아직 카테고리별 클릭이 없습니다",
+    "categoryEmptyHint": "상품 링크에서 클릭이 발생하면 어떤 카테고리가 성과가 좋은지 표시됩니다",
     "marketplaceUnknown": "알 수 없음",
     "marketplaceSummary": "요약",
     "clicksLabel": "클릭",
@@ -601,6 +626,7 @@
     "form": {
       "newTitle": "새 쿠폰",
       "editTitle": "쿠폰 편집",
+      "dialogDescription": "쿠폰 정보를 입력하고 저장합니다.",
       "marketplace": "마켓플레이스",
       "code": "코드",
       "title": "제목",
@@ -649,5 +675,283 @@
     "noCommission": "플랫폼은 추천 수수료를 지급하지 않습니다. 혜택은 신규 사용자의 할인입니다.",
     "loadError": "추천 정보를 불러오지 못했습니다.",
     "applied": "추천 코드 적용됨: 첫 구독 할인"
+  },
+  "Affiliations": {
+    "title": "내 제휴 연동",
+    "subtitle": "스토어별로 제휴 ID를 연결해 공식 링크를 만드세요.",
+    "honestNote": "플랫폼이 API를 제공하는 스토어에서만 연결을 확인할 수 있습니다. 나머지 스토어는 ID 형식만 검사하며, 스토어에서 실제로 활성 상태인지는 확인할 방법이 없습니다.",
+    "sessionRequired": "제휴 연동을 보려면 로그인해야 합니다.",
+    "loading": "제휴 연동을 불러오는 중…",
+    "errorLoad": "스토어를 불러오지 못했습니다. 다시 시도해 주세요.",
+    "errorRefresh": "제휴 연동 상태를 새로 고치지 못했습니다.",
+    "retry": "다시 시도",
+    "empty": "현재 이용할 수 있는 스토어가 없습니다.",
+    "card": {
+      "requiredFields": "{count, plural, other {필수 입력 #개}}",
+      "configure": "설정",
+      "edit": "수정",
+      "test": "연결 테스트",
+      "testing": "테스트 중…"
+    },
+    "state": {
+      "coming_soon": "출시 예정",
+      "not_configured": "설정 안 됨",
+      "pending": "대기 중",
+      "unverifiable": "확인 불가",
+      "connected": "연결됨",
+      "invalid": "유효하지 않음"
+    },
+    "stateHint": {
+      "coming_soon": "이 스토어는 아직 공식 연동이 없어 설정할 수 없습니다.",
+      "not_configured": "이 스토어의 링크를 만들려면 제휴 정보를 입력하세요.",
+      "pending": "저장되었지만 아직 확인되지 않았습니다.",
+      "unverifiable": "형식만 검사했습니다. 이 스토어에는 연결을 확인할 API가 없습니다.",
+      "connected": "연결이 확인되었습니다.",
+      "invalid": "확인에 실패했습니다. 정보를 검토하고 다시 저장하세요."
+    },
+    "feedback": {
+      "connected": "연결이 확인되었습니다.",
+      "invalid": "확인에 실패했습니다. 정보를 검토하고 다시 저장하세요.",
+      "pending": "아직 확인 대기 중입니다.",
+      "unverifiable": "확인 불가: 형식만 검사했습니다. 이 스토어에는 연결을 확인할 API가 없습니다.",
+      "saved": "저장했습니다.",
+      "testFailed": "지금은 연결을 테스트할 수 없습니다.",
+      "rateLimited": "짧은 시간에 테스트가 너무 많습니다. 1분쯤 기다린 뒤 다시 시도하세요.",
+      "cannotVerifyNow": "지금은 확인할 수 없습니다. 잠시 후 다시 시도하세요."
+    },
+    "config": {
+      "title": "{name} 설정",
+      "description": "정보는 암호화되어 저장되며, 저장한 뒤에는 다시 표시되지 않습니다.",
+      "step1": "스토어의 제휴 대시보드를 엽니다(도움말 링크가 있으면 이용하세요).",
+      "step2": "아래 각 입력란에서 요구하는 값을 복사합니다.",
+      "step3": "저장하면 형식을 검사하고, 스토어가 지원하면 연결도 확인합니다.",
+      "alreadyConfigured": "이미 설정되어 있습니다. 변경하려면 모든 입력란을 다시 채우세요. 저장된 값은 표시되지 않습니다.",
+      "secretConfigured": "설정됨(숨김)",
+      "optional": "선택",
+      "helpLink": "확인할 수 있는 곳",
+      "opensNewTab": "(새 탭에서 열림)",
+      "later": "나중에",
+      "save": "저장",
+      "saving": "저장 중…",
+      "close": "닫기",
+      "invalidField": "잘못된 입력란: {field}.",
+      "invalidGeneric": "입력한 정보가 올바르지 않습니다. 입력란을 확인하세요.",
+      "saveFailed": "지금은 저장할 수 없습니다. 다시 시도해 주세요.",
+      "savedTestLimited": "저장했습니다. 연결 테스트가 시도 횟수 제한에 걸렸습니다. 1분쯤 뒤에 다시 시도하세요.",
+      "savedTestFailed": "저장했지만 지금은 연결을 테스트할 수 없습니다.",
+      "errors": {
+        "required": "필수 입력란입니다.",
+        "tooLong": "{max}자 이하로 입력하세요.",
+        "format": "형식이 올바르지 않습니다. 복사한 값을 확인하세요.",
+        "server": "스토어에서 이 값을 거부했습니다."
+      }
+    }
+  },
+  "ChannelAnalytics": {
+    "title": "채널별 분석",
+    "subtitle": "링크 클릭이 어디서 오는지",
+    "periodLegend": "기간",
+    "weekly": "최근 7일",
+    "monthly": "최근 30일",
+    "channelsTitle": "채널별 클릭",
+    "channelsSubtitle": "공유 채널별 링크의 사람 클릭",
+    "channelsEmpty": "이 기간에는 클릭이 없습니다. 링크를 공유하면 채널이 표시됩니다.",
+    "noOrigin": "출처 없음",
+    "totalClicks": "이 기간 {count, plural, other {#회 클릭}}",
+    "dailyTable": "일별 표 보기",
+    "colDate": "날짜 (UTC)",
+    "colChannel": "채널",
+    "colClicks": "클릭",
+    "audienceTitle": "오디언스",
+    "audienceSubtitle": "기기와 브라우저(집계만)",
+    "audienceEmpty": "이 기간에 클릭이 없어 오디언스를 표시할 수 없습니다.",
+    "devicesHeading": "기기",
+    "browsersHeading": "브라우저",
+    "deviceMobile": "모바일",
+    "deviceDesktop": "컴퓨터",
+    "deviceTablet": "태블릿",
+    "deviceOther": "기타",
+    "browserOther": "기타",
+    "correlationsTitle": "시간대와 채널",
+    "correlationsSubtitle": "시간대(UTC)별 및 채널별 클릭 분포",
+    "insufficient": "데이터 부족: 현재까지 {count, plural, other {#회 클릭}}입니다.",
+    "hourHeading": "시간대별 클릭 (UTC)",
+    "channelHeading": "채널별 클릭",
+    "sampleSize": "표본: {count, plural, other {#회 클릭}}",
+    "causalityNote": "클릭이 어떻게 분포하는지 보여줄 뿐 원인을 보여주지는 않습니다. 상관관계는 인과관계가 아닙니다.",
+    "truncatedNote": "이 기간에는 클릭이 너무 많아 최근 클릭만 표시합니다.",
+    "loadError": "데이터를 불러오지 못했습니다. 다시 시도해 주세요.",
+    "retry": "다시 시도",
+    "liveLoading": "분석을 불러오는 중…",
+    "liveLoaded": "분석이 업데이트되었습니다."
+  },
+  "Seo": {
+    "title": "SIL | 제휴 마케팅 자동화",
+    "description": "주요 마켓플레이스의 공식 제휴 링크를 생성하고, 실제 오퍼 필터로 캠페인을 만들고, 채널에 자동으로 게시하며 클릭 지표를 확인하세요."
+  },
+  "PageTitles": {
+    "dashboard": "대시보드",
+    "products": "상품",
+    "affiliateLinks": "제휴 링크",
+    "automations": "자동화",
+    "bots": "봇",
+    "analytics": "분석",
+    "dashboardCoupons": "쿠폰",
+    "feedback": "피드백",
+    "compose": "작성",
+    "notifications": "알림",
+    "profile": "내 프로필",
+    "reports": "보고서",
+    "settings": "설정",
+    "billing": "구독 및 결제",
+    "credentials": "자격 증명",
+    "users": "사용자"
+  },
+  "PageDescriptions": {
+    "analytics": "링크 클릭이 어디서 오는지 채널, 독자, 시간대별로 확인",
+    "automations": "Telegram과 Discord에 제휴 링크 자동 게시를 설정",
+    "bots": "플랫폼에 등록된 봇과 채널 연결, 게시 로그 포함",
+    "affiliateLinks": "마켓플레이스별로 제휴 링크를 만들고 추적",
+    "feedback": "상품에 대한 평가와 댓글",
+    "compose": "상품 링크를 붙여넣고 채널별 미리보기를 확인한 뒤 초안을 저장",
+    "notifications": "계정과 요청에 대한 알림",
+    "profile": "개인 정보를 관리",
+    "products": "캠페인과 제휴 링크에 사용할 수 있는 상품 카탈로그",
+    "reports": "제휴 링크와 플랫폼의 성과를 확인",
+    "settings": "계정 설정을 관리",
+    "billing": "요금제를 관리하고 결제 내역을 확인",
+    "credentials": "API 키와 제휴 ID를 관리",
+    "users": "계정, 역할, 플랫폼 접근 권한을 관리"
+  },
+  "DashboardHome": {
+    "greeting": "안녕하세요, {name}님",
+    "overview": "개요",
+    "subtitle": "실시간 제휴 분석"
+  },
+  "Auth": {
+    "common": {
+      "email": "이메일",
+      "emailPlaceholder": "you@email.com",
+      "password": "비밀번호",
+      "showPassword": "비밀번호 표시",
+      "hidePassword": "비밀번호 숨기기",
+      "orContinue": "또는 다음으로 계속",
+      "emailInvalid": "이메일 형식이 올바르지 않습니다"
+    },
+    "login": {
+      "title": "다시 오신 것을 환영합니다",
+      "subtitle": "계속하려면 계정에 로그인하세요",
+      "remember": "로그인 유지",
+      "forgot": "비밀번호를 잊으셨나요?",
+      "submit": "로그인",
+      "submitting": "로그인 중...",
+      "noAccount": "계정이 없으신가요?",
+      "signUp": "무료로 가입하기",
+      "passwordRequired": "비밀번호를 입력하세요",
+      "invalidCredentials": "자격 증명이 올바르지 않습니다",
+      "failed": "지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "oauthUnavailable": "해당 제공자로 계속할 수 없습니다. 이메일과 비밀번호로 로그인해 보세요."
+    },
+    "twoFactor": {
+      "title": "2단계 인증",
+      "description": "인증 앱의 코드 또는 백업 코드를 입력하세요",
+      "codeLabel": "인증 코드",
+      "codeRequired": "코드를 입력하세요",
+      "confirm": "확인",
+      "confirming": "확인 중...",
+      "back": "로그인으로 돌아가기",
+      "invalidCode": "인증 코드가 올바르지 않습니다",
+      "failed": "지금은 코드를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요."
+    },
+    "register": {
+      "title": "계정 만들기",
+      "subtitle": "시작하려면 아래 정보를 입력하세요",
+      "name": "이름",
+      "namePlaceholder": "이름",
+      "confirmPassword": "비밀번호 확인",
+      "showConfirm": "비밀번호 확인 표시",
+      "hideConfirm": "비밀번호 확인 숨기기",
+      "strength": "비밀번호 강도",
+      "strengthWeak": "약함",
+      "strengthMedium": "보통",
+      "strengthStrong": "강함",
+      "reqLength": "8자 이상",
+      "reqUppercase": "대문자 1개 이상",
+      "reqLowercase": "소문자 1개 이상",
+      "reqNumber": "숫자 1개 이상",
+      "reqSpecial": "특수 문자 1개 이상",
+      "met": "(충족)",
+      "pending": "(미충족)",
+      "termsPrefix": "동의합니다:",
+      "termsLink": "이용약관",
+      "termsAnd": "및",
+      "privacyLink": "개인정보 처리방침",
+      "submit": "계정 만들기",
+      "submitting": "계정 생성 중...",
+      "haveAccount": "이미 계정이 있으신가요?",
+      "signIn": "로그인",
+      "failed": "가입에 실패했습니다",
+      "nameMin": "이름은 2자 이상이어야 합니다",
+      "passwordMin": "비밀번호는 8자 이상이어야 합니다",
+      "mustUppercase": "대문자를 1개 이상 포함해야 합니다",
+      "mustLowercase": "소문자를 1개 이상 포함해야 합니다",
+      "mustNumber": "숫자를 1개 이상 포함해야 합니다",
+      "mustSpecial": "특수 문자를 1개 이상 포함해야 합니다",
+      "termsRequired": "이용약관에 동의해야 합니다",
+      "mismatch": "비밀번호가 일치하지 않습니다",
+      "panelTitle": "몇 분 만에 홍보를 시작하세요",
+      "panelText": "제휴 링크를 만들고 채널을 연결해 상품 홍보를 자동화하세요.",
+      "feature1": "마켓플레이스별 제휴 링크",
+      "feature2": "게시 자동화",
+      "feature3": "클릭 및 전환 분석",
+      "feature4": "자격 증명은 항상 암호화"
+    },
+    "visual": {
+      "activity": "계정 활동",
+      "title": "링크를 만들고 게시를 자동화하세요",
+      "text": "마켓플레이스와 채널을 연결하고 제휴 링크를 만들어 자동화가 대신 게시하게 하세요. 모두 하나의 대시보드에서."
+    },
+    "forgot": {
+      "checkInbox": "받은 편지함을 확인하세요",
+      "prompt": "재설정 링크를 받을 이메일을 입력하세요",
+      "sentNotice": "입력한 이메일이 등록되어 있다면 잠시 후 비밀번호 재설정 링크를 받게 됩니다.",
+      "sending": "보내는 중...",
+      "submit": "재설정 링크 보내기",
+      "failed": "비밀번호 재설정을 요청하지 못했습니다"
+    },
+    "reset": {
+      "title": "새 비밀번호",
+      "titleDone": "비밀번호가 재설정되었습니다",
+      "prompt": "계정의 새 비밀번호를 선택하세요",
+      "doneText": "비밀번호가 변경되었습니다",
+      "invalidLink": "재설정 링크가 올바르지 않거나 불완전합니다.",
+      "newLink": "새 링크 요청하기",
+      "toLogin": "로그인으로 이동",
+      "newPassword": "새 비밀번호",
+      "confirmNew": "새 비밀번호 확인",
+      "submitting": "재설정 중...",
+      "submit": "비밀번호 재설정",
+      "failed": "비밀번호를 재설정할 수 없습니다"
+    }
+  },
+  "Activity": {
+    "title": "최근 활동",
+    "loadMoreError": "더 많은 활동을 불러오지 못했습니다.",
+    "loadMore": "더 보기",
+    "loading": "불러오는 중...",
+    "loadError": "활동을 불러오지 못했습니다.",
+    "empty": "링크를 만들거나 게시물을 올리거나 캠페인을 만들면 활동이 여기에 표시됩니다.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "제휴 링크 생성됨",
+      "AUTOMATION_STARTED": "게시물 게시됨",
+      "AUTOMATION_FAILED": "게시 실패",
+      "API_KEY_CREATED": "API 키 생성됨",
+      "API_KEY_REVOKED": "API 키 폐기됨",
+      "PAYMENT_CONFIRMED": "결제 확인됨",
+      "TELEGRAM_LINKED": "Telegram 연결됨",
+      "TELEGRAM_UNLINKED": "Telegram 연결 해제됨",
+      "SUPPORT_TICKET_CREATED": "문의 접수됨",
+      "SUPPORT_TICKET_UPDATED": "문의 업데이트됨"
+    }
   }
 }

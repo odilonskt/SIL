@@ -12,10 +12,40 @@ describe('PaymentsService — e-mails de cobrança', () => {
 
   const planNamed = (id: string, name: string) => ({ ...PLAN, id, name });
 
+  // Fluxo Stripe atual: o `Payment` nasce no checkout e o evento só aponta para ele (nada do payload é confiado).
+  const stripeEvent = (overrides: Record<string, unknown> = {}) => ({
+    externalEventId: 'evt_1',
+    eventType: 'checkout.session.completed',
+    status: 'CONFIRMED',
+    paymentId: 'pay-s1',
+    externalReference: null,
+    paymentExternalReference: 'cs_test_1',
+    providerPaymentIntentId: 'pi_1',
+    currency: 'brl',
+    amountInMinor: 9990,
+    ...overrides,
+  });
+  const seedStripeCheckout = () => {
+    ctx.prisma.payment.findUnique.mockResolvedValue({
+      id: 'pay-s1',
+      userId: 'user-1',
+      provider: 'stripe',
+      kind: 'PLAN',
+      planId: 'plan-1',
+      status: 'PENDING',
+      amountInMinor: 9990,
+      currency: 'brl',
+      externalReference: 'pending:pay-s1',
+    });
+    ctx.prisma.payment.updateMany.mockResolvedValue({ count: 1 });
+  };
+
   beforeEach(async () => {
     ctx = await buildWebhookService();
     ctx.prisma.plan.findUnique.mockResolvedValue(planNamed('plan-1', 'Pro'));
     ctx.prisma.subscription.findUnique.mockResolvedValue(null);
+    // O Mercado Pago só ativa com o Payment PENDING do checkout (3º segmento do external_reference).
+    ctx.seedCheckout();
   });
 
   describe('billing.payment-approved', () => {
@@ -39,29 +69,24 @@ describe('PaymentsService — e-mails de cobrança', () => {
       expect(ctx.mailService.sendPlanChangedEmail).not.toHaveBeenCalled();
     });
 
-    it('Stripe: evento CONFIRMED chama sendPaymentApprovedEmail com valor/plano/data do servidor', async () => {
-      ctx.stripeProvider.parseWebhookEvent.mockResolvedValue({
-        externalEventId: 'evt_1',
-        externalReference: 'user-1:plan-1',
-        paymentExternalReference: 'cs_test_1',
-        amount: 99.9,
-        status: 'CONFIRMED',
-      });
+    it('Stripe: evento CONFIRMED chama sendPaymentApprovedEmail com valor/moeda/plano do servidor', async () => {
+      ctx.stripeProvider.parseWebhookEvent.mockResolvedValue(stripeEvent());
+      seedStripeCheckout();
       ctx.prisma.plan.findUnique.mockResolvedValue({
         ...planNamed('plan-1', 'Pro'),
         billingCycle: 'YEARLY',
       });
-      ctx.prisma.webhookEvent.findUnique = jest.fn().mockResolvedValue(null);
-      ctx.prisma.webhookEvent.create = jest.fn().mockResolvedValue({});
 
       await ctx.service.handleStripeWebhook(Buffer.from('{}'), 'sig');
 
+      expect(ctx.mailService.sendPaymentApprovedEmail).toHaveBeenCalledTimes(1);
       expect(ctx.mailService.sendPaymentApprovedEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'user@example.com',
           userId: 'user-1',
-          paymentId: ctx.getPayment('cs_test_1')?.id,
+          paymentId: 'pay-s1',
           amount: 99.9,
+          currency: 'brl',
           planName: 'Pro',
           billingCycle: 'YEARLY',
           provider: 'stripe',
@@ -117,7 +142,8 @@ describe('PaymentsService — e-mails de cobrança', () => {
 
   describe('billing.plan-changed', () => {
     it('upgrade (planId anterior != novo) chama sendPlanChangedEmail com os dois nomes de plano', async () => {
-      ctx.setProviderPayment(mpPayment({ external_reference: 'user-1:plan-b' }));
+      ctx.seedCheckout({ planId: 'plan-b' });
+      ctx.setProviderPayment(mpPayment({ external_reference: 'user-1:plan-b:chk-1' }));
       ctx.prisma.subscription.findUnique.mockResolvedValue({ planId: 'plan-a' });
       ctx.prisma.plan.findUnique.mockImplementation(
         ({ where: { id } }: { where: { id: string } }) =>
@@ -142,7 +168,8 @@ describe('PaymentsService — e-mails de cobrança', () => {
     });
 
     it('primeira assinatura (sem Subscription prévia) NÃO dispara plan-changed, só payment-approved', async () => {
-      ctx.setProviderPayment(mpPayment({ external_reference: 'user-1:plan-b' }));
+      ctx.seedCheckout({ planId: 'plan-b' });
+      ctx.setProviderPayment(mpPayment({ external_reference: 'user-1:plan-b:chk-1' }));
       ctx.prisma.plan.findUnique.mockResolvedValue(planNamed('plan-b', 'Premium'));
 
       await ctx.deliver('999');
@@ -152,7 +179,8 @@ describe('PaymentsService — e-mails de cobrança', () => {
     });
 
     it('renovação do mesmo plano (planId igual) NÃO dispara plan-changed, só payment-approved', async () => {
-      ctx.setProviderPayment(mpPayment({ external_reference: 'user-1:plan-a' }));
+      ctx.seedCheckout({ planId: 'plan-a' });
+      ctx.setProviderPayment(mpPayment({ external_reference: 'user-1:plan-a:chk-1' }));
       ctx.prisma.subscription.findUnique.mockResolvedValue({ planId: 'plan-a' });
       ctx.prisma.plan.findUnique.mockResolvedValue(planNamed('plan-a', 'Básico'));
 
@@ -201,13 +229,9 @@ describe('PaymentsService — e-mails de cobrança', () => {
     });
 
     it('Stripe IGNORED (checkout sem status de falha distinguível) NÃO chama sendPaymentFailedEmail', async () => {
-      ctx.stripeProvider.parseWebhookEvent.mockResolvedValue({
-        externalEventId: 'evt_1',
-        externalReference: 'user-1:plan-1',
-        paymentExternalReference: 'cs_test_1',
-        amount: 0,
-        status: 'IGNORED',
-      });
+      ctx.stripeProvider.parseWebhookEvent.mockResolvedValue(
+        stripeEvent({ status: 'IGNORED', amountInMinor: 0, currency: null }),
+      );
 
       await ctx.service.handleStripeWebhook(Buffer.from('{}'), 'sig');
 

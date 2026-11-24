@@ -48,12 +48,8 @@ describe('BillingEmailSchedulerService', () => {
       plan: { name: 'Pro' },
       user: { email: 'expiring@example.com' },
     };
-    prisma.subscription.findMany.mockImplementation(
-      ({ where }: { where: { expiresAt: { gte: Date } } }) => {
-        // A primeira chamada do Promise.all é a query de "vencendo em breve".
-        return where.expiresAt.gte.getTime() === NOW ? [expiringSoon] : [];
-      },
-    );
+    // A 1ª chamada do Promise.all é a query de "vencendo em breve"; a 2ª, a de "já venceu".
+    prisma.subscription.findMany.mockResolvedValueOnce([expiringSoon]).mockResolvedValueOnce([]);
 
     const result = await service.run();
 
@@ -74,22 +70,20 @@ describe('BillingEmailSchedulerService', () => {
 
     const [expiringCall] = prisma.subscription.findMany.mock.calls;
     expect(expiringCall[0].where.expiresAt).toEqual({
-      gte: new Date(NOW),
-      lte: daysFromNow(WARNING_DAYS),
+      gte: daysFromNow(WARNING_DAYS - 1),
+      lt: daysFromNow(WARNING_DAYS),
     });
     expect(mailService.sendSubscriptionExpiringEmail).not.toHaveBeenCalled();
   });
 
-  it('avisa assinaturas já vencidas dentro da janela de verificação de 7 dias para trás', async () => {
+  it('avisa assinaturas que venceram nas últimas 24 horas', async () => {
     const expired = {
       userId: 'u-expired',
-      expiresAt: daysFromNow(-2),
+      expiresAt: daysFromNow(-0.5),
       plan: { name: 'Básico' },
       user: { email: 'expired@example.com' },
     };
-    prisma.subscription.findMany.mockImplementation(
-      ({ where }: { where: { expiresAt: { lt?: Date } } }) => (where.expiresAt.lt ? [expired] : []),
-    );
+    prisma.subscription.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([expired]);
 
     const result = await service.run();
 
@@ -102,15 +96,36 @@ describe('BillingEmailSchedulerService', () => {
     expect(result).toEqual({ expiring: 0, expired: 1 });
   });
 
-  it('não avisa assinatura vencida há mais de 7 dias (fora da janela de verificação)', async () => {
+  it('não avisa assinatura vencida há mais de 24 horas (fora da janela)', async () => {
     await service.run();
 
     const [, expiredCall] = prisma.subscription.findMany.mock.calls;
     expect(expiredCall[0].where.expiresAt).toEqual({
       lt: new Date(NOW),
-      gte: daysFromNow(-7),
+      gte: daysFromNow(-1),
     });
   });
+
+  // Regressão: a dedupe do jobId só vale enquanto o job está retido na fila (200 concluídos), então a mesma
+  // assinatura não pode cair na janela de duas execuções diárias seguidas, senão o cliente recebe o aviso de novo.
+  it.each([
+    ['vencendo', daysFromNow(2.4), 0],
+    ['vencida', daysFromNow(-0.4), 1],
+  ])(
+    'assinatura %s cai na janela de exatamente uma execução diária',
+    async (_nome, expiresAt, which) => {
+      let hits = 0;
+      for (let day = 0; day < 8; day += 1) {
+        jest.setSystemTime(NOW + day * DAY_MS);
+        prisma.subscription.findMany.mockClear();
+        await service.run();
+        const { gte, lt, lte } = prisma.subscription.findMany.mock.calls[which][0].where.expiresAt;
+        const upper = lt ?? lte;
+        if (expiresAt >= gte && expiresAt < upper) hits += 1;
+      }
+      expect(hits).toBe(1);
+    },
+  );
 
   it('nunca escreve em Subscription (apenas findMany é chamado, nenhum update/upsert)', async () => {
     const prismaAny = prisma as unknown as Record<string, unknown>;
@@ -129,8 +144,8 @@ describe('BillingEmailSchedulerService', () => {
       user: { email: 'u1@example.com' },
     };
     prisma.subscription.findMany.mockImplementation(
-      ({ where }: { where: { expiresAt: { gte: Date } } }) =>
-        where.expiresAt.gte.getTime() === NOW ? [expiringSoon] : [],
+      // 1ª chamada de cada run é "vencendo"; a 2ª, "venceu".
+      () => (prisma.subscription.findMany.mock.calls.length % 2 === 1 ? [expiringSoon] : []),
     );
 
     await service.run();

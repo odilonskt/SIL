@@ -20,6 +20,9 @@ interface PlanSeed {
   maxAiGenerationsPerMonth: number;
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
+  maxSocialConnections: number | null;
+  // Envios por dia pela Z-API (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
+  maxZapiSendsPerDay: number;
   maxMarketplacePreviewsPerMonth: number;
 }
 
@@ -38,6 +41,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 10,
     maxChannelLists: 1,
     maxChannelListItems: 5,
+    maxSocialConnections: 0,
+    maxZapiSendsPerDay: 0,
     maxMarketplacePreviewsPerMonth: 20,
   },
   {
@@ -54,6 +59,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxSocialConnections: 1,
+    maxZapiSendsPerDay: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -70,6 +77,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 3,
     maxChannelListItems: 10,
+    maxSocialConnections: 1,
+    maxZapiSendsPerDay: 0,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -86,6 +95,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxSocialConnections: 5,
+    maxZapiSendsPerDay: 60,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -102,6 +113,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 10,
     maxChannelListItems: 30,
+    maxSocialConnections: 5,
+    maxZapiSendsPerDay: 60,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -118,6 +131,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxSocialConnections: 20,
+    maxZapiSendsPerDay: 150,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -134,6 +149,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: 30,
     maxChannelListItems: 100,
+    maxSocialConnections: 20,
+    maxZapiSendsPerDay: 150,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -150,6 +167,8 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxSocialConnections: null,
+    maxZapiSendsPerDay: 300,
     maxMarketplacePreviewsPerMonth: 200,
   },
   {
@@ -166,13 +185,50 @@ const plans: PlanSeed[] = [
     maxAiGenerationsPerMonth: 100,
     maxChannelLists: null,
     maxChannelListItems: null,
+    maxSocialConnections: null,
+    maxZapiSendsPerDay: 300,
     maxMarketplacePreviewsPerMonth: 200,
   },
 ];
 
+// Preços USD/EUR APROVADOS pelo dono em 2026-11-16 (menor unidade: centavos). Vieram do preço em BRL pelo câmbio de
+// referência do BCE do dia (1 EUR = 1,1014 USD = 6,2838 BRL), arredondado para cima até o próximo "x,99". Não é
+// recalculado: o runtime nunca converte câmbio, vale a linha de PlanPrice. Plano gratuito não tem preço em moeda
+// estrangeira. O catálogo da Stripe (`sil_<tier>_<ciclo>`) usa os mesmos valores (docs/PAYMENTS.md).
+const FOREIGN_PRICES_MINOR: Record<string, { usd: number; eur: number }> = {
+  'STARTER:MONTHLY': { usd: 399, eur: 399 },
+  'STARTER:YEARLY': { usd: 3499, eur: 3199 },
+  'PRO:MONTHLY': { usd: 899, eur: 799 },
+  'PRO:YEARLY': { usd: 8799, eur: 7999 },
+  'BUSINESS:MONTHLY': { usd: 2299, eur: 2099 },
+  'BUSINESS:YEARLY': { usd: 22799, eur: 20699 },
+  'ENTERPRISE:MONTHLY': { usd: 5299, eur: 4799 },
+  'ENTERPRISE:YEARLY': { usd: 52499, eur: 47599 },
+};
+
+async function seedPlanPrices(planId: string, planKey: string, priceInCents: number) {
+  const foreign = FOREIGN_PRICES_MINOR[planKey];
+  const prices: Array<{ currency: string; amountMinor: number }> = [
+    { currency: 'brl', amountMinor: priceInCents },
+    { currency: 'usd', amountMinor: foreign?.usd ?? 0 },
+    { currency: 'eur', amountMinor: foreign?.eur ?? 0 },
+  ];
+  for (const price of prices) {
+    if (price.amountMinor <= 0) {
+      continue;
+    }
+    await prisma.planPrice.upsert({
+      where: { planId_currency: { planId, currency: price.currency } },
+      // `update` só mexe em BRL (espelho de priceInCents): USD/EUR ajustados pelo produto não são sobrescritos.
+      update: price.currency === 'brl' ? { amountMinor: price.amountMinor } : {},
+      create: { planId, ...price },
+    });
+  }
+}
+
 async function main() {
   for (const plan of plans) {
-    await prisma.plan.upsert({
+    const saved = await prisma.plan.upsert({
       where: {
         tier_billingCycle: {
           tier: plan.tier,
@@ -182,6 +238,7 @@ async function main() {
       update: plan,
       create: plan,
     });
+    await seedPlanPrices(saved.id, `${plan.tier}:${plan.billingCycle}`, plan.priceInCents);
   }
 }
 

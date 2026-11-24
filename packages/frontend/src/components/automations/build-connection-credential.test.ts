@@ -174,4 +174,11 @@ describe("buildConnectionCredential", () => {
       ).toEqual({ credential: { accessToken: "vk-token", ownerId: "-123" } });
     });
   });
+
+  it("WHATSAPP_ASSISTED não exige credencial e a oficial continua exigindo", () => {
+    expect(buildConnectionCredential(data("WHATSAPP_ASSISTED", {}))).toEqual({ credential: {} });
+    expect(buildConnectionCredential(data("WHATSAPP", {}))).toEqual({
+      error: "Informe o Phone Number ID, o Access Token e o número de destino",
+    });
+  });
 });

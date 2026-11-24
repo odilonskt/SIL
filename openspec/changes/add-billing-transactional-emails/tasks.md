@@ -51,7 +51,7 @@ ou PR.
       em várias distâncias de "agora" (antes da janela, dentro da janela de aviso, exatamente vencendo, vencida há 2
       dias, vencida há 10 dias), o processor chama `sendSubscriptionExpiringEmail` só para as dentro da janela de
       `BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS` dias e `sendSubscriptionExpiredEmail` só para as vencidas dentro da
-      janela de 7 dias para trás; rodar duas vezes com os mesmos dados produz o mesmo `jobId` por assinatura (não
+      janela de 1 dia para trás; rodar duas vezes com os mesmos dados produz o mesmo `jobId` por assinatura (não
       literalmente "não duplica envio", isso já é garantido pela fila de #164 — o teste cobre que o `jobId` é
       estável). O processor NÃO escreve em `Subscription` (mock do Prisma sem `update`/`upsert` chamado). Verificar
       com `yarn --cwd packages/backend test --testPathPattern=billing-email-scheduler` falhando por a classe ainda

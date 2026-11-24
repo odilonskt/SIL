@@ -4,7 +4,7 @@ import type { Marketplace } from "@/components/affiliate-links/types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-export type OAuthProvider = "google" | "microsoft" | "meta";
+export type OAuthProvider = "google";
 
 /** URL do fluxo OAuth (redirect completo, não uma chamada via axios). */
 export function getOAuthUrl(provider: OAuthProvider): string {
@@ -89,10 +89,58 @@ export interface ClicksByMarketplace {
   clickCount: number;
 }
 
+export interface ClicksByCategory {
+  categoryId: string;
+  category: string;
+  clickCount: number;
+}
+
 export interface TopProduct {
   productId: string;
   name: string;
   clickCount: number;
+}
+
+// --- Analytics por canal (#307/#308): contrato em openspec/changes/add-channel-analytics-and-plan-channels ---
+export type ChannelAnalyticsPeriod = "weekly" | "monthly";
+
+export interface ChannelClickPoint {
+  /** Dia em UTC (ISO 8601). */
+  bucket: string;
+  /** null = "sem origem". */
+  platform: string | null;
+  clicks: number;
+}
+
+export interface ChannelAnalytics {
+  period: ChannelAnalyticsPeriod;
+  timezone: string;
+  total: number;
+  truncated: boolean;
+  series: ChannelClickPoint[];
+}
+
+export interface AudienceAnalytics {
+  period: ChannelAnalyticsPeriod;
+  n: number;
+  truncated: boolean;
+  devices: { mobile: number; desktop: number; tablet: number; other: number };
+  browsers: Record<string, number>;
+}
+
+export interface CorrelationBlock<T> {
+  sufficient: boolean;
+  n: number;
+  /** Só existe quando `sufficient` é true. */
+  series?: T[];
+}
+
+export interface CorrelationsAnalytics {
+  period: ChannelAnalyticsPeriod;
+  timezone: string;
+  truncated: boolean;
+  hourOfDay: CorrelationBlock<{ hour: number; clicks: number }>;
+  channel: CorrelationBlock<{ platform: string | null; clicks: number }>;
 }
 
 export interface AutomationPipelineSummary {
@@ -134,8 +182,20 @@ export const getUserStats = async () => (await api.get<UserStats>("/analytics/st
 export const getClicksByMarketplace = async () =>
   (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace")).data;
 
+export const getClicksByCategory = async () =>
+  (await api.get<ClicksByCategory[]>("/analytics/clicks-by-category")).data;
+
 export const getTopProducts = async () =>
   (await api.get<TopProduct[]>("/analytics/top-products")).data;
+
+export const getChannelAnalytics = async (period: ChannelAnalyticsPeriod) =>
+  (await api.get<ChannelAnalytics>("/analytics/channels", { params: { period } })).data;
+
+export const getAudienceAnalytics = async (period: ChannelAnalyticsPeriod) =>
+  (await api.get<AudienceAnalytics>("/analytics/audience", { params: { period } })).data;
+
+export const getCorrelationsAnalytics = async (period: ChannelAnalyticsPeriod) =>
+  (await api.get<CorrelationsAnalytics>("/analytics/correlations", { params: { period } })).data;
 
 export const getAutomationPipelineSummary = async () =>
   (await api.get<AutomationPipelineSummary>("/automation/pipeline-summary")).data;
@@ -297,3 +357,62 @@ export const getMyReferral = async () => (await api.get<MyReferral>("/referrals/
 
 export const validateReferral = async (code: string) =>
   (await api.get<{ valid: boolean }>("/referrals/validate", { params: { code } })).data.valid;
+
+// --- Afiliações: esquema de campos, status e teste de conexão (marketplace-tags) ---
+
+export type MarketplaceAvailability = "available" | "coming_soon";
+export type MarketplaceTagStatus = "PENDING" | "CONNECTED" | "INVALID";
+
+export interface MarketplaceProviderField {
+  key: string;
+  label: string;
+  required: boolean;
+  secret: boolean;
+  maxLength: number;
+  /** Expressão regular como texto (sem delimitadores), a mesma que o backend aplica. */
+  pattern: string;
+  helpUrl: string | null;
+}
+
+export interface MarketplaceProvider {
+  marketplace: string;
+  availability: MarketplaceAvailability;
+  requiredFieldCount: number;
+  fields: MarketplaceProviderField[];
+}
+
+/** Resumo da afiliação salva: o valor (ID ou segredo) nunca volta do servidor. */
+export interface MarketplaceTagSummary {
+  id: string;
+  marketplace: string;
+  updatedAt: string;
+  status: MarketplaceTagStatus;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+}
+
+export interface MarketplaceTagTestResult {
+  marketplace: string;
+  status: MarketplaceTagStatus;
+  /** `false` quando a loja não tem API para checar a tag: só o formato foi validado. */
+  verified: boolean;
+  message: string | null;
+}
+
+export const listMarketplaceProviders = async () =>
+  (await api.get<MarketplaceProvider[]>("/marketplace-tags/providers")).data;
+
+export const listMarketplaceTags = async () =>
+  (await api.get<MarketplaceTagSummary[]>("/marketplace-tags")).data;
+
+/** `affiliateTag`: o ID em texto puro (lojas simples) ou o JSON com todos os campos (Awin). */
+export const saveMarketplaceTag = async (marketplace: string, affiliateTag: string) => {
+  await api.put("/marketplace-tags", { marketplace, affiliateTag });
+};
+
+export const testMarketplaceTag = async (marketplace: string) =>
+  (
+    await api.post<MarketplaceTagTestResult>(
+      `/marketplace-tags/${encodeURIComponent(marketplace)}/test`
+    )
+  ).data;

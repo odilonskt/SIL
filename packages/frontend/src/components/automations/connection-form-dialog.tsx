@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -89,6 +90,9 @@ export function ConnectionFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Conectar canal</DialogTitle>
+          <DialogDescription className="sr-only">
+            Informe as credenciais do canal que será conectado.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (
@@ -116,6 +120,9 @@ export function ConnectionFormDialog({
                     <SelectItem value="TELEGRAM">{PLATFORM_LABEL.TELEGRAM}</SelectItem>
                     <SelectItem value="DISCORD">{PLATFORM_LABEL.DISCORD}</SelectItem>
                     <SelectItem value="WHATSAPP">{PLATFORM_LABEL.WHATSAPP}</SelectItem>
+                    <SelectItem value="WHATSAPP_ASSISTED">
+                      {PLATFORM_LABEL.WHATSAPP_ASSISTED}
+                    </SelectItem>
                     <SelectItem value="INSTAGRAM">{PLATFORM_LABEL.INSTAGRAM}</SelectItem>
                     <SelectItem value="X">{PLATFORM_LABEL.X}</SelectItem>
                     <SelectItem value="POSTIZ">{PLATFORM_LABEL.POSTIZ}</SelectItem>

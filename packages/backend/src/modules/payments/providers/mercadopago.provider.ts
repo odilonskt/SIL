@@ -13,6 +13,7 @@ import {
   NormalizedPaymentEventRaw,
   PaymentProvider,
 } from '../interfaces/payment-provider.interface';
+import { majorToMinor } from '../utils/currency';
 import { verifyMercadoPagoSignature } from '../utils/verify-mercadopago-signature';
 
 export interface MercadoPagoPayment {
@@ -23,6 +24,15 @@ export interface MercadoPagoPayment {
   external_reference?: string | null;
   date_created?: string | null;
   date_last_updated?: string | null;
+}
+
+export interface MercadoPagoSearchResult {
+  payments: MercadoPagoPayment[];
+  /**
+   * true quando o teto de páginas foi atingido com resultados ainda por buscar. A busca é
+   * em ordem decrescente de data: os pagamentos MAIS ANTIGOS da janela ficaram de fora.
+   */
+  truncated: boolean;
 }
 
 export interface MercadoPagoSearchParams {
@@ -123,11 +133,16 @@ export class MercadoPagoProvider implements PaymentProvider {
 
     const payment = await this.fetchRealPayment(dataId);
 
+    // Mercado Pago só cobra em BRL (ver createPreference): o valor é majorToMinor em BRL.
     return {
       externalEventId: dataId,
+      eventType: `payment.${payment.status}`,
       externalReference: payment.external_reference ?? null,
+      paymentId: null,
       paymentExternalReference: String(payment.id),
-      amount: payment.transaction_amount,
+      providerPaymentIntentId: null,
+      currency: 'brl',
+      amountInMinor: majorToMinor(payment.transaction_amount, 'brl'),
       status: payment.status === 'approved' ? 'CONFIRMED' : 'IGNORED',
     };
   }
@@ -148,6 +163,11 @@ export class MercadoPagoProvider implements PaymentProvider {
   }
 
   async fetchRealPayment(paymentId: string): Promise<MercadoPagoPayment> {
+    // O id vai direto na URL: só dígitos (id numérico do Mercado Pago). Qualquer outra
+    // coisa (`../`, `?`, `#`, `%2f`) nunca chega a virar requisição.
+    if (!/^\d+$/.test(paymentId)) {
+      throw new BadRequestException('Identificador de pagamento inválido');
+    }
     const accessToken = this.getAccessTokenOrThrow(
       'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível confirmar o pagamento com o Mercado Pago',
     );
@@ -176,12 +196,13 @@ export class MercadoPagoProvider implements PaymentProvider {
     beginDate,
     endDate,
     maxPages = SEARCH_DEFAULT_MAX_PAGES,
-  }: MercadoPagoSearchParams): Promise<MercadoPagoPayment[]> {
+  }: MercadoPagoSearchParams): Promise<MercadoPagoSearchResult> {
     const accessToken = this.getAccessTokenOrThrow(
       'MERCADOPAGO_ACCESS_TOKEN não configurado — não é possível reconciliar pagamentos',
     );
 
     const results: MercadoPagoPayment[] = [];
+    let truncated = true;
     for (let page = 0; page < maxPages; page += 1) {
       const query = new URLSearchParams({
         sort: 'date_created',
@@ -192,9 +213,12 @@ export class MercadoPagoProvider implements PaymentProvider {
         limit: String(SEARCH_PAGE_SIZE),
         offset: String(page * SEARCH_PAGE_SIZE),
       });
-      const response = await fetch(`https://api.mercadopago.com/v1/payments/search?${query}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      // Com tempo limite (#59): se a API travar, o job falha e o BullMQ retenta, em vez de
+      // ficar pendurado para sempre.
+      const response = await fetchWithTimeout(
+        `https://api.mercadopago.com/v1/payments/search?${query}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
       if (!response.ok) {
         throw new BadRequestException('Não foi possível listar pagamentos na API do Mercado Pago');
       }
@@ -206,10 +230,11 @@ export class MercadoPagoProvider implements PaymentProvider {
       results.push(...pageResults);
       const total = body.paging?.total ?? 0;
       if (pageResults.length < SEARCH_PAGE_SIZE || results.length >= total) {
+        truncated = false;
         break;
       }
     }
-    return results;
+    return { payments: results, truncated };
   }
 
   private async createPreference(

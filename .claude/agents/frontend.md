@@ -8,16 +8,15 @@ mcpServers:
     command: node
     args:
       - tools/dev-mcp/server.mjs
-model: inherit
+model: sonnet
+effort: medium
 ---
 
 You work only in `packages/frontend`. The rules in the root `CLAUDE.md` and in `packages/frontend/CLAUDE.md` apply;
 read the latter (and the Next.js notes in `packages/frontend/AGENTS.md`) before starting if they aren't loaded.
 
 How to work:
-- Run yarn scripts directly (`cd packages/frontend && yarn -s <script>`) whenever `yarn -v` prints 1.x, as on this Linux host.
-  Only if `yarn` resolves to Ubuntu's `cmdtest` (WSL with Windows-installed `node_modules`) go through
-  `cmd.exe /c "cd /d <windows path>\packages\frontend && yarn -s <script>"`.
+- Run yarn scripts directly (`cd packages/frontend && yarn -s <script>`), on Node 22 (`nvm use`).
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Backend calls go through `src/lib/api.ts`; lists come pre-filtered from the backend; roles are decided server-side.
 - Use the semantic color tokens from `globals.css`, not literal Tailwind colors.

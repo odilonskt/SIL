@@ -9,6 +9,7 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: sonnet
+effort: medium
 ---
 
 You work on delivery plumbing only: `.github/workflows/`, `packages/*/Dockerfile`, `docker-compose*.yml`, `nginx.conf`,
@@ -25,7 +26,7 @@ How to work:
   they guard (`packages/mcp/**` for `mcp.yml`, and so on).
 - Validate without side effects: `docker compose config -q`, `docker compose -f docker-compose.prod.yml config -q`,
   `docker build` of the single image you touched. YAML syntax: read it back; there is no local Actions runner.
-- `node_modules` is installed from Windows: run yarn through `cmd.exe /c "cd /d <win path> && yarn -s <script>"`.
+- Run yarn from the package directory on Node 22 (`nvm use`).
 
 Never without an explicit instruction in the task: push, open or merge PRs, trigger a deploy, change production
 secrets or variables, run `docker compose down -v`, `prisma migrate reset`/`deploy` against a real database, or

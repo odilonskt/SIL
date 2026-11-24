@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteAdminCoupon, listAdminCoupons, type AdminCoupon } from "@/lib/api";
@@ -27,6 +28,8 @@ export function AdminCouponsPage() {
   const [actionError, setActionError] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminCoupon | null>(null);
+  const [removing, setRemoving] = useState<AdminCoupon | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError("");
@@ -45,15 +48,16 @@ export function AdminCouponsPage() {
   }, [load]);
 
   const remove = async (coupon: AdminCoupon) => {
-    if (!window.confirm(t("deleteConfirm", { code: coupon.code }))) {
-      return;
-    }
+    setIsRemoving(true);
     setActionError("");
     try {
       await deleteAdminCoupon(coupon.id);
       await load();
     } catch (err) {
       setActionError(getApiErrorMessage(err, t("deleteError")));
+    } finally {
+      setIsRemoving(false);
+      setRemoving(null);
     }
   };
 
@@ -103,7 +107,7 @@ export function AdminCouponsPage() {
                 variant="outline"
                 size="sm"
                 className="text-destructive hover:text-destructive"
-                onClick={() => void remove(coupon)}
+                onClick={() => setRemoving(coupon)}
                 aria-label={t("deleteNamed", { code: coupon.code })}
               >
                 {t("delete")}
@@ -137,6 +141,20 @@ export function AdminCouponsPage() {
         onOpenChange={setIsFormOpen}
         coupon={editing}
         onSaved={() => void load()}
+      />
+      <ConfirmDialog
+        open={removing !== null}
+        title={t("delete")}
+        description={removing ? t("deleteConfirm", { code: removing.code }) : ""}
+        confirmLabel={t("delete")}
+        destructive
+        isPending={isRemoving}
+        onConfirm={() => {
+          if (removing) {
+            void remove(removing);
+          }
+        }}
+        onCancel={() => setRemoving(null)}
       />
     </Card>
   );

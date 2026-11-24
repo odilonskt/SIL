@@ -30,6 +30,12 @@ Quando um admin aprova ou rejeita (`ProductsService.approve`/`reject`), quem sug
 3. Pede o texto da mensagem
 4. Chama `SalesPostsService.create()` — **o mesmo service do painel**, que já revalida tudo de novo (posse do link, produto aprovado, posse e status das conexões) antes de criar o post. O wizard só coleta a escolha do usuário; nenhuma regra de autorização é decidida aqui, só no service.
 
+## Em grupo (`group` / `supergroup`)
+
+- **Link automático** (BR-CHAN-010): conta vinculada cola URL de marketplace suportado e o bot responde no grupo, em reply, com o link de afiliado. Quem não tem conta, URL de outro site e erro do provider ficam em silêncio.
+- **`/stats` e `/divulgar` só no privado** (BR-CHAN-011): a resposta em grupo iria para todos os membros (números e links da conta) e o assistente não segue a conversa em grupo. Em grupo o bot só responde, em reply, qual comando enviar no privado, **sem consultar a conta** (a mesma resposta com ou sem vínculo, para não revelar quem é cliente). A lista está em `PRIVATE_ONLY_COMMANDS`. `/gerarlink` e `/montarproduto` não mudaram.
+- Comando desconhecido em grupo não responde (não polui o grupo).
+
 ## Segurança
 
 - Todo comando do assistente exige conta vinculada (`requireLinkedUser`) — a identidade de quem fala com o bot vem de `User.telegramChatId` lido do banco, nunca de uma claim do próprio update do Telegram.

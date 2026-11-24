@@ -52,17 +52,51 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
+| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-opus-5` |
+| `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
+| `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
+| `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
+| `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
+| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno do WhatsApp em grupos (Omni Z-API) em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite) | `22` / `7` |
+| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesmo canal do Omni Z-API (30 a 3600 s) | `90` |
+| `ZAPI_GAP_JITTER_SECONDS` | Variação aleatória somada ao intervalo (0 a 1800 s) | `60` |
+| `ZAPI_MAX_WAIT_SECONDS` | Espera máxima dentro do job pelo intervalo; acima disso o envio é adiado com retry (0 a 120 s) | `30` |
+| `ZAPI_HOURLY_CAP` | Teto de envios por hora por canal do Omni Z-API (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
+| `MONITOR_MIN_INTERVAL_SECONDS` | Piso do intervalo do monitor quando o destino NÃO é WhatsApp (60 a 86400 s). Para WhatsApp o piso sai das variáveis `ZAPI_*`: `max(MIN_GAP + JITTER, ceil(3600 / HOURLY_CAP))`. Ver `docs/MIGRACAO_MONITOR.md` | `300` |
+| `MONITOR_QUEUE_MAX` | Ofertas esperando vez por monitor (1 a 200); ao encher, a mais antiga é descartada. Ver `docs/MIGRACAO_MONITOR.md` | `20` |
+| `MONITOR_OFFER_TTL_MINUTES` | Validade de uma oferta na fila (5 a 1440 min); vencida não é publicada. Ver `docs/MIGRACAO_MONITOR.md` | `120` |
+| `MONITOR_DEDUPE_HOURS` | A mesma oferta não sai de novo no mesmo destino dentro desta janela (1 a 720 h). Ver `docs/MIGRACAO_MONITOR.md` | `24` |
+| `MONITOR_BREAKER_THRESHOLD` | Falhas de envio seguidas que pausam o monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
+| `MONITOR_ABUSE_STRIKES` | Violações de limite do usuário na janela que disparam o bloqueio temporário (1 a 100). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
+| `MONITOR_ABUSE_WINDOW_MINUTES` | Janela de contagem das violações (1 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
+| `MONITOR_LOCKOUT_MINUTES` | Duração do bloqueio temporário do usuário (1 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
+| `MONITOR_INGEST_PER_MINUTE` | Mensagens de grupo processadas por minuto e por grupo; o excesso é ignorado (1 a 600). Ver `docs/MIGRACAO_MONITOR.md` | `30` |
+| `MONITOR_MAX_SOURCE_GROUPS` | Grupos de origem por monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
+| `MONITOR_MAX_SCAN_URLS` | Páginas de listagem por monitor (1 a 50). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
+| `MONITOR_WEBHOOK_TOLERANCE_SECONDS` | Diferença máxima de relógio aceita na assinatura do webhook do Omni, contra replay (30 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `300` |
+| `MONITOR_OFFER_RETENTION_DAYS` | Retenção das ofertas do monitor (1 a 365 dias); só URL e hash, nunca texto de terceiros. Ver `docs/MIGRACAO_MONITOR.md` | `30` |
+| `SCAN_MIN_INTERVAL_MINUTES` | Intervalo mínimo entre duas leituras da mesma página de listagem (5 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `15` |
+| `SCAN_HOST_MIN_GAP_SECONDS` | Intervalo mínimo entre duas leituras do mesmo site, de qualquer usuário (10 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
+| `SCAN_MAX_BYTES` | Tamanho máximo da resposta do scanner (10000 a 10000000 bytes). Ver `docs/MIGRACAO_MONITOR.md` | `2000000` |
+| `SCAN_MAX_LINKS_PER_PAGE` | Links aproveitados por leitura de página (1 a 500). Ver `docs/MIGRACAO_MONITOR.md` | `50` |
 | `COMPOSER_DEDUPE_WINDOW_HOURS` | Janela (horas) em que o mesmo produto no mesmo canal pede `confirmDuplicate` no compose (inteiro 1 a 720) | `24` |
 | `COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES` | Intervalo mínimo (minutos) entre publicações do mesmo canal no compose; conflito responde 429 com `nextAvailableAt` (inteiro 1 a 1440) | `15` |
+| `PRODUCT_CHECK_ENABLED` | Liga a conferência de preço e estoque antes de publicar (#555); `false` desliga | `true` |
+| `PRODUCT_PRICE_TOLERANCE_PERCENT` | Alta de preço (%) acima do preço de referência do produto que impede o envio (0 a 100) | `5` |
+| `PRODUCT_CHECK_TIMEOUT_MS` | Tempo máximo (ms) da consulta ao marketplace; estourou, publica como sempre (500 a 15000) | `4000` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |
 | `TELEGRAM_WEBHOOK_SECRET` | Segredo do webhook `POST /telegram-bot/webhook` (cabeçalho `x-telegram-bot-api-secret-token`, mesmo valor do `secret_token` do `setWebhook`). Com `TELEGRAM_BOT_TOKEN` definido exige **32+ caracteres** (`openssl rand -hex 32`) e é obrigatório em produção: o boot falha se faltar ou for curto. IP com 10 ou mais segredos inválidos em 15 min recebe `429` (contador no Redis) | — (opcional sem o bot) |
-| `STRIPE_SECRET_KEY` | Chave secreta da Stripe, **modo de teste** (`sk_test_*`); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
-| `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503` | — (opcional) |
+| `STRIPE_SECRET_KEY` | Chave secreta da Stripe (`sk_test_*` ou `sk_live_*`, sem diferença de comportamento; validada no boot); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
+| `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (`whsec_*`, verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503`. **Obrigatório em produção** quando `STRIPE_SECRET_KEY` está definido (o boot falha se faltar) | — (opcional sem Stripe) |
+| `STRIPE_CHECKOUT_TTL_MINUTES` | Prazo da Checkout Session (`expires_at`) e de `Payment.expiresAt`, em minutos (inteiro 30 a 1440, limites da Stripe) | `30` |
+| `STRIPE_ENABLED_CURRENCIES` | Moedas aceitas no checkout Stripe (ISO 4217, separadas por vírgula). Cada moeda ainda precisa de uma linha em `PlanPrice` por plano; sem ela o checkout responde `400`. Mercado Pago continua só BRL | `brl,usd,eur` |
+| `STRIPE_TAX_ENABLED` | `true` liga o Stripe Tax (`automatic_tax`) no checkout; exige cadastro fiscal no painel da Stripe | `false` |
+| `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Tolerância (segundos, 30 a 3600) entre o timestamp assinado do webhook e o relógio do servidor | `300` |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
 | `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |

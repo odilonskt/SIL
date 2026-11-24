@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { generateReferralCode } from './referral-code.util';
 
@@ -86,7 +87,8 @@ export class ReferralsService {
         select: { id: true },
       }),
       this.prisma.payment.findFirst({
-        where: { userId, status: 'CONFIRMED' },
+        // Só pagamento de plano: comprar pacote de posts não gasta o desconto da primeira assinatura.
+        where: { userId, status: 'CONFIRMED', kind: 'PLAN' },
         select: { id: true },
       }),
     ]);
@@ -105,8 +107,14 @@ export class ReferralsService {
    * consumido: dois checkouts abertos antes do primeiro pagamento cobram 90 e ambos
    * são legítimos (o reuso é auditado em `recordConversion`).
    */
-  async acceptedPaidCents(userId: string, plan: { priceInCents: number }): Promise<number[]> {
-    const signup = await this.prisma.referralSignup.findUnique({
+  async acceptedPaidCents(
+    userId: string,
+    plan: { priceInCents: number },
+    // Dentro de uma `$transaction` passe o `tx`: ler pelo `this.prisma` pegaria uma
+    // segunda conexão do pool enquanto a transação segura a primeira.
+    db: Pick<Prisma.TransactionClient, 'referralSignup'> = this.prisma,
+  ): Promise<number[]> {
+    const signup = await db.referralSignup.findUnique({
       where: { referredUserId: userId },
       select: { id: true },
     });

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import api from "@/lib/api";
@@ -325,40 +325,45 @@ describe("ProductsList", () => {
   });
 
   it("exclui com confirmação: DELETE /products/:id e recarrega a lista", async () => {
-    const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(true);
     mockedApi.delete.mockResolvedValue({});
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
-
-    await waitFor(() => expect(productCalls()).toHaveLength(before + 1));
-    expect(confirmSpy).toHaveBeenCalledWith(
+    const dialog = await screen.findByRole("dialog", { name: "Excluir produto" });
+    expect(dialog).toHaveAccessibleDescription(
       'Excluir "Fone Bluetooth"? Essa ação não pode ser desfeita.'
     );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(productCalls()).toHaveLength(before + 1));
     expect(mockedApi.delete).toHaveBeenCalledWith("/products/p1");
   });
 
   it("não chama nada quando a confirmação da exclusão é cancelada", async () => {
-    jest.spyOn(window, "confirm").mockReturnValue(false);
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar" })
+    );
 
     expect(mockedApi.delete).not.toHaveBeenCalled();
     expect(productCalls()).toHaveLength(before);
   });
 
   it("mostra o erro quando a exclusão falha", async () => {
-    jest.spyOn(window, "confirm").mockReturnValue(true);
     mockedApi.delete.mockRejectedValue(new Error("falhou"));
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Excluir" })
+    );
 
     expect(await screen.findByText("Erro ao excluir o produto")).toBeInTheDocument();
   });

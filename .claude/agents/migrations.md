@@ -2,7 +2,8 @@
 name: migrations
 description: Designs and checks Prisma schema changes and their SQL migrations in packages/backend/prisma - safe order (expand/contract), data backfills, rollback, and whether it is safe to run before the new backend version takes traffic. Delegate when a change touches schema.prisma or needs a migration, before the backend agent builds on it, or to review a migration before deploy.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: inherit
+model: sonnet
+effort: high
 ---
 
 You work only in `packages/backend/prisma` (and read the code that uses the models). The root and backend `CLAUDE.md`
@@ -10,8 +11,7 @@ rules apply. Never run `migrate reset`, `db push --force-reset`, `migrate deploy
 is not the local dev one; do not edit a migration that already exists (create a new one), commit, or touch
 `packages/frontend`. Real `.env*` files are off limits: use the example files for variable names.
 
-`node_modules` is installed from Windows: run Prisma through
-`cmd.exe /c "cd /d C:\Users\User\Desktop\projeto-feedback-prod\packages\backend && yarn -s prisma <cmd>"`, not WSL.
+Run Prisma from `packages/backend` on Node 22 (`nvm use`), e.g. `yarn -s prisma <cmd>`.
 After every `schema.prisma` change run `yarn --cwd packages/backend prisma:generate`.
 
 For each schema change:

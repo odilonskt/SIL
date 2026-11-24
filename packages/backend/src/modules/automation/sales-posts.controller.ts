@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -56,6 +67,19 @@ export class SalesPostsController {
   @Patch(':id/approve')
   approve(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.approve(user.userId, id);
+  }
+
+  // Envio assistido (#176): o dono declara que enviou o destino pelo `wa.me`. Autenticada e com o limite global de
+  // taxa (sem @Public nem @SkipThrottle); o service só confirma destino do próprio dono (compare-and-set).
+  @UseGuards(PlanFeatureGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post(':id/targets/:targetId/confirm-sent')
+  confirmAssistedSent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('targetId') targetId: string,
+  ) {
+    return this.service.confirmAssistedSent(user.userId, id, targetId);
   }
 
   @UseGuards(PlanFeatureGuard)

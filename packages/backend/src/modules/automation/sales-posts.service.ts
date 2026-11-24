@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -6,13 +7,16 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
+import { activeCouponWhere } from '../coupons/coupon-validity';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import { PublicationMessageService } from '../content/publication-message.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
 import { PublisherRegistryService } from './publishers/publisher-registry.service';
 import { DEFAULT_POSTS_LIMIT } from './dto/list-sales-posts-query.dto';
 import { SocialPublishResult } from './publishers/social-publisher.interface';
+import { ProductCheckService } from './product-check.service';
 import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
@@ -33,6 +37,41 @@ const POST_SUMMARY_SELECT = {
     },
   },
 } as const;
+
+// Detalhe de um post (GET :id): além do resumo, traz o id e o texto de cada destino. O id é o que o `confirm-sent`
+// recebe; o texto só sai pronto dentro de `assisted` (destinos ASSISTED, #176) e nunca solto no alvo. A credencial
+// da conexão nunca entra em nenhum select desta lista.
+// `affiliateLinkId` e `connectionId` entram só para montar o texto final do destino assistido (aviso de afiliado e
+// assinatura do canal) e são retirados da resposta.
+const POST_DETAIL_SELECT = {
+  ...POST_SUMMARY_SELECT,
+  affiliateLinkId: true,
+  targets: {
+    select: {
+      ...POST_SUMMARY_SELECT.targets.select,
+      id: true,
+      connectionId: true,
+      message: true,
+    },
+  },
+} as const;
+
+/** O que a API expõe de um destino ASSISTED: o texto final e o deep link que o abre no WhatsApp do dono. */
+export interface AssistedDelivery {
+  text: string;
+  waMeUrl: string;
+}
+
+/** Destino de um post com o bloco `assisted` opcional: só os destinos ASSISTED o trazem. */
+function withAssisted<T extends object>(
+  target: T,
+  assisted?: AssistedDelivery,
+): T & { assisted?: AssistedDelivery } {
+  return assisted ? { ...target, assisted } : target;
+}
+
+/** Base do deep link oficial do WhatsApp ("clique para conversa"): abre o app do usuário para ele escolher a conversa. */
+const WA_ME_TEXT_URL = 'https://wa.me/?text=';
 
 // Log de publicações de staff: o dono da conexão aparece só com id e nome, e a credencial nunca entra.
 // O e-mail é dado pessoal e fica restrito ao ADMIN (ADMIN_LOG_SELECT).
@@ -63,7 +102,20 @@ const ADMIN_LOG_SELECT = {
 } as const;
 
 // Motivo gravado nos alvos quando o envio não chegou a ser enfileirado (mensagem fixa, sem detalhe do erro).
+// Claim por alvo do dispatch (#67): rede de segurança contra worker morto no meio do `publish`. Um alvo com `claimedAt`
+// mais velho que isto pode ser reivindicado de novo. Margem interna, não uma política configurável.
+const CLAIM_TTL_MS = 5 * 60 * 1000;
+
+// Teto de concorrência do fan-out (#71): `publish` roda em lotes deste tamanho.
+const DISPATCH_BATCH_SIZE = 5;
+
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
+
+// Motivo gravado no alvo quando o plano do dono não inclui a plataforma da conexão (mensagem fixa).
+const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
+
+// Motivo gravado no alvo quando link, aviso e assinatura sozinhos já passam do limite do canal (nada é enviado cortado).
+const TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE = 'Texto acima do limite de caracteres do canal';
 
 // 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
 const POST_ALREADY_HANDLED_MESSAGE = 'Este post já foi aprovado, rejeitado ou enviado';
@@ -79,6 +131,8 @@ export class SalesPostsService {
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
     private readonly publishGuard: PublishGuardService,
+    private readonly publicationMessage: PublicationMessageService,
+    private readonly productCheck: ProductCheckService,
   ) {}
 
   async create(userId: string, dto: CreateSalesPostDto) {
@@ -90,12 +144,18 @@ export class SalesPostsService {
 
     const connections = await this.prisma.socialConnection.findMany({
       where: { id: { in: dto.connectionIds }, userId, isActive: true },
-      select: { id: true, label: true },
+      select: { id: true, label: true, platform: true },
     });
 
     if (connections.length !== dto.connectionIds.length) {
       throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
     }
+
+    // Plataforma fora do plano (#307, Fase 2): 403 antes de criar o post ou os alvos.
+    await this.planAccess.assertCanUsePlatforms(
+      userId,
+      connections.map((connection) => connection.platform),
+    );
 
     // Sob a trava por usuário, numa transação só: cota (#63, sem estourar em paralelo) e o intervalo mínimo por canal
     // do composer (#68, 429 CADENCE_TOO_SOON), antes de criar.
@@ -211,14 +271,108 @@ export class SalesPostsService {
   async findOne(userId: string, id: string) {
     const salesPost = await this.prisma.salesPost.findFirst({
       where: { id, userId },
-      select: POST_SUMMARY_SELECT,
+      select: POST_DETAIL_SELECT,
     });
 
     if (!salesPost) {
       throw new NotFoundException('Post não encontrado');
     }
 
-    return salesPost;
+    const { targets, affiliateLinkId, ...post } = salesPost;
+    return {
+      ...post,
+      targets: await Promise.all(
+        targets.map(async ({ message, connectionId, ...target }) => {
+          if (target.status !== 'ASSISTED') {
+            return withAssisted(target);
+          }
+          // O mesmo texto final que o envio monta (aviso de afiliado, assinatura e limite do canal, BR-PUB-010 e
+          // BR-PUB-011): o que o dono copia para o grupo não pode ser mais pobre do que o que sairia por API.
+          const composed = await this.publicationMessage.forTarget(
+            userId,
+            { connectionId, platform: target.connection.platform },
+            {
+              text: message ?? post.message,
+              affiliate: Boolean(affiliateLinkId),
+              hasImage: Boolean(post.imageUrl),
+            },
+          );
+          return withAssisted(target, this.buildAssisted(composed.text));
+        }),
+      ),
+    };
+  }
+
+  /**
+   * Deep link do destino assistido (#176) para o texto final já composto (o mesmo que um publisher receberia, com o
+   * `?t=<targetId>` do destino, o aviso de afiliado e a assinatura). `encodeURIComponent` codifica
+   * em UTF-8 (emoji), `\n` vira `%0A` e `&` vira `%26`. Texto puro: sem HTML nem Markdown de outro canal.
+   */
+  private buildAssisted(text: string): AssistedDelivery {
+    return { text, waMeUrl: WA_ME_TEXT_URL + encodeURIComponent(text) };
+  }
+
+  /**
+   * Confirmação do dono de que enviou um destino assistido (#176): ASSISTED -> SENT, com a data da confirmação.
+   * Compare-and-set escopado pelo dono (`salesPost: { userId }`): quem não é dono, ou erra o par post/destino, leva
+   * 404 sem nada mudar e sem saber se o post existe; destino que já não está ASSISTED leva 409. "Enviado" aqui é
+   * declaração do usuário: o sistema não sabe se a mensagem chegou ao grupo. Depois, a agregação fecha o post.
+   */
+  async confirmAssistedSent(userId: string, salesPostId: string, targetId: string) {
+    const { count } = await this.prisma.salesPostTarget.updateMany({
+      where: { id: targetId, salesPostId, status: 'ASSISTED', salesPost: { userId } },
+      data: { status: 'SENT', sentAt: new Date() },
+    });
+
+    if (count !== 1) {
+      // Diferencia 404 de 409 só dentro do que é do dono: a mesma consulta, escopada, nunca confirma o que é de outro.
+      const existing = await this.prisma.salesPostTarget.findFirst({
+        where: { id: targetId, salesPostId, salesPost: { userId } },
+        select: { status: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Destino não encontrado');
+      }
+      throw new ConflictException('Este destino não está aguardando confirmação de envio');
+    }
+
+    const salesPost = await this.prisma.salesPost.findFirst({
+      where: { id: salesPostId, userId },
+      select: { status: true },
+    });
+    const allTargets = await this.prisma.salesPostTarget.findMany({
+      where: { salesPostId },
+      select: { status: true },
+    });
+    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
+
+    if (salesPost && nextStatus !== null && nextStatus !== salesPost.status) {
+      assertValidSalesPostTransition(salesPost.status, nextStatus);
+      // O post sai de ASSISTED (ou de SCHEDULED, se a confirmação chegou antes do fechamento do dispatch).
+      await this.prisma.salesPost.updateMany({
+        where: { id: salesPostId, userId, status: { in: ['SCHEDULED', 'ASSISTED'] } },
+        data: { status: nextStatus },
+      });
+    }
+
+    return this.findOne(userId, salesPostId);
+  }
+
+  /**
+   * Estado agregado do post a partir dos destinos (D3 da change whatsapp-modo-assistido): `null` enquanto algum
+   * destino segue SCHEDULED (o post ainda não terminou); com destino ASSISTED, o post aguarda (ASSISTED); senão, todos
+   * SENT fecha SENT e qualquer outra coisa fecha FAILED. Sem nenhum destino nada foi enviado: FAILED, nunca SENT (#70).
+   */
+  private aggregatePostStatus(targetStatuses: SalesPostStatus[]): SalesPostStatus | null {
+    if (targetStatuses.some((status) => status === 'SCHEDULED')) {
+      return null;
+    }
+    if (targetStatuses.some((status) => status === 'ASSISTED')) {
+      return 'ASSISTED';
+    }
+    const allSent =
+      targetStatuses.length > 0 && targetStatuses.every((status) => status === 'SENT');
+    return allSent ? 'SENT' : 'FAILED';
   }
 
   async approve(userId: string, id: string) {
@@ -242,6 +396,8 @@ export class SalesPostsService {
       );
     }
 
+    await this.assertCouponStillValid(userId, salesPost);
+
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
     await this.leaveDraft(userId, id, 'SCHEDULED');
@@ -260,6 +416,45 @@ export class SalesPostsService {
     return this.findOne(userId, id);
   }
 
+  /**
+   * BR-COUP-001: rascunho aprovado depois do vencimento do cupom não sai com o texto antigo. O rascunho guarda só o
+   * texto final (sem marca de onde está o cupom), então só recusa quando o cupom do link do post venceu (ou foi
+   * pausado) E o código dele aparece no texto de algum destino. Cupom do link que não está no texto não bloqueia.
+   */
+  private async assertCouponStillValid(
+    userId: string,
+    salesPost: {
+      message: string;
+      affiliateLinkId: string | null;
+      targets: { message: string | null }[];
+    },
+  ): Promise<void> {
+    if (!salesPost.affiliateLinkId) {
+      return;
+    }
+    const link = await this.prisma.affiliateLink.findFirst({
+      where: { id: salesPost.affiliateLinkId, userId, couponId: { not: null } },
+      select: { coupon: { select: { code: true } } },
+    });
+    const code = link?.coupon?.code;
+    if (!code) {
+      return;
+    }
+    const texts = [salesPost.message, ...salesPost.targets.map((target) => target.message ?? '')];
+    if (!texts.some((text) => text.includes(code))) {
+      return;
+    }
+    const stillValid = await this.prisma.affiliateLink.findFirst({
+      where: { id: salesPost.affiliateLinkId, userId, coupon: activeCouponWhere(new Date()) },
+      select: { id: true },
+    });
+    if (!stillValid) {
+      throw new ConflictException(
+        'O cupom deste rascunho venceu ou foi pausado. Rejeite o rascunho e gere outro sem o cupom',
+      );
+    }
+  }
+
   private async getOwnedDraft(userId: string, id: string) {
     const salesPost = await this.prisma.salesPost.findFirst({
       where: { id, userId },
@@ -268,7 +463,8 @@ export class SalesPostsService {
         message: true,
         imageUrl: true,
         status: true,
-        targets: { select: { connectionId: true } },
+        affiliateLinkId: true,
+        targets: { select: { connectionId: true, message: true } },
       },
     });
 
@@ -380,12 +576,15 @@ export class SalesPostsService {
     const salesPost = await this.prisma.salesPost.findUnique({
       where: { id: salesPostId },
       select: {
+        userId: true,
         status: true,
         message: true,
         imageUrl: true,
+        affiliateLinkId: true,
         targets: {
           where: { status: 'SCHEDULED' },
           select: {
+            id: true,
             connectionId: true,
             message: true,
             connection: {
@@ -412,31 +611,124 @@ export class SalesPostsService {
       return;
     }
 
-    const results = await Promise.all(
-      salesPost.targets.map(async ({ connectionId, message, connection }) => {
-        try {
-          if (!connection.isActive) {
-            return { connectionId, result: { success: false, errorMessage: 'Canal desativado' } };
-          }
+    // Plataformas liberadas pelo plano do dono (#307, Fase 2), lidas ANTES do claim: se a leitura falhar o job é
+    // reexecutado sem deixar alvos reivindicados. `null` = sem assinatura válida: essa decisão não é desta checagem.
+    const enabledPlatforms = await this.planAccess.getEnabledPlatforms(salesPost.userId);
 
-          const publisher = this.publisherRegistry.resolve(connection.platform);
-          const credential = this.credentialCrypto.decrypt(connection.credential);
-          const result: SocialPublishResult = await publisher.publish(credential, {
-            // Texto por alvo (composer, #208: assinatura e ?t= do destino); nulo = a mensagem do post.
-            message: message ?? salesPost.message,
-            imageUrl: salesPost.imageUrl ?? undefined,
-          });
-          return { connectionId, result };
-        } catch {
-          // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
-          // para saber se o canal recebeu a mensagem, então é permanente (sem retry).
-          return {
-            connectionId,
-            result: { success: false, errorMessage: 'Erro inesperado ao publicar' },
-          };
-        }
+    // Claim atômico por alvo (#67): compare-and-set em status SCHEDULED e claimedAt nulo ou expirado, antes de chamar
+    // `publish`. Dois dispatch do mesmo post ao mesmo tempo (dois workers, ou o sweeper reenfileirando) nunca publicam
+    // duas vezes no mesmo alvo: quem perde o claim (count !== 1) pula o alvo, a outra execução é a dona dele.
+    const claimStartedAt = new Date();
+    const claimTtlCutoff = new Date(claimStartedAt.getTime() - CLAIM_TTL_MS);
+    const claimResults = await Promise.all(
+      salesPost.targets.map(async (target) => {
+        const { count } = await this.prisma.salesPostTarget.updateMany({
+          where: {
+            id: target.id,
+            status: 'SCHEDULED',
+            OR: [{ claimedAt: null }, { claimedAt: { lt: claimTtlCutoff } }],
+          },
+          data: { claimedAt: claimStartedAt },
+        });
+        return { target, claimed: count === 1 };
       }),
     );
+    const claimedTargets = claimResults
+      .filter(({ claimed }) => claimed)
+      .map(({ target }) => target);
+    const skipped = claimResults.length - claimedTargets.length;
+    if (skipped > 0) {
+      this.logger.warn(
+        `[${correlationId}] sales post ${salesPostId}: ${skipped} alvo(s) já reivindicado(s) por outra execução; ignorado(s)`,
+      );
+    }
+
+    // Preço e disponibilidade (#555), uma consulta por post e só se há alvo para publicar. Falha aberta: não conferido
+    // devolve `null` e o post sai como sempre.
+    const productBlock =
+      claimedTargets.length > 0
+        ? await this.productCheck.blockReason(salesPost.userId, salesPost.affiliateLinkId)
+        : null;
+
+    // Teto de concorrência do fan-out (#71): publica em lotes de tamanho fixo, não num Promise.all sem teto.
+    const results: { connectionId: string; result: SocialPublishResult }[] = [];
+    for (let i = 0; i < claimedTargets.length; i += DISPATCH_BATCH_SIZE) {
+      const batch = claimedTargets.slice(i, i + DISPATCH_BATCH_SIZE);
+      const batchResults = await Promise.all(
+        batch.map(async ({ connectionId, message, connection }) => {
+          try {
+            if (!connection.isActive) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: 'Canal desativado' },
+              };
+            }
+
+            // Última barreira: qualquer caminho que chegue aqui (composer, campanha, aprovação, agendado) nunca envia
+            // por uma plataforma que o plano deixou de incluir. A falha é permanente e nada sai.
+            if (enabledPlatforms && !enabledPlatforms.has(connection.platform)) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: PLATFORM_NOT_IN_PLAN_MESSAGE },
+              };
+            }
+
+            if (productBlock) {
+              return { connectionId, result: { success: false, errorMessage: productBlock } };
+            }
+
+            // Texto final do alvo, montado aqui para valer em qualquer caminho (campanha, composer, rascunho aprovado,
+            // post manual): aviso de afiliado, assinatura do canal e limite de caracteres (BR-PUB-010 e BR-PUB-011).
+            // Idempotente: o texto por alvo do composer (#208) já vem composto e passa sem mudança.
+            let publication: Awaited<ReturnType<PublicationMessageService['forTarget']>>;
+            try {
+              publication = await this.publicationMessage.forTarget(
+                salesPost.userId,
+                { connectionId, platform: connection.platform },
+                {
+                  text: message ?? salesPost.message,
+                  affiliate: Boolean(salesPost.affiliateLinkId),
+                  hasImage: Boolean(salesPost.imageUrl),
+                },
+              );
+            } catch {
+              // Falha de leitura da assinatura é do nosso lado e passa: nada foi enviado, então vale tentar de novo.
+              return {
+                connectionId,
+                result: {
+                  success: false,
+                  retryable: true,
+                  errorMessage: 'Erro ao montar o texto da publicação',
+                },
+              };
+            }
+            if (!publication.fits) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE },
+              };
+            }
+
+            const publisher = this.publisherRegistry.resolve(connection.platform);
+            const credential = this.credentialCrypto.decrypt(connection.credential);
+            const result: SocialPublishResult = await publisher.publish(
+              credential,
+              { message: publication.text, imageUrl: salesPost.imageUrl ?? undefined },
+              { userId: salesPost.userId, connectionId },
+            );
+            return { connectionId, result };
+          } catch {
+            // Violação do contrato (publisher lançou) ou credencial ilegível: não dá
+            // para saber se o canal recebeu a mensagem, então é permanente (sem retry).
+            return {
+              connectionId,
+              result: { success: false, errorMessage: 'Erro inesperado ao publicar' },
+            };
+          }
+        }),
+      );
+      results.push(...batchResults);
+    }
 
     // Decisão única de retry, usada no log e no que fica gravado: na última tentativa nada continua agendado, mesmo
     // que o publisher tenha marcado a falha como transitória.
@@ -464,9 +756,19 @@ export class SalesPostsService {
           return this.prisma.salesPostTarget.updateMany({
             where: { salesPostId, connectionId },
             data: {
-              status: result.success ? 'SENT' : keepScheduled ? 'SCHEDULED' : 'FAILED',
-              sentAt: result.success ? new Date() : null,
+              // Envio assistido (#176): `success` com `assisted` não é envio. Fica ASSISTED, sem `sentAt`, até o dono
+              // confirmar. O `dispatch` só traduz o resultado, sem saber qual plataforma o produziu.
+              status: result.success
+                ? result.assisted
+                  ? 'ASSISTED'
+                  : 'SENT'
+                : keepScheduled
+                  ? 'SCHEDULED'
+                  : 'FAILED',
+              sentAt: result.success && !result.assisted ? new Date() : null,
               errorMessage: result.errorMessage,
+              // Solta o claim junto com o resultado, na mesma transação (#67).
+              claimedAt: null,
             },
           });
         }),
@@ -477,9 +779,9 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const hasPending = allTargets.some((target) => target.status === 'SCHEDULED');
+    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
 
-    if (!hasPending) {
+    if (nextStatus !== null) {
       // `every` sobre lista vazia é `true`: sem nenhum alvo (ex.: canal removido entre agendar e despachar) nada foi
       // enviado, então nunca pode virar SENT (#70).
       if (allTargets.length === 0) {
@@ -487,16 +789,22 @@ export class SalesPostsService {
           `[${correlationId}] sales post ${salesPostId} não tem nenhum alvo; fechando como FAILED`,
         );
       }
-      const allSent =
-        allTargets.length > 0 && allTargets.every((target) => target.status === 'SENT');
-      const nextStatus: SalesPostStatus = allSent ? 'SENT' : 'FAILED';
 
       assertValidSalesPostTransition(salesPost.status, nextStatus);
 
-      await this.prisma.salesPost.update({
-        where: { id: salesPostId },
-        data: { status: nextStatus },
-      });
+      if (nextStatus === 'ASSISTED') {
+        // Compare-and-set (#176): uma confirmação do dono pode ter fechado o post entre a leitura dos destinos e esta
+        // escrita; com o post já fora de SCHEDULED este update não faz nada e não o reabre.
+        await this.prisma.salesPost.updateMany({
+          where: { id: salesPostId, status: 'SCHEDULED' },
+          data: { status: 'ASSISTED' },
+        });
+      } else {
+        await this.prisma.salesPost.update({
+          where: { id: salesPostId },
+          data: { status: nextStatus },
+        });
+      }
 
       this.logger.log(`[${correlationId}] sales post ${salesPostId} finalizado: ${nextStatus}`);
     }

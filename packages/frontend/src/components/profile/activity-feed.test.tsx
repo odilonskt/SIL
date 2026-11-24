@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { ActivityFeed } from "./activity-feed";
 
@@ -39,7 +41,7 @@ describe("ActivityFeed", () => {
 
   it("falha na carga mostra alerta e não o estado vazio", async () => {
     mockGet.mockRejectedValue(new Error("Network Error"));
-    render(<ActivityFeed />);
+    renderWithIntl(<ActivityFeed />);
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Não foi possível carregar sua atividade.");
@@ -49,7 +51,7 @@ describe("ActivityFeed", () => {
   it("tentar novamente refaz a chamada e mostra os itens", async () => {
     mockGet.mockRejectedValueOnce(new Error("Network Error"));
     mockGet.mockResolvedValueOnce(page(["a1"], 1, 1));
-    render(<ActivityFeed />);
+    renderWithIntl(<ActivityFeed />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
 
@@ -60,7 +62,7 @@ describe("ActivityFeed", () => {
   it("carregar mais com falha mantém os itens e reabilita o botão", async () => {
     mockGet.mockResolvedValueOnce(page(["a1"], 1, 2));
     mockGet.mockRejectedValueOnce(new Error("Network Error"));
-    render(<ActivityFeed />);
+    renderWithIntl(<ActivityFeed />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
 
@@ -71,5 +73,14 @@ describe("ActivityFeed", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Carregar mais" })).toBeEnabled()
     );
+  });
+
+  it("em inglês traduz o título, a ação e o tempo relativo", async () => {
+    mockGet.mockResolvedValue(page(["a"], 1, 1));
+    renderWithIntl(<ActivityFeed />, "en");
+
+    expect(screen.getByText("Recent activity")).toBeInTheDocument();
+    expect(await screen.findByText("Affiliate link generated")).toBeInTheDocument();
+    expect(screen.getByText(/ago$/)).toBeInTheDocument();
   });
 });

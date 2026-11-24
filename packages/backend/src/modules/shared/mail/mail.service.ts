@@ -22,6 +22,8 @@ export interface PaymentApprovedEmailData {
   paymentId: string;
   /** Valor "de face", já gravado em `Payment.amount` (nunca o corpo do webhook). */
   amount: number;
+  /** Moeda ISO (padrão BRL). */
+  currency?: string;
   planName: string;
   billingCycle: 'MONTHLY' | 'YEARLY';
   provider: 'mercadopago' | 'stripe';
@@ -290,7 +292,7 @@ export class MailService {
       <p>Recebemos seu pagamento. Obrigado!</p>
       <p><strong>Recibo</strong></p>
       <p>Plano: ${this.escape(data.planName)} (${cycleLabel})</p>
-      <p>Valor: ${this.formatCurrency(data.amount)}</p>
+      <p>Valor: ${this.formatCurrency(data.amount, data.currency)}</p>
       <p>Data: ${this.formatDate(data.paymentDate)}</p>
       <p>Forma de pagamento: ${this.escape(providerLabel)}</p>
     `;
@@ -386,8 +388,11 @@ export class MailService {
     });
   }
 
-  private formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount);
+  private formatCurrency(amount: number, currency = 'BRL'): string {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: currency.toUpperCase(),
+    }).format(amount);
   }
 
   private formatDate(date: Date): string {

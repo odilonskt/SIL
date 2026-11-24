@@ -30,6 +30,10 @@ export function buildConnectionCredential(data: ConnectionFormData): ConnectionC
       },
     };
   }
+  // Envio assistido não tem credencial: o backend ignora o campo para essa plataforma.
+  if (data.platform === "WHATSAPP_ASSISTED") {
+    return { credential: {} };
+  }
   if (data.platform === "DISCORD") {
     if (!data.webhookUrl) {
       return { error: "Informe a URL do webhook do Discord" };

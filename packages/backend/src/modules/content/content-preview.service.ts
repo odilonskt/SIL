@@ -2,8 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
-import { getChannelCharLimit } from './channel-char-limits';
-import { ChannelSignatureService } from './channel-signature.service';
+import { PublicationMessageService } from './publication-message.service';
 import { ContentTemplatesService } from './content-templates.service';
 import { PreviewContentTemplateDto } from './dto/preview-content-template.dto';
 import { renderTemplate } from './utils/render-template';
@@ -27,7 +26,7 @@ const SAMPLE_PRODUCT = {
 const SAMPLE_LINK = 'https://exemplo.com/produto-de-exemplo';
 const SAMPLE_MARKETPLACE = 'AMAZON';
 
-interface ResolvedFacts {
+export interface ResolvedFacts {
   product: {
     name: string;
     description: string;
@@ -41,7 +40,7 @@ interface ResolvedFacts {
 
 /**
  * Orquestra a prévia: carrega template/produto/assinatura já escopados por
- * dono, renderiza e calcula avisos — nunca trunca. Responsabilidade
+ * dono, renderiza com a mesma montagem do envio (PublicationMessageService) e calcula avisos. Responsabilidade
  * separada de ContentTemplatesService (CRUD) e de ChannelSignatureService
  * (CRUD + resolução), só compõe as duas (SRP).
  */
@@ -50,7 +49,7 @@ export class ContentPreviewService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly templates: ContentTemplatesService,
-    private readonly signatures: ChannelSignatureService,
+    private readonly publicationMessage: PublicationMessageService,
     private readonly affiliateLinks: AffiliateLinksService,
   ) {}
 
@@ -61,12 +60,7 @@ export class ContentPreviewService {
 
     const platform = await this.resolvePlatform(userId, dto);
     const facts = await this.resolveFacts(userId, dto.affiliateLinkId);
-    const signatureBody = await this.signatures.resolveForTarget(userId, {
-      connectionId: dto.connectionId,
-      platform,
-    });
-
-    let text = renderTemplate(
+    const rendered = renderTemplate(
       template.body,
       buildTemplateFacts(facts.product, {
         link: facts.link,
@@ -74,24 +68,34 @@ export class ContentPreviewService {
         coupon: facts.coupon,
       }),
     );
-    if (signatureBody) {
-      text = `${text}\n\n${signatureBody}`;
-    }
+    // Mesma montagem do envio (BR-PUB-011): a prévia mostra o texto que o publisher vai mandar, com o aviso de
+    // afiliado (todo template tem {link}), a assinatura do canal e o corpo encurtado se passar do limite.
+    const composed = await this.publicationMessage.forTarget(
+      userId,
+      { connectionId: dto.connectionId, platform },
+      { text: rendered, affiliate: true, hasImage: false },
+    );
+    const text = composed.text;
 
     const warnings: string[] = [];
-    const limit = getChannelCharLimit(platform);
-    if (text.length > limit) {
+    if (composed.truncated) {
       warnings.push(
-        `Texto com ${text.length} caracteres excede o limite de ${limit} do canal ${platform}`,
+        `Texto encurtado para caber no limite de ${composed.limit} do canal ${platform}; link, aviso e assinatura foram mantidos`,
+      );
+    }
+    if (!composed.fits) {
+      warnings.push(
+        `Texto com ${text.length} caracteres excede o limite de ${composed.limit} do canal ${platform}`,
       );
     }
 
     return { text, charCount: text.length, warnings };
   }
 
-  private async resolvePlatform(
+  // Público: a montagem automática (DeterministicCopyService) reaproveita a mesma resolução, já escopada por dono.
+  async resolvePlatform(
     userId: string,
-    dto: PreviewContentTemplateDto,
+    dto: Pick<PreviewContentTemplateDto, 'connectionId' | 'platform'>,
   ): Promise<SocialPlatform> {
     if (dto.connectionId) {
       const connection = await this.prisma.socialConnection.findFirst({
@@ -109,7 +113,7 @@ export class ContentPreviewService {
     return dto.platform as SocialPlatform;
   }
 
-  private async resolveFacts(userId: string, affiliateLinkId?: string): Promise<ResolvedFacts> {
+  async resolveFacts(userId: string, affiliateLinkId?: string): Promise<ResolvedFacts> {
     if (!affiliateLinkId) {
       return {
         product: SAMPLE_PRODUCT,

@@ -47,7 +47,7 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(11);
+    expect(within(nav).getAllByRole("link")).toHaveLength(12);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
 
@@ -55,6 +55,12 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     expect(screen.getByRole("link", { name: "Compor" })).toHaveAttribute("href", "/compose");
+  });
+
+  it("tem o item Análises apontando para /analytics", () => {
+    setup("/products", <AppSidebar />);
+
+    expect(screen.getByRole("link", { name: "Análises" })).toHaveAttribute("href", "/analytics");
   });
 
   it("só o item ativo tem aria-current=page", () => {

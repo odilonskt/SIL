@@ -32,6 +32,14 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   return {
     title: `${page.data.title} | Blog SIL`,
     description: page.data.description,
+    alternates: { canonical: page.url },
+    openGraph: {
+      type: "article",
+      title: page.data.title,
+      description: page.data.description,
+      publishedTime: page.data.date,
+      ...(page.data.author ? { authors: [page.data.author] } : {}),
+    },
   };
 }
 
