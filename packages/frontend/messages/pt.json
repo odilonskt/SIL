@@ -850,7 +850,9 @@
       "passwordRequired": "Senha é obrigatória",
       "invalidCredentials": "Credenciais inválidas",
       "failed": "Não foi possível entrar agora. Tente novamente em instantes.",
-      "oauthUnavailable": "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha."
+      "oauthUnavailable": "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha.",
+      "registeredNotice": "Seu cadastro foi feito. Enviamos um link para confirmar o e-mail: abra-o e depois entre aqui.",
+      "verifyNotice": "Confirme seu e-mail antes de entrar. Se for preciso, enviamos o link de novo para a sua caixa de entrada."
     },
     "twoFactor": {
       "title": "Verificação em duas etapas",
@@ -932,6 +934,13 @@
       "submitting": "Redefinindo...",
       "submit": "Redefinir senha",
       "failed": "Não foi possível redefinir a senha"
+    },
+    "verifyEmail": {
+      "title": "Confirmar e-mail",
+      "verifying": "Confirmando seu e-mail...",
+      "success": "E-mail confirmado. Agora é só entrar.",
+      "invalid": "Link inválido ou expirado. Entre com seu e-mail e senha para receber um novo link.",
+      "goLogin": "Ir para o login"
     }
   },
   "Activity": {

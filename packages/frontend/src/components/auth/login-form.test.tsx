@@ -83,6 +83,54 @@ describe("LoginForm", () => {
     await waitFor(() => expect(login).toHaveBeenCalledWith("ana@exemplo.com", "segredo123"));
   });
 
+  describe("verificação de e-mail (#76)", () => {
+    it("?registered=1 mostra o aviso de cadastro feito", async () => {
+      mockSearchParams = new URLSearchParams("registered=1");
+      renderWithIntl(<LoginForm />);
+
+      expect(await screen.findByRole("status")).toHaveTextContent(/confirmar o e-mail/i);
+    });
+
+    it("?verify=1 (retorno do login social) pede a confirmação do e-mail", async () => {
+      mockSearchParams = new URLSearchParams("verify=1");
+      renderWithIntl(<LoginForm />);
+
+      expect(await screen.findByRole("status")).toHaveTextContent(/Confirme seu e-mail/i);
+    });
+
+    it("requiresEmailVerification mostra o aviso e não é tratado como erro de senha", async () => {
+      login.mockResolvedValue({ requires2FA: false, requiresEmailVerification: true });
+      renderWithIntl(<LoginForm />);
+
+      fill("Email", "ana@exemplo.com");
+      fill("Senha", "segredo123");
+      submit();
+
+      expect(await screen.findByRole("status")).toHaveTextContent(/Confirme seu e-mail/i);
+      expect(screen.queryByText("Credenciais inválidas")).not.toBeInTheDocument();
+    });
+
+    it("?next= segue para o login, para a tela de assinatura escolhida no cadastro", async () => {
+      mockSearchParams = new URLSearchParams(
+        "registered=1&next=%2Fsettings%2Fbilling%3Fplan%3DPRO"
+      );
+      login.mockResolvedValue({ requires2FA: false });
+      renderWithIntl(<LoginForm />);
+
+      fill("Email", "ana@exemplo.com");
+      fill("Senha", "segredo123");
+      submit();
+
+      await waitFor(() =>
+        expect(login).toHaveBeenCalledWith(
+          "ana@exemplo.com",
+          "segredo123",
+          "/settings/billing?plan=PRO"
+        )
+      );
+    });
+  });
+
   it("e-mail inválido marca o campo, associa a mensagem e foca o campo", async () => {
     renderWithIntl(<LoginForm />);
 

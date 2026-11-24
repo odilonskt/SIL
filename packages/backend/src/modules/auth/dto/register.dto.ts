@@ -2,6 +2,7 @@ import { Transform } from 'class-transformer';
 import { normalizeEmailTransform } from '../../shared/mail/normalize-email';
 import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { REFERRAL_CODE_REGEX } from '../../referrals/referral-code.util';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './password-policy';
 
 export class RegisterDto {
   // O nome aparece como autor de feedback (#81).
@@ -15,7 +16,8 @@ export class RegisterDto {
   email: string;
 
   @IsString()
-  @MinLength(6)
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(PASSWORD_MAX_LENGTH)
   password: string;
 
   @IsOptional()

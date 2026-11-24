@@ -10,7 +10,7 @@ import { PLATFORMS_THAT_FOLLOW, PlanAccessService } from './plan-access.service'
 describe('PlanAccessService', () => {
   let service: PlanAccessService;
   let prisma: {
-    subscription: { findUnique: jest.Mock; update: jest.Mock };
+    subscription: { findUnique: jest.Mock; update: jest.Mock; findMany: jest.Mock };
     plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
     socialConnection: { count: jest.Mock };
@@ -25,7 +25,7 @@ describe('PlanAccessService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription: { findUnique: jest.fn(), update: jest.fn() },
+      subscription: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
       plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
       socialConnection: { count: jest.fn() },
@@ -252,7 +252,7 @@ describe('PlanAccessService', () => {
       });
       expect(prisma.salesPost.count.mock.calls[0][0].where).toMatchObject({
         userId: 'user-1',
-        status: { notIn: ['DRAFT', 'CANCELED'] },
+        status: { notIn: ['DRAFT', 'CANCELED', 'FAILED'] },
       });
     });
 
@@ -354,26 +354,26 @@ describe('PlanAccessService', () => {
         where: {
           userId: 'user-1',
           // #63: rascunho rejeitado (CANCELED) nunca saiu; status novo conta por padrão (regra por exclusão).
-          status: { notIn: ['DRAFT', 'CANCELED'] },
+          status: { notIn: ['DRAFT', 'CANCELED', 'FAILED'] },
           createdAt: { gte: expect.any(Date) },
         },
       });
     });
 
-    it('envio assistido (#176): ASSISTED consome a cota (a exclusão é só DRAFT e CANCELED)', async () => {
-      // Contagem real sobre linhas, não só o formato do where: ASSISTED, SENT, SCHEDULED e FAILED contam.
+    it('envio assistido (#176): ASSISTED consome a cota (a exclusão é só DRAFT, CANCELED e FAILED)', async () => {
+      // Contagem real sobre linhas, não só o formato do where: ASSISTED, SENT e SCHEDULED contam; FAILED não (#69).
       const rows = ['DRAFT', 'CANCELED', 'ASSISTED', 'SENT', 'SCHEDULED', 'FAILED'];
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 4, automaticModeEnabled: true },
+        plan: { maxPublicationsPerMonth: 3, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockImplementation(
         ({ where }: { where: { status: { notIn: string[] } } }) =>
           Promise.resolve(rows.filter((status) => !where.status.notIn.includes(status)).length),
       );
 
-      // 4 posts contam (ASSISTED, SENT, SCHEDULED, FAILED): limite 4 já atingido
+      // 3 posts contam (ASSISTED, SENT, SCHEDULED): limite 3 já atingido
       await expect(service.assertCanPublish('user-1')).rejects.toThrow(ForbiddenException);
 
       // sem o ASSISTED seriam 3 e passaria: prova que ele entra na conta
@@ -841,6 +841,35 @@ describe('PlanAccessService', () => {
       await service.revokePaidPlan('user-1', tx as never);
 
       expect(tx.subscription.update).toHaveBeenCalled();
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('expireOverdueSubscriptions (#93)', () => {
+    it('rebaixa só assinaturas pagas ACTIVE vencidas, via revokePaidPlan', async () => {
+      const now = new Date('2026-11-24T00:00:00Z');
+      prisma.subscription.findMany.mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]);
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub' });
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await expect(service.expireOverdueSubscriptions(now)).resolves.toEqual({ expired: 2 });
+
+      expect(prisma.subscription.findMany).toHaveBeenCalledWith({
+        where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
+        select: { userId: true },
+      });
+      expect(prisma.subscription.update).toHaveBeenCalledTimes(2);
+      expect(prisma.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'u1' },
+          data: expect.objectContaining({ planId: 'free-plan', expiresAt: null }),
+        }),
+      );
+    });
+
+    it('sem vencidas não altera nada', async () => {
+      prisma.subscription.findMany.mockResolvedValue([]);
+      await expect(service.expireOverdueSubscriptions()).resolves.toEqual({ expired: 0 });
       expect(prisma.subscription.update).not.toHaveBeenCalled();
     });
   });

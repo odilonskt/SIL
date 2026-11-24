@@ -81,7 +81,17 @@ function isUniqueConstraintViolation(error: unknown): boolean {
 
 /** Por que uma execução não publicou (#125): a etapa do funil de elegibilidade que esvaziou. */
 export type CampaignSkipReason =
-  'NO_PRODUCT_MATCH' | 'NO_VALID_COUPON' | 'NO_LINK' | 'ALL_RECENTLY_POSTED';
+  | 'NO_PRODUCT_MATCH'
+  | 'NO_VALID_COUPON'
+  | 'NO_LINK'
+  | 'ALL_RECENTLY_POSTED'
+  | 'CAMPAIGN_NOT_ACTIVE';
+
+/** Execuções agendadas seguidas que terminam em FAILED até a campanha ser pausada sozinha (#69). */
+export const MAX_CONSECUTIVE_FAILED_RUNS = 3;
+
+/** Por que o sistema pausou a campanha (#69): vai no AuditLog e no aviso ao dono. */
+export type CampaignAutoPauseReason = 'BLOCKED' | 'REPEATED_FAILURE';
 
 @Injectable()
 export class CampaignsService {
@@ -297,7 +307,25 @@ export class CampaignsService {
 
   async runOnce(userId: string, id: string, jobId?: string) {
     const campaign = await this.getOwnedForRun(userId, id);
-    await this.assertCanRun(userId, campaign);
+
+    // Tick que sobrou na fila depois de a campanha ser pausada (à mão ou por #69): termina sem falhar, senão o
+    // BullMQ retentaria um job que nunca vai poder rodar. A execução manual (sem `jobId`) segue recusando com 403.
+    if (jobId && campaign.status !== 'ACTIVE') {
+      this.logger.warn(`Campanha ${id}: execução pulada (CAMPAIGN_NOT_ACTIVE)`);
+      return { outcome: 'SKIPPED' as const, reason: 'CAMPAIGN_NOT_ACTIVE' as const };
+    }
+
+    try {
+      await this.assertCanRun(userId, campaign);
+    } catch (error) {
+      // Bloqueio que não passa sozinho (conta desativada, assinatura caída, canal desativado, sem produto
+      // aprovado): continuar agendada só gastaria 3 tentativas a cada tick. Pausa, avisa o dono e encerra (#69).
+      if (jobId && error instanceof ForbiddenException) {
+        await this.autoPause(userId, id, 'BLOCKED', error.message);
+        return { outcome: 'PAUSED' as const, reason: 'BLOCKED' as const };
+      }
+      throw error;
+    }
 
     // Cupons válidos AGORA dos links do usuário (podem ter expirado desde o agendamento).
     const userLink = <T extends { userId: string }>(product: { affiliateLinks: T[] }) =>
@@ -445,6 +473,7 @@ export class CampaignsService {
               existing,
               existing.message,
               publishTarget,
+              jobId != null,
             );
             return {
               outcome: 'POSTED' as const,
@@ -482,7 +511,14 @@ export class CampaignsService {
       };
     }
 
-    const updatedPost = await this.publishAndClose(userId, id, salesPost, message, publishTarget);
+    const updatedPost = await this.publishAndClose(
+      userId,
+      id,
+      salesPost,
+      message,
+      publishTarget,
+      jobId != null,
+    );
 
     return {
       outcome: 'POSTED' as const,
@@ -527,6 +563,7 @@ export class CampaignsService {
     salesPost: { id: string; status: string },
     message: string,
     connection: { id: string; platform: SocialPlatform; credential: string },
+    scheduled: boolean,
   ) {
     let result: SocialPublishResult;
     try {
@@ -575,7 +612,64 @@ export class CampaignsService {
       },
     });
 
+    if (nextStatus === 'FAILED' && scheduled) {
+      await this.pauseOnRepeatedFailure(userId, campaignId);
+    }
+
     return updatedPost;
+  }
+
+  /** #69: as últimas N publicações da campanha todas FAILED = o canal não está recebendo; pausa em vez de insistir. */
+  private async pauseOnRepeatedFailure(userId: string, campaignId: string) {
+    const recent = await this.prisma.salesPost.findMany({
+      where: { campaignId, userId },
+      orderBy: { createdAt: 'desc' },
+      take: MAX_CONSECUTIVE_FAILED_RUNS,
+      select: { status: true },
+    });
+    if (
+      recent.length === MAX_CONSECUTIVE_FAILED_RUNS &&
+      recent.every((post) => post.status === 'FAILED')
+    ) {
+      await this.autoPause(
+        userId,
+        campaignId,
+        'REPEATED_FAILURE',
+        `${MAX_CONSECUTIVE_FAILED_RUNS} publicações seguidas falharam`,
+      );
+    }
+  }
+
+  /**
+   * Pausa feita pelo sistema (#69): só sai de ACTIVE (idempotente entre execuções concorrentes), remove o
+   * agendamento, deixa rastro no AuditLog e avisa o dono. O `detail` não leva credencial nem corpo de terceiro:
+   * é a mensagem fixa do bloqueio ou o texto desta classe.
+   */
+  private async autoPause(
+    userId: string,
+    campaignId: string,
+    reason: CampaignAutoPauseReason,
+    detail: string,
+  ) {
+    const { count } = await this.prisma.campaign.updateMany({
+      where: { id: campaignId, userId, status: 'ACTIVE' },
+      data: { status: 'PAUSED' },
+    });
+    await this.campaignQueue.removeRepeatable(campaignId);
+    if (count === 0) return;
+
+    this.logger.warn(`Campanha ${campaignId} pausada automaticamente (${reason})`);
+    await this.prisma.auditLog.create({
+      data: { action: 'CAMPAIGN_AUTO_PAUSED', entity: 'Campaign', entityId: campaignId, userId },
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId,
+        type: 'CAMPAIGN_AUTO_PAUSED',
+        title: 'Campanha pausada',
+        message: `Pausamos uma campanha sua: ${detail}. Corrija o problema e ative a campanha de novo.`,
+      },
+    });
   }
 
   private async assertRunnable(

@@ -6,6 +6,7 @@ import { CryptoModule } from '../shared/crypto/crypto.module';
 import { MailModule } from '../shared/mail/mail.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
+import { RedisModule } from '../shared/redis/redis.module';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -24,6 +25,7 @@ import { resolveJwtExpiration } from './utils/jwt-expiration';
     MailModule,
     PlanAccessModule,
     CryptoModule,
+    RedisModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({

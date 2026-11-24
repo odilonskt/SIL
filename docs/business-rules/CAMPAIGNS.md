@@ -61,6 +61,18 @@ Convenções de caminho, status e prioridade: [README.md](README.md).
 - **Cenários de teste (faltam todos):** produto sem link do usuário → oferta pulada; todas sem link → nenhum post e
   motivo registrado; com link → texto contém `?t=<targetId>`.
 
+### BR-CAMP-028 — Campanha que não pode rodar é pausada pelo sistema (#69)
+
+- **Regra:** num tick agendado, bloqueio que não passa sozinho (conta desativada, plano sem automação, canal
+  desativado, nenhum produto aprovado) ou `MAX_CONSECUTIVE_FAILED_RUNS` (3) publicações seguidas `FAILED` mudam a
+  campanha de `ACTIVE` para `PAUSED`, removem o agendamento do BullMQ, gravam `AuditLog` `CAMPAIGN_AUTO_PAUSED` e criam
+  uma `Notification` ao dono. A pausa é idempotente (`updateMany` com `status: 'ACTIVE'`): duas execuções concorrentes
+  geram um só aviso. Tick que sobra na fila de campanha já pausada termina como `SKIPPED` (`CAMPAIGN_NOT_ACTIVE`), sem
+  retry. `FAILED` não consome a cota mensal (`QUOTA_FREE_SALES_POST_STATUSES`).
+- **Fora desta regra:** execução manual (`run-once`) continua respondendo 403 e nunca pausa; o reconcile no boot recria
+  o agendamento só de campanha `ACTIVE`.
+- **Código:** `campaigns.service.ts` (`autoPause`, `pauseOnRepeatedFailure`); specs em `campaigns.service.spec.ts`.
+
 ### BR-CAMP-020 — Uma execução de campanha gera no máximo um post
 
 - **Domínio:** Campanhas · **Tipo:** técnica (idempotência) · **Status:** parcial · **Prioridade:** P0 ·

@@ -850,7 +850,9 @@
       "passwordRequired": "Password is required",
       "invalidCredentials": "Invalid credentials",
       "failed": "We couldn't sign you in right now. Please try again shortly.",
-      "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password."
+      "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
+      "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
+      "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox."
     },
     "twoFactor": {
       "title": "Two-step verification",
@@ -932,6 +934,13 @@
       "submitting": "Resetting...",
       "submit": "Reset password",
       "failed": "Couldn't reset the password"
+    },
+    "verifyEmail": {
+      "title": "Confirm email",
+      "verifying": "Confirming your email...",
+      "success": "Email confirmed. You can sign in now.",
+      "invalid": "Invalid or expired link. Sign in with your email and password to get a new link.",
+      "goLogin": "Go to sign in"
     }
   },
   "Activity": {

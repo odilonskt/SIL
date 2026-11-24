@@ -32,10 +32,11 @@ export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
 /**
- * Status que NÃO consomem a cota de publicações (#63): rascunho nunca saiu, e CANCELED só vem de rascunho
- * rejeitado. Por exclusão, de propósito: um status novo (ex.: envio assistido) conta por padrão.
+ * Status que NÃO consomem a cota de publicações: rascunho nunca saiu (#63), CANCELED só vem de rascunho rejeitado
+ * e FAILED não chegou ao canal (#69: campanha com canal quebrado não pode esgotar o mês). Por exclusão, de
+ * propósito: um status novo (ex.: envio assistido) conta por padrão.
  */
-export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
+export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED', 'FAILED'] as const;
 
 /**
  * Plataformas que o plano libera por acompanharem outra (#176): `WHATSAPP_ASSISTED` (envio assistido, sem API) vale
@@ -124,6 +125,22 @@ export class PlanAccessService {
       where: { userId },
       data: { planId: freePlan.id, status: 'ACTIVE', startedAt: new Date(), expiresAt: null },
     });
+  }
+
+  /**
+   * Assinatura paga vencida volta ao plano FREE (#93), pelo mesmo caminho do estorno (`revokePaidPlan`).
+   * Idempotente: depois de rebaixada, a assinatura é FREE sem `expiresAt` e some do filtro.
+   * shortcut: um usuário por vez (sem transação em lote); se o volume crescer, agrupar em lotes.
+   */
+  async expireOverdueSubscriptions(now: Date = new Date()): Promise<{ expired: number }> {
+    const overdue = await this.prisma.subscription.findMany({
+      where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
+      select: { userId: true },
+    });
+    for (const { userId } of overdue) {
+      await this.revokePaidPlan(userId);
+    }
+    return { expired: overdue.length };
   }
 
   /**
