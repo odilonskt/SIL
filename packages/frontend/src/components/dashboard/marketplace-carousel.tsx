@@ -154,7 +154,7 @@ export function MarketplaceCarousel() {
                   className={`bg-gradient-to-br ${marketplace.color} p-6 rounded-lg h-40 flex flex-col items-center justify-center text-white shadow-lg hover:shadow-xl transition-shadow group cursor-pointer`}
                 >
                   <marketplace.LogoComponent className="w-16 h-16 mb-3 group-hover:scale-110 transition-transform drop-shadow-lg" />
-                  <h4 className="font-bold text-center text-sm sm:text-base">{marketplace.name}</h4>
+                  <h3 className="font-bold text-center text-sm sm:text-base">{marketplace.name}</h3>
                   <p className="text-xs mt-1 text-white/80 text-center hidden sm:block">
                     {marketplace.description}
                   </p>

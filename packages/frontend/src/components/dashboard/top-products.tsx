@@ -74,7 +74,7 @@ export function TopProducts() {
         </div>
 
         <div className="mt-6 space-y-3">
-          <h4 className="text-sm font-semibold">{t("topProductsDistribution")}</h4>
+          <h3 className="text-sm font-semibold">{t("topProductsDistribution")}</h3>
           {(topProducts ?? []).slice(0, 5).map((product) => {
             const percentage = ((product.clickCount / total) * 100).toFixed(0);
             return (

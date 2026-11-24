@@ -157,7 +157,7 @@ export function AutomationSummary() {
           </dl>
         )}
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold">{t("recentPosts")}</h4>
+          <h3 className="text-sm font-semibold">{t("recentPosts")}</h3>
           {list}
         </div>
       </CardContent>
