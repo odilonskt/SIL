@@ -3,6 +3,7 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { AiContentService } from './ai-content.service';
@@ -21,6 +22,7 @@ const APPROVED_PRODUCT = {
   price: 89.9,
   originalPrice: 99.9,
   status: 'APPROVED',
+  updatedAt: new Date('2026-11-01T00:00:00Z'),
   affiliateLinks: [{ id: 'link1', userId: 'u1' }],
 };
 
@@ -48,6 +50,7 @@ describe('AiContentService', () => {
   };
   let planAccess: { assertCanGenerateAi: jest.Mock };
   let affiliateLinks: { shortUrlFor: jest.Mock };
+  let cacheStore: Map<string, unknown>;
 
   beforeEach(async () => {
     mockCreate.mockReset().mockResolvedValue(textResponse('Oferta imperdível! Confira agora.'));
@@ -57,6 +60,16 @@ describe('AiContentService', () => {
     };
     planAccess = { assertCanGenerateAi: jest.fn().mockResolvedValue(undefined) };
     affiliateLinks = { shortUrlFor: jest.fn().mockReturnValue(AFFILIATE_LINK) };
+    // Mesma semântica do CacheService real (cache-aside), sem Redis.
+    cacheStore = new Map();
+    const cache = {
+      remember: jest.fn(async (key: string, _ttl: number, loader: () => Promise<unknown>) => {
+        if (cacheStore.has(key)) return cacheStore.get(key);
+        const value = await loader();
+        cacheStore.set(key, value);
+        return value;
+      }),
+    };
 
     const module = await Test.createTestingModule({
       providers: [
@@ -68,9 +81,71 @@ describe('AiContentService', () => {
         },
         { provide: PlanAccessService, useValue: planAccess },
         { provide: AffiliateLinksService, useValue: affiliateLinks },
+        { provide: CacheService, useValue: cache },
       ],
     }).compile();
     service = module.get(AiContentService);
+  });
+
+  describe('cache (#275)', () => {
+    it('segunda chamada igual não chama o provedor, não gasta cota mensal e registra cached = true', async () => {
+      const first = await service.generateCopyVariations('u1', baseDto());
+      const second = await service.generateCopyVariations('u1', baseDto());
+
+      expect(second).toEqual(first);
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+      expect(prisma.aiGeneration.create).toHaveBeenCalledTimes(2);
+      expect(prisma.aiGeneration.create.mock.calls[1][0].data).toMatchObject({
+        userId: 'u1',
+        cached: true,
+        inputTokens: 0,
+        outputTokens: 0,
+      });
+      // O limite por minuto e a assinatura valem também no cache hit.
+      expect(planAccess.assertCanGenerateAi).toHaveBeenCalledTimes(2);
+    });
+
+    it('cache hit respeita o limite: se a verificação de plano falha, o texto guardado não sai', async () => {
+      await service.generateCopyVariations('u1', baseDto());
+      planAccess.assertCanGenerateAi.mockRejectedValue(new Error('limite'));
+
+      await expect(service.generateCopyVariations('u1', baseDto())).rejects.toThrow('limite');
+    });
+
+    it('a chave tem o usuário: outro usuário nunca recebe o texto (e o link) de quem gerou', async () => {
+      prisma.product.findUnique.mockResolvedValue({
+        ...APPROVED_PRODUCT,
+        affiliateLinks: [
+          { id: 'link1', userId: 'u1' },
+          { id: 'link2', userId: 'u2' },
+        ],
+      });
+      await service.generateCopyVariations('u1', baseDto());
+      await service.generateCopyVariations('u2', baseDto());
+
+      expect(mockCreate).toHaveBeenCalledTimes(2);
+      expect([...cacheStore.keys()].every((key) => key.startsWith('ai:copy:u'))).toBe(true);
+      expect(cacheStore.size).toBe(2);
+    });
+
+    it('parâmetros diferentes ou produto editado geram texto novo', async () => {
+      await service.generateCopyVariations('u1', baseDto());
+      await service.generateCopyVariations('u1', baseDto({ variations: 2 }));
+      prisma.product.findUnique.mockResolvedValue({
+        ...APPROVED_PRODUCT,
+        updatedAt: new Date('2026-11-02T00:00:00Z'),
+      });
+      await service.generateCopyVariations('u1', baseDto());
+
+      expect(mockCreate).toHaveBeenCalledTimes(1 + 2 + 1);
+    });
+
+    it('geração sem variação válida lança e nada fica em cache', async () => {
+      mockCreate.mockResolvedValue(textResponse('A'.repeat(400)));
+
+      await expect(service.generateCopyVariations('u1', baseDto())).rejects.toThrow();
+      expect(cacheStore.size).toBe(0);
+    });
   });
 
   describe('entrada e saída por canal/variações', () => {
@@ -345,6 +420,10 @@ describe('AiContentService', () => {
           },
           { provide: PlanAccessService, useValue: planAccess },
           { provide: AffiliateLinksService, useValue: affiliateLinks },
+          {
+            provide: CacheService,
+            useValue: { remember: (_k: string, _t: number, loader: () => unknown) => loader() },
+          },
         ],
       }).compile();
       const err = await module

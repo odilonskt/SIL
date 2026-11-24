@@ -60,8 +60,8 @@ describe('validateEnv', () => {
   });
 
   describe('AI_CONTENT_MODEL', () => {
-    it('ausente vira claude-opus-5', () => {
-      expect(validateEnv({ ...base }).AI_CONTENT_MODEL).toBe('claude-opus-5');
+    it('ausente vira claude-haiku-5-5', () => {
+      expect(validateEnv({ ...base }).AI_CONTENT_MODEL).toBe('claude-haiku-5-5');
     });
     it('aceita valor customizado', () => {
       expect(validateEnv({ ...base, AI_CONTENT_MODEL: 'claude-sonnet-5' }).AI_CONTENT_MODEL).toBe(

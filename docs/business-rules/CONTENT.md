@@ -44,8 +44,7 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
   (timeout 20 s, sem retry, 512 tokens) → grava `AiGeneration` (sem texto) só após sucesso.
 - **Fluxos alternativos:** acima do limite por minuto → 429; mês esgotado → 403; geração simultânea → 429; produto não
   aprovado → 404.
-- **Lacunas:** modelo fixo no código (`'claude-opus-5'`), sem `AI_CONTENT_MODEL` no `env.schema.ts`; sem cache
-  (todas as gerações são `cached = false`); trava por instância (N instâncias = N simultâneas); falha paga do
+- **Lacunas:** trava por instância (N instâncias = N simultâneas); falha paga do
   provedor não é contada; erros do provedor não são tratados (change `limitar-ia-conteudo` parcial).
 - **Impacto no banco:** `AiGeneration(userId, productId, cached, createdAt)`, índice `(userId, createdAt)`.
 - **Impacto na API:** `POST /content-templates/ai-generate`.
