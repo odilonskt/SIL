@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -90,6 +90,7 @@ export function TemplateFormDialog({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [presets, setPresets] = useState<ContentTemplatePreset[]>([]);
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const {
     register,
@@ -102,6 +103,8 @@ export function TemplateFormDialog({
     resolver: zodResolver(templateSchema),
     defaultValues: { name: "", body: "" },
   });
+
+  const bodyField = register("body");
 
   useEffect(() => {
     if (open) {
@@ -135,6 +138,24 @@ export function TemplateFormDialog({
     if (!template) {
       setValue("name", preset.name, { shouldDirty: true });
     }
+  };
+
+  // Insere `{variavel}` na posição do cursor (ou substitui a seleção): ninguém precisa digitar as chaves à mão.
+  const insertVariable = (name: string) => {
+    const field = bodyRef.current;
+    const current = field?.value ?? body ?? "";
+    const start = field?.selectionStart ?? current.length;
+    const end = field?.selectionEnd ?? current.length;
+    const token = `{${name}}`;
+    setValue("body", current.slice(0, start) + token + current.slice(end), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    const caret = start + token.length;
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(caret, caret);
+    });
   };
 
   const onSubmit = async (data: TemplateFormData) => {
@@ -216,12 +237,40 @@ export function TemplateFormDialog({
               rows={4}
               placeholder={"🔥 {nome} com condição especial!\n\nConfira: {link}"}
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-              {...register("body")}
+              aria-describedby="templateBodyCount"
+              {...bodyField}
+              ref={(element) => {
+                bodyField.ref(element);
+                bodyRef.current = element;
+              }}
               disabled={isSaving}
             />
             {errors.body && <p className="mt-1 text-sm text-destructive">{errors.body.message}</p>}
-            <p className="mt-1 text-xs text-muted-foreground">
-              Placeholders disponíveis: {KNOWN_PLACEHOLDERS.map((p) => `{${p}}`).join(", ")}
+            <div className="mt-2">
+              <p className="mb-1 text-xs text-muted-foreground">Inserir variável no texto:</p>
+              <div className="flex flex-wrap gap-1">
+                {KNOWN_PLACEHOLDERS.map((placeholder) => (
+                  <Button
+                    key={placeholder}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 font-mono text-xs"
+                    onClick={() => insertVariable(placeholder)}
+                    disabled={isSaving}
+                  >
+                    {`{${placeholder}}`}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <p
+              id="templateBodyCount"
+              className="mt-1 text-xs text-muted-foreground"
+              aria-live="polite"
+            >
+              {body.length} caracteres (sem contar o aviso de afiliado e a assinatura do canal, que
+              entram no envio)
             </p>
           </div>
 

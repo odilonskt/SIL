@@ -42,6 +42,20 @@ export function TemplatesSection({
   const [removing, setRemoving] = useState<ContentTemplate | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
 
+  // Duplicar cria um template do usuário a partir do texto atual; o original não muda.
+  const handleDuplicate = async (template: ContentTemplate) => {
+    setError("");
+    try {
+      await api.post("/content-templates", {
+        name: `Cópia de ${template.name}`.slice(0, 100),
+        body: template.body,
+      });
+      onChanged();
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao duplicar o template"));
+    }
+  };
+
   const handleRemove = async (template: ContentTemplate) => {
     setIsRemoving(true);
     setError("");
@@ -107,6 +121,9 @@ export function TemplatesSection({
                       }}
                     >
                       Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void handleDuplicate(template)}>
+                      Duplicar
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
