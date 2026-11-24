@@ -29,7 +29,7 @@ Read-only: não corrige, não reconfigura nginx/Docker/TLS, não acessa host for
 1. 401 = sem credencial válida; 403 = autenticado sem permissão ou plano; recurso inexistente **ou de outro usuário** = 404 (BR-USER-002, BR-CAMP-001).
 2. Erro do Prisma só pelo `GlobalExceptionFilter`: `P2002` 409, `P2003` 400/409, `P2025` 404, resto 500 genérico com o detalhe só no log (`packages/backend/CLAUDE.md`, BR-SEC-015).
 3. Corpo de erro sem stack, SQL, caminho interno nem `message` de provedor (BR-SEC-015).
-4. Webhook do Mercado Pago: 400 sem `data.id`/`x-signature`/`x-request-id`, 401 com HMAC inválido, 503 sem segredo configurado, 200 em sucesso e em replay (BR-PAY-004, BR-PAY-005). Stripe: só a verificação (`constructEvent` com corpo cru) é fixada; o código devolvido não é achado.
+4. Webhook da Stripe: 401 com assinatura inválida, 503 sem segredo configurado, 200 em sucesso e em replay (BR-PAY-004, BR-PAY-005). Só a verificação (`constructEvent` com corpo cru) é fixada; o código devolvido não é achado.
 5. `GET /r/:id`: 302 para o `generatedUrl` gravado, 404 se não existe, nenhum parâmetro define o destino (BR-LINK-002).
 6. `GET /api/v1/status`: público, 200 `ok` / 503 `degraded`, throttle nos dois nomes (`modules/health/health.controller.ts`).
 7. Mesma resposta para e-mail inexistente e senha errada (BR-AUTH-011) e para qualquer inscrição no status (BR-SEC-014).

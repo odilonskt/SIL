@@ -26,7 +26,7 @@ export interface PaymentApprovedEmailData {
   currency?: string;
   planName: string;
   billingCycle: 'MONTHLY' | 'YEARLY';
-  provider: 'mercadopago' | 'stripe';
+  provider: 'stripe';
   paymentDate: Date;
 }
 
@@ -38,14 +38,6 @@ export interface PlanChangedEmailData {
   oldPlanName: string;
   newPlanId: string;
   newPlanName: string;
-}
-
-export interface PaymentFailedEmailData {
-  to: string;
-  userId?: string;
-  /** Id numérico do pagamento no Mercado Pago (nunca dado de cartão). */
-  mercadoPagoPaymentId: string;
-  status: 'rejected' | 'cancelled';
 }
 
 export interface SubscriptionExpiryEmailData {
@@ -321,8 +313,7 @@ export class MailService {
    * produz um `jobId` novo, então a fila de #164 recusa o segundo enfileiramento.
    */
   async sendPaymentApprovedEmail(data: PaymentApprovedEmailData): Promise<void> {
-    const providerLabel =
-      data.provider === 'stripe' ? 'cartão de crédito via Stripe' : 'Pix/cartão via Mercado Pago';
+    const providerLabel = 'cartão de crédito via Stripe';
     const cycleLabel = data.billingCycle === 'YEARLY' ? 'anual' : 'mensal';
     const html = `
       <p>Recebemos seu pagamento. Obrigado!</p>
@@ -360,29 +351,6 @@ export class MailService {
       subject: 'Mudança de plano confirmada',
       html: this.layout(html),
       dedupeKey: `${data.paymentId}:${data.oldPlanId}:${data.newPlanId}`,
-    });
-  }
-
-  /**
-   * Pagamento recusado/cancelado — só caminho Mercado Pago (`fetchRealPayment` retorna o
-   * status real); Stripe não expõe motivo hoje (ver proposal.md, "Fora de escopo"). O shape
-   * de `PaymentFailedEmailData` não tem nenhum campo de cartão — nada a vazar por construção.
-   * `dedupeKey` = `<id do pagamento Mercado Pago>:<status>` (design.md).
-   */
-  async sendPaymentFailedEmail(data: PaymentFailedEmailData): Promise<void> {
-    const statusLabel = data.status === 'cancelled' ? 'cancelado' : 'recusado';
-    const html = `
-      <p>Seu pagamento foi ${statusLabel}.</p>
-      <p>O que fazer: verifique o saldo/limite ou os dados da forma de pagamento usada e
-      tente novamente a partir da página de cobrança.</p>
-    `;
-    await this.enqueue({
-      type: 'billing.payment-failed',
-      to: data.to,
-      userId: data.userId,
-      subject: 'Pagamento não concluído',
-      html: this.layout(html),
-      dedupeKey: `${data.mercadoPagoPaymentId}:${data.status}`,
     });
   }
 

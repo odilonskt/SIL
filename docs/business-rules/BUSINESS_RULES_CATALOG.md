@@ -207,7 +207,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-001 | Assinatura válida | implementada | `shared/plan-access/plan-access.service.ts:10-20` | P0 | |
 | BR-PAY-002 | FREE no cadastro | implementada | `shared/plan-access/plan-access.service.ts:35-54` | P1 | |
 | BR-PAY-003 | Checkout com usuário e preço do servidor | implementada | `payments/payments.service.ts:121-160` | P0 | |
-| BR-PAY-004 | Webhook só com assinatura válida | parcial | `payments/utils/verify-mercadopago-signature.ts:15-46` | P0 | |
+| BR-PAY-004 | Webhook só com assinatura válida | parcial | `payments/providers/stripe.provider.ts` (`constructEvent`; o Mercado Pago foi removido, #100) | P0 | |
 | BR-PAY-005 | Webhook idempotente sem perder aprovação | contraditória | `payments/payments.service.ts:58-80` | P0 | sim |
 | BR-PAY-006 | Cota de publicações | contraditória | `shared/plan-access/plan-access.service.ts:172-198` | P0 | sim |
 | BR-PAY-007 | Período da assinatura | parcial | `payments/payments.service.ts:268-325` | P1 | |

@@ -75,10 +75,7 @@ rotas por chave de API.
 - **Conversão idempotente:** `activateSubscriptionFromPayment` faz `upsert` por `paymentId` (só pagamento
   aprovado), com unique também em `referredUserId`. Webhook repetido ou paralelo e segundo pagamento não
   duplicam.
-- **Preferência com validade:** toda preferência do Mercado Pago (com ou sem desconto) expira em ~60 minutos
-  (`expires`, `expiration_date_from`, `expiration_date_to`), para o `init_point` com desconto não ser reutilizado
-  em renovações futuras. `expiration_date_from` recua 60 s do instante de criação (tolerância a relógio adiantado, que o Mercado
-  Pago rejeitaria); `expiration_date_to` é o instante real + 60 min.
+- **Sessão com validade:** todo checkout (com ou sem desconto) tem prazo (`STRIPE_CHECKOUT_TTL_MINUTES`, 30 min a 24 h), gravado em `Payment.expiresAt` e devolvido ao cliente, para o link com desconto não ser reaproveitado.
 - **Desconto reutilizado:** se o valor pago é menor que o preço do plano e o usuário não tem `ReferralSignup`
   ou já tem conversão de outro pagamento, o plano é ativado (o cliente pagou), nenhuma conversão é criada e
   (inclusive o perdedor de uma corrida, quando o P2002 do unique é de outro `paymentId`; o mesmo `paymentId` repetido
@@ -100,5 +97,5 @@ rotas por chave de API.
 
 ## Pendências humanas
 
-Termos e privacidade ainda não cobrem indicação nem cupons, e o checkout precisa de `MERCADOPAGO_*` no ambiente
+Termos e privacidade ainda não cobrem indicação nem cupons, e o checkout precisa de `STRIPE_*` no ambiente
 de teste antes de produção.

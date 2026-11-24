@@ -11,7 +11,7 @@ superfície e anti-padrões: `checklist.md` (Markdown puro, lido por seção). V
 
 | Caso | Escopo | Resultado | Falso positivo |
 |---|---|---|---|
-| P0 real | `modules/automation/publishers` + `modules/payments/providers` | `FAIL`: BLOQUEIA BR-CHAN-003 em `discord.publisher.ts:58` e `postiz.publisher.ts:60` (URL da credencial só passa por `isHttpUrl`); SUGESTÃO BR-CHAN-003 em `weibo.publisher.ts:52` (origem da `imageUrl` não verificada); SUGESTÃO BR-SEC-016 em `mercadopago.provider.ts:195` (`fetch` cru) | Nenhum. Os três pontos de SSRF são os que o catálogo cita; a correção está no PR #444 (`fix/block-ssrf-egress`), ainda fora do `develop` |
+| P0 real | `modules/automation/publishers` + `modules/payments/providers` | `FAIL`: BLOQUEIA BR-CHAN-003 em `discord.publisher.ts:58` e `postiz.publisher.ts:60` (URL da credencial só passa por `isHttpUrl`); SUGESTÃO BR-CHAN-003 em `weibo.publisher.ts:52` (origem da `imageUrl` não verificada) | Nenhum. Os três pontos de SSRF são os que o catálogo cita; a correção está no PR #444 (`fix/block-ssrf-egress`), ainda fora do `develop` |
 | Diff limpo | `git diff 0e026ce^ 0e026ce` (prettier em teste do frontend) | `PASS`, 0 achados | Nenhum |
 
 Ajustes feitos depois do teste: o script aceita vários escopos; o veredito sai sempre, mesmo sem varredura; a
