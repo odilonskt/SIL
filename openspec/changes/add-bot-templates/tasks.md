@@ -16,9 +16,10 @@ Rodar com 1 worker: `node ../../node_modules/jest/bin/jest.js <padrão> --maxWor
 - [x] 1.8 Docs: `docs/BOT_TEMPLATES.md`, linha em `docs/README.md`, novas BR- em `docs/business-rules/CAMPAIGNS.md` e no catálogo
 
 - [x] 1.9 Lista do admin com filtros `kind`, `isActive`, `minTier` e `owner { id, name }` (#579). Verificar: `jest bot-templates`
+- [x] 1.10 Backend da análise por bot: `GET /analytics/bots` e `/analytics/bots/:id` (#581). Verificar: `jest bot-analytics`
 
 ## 2. Frontend (issues separadas)
 
 - [ ] 2.1 Admin: criar e editar modelos
 - [ ] 2.2 Cliente: galeria de bots e assistente bot → QR Code → grupo
-- [ ] 2.3 Análise por bot
+- [ ] 2.3 Análise por bot (backend em #581 feito; UI na mesma issue)

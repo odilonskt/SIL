@@ -38,6 +38,26 @@ export const botTemplatesApi = {
       .then((r) => r.data),
 };
 
+export type BotAnalyticsPeriod = "weekly" | "monthly";
+
+/** Uma linha de `GET /analytics/bots`. `clicksPerSent` não é taxa de conversão: sem envios vem `null`. */
+export interface BotAnalytics {
+  botTemplateId: string;
+  name: string;
+  campaigns: number;
+  sent: number;
+  clicks: number;
+  clicksPerSent: number | null;
+  topProducts: { id: string; name: string; clicks: number }[];
+}
+
+export const botAnalyticsApi = {
+  list: (period: BotAnalyticsPeriod) =>
+    api
+      .get<{ period: BotAnalyticsPeriod; bots: BotAnalytics[] }>(`/analytics/bots?period=${period}`)
+      .then((r) => r.data.bots),
+};
+
 /** Modelo como o admin o vê (`/admin/bot-templates`): o do cliente mais dono, categorias e ativo. */
 export interface AdminBotTemplate extends BotTemplate {
   categoryIds: string[];

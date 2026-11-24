@@ -12,6 +12,7 @@ o fluxo de campanhas já executa, então limites de plano e anti-banimento conti
 | `GET /bots/templates` | cliente | Bots visíveis (BR-CAMP-024) |
 | `GET /bots/templates/:id` | cliente | Um bot; alheio, inativo ou de tier acima = 404 |
 | `POST /bots/templates/:id/activate` | cliente | `{ connectionId, intervalMinutes?, minPrice?, maxPrice?, minDiscountPercent?, minRating? }` |
+| `GET /analytics/bots?period=weekly\|monthly`, `GET /analytics/bots/:id` | cliente | Análise por bot ativado: `campaigns`, `sent`, `clicks`, `clicksPerSent` (cliques por envio, não é CTR nem conversão) e `topProducts` (até 3); bot sem campanha do usuário = 404 (BR-ANLT-014, #581) |
 | `GET/POST /admin/bot-templates`, `PATCH/DELETE /admin/bot-templates/:id` | `ADMIN` | CRUD do modelo (`intervalMinutes >= 5`) |
 
 `GET /admin/bot-templates` aceita filtros opcionais na query string (valor inválido = 400; sem query, lista tudo até o

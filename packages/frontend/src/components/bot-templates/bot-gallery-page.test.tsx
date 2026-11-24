@@ -33,6 +33,7 @@ function mockGets(usage: { used: number; limit: number }): void {
     const data: Record<string, unknown> = {
       "/bots/templates": [BOT],
       "/bots/templates/usage": usage,
+      "/analytics/bots?period=weekly": { period: "weekly", bots: [] },
       "/zapi/consent": { accepted: true, acceptedAt: "2026-11-18T12:00:00Z" },
       "/zapi/connections": [{ id: "conn-1", label: "Grupo Tech", isActive: true, createdAt: "" }],
     };
