@@ -21,13 +21,45 @@ function open(): void {
 }
 
 describe("TemplateFormDialog: variáveis do backend", () => {
-  it("lista só as variáveis em chave simples que o backend aceita", () => {
+  it("oferece só as variáveis em chave simples que o backend aceita, como botões", () => {
     open();
-    const list = screen.getByText(/Placeholders disponíveis:/).textContent ?? "";
-    expect(list).toContain("{nome}");
-    expect(list).toContain("{preco_original}");
-    expect(list).not.toContain("{{");
-    expect(list).not.toContain("productName");
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent ?? "")
+      .filter((text) => /^\{\w+\}$/.test(text));
+    expect(names).toEqual([
+      "{nome}",
+      "{preco}",
+      "{preco_original}",
+      "{desconto}",
+      "{link}",
+      "{cupom}",
+      "{validade}",
+      "{marketplace}",
+    ]);
+  });
+
+  it("o botão insere a variável na posição do cursor e o contador acompanha o texto", () => {
+    open();
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Texto");
+    fireEvent.change(field, { target: { value: "Oferta  agora" } });
+    field.setSelectionRange(7, 7);
+
+    fireEvent.click(screen.getByRole("button", { name: "{nome}" }));
+
+    expect(field.value).toBe("Oferta {nome} agora");
+    expect(screen.getByText(/19 caracteres/)).toBeInTheDocument();
+  });
+
+  it("o botão substitui o trecho selecionado", () => {
+    open();
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Texto");
+    fireEvent.change(field, { target: { value: "Compre XXX hoje" } });
+    field.setSelectionRange(7, 10);
+
+    fireEvent.click(screen.getByRole("button", { name: "{link}" }));
+
+    expect(field.value).toBe("Compre {link} hoje");
   });
 
   it("a prévia troca {nome} e {preco} e deixa literal o que não conhece", () => {
