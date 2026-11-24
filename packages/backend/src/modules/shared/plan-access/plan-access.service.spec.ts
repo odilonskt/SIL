@@ -252,7 +252,7 @@ describe('PlanAccessService', () => {
       });
       expect(prisma.salesPost.count.mock.calls[0][0].where).toMatchObject({
         userId: 'user-1',
-        status: { notIn: ['DRAFT', 'CANCELED'] },
+        status: { notIn: ['DRAFT', 'CANCELED', 'FAILED'] },
       });
     });
 
@@ -354,26 +354,26 @@ describe('PlanAccessService', () => {
         where: {
           userId: 'user-1',
           // #63: rascunho rejeitado (CANCELED) nunca saiu; status novo conta por padrão (regra por exclusão).
-          status: { notIn: ['DRAFT', 'CANCELED'] },
+          status: { notIn: ['DRAFT', 'CANCELED', 'FAILED'] },
           createdAt: { gte: expect.any(Date) },
         },
       });
     });
 
-    it('envio assistido (#176): ASSISTED consome a cota (a exclusão é só DRAFT e CANCELED)', async () => {
-      // Contagem real sobre linhas, não só o formato do where: ASSISTED, SENT, SCHEDULED e FAILED contam.
+    it('envio assistido (#176): ASSISTED consome a cota (a exclusão é só DRAFT, CANCELED e FAILED)', async () => {
+      // Contagem real sobre linhas, não só o formato do where: ASSISTED, SENT e SCHEDULED contam; FAILED não (#69).
       const rows = ['DRAFT', 'CANCELED', 'ASSISTED', 'SENT', 'SCHEDULED', 'FAILED'];
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 4, automaticModeEnabled: true },
+        plan: { maxPublicationsPerMonth: 3, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockImplementation(
         ({ where }: { where: { status: { notIn: string[] } } }) =>
           Promise.resolve(rows.filter((status) => !where.status.notIn.includes(status)).length),
       );
 
-      // 4 posts contam (ASSISTED, SENT, SCHEDULED, FAILED): limite 4 já atingido
+      // 3 posts contam (ASSISTED, SENT, SCHEDULED): limite 3 já atingido
       await expect(service.assertCanPublish('user-1')).rejects.toThrow(ForbiddenException);
 
       // sem o ASSISTED seriam 3 e passaria: prova que ele entra na conta

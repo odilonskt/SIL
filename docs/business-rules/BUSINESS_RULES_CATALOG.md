@@ -121,6 +121,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CAMP-025 | Teto de bots prontos ativos (`maxActiveBots`) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
 | BR-CAMP-026 | Ativar bot só aperta o modelo (400) | implementada | `bot-templates/domain/bot-template-policy.ts` | P1 | |
 | BR-CAMP-027 | Ativar bot cria ContentTemplate + Campaign DRAFT | implementada | `modules/bot-templates/application/bot-templates.service.ts` | P1 | |
+| BR-CAMP-028 | Campanha que não pode rodar é pausada pelo sistema (#69) | implementada | `campaigns/campaigns.service.ts` (`autoPause`) | P1 | sim |
 
 ## Conteúdo ([CONTENT.md](CONTENT.md))
 

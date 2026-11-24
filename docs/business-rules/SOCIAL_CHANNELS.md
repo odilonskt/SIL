@@ -116,7 +116,7 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
   `assertCanPublish` não olha `automaticModeEnabled`: plano sem automação publicava pelo Telegram. Change
   `fix-telegram-divulgar-plan-gate`.
 - **Lacunas antigas, já resolvidas no código (#63, #208):** a cota não conta `DRAFT` nem `CANCELED`
-  (`QUOTA_FREE_SALES_POST_STATUSES`; `FAILED` continua contando) e é conferida sob trava do usuário
+  (`QUOTA_FREE_SALES_POST_STATUSES`; `FAILED` também não conta desde o #69: não chegou ao canal) e é conferida sob trava do usuário
   (`lockUserPublishing`) na criação, ao sair de `DRAFT`, no composer e nas campanhas; `approve` revalida assinatura e
   cota (`sales-posts.service.ts:305-306`).
 - **Impacto no banco:** leitura de `Subscription`/`Plan`; contagem de `SalesPost`.

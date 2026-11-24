@@ -14,6 +14,7 @@ import { CampaignQueueService } from './queue/campaign-queue.service';
 interface PrismaMock {
   product: { findMany: jest.Mock };
   campaign: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
+  notification: { create: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
   salesPost: {
@@ -109,6 +110,7 @@ describe('CampaignsService', () => {
       },
       salesPostTarget: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
+      notification: { create: jest.fn() },
       feedback: { groupBy: jest.fn() },
       coupon: { findMany: jest.fn().mockResolvedValue([]) },
       $executeRaw: jest.fn().mockResolvedValue(1),
@@ -510,6 +512,147 @@ describe('CampaignsService', () => {
 
       expect(result).toMatchObject({ deduped: true, salesPost: { id: 'existing-post' } });
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+    });
+
+    describe('pausa automática (#69)', () => {
+      const runWorker = () => service.runOnce('user-1', 'camp-1', 'job-1');
+
+      it('bloqueio permanente num tick agendado pausa, remove o scheduler, audita e avisa o dono', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+        prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+
+        const result = await runWorker();
+
+        expect(result).toEqual({ outcome: 'PAUSED', reason: 'BLOCKED' });
+        expect(prisma.campaign.updateMany).toHaveBeenCalledWith({
+          where: { id: 'camp-1', userId: 'user-1', status: 'ACTIVE' },
+          data: { status: 'PAUSED' },
+        });
+        expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+        expect(prisma.auditLog.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ action: 'CAMPAIGN_AUTO_PAUSED', entityId: 'camp-1' }),
+        });
+        expect(prisma.notification.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ userId: 'user-1', type: 'CAMPAIGN_AUTO_PAUSED' }),
+        });
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      });
+
+      it('assinatura caída (plano sem automação) também pausa', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        planAccess.hasAutomationAccess.mockResolvedValue(false);
+        prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+
+        await expect(runWorker()).resolves.toMatchObject({ outcome: 'PAUSED' });
+        expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+      });
+
+      it('pausa concorrente já feita: remove o scheduler mas não duplica auditoria nem aviso', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+        prisma.campaign.updateMany.mockResolvedValue({ count: 0 });
+
+        await runWorker();
+
+        expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+        expect(prisma.notification.create).not.toHaveBeenCalled();
+      });
+
+      it('execução manual (sem jobId) continua recusando com 403 e não pausa', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('tick de campanha já PAUSED termina como SKIPPED, sem falhar nem retentar', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+
+        await expect(runWorker()).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'CAMPAIGN_NOT_ACTIVE',
+        });
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+
+      describe('falhas seguidas de publicação', () => {
+        beforeEach(() => {
+          prisma.campaign.findFirst.mockResolvedValue({
+            ...BASE_CAMPAIGN,
+            approvalMode: 'AUTOMATIC',
+          });
+          prisma.salesPost.create.mockResolvedValue({
+            id: 'post-1',
+            message: 'Produto',
+            status: 'SCHEDULED',
+          });
+          publisherRegistry.resolve.mockReturnValue({
+            publish: jest.fn().mockResolvedValue({ success: false, errorMessage: 'x' }),
+          });
+          prisma.$transaction
+            .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+            .mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
+          prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+        });
+
+        it('a 3ª falha seguida pausa a campanha', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED' },
+            { status: 'FAILED' },
+            { status: 'FAILED' },
+          ]);
+
+          await runWorker();
+
+          expect(prisma.campaign.updateMany).toHaveBeenCalled();
+          expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+          expect(prisma.auditLog.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({ action: 'CAMPAIGN_AUTO_PAUSED' }),
+          });
+        });
+
+        it('com um envio bem-sucedido entre as falhas, não pausa', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED' },
+            { status: 'SENT' },
+            { status: 'FAILED' },
+          ]);
+
+          await runWorker();
+
+          expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+          expect(campaignQueue.removeRepeatable).not.toHaveBeenCalled();
+        });
+
+        it('menos de 3 posts no histórico não pausa', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([{ status: 'FAILED' }, { status: 'FAILED' }]);
+
+          await runWorker();
+
+          expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+        });
+
+        it('falha numa execução manual (sem jobId) não pausa', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED' },
+            { status: 'FAILED' },
+            { status: 'FAILED' },
+          ]);
+
+          await service.runOnce('user-1', 'camp-1');
+
+          expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+        });
+      });
     });
 
     describe('cota atômica (#63)', () => {
