@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
+import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import {
   grantPublicationPack,
@@ -77,7 +78,21 @@ interface ReferralConversionInput {
   paidCents: number;
 }
 
+interface PaymentConfirmedNotice {
+  userId: string;
+  paymentId: string;
+  amount: number;
+  /** Moeda ISO do valor (a Stripe cobra em várias; o Mercado Pago só em BRL). */
+  currency: string;
+  plan: { id: string; name: string; billingCycle: 'MONTHLY' | 'YEARLY' };
+  previousPlanId: string | undefined;
+  paymentDate: Date;
+  provider: PaymentProviderName;
+}
+
 interface TerminalOutcome {
+  /** E-mail de cobrança a disparar DEPOIS do commit (só na primeira ativação, nunca na reentrega). */
+  confirmation?: PaymentConfirmedNotice;
   conversion?: ReferralConversionInput;
 }
 
@@ -138,6 +153,7 @@ export class PaymentsService {
     private readonly providerRegistry: PaymentProviderRegistry,
     private readonly cache: CacheService,
     private readonly planAccess: PlanAccessService,
+    private readonly mailService: MailService,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
@@ -205,6 +221,11 @@ export class PaymentsService {
 
   private async processMercadoPagoPayment(payment: MercadoPagoPayment) {
     if (!isTerminalStatus(payment.status)) {
+      if (payment.status === 'rejected' || payment.status === 'cancelled') {
+        // Não grava Payment nem WebhookEvent (a develop responde 200 sem evento para esses status);
+        // o aviso ao cliente é deduplicado pela dedupeKey do e-mail (id do MP + status).
+        await this.sendPaymentFailedNotification(payment);
+      }
       return { received: true, duplicate: false };
     }
 
@@ -253,6 +274,11 @@ export class PaymentsService {
 
     if (!outcome) {
       return { received: true, duplicate: true };
+    }
+
+    if (outcome.confirmation) {
+      // Depois do commit, para nunca avisar de um pagamento que a transação desfez.
+      await this.notifyPaymentConfirmed(outcome.confirmation);
     }
 
     if (outcome.conversion) {
@@ -586,11 +612,14 @@ export class PaymentsService {
           data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
         });
         if (claim.count === 0) {
-          return false;
+          return null;
         }
-        await this.applyStripeEvent(tx, event);
-        return true;
+        return { confirmation: await this.applyStripeEvent(tx, event) };
       });
+      if (applied?.confirmation) {
+        // Depois do commit, para nunca avisar de um pagamento que a transação desfez.
+        await this.notifyPaymentConfirmed(applied.confirmation);
+      }
       return { received: true, duplicate: !applied };
     } catch (error) {
       await this.markWebhookEventFailed(record.id, error);
@@ -609,20 +638,28 @@ export class PaymentsService {
     );
   }
 
-  private async applyStripeEvent(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+  private async applyStripeEvent(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+  ): Promise<PaymentConfirmedNotice | undefined> {
     switch (event.status) {
       case 'CONFIRMED':
         return this.applyStripeConfirmed(tx, event);
       case 'FAILED':
-        return this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+        await this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+        return undefined;
       case 'EXPIRED':
-        return this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+        await this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+        return undefined;
       case 'REVERSED':
-        return this.applyStripeReversed(tx, event);
+        await this.applyStripeReversed(tx, event);
+        return undefined;
       case 'RESTORED':
-        return this.applyStripeRestored(tx, event);
+        await this.applyStripeRestored(tx, event);
+        return undefined;
       case 'IGNORED':
-        return this.auditStripeIgnored(tx, event);
+        await this.auditStripeIgnored(tx, event);
+        return undefined;
     }
   }
 
@@ -662,7 +699,10 @@ export class PaymentsService {
     });
   }
 
-  private async applyStripeConfirmed(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+  private async applyStripeConfirmed(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+  ): Promise<PaymentConfirmedNotice | undefined> {
     const local = await this.findStripePayment(tx, event);
     if (!local || !local.userId) {
       await this.auditUnmatched(tx, event);
@@ -703,6 +743,13 @@ export class PaymentsService {
       return;
     }
 
+    // Consultado ANTES do upsert para distinguir troca de plano de primeira assinatura/renovação
+    // (spec.md, "Mudança de plano é distinguida..."); nunca lido do evento.
+    const previousSubscription = await tx.subscription.findUnique({
+      where: { userId: local.userId },
+      select: { planId: true },
+    });
+
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
     expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
@@ -734,6 +781,18 @@ export class PaymentsService {
         userId: local.userId,
       },
     });
+
+    // O e-mail sai DEPOIS do commit (quem chama), nunca de dentro da transação.
+    return {
+      userId: local.userId,
+      paymentId: local.id,
+      amount: minorToMajor(event.amountInMinor, local.currency),
+      currency: local.currency,
+      plan,
+      previousPlanId: previousSubscription?.planId,
+      paymentDate: startedAt,
+      provider: STRIPE,
+    };
   }
 
   /**
@@ -1059,6 +1118,12 @@ export class PaymentsService {
       return {};
     }
 
+    // Consultado ANTES do upsert, mesmo motivo do caminho Stripe (ver acima).
+    const previousSubscription = await tx.subscription.findUnique({
+      where: { userId: reference.userId },
+      select: { planId: true },
+    });
+
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
     expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
@@ -1092,6 +1157,16 @@ export class PaymentsService {
     });
 
     return {
+      confirmation: {
+        userId: reference.userId,
+        paymentId: savedPayment.id,
+        amount: payment.transaction_amount,
+        currency: MERCADOPAGO_CURRENCY,
+        plan,
+        previousPlanId: previousSubscription?.planId,
+        paymentDate: startedAt,
+        provider: PROVIDER,
+      },
       conversion: {
         userId: reference.userId,
         paymentId: savedPayment.id,
@@ -1100,6 +1175,97 @@ export class PaymentsService {
         paidCents,
       },
     };
+  }
+
+  /**
+   * Único ponto que decide entre `billing.payment-approved` e `billing.plan-changed`
+   * (planId anterior vs. novo, já consultado antes do upsert pelos dois caminhos de
+   * ativação) e dispara o e-mail — nunca duplicado entre Mercado Pago e Stripe.
+   * Fire-and-forget: `MailService` nunca lança (ver mail.service.ts).
+   */
+  private async notifyPaymentConfirmed(params: PaymentConfirmedNotice) {
+    try {
+      await this.sendPaymentConfirmedEmail(params);
+    } catch (error) {
+      // O dinheiro já está tratado: falha de e-mail nunca derruba nem reabre o pagamento.
+      this.logger.error(`Falha ao avisar pagamento confirmado: ${this.errorMessage(error)}`);
+    }
+  }
+
+  private async sendPaymentConfirmedEmail(params: PaymentConfirmedNotice) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: params.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
+    }
+
+    const isPlanChange =
+      params.previousPlanId !== undefined && params.previousPlanId !== params.plan.id;
+
+    if (isPlanChange) {
+      const oldPlan = await this.prisma.plan.findUnique({
+        where: { id: params.previousPlanId as string },
+        select: { name: true },
+      });
+      await this.mailService.sendPlanChangedEmail({
+        to: user.email,
+        userId: params.userId,
+        paymentId: params.paymentId,
+        oldPlanId: params.previousPlanId as string,
+        oldPlanName: oldPlan?.name ?? 'anterior',
+        newPlanId: params.plan.id,
+        newPlanName: params.plan.name,
+      });
+      return;
+    }
+
+    await this.mailService.sendPaymentApprovedEmail({
+      to: user.email,
+      userId: params.userId,
+      paymentId: params.paymentId,
+      amount: params.amount,
+      currency: params.currency,
+      planName: params.plan.name,
+      billingCycle: params.plan.billingCycle,
+      provider: params.provider === STRIPE ? 'stripe' : 'mercadopago',
+      paymentDate: params.paymentDate,
+    });
+  }
+
+  /**
+   * `billing.payment-failed` — só Mercado Pago (`fetchRealPayment` entrega `status` real);
+   * nenhum campo de cartão existe no shape de `MercadoPagoPayment`, nada a vazar.
+   */
+  private async sendPaymentFailedNotification(payment: MercadoPagoPayment) {
+    try {
+      await this.sendPaymentFailedEmail(payment);
+    } catch (error) {
+      this.logger.error(`Falha ao avisar pagamento recusado: ${this.errorMessage(error)}`);
+    }
+  }
+
+  private async sendPaymentFailedEmail(payment: MercadoPagoPayment) {
+    const reference = this.parseExternalReference(payment.external_reference);
+    if (!reference) {
+      return;
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: reference.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
+    }
+
+    await this.mailService.sendPaymentFailedEmail({
+      to: user.email,
+      userId: reference.userId,
+      mercadoPagoPaymentId: String(payment.id),
+      status: payment.status === 'cancelled' ? 'cancelled' : 'rejected',
+    });
   }
 
   // Só a conversão de indicação de um approved já aplicado; sem referência ou plano não há o que refazer

@@ -2,6 +2,7 @@ import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Logger, Module, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
+import { MailModule } from '../shared/mail/mail.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { ReferralsModule } from '../referrals/referrals.module';
@@ -36,6 +37,7 @@ const PAYMENT_PROVIDER_CLASSES = [MercadoPagoProvider, StripeProvider] as const;
     RedisModule,
     PlanAccessModule,
     NotificationsModule,
+    MailModule,
     // A conexão BullMQ é global (shared/queue/queue.module.ts).
     BullModule.registerQueue({ name: PAYMENT_RECONCILIATION_QUEUE }),
   ],

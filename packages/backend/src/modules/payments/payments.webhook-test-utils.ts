@@ -7,6 +7,7 @@ import { CacheService } from '../shared/redis/cache.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { PaymentProvider } from './interfaces/payment-provider.interface';
+import { MailService } from '../shared/mail/mail.service';
 import { PaymentsService } from './payments.service';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
 import { StripeProvider } from './providers/stripe.provider';
@@ -155,6 +156,7 @@ export function createFakePrisma() {
     },
     plan: { findUnique: jest.fn(), findMany: jest.fn() },
     subscription: { upsert: jest.fn(), findUnique: jest.fn() },
+    user: { findUnique: jest.fn().mockResolvedValue({ email: 'user@example.com' }) },
     payment: {
       findUnique: jest.fn(async ({ where }: { where: { externalReference: string } }) => {
         const row = payments.get(where.externalReference);
@@ -359,6 +361,11 @@ export async function buildWebhookService(
     recordConversion: jest.fn(),
   };
   const planAccess = { revokePaidPlan: jest.fn() };
+  const mailService = {
+    sendPaymentApprovedEmail: jest.fn(),
+    sendPaymentFailedEmail: jest.fn(),
+    sendPlanChangedEmail: jest.fn(),
+  };
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -366,6 +373,7 @@ export async function buildWebhookService(
       { provide: PrismaService, useValue: fake.prisma },
       { provide: ReferralsService, useValue: referrals },
       { provide: PlanAccessService, useValue: planAccess },
+      { provide: MailService, useValue: mailService },
       { provide: ConfigService, useValue: configService },
       { provide: MercadoPagoProvider, useValue: mercadoPagoProvider },
       { provide: PaymentProviderRegistry, useValue: registry },
@@ -400,6 +408,7 @@ export async function buildWebhookService(
     config,
     referrals,
     planAccess,
+    mailService,
     fetchMock,
     setProviderPayment,
     deliver: (dataId = '999', requestId = 'req-1') =>
