@@ -1,9 +1,8 @@
 name: Frontend CI/CD - Build Produção
 
 # Lint, type-check, testes e build do frontend rodam em pr-validation.yml (uma vez por PR).
-# Aqui ficam só os extras que dependem do caminho: o bundle da Cloudflare (OpenNext + wrangler --dry-run, o que
-# o `next build` não valida) e o Lighthouse (consultivo). Publicar não é daqui: é o Workers Builds
-# (docs/PIPELINE_FRONTEND.md). O mesmo passo roda na sua máquina com `yarn ci:frontend cloudflare`.
+# Aqui ficam só os extras que dependem do caminho: o build da imagem Docker que vai para o ECS e o Lighthouse
+# (consultivo). Publicar não é daqui: é o deploy.yml (docs/DEPLOY_AWS.md).
 
 on:
   push:
@@ -37,8 +36,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  cloudflare-bundle:
-    name: Bundle Cloudflare (OpenNext)
+  docker-image:
+    name: Imagem Docker (a mesma do deploy no ECS)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
 
@@ -48,21 +47,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 🔧 Configurar Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          cache: 'yarn'
-
-      - name: 📦 Instalar dependências
-        run: yarn install --frozen-lockfile
-
-      # Só valida: gera o bundle do Worker e roda `wrangler deploy --dry-run` (sem credencial, sem publicar).
-      # A URL provisória é de propósito: quem publica é o Workers Builds, com a URL real.
-      - name: ☁️ Build OpenNext e dry-run do deploy
-        env:
-          NEXT_PUBLIC_API_URL: https://api.example.com
-        run: bash scripts/ci-frontend.sh cloudflare
+      # Só valida (sem push): o deploy (deploy.yml) builda de novo com a URL real da API.
+      - name: 🐳 Build da imagem de produção
+        run: docker build -f packages/frontend/Dockerfile --target production --build-arg NEXT_PUBLIC_API_URL=https://api.example.com .
 
   lighthouse:
     name: Lighthouse Performance

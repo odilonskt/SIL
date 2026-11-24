@@ -59,8 +59,8 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). Root scripts fan out with `nx run-many`. Packages:
 
 - `packages/backend`: NestJS, Prisma, PostgreSQL.
-- `packages/frontend`: Next.js, React, Tailwind; published to Cloudflare Workers through OpenNext
-  (`docs/PIPELINE_FRONTEND.md`).
+- `packages/frontend`: Next.js, React, Tailwind; container on AWS ECS Fargate
+  (`docs/DEPLOY_AWS.md`, `docs/PIPELINE_FRONTEND.md`).
 - `packages/mcp`: local read-only MCP server (stdio) over the public API-key surface; see its `README.md`.
 
 Backend dependencies are **nohoisted** (`packages/backend/node_modules`); the rest are hoisted to the root. So the two
@@ -84,7 +84,7 @@ yarn --cwd packages/frontend test --testPathPatterns=<regex>
 
 # Local validation (GitHub Actions may be down)
 yarn ci:agent <stage>     # conflicts|migrations|pr|backend|frontend|e2e|full|all|setup|teardown: docs/CI_AGENTES.md
-yarn ci:frontend [stage]  # lint|verify (default)|build|cloudflare|all: docs/PIPELINE_FRONTEND.md
+yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONTEND.md
 ```
 
 - **Wrong Jest flag, wrong result.** Backend (Jest 29) silently ignores `--testPathPatterns` and runs the **whole**

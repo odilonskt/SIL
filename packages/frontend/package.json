@@ -132,7 +132,6 @@
     "dev": "next dev ",
     "lint": "eslint .",
     "start": "next start --port 3000",
-    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "clean": "rm -rf .next",
     "test": "jest",
     "test:watch": "jest --watch",
