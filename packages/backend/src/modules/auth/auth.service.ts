@@ -24,6 +24,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { TwoFactorService } from './two-factor.service';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { AllowedImageType } from './utils/image-signature.util';
+import { resolveJwtExpiration } from './utils/jwt-expiration';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 import { normalizeEmail } from '../shared/mail/normalize-email';
 
@@ -33,7 +34,6 @@ export interface RequestMeta {
 }
 
 const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TWO_FACTOR_PENDING_TTL = '5m';
 
 type UserWithProfile = User & { profile: UserProfile | null };
@@ -576,8 +576,9 @@ export class AuthService {
       name: user.name,
       jti: randomUUID(),
     };
+    const expiration = resolveJwtExpiration(this.configService.get('JWT_EXPIRATION'));
     const token = this.jwtService.sign(payload, {
-      expiresIn: '7d',
+      expiresIn: expiration.value,
       secret: this.configService.get('JWT_SECRET'),
     });
 
@@ -585,7 +586,7 @@ export class AuthService {
       data: {
         userId: user.id,
         token: this.hashToken(token),
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        expiresAt: new Date(Date.now() + expiration.ms),
       },
     });
 

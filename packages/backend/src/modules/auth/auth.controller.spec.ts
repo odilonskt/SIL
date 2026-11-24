@@ -27,6 +27,7 @@ function createMockResponse(): jest.Mocked<
 
 describe('AuthController', () => {
   let controller: AuthController;
+  let configGet: jest.Mock;
   let authService: {
     login: jest.Mock;
     register: jest.Mock;
@@ -34,6 +35,7 @@ describe('AuthController', () => {
   };
 
   beforeEach(async () => {
+    configGet = jest.fn();
     authService = {
       login: jest.fn(),
       register: jest.fn(),
@@ -44,7 +46,7 @@ describe('AuthController', () => {
       controllers: [AuthController],
       providers: [
         { provide: AuthService, useValue: authService },
-        { provide: ConfigService, useValue: { get: jest.fn() } },
+        { provide: ConfigService, useValue: { get: configGet } },
         {
           provide: TwoFactorService,
           useValue: { setup: jest.fn(), enable: jest.fn() },
@@ -75,6 +77,30 @@ describe('AuthController', () => {
       expect.objectContaining({ httpOnly: true, sameSite: 'strict' }),
     );
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ user: { id: 'user-1' } }));
+  });
+
+  it.each([
+    [undefined, 7 * 24 * 60 * 60 * 1000],
+    ['1h', 60 * 60 * 1000],
+  ])('cookie access_token com JWT_EXPIRATION=%s tem maxAge %d', async (expiration, maxAge) => {
+    configGet.mockImplementation((key: string) =>
+      key === 'JWT_EXPIRATION' ? expiration : undefined,
+    );
+    authService.login.mockResolvedValue({ user: { id: 'user-1' }, access_token: 'jwt-token' });
+    const res = createMockResponse();
+
+    await controller.login(
+      { email: 'user@example.com', password: 'senha' },
+      res as unknown as Response,
+      '127.0.0.1',
+      'jest-agent',
+    );
+
+    expect(res.cookie).toHaveBeenCalledWith(
+      'access_token',
+      'jwt-token',
+      expect.objectContaining({ maxAge }),
+    );
   });
 
   it.each([
