@@ -6,7 +6,7 @@ describe('PaymentReconciliationProcessor', () => {
   const build = () => {
     const service = {
       reconcile: jest.fn().mockResolvedValue({ checked: 2, newFindings: 1 }),
-      expirePending: jest.fn().mockResolvedValue({ expired: 4 }),
+      expirePending: jest.fn().mockResolvedValue({ expired: 4, expiredSubscriptions: 1 }),
     };
     const processor = new PaymentReconciliationProcessor(
       service as unknown as PaymentReconciliationService,
@@ -19,7 +19,7 @@ describe('PaymentReconciliationProcessor', () => {
 
     const result = await processor.process({ name: 'expire-pending' } as Job);
 
-    expect(result).toEqual({ expired: 4 });
+    expect(result).toEqual({ expired: 4, expiredSubscriptions: 1 });
     expect(service.expirePending).toHaveBeenCalledTimes(1);
     expect(service.reconcile).not.toHaveBeenCalled();
   });

@@ -22,6 +22,11 @@ export class PaymentReconciliationProcessor extends WorkerHost {
       if (result.expired > 0) {
         this.logger.log(`Checkouts vencidos: ${result.expired} pagamento(s) PENDING -> EXPIRED`);
       }
+      if (result.expiredSubscriptions > 0) {
+        this.logger.log(
+          `Assinaturas vencidas: ${result.expiredSubscriptions} voltaram ao plano FREE`,
+        );
+      }
       return result;
     }
     const summary = await this.service.reconcile();

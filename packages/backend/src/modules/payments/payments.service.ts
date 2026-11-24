@@ -108,6 +108,23 @@ interface ReversalInput {
   kind: 'refunded' | 'charged_back';
 }
 
+/**
+ * Fim do novo período (#93). Renovar o MESMO plano com assinatura ainda vigente soma o ciclo ao
+ * vencimento atual, então pagar antes do fim não perde dias. Troca de plano e assinatura vencida
+ * contam a partir de agora (pró-rata de troca é a #102).
+ */
+export function renewalExpiry(
+  previous: { planId: string; expiresAt: Date | null } | null,
+  plan: { id: string; billingCycle: string },
+  now: Date,
+): Date {
+  const stillValid =
+    previous?.planId === plan.id && !!previous.expiresAt && previous.expiresAt > now;
+  const expiresAt = new Date(stillValid ? previous.expiresAt! : now);
+  expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+  return expiresAt;
+}
+
 const PLAN_SELECT = {
   id: true,
   tier: true,
@@ -368,7 +385,9 @@ export class PaymentsService {
       }),
     ]);
 
-    return { subscription, payments };
+    // Vigente ou vencida (ainda não rebaixada pelo job diário): a tela não deve mostrar ACTIVE de assinatura morta.
+    const expired = !!subscription?.expiresAt && subscription.expiresAt.getTime() < Date.now();
+    return { subscription: subscription && { ...subscription, expired }, payments };
   }
 
   /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */
@@ -747,12 +766,11 @@ export class PaymentsService {
     // (spec.md, "Mudança de plano é distinguida..."); nunca lido do evento.
     const previousSubscription = await tx.subscription.findUnique({
       where: { userId: local.userId },
-      select: { planId: true },
+      select: { planId: true, expiresAt: true },
     });
 
     const startedAt = new Date();
-    const expiresAt = new Date(startedAt);
-    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+    const expiresAt = renewalExpiry(previousSubscription, plan, startedAt);
 
     // Trava a assinatura antes do pagamento (mesma ordem dos demais fluxos: sem deadlock).
     await tx.subscription.upsert({
@@ -1121,12 +1139,11 @@ export class PaymentsService {
     // Consultado ANTES do upsert, mesmo motivo do caminho Stripe (ver acima).
     const previousSubscription = await tx.subscription.findUnique({
       where: { userId: reference.userId },
-      select: { planId: true },
+      select: { planId: true, expiresAt: true },
     });
 
     const startedAt = new Date();
-    const expiresAt = new Date(startedAt);
-    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+    const expiresAt = renewalExpiry(previousSubscription, plan, startedAt);
 
     await tx.subscription.upsert({
       where: { userId: reference.userId },
