@@ -214,6 +214,24 @@ describe('conversão no webhook', () => {
     expect(ctx.prisma.subscription.upsert).toHaveBeenCalled();
   });
 
+  it('preço cheio do PlanPrice (BRL) diverge de Plan.priceInCents: sem desconto, conversão com discountCents 0', async () => {
+    const ctx = build();
+    ctx.prisma.plan.findUnique.mockResolvedValue({ ...PLAN, priceInCents: 12000 });
+    ctx.prisma.planPrice.findUnique.mockResolvedValue({ amountMinor: 10000 });
+    ctx.prisma.referralSignup.findUnique.mockResolvedValue({ referralCodeId: 'c1' });
+
+    await deliver(ctx, confirmed({ amountInMinor: 10000 }), local({ amountInMinor: 10000 }));
+
+    expect(ctx.prisma.planPrice.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { planId_currency: { planId: PLAN_ID, currency: 'brl' } } }),
+    );
+    expect(ctx.prisma.referralConversion.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ amountCents: 10000, discountCents: 0 }),
+      }),
+    );
+  });
+
   it('a violação de unicidade de um webhook repetido é absorvida (mesmo paymentId)', async () => {
     const ctx = build();
     ctx.prisma.referralSignup.findUnique.mockResolvedValue({ referralCodeId: 'c1' });

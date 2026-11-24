@@ -648,8 +648,8 @@ export class PaymentsService {
   }
 
   /**
-   * Conversão de indicação de um pagamento de plano confirmado. Só em BRL: o desconto e o preço do plano da
-   * indicação são em centavos de real (`Plan.priceInCents`); em outra moeda não há o que comparar.
+   * Conversão de indicação de um pagamento de plano confirmado. Só em BRL: o desconto e o preço da
+   * indicação são em centavos de real (`PlanPrice.amountMinor` em BRL); em outra moeda não há o que comparar.
    */
   private async conversionOf(
     tx: Prisma.TransactionClient,
@@ -665,16 +665,17 @@ export class PaymentsService {
     if (local.kind !== 'PLAN' || local.currency !== 'brl' || !local.planId || !local.userId) {
       return undefined;
     }
-    const plan = await tx.plan.findUnique({
-      where: { id: local.planId },
-      select: { id: true, priceInCents: true },
+    // Mesma fonte do checkout (PlanPrice em BRL), não `Plan.priceInCents`: senão pagar sem desconto vira "abaixo do preço".
+    const price = await tx.planPrice.findUnique({
+      where: { planId_currency: { planId: local.planId, currency: 'brl' } },
+      select: { amountMinor: true },
     });
-    return plan
+    return price
       ? {
           userId: local.userId,
           paymentId: local.id,
-          planId: plan.id,
-          planPriceInCents: plan.priceInCents,
+          planId: local.planId,
+          planPriceInCents: price.amountMinor,
           paidCents: local.amountInMinor,
         }
       : undefined;

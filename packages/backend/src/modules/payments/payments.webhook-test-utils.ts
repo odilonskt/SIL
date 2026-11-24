@@ -141,6 +141,7 @@ export function createFakePrisma() {
       ),
     },
     plan: { findUnique: jest.fn(), findMany: jest.fn() },
+    planPrice: { findUnique: jest.fn().mockResolvedValue(null) },
     subscription: { upsert: jest.fn(), findUnique: jest.fn() },
     user: { findUnique: jest.fn().mockResolvedValue({ email: 'user@example.com' }) },
     payment: {
