@@ -114,7 +114,11 @@ describe('SalesPostsService: dado pessoal em logs de admin e no feed público', 
 
       const query = logQuery(prisma);
       expect(JSON.stringify(query.select)).not.toContain('credential');
-      expect(query.where).toEqual({ connection: { platform: 'TELEGRAM' }, status: 'FAILED' });
+      // Alvo de conexão removida (#70) guarda a plataforma no próprio alvo: o filtro cobre os dois.
+      expect(query.where).toEqual({
+        OR: [{ connection: { platform: 'TELEGRAM' } }, { platform: 'TELEGRAM' }],
+        status: 'FAILED',
+      });
       expect(query.take).toBe(200);
     });
   });

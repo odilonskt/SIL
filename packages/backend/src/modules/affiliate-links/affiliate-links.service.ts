@@ -144,6 +144,7 @@ export class AffiliateLinksService {
       select: {
         id: true,
         salesPost: { select: { affiliateLinkId: true } },
+        platform: true,
         connection: { select: { platform: true } },
       },
     });
@@ -152,7 +153,10 @@ export class AffiliateLinksService {
       return null;
     }
 
-    return { salesPostTargetId: target.id, platform: target.connection.platform };
+    return {
+      salesPostTargetId: target.id,
+      platform: target.connection?.platform ?? target.platform,
+    };
   }
 
   // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos
