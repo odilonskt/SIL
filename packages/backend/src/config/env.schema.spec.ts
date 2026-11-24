@@ -234,6 +234,29 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS', () => {
+    it('ausente vira 3', () => {
+      expect(validateEnv({ ...base }).BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS).toBe(3);
+    });
+
+    it.each([
+      ['1', 1],
+      ['7', 7],
+      ['30', 30],
+    ])('converte %j para %d', (raw, expected) => {
+      expect(
+        validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })
+          .BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS,
+      ).toBe(expected);
+    });
+
+    it.each(['0', '-1', 'abc', '1.5'])('rejeita %j citando a vari�vel', (raw) => {
+      expect(() => validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })).toThrow(
+        /BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS/,
+      );
+    });
+  });
+
   describe('EMAIL_PROVIDER', () => {
     it('ausente vira "smtp"', () => {
       expect(validateEnv({ ...base }).EMAIL_PROVIDER).toBe('smtp');

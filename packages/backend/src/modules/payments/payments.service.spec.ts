@@ -9,6 +9,7 @@ import { PaymentsService } from './payments.service';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { PaymentProvider } from './interfaces/payment-provider.interface';
+import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CacheService } from '../shared/redis/cache.service';
@@ -27,7 +28,7 @@ interface PrismaMock {
   webhookEvent: { findUnique: jest.Mock; create: jest.Mock; upsert: jest.Mock };
   plan: { findUnique: jest.Mock; findMany: jest.Mock };
   planPrice: { findUnique: jest.Mock };
-  subscription: { upsert: jest.Mock };
+  subscription: { upsert: jest.Mock; findUnique: jest.Mock };
   payment: {
     upsert: jest.Mock;
     create: jest.Mock;
@@ -35,6 +36,7 @@ interface PrismaMock {
     findUnique: jest.Mock;
     findMany: jest.Mock;
   };
+  user: { findUnique: jest.Mock };
   auditLog: { create: jest.Mock };
 }
 
@@ -44,13 +46,20 @@ describe('PaymentsService', () => {
   let fetchMock: jest.Mock;
   let configValues: Record<string, unknown>;
   let stripeProvider: { createCheckout: jest.Mock; parseWebhookEvent: jest.Mock; name: 'stripe' };
+  let mailService: {
+    sendPaymentApprovedEmail: jest.Mock;
+    sendPaymentFailedEmail: jest.Mock;
+    sendPlanChangedEmail: jest.Mock;
+    sendSubscriptionExpiringEmail: jest.Mock;
+    sendSubscriptionExpiredEmail: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
       webhookEvent: { findUnique: jest.fn(), create: jest.fn(), upsert: jest.fn() },
       plan: { findUnique: jest.fn(), findMany: jest.fn() },
       planPrice: { findUnique: jest.fn() },
-      subscription: { upsert: jest.fn() },
+      subscription: { upsert: jest.fn(), findUnique: jest.fn() },
       payment: {
         upsert: jest.fn(),
         create: jest.fn(),
@@ -58,7 +67,15 @@ describe('PaymentsService', () => {
         findUnique: jest.fn(),
         findMany: jest.fn(),
       },
+      user: { findUnique: jest.fn() },
       auditLog: { create: jest.fn() },
+    };
+    mailService = {
+      sendPaymentApprovedEmail: jest.fn(),
+      sendPaymentFailedEmail: jest.fn(),
+      sendPlanChangedEmail: jest.fn(),
+      sendSubscriptionExpiringEmail: jest.fn(),
+      sendSubscriptionExpiredEmail: jest.fn(),
     };
 
     const config: Record<string, unknown> = {
@@ -95,6 +112,7 @@ describe('PaymentsService', () => {
         { provide: ConfigService, useValue: configService },
         { provide: MercadoPagoProvider, useValue: mercadoPagoProvider },
         { provide: PaymentProviderRegistry, useValue: providerRegistry },
+        { provide: MailService, useValue: mailService },
         { provide: CacheService, useValue: cacheMock },
       ],
     }).compile();
@@ -104,6 +122,8 @@ describe('PaymentsService', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     prisma.webhookEvent.create.mockResolvedValue({});
     prisma.payment.upsert.mockResolvedValue({ id: 'pay-1' });
+    prisma.subscription.findUnique.mockResolvedValue(null);
+    prisma.user.findUnique.mockResolvedValue({ email: 'user@example.com' });
   });
 
   describe('listPlans', () => {
@@ -161,6 +181,7 @@ describe('PaymentsService', () => {
           { provide: ConfigService, useValue: configServiceWithoutSecret },
           { provide: MercadoPagoProvider, useValue: mercadoPagoProviderWithoutSecret },
           { provide: PaymentProviderRegistry, useValue: registryWithoutSecret },
+          { provide: MailService, useValue: mailService },
           { provide: CacheService, useValue: cacheMock },
         ],
       }).compile();

@@ -106,6 +106,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 > o virada de mês não dependa do fuso do host/container.
 | `RECONCILE_DAYS` | Janela (dias) da reconciliação diária de pagamentos com a API do Mercado Pago (job BullMQ às 06:00 UTC; só agenda com `MERCADOPAGO_ACCESS_TOKEN`); inteiro de 1 a 30; só registra divergências, nunca corrige | `3` |
 | `REFERRAL_DISCOUNT_PERCENT` | Desconto (%) na primeira compra de quem se cadastrou com código de indicação; inteiro de 1 a 50, calculado só no servidor | `10` |
+| `BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS` | Dias de antecedência do aviso de assinatura prestes a vencer (job diário `billing-email-scheduler`); inteiro positivo | `3` |
 
 ### Exemplo `.env` Backend
 

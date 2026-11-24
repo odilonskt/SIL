@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
@@ -23,7 +24,7 @@ const PLAN = {
 function build() {
   const prisma = {
     plan: { findUnique: jest.fn().mockResolvedValue(PLAN) },
-    subscription: { upsert: jest.fn() },
+    subscription: { upsert: jest.fn(), findUnique: jest.fn().mockResolvedValue(null) },
     payment: {
       upsert: jest.fn().mockResolvedValue({ id: 'pay-1' }),
       findFirst: jest.fn().mockResolvedValue(null),
@@ -37,6 +38,7 @@ function build() {
       update: jest.fn(),
       findFirst: jest.fn().mockResolvedValue(null),
     },
+    user: { findUnique: jest.fn().mockResolvedValue({ email: 'u1@example.com' }) },
     auditLog: { create: jest.fn() },
     $transaction: jest.fn(),
     // pg_advisory_xact_lock do webhook: o fake serializa tudo, então só aceita a chamada.
@@ -54,6 +56,13 @@ function build() {
   const mercadoPagoProvider = new MercadoPagoProvider(config);
   const providerRegistry = new PaymentProviderRegistry([mercadoPagoProvider]);
   providerRegistry.onModuleInit();
+  const mailService = {
+    sendPaymentApprovedEmail: jest.fn(),
+    sendPaymentFailedEmail: jest.fn(),
+    sendPlanChangedEmail: jest.fn(),
+    sendSubscriptionExpiringEmail: jest.fn(),
+    sendSubscriptionExpiredEmail: jest.fn(),
+  } as unknown as MailService;
   const service = new PaymentsService(
     prisma as unknown as PrismaService,
     config,
@@ -65,6 +74,7 @@ function build() {
       invalidate: jest.fn(),
     } as unknown as CacheService,
     { revokePaidPlan: jest.fn() } as unknown as PlanAccessService,
+    mailService,
   );
   const fetchMock = jest.fn().mockResolvedValue({
     ok: true,

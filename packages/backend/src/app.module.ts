@@ -12,6 +12,7 @@ import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
 import { AutomationModule } from './modules/automation/automation.module';
 import { OfferMonitorModule } from './modules/offer-monitor/offer-monitor.module';
+import { BillingEmailSchedulerModule } from './modules/payments/billing-email-scheduler/billing-email-scheduler.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { BotTemplatesModule } from './modules/bot-templates/bot-templates.module';
 import { CategoriesModule } from './modules/categories/categories.module';
@@ -109,6 +110,7 @@ import { validateEnv } from './config/env.schema';
     CampaignsModule,
     BotTemplatesModule,
     PaymentsModule,
+    BillingEmailSchedulerModule,
     HealthModule,
     SupportModule,
     NotificationsModule,
