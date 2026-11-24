@@ -55,7 +55,7 @@ export function AvatarDropdown(): React.JSX.Element | null {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          aria-label={t("userMenu")}
+          aria-label={`${getInitials(user.name)} ${t("userMenu")}`}
           className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
