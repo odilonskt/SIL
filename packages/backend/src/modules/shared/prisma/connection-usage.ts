@@ -30,3 +30,28 @@ export async function assertConnectionNotInUse(
     );
   }
 }
+
+/**
+ * Campanha multicanal (#478): `Campaign.connectionId` é o canal principal e apaga a campanha em cascata. Antes de
+ * remover a conexão, outro canal da campanha vira o principal; quem só tem esse canal segue sendo apagada.
+ * Escopado por `userId`.
+ */
+export async function promoteCampaignPrimary(
+  tx: Pick<PrismaService, 'campaign'>,
+  userId: string,
+  connectionId: string,
+): Promise<void> {
+  const campaigns = await tx.campaign.findMany({
+    where: { userId, connectionId, channels: { some: { connectionId: { not: connectionId } } } },
+    select: {
+      id: true,
+      channels: { where: { connectionId: { not: connectionId } }, select: { connectionId: true }, take: 1 },
+    },
+  });
+  for (const campaign of campaigns) {
+    await tx.campaign.update({
+      where: { id: campaign.id },
+      data: { connectionId: campaign.channels[0].connectionId },
+    });
+  }
+}

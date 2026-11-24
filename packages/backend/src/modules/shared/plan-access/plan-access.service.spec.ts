@@ -946,6 +946,43 @@ describe('PlanAccessService', () => {
       });
     });
 
+    describe('getChannelPacing (#478)', () => {
+      const withPacing = (plan: object, extra: object = {}) => ({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan,
+        ...extra,
+      });
+
+      it('devolve os limites do plano da assinatura válida', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(
+          withPacing({ maxPostsPerChannelPerDay: 6, minChannelIntervalMinutes: 30 }),
+        );
+        await expect(service.getChannelPacing('u1')).resolves.toEqual({
+          maxPostsPerDay: 6,
+          minIntervalMinutes: 30,
+        });
+      });
+
+      it('plano sem valor: sem teto diário e intervalo do ambiente (null)', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(
+          withPacing({ maxPostsPerChannelPerDay: null, minChannelIntervalMinutes: null }),
+        );
+        await expect(service.getChannelPacing('u1')).resolves.toEqual({
+          maxPostsPerDay: null,
+          minIntervalMinutes: null,
+        });
+      });
+
+      it('sem assinatura válida: 0 posts por dia (recusar, nunca "sem limite")', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(null);
+        await expect(service.getChannelPacing('u1')).resolves.toEqual({
+          maxPostsPerDay: 0,
+          minIntervalMinutes: null,
+        });
+      });
+    });
+
     describe('getZapiDailyLimit', () => {
       const withLimit = (limit: number, extra: object = {}) => ({
         status: 'ACTIVE',
