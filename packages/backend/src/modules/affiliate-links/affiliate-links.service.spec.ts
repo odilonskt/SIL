@@ -110,6 +110,21 @@ describe('AffiliateLinksService.registerClickAndGetTarget', () => {
         },
       });
     });
+
+    it('conexão removida (#70): o clique antigo ainda grava a plataforma copiada no alvo', async () => {
+      prisma.salesPostTarget.findUnique.mockResolvedValue({
+        id: 'target-1',
+        salesPost: { affiliateLinkId: 'l1' },
+        platform: 'DISCORD',
+        connection: null,
+      });
+
+      await service.registerClickAndGetTarget('l1', '1.1.1.1', 'ua', 'target-1');
+
+      expect(prisma.affiliateLinkClick.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ salesPostTargetId: 'target-1', platform: 'DISCORD' }),
+      });
+    });
   });
 
   describe('quando `t` pertence a outro link', () => {
