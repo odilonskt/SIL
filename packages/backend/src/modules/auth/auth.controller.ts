@@ -37,6 +37,7 @@ import {
   VerifyTwoFactorLoginDto,
 } from './dto/two-factor.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
 import { FacebookAuthGuard } from './guards/facebook-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
@@ -64,25 +65,25 @@ export class AuthController {
     private readonly twoFactorService: TwoFactorService,
   ) {}
 
+  // 202 e a mesma mensagem para e-mail novo e já cadastrado, sem cookie: a conta só abre sessão depois do link
+  // enviado ao e-mail (#76).
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('register')
+  @HttpCode(HttpStatus.ACCEPTED)
   async register(
     @Body() registerDto: RegisterDto,
-    @Res() res: Response,
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
-    const result = await this.authService.register(registerDto, {
-      ip,
-      userAgent,
-    });
-    this.setAuthCookie(res, result.access_token);
+    return this.authService.register(registerDto, { ip, userAgent });
+  }
 
-    return res.status(HttpStatus.CREATED).json({
-      message: 'Usuário registrado com sucesso',
-      user: result.user,
-    });
+  @Public()
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
   }
 
   @Public()
@@ -97,7 +98,7 @@ export class AuthController {
   ) {
     const result = await this.authService.login(loginDto, { ip, userAgent });
 
-    if ('requires2FA' in result) {
+    if ('requires2FA' in result || 'requiresEmailVerification' in result) {
       return res.json(result);
     }
 
@@ -130,6 +131,9 @@ export class AuthController {
       userAgent,
     });
     res.clearCookie(TWO_FACTOR_PENDING_COOKIE, { path: TWO_FACTOR_PENDING_COOKIE_PATH });
+    if ('requiresEmailVerification' in result) {
+      return res.json(result);
+    }
     this.setAuthCookie(res, result.access_token);
 
     return res.json({
@@ -329,6 +333,10 @@ export class AuthController {
         maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
       });
       return res.redirect(`${frontendUrl}/login?requires2fa=1`);
+    }
+
+    if ('requiresEmailVerification' in result) {
+      return res.redirect(`${frontendUrl}/login?verify=1`);
     }
 
     this.setAuthCookie(res, result.access_token);

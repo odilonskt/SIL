@@ -8,6 +8,8 @@ import { hashRecipient } from '../pii/hash-recipient';
 export type EmailType =
   | 'auth.new-device-login'
   | 'auth.password-reset'
+  | 'auth.email-verification'
+  | 'auth.account-exists'
   | 'auth.password-changed'
   | 'support.ticket-created'
   | 'support.ticket-updated'

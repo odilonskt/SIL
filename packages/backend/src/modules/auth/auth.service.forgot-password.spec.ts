@@ -37,6 +37,7 @@ describe('AuthService.forgotPassword (timing, issue #95)', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 

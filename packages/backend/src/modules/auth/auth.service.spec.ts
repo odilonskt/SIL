@@ -11,6 +11,7 @@ import { AuthService } from './auth.service';
 import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { AvatarStorageService } from './avatar-storage.service';
 import { TwoFactorService } from './two-factor.service';
 import { hashPassword } from './utils/password.util';
@@ -32,6 +33,7 @@ describe('AuthService', () => {
   let mailService: { sendPasswordChangedEmail: MockFn; sendNewDeviceLoginEmail: MockFn };
   let twoFactorService: { verifyCode: MockFn };
   let jwtService: { sign: MockFn; verify: MockFn };
+  let redis: { claimOnce: MockFn; getCounter: MockFn; incrementCounter: MockFn; deleteKeys: MockFn };
 
   beforeEach(async () => {
     prisma = {
@@ -47,6 +49,12 @@ describe('AuthService', () => {
       sendNewDeviceLoginEmail: jest.fn(),
     };
     twoFactorService = { verifyCode: jest.fn() };
+    redis = {
+      claimOnce: jest.fn().mockResolvedValue(true),
+      getCounter: jest.fn().mockResolvedValue(0),
+      incrementCounter: jest.fn().mockResolvedValue(1),
+      deleteKeys: jest.fn(),
+    };
     jwtService = {
       sign: jest.fn().mockReturnValue('signed.jwt.token'),
       verify: jest.fn().mockReturnValue({ sub: 'user-1', purpose: '2fa-pending' }),
@@ -59,6 +67,7 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: jwtService },
         { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('test-secret') } },
         { provide: MailService, useValue: mailService },
+        { provide: RedisService, useValue: redis },
         { provide: PlanAccessService, useValue: { assignFreePlan: jest.fn() } },
         {
           provide: TwoFactorService,

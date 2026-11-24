@@ -69,6 +69,42 @@ export class MailService {
     });
   }
 
+  /** Link de confirmação do cadastro (#76). `verifyUrl` carrega um JWT novo a cada envio, então o dedupe por URL não descarta reenvios. */
+  async sendEmailVerificationEmail(to: string, verifyUrl: string): Promise<boolean> {
+    const html = `
+      <p>Confirme seu e-mail para ativar sua conta.</p>
+      <p><a href="${this.escape(verifyUrl)}" style="word-break:break-all;color:#0b1f10;">Clique aqui para confirmar seu e-mail</a></p>
+      <p>${this.escape(verifyUrl)}</p>
+      <p>Esse link expira em 24 horas. Se você não criou uma conta, ignore este e-mail.</p>
+    `;
+    return this.enqueue({
+      type: 'auth.email-verification',
+      to,
+      subject: 'Confirme seu e-mail',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(verifyUrl),
+    });
+  }
+
+  /**
+   * Aviso para quem tenta cadastrar um e-mail que já tem conta: o cadastro responde igual nos dois casos, então é este
+   * e-mail (na caixa do dono) que conta a verdade. `nonce` aleatório: dois avisos em dias diferentes não se descartam.
+   */
+  async sendAccountExistsEmail(to: string, forgotUrl: string): Promise<boolean> {
+    const html = `
+      <p>Alguém tentou criar uma conta com este e-mail, mas você já tem uma.</p>
+      <p>Para entrar, use o login normal. Se esqueceu a senha, <a href="${this.escape(forgotUrl)}" style="word-break:break-all;color:#0b1f10;">redefina por aqui</a>.</p>
+      <p>Se não foi você, pode ignorar este e-mail: nada foi alterado.</p>
+    `;
+    return this.enqueue({
+      type: 'auth.account-exists',
+      to,
+      subject: 'Você já tem uma conta',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(randomUUID()),
+    });
+  }
+
   async sendNewDeviceLoginEmail(
     to: string,
     meta: { ip?: string; userAgent?: string },

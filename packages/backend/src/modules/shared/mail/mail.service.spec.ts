@@ -17,6 +17,12 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
   const cases: [string, string, (s: Svc) => Promise<boolean>][] = [
     ['auth.password-reset', 'Redefinição de senha', (s) => s.sendPasswordResetEmail('a@b.c', URL)],
     [
+      'auth.email-verification',
+      'Confirme seu e-mail',
+      (s) => s.sendEmailVerificationEmail('a@b.c', URL),
+    ],
+    ['auth.account-exists', 'Você já tem uma conta', (s) => s.sendAccountExistsEmail('a@b.c', URL)],
+    [
       'auth.new-device-login',
       'Novo login detectado na sua conta',
       (s) => s.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' }),
@@ -148,6 +154,28 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
     await service.sendPasswordResetEmail('a@b.c', URL);
 
     expect(enqueue.mock.calls[0][0].dedupeKey).toBe(enqueue.mock.calls[1][0].dedupeKey);
+  });
+
+  it('WHEN o mesmo link de verificação é reenviado THEN usa o mesmo dedupeKey; token novo, dedupeKey novo', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendEmailVerificationEmail('a@b.c', `${URL}1`);
+    await service.sendEmailVerificationEmail('a@b.c', `${URL}1`);
+    await service.sendEmailVerificationEmail('a@b.c', `${URL}2`);
+
+    const keys = enqueue.mock.calls.map(([job]) => job.dedupeKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it('WHEN o aviso "você já tem conta" é enviado duas vezes THEN cada um tem dedupeKey próprio (o job retido não descarta o seguinte)', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendAccountExistsEmail('a@b.c', URL);
+    await service.sendAccountExistsEmail('a@b.c', URL);
+
+    const [first, second] = enqueue.mock.calls.map(([job]) => job.dedupeKey);
+    expect(first).not.toBe(second);
   });
 
   it('WHEN dois pedidos de reset têm resetUrl diferente (tokens diferentes) THEN usam dedupeKey diferente', async () => {
