@@ -1,4 +1,5 @@
-import { CONTENT_TEMPLATE_PRESETS } from './content-template-presets';
+import { CHANNEL_CHAR_LIMITS } from './channel-char-limits';
+import { CONTENT_TEMPLATE_PRESETS, renderPresetPreview } from './content-template-presets';
 import {
   formatBRL,
   placeholdersUsedIn,
@@ -74,6 +75,40 @@ describe('CONTENT_TEMPLATE_PRESETS', () => {
   it('tem templates de apelo emocional além dos factuais', () => {
     expect(ids).toEqual(
       expect.arrayContaining(['presente-afeto', 'autocuidado', 'curiosidade', 'queda-de-preco']),
+    );
+  });
+
+  describe('galeria por estilo (#488)', () => {
+    it('cada estilo do assistente tem pelo menos 1 modelo', () => {
+      const styles = new Set(CONTENT_TEMPLATE_PRESETS.map((p) => p.style));
+
+      expect([...styles].sort()).toEqual(
+        ['ACHADINHO', 'CUPOM', 'EMOCIONAL', 'LANCAMENTO', 'OFERTA', 'PREMIUM'].sort(),
+      );
+    });
+
+    it.each(ids)(
+      '%s: a prévia com a oferta de exemplo não deixa variável nem linha vazia',
+      (id) => {
+        const out = renderPresetPreview(preset(id).body);
+
+        expect(out).not.toMatch(/\{[a-z_]+\}/);
+        expect(out).not.toMatch(/:\s*$/m);
+        expect(out).toContain('https://exemplo.com/r/abc');
+      },
+    );
+
+    it.each(ids)(
+      '%s: o texto renderizado cabe no menor limite de canal sem cortar link nem aviso',
+      (id) => {
+        const out = renderPresetPreview(preset(id).body);
+        const smallest = Math.min(...Object.values(CHANNEL_CHAR_LIMITS));
+
+        expect(out.length).toBeLessThanOrEqual(smallest);
+        if (preset(id).body.includes('(link de afiliado)')) {
+          expect(out).toContain('(link de afiliado)');
+        }
+      },
     );
   });
 
