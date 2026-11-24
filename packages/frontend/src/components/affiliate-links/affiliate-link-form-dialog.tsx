@@ -13,6 +13,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -161,6 +162,9 @@ export function AffiliateLinkFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Gerar link de afiliado</DialogTitle>
+          <DialogDescription className="sr-only">
+            Escolha o marketplace e o produto para gerar um link de afiliado.
+          </DialogDescription>
         </DialogHeader>
 
         {configuredMarketplaces.length === 0 ? (

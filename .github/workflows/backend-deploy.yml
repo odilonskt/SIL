@@ -1,6 +1,6 @@
-name: Backend - Publicar imagem
+name: Backend - Testes na main
 
-# Só publica a imagem no GHCR (main e tags v*); o deploy usa docker-compose.prod.image.yml (docs/DEPLOY.md).
+# Testa o backend na main e em tags v*. A imagem é gerada e publicada no ECR pelo deploy (deploy.yml, docs/DEPLOY_AWS.md).
 # Sem pull_request: lint, type-check e testes de PR já rodam em pr-validation.yml (aqui seria minuto pago em dobro).
 
 on:
@@ -19,9 +19,6 @@ permissions:
 concurrency:
   group: backend-image-${{ github.ref }}
   cancel-in-progress: false
-
-env:
-  REGISTRY: ghcr.io
 
 jobs:
   test-backend:
@@ -92,66 +89,3 @@ jobs:
           STRIPE_SECRET_KEY: sk_test_dummy
         run: yarn test:cov
 
-  build-backend:
-    name: Build Backend Docker Image
-    runs-on: ubuntu-24.04
-    needs: test-backend
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # O GHCR só aceita nome em minúsculas e o repositório é "odilonskt/SIL".
-      - name: Image name
-        run: echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}-backend" >> "$GITHUB_ENV"
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-,enable=${{ github.ref_type == 'branch' }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: ./packages/backend/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          # mode=min: mode=max encheu o disco do runner; ignore-error: cache não pode derrubar um deploy já publicado
-          cache-to: type=gha,mode=min,ignore-error=true
-
-  notify:
-    name: Notify Deployment
-    runs-on: ubuntu-24.04
-    needs: build-backend
-    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Send notification
-        run: |
-          echo "✅ Imagem do backend publicada (o deploy é manual: docs/DEPLOY.md)."
-          echo "Image: ${REGISTRY}/${GITHUB_REPOSITORY,,}-backend:main-${GITHUB_SHA::7}"

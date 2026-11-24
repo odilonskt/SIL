@@ -16,7 +16,13 @@ interface PrismaMock {
   campaign: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
   socialConnection: { findFirst: jest.Mock };
-  salesPost: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; update: jest.Mock; count: jest.Mock };
+  salesPost: {
+    create: jest.Mock;
+    findFirst: jest.Mock;
+    findMany: jest.Mock;
+    update: jest.Mock;
+    count: jest.Mock;
+  };
   salesPostTarget: { updateMany: jest.Mock };
   auditLog: { create: jest.Mock };
   feedback: { groupBy: jest.Mock };
@@ -468,6 +474,7 @@ describe('CampaignsService', () => {
       prisma.feedback.groupBy.mockResolvedValue([]);
       // Credencial buscada no ponto de publicar, escopada por dono: o detalhe da campanha não a traz.
       prisma.socialConnection.findFirst.mockResolvedValue({
+        id: 'conn-1',
         platform: 'TELEGRAM',
         credential: 'enc',
       });
@@ -583,7 +590,12 @@ describe('CampaignsService', () => {
     });
 
     describe('seleção elegível (#125)', () => {
-      const ownLink = (id: string) => ({ id, userId: 'user-1', marketplace: 'AMAZON', couponId: null });
+      const ownLink = (id: string) => ({
+        id,
+        userId: 'user-1',
+        marketplace: 'AMAZON',
+        couponId: null,
+      });
       // O desconto decide o score: p1 (50%) > p2 (30%) > p3 (10%).
       const offer = (id: string, price: number, links = [ownLink(`l-${id}`)]) => ({
         product: {
@@ -722,7 +734,11 @@ describe('CampaignsService', () => {
 
         const result = await service.runOnce('user-1', 'camp-1', 'job-7');
 
-        expect(result).toMatchObject({ outcome: 'POSTED', deduped: true, salesPost: { id: 'old' } });
+        expect(result).toMatchObject({
+          outcome: 'POSTED',
+          deduped: true,
+          salesPost: { id: 'old' },
+        });
       });
     });
 
@@ -810,9 +826,9 @@ describe('CampaignsService', () => {
           prisma.coupon.findMany.mockResolvedValue([]);
 
           await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
-          outcome: 'SKIPPED',
-          reason: 'NO_VALID_COUPON',
-        });
+            outcome: 'SKIPPED',
+            reason: 'NO_VALID_COUPON',
+          });
           expect(prisma.salesPost.create).not.toHaveBeenCalled();
         },
       );
@@ -949,7 +965,7 @@ describe('CampaignsService', () => {
           data: expect.objectContaining({ status: 'ASSISTED', sentAt: null }),
         }),
       );
-      expect(result.salesPost.status).toBe('ASSISTED');
+      expect(posted(result).salesPost.status).toBe('ASSISTED');
     });
 
     it('modo AUTOMATIC marca o post como FAILED quando o disparo falha, sem reenviar automaticamente', async () => {
@@ -987,6 +1003,48 @@ describe('CampaignsService', () => {
       expect(posted(result).salesPost.status).toBe('FAILED');
     });
 
+    // D6 da change add-bot-templates (#578): limite de plano e anti-banimento adiam o envio, nunca derrubam a campanha.
+    // Nenhum caminho do runOnce grava `Campaign.status`; só o post do envio recusado fica FAILED com o motivo.
+    describe('limites não derrubam a campanha (D6, #578)', () => {
+      const automatic = { ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC', botTemplateId: 'bot-1' };
+
+      it('teto mensal: o job falha com 403, nada é publicado e a campanha não muda de status', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        planAccess.assertCanPublish.mockRejectedValue(new ForbiddenException('limite'));
+
+        await expect(service.runOnce('user-1', 'camp-1', 'job-1')).rejects.toThrow(
+          ForbiddenException,
+        );
+
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('silêncio noturno ou teto diário da Z-API (publisher recusa): só o post fica FAILED com o motivo', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        prisma.salesPost.create.mockResolvedValue({
+          id: 'post-1',
+          message: 'm',
+          status: 'SCHEDULED',
+        });
+        const reason = 'Envio adiado: silêncio noturno';
+        publisherRegistry.resolve.mockReturnValue({
+          publish: jest.fn().mockResolvedValue({ success: false, errorMessage: reason }),
+        });
+        prisma.salesPostTarget.updateMany.mockReturnValue({ op: 'targets' });
+        prisma.$transaction
+          .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+          .mockResolvedValue([{ id: 'post-1', message: 'm', status: 'FAILED' }]);
+
+        await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ errorMessage: reason }) }),
+        );
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+    });
+
     describe('retry do job (P2002)', () => {
       const AUTO = { ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' };
       const conflictError = Object.assign(new Error('conflict'), { code: 'P2002' });
@@ -1019,9 +1077,11 @@ describe('CampaignsService', () => {
           }),
         );
         expect(publisher.publish).toHaveBeenCalledTimes(1);
-        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
-          message: 'mensagem gravada',
-        });
+        expect(publisher.publish).toHaveBeenCalledWith(
+          'decrypted',
+          { message: 'mensagem gravada' },
+          expect.objectContaining({ userId: 'user-1' }),
+        );
         expect(prisma.salesPost.update).toHaveBeenCalledWith(
           expect.objectContaining({ where: { id: 'existing-post' }, data: { status: 'SENT' } }),
         );
@@ -1101,13 +1161,16 @@ describe('CampaignsService', () => {
 
         expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith({
           where: { id: 'conn-1', userId: 'user-1' },
-          select: { platform: true, credential: true },
+          select: { id: true, platform: true, credential: true },
         });
         expect(credentialCrypto.decrypt).toHaveBeenCalledWith('enc');
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('TELEGRAM');
-        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
-          message: expect.any(String),
-        });
+        // A Z-API recusa a publicação sem o contexto { userId, connectionId } (zapi.publisher.ts).
+        expect(publisher.publish).toHaveBeenCalledWith(
+          'decrypted',
+          { message: expect.any(String) },
+          { userId: 'user-1', connectionId: 'conn-1' },
+        );
       });
 
       it('conexão que não é do usuário (a consulta não acha): 404 e o publisher não é chamado', async () => {

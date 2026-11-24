@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "新規クーポン",
       "editTitle": "クーポンを編集",
+      "dialogDescription": "クーポンの情報を入力して保存します。",
       "marketplace": "マーケットプレイス",
       "code": "コード",
       "title": "タイトル",

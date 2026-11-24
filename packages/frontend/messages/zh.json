@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "新建优惠券",
       "editTitle": "编辑优惠券",
+      "dialogDescription": "填写优惠券信息并保存。",
       "marketplace": "市场",
       "code": "代码",
       "title": "标题",

@@ -1,6 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Marketplace, SocialPlatform } from '../../../../generated/prisma/client';
+import { Marketplace, PlanTier, SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { consumePublicationPack, getPublicationPackBalance } from './publication-pack';
 
@@ -26,6 +26,8 @@ export type ConnectionQuotaClient = Pick<
   PrismaService,
   'subscription' | 'socialConnection' | '$executeRaw'
 >;
+/** Transação que `assertCanActivateBot` precisa: assinatura, contagem de campanhas de bot e a trava por usuário. */
+export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '$executeRaw'>;
 /** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
@@ -500,6 +502,60 @@ export class PlanAccessService {
         'Seu plano não tem limite mensal de publicações: o pacote de posts extras não é necessário',
       );
     }
+  }
+
+  /** Tier do plano da assinatura válida, ou `null` sem assinatura válida (quem chama não mostra bot nenhum). */
+  async getPlanTier(userId: string): Promise<PlanTier | null> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { tier: true } } },
+    });
+    return isSubscriptionValid(subscription) ? (subscription?.plan.tier ?? null) : null;
+  }
+
+  /**
+   * Teto de bots prontos ativos (`Plan.maxActiveBots`, 0 = nenhum; #578, design D5). Conta campanhas com
+   * `botTemplateId` em ACTIVE ou DRAFT; PAUSED e COMPLETED liberam a vaga. Chamado DENTRO da transação da ativação,
+   * com a trava por usuário, para duas ativações simultâneas com uma vaga só não passarem as duas.
+   */
+  async assertCanActivateBot(userId: string, db: BotQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`bot-activation:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para ativar bots prontos');
+    }
+
+    const limit = subscription?.plan.maxActiveBots ?? 0;
+    if (limit <= 0) {
+      throw new ForbiddenException('Seu plano não inclui bots prontos');
+    }
+    const used = await db.campaign.count({
+      where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+    });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} bots ativos do seu plano atingido`);
+    }
+  }
+
+  /** Bots prontos ativos do usuário e o teto do plano, só leitura, para a galeria. Mesma contagem de `assertCanActivateBot`. */
+  async getBotUsage(userId: string): Promise<{ used: number; limit: number }> {
+    const [subscription, used] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+      }),
+      this.prisma.campaign.count({
+        where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+      }),
+    ]);
+    return {
+      used,
+      limit: isSubscriptionValid(subscription) ? (subscription?.plan.maxActiveBots ?? 0) : 0,
+    };
   }
 
   /**

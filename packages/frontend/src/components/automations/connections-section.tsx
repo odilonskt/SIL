@@ -2,12 +2,20 @@
 
 import { useState } from "react";
 
-import { Plus } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { safeExternalRedirect } from "@/lib/safe-redirect";
@@ -26,6 +34,8 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
   const [error, setError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [isConnectingTikTok, setIsConnectingTikTok] = useState(false);
+  const [removing, setRemoving] = useState<SocialConnection | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const handleConnectTikTokShop = async () => {
     setIsConnectingTikTok(true);
@@ -74,19 +84,16 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
   };
 
   const handleRemove = async (connection: SocialConnection) => {
-    if (
-      !window.confirm(
-        `Desconectar "${connection.label}"? Automações que usam esse canal vão parar de funcionar.`
-      )
-    ) {
-      return;
-    }
+    setIsRemoving(true);
     setError("");
     try {
       await api.delete(`/automation/connections/${connection.id}`);
       onChanged();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao desconectar o canal"));
+    } finally {
+      setIsRemoving(false);
+      setRemoving(null);
     }
   };
 
@@ -145,39 +152,45 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={pendingId === connection.id}
-                    onClick={() => {
-                      void handleTest(connection);
-                    }}
-                  >
-                    Testar
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={pendingId === connection.id}
-                    onClick={() => {
-                      void handleToggleActive(connection);
-                    }}
-                  >
-                    {connection.isActive ? "Pausar" : "Reativar"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    disabled={pendingId === connection.id}
-                    onClick={() => {
-                      void handleRemove(connection);
-                    }}
-                  >
-                    Desconectar
-                  </Button>
-                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Ações de ${connection.label}`}
+                      disabled={pendingId === connection.id}
+                    >
+                      Ações
+                      <MoreHorizontal className="ml-2 h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={pendingId === connection.id}
+                      onClick={() => {
+                        void handleTest(connection);
+                      }}
+                    >
+                      Testar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={pendingId === connection.id}
+                      onClick={() => {
+                        void handleToggleActive(connection);
+                      }}
+                    >
+                      {connection.isActive ? "Pausar" : "Reativar"}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      disabled={pendingId === connection.id}
+                      onClick={() => setRemoving(connection)}
+                    >
+                      Desconectar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </li>
             ))}
           </ul>
@@ -194,6 +207,21 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
         onCreated={() => onChanged()}
+      />
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Desconectar canal"
+        description={`Desconectar "${removing?.label ?? ""}"? Automações que usam esse canal vão parar de funcionar.`}
+        confirmLabel="Desconectar"
+        destructive
+        isPending={isRemoving}
+        onConfirm={() => {
+          if (removing) {
+            void handleRemove(removing);
+          }
+        }}
+        onCancel={() => setRemoving(null)}
       />
     </Card>
   );

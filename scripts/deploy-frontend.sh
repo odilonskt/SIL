@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Deploy do frontend na Cloudflare Workers (OpenNext). Uso: bash scripts/deploy-frontend.sh [--dry-run | --check]
-#   (sem argumento)  valida NEXT_PUBLIC_API_URL e roda `deploy:cf` (build OpenNext + wrangler deploy)
-#   --check          so valida NEXT_PUBLIC_API_URL e sai: e o que o Workers Builds roda antes do build
-#                    (docs/DEPLOY_CLOUDFLARE.md), para nunca publicar um bundle apontando para localhost
+# Valida NEXT_PUBLIC_API_URL antes do build da imagem do frontend. Uso: bash scripts/deploy-frontend.sh [--dry-run | --check]
+#   (sem argumento) e --check fazem o mesmo; o build e a publicacao no ECS sao do .github/workflows/deploy.yml
+#   (docs/DEPLOY_AWS.md). Impede publicar um bundle apontando para localhost.
 #   --dry-run        mostra os passos sem executar nada
 # NEXT_PUBLIC_API_URL e embutida no BUILD: precisa apontar para a API publica.
-# Exige o script `deploy:cf` em packages/frontend (build OpenNext + wrangler deploy).
 set -euo pipefail
 
 MODE=run
@@ -19,8 +17,7 @@ cd "$(dirname "$0")/.."
 
 if [[ $MODE == dry ]]; then
   echo "[dry-run] 1. exigir NEXT_PUBLIC_API_URL definida e nao localhost/127.0.0.1"
-  echo "[dry-run] 2. yarn --cwd packages/frontend deploy:cf"
-  exit 0
+    exit 0
 fi
 
 URL="${NEXT_PUBLIC_API_URL:-}"
@@ -37,9 +34,4 @@ if [[ ! "$URL" =~ ^https:// ]]; then
   echo "AVISO: NEXT_PUBLIC_API_URL nao usa https ($URL): o navegador bloqueia chamadas http a partir de uma pagina https" >&2
 fi
 
-if [[ $MODE == check ]]; then
-  echo "NEXT_PUBLIC_API_URL ok: $URL"
-  exit 0
-fi
-
-exec yarn --cwd packages/frontend deploy:cf
+echo "NEXT_PUBLIC_API_URL ok: $URL"

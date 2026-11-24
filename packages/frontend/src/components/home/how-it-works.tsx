@@ -1,13 +1,8 @@
-import { BarChart3, CalendarClock, Link2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { AnimatedIcon } from "@/components/ui/animated-icon";
+import { HowItWorksIcon } from "@/components/home/how-it-works-icon";
 
-const STEPS = [
-  { key: "generate", icon: Link2 },
-  { key: "schedule", icon: CalendarClock },
-  { key: "track", icon: BarChart3 },
-] as const;
+const STEPS = ["generate", "schedule", "track"] as const;
 
 // Três passos, sem número de resultado nem prazo (só descreve o fluxo real do produto).
 export async function HowItWorks() {
@@ -25,13 +20,13 @@ export async function HowItWorks() {
           </p>
         </div>
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
-          {STEPS.map(({ key, icon }, index) => (
+          {STEPS.map((key, index) => (
             <li
               key={key}
               className="rounded-xl border border-border bg-card p-card transition-colors duration-300 ease-out hover:border-primary"
             >
               <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <AnimatedIcon icon={icon} className="size-5" />
+                <HowItWorksIcon step={key} />
               </span>
               <h3 className="mt-4 font-semibold tracking-tight">
                 <span className="text-muted-foreground">{index + 1}. </span>

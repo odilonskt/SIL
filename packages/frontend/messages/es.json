@@ -626,6 +626,7 @@
     "form": {
       "newTitle": "Nuevo cupón",
       "editTitle": "Editar cupón",
+      "dialogDescription": "Completa los datos del cupón y guarda.",
       "marketplace": "Marketplace",
       "code": "Código",
       "title": "Título",

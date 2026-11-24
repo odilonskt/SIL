@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -19,6 +20,7 @@ export function TermsAdminNotice() {
   const { user } = useAuth();
   const [terms, setTerms] = useState<TermsVersion | null>(null);
   const [isNotifying, setIsNotifying] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -42,14 +44,6 @@ export function TermsAdminNotice() {
   }
 
   const handleNotify = async () => {
-    if (
-      !window.confirm(
-        "Isso envia um e-mail para todos os usuários avisando que os Termos mudaram. Confirmar?"
-      )
-    ) {
-      return;
-    }
-
     setIsNotifying(true);
     setError("");
     setMessage("");
@@ -61,6 +55,7 @@ export function TermsAdminNotice() {
       setError(getApiErrorMessage(err, "Erro ao notificar os usuários"));
     } finally {
       setIsNotifying(false);
+      setIsConfirming(false);
     }
   };
 
@@ -75,7 +70,7 @@ export function TermsAdminNotice() {
               : "Carregando versão atual..."}
           </p>
         </div>
-        <Button size="sm" onClick={() => void handleNotify()} disabled={isNotifying}>
+        <Button size="sm" onClick={() => setIsConfirming(true)} disabled={isNotifying}>
           {isNotifying ? "Enviando..." : "Notificar usuários sobre atualização"}
         </Button>
       </div>
@@ -89,6 +84,15 @@ export function TermsAdminNotice() {
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       )}
+      <ConfirmDialog
+        open={isConfirming}
+        title="Notificar usuários"
+        description="Isso envia um e-mail para todos os usuários avisando que os Termos mudaram. Confirmar?"
+        confirmLabel="Confirmar"
+        isPending={isNotifying}
+        onConfirm={() => void handleNotify()}
+        onCancel={() => setIsConfirming(false)}
+      />
     </div>
   );
 }

@@ -49,7 +49,7 @@ Os prefixos curtos também valem para `develop`: `feat/`, `fix/`, `chore/`, `doc
 | Branch | Ambiente | Como chega lá |
 |---|---|---|
 | `develop` | Staging/homologação | Automático: todo push em `develop` roda `.github/workflows/staging.yml` (build + validação sempre; deploy via SSH só se o host estiver configurado — ver [STAGING.md](STAGING.md)) |
-| `main` / tag `v*` | Produção | Automático após o merge: `.github/workflows/backend-deploy.yml` builda e publica a imagem do backend; o Workers Builds da Cloudflare publica o frontend ([DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md)) |
+| `main` / tag `v*` | Produção | Testes automáticos após o merge (`backend-deploy.yml`); publicar é o workflow manual `deploy.yml`, com aprovação, no ECS Fargate ([DEPLOY_AWS.md](DEPLOY_AWS.md)) |
 
 Em ambos os casos o deploy automático só publica artefato/atualiza o ambiente; **o merge do PR continua sempre
 manual**, feito pelo dono. Nenhum workflow de CI aprova ou mergeia Pull Request.
