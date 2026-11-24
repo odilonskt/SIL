@@ -401,11 +401,24 @@ model Subscription {
   status    SubscriptionStatus @default(INACTIVE)
   startedAt DateTime?
   expiresAt DateTime?
+  // Período corrente (#101). Hoje espelha o último pagamento aprovado: início = fim do período anterior quando o
+  // mesmo plano é renovado antes de vencer, senão o instante do pagamento; fim = `expiresAt`. `isSubscriptionValid`
+  // continua olhando só `status` e `expiresAt`.
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  // Provedor que cobrou por último ('mercadopago', 'stripe') e, quando a cobrança for recorrente no provedor, o id
+  // da assinatura lá. Nulo enquanto toda cobrança for um pagamento único.
+  provider               String?
+  externalSubscriptionId String?
+  // Reservados para cancelamento (#102): hoje nada os grava.
+  cancelAtPeriodEnd Boolean   @default(false)
+  canceledAt        DateTime?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
   user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan               @relation(fields: [planId], references: [id])
 
+  @@unique([provider, externalSubscriptionId])
   @@index([planId])
 }
 
@@ -515,6 +528,9 @@ model Payment {
   // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
   // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
   planId             String?
+  // Período de acesso que este pagamento comprou (#101). Nulo em pagamento de pacote e em linhas anteriores.
+  periodStart        DateTime?
+  periodEnd          DateTime?
   // Tipo da venda (#557). PLAN = assinatura (o que toda linha anterior é); PUBLICATION_PACK = pacote de posts extras,
   // que credita saldo em PublicationPackCredit e nunca mexe em assinatura, plano nem indicação.
   kind               PaymentKind         @default(PLAN)
@@ -1052,6 +1068,8 @@ enum SubscriptionStatus {
   CANCELED
   EXPIRED
   INACTIVE
+  // Reservado para inadimplência (#103): ainda não é gravado, e não conta como válido.
+  PAST_DUE
 }
 
 enum PlanTier {
