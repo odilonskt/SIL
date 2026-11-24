@@ -4,7 +4,7 @@ import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { getTranslations } from "next-intl/server";
 
-import { BrandLogo } from "@/components/brand/brand-logo";
+import { DocsLogo } from "@/components/brand/docs-logo";
 import { docsSource } from "@/lib/source";
 
 export default async function Layout({ children }: Readonly<{ children: ReactNode }>) {
@@ -15,7 +15,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
     <RootProvider theme={{ enabled: false }} search={{ enabled: false }}>
       <DocsLayout
         tree={docsSource.getPageTree()}
-        nav={{ title: <BrandLogo label={t("brand")} />, url: "/" }}
+        nav={{ title: <DocsLogo label={t("brand")} section={t("docs")} />, url: "/" }}
         searchToggle={{ enabled: false }}
       >
         {children}

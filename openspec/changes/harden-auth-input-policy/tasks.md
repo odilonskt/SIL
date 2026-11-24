@@ -7,6 +7,8 @@ Grupos 0 a 2 e 4 são do agente `backend`; o grupo 3 é do agente `frontend`. Co
 - [ ] 0.1 Confirmar que `harden-two-factor` já foi aplicada (existe `shared/redis/attempt-limiter.service.ts`) e a ordem do `proposal.md`. Verificar com `ls packages/backend/src/modules/shared/redis` e `openspec list`
 - [ ] 0.2 Linha de base verde. Verificar com `yarn --cwd packages/backend test --testPathPattern=auth` (anotar o total)
 
+> **Nota (#76):** o item de registro com resposta única (1.2, 1.5, 2.3, 3.1 parte do cadastro, 3.2 `register`) passou para a change `add-email-verification`, que já o entrega (202, sem sessão, mesma resposta). O resto continua aqui.
+
 ## 1. Testes que reproduzem as falhas (escrever antes do código; TODOS devem falhar agora)
 
 - [ ] 1.1 Novo `auth/dto/password-policy.spec.ts` com `validate` do `class-validator` nos DTOs: 9, 10, 128 e 129 caracteres para `RegisterDto`, `ResetPasswordDto`, `ChangePasswordDto.newPassword`; `LoginDto` aceita 6 e recusa 129; `currentPassword` e `DisableTwoFactorDto.password` recusam 129; e-mail com 255 caracteres recusado nos três DTOs. Verificar com `yarn --cwd packages/backend test --testPathPattern=password-policy` e confirmar a falha (hoje 6 passa e 129 passa)

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { AffiliateLinkResult } from '../interfaces/marketplace-provider.interface';
 
@@ -57,6 +57,13 @@ export class AwinLinkBuilderService {
       },
     );
 
+    if (response.status === 429) {
+      // Doc oficial da Awin: 20 chamadas por minuto por usuário (help.awin.com/apidocs/introduction-to-awins-apis).
+      throw new HttpException(
+        'A Awin limita a 20 chamadas por minuto: aguarde um instante e tente de novo',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as AwinErrorResponse;
       throw new BadRequestException(

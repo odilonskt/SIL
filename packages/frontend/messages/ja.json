@@ -40,13 +40,14 @@
     "more": "その他",
     "mobileNav": "モバイルメイン",
     "pricing": "料金",
-    "faq": "よくある質問"
+    "faq": "よくある質問",
+    "brandTagline": "アフィリエイトを自動運転に"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",
-    "titleStart": "アフィリエイト商品を",
-    "titleHighlight": "手間をかけずに紹介",
-    "description": "主要マーケットプレイスの公式リンクを生成し、実際のオファーデータでキャンペーンを作成、チャンネルへ自動投稿——推定ではなく本当のクリックデータで計測します。",
+    "titleStart": "アフィリエイトリンクを",
+    "titleHighlight": "自動運転で",
+    "description": "公式リンクを作成し、キャンペーンを組んで、TelegramとDiscordへ自動投稿。クリック数は実測値で確認できます。",
     "ctaSecondary": "すでにアカウントをお持ちの方",
     "exampleBadge": "例",
     "offersLabel": "サンプルのオファー",
@@ -107,13 +108,29 @@
       },
       "scheduled": "{destination} に {time} で予約しました (例)。",
       "cta": "アカウントを作成して実際に投稿"
+    },
+    "steps": {
+      "heading": "使い方",
+      "description": "商品からクリックまで、3ステップ。",
+      "generate": {
+        "title": "リンクを作成",
+        "description": "商品を登録し、ストア公式の連携でリンクを作ります。"
+      },
+      "schedule": {
+        "title": "スケジュール",
+        "description": "文章を書き、チャンネルと投稿時刻を選びます。"
+      },
+      "track": {
+        "title": "確認",
+        "description": "各リンクのクリック数を同じパネルで確認します。"
+      }
     }
   },
   "Integrations": {
-    "heading": "すべてのマーケットプレイスとチャンネルをひとつに",
-    "subheading": "各ストアに合わせた正しいリンクを生成し、あなたのオーディエンスがいる場所へ自動投稿。",
+    "heading": "マーケットプレイスとチャンネルを一つのパネルで",
+    "subheading": "ストアごとに正しいリンクを作成し、読者のいる場所に投稿します。",
     "marketplacesLabel": "対応マーケットプレイス",
-    "channelsLabel": "自動投稿先",
+    "channelsLabel": "現在自動投稿できるチャンネル",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -154,10 +171,13 @@
       "wayfair": "Wayfair",
       "nordvpn": "NordVPN",
       "booking-com": "Booking.com",
-      "hp": "HP"
+      "hp": "HP",
+      "temu": "Temu"
     },
     "awinNote": "* これらの店舗の公式アフィリエイトネットワーク、Awin を通じてリンクを生成します。",
-    "channelsPaidNote": "X や WhatsApp など一部のチャンネルでは、API の利用が有料になる場合があります。この料金はそのチャンネルのプラットフォームが請求するもので、こちらのプランとは別です。"
+    "channelsPaidNote": "X や WhatsApp など一部のチャンネルでは、API の利用が有料になる場合があります。この料金はそのチャンネルのプラットフォームが請求するもので、こちらのプランとは別です。",
+    "soon": "近日公開",
+    "assisted": "手動送信サポート"
   },
   "Plans": {
     "heading": "まずは登録から",
@@ -606,6 +626,7 @@
     "form": {
       "newTitle": "新規クーポン",
       "editTitle": "クーポンを編集",
+      "dialogDescription": "クーポンの情報を入力して保存します。",
       "marketplace": "マーケットプレイス",
       "code": "コード",
       "title": "タイトル",
@@ -763,5 +784,183 @@
     "retry": "再試行",
     "liveLoading": "分析を読み込み中…",
     "liveLoaded": "分析を更新しました。"
+  },
+  "Seo": {
+    "title": "SIL | アフィリエイトマーケティングの自動化",
+    "description": "主要マーケットプレイスの公式アフィリエイトリンクを生成し、実際のオファーフィルターでキャンペーンを作成、チャンネルへ自動投稿し、クリック指標を確認できます。"
+  },
+  "PageTitles": {
+    "dashboard": "ダッシュボード",
+    "products": "商品",
+    "affiliateLinks": "アフィリエイトリンク",
+    "automations": "自動化",
+    "bots": "ボット",
+    "analytics": "分析",
+    "dashboardCoupons": "クーポン",
+    "feedback": "フィードバック",
+    "compose": "作成",
+    "notifications": "通知",
+    "profile": "マイプロフィール",
+    "reports": "レポート",
+    "settings": "設定",
+    "billing": "サブスクリプションとお支払い",
+    "credentials": "認証情報",
+    "users": "ユーザー"
+  },
+  "PageDescriptions": {
+    "analytics": "リンクのクリック元をチャンネル、読者、時間帯別に確認",
+    "automations": "TelegramとDiscordでのアフィリエイトリンク自動投稿を設定",
+    "bots": "プラットフォームに登録されたボットとチャンネル接続、投稿ログ付き",
+    "affiliateLinks": "マーケットプレイスごとにアフィリエイトリンクを作成・管理",
+    "feedback": "商品に関するレビューとコメント",
+    "compose": "商品リンクを貼り付け、チャンネルごとにプレビューして下書きを保存",
+    "notifications": "アカウントとリクエストに関するお知らせ",
+    "profile": "個人情報を管理",
+    "products": "キャンペーンやアフィリエイトリンクで使える商品カタログ",
+    "reports": "アフィリエイトリンクとプラットフォームの成果を確認",
+    "settings": "アカウント設定を管理",
+    "billing": "プランを管理し、支払い履歴を確認",
+    "credentials": "APIキーとアフィリエイトIDを管理",
+    "users": "アカウント、ロール、アクセス権を管理"
+  },
+  "DashboardHome": {
+    "greeting": "こんにちは、{name}さん",
+    "overview": "概要",
+    "subtitle": "アフィリエイト分析をリアルタイムで"
+  },
+  "Auth": {
+    "common": {
+      "email": "メールアドレス",
+      "emailPlaceholder": "you@example.com",
+      "password": "パスワード",
+      "showPassword": "パスワードを表示",
+      "hidePassword": "パスワードを非表示",
+      "orContinue": "または次で続行",
+      "emailInvalid": "メールアドレスが正しくありません"
+    },
+    "login": {
+      "title": "おかえりなさい",
+      "subtitle": "続けるにはアカウントにログインしてください",
+      "remember": "ログイン状態を保持",
+      "forgot": "パスワードをお忘れですか？",
+      "submit": "ログイン",
+      "submitting": "ログイン中...",
+      "noAccount": "アカウントをお持ちでないですか？",
+      "signUp": "無料で登録",
+      "passwordRequired": "パスワードは必須です",
+      "invalidCredentials": "認証情報が正しくありません",
+      "failed": "現在ログインできません。しばらくしてからもう一度お試しください。",
+      "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。",
+      "registeredNotice": "アカウントを作成しました。メール確認用のリンクを送信しました。開いてからここでログインしてください。",
+      "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。"
+    },
+    "twoFactor": {
+      "title": "2段階認証",
+      "description": "認証アプリのコードまたはバックアップコードを入力してください",
+      "codeLabel": "認証コード",
+      "codeRequired": "コードを入力してください",
+      "confirm": "確認",
+      "confirming": "確認中...",
+      "back": "ログインに戻る",
+      "invalidCode": "認証コードが正しくありません",
+      "failed": "現在コードを確認できません。しばらくしてからもう一度お試しください。"
+    },
+    "register": {
+      "title": "アカウント作成",
+      "subtitle": "始めるには以下を入力してください",
+      "name": "氏名",
+      "namePlaceholder": "お名前",
+      "confirmPassword": "パスワード（確認）",
+      "showConfirm": "確認用パスワードを表示",
+      "hideConfirm": "確認用パスワードを非表示",
+      "strength": "パスワードの強度",
+      "strengthWeak": "弱い",
+      "strengthMedium": "普通",
+      "strengthStrong": "強い",
+      "reqLength": "8文字以上",
+      "reqUppercase": "大文字を1文字以上",
+      "reqLowercase": "小文字を1文字以上",
+      "reqNumber": "数字を1文字以上",
+      "reqSpecial": "記号を1文字以上",
+      "met": "（達成）",
+      "pending": "（未達成）",
+      "termsPrefix": "同意します：",
+      "termsLink": "利用規約",
+      "termsAnd": "および",
+      "privacyLink": "プライバシーポリシー",
+      "submit": "アカウントを作成",
+      "submitting": "作成中...",
+      "haveAccount": "すでにアカウントをお持ちですか？",
+      "signIn": "ログイン",
+      "failed": "登録に失敗しました",
+      "nameMin": "名前は2文字以上で入力してください",
+      "passwordMin": "パスワードは8文字以上で入力してください",
+      "mustUppercase": "大文字を1文字以上含めてください",
+      "mustLowercase": "小文字を1文字以上含めてください",
+      "mustNumber": "数字を1文字以上含めてください",
+      "mustSpecial": "記号を1文字以上含めてください",
+      "termsRequired": "利用規約に同意する必要があります",
+      "mismatch": "パスワードが一致しません",
+      "panelTitle": "数分で紹介を始めましょう",
+      "panelText": "アフィリエイトリンクを作成し、チャンネルを接続して、商品の紹介を自動化できます。",
+      "feature1": "マーケットプレイスごとのアフィリエイトリンク",
+      "feature2": "投稿の自動化",
+      "feature3": "クリックとコンバージョンの分析",
+      "feature4": "認証情報は常に暗号化"
+    },
+    "visual": {
+      "activity": "アカウントのアクティビティ",
+      "title": "リンクを作成し、投稿を自動化",
+      "text": "マーケットプレイスとチャンネルを接続し、アフィリエイトリンクを作成して、投稿は自動化に任せましょう。すべて一つのパネルで。"
+    },
+    "forgot": {
+      "checkInbox": "受信トレイをご確認ください",
+      "prompt": "リセット用リンクを受け取るメールアドレスを入力してください",
+      "sentNotice": "入力されたメールアドレスが登録されている場合、まもなくパスワード再設定用のリンクが届きます。",
+      "sending": "送信中...",
+      "submit": "リセットリンクを送信",
+      "failed": "パスワード再設定をリクエストできませんでした"
+    },
+    "reset": {
+      "title": "新しいパスワード",
+      "titleDone": "パスワードを再設定しました",
+      "prompt": "アカウントの新しいパスワードを設定してください",
+      "doneText": "パスワードを変更しました",
+      "invalidLink": "リセットリンクが無効か、不完全です。",
+      "newLink": "新しいリンクをリクエスト",
+      "toLogin": "ログインへ",
+      "newPassword": "新しいパスワード",
+      "confirmNew": "新しいパスワード（確認）",
+      "submitting": "再設定中...",
+      "submit": "パスワードを再設定",
+      "failed": "パスワードを再設定できませんでした"
+    },
+    "verifyEmail": {
+      "title": "メールの確認",
+      "verifying": "メールを確認しています...",
+      "success": "メールを確認しました。ログインできます。",
+      "invalid": "リンクが無効または期限切れです。メールとパスワードでログインすると新しいリンクが届きます。",
+      "goLogin": "ログインへ"
+    }
+  },
+  "Activity": {
+    "title": "最近のアクティビティ",
+    "loadMoreError": "これ以上のアクティビティを読み込めませんでした。",
+    "loadMore": "さらに読み込む",
+    "loading": "読み込み中...",
+    "loadError": "アクティビティを読み込めませんでした。",
+    "empty": "リンクの作成、投稿の公開、キャンペーンの作成を行うと、ここにアクティビティが表示されます。",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "アフィリエイトリンクを作成",
+      "AUTOMATION_STARTED": "投稿を公開",
+      "AUTOMATION_FAILED": "公開に失敗",
+      "API_KEY_CREATED": "APIキーを作成",
+      "API_KEY_REVOKED": "APIキーを無効化",
+      "PAYMENT_CONFIRMED": "支払いを確認",
+      "TELEGRAM_LINKED": "Telegramを接続",
+      "TELEGRAM_UNLINKED": "Telegramの接続を解除",
+      "SUPPORT_TICKET_CREATED": "チケットを作成",
+      "SUPPORT_TICKET_UPDATED": "チケットを更新"
+    }
   }
 }

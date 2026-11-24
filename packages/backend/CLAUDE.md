@@ -8,8 +8,8 @@ Loaded when working in `packages/backend`. Repo-wide rules are in the root `CLAU
 yarn dev                                   # nest start --watch (:3001)
 yarn type-check                            # tsc --noEmit
 yarn test                                  # unit tests (Jest, rootDir = src)
-yarn test --testPathPattern=<name>         # one spec file
-yarn test -- -t "<test name>"              # one test case
+yarn test --testPathPattern=<name>         # one spec file (Jest 29: singular flag; the plural one is ignored and runs everything)
+yarn test --testPathPattern=<name> -t "<title>"  # one describe/it by title (no match = exit 0, all skipped)
 yarn test:e2e                              # jest --config ./test/jest-e2e.json (test/ is E2E only)
 yarn prisma:generate                       # re-run after every schema.prisma change
 ```
@@ -20,8 +20,9 @@ Specs (`*.spec.ts`) live next to the code they test, not in `test/`.
 ## Modules (`src/modules/`)
 
 One directory per bounded concern: `auth`, `users`, `products`, `categories`, `marketplace`, `affiliate-links`,
-`campaigns`, `content`, `automation`, `api-keys`, `analytics`, `payments`, plan logic, `support`, `legal`,
-`notifications`, `telegram-bot`, `discord-bot`, `social-connections`, `feedback`, `activity`, `health`, and `shared`
+`campaigns`, `content`, `composer`, `channel-lists`, `coupons`, `referrals`, `automation`, `api-keys`, `analytics`,
+`payments`, plan logic, `support`, `legal`, `data-retention`, `notifications`, `telegram-bot`, `discord-bot`,
+`social-connections`, `feedback`, `activity`, `health`, and `shared`
 (cross-cutting: `prisma`, `mail`, `crypto`, `plan-access`). Feature modules follow `*.module.ts`, `*.controller.ts`,
 `*.service.ts`, `dto/`, sometimes `guards/`, `interfaces/`, `entities/`. Don't leak business logic across modules:
 extend an existing service instead of reimplementing its rules.
@@ -51,6 +52,13 @@ extend an existing service instead of reimplementing its rules.
 - **Automation**: `automation-pipeline.service.ts` orchestrates; one publisher per channel in `publishers/` behind
   `social-publisher.interface.ts` and `publisher-registry.service.ts`; BullMQ dispatch in `queue/`. Jobs must be
   idempotent (BullMQ retries). `guards/plan-feature.guard.ts` gates by plan.
+- **WhatsApp**: no unofficial automation (whatsapp-web.js, Baileys, venom, WPPConnect, WAHA, Whapi): official Cloud API
+  or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **One
+  owner-approved exception:** groups via Omni Z-API (`WHATSAPP_ZAPI`), module `modules/zapi/` (DDD layers: `domain`,
+  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, declared bot admin + admins-only
+  group, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Owner-approved since 2026-11-18: monitoring WhatsApp groups
+  and page scanning for offers (`modules/offer-monitor/`, change `add-offer-monitor`), always behind the same anti-ban limits; the
+  scanner never fetches store product pages (data comes from the official provider APIs) and stops at the first CAPTCHA or block.
 - **Shared**: `shared/prisma/prisma.service.ts` is the only Prisma client. `shared/plan-access/plan-access.service.ts`
   centralizes plan limits (`assertUserActive`, `hasApiAccess`): route plan-gated logic through it.
   `shared/crypto/credential-crypto.service.ts` encrypts stored third-party credentials;

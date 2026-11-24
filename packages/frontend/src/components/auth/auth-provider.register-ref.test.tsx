@@ -40,4 +40,16 @@ describe("AuthProvider.register e o ref de indicação", () => {
     // eslint-disable-next-line @typescript-eslint/unbound-method -- jest mock assertion
     await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith("/auth/register", body));
   });
+
+  it("o cadastro não grava usuário nem abre sessão: vai para o login com o aviso (#76)", async () => {
+    const push = jest.fn();
+    jest.spyOn(jest.requireMock("next/navigation"), "useRouter").mockReturnValue({ push });
+    render(
+      <AuthProvider>
+        <Probe refCode={undefined} />
+      </AuthProvider>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "go" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/login?registered=1"));
+  });
 });

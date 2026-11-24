@@ -4,7 +4,7 @@ import type { Marketplace } from "@/components/affiliate-links/types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-export type OAuthProvider = "google" | "microsoft" | "meta";
+export type OAuthProvider = "google";
 
 /** URL do fluxo OAuth (redirect completo, não uma chamada via axios). */
 export function getOAuthUrl(provider: OAuthProvider): string {

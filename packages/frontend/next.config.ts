@@ -2,6 +2,8 @@ import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { NOINDEX_PREFIXES } from "./src/lib/seo";
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   {
@@ -19,7 +21,15 @@ const nextConfig: NextConfig = {
   // geoip-country lê seus dados via fs; empacotado pelo Turbopack o caminho quebra.
   serverExternalPackages: ["geoip-country"],
 
-  headers: () => Promise.resolve([{ source: "/:path*", headers: securityHeaders }]),
+  headers: () =>
+    Promise.resolve([
+      { source: "/:path*", headers: securityHeaders },
+      // Áreas logadas e transacionais: o buscador não indexa nem segue links (robots.ts só impede o rastreio).
+      ...NOINDEX_PREFIXES.map((prefix) => ({
+        source: `${prefix}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+    ]),
 
   transpilePackages: ["@shared"],
 

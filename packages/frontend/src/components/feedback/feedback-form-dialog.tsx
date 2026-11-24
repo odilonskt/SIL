@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -112,6 +113,9 @@ export function FeedbackFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{feedback ? "Editar feedback" : "Novo feedback"}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Avalie o produto e escreva seu comentário.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (

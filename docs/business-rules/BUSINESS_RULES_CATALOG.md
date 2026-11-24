@@ -10,13 +10,13 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 80 |
+| implementada | 82 |
 | parcial | 48 |
 | ausente | 31 |
 | contraditória | 16 |
-| **Total** | **175** |
+| **Total** | **177** |
 
-Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -111,12 +111,16 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CAMP-015 | Não publicar oferta sem link | contraditória | `campaigns/campaigns.service.ts:240-242` | P0 | sim |
 | BR-CAMP-016 | Cupom válido quando o template usa cupom | implementada | `campaigns/campaigns.service.ts:196-228` | P1 | |
 | BR-CAMP-017 | Link rastreado por alvo | implementada | `campaigns/campaigns.service.ts:234-242` | P1 | |
-| BR-CAMP-018 | Aviso "link de afiliado" | parcial | `campaigns/campaigns.service.ts:253-257` | P1 | sim |
+| BR-CAMP-018 | Aviso "link de afiliado" | implementada | `campaigns/campaigns.service.ts`, `content/utils/publication-message.ts` | P1 | |
 | BR-CAMP-019 | Modos de aprovação | implementada | `campaigns/campaigns.service.ts:259-386` | P0 | |
 | BR-CAMP-020 | Uma execução gera no máximo um post | parcial | `campaigns/campaigns.service.ts:262-309` | P0 | sim |
 | BR-CAMP-021 | Excluir template/conexão preserva campanhas | contraditória | `prisma/schema.prisma:571-573` | P1 | sim |
 | BR-CAMP-022 | TikTok Shop não é alvo de campanha | ausente | `campaigns/campaigns.service.ts:57-87` | P2 | |
 | BR-CAMP-023 | Limite de campanhas por plano | ausente | `campaigns/campaigns.service.ts:57-87` | P3 | |
+| BR-CAMP-024 | Bot pronto visível conforme conta e plano (404 fora) | implementada | `modules/bot-templates/application/bot-templates.service.ts` | P1 | |
+| BR-CAMP-025 | Teto de bots prontos ativos (`maxActiveBots`) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
+| BR-CAMP-026 | Ativar bot só aperta o modelo (400) | implementada | `bot-templates/domain/bot-template-policy.ts` | P1 | |
+| BR-CAMP-027 | Ativar bot cria ContentTemplate + Campaign DRAFT | implementada | `modules/bot-templates/application/bot-templates.service.ts` | P1 | |
 
 ## Conteúdo ([CONTENT.md](CONTENT.md))
 
@@ -128,7 +132,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CONT-004 | Variáveis fechadas | implementada | `content/utils/render-template.ts:13-46` | P1 | |
 | BR-CONT-005 | Linha sem valor some | implementada | `content/utils/render-template.ts:93-109` | P2 | |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | `content/content-templates.service.ts:81-92` | P2 | |
-| BR-CONT-007 | Limite de caracteres por canal | parcial | `content/channel-char-limits.ts:18-58` | P2 | sim |
+| BR-CONT-007 | Limite de caracteres por canal | implementada | `content/channel-char-limits.ts:18-58` | P2 | sim |
 | BR-CONT-008 | Assinatura por canal | parcial | `content/channel-signature.service.ts:15-114` | P2 | sim |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | `shared/plan-access/plan-access.service.ts:205-257` | P3 | |
 | BR-CONT-010 | Prévia | implementada | `content/content-preview.service.ts:57-155` | P2 | |
@@ -143,15 +147,19 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-002 | Um só módulo de conexões | contraditória | `social-connections/social-connections.controller.ts:28` | P1 | sim |
 | BR-CHAN-003 | URL de canal não atinge rede interna (SSRF) | ausente | `automation/publishers/discord.publisher.ts:43` | P0 | sim |
 | BR-CHAN-004 | Credencial cifrada e nunca devolvida | parcial | `automation/social-connections.service.ts:10-21` | P0 | |
-| BR-CHAN-005 | Limite de conexões por plano | ausente | `prisma/schema.prisma:326-345` | P2 | |
+| BR-CHAN-005 | Limite de conexões por plano | implementada (ver BR-CHAN-015) | `shared/plan-access/plan-access.service.ts` | P2 | |
 | BR-CHAN-013 | Plataformas de divulgação liberadas por plano | parcial | `shared/plan-access/plan-access.service.ts` (`assertCanUsePlatform`), `automation/sales-posts.service.ts` (`dispatch`) | P2 | sim |
+| BR-CHAN-014 | WhatsApp em envio assistido: nada vira `SENT` sem confirmação do dono | implementada | `automation/sales-posts.service.ts` (`dispatch`, `confirmAssistedSent`), `automation/publishers/whatsapp-assisted.publisher.ts` | P2 | |
+| BR-CHAN-015 | Limite de grupos/canais conectados por plano | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanCreateConnection`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts`, `automation/tiktok-shop/tiktok-shop.service.ts` | P1 | |
 | BR-CHAN-006 | Excluir conexão preserva histórico | contraditória | `automation/sales-posts.service.ts:342-350` | P1 | sim |
 | BR-CHAN-007 | TikTok Shop não recebe post | ausente | `automation/publishers/tiktok-shop.publisher.ts:12-17` | P2 | |
 | BR-CHAN-008 | Webhook do Telegram autenticado | implementada | `telegram-bot/telegram-bot.controller.ts:42-45` | P0 | |
 | BR-CHAN-009 | `/logs` do Discord só para ADMIN/ANALYST | parcial | `discord-bot/application/discord-bot.service.ts:129-174` | P1 | |
+| BR-CHAN-016 | WhatsApp em grupos pelo Omni Z-API: opt-in e declaração de bot admin + grupo só-admin-fala | implementada | `modules/zapi/` (`application/zapi-access.service.ts`, `application/zapi-connection.service.ts`, `domain/group-eligibility.ts`) | P1 | |
+| BR-CHAN-017 | Limites anti-banimento do WhatsApp em grupos (Omni Z-API) | implementada | `modules/zapi/` (`domain/send-policy.ts`, `infrastructure/redis-send-throttle.ts`, `application/zapi-send.service.ts`) | P1 | sim |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
-| BR-PUB-001 | Transições de estado do post | implementada | `automation/sales-post-transitions.ts:9-39` | P0 | |
+| BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014) | implementada | `automation/sales-post-transitions.ts` | P0 | |
 | BR-PUB-002 | Um envio por alvo (sem duplicar) | parcial | `automation/sales-posts.service.ts:159-168` | P0 | sim |
 | BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `composer/composer.service.ts:100,129,204` | P0 | sim |
 | BR-PUB-004 | Aprovar rascunho | parcial | `automation/sales-posts.service.ts:136-177` | P1 | |
@@ -160,8 +168,9 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PUB-007 | Retry só de falha transitória | implementada | `automation/publishers/publisher-errors.ts:4-27` | P1 | |
 | BR-PUB-008 | Resultado agregado do post | implementada | `automation/sales-posts.service.ts:342-360` | P2 | |
 | BR-PUB-009 | Intervalo mínimo por canal | ausente | — | P1 | sim |
-| BR-PUB-010 | Aviso "link de afiliado" em todo post | parcial | `campaigns/campaigns.service.ts:253-256` | P1 | sim |
-| BR-PUB-011 | Assinatura e limite de caracteres no envio | ausente | `content/content-preview.service.ts` | P2 | sim |
+| BR-PUB-010 | Aviso "link de afiliado" em todo post | implementada | `content/publication-message.service.ts` | P1 | |
+| BR-PUB-011 | Assinatura e limite de caracteres no envio | implementada | `content/publication-message.service.ts`, `automation/sales-posts.service.ts` | P2 | |
+| BR-PUB-012 | Preço e estoque antes de publicar | implementada | `automation/product-check.service.ts` | P2 | |
 | BR-PUB-012 | Feed público SAAS_FEED | implementada | `automation/sales-posts.service.ts:246-266` | P2 | |
 | BR-PUB-013 | Logs de posts para admin | implementada | `automation/sales-posts.service.ts:111-121` | P3 | |
 
@@ -175,7 +184,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-COUP-004 | Compartilhar é idempotente | implementada | `coupons/coupons.service.ts:137-165` | P1 | |
 | BR-COUP-005 | "Usos" = cliques | implementada | `analytics/analytics.service.ts:197-215` | P0 | |
 | BR-COUP-006 | Excluir cupom preserva links | implementada | `coupons/coupons.service.ts:100-106` | P3 | |
-| BR-COUP-007 | Aviso em post com cupom | implementada | `campaigns/campaigns.service.ts:253-257` | P1 | |
+| BR-COUP-007 | Aviso em post com cupom | implementada | `content/utils/publication-message.ts` | P1 | |
 | BR-COUP-008 | Ingestão por API oficial | ausente | — | P3 | |
 
 ## Indicação ([REFERRALS.md](REFERRALS.md))
@@ -214,6 +223,7 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-018 | Valor monetário exato | parcial | `prisma/schema.prisma:351-366` | P2 | |
 | BR-PAY-019 | Upgrade, downgrade e cancelamento | ausente | — | P2 | |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | `auth/examples/ip-validation-usage.example.ts` | P3 | |
+| BR-PAY-021 | Compra do pacote de posts extras (Stripe, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/payments.service.ts` (`createPublicationPackCheckout`, `confirmStripePack`, `applyPackReversed`); `payments/utils/publication-pack-offer.ts` | P1 | sim |
 
 ## Métricas ([ANALYTICS.md](ANALYTICS.md))
 
@@ -231,6 +241,8 @@ Por prioridade: P0 51, P1 58, P2 40, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-ANLT-010 | Conversões e vendas por API oficial | ausente | — | P2 | |
 | BR-ANLT-011 | Painel admin | implementada | `analytics/analytics.controller.ts:14-19` | P3 | |
 | BR-ANLT-012 | Linha do tempo de atividade | implementada | `activity/activity.service.ts:10-60` | P3 | |
+| BR-ANLT-013 | Tabelas de análise derivadas (rollup e correlação) | implementada | `analytics/analytics-rollup.service.ts`, `analytics/channel-performance.service.ts` | P2 | |
+| BR-ANLT-014 | Análise por bot pronto (envios, cliques, cliques por envio, top produtos) | implementada | `analytics/bot-analytics.service.ts` | P2 | |
 
 ## Segurança e conformidade ([SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md))
 
@@ -283,10 +295,8 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CHAN-002 | Dois módulos de conexão com regras diferentes; um sem plano | `block-ssrf-in-channel-integrations` (parte) |
 | BR-CHAN-006, BR-CAMP-021 | Excluir conexão ou template apaga histórico e campanhas; post sem alvo vira SENT | — (#70) |
 | BR-PUB-002 | Aprovação dupla, job duplicado e `run-once` duplo publicam duas vezes | — (#58, #67) |
-| BR-PUB-003 | Composer publica sem plano com automação (política em aberto, ver BR-CAMP-009) | — (decisão do dono antes) |
+| BR-PUB-003 | ~~Composer publica sem plano com automação~~ RESOLVIDO em 2026-11-16 (decisão do dono: bot só com pagamento; `assertCanPublish` exige automação) | — |
 | BR-PUB-009 | Sem intervalo mínimo por canal | — (#68) |
-| BR-PUB-010, BR-CAMP-018 | Aviso "link de afiliado" só em post com cupom | — |
-| BR-PUB-011, BR-CONT-007, BR-CONT-008 | Assinatura e limite de caracteres só na prévia | `validar-templates-de-conteudo` (parte) |
 | BR-CAMP-015 | Campanha publica oferta sem link de afiliado | — (#125) |
 | BR-CAMP-014 | Mesmo produto publicado a cada tick | — (#125) |
 | BR-CAMP-020 | `run-once` com `jobId` nulo escapa da unique | — (#67) |
@@ -321,3 +331,24 @@ dispositivo; papel lido do banco; sessões revogadas na troca de papel; Stripe c
 `add-stripe-payment-provider` (0/18), `plans-expose-feature-flags` (4/10), `harden-public-endpoint-abuse` (3.1),
 `make-sales-post-dispatch-retry-safe`, `fix-session-token-uniqueness`, `dashboard-completo`,
 `remove-fictional-automation-tabs`. Vale marcar e arquivar.
+
+## Monitor de ofertas ([OFFER_MONITOR.md](OFFER_MONITOR.md))
+
+Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo acima** (levantamento de 2026-11-06).
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-MON-001 | Intervalo nunca abaixo do piso anti-banimento | implementada | `offer-monitor/domain/monitor-policy.ts` | P0 | |
+| BR-MON-002 | No máximo uma publicação por ciclo | implementada | `offer-monitor/application/monitor-tick.service.ts` | P0 | |
+| BR-MON-003 | Janela do usuário cortada pelo silêncio noturno | implementada | `offer-monitor/domain/monitor-policy.ts` | P0 | |
+| BR-MON-004 | Dedupe da oferta por URL normalizada | implementada | `offer-monitor/domain/offer-identity.ts` | P1 | |
+| BR-MON-005 | Fila curta com validade | implementada | `offer-monitor/domain/offer-queue.ts` | P1 | |
+| BR-MON-006 | Scanner só lê listagem e para ao primeiro bloqueio | implementada | `offer-monitor/infrastructure/http-listing.fetcher.ts` | P0 | |
+| BR-MON-007 | Dados do produto só pela API oficial | implementada | `offer-monitor/infrastructure/provider-offer-facts.gateway.ts` | P0 | |
+| BR-MON-008 | Nada de terceiros é guardado | implementada | `offer-monitor/domain/omni-webhook.ts` | P0 | |
+| BR-MON-009 | Webhook autenticado, deduplicado, sem replay | implementada | `offer-monitor/application/group-webhook.service.ts` | P0 | |
+| BR-MON-010 | Disjuntor de falhas seguidas | implementada | `offer-monitor/domain/monitor-health.ts` | P1 | |
+| BR-MON-011 | Bloqueio temporário por abuso dos limites | implementada | `offer-monitor/application/abuse-guard.service.ts` | P1 | |
+| BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
+| BR-MON-013 | Origem diferente do destino; termo de risco | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
+| BR-MON-014 | Comissão do link é do usuário (herda BR-MKT-002) | contraditória | `affiliate-links/affiliate-links.service.ts` | P0 | sim |

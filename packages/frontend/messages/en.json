@@ -40,13 +40,14 @@
     "more": "More",
     "mobileNav": "Mobile main",
     "pricing": "Pricing",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "brandTagline": "Affiliates on autopilot"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",
-    "titleStart": "Promote affiliate products",
-    "titleHighlight": "with zero manual work",
-    "description": "Generate official links for the top marketplaces, build campaigns with real offer filters, and publish automatically to your channels — with real click metrics, not estimates.",
+    "titleStart": "Your affiliate links",
+    "titleHighlight": "on autopilot",
+    "description": "Generate official links, build campaigns and publish automatically to Telegram and Discord, with real click metrics.",
     "ctaSecondary": "I already have an account",
     "exampleBadge": "Example",
     "offersLabel": "Example offers",
@@ -107,6 +108,22 @@
       },
       "scheduled": "Scheduled for {destination}, {time} (example).",
       "cta": "Create an account to really publish"
+    },
+    "steps": {
+      "heading": "How it works",
+      "description": "From product to click in three steps.",
+      "generate": {
+        "title": "Generate the link",
+        "description": "Add the product and create the link through the store's official integration."
+      },
+      "schedule": {
+        "title": "Schedule",
+        "description": "Write the text, pick the channel and the publishing time."
+      },
+      "track": {
+        "title": "Track",
+        "description": "See the clicks on each link in the same dashboard."
+      }
     }
   },
   "CTA": {
@@ -171,10 +188,10 @@
     }
   },
   "Integrations": {
-    "heading": "One place for every marketplace and channel",
-    "subheading": "Generate the right link for each store and auto-publish where your audience already is.",
+    "heading": "Marketplaces and channels, one dashboard",
+    "subheading": "Generate the right link for each store and publish where your audience already is.",
     "marketplacesLabel": "Supported marketplaces",
-    "channelsLabel": "Auto-publish to",
+    "channelsLabel": "Automatic publishing today",
     "stores": {
       "mercado-livre": "Mercado Livre",
       "amazon": "Amazon",
@@ -215,10 +232,13 @@
       "wayfair": "Wayfair",
       "nordvpn": "NordVPN",
       "booking-com": "Booking.com",
-      "hp": "HP"
+      "hp": "HP",
+      "temu": "Temu"
     },
     "awinNote": "* Links generated through Awin, the official affiliate network of these stores.",
-    "channelsPaidNote": "Some channels, such as X and WhatsApp, may charge for use of their API. That charge is made by the channel's platform and is separate from your plan here."
+    "channelsPaidNote": "Some channels, such as X and WhatsApp, may charge for use of their API. That charge is made by the channel's platform and is separate from your plan here.",
+    "soon": "Coming soon",
+    "assisted": "Assisted sending"
   },
   "Plans": {
     "heading": "Start with a sign-up",
@@ -606,6 +626,7 @@
     "form": {
       "newTitle": "New coupon",
       "editTitle": "Edit coupon",
+      "dialogDescription": "Fill in the coupon details and save.",
       "marketplace": "Marketplace",
       "code": "Code",
       "title": "Title",
@@ -763,5 +784,183 @@
     "retry": "Try again",
     "liveLoading": "Loading analytics…",
     "liveLoaded": "Analytics updated."
+  },
+  "Seo": {
+    "title": "SIL | Affiliate marketing automation",
+    "description": "Generate official affiliate links for the top marketplaces, build campaigns with real offer filters, publish automatically to your channels and track click metrics."
+  },
+  "PageTitles": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "affiliateLinks": "Affiliate links",
+    "automations": "Automations",
+    "bots": "Bots",
+    "analytics": "Analytics",
+    "dashboardCoupons": "Coupons",
+    "feedback": "Feedback",
+    "compose": "Compose",
+    "notifications": "Notifications",
+    "profile": "My profile",
+    "reports": "Reports",
+    "settings": "Settings",
+    "billing": "Subscription and payments",
+    "credentials": "Credentials",
+    "users": "Users"
+  },
+  "PageDescriptions": {
+    "analytics": "Where your link clicks come from, by channel, audience and time",
+    "automations": "Set up automatic publishing of affiliate links on Telegram and Discord",
+    "bots": "Bots and channel connections registered on the platform, with a publishing log",
+    "affiliateLinks": "Generate and track your affiliate links by marketplace",
+    "feedback": "Reviews and comments about products",
+    "compose": "Paste the product link, preview it per channel and save the ad draft",
+    "notifications": "Notices about your account and your requests",
+    "profile": "Manage your personal information",
+    "products": "Catalog of products available for campaigns and affiliate links",
+    "reports": "Track the performance of your affiliate links and the platform",
+    "settings": "Manage your account settings",
+    "billing": "Manage your plan and see your payment history",
+    "credentials": "Manage your API keys and affiliate IDs",
+    "users": "Manage accounts, roles and platform access"
+  },
+  "DashboardHome": {
+    "greeting": "Hello, {name}",
+    "overview": "Overview",
+    "subtitle": "Real-time affiliate analytics"
+  },
+  "Auth": {
+    "common": {
+      "email": "Email",
+      "emailPlaceholder": "you@email.com",
+      "password": "Password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "orContinue": "Or continue with",
+      "emailInvalid": "Invalid email"
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your account to continue",
+      "remember": "Remember me",
+      "forgot": "Forgot your password?",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "noAccount": "Don't have an account?",
+      "signUp": "Sign up for free",
+      "passwordRequired": "Password is required",
+      "invalidCredentials": "Invalid credentials",
+      "failed": "We couldn't sign you in right now. Please try again shortly.",
+      "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
+      "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
+      "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox."
+    },
+    "twoFactor": {
+      "title": "Two-step verification",
+      "description": "Enter the code from your authenticator app or a backup code",
+      "codeLabel": "Verification code",
+      "codeRequired": "Enter the code",
+      "confirm": "Confirm",
+      "confirming": "Verifying...",
+      "back": "Back to sign in",
+      "invalidCode": "Invalid verification code",
+      "failed": "We couldn't verify the code right now. Please try again shortly."
+    },
+    "register": {
+      "title": "Create account",
+      "subtitle": "Fill in the details below to get started",
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "confirmPassword": "Confirm password",
+      "showConfirm": "Show password confirmation",
+      "hideConfirm": "Hide password confirmation",
+      "strength": "Password strength",
+      "strengthWeak": "Weak",
+      "strengthMedium": "Medium",
+      "strengthStrong": "Strong",
+      "reqLength": "At least 8 characters",
+      "reqUppercase": "At least one uppercase letter",
+      "reqLowercase": "At least one lowercase letter",
+      "reqNumber": "At least one number",
+      "reqSpecial": "At least one special character",
+      "met": "(met)",
+      "pending": "(pending)",
+      "termsPrefix": "I agree to the",
+      "termsLink": "terms and conditions",
+      "termsAnd": "and the",
+      "privacyLink": "privacy policy",
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "failed": "Sign-up failed",
+      "nameMin": "Name must have at least 2 characters",
+      "passwordMin": "Password must have at least 8 characters",
+      "mustUppercase": "Must contain at least one uppercase letter",
+      "mustLowercase": "Must contain at least one lowercase letter",
+      "mustNumber": "Must contain at least one number",
+      "mustSpecial": "Must contain at least one special character",
+      "termsRequired": "You must accept the terms and conditions",
+      "mismatch": "Passwords don't match",
+      "panelTitle": "Start promoting in minutes",
+      "panelText": "Generate affiliate links, connect your channels and automate how you promote your products.",
+      "feature1": "Affiliate links per marketplace",
+      "feature2": "Publishing automation",
+      "feature3": "Click and conversion analytics",
+      "feature4": "Your credentials, always encrypted"
+    },
+    "visual": {
+      "activity": "Account activity",
+      "title": "Generate links, automate publishing",
+      "text": "Connect your marketplaces and channels, generate affiliate links and let automations publish for you, all in one dashboard."
+    },
+    "forgot": {
+      "checkInbox": "Check your inbox",
+      "prompt": "Enter your email to receive the reset link",
+      "sentNotice": "If the email you entered is registered, you will receive a link to reset your password in a few moments.",
+      "sending": "Sending...",
+      "submit": "Send reset link",
+      "failed": "Couldn't request a password reset"
+    },
+    "reset": {
+      "title": "New password",
+      "titleDone": "Password reset",
+      "prompt": "Choose a new password for your account",
+      "doneText": "Your password was changed successfully",
+      "invalidLink": "The reset link is invalid or incomplete.",
+      "newLink": "Request a new link",
+      "toLogin": "Go to sign in",
+      "newPassword": "New password",
+      "confirmNew": "Confirm new password",
+      "submitting": "Resetting...",
+      "submit": "Reset password",
+      "failed": "Couldn't reset the password"
+    },
+    "verifyEmail": {
+      "title": "Confirm email",
+      "verifying": "Confirming your email...",
+      "success": "Email confirmed. You can sign in now.",
+      "invalid": "Invalid or expired link. Sign in with your email and password to get a new link.",
+      "goLogin": "Go to sign in"
+    }
+  },
+  "Activity": {
+    "title": "Recent activity",
+    "loadMoreError": "Couldn't load more activity.",
+    "loadMore": "Load more",
+    "loading": "Loading...",
+    "loadError": "Couldn't load your activity.",
+    "empty": "Your activity will show up here as soon as you generate links, publish posts or create campaigns.",
+    "actions": {
+      "AFFILIATE_LINK_GENERATED": "Affiliate link generated",
+      "AUTOMATION_STARTED": "Post published",
+      "AUTOMATION_FAILED": "Publishing failed",
+      "API_KEY_CREATED": "API key created",
+      "API_KEY_REVOKED": "API key revoked",
+      "PAYMENT_CONFIRMED": "Payment confirmed",
+      "TELEGRAM_LINKED": "Telegram connected",
+      "TELEGRAM_UNLINKED": "Telegram disconnected",
+      "SUPPORT_TICKET_CREATED": "Ticket opened",
+      "SUPPORT_TICKET_UPDATED": "Ticket updated"
+    }
   }
 }

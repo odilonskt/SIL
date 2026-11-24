@@ -9,14 +9,22 @@ Loaded when working in `packages/frontend`. Repo-wide rules are in the root `CLA
 ```bash
 yarn dev            # next dev (:3000)
 yarn type-check     # tsc --noEmit
-yarn test           # Jest, tests colocated with source (e.g. src/lib/api.test.ts)
-yarn lint           # eslint . (no autofix)
+yarn test           # Jest 30, tests colocated with source (e.g. src/lib/api.test.ts)
+yarn test --testPathPatterns=<regex>   # one spec: plural flag (the singular one errors out on Jest 30)
+yarn lint           # eslint . (no autofix): the whole frontend takes ~7 min and ~2 GB RAM
+yarn eslint <paths> # only the files you touched (one file: ~13 s, ~1 GB). `yarn lint <paths>` does not narrow it:
+                    # the script is `eslint .` and yarn only appends the arguments
+                    # `bash scripts/ci-frontend.sh lint` lints just the files changed against origin/develop
 ```
+
+Publishing: the manual `deploy.yml` workflow builds `Dockerfile` and updates the ECS Fargate service (`docs/DEPLOY_AWS.md`);
+never part of a normal change. Validate locally with `yarn ci:frontend` from the repo root
+(`docs/PIPELINE_FRONTEND.md`).
 
 ## Layout (`src/`)
 
-- `app/`: routes (`dashboard/`, `affiliate-links/`, `automations/`, `products/`, `reports/`, `settings/`, `bots/`,
-  `admin/`, `staff/`) plus public pages (`blog/`, `docs/`, `help/`, `privacy/`, `terms/`, `status/`).
+- `app/`: routes (`dashboard/`, `affiliate-links/`, `automations/`, `compose/`, `coupons/`, `products/`, `reports/`,
+  `settings/`, `bots/`, `referral/`, `admin/`, `staff/`) plus public pages (`blog/`, `docs/`, `help/`, `privacy/`, `terms/`, `status/`).
   `app/providers.tsx` wires `ThemeProvider` (next-themes, class-based dark mode) and `AuthProvider`
   (`components/auth/auth-provider.tsx`).
 - `components/` mirrors the backend domains (`affiliate-links/`, `automations/`, `products/`, `dashboard/`,

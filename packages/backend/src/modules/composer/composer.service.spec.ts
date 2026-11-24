@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { PublicationMessageService } from '../content/publication-message.service';
 import { ChannelSignatureService } from '../content/channel-signature.service';
 import { ContentTemplatesService } from '../content/content-templates.service';
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
@@ -146,7 +147,7 @@ function build(
     registry,
     affiliateLinks as unknown as AffiliateLinksService,
     templates as unknown as ContentTemplatesService,
-    signatures as unknown as ChannelSignatureService,
+    new PublicationMessageService(signatures as unknown as ChannelSignatureService),
     guard,
     dispatchQueue as unknown as SalesPostDispatchQueueService,
   );
@@ -418,6 +419,9 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
     }
     throw new Error('esperava uma rejeição');
   };
+  // Texto final gravado no primeiro alvo do primeiro post criado.
+  const targetText = (ctx: Ctx): string =>
+    ctx.prisma.salesPost.create.mock.calls[0][0].data.targets.create[0].message;
   const nothingCreated = (ctx: Ctx) => {
     expect(ctx.prisma.salesPost.create).not.toHaveBeenCalled();
     expect(ctx.dispatchQueue.enqueue).not.toHaveBeenCalled();
@@ -515,10 +519,29 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       nothingCreated(ctx);
     });
 
-    it('texto acima do limite do canal: 400 TEXT_TOO_LONG em publish (nada criado); em draft só aviso', async () => {
+    it('texto acima do limite do canal: o corpo é encurtado, link e aviso ficam, e a prévia avisa (BR-PUB-011)', async () => {
       const longBody = `${'x'.repeat(5000)} {link}`;
       const ctx = build(undefined, { templateBody: longBody });
       ctx.connections(CONN_A);
+
+      const result = await composed(ctx, publish(), KEY);
+
+      const text = targetText(ctx);
+      expect(text.length).toBeLessThanOrEqual(4096);
+      expect(text).toContain('https://api.test/r/link-1');
+      expect(text.endsWith('\n\n(link de afiliado)')).toBe(true);
+      expect(result.previews[0].text).toBe(text);
+      expect(result.previews[0].warnings).toEqual([expect.stringContaining('encurtado')]);
+
+      const draft = await composed(ctx, dto());
+      expect(draft.previews[0].warnings).toHaveLength(1);
+      expect(draft.salesPost.status).toBe('DRAFT');
+    });
+
+    it('link, aviso e assinatura que não cabem no canal: 400 TEXT_TOO_LONG em publish (nada criado); em draft só aviso', async () => {
+      const ctx = build(undefined, { templateBody: 'Fone {link}' });
+      ctx.connections(CONN_A);
+      ctx.signatures.resolveForTarget.mockResolvedValue('assinatura enorme '.repeat(300));
 
       const error = await rejection(ctx.service.compose(U1, publish(), KEY));
       expect(error.getStatus()).toBe(400);
@@ -529,7 +552,7 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       nothingCreated(ctx);
 
       const draft = await composed(ctx, dto());
-      expect(draft.previews[0].warnings).toHaveLength(1);
+      expect(draft.previews[0].warnings).toEqual([expect.stringContaining('excede o limite')]);
       expect(draft.salesPost.status).toBe('DRAFT');
     });
 
@@ -538,18 +561,18 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       const IMAGE = 'https://cdn.test/a.jpg';
       const longBody = `${'x'.repeat(1500)} {link}`; // acima de 1024 e abaixo de 4096
 
-      it('com imagem https: 400 TEXT_TOO_LONG com limite 1024 em publish (nada criado)', async () => {
+      it('com imagem https: o texto é encurtado para o limite de 1024, com o link e o aviso inteiros', async () => {
         const ctx = build({ title: 'Fone X', imageUrl: IMAGE }, { templateBody: longBody });
         ctx.connections(CONN_A);
 
-        const error = await rejection(ctx.service.compose(U1, publish(), KEY));
+        const result = await composed(ctx, publish(), KEY);
 
-        expect(error.getStatus()).toBe(400);
-        expect(error.getResponse()).toMatchObject({
-          code: 'TEXT_TOO_LONG',
-          channels: [expect.objectContaining({ connectionId: CONN_A, charLimit: 1024 })],
-        });
-        nothingCreated(ctx);
+        const text = targetText(ctx);
+        expect(text.length).toBeLessThanOrEqual(1024);
+        expect(text).toContain('https://api.test/r/link-1');
+        expect(text.endsWith('\n\n(link de afiliado)')).toBe(true);
+        expect(result.previews[0].charLimit).toBe(1024);
+        expect(result.previews[0].warnings).toEqual([expect.stringContaining('post com foto')]);
       });
 
       it('em draft com imagem só avisa, e o aviso diz que o limite é o de post com foto', async () => {
@@ -1057,7 +1080,7 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
     expect(where.expiresAt.gt).toBe(where.startsAt.lte);
   });
 
-  it('cupom vencido, pausado ou futuro (a busca não devolve nada): sem cupom e sem aviso, e a linha do {cupom} some', async () => {
+  it('cupom vencido, pausado ou futuro (a busca não devolve nada): a linha do {cupom} some, o aviso de afiliado fica (BR-PUB-010)', async () => {
     const ctx = build(undefined, { templateBody: COUPON_BODY });
     ctx.connections(CONN_A);
     withLinkCoupon(ctx, null);
@@ -1067,7 +1090,8 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
     for (const text of [baseText(ctx), targetText(ctx)]) {
       expect(text).not.toContain('AB10');
       expect(text).not.toContain('Cupom');
-      expect(text).not.toContain('afiliado');
+      // O aviso vale para todo post com link de afiliado, tenha cupom ou não.
+      expect(text).toContain('(link de afiliado)');
     }
   });
 
@@ -1088,7 +1112,7 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
     expect(where.expiresAt.gt).toEqual(when);
   });
 
-  it('link sem cupom, ou link recém-criado: não consulta cupom e não acrescenta aviso', async () => {
+  it('link sem cupom, ou link recém-criado: não consulta cupom, mas leva o aviso de afiliado (BR-PUB-010)', async () => {
     const semCupom = build(undefined, { templateBody: COUPON_BODY });
     semCupom.connections(CONN_A);
     semCupom.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1', couponId: null });
@@ -1100,7 +1124,7 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
 
     for (const ctx of [semCupom, novo]) {
       expect(ctx.prisma.coupon.findFirst).not.toHaveBeenCalled();
-      expect(baseText(ctx)).not.toContain('afiliado');
+      expect(baseText(ctx)).toContain('(link de afiliado)');
     }
   });
 

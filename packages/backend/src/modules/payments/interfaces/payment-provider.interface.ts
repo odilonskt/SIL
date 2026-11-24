@@ -27,6 +27,11 @@ export interface CreateCheckoutParams {
   planId?: string;
   /** Instante em que o checkout vence (Stripe `expires_at`). Ignorado por quem não expira. */
   expiresAt?: Date;
+  /**
+   * `lookup_key` do Price do plano no catálogo da Stripe (ver `utils/stripe-catalog.ts`). Só uma dica: o valor
+   * cobrado é sempre `amount`. Providers sem catálogo ignoram o campo.
+   */
+  priceLookupKey?: string;
 }
 
 export interface CreateCheckoutResult {

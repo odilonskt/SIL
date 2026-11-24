@@ -9,6 +9,7 @@ import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Select,
   SelectContent,
@@ -41,6 +42,8 @@ export function FeedbackList() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState<Feedback | null>(null);
+  const [deleting, setDeleting] = useState<Feedback | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -113,14 +116,15 @@ export function FeedbackList() {
   };
 
   const handleDelete = async (feedback: Feedback) => {
-    if (!window.confirm("Excluir esse feedback? Essa ação não pode ser desfeita.")) {
-      return;
-    }
+    setIsDeleting(true);
     try {
       await api.delete(`/feedback/${feedback.id}`);
       await loadFeedbacks();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir o feedback"));
+    } finally {
+      setIsDeleting(false);
+      setDeleting(null);
     }
   };
 
@@ -196,9 +200,7 @@ export function FeedbackList() {
                             variant="outline"
                             size="sm"
                             className="text-destructive hover:text-destructive"
-                            onClick={() => {
-                              void handleDelete(feedback);
-                            }}
+                            onClick={() => setDeleting(feedback)}
                           >
                             Excluir
                           </Button>
@@ -306,6 +308,21 @@ export function FeedbackList() {
         onSaved={() => {
           void loadFeedbacks();
         }}
+      />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title="Excluir feedback"
+        description="Excluir esse feedback? Essa ação não pode ser desfeita."
+        confirmLabel="Excluir"
+        destructive
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (deleting) {
+            void handleDelete(deleting);
+          }
+        }}
+        onCancel={() => setDeleting(null)}
       />
     </div>
   );

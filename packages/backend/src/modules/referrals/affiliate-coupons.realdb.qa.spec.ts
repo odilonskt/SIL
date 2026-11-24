@@ -249,6 +249,7 @@ d('affiliate-coupons (banco real)', () => {
       { shortUrlFor: (id: string) => `s/${id}` } as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     jest.spyOn(svc as never, 'assertRunnable' as never).mockResolvedValue(undefined as never);
     await expect(svc.runOnce(user.id, campaign.id)).rejects.toThrow();

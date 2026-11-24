@@ -13,6 +13,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -203,6 +204,9 @@ export function ProductFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{product ? "Editar produto" : "Novo produto"}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Preencha os dados do produto e salve.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (

@@ -71,6 +71,7 @@ function attachPaymentDb(ctx: Ctx) {
         amountInMinor: 1990,
         currency: 'usd',
         planId: PLAN.id,
+        kind: 'PLAN',
         status: 'PENDING',
         createdAt: new Date('2026-11-10T12:00:00Z'),
         confirmedAt: null,

@@ -10,10 +10,37 @@ const envObjectSchema = z.object({
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
   // Pool de conexoes do Postgres (por instancia). Total no banco = instancias x DATABASE_POOL_MAX.
   DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).default(2),
+  // Conferencia de preco e estoque antes de publicar (#555). Falha aberta: erro, timeout ou provider sem dados
+  // nunca bloqueiam. Desligar com PRODUCT_CHECK_ENABLED=false.
+  PRODUCT_CHECK_ENABLED: z.enum(['true', 'false']).default('true'),
+  // Alta de preco acima disso (em %) sobre o preco de referencia do produto impede o envio.
+  PRODUCT_PRICE_TOLERANCE_PERCENT: z.coerce.number().min(0).max(100).default(5),
+  PRODUCT_CHECK_TIMEOUT_MS: z.coerce.number().int().min(500).max(15000).default(4000),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
   DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
+  // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
+  JWT_EXPIRATION: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z
+      .string()
+      .regex(
+        /^[1-9]\d*[smhdw]$/,
+        'JWT_EXPIRATION deve ser um numero inteiro com unidade s, m, h, d ou w (ex.: 7d)',
+      )
+      .default('7d'),
+  ),
+  // Nivel minimo do logger do Nest (error < warn < info < debug < verbose).
+  LOG_LEVEL: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.enum(['error', 'warn', 'info', 'debug', 'verbose']).default('info'),
+  ),
+  // Porta HTTP da API (o mapeamento da porta do host no compose usa APP_PORT, que o backend nao le).
+  PORT: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.coerce.number().int().min(1).max(65535).default(3001),
+  ),
   FRONTEND_URL: z.string().url().optional(),
   API_BASE_URL: z.string().url().optional(),
 
@@ -185,11 +212,46 @@ const envObjectSchema = z.object({
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
+  // Dias de antecedencia para avisar que a assinatura vai vencer (job diario de
+  // billing-email-scheduler). Inteiro positivo, padrao 3.
+  BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: z.coerce.number().int().positive().default(3),
   // Janela de deduplicacao de cliques por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez.
   CLICK_DEDUP_SECONDS: z.coerce.number().int().min(1).default(600),
 
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+
+  // Omni Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios do mesmo
+  // canal (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
+  // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.
+  ZAPI_QUIET_START_HOUR: z.coerce.number().int().min(0).max(23).default(22),
+  ZAPI_QUIET_END_HOUR: z.coerce.number().int().min(0).max(23).default(7),
+  ZAPI_MIN_GAP_SECONDS: z.coerce.number().int().min(30).max(3600).default(90),
+  ZAPI_GAP_JITTER_SECONDS: z.coerce.number().int().min(0).max(1800).default(60),
+  ZAPI_MAX_WAIT_SECONDS: z.coerce.number().int().min(0).max(120).default(30),
+  ZAPI_HOURLY_CAP: z.coerce.number().int().min(1).max(60).default(10),
+
+  // Monitor de ofertas (change add-offer-monitor). O piso do intervalo para destino WhatsApp NAO tem variavel propria:
+  // sai da politica de envio (ZAPI_*). Detalhes e o porque de cada numero: docs/MIGRACAO_MONITOR.md.
+  MONITOR_MIN_INTERVAL_SECONDS: z.coerce.number().int().min(60).max(86400).default(300),
+  MONITOR_QUEUE_MAX: z.coerce.number().int().min(1).max(200).default(20),
+  MONITOR_OFFER_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(120),
+  MONITOR_DEDUPE_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  MONITOR_BREAKER_THRESHOLD: z.coerce.number().int().min(1).max(20).default(3),
+  MONITOR_ABUSE_STRIKES: z.coerce.number().int().min(1).max(100).default(5),
+  MONITOR_ABUSE_WINDOW_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+  MONITOR_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+  MONITOR_INGEST_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
+  MONITOR_MAX_SOURCE_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
+  MONITOR_MAX_SCAN_URLS: z.coerce.number().int().min(1).max(50).default(5),
+  MONITOR_WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+  MONITOR_OFFER_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  // Scanner de paginas de listagem: nunca baixa pagina de produto de loja (dados vem dos providers oficiais).
+  SCAN_MIN_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(15),
+  SCAN_HOST_MIN_GAP_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
+  SCAN_MAX_BYTES: z.coerce.number().int().min(10000).max(10000000).default(2000000),
+  SCAN_MAX_LINKS_PER_PAGE: z.coerce.number().int().min(1).max(500).default(50),
 
   // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
   COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),

@@ -17,7 +17,13 @@ export type EmailType =
   | 'status.subscription-confirmation'
   | 'status.subscription-confirmed'
   | 'status.update'
-  | 'telegram.link-code';
+  | 'telegram.link-code'
+  | 'billing.payment-approved'
+  | 'billing.payment-failed'
+  | 'billing.plan-changed'
+  | 'billing.subscription-expiring'
+  | 'billing.subscription-expired'
+  | 'billing.subscription-canceled';
 
 export interface EmailJobData {
   type: EmailType;

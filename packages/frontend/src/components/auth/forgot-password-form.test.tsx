@@ -8,6 +8,15 @@ jest.mock("@/lib/api", () => ({ __esModule: true, default: { post: jest.fn() } }
 jest.mock("@/components/home/theme-toggle-button", () => ({ ThemeToggleButton: () => null }));
 
 describe("ForgotPasswordForm", () => {
+  it("em inglês traduz o título, o botão e o erro de e-mail inválido", async () => {
+    renderWithIntl(<ForgotPasswordForm />, "en");
+
+    expect(screen.getByText("Enter your email to receive the reset link")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Send reset link/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email");
+  });
+
   it("e-mail vazio: aria-invalid, aria-describedby para role=alert e foco no campo", async () => {
     renderWithIntl(<ForgotPasswordForm />);
     const email = screen.getByLabelText("Email");

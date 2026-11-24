@@ -234,6 +234,29 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS', () => {
+    it('ausente vira 3', () => {
+      expect(validateEnv({ ...base }).BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS).toBe(3);
+    });
+
+    it.each([
+      ['1', 1],
+      ['7', 7],
+      ['30', 30],
+    ])('converte %j para %d', (raw, expected) => {
+      expect(
+        validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })
+          .BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS,
+      ).toBe(expected);
+    });
+
+    it.each(['0', '-1', 'abc', '1.5'])('rejeita %j citando a vari�vel', (raw) => {
+      expect(() => validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })).toThrow(
+        /BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS/,
+      );
+    });
+  });
+
   describe('EMAIL_PROVIDER', () => {
     it('ausente vira "smtp"', () => {
       expect(validateEnv({ ...base }).EMAIL_PROVIDER).toBe('smtp');
@@ -245,6 +268,48 @@ describe('validateEnv', () => {
 
     it.each(['ses', 'resend', 'sendgrid', ''])('rejeita %j citando a variavel', (raw) => {
       expect(() => validateEnv({ ...base, EMAIL_PROVIDER: raw })).toThrow(/EMAIL_PROVIDER/);
+    });
+  });
+  describe('JWT_EXPIRATION', () => {
+    it('ausente (ou vazia) vira "7d"', () => {
+      expect(validateEnv({ ...base }).JWT_EXPIRATION).toBe('7d');
+      expect(validateEnv({ ...base, JWT_EXPIRATION: ' ' }).JWT_EXPIRATION).toBe('7d');
+    });
+    it.each(['30m', '1h', '12h', '7d', '2w'])('aceita %j', (raw) => {
+      expect(validateEnv({ ...base, JWT_EXPIRATION: raw }).JWT_EXPIRATION).toBe(raw);
+    });
+    // Sem unidade o jsonwebtoken le milissegundos: 604800 viraria menos de 10 minutos.
+    it.each(['abc', '604800', '0d', '-1d', '1 year', '1.5h'])(
+      'rejeita %j citando a variavel',
+      (raw) => {
+        expect(() => validateEnv({ ...base, JWT_EXPIRATION: raw })).toThrow(/JWT_EXPIRATION/);
+      },
+    );
+  });
+
+  describe('LOG_LEVEL', () => {
+    it('ausente (ou vazia) vira "info"', () => {
+      expect(validateEnv({ ...base }).LOG_LEVEL).toBe('info');
+      expect(validateEnv({ ...base, LOG_LEVEL: '' }).LOG_LEVEL).toBe('info');
+    });
+    it.each(['error', 'warn', 'info', 'debug', 'verbose'])('aceita %j', (raw) => {
+      expect(validateEnv({ ...base, LOG_LEVEL: raw }).LOG_LEVEL).toBe(raw);
+    });
+    it.each(['loud', 'trace', 'INFO'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, LOG_LEVEL: raw })).toThrow(/LOG_LEVEL/);
+    });
+  });
+
+  describe('PORT', () => {
+    it('ausente (ou vazia) vira 3001', () => {
+      expect(validateEnv({ ...base }).PORT).toBe(3001);
+      expect(validateEnv({ ...base, PORT: '' }).PORT).toBe(3001);
+    });
+    it('converte para numero', () => {
+      expect(validateEnv({ ...base, PORT: '8080' }).PORT).toBe(8080);
+    });
+    it.each(['0', '65536', 'abc', '-1', '30.5'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, PORT: raw })).toThrow(/PORT/);
     });
   });
 });

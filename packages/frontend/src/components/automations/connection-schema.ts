@@ -6,6 +6,7 @@ export const connectionSchema = z.object({
       "TELEGRAM",
       "DISCORD",
       "WHATSAPP",
+      "WHATSAPP_ASSISTED",
       "INSTAGRAM",
       "X",
       "POSTIZ",

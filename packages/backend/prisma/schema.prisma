@@ -44,6 +44,7 @@ model User {
   contentTemplates          ContentTemplate[]
   channelSignatures         ChannelSignature[]
   campaigns                 Campaign[]
+  botTemplates              BotTemplate[]
   passwordResetTokens       PasswordResetToken[]
   notifications             Notification[]
   requestLogs               RequestLog[]
@@ -61,7 +62,13 @@ model User {
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
   channelLists              ChannelList[]
+  publicationPackCredits    PublicationPackCredit[]
   marketplacePreviewUsages  MarketplacePreviewUsage[]
+  clickDailies              AffiliateLinkClickDaily[]
+  channelPerformanceDailies ChannelPerformanceDaily[]
+  zapiConsent               ZapiConsent?
+  offerMonitors             OfferMonitor[]
+  offerMonitorWebhook       OfferMonitorWebhook?
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -305,19 +312,20 @@ model UserProfile {
 }
 
 model AffiliateLink {
-  id           String               @id @default(uuid())
+  id           String                    @id @default(uuid())
   marketplace  Marketplace
   input        String
   generatedUrl String
   userId       String
   productId    String?
-  createdAt    DateTime             @default(now())
-  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product      Product?             @relation(fields: [productId], references: [id])
+  createdAt    DateTime                  @default(now())
+  user         User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product      Product?                  @relation(fields: [productId], references: [id])
   salesPosts   SalesPost[]
   clicks       AffiliateLinkClick[]
+  clickDailies AffiliateLinkClickDaily[]
   couponId     String?
-  coupon       Coupon?              @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  coupon       Coupon?                   @relation(fields: [couponId], references: [id], onDelete: SetNull)
 
   @@unique([userId, couponId])
   @@index([userId])
@@ -346,6 +354,46 @@ model AffiliateLinkClick {
   @@index([salesPostTargetId])
 }
 
+// Rollup diário de cliques (#113): uma linha por link x dia (UTC) x canal, sem robôs. Recalculado pelo job
+// `analytics-rollup` (apaga e regrava a janela, então é idempotente) e lido no lugar das linhas cruas em períodos longos.
+// Não guarda ip nem userAgent: `uniqueClicks` é só a contagem de IPs distintos do dia. `platform` nulo = "sem origem".
+// `userId` é do dono do link (imutável), repetido aqui para escopar sem join. Não é única por (link, dia, canal): o
+// Postgres trata nulo como distinto, por isso o job troca a janela inteira numa transação em vez de fazer upsert.
+model AffiliateLinkClickDaily {
+  id              String          @id @default(uuid())
+  userId          String
+  affiliateLinkId String
+  date            DateTime        @db.Date
+  platform        SocialPlatform?
+  clicks          Int
+  uniqueClicks    Int
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  affiliateLink   AffiliateLink   @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([affiliateLinkId, date])
+  @@index([date])
+}
+
+// Tabela de correlação (#307/#108): por usuário x dia (UTC) x canal, cruza o que foi publicado (alvos `SENT` com
+// `sentAt` no dia) com os cliques atribuídos a esse canal no mesmo dia (`platform` do clique, sem robôs). `clicksByHour`
+// tem sempre 24 posições (hora UTC) e alimenta horário x cliques. Só canais com post ou clique no dia têm linha.
+// É correlação de séries, não causa: a API devolve `n` (dias) e marca `sufficient` por amostra mínima.
+model ChannelPerformanceDaily {
+  id           String         @id @default(uuid())
+  userId       String
+  date         DateTime       @db.Date
+  platform     SocialPlatform
+  postsSent    Int
+  clicks       Int
+  uniqueClicks Int
+  clicksByHour Int[]
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, platform])
+  @@index([date])
+}
+
 model Subscription {
   id        String             @id @default(uuid())
   userId    String             @unique
@@ -361,6 +409,24 @@ model Subscription {
   @@index([planId])
 }
 
+// Saldo de publicações extras comprado em pacote (#557). Cada linha é um pacote: `remaining` desce 1 por publicação
+// que passa da cota mensal do plano, do pacote que vence primeiro. `paymentId` (sem FK, como Payment.planId) faz o
+// crédito ser idempotente: um pagamento credita uma vez só. Pacote vencido (`expiresAt`) não é usado.
+model PublicationPackCredit {
+  id        String   @id @default(uuid())
+  userId    String
+  quantity  Int
+  remaining Int
+  // Saldo que o estorno/disputa zerou, guardado para a disputa ganha devolver só ele (nunca o que já foi gasto).
+  revokedQuantity Int @default(0)
+  expiresAt DateTime
+  paymentId String?  @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
 model Plan {
   id                        String         @id @default(uuid())
   tier                      PlanTier
@@ -374,6 +440,18 @@ model Plan {
   // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
   maxChannelLists           Int?
   maxChannelListItems       Int?
+  // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
+  // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
+  maxSocialConnections      Int?
+  // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
+  // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
+  maxZapiSendsPerDay        Int            @default(0)
+  // Bots prontos ativos (#578): campanhas com botTemplateId em ACTIVE ou DRAFT. 0 = nenhum; o dono define por plano.
+  maxActiveBots             Int            @default(0)
+  // Monitor de ofertas (change add-offer-monitor): quantos monitores e quantas fontes por monitor o plano permite.
+  // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
+  maxMonitors               Int            @default(0)
+  maxMonitorSources         Int            @default(0)
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -396,6 +474,11 @@ model Plan {
   prices                    PlanPrice[]
 
   @@unique([tier, billingCycle])
+}
+
+enum PaymentKind {
+  PLAN
+  PUBLICATION_PACK
 }
 
 model Payment {
@@ -432,6 +515,14 @@ model Payment {
   // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
   // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
   planId             String?
+  // Tipo da venda (#557). PLAN = assinatura (o que toda linha anterior é); PUBLICATION_PACK = pacote de posts extras,
+  // que credita saldo em PublicationPackCredit e nunca mexe em assinatura, plano nem indicação.
+  kind               PaymentKind         @default(PLAN)
+  // Posts do pacote, fixados pelo SERVIDOR no checkout (nunca vêm do cliente nem do webhook). Nulo em pagamento de plano.
+  packQuantity       Int?
+  // Oferta de pacote escolhida na compra (id de `payments/utils/publication-pack-offer.ts`); define a validade do
+  // saldo no webhook. Gravada pelo servidor; nulo em pagamento de plano.
+  packOfferId        String?
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   referralConversion ReferralConversion?
 
@@ -715,6 +806,8 @@ model Campaign {
   // afetam o fluxo TEMPLATE.
   aiLocale           String?
   aiTone             String?
+  /// Horas em que um produto publicado por esta campanha não é escolhido de novo (#125).
+  repeatCooldownHours Int            @default(24)
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -722,10 +815,44 @@ model Campaign {
   connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   products           CampaignProduct[]
   posts              SalesPost[]
+  /// Bot pronto que gerou a campanha (#578); nulo em campanha criada à mão.
+  botTemplateId      String?
+  botTemplate        BotTemplate?         @relation(fields: [botTemplateId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([templateId])
   @@index([connectionId])
+  @@index([botTemplateId])
+}
+
+/// Bot pronto (#578): modelo de campanha criado pelo ADMIN. Ativar copia o texto e cria uma Campaign DRAFT.
+model BotTemplate {
+  id                  String               @id @default(uuid())
+  name                String
+  description         String
+  body                String
+  categoryIds         String[]
+  platforms           SocialPlatform[]
+  minTier             PlanTier
+  /// Nulo = catálogo de todos; preenchido = bot personalizado só desse usuário.
+  ownerUserId         String?
+  intervalMinutes     Int
+  approvalMode        CampaignApprovalMode @default(AUTOMATIC)
+  minPrice            Float?
+  maxPrice            Float?
+  minDiscountPercent  Float?
+  minRating           Float?
+  repeatCooldownHours Int                  @default(24)
+  isActive            Boolean              @default(true)
+  /// Admin que criou (sem FK: apagar o admin não apaga o catálogo).
+  createdById         String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  owner               User?                @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  campaigns           Campaign[]
+
+  @@index([ownerUserId])
+  @@index([isActive, minTier])
 }
 
 model CampaignProduct {
@@ -781,6 +908,7 @@ model SocialConnection {
   campaigns  Campaign[]
   channelSignatures ChannelSignature[]
   channelListItems  ChannelListItem[]
+  offerMonitors     OfferMonitor[]
 
   @@index([userId])
 }
@@ -913,6 +1041,7 @@ enum Marketplace {
   NORDVPN
   BOOKING_COM
   HP
+  TEMU
 }
 
 enum SubscriptionStatus {
@@ -988,11 +1117,17 @@ enum SocialPlatform {
   VK
   LINE
   NOTION
+  // WhatsApp em envio assistido (#176): sem credencial nem chamada de API; o destino fica ASSISTED até o dono confirmar.
+  WHATSAPP_ASSISTED
+  // WhatsApp em grupos pela Z-API (não oficial, opt-in com termo de risco). Só nasce por `POST /zapi/connections`.
+  WHATSAPP_ZAPI
 }
 
 enum SalesPostStatus {
   DRAFT
   SCHEDULED
+  // Destino/post que aguarda o envio manual confirmado pelo dono (WHATSAPP_ASSISTED, #176).
+  ASSISTED
   SENT
   FAILED
   CANCELED
@@ -1090,4 +1225,122 @@ model LoginAttempt {
   @@index([email, createdAt])
   @@index([ipAddress, createdAt])
   @@index([success])
+}
+
+// Aceite do termo de risco da Z-API (WhatsApp não oficial): sem ele, nenhuma conexão WHATSAPP_ZAPI é criada nem publica.
+// Uma linha por usuário; `termsVersion` guarda qual versão do termo (LegalDocument TERMS) ele leu ao aceitar.
+model ZapiConsent {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  termsVersion Int
+  acceptedAt   DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Monitor de ofertas (change add-offer-monitor). Documentação: docs/MIGRACAO_MONITOR.md e docs/LGPD_MONITOR.md.
+// Nada aqui guarda texto de mensagem, nome ou telefone de terceiros: só a URL da oferta e o hash.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum OfferMonitorStatus {
+  ACTIVE
+  PAUSED
+  // Pausado pelo disjuntor (falhas seguidas de envio). Só o usuário retoma.
+  PAUSED_BY_GUARD
+}
+
+enum OfferSourceKind {
+  WHATSAPP_GROUP
+  PAGE_SCAN
+}
+
+enum OfferSourceStatus {
+  ACTIVE
+  // O site respondeu 403/429/CAPTCHA ou o robots.txt proíbe: o scanner para e não contorna.
+  BLOCKED_BY_SITE
+  DISABLED
+}
+
+enum MonitorOfferStatus {
+  QUEUED
+  PUBLISHED
+  DISCARDED
+}
+
+model OfferMonitor {
+  id                      String             @id @default(uuid())
+  userId                  String
+  name                    String
+  status                  OfferMonitorStatus @default(PAUSED)
+  destinationConnectionId String
+  // Segundos entre publicações. Nunca abaixo do piso derivado da política de envio (OfferMonitorPolicy).
+  intervalSeconds         Int
+  // Janela de publicação no horário de Brasília (início inclusive, fim exclusive); o silêncio noturno corta por cima.
+  windowStartHour         Int
+  windowEndHour           Int
+  minDiscountPct          Int                @default(0)
+  // Qualquer uma das palavras no título do produto (sem distinção de maiúscula). Vazio = qualquer produto.
+  keywords                String[]
+  // Lojas aceitas. Vazio = qualquer loja com provider.
+  stores                  Marketplace[]
+  consecutiveFailures     Int                @default(0)
+  lastTickAt              DateTime?
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination             SocialConnection   @relation(fields: [destinationConnectionId], references: [id], onDelete: Cascade)
+  sources                 OfferMonitorSource[]
+  offers                  MonitorOffer[]
+
+  @@index([userId])
+  @@index([status, lastTickAt])
+  @@index([destinationConnectionId])
+}
+
+model OfferMonitorSource {
+  id        String            @id @default(uuid())
+  monitorId String
+  kind      OfferSourceKind
+  // WHATSAPP_GROUP: id do grupo no Omni (ex.: 120363430845284251-group). PAGE_SCAN: url da página.
+  groupId   String?
+  url       String?
+  status    OfferSourceStatus @default(ACTIVE)
+  // Código fixo do último problema (ex.: ROBOTS_DISALLOW, HTTP_403), nunca o texto cru de uma resposta.
+  lastError String?
+  lastRunAt DateTime?
+  createdAt DateTime          @default(now())
+  monitor   OfferMonitor      @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId])
+  @@index([kind, groupId])
+}
+
+model MonitorOffer {
+  id            String             @id @default(uuid())
+  monitorId     String
+  // sha256 de loja + produto normalizado: a mesma oferta não sai de novo no mesmo destino dentro da janela de dedupe.
+  dedupeHash    String
+  url           String
+  status        MonitorOfferStatus @default(QUEUED)
+  // Código fixo (DUPLICATE, EXPIRED, QUEUE_FULL, UNSUPPORTED_STORE, BELOW_MIN_DISCOUNT, ...), nunca texto de terceiros.
+  discardReason String?
+  expiresAt     DateTime
+  salesPostId   String?
+  createdAt     DateTime           @default(now())
+  publishedAt   DateTime?
+  monitor       OfferMonitor       @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, status, createdAt])
+  @@index([monitorId, dedupeHash, createdAt])
+  @@index([createdAt])
+}
+
+// Endpoint de webhook do Omni por usuário: o id vai na URL (não adivinhável) e o segredo assina cada entrega (HMAC).
+model OfferMonitorWebhook {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  // Segredo de assinatura, cifrado como as demais credenciais; nunca volta em resposta.
+  signingSecret String
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

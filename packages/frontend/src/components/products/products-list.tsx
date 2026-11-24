@@ -9,6 +9,7 @@ import { SHOWCASE_OFFERS } from "@/components/home/showcase-offers";
 import { ProductsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { LiveRegion } from "@/components/ui/live-region";
 import { ScrollCarousel } from "@/components/ui/scroll-carousel";
@@ -51,6 +52,9 @@ export function ProductsList() {
     setPage,
     loadCategories,
     loadProducts,
+    productToDelete,
+    setProductToDelete,
+    isDeleting,
     handleDelete,
     handleStatusChange,
   } = useProductsList();
@@ -162,6 +166,21 @@ export function ProductsList() {
         <ProductsPagination page={page} meta={meta} onPageChange={setPage} />
       )}
 
+      <ConfirmDialog
+        open={productToDelete !== null}
+        title="Excluir produto"
+        description={`Excluir "${productToDelete?.name ?? ""}"? Essa ação não pode ser desfeita.`}
+        confirmLabel="Excluir"
+        destructive
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (productToDelete) {
+            void handleDelete(productToDelete);
+          }
+        }}
+        onCancel={() => setProductToDelete(null)}
+      />
+
       {isAdmin && (
         <>
           <ProductFormDialog
@@ -208,9 +227,7 @@ export function ProductsList() {
               onStatusChange={(selected, action) => {
                 void handleStatusChange(selected, action);
               }}
-              onDelete={(selected) => {
-                void handleDelete(selected);
-              }}
+              onDelete={setProductToDelete}
             />
           </li>
         ))}

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Pipeline do frontend: a mesma em CI e na sua maquina (docs/PIPELINE_FRONTEND.md).
-# Uso: bash scripts/ci-frontend.sh [lint|verify|build|cloudflare|all] [--dry-run]
+# Uso: bash scripts/ci-frontend.sh [lint|verify|build|all] [--dry-run]
 #   lint        so o lint (rapido com LINT_SCOPE=changed)
 #   verify      lint (so erros), type-check e testes do frontend            (padrao)
 #   build       next build
-#   cloudflare  build OpenNext + `wrangler deploy --dry-run` (valida o bundle do Worker, nao publica)
-#   all         verify + cloudflare (o build da Cloudflare ja inclui o next build)
+#   all         verify + build
 #   --dry-run   mostra os comandos de cada etapa sem executar nada
 #
 # Variaveis (todas opcionais):
@@ -16,16 +15,16 @@
 #   BASE_REF       base do "changed". Padrao origin/develop.
 #   JEST_WORKERS   workers do jest. Padrao 2 com CI=true, senao 1 (a maquina local nao pode travar).
 #   NEXT_PUBLIC_API_URL  embutida no bundle. Padrao https://api.example.com: aqui so se valida o build, quem
-#                  publica e o Workers Builds, que reprova URL vazia/localhost (scripts/deploy-frontend.sh --check).
+#                  publica e o deploy.yml, que reprova URL vazia/localhost (scripts/deploy-frontend.sh --check).
 set -euo pipefail
 
 STAGE=verify
 DRY=0
 for arg in "$@"; do
   case "$arg" in
-    lint | verify | build | cloudflare | all) STAGE="$arg" ;;
+    lint | verify | build | all) STAGE="$arg" ;;
     --dry-run) DRY=1 ;;
-    *) echo "uso: bash scripts/ci-frontend.sh [lint|verify|build|cloudflare|all] [--dry-run]" >&2; exit 2 ;;
+    *) echo "uso: bash scripts/ci-frontend.sh [lint|verify|build|all] [--dry-run]" >&2; exit 2 ;;
   esac
 done
 cd "$(dirname "$0")/.."
@@ -90,29 +89,11 @@ stage_build() {
   run yarn --cwd "$FE" build
 }
 
-stage_cloudflare() {
-  step "bundle da Cloudflare (OpenNext + wrangler --dry-run)"
-  run bash scripts/deploy-frontend.sh --check
-  run yarn --cwd "$FE" opennextjs-cloudflare build
-  if [[ $DRY -eq 1 ]]; then
-    echo "[dry-run] (cd $FE && yarn wrangler deploy --dry-run --outdir .wrangler/dry-run)"
-    return
-  fi
-  local log
-  log="$(mktemp)"
-  # Valida a config e o bundle do Worker sem publicar nem exigir credencial.
-  (cd "$FE" && yarn wrangler deploy --dry-run --outdir .wrangler/dry-run) 2>&1 | tee "$log"
-  echo
-  grep -E 'Total Upload' "$log" || echo "AVISO: o wrangler nao imprimiu o tamanho do bundle (Total Upload)"
-  rm -f "$log"
-}
-
 case "$STAGE" in
   lint) stage_lint ;;
   verify) stage_verify ;;
   build) stage_build ;;
-  cloudflare) stage_cloudflare ;;
-  all) stage_verify; stage_cloudflare ;;
+  all) stage_verify; stage_build ;;
 esac
 
 echo

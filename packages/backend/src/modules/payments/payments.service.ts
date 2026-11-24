@@ -9,7 +9,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
+import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  grantPublicationPack,
+  restorePublicationPack,
+  revokePublicationPack,
+} from '../shared/plan-access/publication-pack';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CacheService } from '../shared/redis/cache.service';
 import {
@@ -19,6 +25,8 @@ import {
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
 import { minorToMajor } from './utils/currency';
+import { getPublicationPackOffer, PublicationPackOfferId } from './utils/publication-pack-offer';
+import { stripePriceLookupKey } from './utils/stripe-catalog';
 
 interface MercadoPagoWebhookParams {
   dataId: string;
@@ -70,7 +78,21 @@ interface ReferralConversionInput {
   paidCents: number;
 }
 
+interface PaymentConfirmedNotice {
+  userId: string;
+  paymentId: string;
+  amount: number;
+  /** Moeda ISO do valor (a Stripe cobra em várias; o Mercado Pago só em BRL). */
+  currency: string;
+  plan: { id: string; name: string; billingCycle: 'MONTHLY' | 'YEARLY' };
+  previousPlanId: string | undefined;
+  paymentDate: Date;
+  provider: PaymentProviderName;
+}
+
 interface TerminalOutcome {
+  /** E-mail de cobrança a disparar DEPOIS do commit (só na primeira ativação, nunca na reentrega). */
+  confirmation?: PaymentConfirmedNotice;
   conversion?: ReferralConversionInput;
 }
 
@@ -111,6 +133,9 @@ const PAYMENT_HISTORY_SELECT = {
   status: true,
   createdAt: true,
   expiresAt: true,
+  kind: true,
+  packQuantity: true,
+  packOfferId: true,
 } as const;
 
 const ACTIVE_PLANS_CACHE_KEY = 'cache:plans:active';
@@ -128,6 +153,7 @@ export class PaymentsService {
     private readonly providerRegistry: PaymentProviderRegistry,
     private readonly cache: CacheService,
     private readonly planAccess: PlanAccessService,
+    private readonly mailService: MailService,
   ) {}
 
   async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
@@ -195,6 +221,11 @@ export class PaymentsService {
 
   private async processMercadoPagoPayment(payment: MercadoPagoPayment) {
     if (!isTerminalStatus(payment.status)) {
+      if (payment.status === 'rejected' || payment.status === 'cancelled') {
+        // Não grava Payment nem WebhookEvent (a develop responde 200 sem evento para esses status);
+        // o aviso ao cliente é deduplicado pela dedupeKey do e-mail (id do MP + status).
+        await this.sendPaymentFailedNotification(payment);
+      }
       return { received: true, duplicate: false };
     }
 
@@ -243,6 +274,11 @@ export class PaymentsService {
 
     if (!outcome) {
       return { received: true, duplicate: true };
+    }
+
+    if (outcome.confirmation) {
+      // Depois do commit, para nunca avisar de um pagamento que a transação desfez.
+      await this.notifyPaymentConfirmed(outcome.confirmation);
     }
 
     if (outcome.conversion) {
@@ -370,7 +406,14 @@ export class PaymentsService {
 
     const plan = await this.prisma.plan.findUnique({
       where: { id: planId },
-      select: { id: true, isActive: true, name: true, priceInCents: true },
+      select: {
+        id: true,
+        isActive: true,
+        name: true,
+        priceInCents: true,
+        tier: true,
+        billingCycle: true,
+      },
     });
     if (!plan || !plan.isActive) {
       throw new NotFoundException('Plano não encontrado');
@@ -420,6 +463,7 @@ export class PaymentsService {
       },
     });
 
+    const lookupKey = plan.tier ? stripePriceLookupKey(plan.tier, plan.billingCycle) : undefined;
     const provider = this.providerRegistry.resolve(providerName);
     try {
       const result = await provider.createCheckout({
@@ -432,6 +476,7 @@ export class PaymentsService {
         userId,
         planId: plan.id,
         ...(expiresAt && { expiresAt }),
+        ...(isStripe && lookupKey && { priceLookupKey: lookupKey }),
         successUrl: `${frontendUrl}/settings/billing?status=success`,
         failureUrl: `${frontendUrl}/settings/billing?status=failure`,
         pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
@@ -440,6 +485,75 @@ export class PaymentsService {
       return { ...result, transactionId: paymentId };
     } catch (error) {
       // Checkout que o provedor recusou não fica como PENDING eterno.
+      await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
+      throw error;
+    }
+  }
+
+  /**
+   * Checkout do pacote de posts extras (#557, BR-PAY-021): pagamento único na Stripe, só BRL. O cliente escolhe só o
+   * id da oferta; quantidade, validade e valor vêm de `PUBLICATION_PACK_OFFERS` (servidor) e o usuário vem do token.
+   * Oferta sem preço aprovado (`priceInMinor` nulo) é recusada. Sem desconto de indicação e sem Price de catálogo: a
+   * Stripe cobra o valor avulso do servidor. O crédito só acontece no webhook confirmado.
+   */
+  async createPublicationPackCheckout(
+    userId: string,
+    offerId: PublicationPackOfferId,
+    ipAddress?: string,
+  ) {
+    await this.planAccess.assertUserActive(userId);
+    // Só vende pacote a quem consegue usá-lo (plano com automação e limite mensal).
+    await this.planAccess.assertCanBuyPublicationPack(userId);
+
+    const offer = getPublicationPackOffer(offerId);
+    if (!offer) {
+      throw new BadRequestException('Oferta de pacote inválida');
+    }
+    if (offer.priceInMinor === null) {
+      throw new BadRequestException(
+        'Oferta indisponível: o preço desta oferta ainda não foi definido',
+      );
+    }
+    const { quantity, priceInMinor: amountInMinor, currency, description } = offer;
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
+    const expiresAt = this.checkoutExpiry();
+
+    // Mesmo desenho do checkout de plano: o Payment nasce PENDING com o IP de origem e `Payment.id` é o número da
+    // transação (vai ao provedor e volta no webhook). `planId` fica nulo: pacote não é plano.
+    const paymentId = randomUUID();
+    await this.prisma.payment.create({
+      data: {
+        id: paymentId,
+        userId,
+        provider: STRIPE,
+        externalReference: `${PENDING_REFERENCE_PREFIX}${paymentId}`,
+        amount: minorToMajor(amountInMinor, currency),
+        amountInMinor,
+        currency,
+        kind: 'PUBLICATION_PACK',
+        packQuantity: quantity,
+        packOfferId: offer.id,
+        expiresAt,
+        status: 'PENDING',
+        ipAddress: ipAddress ?? null,
+      },
+    });
+
+    const provider = this.providerRegistry.resolve(STRIPE);
+    try {
+      const result = await provider.createCheckout({
+        amount: amountInMinor,
+        currency,
+        description,
+        externalReference: `${userId}:pack:${paymentId}`,
+        paymentId,
+        userId,
+        expiresAt,
+        successUrl: `${frontendUrl}/bots?pack=success`,
+        failureUrl: `${frontendUrl}/bots?pack=cancel`,
+      });
+      return { ...result, transactionId: paymentId };
+    } catch (error) {
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
       throw error;
     }
@@ -498,11 +612,14 @@ export class PaymentsService {
           data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
         });
         if (claim.count === 0) {
-          return false;
+          return null;
         }
-        await this.applyStripeEvent(tx, event);
-        return true;
+        return { confirmation: await this.applyStripeEvent(tx, event) };
       });
+      if (applied?.confirmation) {
+        // Depois do commit, para nunca avisar de um pagamento que a transação desfez.
+        await this.notifyPaymentConfirmed(applied.confirmation);
+      }
       return { received: true, duplicate: !applied };
     } catch (error) {
       await this.markWebhookEventFailed(record.id, error);
@@ -521,20 +638,28 @@ export class PaymentsService {
     );
   }
 
-  private async applyStripeEvent(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+  private async applyStripeEvent(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+  ): Promise<PaymentConfirmedNotice | undefined> {
     switch (event.status) {
       case 'CONFIRMED':
         return this.applyStripeConfirmed(tx, event);
       case 'FAILED':
-        return this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+        await this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+        return undefined;
       case 'EXPIRED':
-        return this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+        await this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+        return undefined;
       case 'REVERSED':
-        return this.applyStripeReversed(tx, event);
+        await this.applyStripeReversed(tx, event);
+        return undefined;
       case 'RESTORED':
-        return this.applyStripeRestored(tx, event);
+        await this.applyStripeRestored(tx, event);
+        return undefined;
       case 'IGNORED':
-        return this.auditStripeIgnored(tx, event);
+        await this.auditStripeIgnored(tx, event);
+        return undefined;
     }
   }
 
@@ -574,7 +699,10 @@ export class PaymentsService {
     });
   }
 
-  private async applyStripeConfirmed(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+  private async applyStripeConfirmed(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+  ): Promise<PaymentConfirmedNotice | undefined> {
     const local = await this.findStripePayment(tx, event);
     if (!local || !local.userId) {
       await this.auditUnmatched(tx, event);
@@ -602,6 +730,11 @@ export class PaymentsService {
       return;
     }
 
+    if (local.kind === 'PUBLICATION_PACK') {
+      await this.confirmStripePack(tx, event, local);
+      return;
+    }
+
     const legacy = this.parseExternalReference(event.externalReference);
     const planId = local.planId ?? legacy?.planId;
     const plan = planId ? await tx.plan.findUnique({ where: { id: planId } }) : null;
@@ -609,6 +742,13 @@ export class PaymentsService {
       await this.auditUnmatched(tx, event, local.userId);
       return;
     }
+
+    // Consultado ANTES do upsert para distinguir troca de plano de primeira assinatura/renovação
+    // (spec.md, "Mudança de plano é distinguida..."); nunca lido do evento.
+    const previousSubscription = await tx.subscription.findUnique({
+      where: { userId: local.userId },
+      select: { planId: true },
+    });
 
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
@@ -641,6 +781,147 @@ export class PaymentsService {
         userId: local.userId,
       },
     });
+
+    // O e-mail sai DEPOIS do commit (quem chama), nunca de dentro da transação.
+    return {
+      userId: local.userId,
+      paymentId: local.id,
+      amount: minorToMajor(event.amountInMinor, local.currency),
+      currency: local.currency,
+      plan,
+      previousPlanId: previousSubscription?.planId,
+      paymentDate: startedAt,
+      provider: STRIPE,
+    };
+  }
+
+  /**
+   * Pacote de posts extras confirmado (BR-PAY-021). Só credita saldo: nunca toca em assinatura, plano nem indicação.
+   * A transição para CONFIRMED é o claim: só quem a faz credita, e o crédito ainda é idempotente por `paymentId`.
+   * A quantidade é a gravada pelo servidor no checkout, nunca a do evento.
+   */
+  private async confirmStripePack(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+    local: {
+      id: string;
+      userId: string | null;
+      packQuantity: number | null;
+      packOfferId: string | null;
+    },
+  ) {
+    // A validade vem da oferta gravada na linha (servidor), nunca de metadado do evento. Oferta desconhecida ou
+    // sem quantidade: não credita e deixa o rastro (sem reentrega infinita).
+    const offer = getPublicationPackOffer(local.packOfferId);
+    if (!local.userId || !offer || !local.packQuantity || local.packQuantity <= 0) {
+      await this.auditUnmatched(tx, event, local.userId ?? undefined);
+      return;
+    }
+    const confirmedAt = new Date();
+    const claimed = await tx.payment.updateMany({
+      where: { id: local.id, status: { in: CONFIRMABLE_STATUSES } },
+      data: {
+        status: 'CONFIRMED',
+        confirmedAt,
+        externalReference: event.paymentExternalReference,
+        providerPaymentIntentId: event.providerPaymentIntentId,
+      },
+    });
+    if (claimed.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: 'PUBLICATION_PACK_GRANTED',
+        entity: 'Payment',
+        entityId: local.id,
+        userId: local.userId,
+      },
+    });
+    await grantPublicationPack(tx, {
+      userId: local.userId,
+      quantity: local.packQuantity,
+      paymentId: local.id,
+      validity: offer.validity,
+      now: confirmedAt,
+    });
+  }
+
+  /**
+   * Estorno total ou disputa aberta de um pacote: o pagamento vira REFUNDED e o saldo RESTANTE é zerado; o que o
+   * usuário já publicou não volta. Não toca em assinatura nem em plano (BR-PAY-021).
+   */
+  private async applyPackReversed(
+    tx: Prisma.TransactionClient,
+    local: { id: string; userId: string | null; status: string; externalReference: string },
+    kind: 'refunded' | 'charged_back',
+  ) {
+    if (local.status !== 'CONFIRMED') {
+      return;
+    }
+    const reverted = await tx.payment.updateMany({
+      where: { id: local.id, status: 'CONFIRMED' },
+      data: { status: 'REFUNDED' },
+    });
+    if (reverted.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: kind === 'refunded' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGED_BACK',
+        entity: 'Payment',
+        entityId: local.externalReference,
+        userId: local.userId ?? undefined,
+      },
+    });
+    const { revoked } = await revokePublicationPack(tx, local.id);
+    if (revoked) {
+      await tx.auditLog.create({
+        data: {
+          action: 'PUBLICATION_PACK_REVOKED',
+          entity: 'Payment',
+          entityId: local.id,
+          userId: local.userId ?? undefined,
+        },
+      });
+    }
+  }
+
+  /**
+   * Disputa ganha de um pacote (BR-PAY-021): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
+   * devolvido, uma vez. Só o que sobrava na hora da disputa: o que o usuário já publicou não volta. Não toca em
+   * assinatura nem em plano.
+   */
+  private async restorePackAfterDispute(
+    tx: Prisma.TransactionClient,
+    local: { id: string; userId: string | null; externalReference: string },
+  ) {
+    const restored = await tx.payment.updateMany({
+      where: { id: local.id, status: 'REFUNDED' },
+      data: { status: 'CONFIRMED' },
+    });
+    if (restored.count === 0) {
+      return;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: 'PAYMENT_DISPUTE_WON',
+        entity: 'Payment',
+        entityId: local.externalReference,
+        userId: local.userId ?? undefined,
+      },
+    });
+    const { restored: quantity } = await restorePublicationPack(tx, local.id);
+    if (quantity > 0) {
+      await tx.auditLog.create({
+        data: {
+          action: 'PUBLICATION_PACK_RESTORED',
+          entity: 'Payment',
+          entityId: local.id,
+          userId: local.userId ?? undefined,
+        },
+      });
+    }
   }
 
   // FAILED/EXPIRED: só mexem no Payment ainda PENDING; nunca ativam nem revogam assinatura.
@@ -670,6 +951,10 @@ export class PaymentsService {
       throw new ServiceUnavailableException(
         'Estorno recebido antes da confirmação do pagamento; aguardando reentrega',
       );
+    }
+    if (local.kind === 'PUBLICATION_PACK') {
+      await this.applyPackReversed(tx, local, event.reversalKind ?? 'refunded');
+      return;
     }
     await this.applyReversedPayment(tx, {
       externalReference: local.externalReference,
@@ -701,6 +986,10 @@ export class PaymentsService {
       select: { id: true },
     });
     if (!chargedBack) {
+      return;
+    }
+    if (local.kind === 'PUBLICATION_PACK') {
+      await this.restorePackAfterDispute(tx, local);
       return;
     }
 
@@ -829,6 +1118,12 @@ export class PaymentsService {
       return {};
     }
 
+    // Consultado ANTES do upsert, mesmo motivo do caminho Stripe (ver acima).
+    const previousSubscription = await tx.subscription.findUnique({
+      where: { userId: reference.userId },
+      select: { planId: true },
+    });
+
     const startedAt = new Date();
     const expiresAt = new Date(startedAt);
     expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
@@ -862,6 +1157,16 @@ export class PaymentsService {
     });
 
     return {
+      confirmation: {
+        userId: reference.userId,
+        paymentId: savedPayment.id,
+        amount: payment.transaction_amount,
+        currency: MERCADOPAGO_CURRENCY,
+        plan,
+        previousPlanId: previousSubscription?.planId,
+        paymentDate: startedAt,
+        provider: PROVIDER,
+      },
       conversion: {
         userId: reference.userId,
         paymentId: savedPayment.id,
@@ -870,6 +1175,97 @@ export class PaymentsService {
         paidCents,
       },
     };
+  }
+
+  /**
+   * Único ponto que decide entre `billing.payment-approved` e `billing.plan-changed`
+   * (planId anterior vs. novo, já consultado antes do upsert pelos dois caminhos de
+   * ativação) e dispara o e-mail — nunca duplicado entre Mercado Pago e Stripe.
+   * Fire-and-forget: `MailService` nunca lança (ver mail.service.ts).
+   */
+  private async notifyPaymentConfirmed(params: PaymentConfirmedNotice) {
+    try {
+      await this.sendPaymentConfirmedEmail(params);
+    } catch (error) {
+      // O dinheiro já está tratado: falha de e-mail nunca derruba nem reabre o pagamento.
+      this.logger.error(`Falha ao avisar pagamento confirmado: ${this.errorMessage(error)}`);
+    }
+  }
+
+  private async sendPaymentConfirmedEmail(params: PaymentConfirmedNotice) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: params.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
+    }
+
+    const isPlanChange =
+      params.previousPlanId !== undefined && params.previousPlanId !== params.plan.id;
+
+    if (isPlanChange) {
+      const oldPlan = await this.prisma.plan.findUnique({
+        where: { id: params.previousPlanId as string },
+        select: { name: true },
+      });
+      await this.mailService.sendPlanChangedEmail({
+        to: user.email,
+        userId: params.userId,
+        paymentId: params.paymentId,
+        oldPlanId: params.previousPlanId as string,
+        oldPlanName: oldPlan?.name ?? 'anterior',
+        newPlanId: params.plan.id,
+        newPlanName: params.plan.name,
+      });
+      return;
+    }
+
+    await this.mailService.sendPaymentApprovedEmail({
+      to: user.email,
+      userId: params.userId,
+      paymentId: params.paymentId,
+      amount: params.amount,
+      currency: params.currency,
+      planName: params.plan.name,
+      billingCycle: params.plan.billingCycle,
+      provider: params.provider === STRIPE ? 'stripe' : 'mercadopago',
+      paymentDate: params.paymentDate,
+    });
+  }
+
+  /**
+   * `billing.payment-failed` — só Mercado Pago (`fetchRealPayment` entrega `status` real);
+   * nenhum campo de cartão existe no shape de `MercadoPagoPayment`, nada a vazar.
+   */
+  private async sendPaymentFailedNotification(payment: MercadoPagoPayment) {
+    try {
+      await this.sendPaymentFailedEmail(payment);
+    } catch (error) {
+      this.logger.error(`Falha ao avisar pagamento recusado: ${this.errorMessage(error)}`);
+    }
+  }
+
+  private async sendPaymentFailedEmail(payment: MercadoPagoPayment) {
+    const reference = this.parseExternalReference(payment.external_reference);
+    if (!reference) {
+      return;
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: reference.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
+    }
+
+    await this.mailService.sendPaymentFailedEmail({
+      to: user.email,
+      userId: reference.userId,
+      mercadoPagoPaymentId: String(payment.id),
+      status: payment.status === 'cancelled' ? 'cancelled' : 'rejected',
+    });
   }
 
   // Só a conversão de indicação de um approved já aplicado; sem referência ou plano não há o que refazer
@@ -906,7 +1302,7 @@ export class PaymentsService {
     { externalReference, planId, kind }: ReversalInput,
   ): Promise<TerminalOutcome> {
     const local = await tx.payment.findUnique({ where: { externalReference } });
-    if (!local || local.status !== 'CONFIRMED') {
+    if (!local || local.status !== 'CONFIRMED' || local.kind === 'PUBLICATION_PACK') {
       return {};
     }
 
@@ -968,6 +1364,8 @@ export class PaymentsService {
       where: {
         userId: local.userId,
         status: 'CONFIRMED',
+        // Pacote de posts extras não sustenta plano: nunca impede o rebaixamento de um estorno de plano.
+        kind: 'PLAN',
         id: { not: local.id },
         OR: [
           { confirmedAt: { gt: confirmedAt } },

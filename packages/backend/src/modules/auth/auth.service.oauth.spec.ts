@@ -55,6 +55,7 @@ const FULL_USER = {
   role: 'USER',
   profile: null,
   twoFactorEnabled: false,
+  emailVerifiedAt: new Date(),
 };
 
 describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha', () => {
