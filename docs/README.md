@@ -13,7 +13,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar em desenvolvimento: host vs Docker, comandos, Nx, troubleshooting |
 | [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) | Todas as variáveis de ambiente |
-| [PAYMENTS.md](PAYMENTS.md) | Pagamentos: Mercado Pago e Stripe (id, moeda, prazo, eventos, webhook) |
+| [PAYMENTS.md](PAYMENTS.md) | Pagamentos: Stripe (id, moeda, prazo, eventos, webhook) |
 | [MARKETPLACE_CREDENTIALS.md](MARKETPLACE_CREDENTIALS.md) | Credenciais de afiliação: da plataforma x do usuário |
 
 ## Deploy e infraestrutura

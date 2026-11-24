@@ -19,7 +19,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 - **Objetivo de negócio:** rota nova nasce protegida.
 - **Rotas públicas (prefixo `/api/v1`):** `auth/register|login|2fa/login|forgot-password|reset-password`, callbacks
   OAuth; `status*`; `legal/terms` (GET); `products` e `categories` (GET); `payments/plans`;
-  `payments/webhooks/mercadopago|stripe`; `telegram-bot/webhook`; `discord-bot/interactions`; `referrals/validate`;
+  `payments/webhooks/stripe`; `telegram-bot/webhook`; `discord-bot/interactions`; `referrals/validate`;
   `r/:id`; `automation/posts/feed/public`; `automation/tiktok/callback`. A API por chave (`public-api/*`) é
   `@Public` para o JWT, mas exige `X-API-Key`.
 - **Fluxos alternativos:** webhooks de pagamento e `GET status` pulam os dois throttlers.

@@ -52,9 +52,8 @@ Onde: `modules/shared/crypto/` (`credential-crypto.service.ts`, `timing-safe-equ
 - [ ] Nenhum segredo em variável `NEXT_PUBLIC_*`, em log ou em mensagem de erro?
 
 ## 6. Webhooks
-Onde: `modules/payments/` (`payments.service.ts`, `utils/verify-mercadopago-signature.ts`), `modules/telegram-bot/telegram-bot.controller.ts`, `modules/discord-bot/infrastructure/discord-signature.verifier.ts`, model `WebhookEvent`.
+Onde: `modules/payments/` (`payments.service.ts`, `providers/stripe.provider.ts`), `modules/telegram-bot/telegram-bot.controller.ts`, `modules/discord-bot/infrastructure/discord-signature.verifier.ts`, model `WebhookEvent`.
 
-- [ ] Mercado Pago: `x-signature` validado com janela de `ts`; status relido na API, não confiado no corpo? (BR-PAY-004)
 - [ ] Stripe: `constructEvent` com o corpo cru e o segredo do webhook? (BR-PAY-009)
 - [ ] Telegram: secret do header comparado em tempo constante; `update_id` repetido ignorado? (BR-CHAN-008)
 - [ ] Discord: Ed25519 + timestamp em `discord-signature.verifier.ts` antes de qualquer efeito?

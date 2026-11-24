@@ -1,5 +1,5 @@
 /** Nome suportado de provedor de pagamento (ver `payment-provider.registry.ts`). */
-export type PaymentProviderName = 'mercadopago' | 'stripe';
+export type PaymentProviderName = 'stripe';
 
 export interface CreateCheckoutParams {
   /** Menor unidade monetária da moeda (centavos; JPY = ienes). Nunca "valor de face". */
@@ -7,13 +7,13 @@ export interface CreateCheckoutParams {
   /** ISO 4217, minúsculo; obrigatório — nunca default no código do provider. */
   currency: string;
   description: string;
-  /** Convenção "<userId>:<planId>[:<paymentId>]", igual à já usada pelo Mercado Pago. */
+  /** Convenção "<userId>:<planId>[:<paymentId>]", parseada por `parseExternalReference`. */
   externalReference: string;
   successUrl: string;
   failureUrl: string;
   /**
    * Só usado por providers com um estado "pendente" de checkout distinto de
-   * sucesso/falha (Mercado Pago: Pix/boleto). Providers sem esse conceito
+   * sucesso/falha (Pix/boleto). Providers sem esse conceito
    * (ex.: Stripe Checkout Session em modo "payment") ignoram o campo.
    */
   pendingUrl?: string;

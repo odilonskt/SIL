@@ -1,18 +1,23 @@
-# Pagamentos (Mercado Pago e Stripe)
+# Pagamentos (Stripe)
 
 Código em `packages/backend/src/modules/payments/`. Spec: `openspec/changes/stripe-pagamento-global/`.
 
-## Provedores
+## Provedor
 
-| | Mercado Pago | Stripe |
-| --- | --- | --- |
-| Moeda | Só BRL (`Payment.currency = "brl"`) | `brl`, `usd`, `eur` por padrão (`STRIPE_ENABLED_CURRENCIES`) |
-| Preço | `Plan.priceInCents` | `PlanPrice(planId, currency, amountMinor)`, sem conversão cambial |
-| Prazo do checkout | Sem prazo (`expiresAt` nulo) | `STRIPE_CHECKOUT_TTL_MINUTES` (30 a 1440) |
-| Webhook | `POST /payments/webhooks/mercadopago` (`x-signature`; o status real vem da API) | `POST /payments/webhooks/stripe` (`Stripe-Signature`) |
+O único provedor é a Stripe. O Mercado Pago foi removido (#100): sem rota de webhook, sem `MERCADOPAGO_*` e sem a
+reconciliação diária dele. Pagamentos e webhooks antigos ficam no banco com `provider = "mercadopago"` (só leitura), e
+assinaturas já pagas por ele valem até `expiresAt`; a renovação passa pela Stripe.
 
-O provider é explícito no DTO (`provider`, padrão `mercadopago`). Chaves `sk_test_*` e `sk_live_*` têm o mesmo
-comportamento; o boot só loga o modo (`test` ou `live`), nunca a chave. Variáveis: `docs/ENVIRONMENT_VARIABLES.md`.
+| | Stripe |
+| --- | --- |
+| Moeda | `brl` (padrão quando o cliente não informa), `usd`, `eur` por padrão (`STRIPE_ENABLED_CURRENCIES`) |
+| Preço | `PlanPrice(planId, currency, amountMinor)`, sem conversão cambial |
+| Prazo do checkout | `STRIPE_CHECKOUT_TTL_MINUTES` (30 a 1440) |
+| Webhook | `POST /payments/webhooks/stripe` (`Stripe-Signature`) |
+
+O DTO do checkout só aceita `provider: "stripe"` (ou omitido); qualquer outro valor, inclusive `mercadopago`, responde
+400. `currency` é opcional (padrão `brl`). Chaves `sk_test_*` e `sk_live_*` têm o mesmo comportamento; o boot só loga o
+modo (`test` ou `live`), nunca a chave. Variáveis: `docs/ENVIRONMENT_VARIABLES.md`.
 
 ## Id do pagamento
 
@@ -20,9 +25,9 @@ comportamento; o boot só loga o modo (`test` ou `live`), nunca a chave. Variáv
 
 - Stripe: `client_reference_id`, `metadata.payment_id` (também em `payment_intent_data.metadata`) e a
   `Idempotency-Key` `payment:<Payment.id>` da criação da sessão (reenvio por timeout devolve a mesma sessão).
-- Mercado Pago: 3º segmento do `external_reference` (`<userId>:<planId>:<paymentId>`).
+- `external_reference` do checkout: `<userId>:<planId>:<paymentId>` (3º segmento = `Payment.id`).
 - Exposto em `GET /payments/me/history` (só os pagamentos do usuário autenticado) e na resposta do checkout
-  (`transactionId`).
+  (`transactionId`, mais `expiresAt`, o fim do prazo da sessão).
 
 `Payment.externalReference` nasce `pending:<id>` e vira o id do provedor (Session da Stripe) na confirmação; não é o
 número exibido ao usuário. `providerPaymentIntentId` é gravado na confirmação: `charge.*` e disputas não trazem a
@@ -73,7 +78,7 @@ A sessão é criada com `expires_at = agora + TTL + 1 min` (a folga evita que um
 menos de 30; o total nunca passa de 24 h) e `Payment.expiresAt` guarda o mesmo instante. Expiram por dois caminhos:
 
 - Job `expire-pending` na fila `payment-reconciliation` (a cada 5 min, só com `STRIPE_SECRET_KEY`): `PENDING` com
-  `expiresAt` vencido vira `EXPIRED`. Não toca Mercado Pago, confirmados nem pagamentos no prazo.
+  `expiresAt` vencido vira `EXPIRED`. Não toca confirmados nem pagamentos no prazo.
 - Evento `checkout.session.expired`.
 
 Confirmação válida depois de `EXPIRED` (ou `FAILED`, nova tentativa de cartão) vira `CONFIRMED` e ativa o plano.
@@ -112,5 +117,5 @@ se há pagamento confirmado mais recente ou se a assinatura já está em outro p
 
 - Preços USD/EUR do seed são os aprovados em 2026-11-16 (ver "Catálogo de planos na Stripe"). O seed não
   sobrescreve USD/EUR já existentes: bancos que rodaram o seed antigo precisam de `UPDATE` em `PlanPrice`.
-- Comissão de indicação só é registrada para pagamentos do Mercado Pago (BRL).
+- Comissão de indicação só é registrada para pagamentos em BRL (o desconto e o preço do plano da indicação são em centavos de real).
 - Frontend (seletor de moeda, status com id e prazo): Fase 3, fora desta change.

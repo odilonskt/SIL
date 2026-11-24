@@ -6,14 +6,10 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   PayloadTooLargeException,
   Post,
-  Query,
   RawBody,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -26,8 +22,6 @@ import type { Request } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { CreatePublicationPackCheckoutDto } from './dto/create-publication-pack-checkout.dto';
@@ -63,7 +57,7 @@ export class PaymentsController {
     description:
       'Só os pagamentos do próprio usuário. `id` é o número da transação (o mesmo do checkout e do ' +
       'recibo); `currency` em ISO 4217 minúsculo e `amountInMinor` na menor unidade da moeda; ' +
-      '`expiresAt` é o fim do prazo do checkout Stripe (null no Mercado Pago).',
+      '`expiresAt` é o fim do prazo do checkout.',
   })
   @ApiResponse({ status: 200, description: 'Até 50 pagamentos, mais recentes primeiro' })
   getMyPaymentHistory(@CurrentUser() user: AuthenticatedUser) {
@@ -73,11 +67,11 @@ export class PaymentsController {
   @Post('checkout')
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Cria um checkout de plano (Mercado Pago em BRL ou Stripe em moeda habilitada)',
+    summary: 'Cria um checkout de plano na Stripe (BRL por padrão, ou a moeda habilitada pedida)',
     description:
-      'Stripe: `currency` obrigatória, precisa estar em STRIPE_ENABLED_CURRENCIES e ter PlanPrice no ' +
-      'plano; o checkout vence em STRIPE_CHECKOUT_TTL_MINUTES. Devolve `checkoutUrl` e `transactionId` ' +
-      '(o `Payment.id`).',
+      '`currency` é opcional (padrão brl), precisa estar em STRIPE_ENABLED_CURRENCIES e ter PlanPrice no ' +
+      'plano; o checkout vence em STRIPE_CHECKOUT_TTL_MINUTES. Devolve `checkoutUrl`, `transactionId` ' +
+      '(o `Payment.id`) e `expiresAt` (fim do prazo da sessão). `provider` só aceita "stripe".',
   })
   @ApiBadRequestResponse({
     description: 'Moeda desabilitada, sem preço no plano ou dados inválidos',
@@ -90,7 +84,7 @@ export class PaymentsController {
   ) {
     // `req.ip` já respeita TRUST_PROXY_HOPS (applyTrustProxy em main.ts): sem proxy
     // confiável, não usa X-Forwarded-For forjável; com N hops, pega o cliente real.
-    return this.service.createCheckout(user.userId, dto.planId, dto.provider, dto.currency, req.ip);
+    return this.service.createCheckout(user.userId, dto.planId, dto.currency, req.ip);
   }
 
   @Post('publication-pack/checkout')
@@ -119,52 +113,7 @@ export class PaymentsController {
     return this.service.createPublicationPackCheckout(user.userId, dto.offerId, req.ip);
   }
 
-  // Só ADMIN (RolesGuard no servidor). Mantém o throttling padrão (não é webhook).
-  @UseGuards(RolesGuard)
-  @Roles('ADMIN')
-  @Post('webhook-events/:id/reprocess')
-  @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'ADMIN: reprocessa um evento de webhook do Mercado Pago em FAILED' })
-  reprocessWebhookEvent(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.service.reprocessWebhookEvent(id, user.userId);
-  }
-
-  // Sem limite por IP: notificações do Mercado Pago saem de um pool de IPs
-  // compartilhado entre todos os lojistas que usam a plataforma deles, então
-  // throttlar por IP aqui poderia derrubar webhooks legítimos por causa do
-  // tráfego de outra loja. A segurança dessa rota já vem da verificação de
-  // assinatura em PaymentsService, não de rate limiting.
-  // @SkipThrottle({default:true}) sozinho só pula o throttler "default" — o
-  // ThrottlerGuard global confere TODOS os throttlers cadastrados (inclusive
-  // "api-key") em toda rota, então sem listar "api-key" aqui também essa
-  // rota continuaria limitada por ele (e falhando se o Redis cair).
-  @SkipThrottle({ default: true, 'api-key': true })
-  @Public()
-  @Post('webhooks/mercadopago')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Webhook do Mercado Pago (autenticado por x-signature, não por JWT)' })
-  async mercadoPagoWebhook(
-    @Query('data.id') dataId: string,
-    @Headers('x-signature') xSignature: string,
-    @Headers('x-request-id') xRequestId: string,
-  ) {
-    if (!dataId || !xSignature || !xRequestId) {
-      throw new BadRequestException('Notificação inválida: faltam parâmetros obrigatórios');
-    }
-
-    return this.service.handleMercadoPagoWebhook({
-      dataId,
-      xSignature,
-      xRequestId,
-    });
-  }
-
-  // Mesmo raciocínio do webhook do Mercado Pago (e do Discord, ver
-  // DiscordBotController): os IPs da Stripe são compartilhados entre todos os
+  // Mesmo raciocínio do webhook do Discord (ver DiscordBotController): os IPs da Stripe são compartilhados entre todos os
   // lojistas que usam a plataforma deles, então throttlar por IP derrubaria
   // webhooks legítimos por tráfego de outro lojista. A segurança vem da
   // verificação de assinatura (Stripe-Signature) em PaymentsService, não de
