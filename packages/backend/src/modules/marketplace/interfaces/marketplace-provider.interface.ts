@@ -1,6 +1,45 @@
 export interface AffiliateLinkInput {
   productUrl: string;
   affiliateTag: string;
+  /** Sub-IDs de atribuição (ex.: o id do SalesPostTarget, #479). Só providers com suporte os usam. */
+  subIds?: string[];
+}
+
+/** Filtros da descoberta de ofertas pela API oficial do marketplace (#479). */
+export interface OfferSearchFilter {
+  keyword: string;
+  minPrice?: number;
+  maxPrice?: number;
+  /** Desconto mínimo em % (0-100), calculado sobre o preço anterior informado pela API. */
+  minDiscountPercent?: number;
+  /** Página da API, a partir de 1. */
+  page?: number;
+  /** Itens por página; o provider aplica o teto da API. */
+  limit?: number;
+}
+
+export interface DiscoveredOffer {
+  externalId: string;
+  title: string;
+  price: number;
+  originalPrice?: number;
+  discountPercent?: number;
+  imageUrl?: string;
+  /** Link de afiliado já devolvido pela API (sem sub-ID). */
+  offerLink: string;
+  /** Quando o preço foi lido da API: oferta com preço velho não é publicada sozinha. */
+  priceCheckedAt: Date;
+}
+
+export interface OfferSearchPage {
+  offers: DiscoveredOffer[];
+  page: number;
+  hasNextPage: boolean;
+}
+
+/** Provider que descobre ofertas sozinho, sem o cliente colar o link. */
+export interface OfferSearchProvider {
+  searchOffers(filter: OfferSearchFilter): Promise<OfferSearchPage>;
 }
 
 export interface AffiliateLinkResult {
