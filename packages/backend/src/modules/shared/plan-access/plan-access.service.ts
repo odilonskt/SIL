@@ -32,10 +32,11 @@ export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
 /**
- * Status que NÃO consomem a cota de publicações (#63): rascunho nunca saiu, e CANCELED só vem de rascunho
- * rejeitado. Por exclusão, de propósito: um status novo (ex.: envio assistido) conta por padrão.
+ * Status que NÃO consomem a cota de publicações: rascunho nunca saiu (#63), CANCELED só vem de rascunho rejeitado
+ * e FAILED não chegou ao canal (#69: campanha com canal quebrado não pode esgotar o mês). Por exclusão, de
+ * propósito: um status novo (ex.: envio assistido) conta por padrão.
  */
-export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
+export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED', 'FAILED'] as const;
 
 /**
  * Plataformas que o plano libera por acompanharem outra (#176): `WHATSAPP_ASSISTED` (envio assistido, sem API) vale
