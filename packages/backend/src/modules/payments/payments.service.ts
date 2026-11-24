@@ -109,20 +109,30 @@ interface ReversalInput {
 }
 
 /**
- * Fim do novo período (#93). Renovar o MESMO plano com assinatura ainda vigente soma o ciclo ao
- * vencimento atual, então pagar antes do fim não perde dias. Troca de plano e assinatura vencida
- * contam a partir de agora (pró-rata de troca é a #102).
+ * Período que um pagamento aprovado compra (#93, #101). Renovar o MESMO plano com assinatura ainda vigente soma o
+ * ciclo ao vencimento atual (o período novo começa onde o anterior termina), então pagar antes do fim não perde
+ * dias. Troca de plano e assinatura vencida contam a partir de agora (pró-rata de troca é a #102).
  */
+export function renewalPeriod(
+  previous: { planId: string; expiresAt: Date | null } | null,
+  plan: { id: string; billingCycle: string },
+  now: Date,
+): { periodStart: Date; expiresAt: Date } {
+  const stillValid =
+    previous?.planId === plan.id && !!previous.expiresAt && previous.expiresAt > now;
+  const periodStart = new Date(stillValid ? previous.expiresAt! : now);
+  const expiresAt = new Date(periodStart);
+  expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+  return { periodStart, expiresAt };
+}
+
+/** Fim do novo período (#93). */
 export function renewalExpiry(
   previous: { planId: string; expiresAt: Date | null } | null,
   plan: { id: string; billingCycle: string },
   now: Date,
 ): Date {
-  const stillValid =
-    previous?.planId === plan.id && !!previous.expiresAt && previous.expiresAt > now;
-  const expiresAt = new Date(stillValid ? previous.expiresAt! : now);
-  expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
-  return expiresAt;
+  return renewalPeriod(previous, plan, now).expiresAt;
 }
 
 const PLAN_SELECT = {
@@ -770,13 +780,25 @@ export class PaymentsService {
     });
 
     const startedAt = new Date();
-    const expiresAt = renewalExpiry(previousSubscription, plan, startedAt);
+    const { periodStart, expiresAt } = renewalPeriod(previousSubscription, plan, startedAt);
+    const period = {
+      currentPeriodStart: periodStart,
+      currentPeriodEnd: expiresAt,
+      provider: STRIPE,
+    };
 
     // Trava a assinatura antes do pagamento (mesma ordem dos demais fluxos: sem deadlock).
     await tx.subscription.upsert({
       where: { userId: local.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
-      create: { userId: local.userId, planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
+      create: {
+        userId: local.userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+        ...period,
+      },
     });
 
     // CONFIRMED vence EXPIRED/FAILED (corrida com a expiração, nova tentativa de cartão).
@@ -788,6 +810,8 @@ export class PaymentsService {
         externalReference: event.paymentExternalReference,
         providerPaymentIntentId: event.providerPaymentIntentId,
         planId: plan.id,
+        periodStart,
+        periodEnd: expiresAt,
       },
     });
 
@@ -1041,10 +1065,18 @@ export class PaymentsService {
     if (expiresAt.getTime() <= Date.now()) {
       return; // O período pago já acabou: nada a devolver (o pagamento volta a CONFIRMED só no histórico).
     }
+    const period = { currentPeriodStart: startedAt, currentPeriodEnd: expiresAt };
     await tx.subscription.upsert({
       where: { userId: local.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
-      create: { userId: local.userId, planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
+      create: {
+        userId: local.userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+        ...period,
+      },
     });
   }
 
@@ -1143,17 +1175,23 @@ export class PaymentsService {
     });
 
     const startedAt = new Date();
-    const expiresAt = renewalExpiry(previousSubscription, plan, startedAt);
+    const { periodStart, expiresAt } = renewalPeriod(previousSubscription, plan, startedAt);
+    const period = {
+      currentPeriodStart: periodStart,
+      currentPeriodEnd: expiresAt,
+      provider: PROVIDER,
+    };
 
     await tx.subscription.upsert({
       where: { userId: reference.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
       create: {
         userId: reference.userId,
         planId: plan.id,
         status: 'ACTIVE',
         startedAt,
         expiresAt,
+        ...period,
       },
     });
 
@@ -1162,6 +1200,8 @@ export class PaymentsService {
       externalReference,
       amount: payment.transaction_amount,
       amountInMinor: paidCents,
+      periodStart,
+      periodEnd: expiresAt,
     });
 
     await tx.auditLog.create({
@@ -1429,7 +1469,14 @@ export class PaymentsService {
   // `Payment.id`, IP e planId preservados).
   private promotePendingPayment(
     db: Pick<PrismaService, 'payment'>,
-    input: { pendingId: string; externalReference: string; amount: number; amountInMinor: number },
+    input: {
+      pendingId: string;
+      externalReference: string;
+      amount: number;
+      amountInMinor: number;
+      periodStart?: Date;
+      periodEnd?: Date;
+    },
   ) {
     return db.payment.update({
       where: { id: input.pendingId },
@@ -1440,6 +1487,8 @@ export class PaymentsService {
         currency: MERCADOPAGO_CURRENCY,
         status: 'CONFIRMED',
         confirmedAt: new Date(),
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
       },
     });
   }

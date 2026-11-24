@@ -37,6 +37,22 @@ describe('PaymentsService webhook do Mercado Pago: integridade', () => {
       expect(ctx.getEvent('mercadopago', '999:approved')).toMatchObject({ status: 'PROCESSED' });
     });
 
+    it('aprovado grava o período corrente na assinatura e no pagamento (#101)', async () => {
+      ctx.setProviderPayment(mpPayment({ status: 'approved' }));
+      await ctx.deliver('999');
+
+      const { update, create } = ctx.prisma.subscription.upsert.mock.calls[0][0];
+      for (const data of [update, create]) {
+        expect(data.provider).toBe('mercadopago');
+        expect(data.currentPeriodStart).toBeInstanceOf(Date);
+        expect(data.currentPeriodEnd).toEqual(data.expiresAt);
+      }
+      expect(ctx.getPayment('999')).toMatchObject({
+        periodStart: update.currentPeriodStart,
+        periodEnd: update.currentPeriodEnd,
+      });
+    });
+
     it.each(['pending', 'in_process', 'authorized', 'rejected', 'cancelled', 'in_mediation'])(
       'status não terminal "%s" responde 200 sem gravar evento nem efeito',
       async (status) => {
