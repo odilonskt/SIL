@@ -86,7 +86,6 @@
     "zod": "^4.2.1"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.17",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "6.9.1",
@@ -108,8 +107,7 @@
     "jest-environment-jsdom": "^30.5.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.18",
-    "typescript": "5.9.3",
-    "wrangler": "^4.161.0"
+    "typescript": "5.9.3"
   },
   "exclude": [
     "node_modules"
