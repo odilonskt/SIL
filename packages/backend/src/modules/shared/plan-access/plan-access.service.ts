@@ -127,6 +127,22 @@ export class PlanAccessService {
   }
 
   /**
+   * Assinatura paga vencida volta ao plano FREE (#93), pelo mesmo caminho do estorno (`revokePaidPlan`).
+   * Idempotente: depois de rebaixada, a assinatura é FREE sem `expiresAt` e some do filtro.
+   * shortcut: um usuário por vez (sem transação em lote); se o volume crescer, agrupar em lotes.
+   */
+  async expireOverdueSubscriptions(now: Date = new Date()): Promise<{ expired: number }> {
+    const overdue = await this.prisma.subscription.findMany({
+      where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
+      select: { userId: true },
+    });
+    for (const { userId } of overdue) {
+      await this.revokePaidPlan(userId);
+    }
+    return { expired: overdue.length };
+  }
+
+  /**
    * Checagem compartilhada por qualquer fluxo que dispare uma automação
    * (campanhas, sales posts): conta desativada nunca pode disparar
    * publicações, mesmo com assinatura/plano em dia.

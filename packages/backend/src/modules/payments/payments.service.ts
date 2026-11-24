@@ -368,7 +368,9 @@ export class PaymentsService {
       }),
     ]);
 
-    return { subscription, payments };
+    // Vigente ou vencida (ainda não rebaixada pelo job diário): a tela não deve mostrar ACTIVE de assinatura morta.
+    const expired = !!subscription?.expiresAt && subscription.expiresAt.getTime() < Date.now();
+    return { subscription: subscription && { ...subscription, expired }, payments };
   }
 
   /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */

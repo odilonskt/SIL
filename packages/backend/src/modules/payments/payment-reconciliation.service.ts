@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
 
@@ -43,6 +44,7 @@ export class PaymentReconciliationService {
     private readonly config: ConfigService,
     private readonly mercadoPagoProvider: MercadoPagoProvider,
     private readonly notifications: NotificationsService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   /**
@@ -50,12 +52,16 @@ export class PaymentReconciliationService {
    * retenta) e restrito ao necessário: Mercado Pago (`expiresAt` nulo), pagamentos confirmados e os ainda no
    * prazo não são tocados. Pagamento confirmado depois ainda vira CONFIRMED (a confirmação vence a expiração).
    */
-  async expirePending(now: Date = new Date()): Promise<{ expired: number }> {
+  async expirePending(
+    now: Date = new Date(),
+  ): Promise<{ expired: number; expiredSubscriptions: number }> {
     const result = await this.prisma.payment.updateMany({
       where: { status: 'PENDING', expiresAt: { lt: now } },
       data: { status: 'EXPIRED' },
     });
-    return { expired: result.count };
+    // Mesmo job diário: assinatura paga vencida volta ao plano FREE (#93).
+    const subs = await this.planAccess.expireOverdueSubscriptions(now);
+    return { expired: result.count, expiredSubscriptions: subs.expired };
   }
 
   async reconcile(now: Date = new Date()): Promise<ReconciliationSummary> {

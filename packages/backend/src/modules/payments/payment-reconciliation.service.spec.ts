@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { PaymentReconciliationService } from './payment-reconciliation.service';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
@@ -33,14 +34,16 @@ function build(remotePayments: unknown[], days?: number, truncated = false) {
     searchPayments: jest.fn().mockResolvedValue({ payments: remotePayments, truncated }),
   };
   const notifications = { create: jest.fn() };
+  const planAccess = { expireOverdueSubscriptions: jest.fn().mockResolvedValue({ expired: 0 }) };
   const config = { get: jest.fn((k: string) => (k === 'RECONCILE_DAYS' ? days : undefined)) };
   const service = new PaymentReconciliationService(
     prisma as unknown as PrismaService,
     config as unknown as ConfigService,
     provider as unknown as MercadoPagoProvider,
     notifications as unknown as NotificationsService,
+    planAccess as unknown as PlanAccessService,
   );
-  return { prisma, provider, notifications, service };
+  return { prisma, provider, notifications, planAccess, service };
 }
 
 describe('PaymentReconciliationService', () => {
@@ -318,7 +321,7 @@ describe('PaymentReconciliationService', () => {
 
       const result = await service.expirePending(NOW);
 
-      expect(result).toEqual({ expired: 3 });
+      expect(result).toEqual({ expired: 3, expiredSubscriptions: 0 });
       expect(payment.updateMany).toHaveBeenCalledWith({
         where: { status: 'PENDING', expiresAt: { lt: NOW } },
         data: { status: 'EXPIRED' },
@@ -337,9 +340,23 @@ describe('PaymentReconciliationService', () => {
       expect(call.data).toEqual({ status: 'EXPIRED' });
     });
 
+    it('rebaixa assinaturas pagas vencidas no mesmo job (#93)', async () => {
+      const { prisma, planAccess, service } = build([]);
+      (prisma as unknown as { payment: unknown }).payment = {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      };
+      planAccess.expireOverdueSubscriptions.mockResolvedValue({ expired: 2 });
+
+      await expect(service.expirePending(NOW)).resolves.toEqual({
+        expired: 0,
+        expiredSubscriptions: 2,
+      });
+      expect(planAccess.expireOverdueSubscriptions).toHaveBeenCalledWith(NOW);
+    });
+
     it('é idempotente: sem vencidos devolve 0', async () => {
       const { service } = buildExpiry(0);
-      await expect(service.expirePending(NOW)).resolves.toEqual({ expired: 0 });
+      await expect(service.expirePending(NOW)).resolves.toEqual({ expired: 0, expiredSubscriptions: 0 });
     });
   });
 });
