@@ -1,8 +1,12 @@
 "use client";
 
+import { LazyMotion } from "motion/react";
 import { ThemeProvider } from "next-themes";
 
 import { AuthProvider } from "../components/auth/auth-provider";
+
+// Componentes com `m.*` animam só depois que este chunk chega; até lá renderizam o estado final, sem salto.
+const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
 
 export function Providers({
   children,
@@ -19,7 +23,9 @@ export function Providers({
       enableSystem
       disableTransitionOnChange
     >
-      <AuthProvider>{children}</AuthProvider>
+      <LazyMotion features={loadMotionFeatures}>
+        <AuthProvider>{children}</AuthProvider>
+      </LazyMotion>
     </ThemeProvider>
   );
 }

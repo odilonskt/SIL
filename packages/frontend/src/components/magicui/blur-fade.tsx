@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { motion, useInView, type MotionProps, type UseInViewOptions } from "motion/react";
+import { m, useInView, type MotionProps, type UseInViewOptions } from "motion/react";
 
 import { useMotionPreferences } from "@/lib/motion";
 
@@ -57,7 +57,7 @@ export function BlurFade({
 
   const hidden = belowFold && !seen;
   return (
-    <motion.div
+    <m.div
       ref={ref}
       initial={false}
       animate={
@@ -70,6 +70,6 @@ export function BlurFade({
       {...props}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

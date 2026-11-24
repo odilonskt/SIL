@@ -1,7 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 
 import { MOTION_DURATION, MOTION_EASE, useMotionPreferences } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function AnimatedIcon({
     );
   }
   return (
-    <motion.span
+    <m.span
       data-animated="true"
       className="inline-flex"
       whileHover={{ scale: 1.15, rotate: 6 }}
@@ -40,6 +40,6 @@ export function AnimatedIcon({
       transition={{ duration: MOTION_DURATION.base, ease: MOTION_EASE.standard }}
     >
       {icon}
-    </motion.span>
+    </m.span>
   );
 }
