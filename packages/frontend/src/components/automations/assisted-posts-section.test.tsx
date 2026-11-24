@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { AssistedPostsSection } from "./assisted-posts-section";
 
@@ -42,7 +43,7 @@ describe("AssistedPostsSection", () => {
   });
 
   it("mostra o texto da API, o link wa.me da API e o rótulo sem valor cru", async () => {
-    render(<AssistedPostsSection />);
+    renderWithIntl(<AssistedPostsSection />);
     expect(await screen.findByText(/Oferta & mais/)).toBeTruthy();
     expect(screen.getByText(/WhatsApp \(envio assistido\)/)).toBeTruthy();
     expect(screen.queryByText("WHATSAPP_ASSISTED")).toBeNull();
@@ -53,7 +54,7 @@ describe("AssistedPostsSection", () => {
 
   it("confirma uma vez só com clique duplo", async () => {
     mocked.post.mockResolvedValue({ data: {} });
-    render(<AssistedPostsSection />);
+    renderWithIntl(<AssistedPostsSection />);
     const button = await screen.findByRole("button", { name: "Já enviei" });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -67,7 +68,7 @@ describe("AssistedPostsSection", () => {
       response: { status: 409, data: {} },
     });
     mocked.post.mockRejectedValue(err);
-    render(<AssistedPostsSection />);
+    renderWithIntl(<AssistedPostsSection />);
     fireEvent.click(await screen.findByRole("button", { name: "Já enviei" }));
     expect(await screen.findByText("Este envio já foi confirmado.")).toBeTruthy();
   });

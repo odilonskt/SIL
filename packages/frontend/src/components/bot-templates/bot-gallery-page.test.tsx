@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { BotGalleryPage } from "./bot-gallery-page";
 
@@ -60,7 +62,7 @@ describe("BotGalleryPage", () => {
 
   it("mostra o bot, o rótulo da plataforma e o uso do plano", async () => {
     mockGets({ used: 1, limit: 3 });
-    render(<BotGalleryPage />);
+    renderWithIntl(<BotGalleryPage />);
     expect(await screen.findByText("Ofertas Tech")).toBeTruthy();
     expect(screen.getByText(/Você usa 1 de 3 bots/)).toBeTruthy();
     expect(screen.getByText("WhatsApp (grupos)")).toBeTruthy();
@@ -69,7 +71,7 @@ describe("BotGalleryPage", () => {
 
   it("plano sem bots: avisa e não deixa usar", async () => {
     mockGets({ used: 0, limit: 0 });
-    render(<BotGalleryPage />);
+    renderWithIntl(<BotGalleryPage />);
     expect(await screen.findByText("Seu plano não inclui bots prontos.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Usar este bot" }).hasAttribute("disabled")).toBe(
       true
@@ -78,7 +80,7 @@ describe("BotGalleryPage", () => {
 
   it("teto atingido: não deixa usar", async () => {
     mockGets({ used: 3, limit: 3 });
-    render(<BotGalleryPage />);
+    renderWithIntl(<BotGalleryPage />);
     expect(
       (await screen.findByRole("button", { name: "Usar este bot" })).hasAttribute("disabled")
     ).toBe(true);
@@ -87,7 +89,7 @@ describe("BotGalleryPage", () => {
   it("cria a campanha uma vez só com clique duplo e avisa que é rascunho", async () => {
     mockGets({ used: 0, limit: 3 });
     post.mockResolvedValue({ data: { id: "camp-1", name: "Ofertas Tech", status: "DRAFT" } });
-    render(<BotGalleryPage />);
+    renderWithIntl(<BotGalleryPage />);
     await openWizard();
     const create = screen.getByRole("button", { name: "Criar o bot" });
     fireEvent.click(create);
@@ -102,7 +104,7 @@ describe("BotGalleryPage", () => {
   it("403 do teto: mostra a mensagem do backend", async () => {
     mockGets({ used: 0, limit: 3 });
     post.mockRejectedValue(httpError(403, "Limite de 3 bots ativos do seu plano atingido"));
-    render(<BotGalleryPage />);
+    renderWithIntl(<BotGalleryPage />);
     await openWizard();
     fireEvent.click(screen.getByRole("button", { name: "Criar o bot" }));
     expect(await screen.findByText("Limite de 3 bots ativos do seu plano atingido")).toBeTruthy();
@@ -111,7 +113,7 @@ describe("BotGalleryPage", () => {
   it("404: mensagem clara", async () => {
     mockGets({ used: 0, limit: 3 });
     post.mockRejectedValue(httpError(404, "Bot não encontrado"));
-    render(<BotGalleryPage />);
+    renderWithIntl(<BotGalleryPage />);
     await openWizard();
     fireEvent.click(screen.getByRole("button", { name: "Criar o bot" }));
     await waitFor(() => expect(screen.getByText(/Bot ou grupo não encontrado/)).toBeTruthy());

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { AutomationsPage } from "./automations-page";
 
@@ -67,7 +68,7 @@ describe("AutomationsPage menu de ações da campanha", () => {
 
   it("Pausar e Editar ficam no menu; Publicar agora continua visível", async () => {
     mockedApi.patch.mockResolvedValue({ data: {} });
-    render(<AutomationsPage />);
+    renderWithIntl(<AutomationsPage />);
 
     expect(await screen.findByRole("button", { name: "Publicar agora" })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Campanha X" }), {

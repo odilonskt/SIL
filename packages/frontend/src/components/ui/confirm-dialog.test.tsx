@@ -1,11 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { ConfirmDialog } from "./confirm-dialog";
 
 function renderDialog(props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) {
   const onConfirm = jest.fn();
   const onCancel = jest.fn();
-  render(
+  renderWithIntl(
     <ConfirmDialog
       open
       title="Trocar papel de Ana?"
