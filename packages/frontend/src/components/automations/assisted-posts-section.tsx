@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -10,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
-import { PLATFORM_LABEL, type SalesPost, type SalesPostStatus } from "./types";
+import type { SalesPost, SalesPostStatus } from "./types";
 
 interface AssistedTarget {
   id: string;
@@ -23,13 +25,14 @@ interface AssistedPost extends Omit<SalesPost, "targets"> {
   targets: AssistedTarget[];
 }
 
-const CONFIRM_ERRORS: Record<number, string> = {
-  404: "Destino não encontrado. Atualize a página.",
-  409: "Este envio já foi confirmado.",
-};
-
 /** Posts em modo assistido: a pessoa envia pelo próprio WhatsApp e confirma aqui. */
 export function AssistedPostsSection(): React.JSX.Element {
+  const t = useTranslations("AssistedPosts");
+  const tPlatform = useTranslations("Platforms");
+  const confirmErrors: Record<number, string> = {
+    404: t("targetNotFound"),
+    409: t("alreadyConfirmed"),
+  };
   const [posts, setPosts] = useState<AssistedPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,11 +50,11 @@ export function AssistedPostsSection(): React.JSX.Element {
       );
       setPosts(details);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao carregar os envios assistidos"));
+      setError(getApiErrorMessage(err, t("loadError")));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -62,7 +65,7 @@ export function AssistedPostsSection(): React.JSX.Element {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
     } catch {
-      setError("Não foi possível copiar. Selecione o texto e copie manualmente.");
+      setError(t("copyError"));
     }
   };
 
@@ -78,8 +81,8 @@ export function AssistedPostsSection(): React.JSX.Element {
     } catch (err) {
       const status = getApiErrorStatus(err);
       setError(
-        (status === undefined ? undefined : CONFIRM_ERRORS[status]) ??
-          getApiErrorMessage(err, "Erro ao confirmar o envio")
+        (status === undefined ? undefined : confirmErrors[status]) ??
+          getApiErrorMessage(err, t("confirmError"))
       );
       if (status === 404 || status === 409) {
         await load();
@@ -99,7 +102,7 @@ export function AssistedPostsSection(): React.JSX.Element {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Aguardando você enviar</CardTitle>
+        <CardTitle className="text-lg">{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {error && (
@@ -107,25 +110,22 @@ export function AssistedPostsSection(): React.JSX.Element {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <p className="text-xs text-muted-foreground">
-          O sistema não publica nestes grupos. Abra no WhatsApp, escolha o grupo, envie e depois
-          confirme aqui.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("intro")}</p>
         <ul className="space-y-3">
           {posts.flatMap((post) =>
             post.targets
-              .filter((t) => t.status === "ASSISTED" && t.assisted)
-              .map((t) => (
-                <li key={t.id} className="rounded-lg border border-border p-3">
+              .filter((target) => target.status === "ASSISTED" && target.assisted)
+              .map((target) => (
+                <li key={target.id} className="rounded-lg border border-border p-3">
                   <Badge variant="outline">
-                    {PLATFORM_LABEL[t.connection.platform]} · {t.connection.label}
+                    {tPlatform(target.connection.platform)} · {target.connection.label}
                   </Badge>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                    {t.assisted?.text}
+                    {target.assisted?.text}
                   </p>
                   {post.imageUrl && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      A imagem não vai no link: baixe-a e anexe na conversa.{" "}
+                      {t("imageNote")}{" "}
                       <a
                         href={post.imageUrl}
                         download
@@ -133,33 +133,33 @@ export function AssistedPostsSection(): React.JSX.Element {
                         rel="noopener noreferrer"
                         className="text-foreground underline underline-offset-4"
                       >
-                        Baixar imagem
+                        {t("downloadImage")}
                       </a>
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <a
-                      href={t.assisted?.waMeUrl}
+                      href={target.assisted?.waMeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={buttonVariants({ size: "sm" })}
                     >
-                      Abrir no WhatsApp
+                      {t("openWhatsapp")}
                     </a>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => void copy(t.id, t.assisted?.text ?? "")}
+                      onClick={() => void copy(target.id, target.assisted?.text ?? "")}
                     >
-                      {copiedId === t.id ? "Copiado" : "Copiar"}
+                      {copiedId === target.id ? t("copied") : t("copy")}
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       disabled={confirmingId !== null}
-                      onClick={() => void confirm(post.id, t.id)}
+                      onClick={() => void confirm(post.id, target.id)}
                     >
-                      Já enviei
+                      {t("sent")}
                     </Button>
                   </div>
                 </li>

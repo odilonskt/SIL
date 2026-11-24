@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,6 @@ interface BotActivationWizardProps {
   onActivated: () => void;
 }
 
-const ACTIVATE_ERRORS: Record<number, string> = {
-  404: "Bot ou grupo não encontrado. Atualize a página e tente de novo.",
-};
-
 /**
  * Assistente do cliente: bot escolhido, grupo (QR Code e declaração, pelos cartões da Z-API) e criação da campanha.
  * Não decide regra de plano nem de limite: o backend recusa e a tela só mostra a mensagem.
@@ -36,6 +33,8 @@ export function BotActivationWizard({
   onCancel,
   onActivated,
 }: Readonly<BotActivationWizardProps>): React.JSX.Element {
+  const t = useTranslations("BotTemplates.wizard");
+  const activateErrors: Record<number, string> = { 404: t("notFound") };
   const [consent, setConsent] = useState<ZapiConsent | null>(null);
   const [connections, setConnections] = useState<ZapiConnection[]>([]);
   const [auth, setAuth] = useState<ZapiChannelAuth | null>(null);
@@ -58,13 +57,13 @@ export function BotActivationWizard({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(getApiErrorMessage(err, "Erro ao carregar seus grupos"));
+          setError(getApiErrorMessage(err, t("loadError")));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const activate = async () => {
     if (!chosenId || isSaving) {
@@ -78,8 +77,8 @@ export function BotActivationWizard({
     } catch (err) {
       const status = getApiErrorStatus(err);
       setError(
-        (status === undefined ? undefined : ACTIVATE_ERRORS[status]) ??
-          getApiErrorMessage(err, "Erro ao criar o bot")
+        (status === undefined ? undefined : activateErrors[status]) ??
+          getApiErrorMessage(err, t("createError"))
       );
     } finally {
       setIsSaving(false);
@@ -90,18 +89,22 @@ export function BotActivationWizard({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Bot criado como rascunho</CardTitle>
+          <CardTitle className="text-lg">{t("createdTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
-            A campanha <strong>{created.name}</strong> ainda não publicou nada. Revise e ative em{" "}
-            <Link href="/automations" className="underline underline-offset-4">
-              Automações
-            </Link>
-            .
+            {t.rich("createdBody", {
+              name: created.name,
+              strong: (chunks) => <strong>{chunks}</strong>,
+              link: (chunks) => (
+                <Link href="/automations" className="underline underline-offset-4">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
           <Button variant="outline" onClick={onCancel}>
-            Voltar aos bots
+            {t("back")}
           </Button>
         </CardContent>
       </Card>
@@ -114,11 +117,11 @@ export function BotActivationWizard({
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Usar o bot: {bot.name}</CardTitle>
+          <CardTitle className="text-lg">{t("title", { name: bot.name })}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>{bot.description}</p>
-          <p>Publica a cada {bot.intervalMinutes} minutos, dentro dos limites do seu plano.</p>
+          <p>{t("interval", { minutes: bot.intervalMinutes })}</p>
         </CardContent>
       </Card>
 
@@ -130,7 +133,7 @@ export function BotActivationWizard({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">1. Escolha o grupo</CardTitle>
+          <CardTitle className="text-lg">{t("step1")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {activeConnections.length > 0 && (
@@ -144,7 +147,7 @@ export function BotActivationWizard({
                     aria-pressed={chosenId === c.id}
                     onClick={() => setChosenId(c.id)}
                   >
-                    {chosenId === c.id ? "Escolhido" : "Usar este grupo"}
+                    {chosenId === c.id ? t("chosen") : t("useGroup")}
                   </Button>
                 </li>
               ))}
@@ -152,7 +155,7 @@ export function BotActivationWizard({
           )}
           {!showNew && (
             <Button variant="outline" size="sm" onClick={() => setShowNew(true)}>
-              Conectar um novo grupo
+              {t("newGroup")}
             </Button>
           )}
         </CardContent>
@@ -177,10 +180,10 @@ export function BotActivationWizard({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={!chosenId || isSaving} onClick={() => void activate()}>
-          {isSaving ? "Criando..." : "Criar o bot"}
+          {isSaving ? t("creating") : t("create")}
         </Button>
         <Button variant="outline" onClick={onCancel} disabled={isSaving}>
-          Cancelar
+          {t("cancel")}
         </Button>
       </div>
     </div>

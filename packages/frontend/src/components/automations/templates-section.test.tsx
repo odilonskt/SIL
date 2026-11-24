@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { TemplatesSection } from "./templates-section";
 import type { ContentTemplate } from "./types";
@@ -36,7 +37,7 @@ const sampleTemplate: ContentTemplate = {
 
 function openMenu() {
   const onChanged = jest.fn();
-  render(
+  renderWithIntl(
     <TemplatesSection
       templates={[sampleTemplate]}
       previewProduct={undefined}

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 
-import { PLATFORM_LABEL, type SocialPlatform } from "@/components/automations/types";
-import { PLAN_TIER_LABEL } from "@/components/settings/types";
+import type { SocialPlatform } from "@/components/automations/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,7 +31,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 
 import {
   APPROVAL_MODES,
-  botTemplateSchema,
+  createBotTemplateSchema,
   TIERS,
   type BotTemplateFormData,
 } from "./bot-template-schema";
@@ -43,27 +43,40 @@ import {
   type BotTemplateInput,
 } from "./bot-templates-api";
 
-const APPROVAL_LABEL: Record<(typeof APPROVAL_MODES)[number], string> = {
-  AUTOMATIC: "Automático",
-  SEMI_AUTOMATIC: "Semi-automático (requer aprovação)",
-  MANUAL: "Manual",
-};
-
 /** Produto fictício da prévia; variáveis do backend (`content/utils/render-template.ts`). */
 const EXAMPLE_FACTS: Record<string, string> = {
-  nome: "Fone Bluetooth Exemplo",
+  nome: "",
   preco: "R$ 129,90",
   preco_original: "R$ 179,90",
   desconto: "28%",
   link: "https://exemplo.com/r/abc123",
   cupom: "EXEMPLO10",
   validade: "31/12",
-  marketplace: "Marketplace",
+  marketplace: "",
 };
 
-export function renderExample(body: string): string {
-  return body.replace(/\{(\w+)\}/g, (match, key: string) => EXAMPLE_FACTS[key] ?? match);
+/** `names` traz o nome e o marketplace fictícios no idioma da tela; o resto da prévia é fixo. */
+export function renderExample(body: string, names: { nome: string; marketplace: string }): string {
+  const facts: Record<string, string> = { ...EXAMPLE_FACTS, ...names };
+  return body.replace(/\{(\w+)\}/g, (match, key: string) => facts[key] ?? match);
 }
+
+const PLATFORM_IDS: SocialPlatform[] = [
+  "TELEGRAM",
+  "DISCORD",
+  "WHATSAPP",
+  "WHATSAPP_ZAPI",
+  "WHATSAPP_ASSISTED",
+  "INSTAGRAM",
+  "X",
+  "TIKTOK_SHOP",
+  "POSTIZ",
+  "WECHAT",
+  "WEIBO",
+  "VK",
+  "LINE",
+  "NOTION",
+];
 
 const EMPTY: BotTemplateFormData = {
   name: "",
@@ -176,6 +189,7 @@ function OwnerPicker({
   initialName,
   onChange,
 }: Readonly<{ value: string; initialName?: string; onChange: (id: string) => void }>) {
+  const t = useTranslations("BotTemplates.form");
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<BotOwnerCandidate[]>([]);
   const [owner, setOwner] = useState<BotOwnerCandidate | null>(null);
@@ -187,27 +201,28 @@ function OwnerPicker({
       const users = await adminBotTemplatesApi.searchUsers(search);
       setResults(users);
       if (users.length === 0) {
-        setMessage("Nenhum usuário encontrado");
+        setMessage(t("noUsers"));
       }
     } catch (err) {
-      setMessage(getApiErrorMessage(err, "Erro ao buscar usuários"));
+      setMessage(getApiErrorMessage(err, t("searchError")));
     }
   };
 
-  let current = "Genérico do SIL (vale para todos)";
+  let current = t("ownerGeneric");
   if (value) {
     // Só o nome: o e-mail aparece apenas nos resultados da busca.
-    current = owner?.id === value ? owner.name : (initialName ?? `Cliente ${value}`);
+    current =
+      owner?.id === value ? owner.name : (initialName ?? t("clientFallback", { id: value }));
   }
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">Dono do bot</legend>
+      <legend className="mb-2 text-sm font-medium">{t("owner")}</legend>
       <p className="mb-2 text-sm text-muted-foreground">{current}</p>
       <div className="flex gap-2">
         <Input
-          aria-label="Buscar cliente por nome ou e-mail"
-          placeholder="Buscar cliente por nome ou e-mail"
+          aria-label={t("ownerSearch")}
+          placeholder={t("ownerSearch")}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -220,7 +235,7 @@ function OwnerPicker({
           }}
         />
         <Button type="button" variant="outline" onClick={() => void run()}>
-          Buscar
+          {t("search")}
         </Button>
         {value && (
           <Button
@@ -231,7 +246,7 @@ function OwnerPicker({
               onChange("");
             }}
           >
-            Tornar genérico
+            {t("makeGeneric")}
           </Button>
         )}
       </div>
@@ -259,6 +274,11 @@ function OwnerPicker({
 }
 
 export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: Props) {
+  const t = useTranslations("BotTemplates.form");
+  const tVal = useTranslations("BotTemplates.form.validation");
+  const tPlatform = useTranslations("Platforms");
+  const tTier = useTranslations("PlanTiers");
+  const schema = useMemo(() => createBotTemplateSchema((k, v) => tVal(k, v)), [tVal]);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [categories, setCategories] = useState<BotCategory[]>([]);
@@ -271,7 +291,7 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
     watch,
     formState: { errors },
   } = useForm<BotTemplateFormData>({
-    resolver: zodResolver(botTemplateSchema),
+    resolver: zodResolver(schema),
     defaultValues: EMPTY,
   });
 
@@ -285,9 +305,9 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
       .categories()
       .then(setCategories)
       .catch((err: unknown) => {
-        setError(getApiErrorMessage(err, "Erro ao carregar as categorias"));
+        setError(getApiErrorMessage(err, t("categoriesError")));
       });
-  }, [open, editing, reset]);
+  }, [open, editing, reset, t]);
 
   const onSubmit = async (data: BotTemplateFormData) => {
     setIsSaving(true);
@@ -300,11 +320,13 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
       onSaved(saved);
       onOpenChange(false);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao salvar o bot"));
+      setError(getApiErrorMessage(err, t("saveError")));
     } finally {
       setIsSaving(false);
     }
   };
+
+  const exampleNames = { nome: t("exampleName"), marketplace: t("exampleMarketplace") };
 
   const fieldError = (msg?: string) =>
     msg ? <p className="mt-1 text-sm text-destructive">{msg}</p> : null;
@@ -313,11 +335,8 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{editing ? "Editar bot pronto" : "Novo bot pronto"}</DialogTitle>
-          <DialogDescription>
-            Modelo que o cliente ativa na galeria de bots prontos. Sem dono, o bot vale para todos
-            os clientes do plano.
-          </DialogDescription>
+          <DialogTitle>{editing ? t("titleEdit") : t("titleNew")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         {error && (
@@ -329,25 +348,25 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
           <div>
             <Label htmlFor="bt-name" className="mb-2 block text-sm font-medium">
-              Nome
+              {t("name")}
             </Label>
             <Input id="bt-name" {...register("name")} disabled={isSaving} />
             {fieldError(errors.name?.message)}
           </div>
           <div>
             <Label htmlFor="bt-description" className="mb-2 block text-sm font-medium">
-              Descrição
+              {t("descriptionLabel")}
             </Label>
             <Input id="bt-description" {...register("description")} disabled={isSaving} />
             {fieldError(errors.description?.message)}
           </div>
           <div>
             <Label htmlFor="bt-body" className="mb-2 block text-sm font-medium">
-              Texto (variáveis:{" "}
-              {Object.keys(EXAMPLE_FACTS)
-                .map((k) => `{${k}}`)
-                .join(" ")}
-              )
+              {t("body", {
+                variables: Object.keys(EXAMPLE_FACTS)
+                  .map((k) => `{${k}}`)
+                  .join(" "),
+              })}
             </Label>
             <textarea
               id="bt-body"
@@ -357,14 +376,12 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
               disabled={isSaving}
             />
             {fieldError(errors.body?.message)}
-            <p className="mt-2 text-xs font-medium text-muted-foreground">
-              Exemplo (produto fictício)
-            </p>
+            <p className="mt-2 text-xs font-medium text-muted-foreground">{t("example")}</p>
             <p
               data-testid="bt-preview"
               className="whitespace-pre-wrap rounded-md border border-dashed border-border p-2 text-sm"
             >
-              {renderExample(watch("body"))}
+              {renderExample(watch("body"), exampleNames)}
             </p>
           </div>
 
@@ -373,7 +390,7 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
             control={control}
             render={({ field }) => (
               <ToggleList
-                legend="Categorias"
+                legend={t("categories")}
                 options={categories.map((c) => ({ id: c.id, label: c.name }))}
                 value={field.value}
                 onChange={field.onChange}
@@ -386,11 +403,8 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
             control={control}
             render={({ field }) => (
               <ToggleList
-                legend="Plataformas"
-                options={(Object.keys(PLATFORM_LABEL) as SocialPlatform[]).map((p) => ({
-                  id: p,
-                  label: PLATFORM_LABEL[p],
-                }))}
+                legend={t("platforms")}
+                options={PLATFORM_IDS.map((p) => ({ id: p, label: tPlatform(p) }))}
                 value={field.value}
                 onChange={field.onChange}
                 error={errors.platforms?.message}
@@ -400,19 +414,19 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-2 block text-sm font-medium">Plano mínimo</Label>
+              <Label className="mb-2 block text-sm font-medium">{t("minTier")}</Label>
               <Controller
                 name="minTier"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange} disabled={isSaving}>
-                    <SelectTrigger aria-label="Plano mínimo">
+                    <SelectTrigger aria-label={t("minTier")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {TIERS.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {PLAN_TIER_LABEL[t]}
+                      {TIERS.map((tier) => (
+                        <SelectItem key={tier} value={tier}>
+                          {tTier(tier)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -421,19 +435,19 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
               />
             </div>
             <div>
-              <Label className="mb-2 block text-sm font-medium">Aprovação</Label>
+              <Label className="mb-2 block text-sm font-medium">{t("approval")}</Label>
               <Controller
                 name="approvalMode"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange} disabled={isSaving}>
-                    <SelectTrigger aria-label="Aprovação">
+                    <SelectTrigger aria-label={t("approval")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {APPROVAL_MODES.map((m) => (
                         <SelectItem key={m} value={m}>
-                          {APPROVAL_LABEL[m]}
+                          {t(`approvalModes.${m}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -458,12 +472,12 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
           <div className="grid gap-4 sm:grid-cols-2">
             {(
               [
-                ["intervalMinutes", "Intervalo (minutos, mínimo 5)"],
-                ["repeatCooldownHours", "Não repetir produto por (horas)"],
-                ["minPrice", "Preço mínimo (opcional)"],
-                ["maxPrice", "Preço máximo (opcional)"],
-                ["minDiscountPercent", "Desconto mínimo % (opcional)"],
-                ["minRating", "Nota mínima 0 a 5 (opcional)"],
+                ["intervalMinutes", t("fieldInterval")],
+                ["repeatCooldownHours", t("fieldCooldown")],
+                ["minPrice", t("fieldMinPrice")],
+                ["maxPrice", t("fieldMaxPrice")],
+                ["minDiscountPercent", t("fieldMinDiscount")],
+                ["minRating", t("fieldMinRating")],
               ] as const
             ).map(([name, label]) => (
               <div key={name}>
@@ -494,7 +508,7 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
                   }}
                 />
                 <Label htmlFor="bt-active" className="text-sm font-normal">
-                  Ativo (aparece na galeria dos clientes)
+                  {t("activeLabel")}
                 </Label>
               </div>
             )}
@@ -509,10 +523,10 @@ export function BotTemplateFormDialog({ open, editing, onOpenChange, onSaved }: 
               }}
               disabled={isSaving}
             >
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Salvar"}
+              {isSaving ? t("saving") : t("save")}
             </Button>
           </DialogFooter>
         </form>

@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const t = useTranslations("Common");
   return (
     <Dialog
       open={open}
@@ -47,7 +50,7 @@ export function ConfirmDialog({
         <DialogFooter>
           {/* Foco inicial na ação segura. */}
           <Button type="button" variant="outline" autoFocus onClick={onCancel}>
-            Cancelar
+            {t("cancel")}
           </Button>
           <Button
             type="button"

@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { AdminBotTemplatesPage } from "./admin-bot-templates-page";
 
@@ -67,7 +69,7 @@ describe("AdminBotTemplatesPage", () => {
   });
 
   it("lista com rótulos, não com o valor cru", async () => {
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     expect(await screen.findByText("Ofertas Tech")).toBeInTheDocument();
     expect(screen.getByText(/Genérico do SIL/)).toBeInTheDocument();
     expect(screen.getByText(/Profissional/)).toBeInTheDocument();
@@ -83,13 +85,13 @@ describe("AdminBotTemplatesPage", () => {
   const botCalls = () => get.mock.calls.filter(([url]) => url === "/admin/bot-templates");
 
   it("sem filtro não manda parâmetros", async () => {
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     await screen.findByText("Ofertas Tech");
     expect(botCalls()[0][1]).toEqual({ params: {} });
   });
 
   it("mudar o filtro recarrega com a query certa", async () => {
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     await screen.findByText("Ofertas Tech");
     await pick("Tipo", "Personalizados");
     await pick("Status", "Inativos");
@@ -114,7 +116,7 @@ describe("AdminBotTemplatesPage", () => {
       }
       return Promise.resolve({ data: [{ ...BOT, id: "bot-2", name: "Novo filtrado" }] });
     });
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     await pick("Tipo", "Personalizados");
     expect(await screen.findByText("Novo filtrado")).toBeInTheDocument();
     resolveOld?.({ data: [BOT] });
@@ -129,7 +131,7 @@ describe("AdminBotTemplatesPage", () => {
         data: [{ ...BOT, ownerUserId: "user-99", owner: { id: "user-99", name: "Maria Souza" } }],
       })
     );
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     expect(await screen.findByText(/Maria Souza/)).toBeInTheDocument();
     expect(screen.queryByText(/user-99/)).not.toBeInTheDocument();
   });
@@ -138,7 +140,7 @@ describe("AdminBotTemplatesPage", () => {
     get.mockImplementation((url: string, config) =>
       Promise.resolve({ data: url !== "/admin/bot-templates" || config?.params?.kind ? [] : [BOT] })
     );
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     await screen.findByText("Ofertas Tech");
     await pick("Tipo", "Personalizados");
     expect(await screen.findByText("Nenhum bot com esses filtros")).toBeInTheDocument();
@@ -158,7 +160,7 @@ describe("AdminBotTemplatesPage", () => {
   }
 
   it("recusa intervalo menor que 5 sem chamar a API", async () => {
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     await fillValidForm("4");
     expect(await screen.findByText("O intervalo mínimo é de 5 minutos")).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
@@ -166,7 +168,7 @@ describe("AdminBotTemplatesPage", () => {
 
   it("cria com o corpo certo", async () => {
     post.mockResolvedValue({ data: { ...BOT, id: "bot-2", name: "Novo" } });
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     await fillValidForm("30");
     await waitFor(() => {
       expect(post).toHaveBeenCalledWith(
@@ -186,7 +188,7 @@ describe("AdminBotTemplatesPage", () => {
 
   it("exclui só depois de confirmar no diálogo", async () => {
     del.mockResolvedValue({});
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     const trigger = await screen.findByRole("button", { name: "Ações de Ofertas Tech" });
     fireEvent.keyDown(trigger, { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
@@ -199,7 +201,7 @@ describe("AdminBotTemplatesPage", () => {
 
   it("mostra a mensagem do 403", async () => {
     get.mockRejectedValue(httpError(403, "Acesso restrito a administradores"));
-    render(<AdminBotTemplatesPage />);
+    renderWithIntl(<AdminBotTemplatesPage />);
     expect(await screen.findByText("Acesso restrito a administradores")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
   });
