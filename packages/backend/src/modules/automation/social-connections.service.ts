@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
+import { promoteCampaignPrimary } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -149,6 +150,7 @@ export class SocialConnectionsService {
           data: { platform: connection.platform },
         });
       }
+      await promoteCampaignPrimary(tx, userId, id);
       await deleteOwned(tx.socialConnection, {
         id,
         userId,

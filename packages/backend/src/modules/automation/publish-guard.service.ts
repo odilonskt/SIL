@@ -192,6 +192,10 @@ export class PublishGuardService {
     if (params.maxPostsPerDay == null) {
       return [];
     }
+    // O groupBy só devolve canais com linha: com teto 0 todo alvo está bloqueado, tenha post ou não.
+    if (params.maxPostsPerDay <= 0) {
+      return params.targets.map((target) => target.id);
+    }
     const since = new Date(params.when.getTime() - 24 * HOUR_MS);
     const counts = await db.salesPostTarget.groupBy({
       by: ['connectionId'],

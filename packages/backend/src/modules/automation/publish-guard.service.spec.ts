@@ -207,6 +207,19 @@ describe('PublishGuardService: ritmo por canal (#478)', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('assertDailyCap: teto 0 bloqueia todos os alvos, mesmo sem posts nas 24h', async () => {
+    const { guard, db } = buildPacing([], []);
+
+    const error = await caught(
+      guard.assertDailyCap(db, { userId: U1, targets: T2, when: NOW, maxPostsPerDay: 0 }),
+    );
+
+    expect(error?.getResponse()).toMatchObject({
+      code: 'DAILY_CAP_REACHED',
+      connectionIds: T2.map((target) => target.id),
+    });
+  });
+
   it('a contagem do dia é escopada pelo dono e conta só posts que ocupam canal', async () => {
     const { guard, db, groupBy } = buildPacing([], []);
 
