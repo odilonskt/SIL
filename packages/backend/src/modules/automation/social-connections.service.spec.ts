@@ -17,7 +17,7 @@ interface PrismaMock {
     updateMany: jest.Mock;
     deleteMany: jest.Mock;
   };
-  salesPostTarget: { count: jest.Mock };
+  salesPostTarget: { count: jest.Mock; updateMany: jest.Mock };
   campaign: { count: jest.Mock };
   offerMonitor: { count: jest.Mock };
   auditLog: { create: jest.Mock };
