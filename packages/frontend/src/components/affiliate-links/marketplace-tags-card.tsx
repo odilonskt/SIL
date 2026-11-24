@@ -106,9 +106,11 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
 
         <div className="space-y-3">
           <div>
-            <Label className="mb-2 block text-sm font-medium">Marketplace</Label>
+            <Label htmlFor="marketplace-tag-select" className="mb-2 block text-sm font-medium">
+              Marketplace
+            </Label>
             <Select value={marketplace} onValueChange={(v) => setMarketplace(v as Marketplace)}>
-              <SelectTrigger>
+              <SelectTrigger id="marketplace-tag-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

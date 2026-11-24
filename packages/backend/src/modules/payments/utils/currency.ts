@@ -33,8 +33,3 @@ export function currencyExponent(currency: string): 0 | 2 | 3 {
 export function minorToMajor(amountInMinor: number, currency: string): number {
   return amountInMinor / 10 ** currencyExponent(currency);
 }
-
-/** Valor "de face" -> menor unidade inteira (Mercado Pago, sempre BRL, entrega decimais). */
-export function majorToMinor(amount: number, currency: string): number {
-  return Math.round(amount * 10 ** currencyExponent(currency));
-}

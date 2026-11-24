@@ -519,7 +519,7 @@ model Payment {
   // Valor exato na menor unidade da moeda (centavos; JPY = ienes). `amount` (Float) fica por compatibilidade
   // com telas antigas e deixa de ser a fonte de verdade.
   amountInMinor      Int
-  // Fim do prazo do checkout (Stripe). Nulo no Mercado Pago. PENDING vencido vira EXPIRED (job expire-pending).
+  // Fim do prazo do checkout (Stripe). Nulo só em linhas antigas (Mercado Pago, removido). PENDING vencido vira EXPIRED (job expire-pending).
   expiresAt          DateTime?
   // payment_intent da Stripe, guardado na confirmação para casar charge.refunded e charge.dispute.* (que não
   // trazem a Checkout Session).

@@ -1,0 +1,37 @@
+import type { ConfigService } from '@nestjs/config';
+import type { Queue } from 'bullmq';
+import { PaymentsModule } from './payments.module';
+
+describe('PaymentsModule (boot)', () => {
+  const build = (stripeKey?: string) => {
+    const queue = {
+      removeJobScheduler: jest.fn().mockResolvedValue(true),
+      upsertJobScheduler: jest.fn().mockResolvedValue(undefined),
+    };
+    const config = { get: jest.fn(() => stripeKey) };
+    const mod = new PaymentsModule(queue as unknown as Queue, config as unknown as ConfigService);
+    return { queue, mod };
+  };
+
+  it('com Stripe: remove o agendador antigo do Mercado Pago e agenda a expiração', async () => {
+    const { queue, mod } = build('sk_test_x');
+
+    await mod.onModuleInit();
+
+    expect(queue.removeJobScheduler).toHaveBeenCalledWith('payment-reconciliation-daily');
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      'payment-expire-pending',
+      expect.objectContaining({ every: expect.any(Number) }),
+      expect.objectContaining({ name: 'expire-pending' }),
+    );
+  });
+
+  it('sem Stripe: só remove o agendador antigo', async () => {
+    const { queue, mod } = build(undefined);
+
+    await mod.onModuleInit();
+
+    expect(queue.removeJobScheduler).toHaveBeenCalledWith('payment-reconciliation-daily');
+    expect(queue.upsertJobScheduler).not.toHaveBeenCalled();
+  });
+});

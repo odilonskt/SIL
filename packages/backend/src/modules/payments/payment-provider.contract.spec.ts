@@ -5,8 +5,6 @@ import {
   PaymentProvider,
   PaymentProviderName,
 } from './interfaces/payment-provider.interface';
-import { buildSignature, SECRET } from './payments.webhook-test-utils';
-import { MercadoPagoProvider } from './providers/mercadopago.provider';
 import { StripeProvider } from './providers/stripe.provider';
 
 /**
@@ -34,49 +32,6 @@ interface ContractFixture {
 }
 
 const fixtures: ContractFixture[] = [
-  {
-    name: 'mercadopago',
-    buildUnconfigured: () =>
-      new MercadoPagoProvider({ get: () => undefined } as unknown as ConfigService),
-    buildConfigured: () => {
-      const config: Record<string, string> = {
-        MERCADOPAGO_ACCESS_TOKEN: 'tok',
-        MERCADOPAGO_WEBHOOK_SECRET: 'secret',
-      };
-      return new MercadoPagoProvider({
-        get: (k: string) => config[k],
-      } as unknown as ConfigService);
-    },
-    buildWithConfirmedEvent: () => {
-      const provider = new MercadoPagoProvider({
-        get: (k: string) =>
-          ({ MERCADOPAGO_ACCESS_TOKEN: 'tok', MERCADOPAGO_WEBHOOK_SECRET: SECRET })[k],
-      } as unknown as ConfigService);
-      jest.spyOn(provider, 'fetchRealPayment').mockResolvedValue({
-        id: 777,
-        status: 'approved',
-        transaction_amount: 49.9,
-        currency_id: 'BRL',
-        external_reference: 'user-1:plan-1',
-      });
-      return {
-        provider,
-        raw: {
-          rawBody: Buffer.from('{}'),
-          headers: { 'x-signature': buildSignature('777', 'req-1'), 'x-request-id': 'req-1' },
-          query: { 'data.id': '777' },
-        },
-      };
-    },
-    checkoutParams: {
-      amount: 10000,
-      currency: 'brl',
-      description: 'Plano Pro',
-      externalReference: 'user-1:plan-1',
-      successUrl: 'https://app.example.com/success',
-      failureUrl: 'https://app.example.com/failure',
-    },
-  },
   {
     name: 'stripe',
     buildUnconfigured: () =>
@@ -129,12 +84,12 @@ const fixtures: ContractFixture[] = [
   },
 ];
 
-const REGISTERED_PROVIDER_CLASSES = [MercadoPagoProvider, StripeProvider];
+const REGISTERED_PROVIDER_CLASSES = [StripeProvider];
 
 describe('Contrato PaymentProvider', () => {
   it('completude: toda classe de provider registrada tem exatamente uma fixture de contrato', () => {
     const fixtureNames = fixtures.map((f) => f.name).sort();
-    expect(fixtureNames).toEqual(['mercadopago', 'stripe']);
+    expect(fixtureNames).toEqual(['stripe']);
     expect(REGISTERED_PROVIDER_CLASSES).toHaveLength(fixtures.length);
   });
 
@@ -170,10 +125,5 @@ describe('Contrato PaymentProvider', () => {
       expect(Number.isInteger(event.amountInMinor)).toBe(true);
       expect(event.amountInMinor).toBe(4990);
     });
-  });
-
-  it('Mercado Pago normaliza sempre em BRL, mesmo que o evento não traga moeda', async () => {
-    const { provider, raw } = fixtures[0].buildWithConfirmedEvent();
-    expect((await provider.parseWebhookEvent(raw)).currency).toBe('brl');
   });
 });

@@ -15,7 +15,7 @@ jest.mock("./auth-provider", () => ({
 describe("AvatarDropdown", () => {
   it("o gatilho tem nome acessível e anel de foco visível", () => {
     renderWithIntl(<AvatarDropdown />);
-    const trigger = screen.getByRole("button", { name: "Menu da conta" });
+    const trigger = screen.getByRole("button", { name: /Menu da conta$/ });
     expect(trigger).toHaveClass("focus-visible:ring-2", "rounded-full");
     expect(trigger).not.toHaveClass("focus:outline-none");
   });
