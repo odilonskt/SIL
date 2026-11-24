@@ -138,6 +138,17 @@ export class SocialConnectionsService {
     await assertConnectionNotInUse(this.prisma, userId, id);
 
     await this.prisma.$transaction(async (tx) => {
+      // O histórico sobrevive (#70): a FK vira NULL, então o canal fica gravado no próprio alvo antes de apagar.
+      const connection = await tx.socialConnection.findFirst({
+        where: { id, userId },
+        select: { platform: true },
+      });
+      if (connection) {
+        await tx.salesPostTarget.updateMany({
+          where: { connectionId: id },
+          data: { platform: connection.platform },
+        });
+      }
       await deleteOwned(tx.socialConnection, {
         id,
         userId,

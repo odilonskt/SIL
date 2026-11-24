@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { ConnectionsSection } from "./connections-section";
 import type { SocialConnection } from "./types";
@@ -32,7 +33,7 @@ const connection: SocialConnection = {
 
 function openMenu() {
   const onChanged = jest.fn();
-  render(<ConnectionsSection connections={[connection]} onChanged={onChanged} />);
+  renderWithIntl(<ConnectionsSection connections={[connection]} onChanged={onChanged} />);
   fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Canal A" }), { key: "Enter" });
   return { onChanged };
 }

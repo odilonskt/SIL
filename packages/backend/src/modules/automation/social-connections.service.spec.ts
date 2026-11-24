@@ -39,7 +39,10 @@ describe('SocialConnectionsService', () => {
         updateMany: jest.fn(),
         deleteMany: jest.fn(),
       },
-      salesPostTarget: { count: jest.fn().mockResolvedValue(0) },
+      salesPostTarget: {
+        count: jest.fn().mockResolvedValue(0),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       campaign: { count: jest.fn().mockResolvedValue(0) },
       offerMonitor: { count: jest.fn().mockResolvedValue(0) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
@@ -242,6 +245,33 @@ describe('SocialConnectionsService', () => {
         where: { id: 'c1', userId: 'user-1' },
       });
       expect(result).toEqual({ message: 'Conexão removida com sucesso' });
+    });
+
+    it('grava a plataforma nos alvos antes de apagar, para o histórico sobreviver (#70)', async () => {
+      prisma.socialConnection.findFirst.mockResolvedValue({ platform: 'TELEGRAM' });
+      prisma.socialConnection.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('user-1', 'c1');
+
+      expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith({
+        where: { id: 'c1', userId: 'user-1' },
+        select: { platform: true },
+      });
+      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith({
+        where: { connectionId: 'c1' },
+        data: { platform: 'TELEGRAM' },
+      });
+      const copied = prisma.salesPostTarget.updateMany.mock.invocationCallOrder[0];
+      const deleted = prisma.socialConnection.deleteMany.mock.invocationCallOrder[0];
+      expect(copied).toBeLessThan(deleted);
+    });
+
+    it('conexão de outro usuário não copia plataforma nenhuma', async () => {
+      prisma.socialConnection.findFirst.mockResolvedValue(null);
+      prisma.socialConnection.deleteMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.remove('user-2', 'c1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
     });
 
     it('lança 404 ao tentar remover conexão de outro usuário', async () => {

@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { BotAnalyticsSection } from "./bot-analytics-section";
 
@@ -29,7 +31,7 @@ describe("BotAnalyticsSection", () => {
   it("mostra envios, cliques, cliques por envio e top produtos, sem falar em conversão", async () => {
     get.mockReturnValue(respond([BOT]));
 
-    const { container } = render(<BotAnalyticsSection />);
+    const { container } = renderWithIntl(<BotAnalyticsSection />);
 
     expect(await screen.findByText("Ofertas Tech")).toBeInTheDocument();
     expect(screen.getByText("10")).toBeInTheDocument();
@@ -44,14 +46,14 @@ describe("BotAnalyticsSection", () => {
   it("mostra traço quando não há envios", async () => {
     get.mockReturnValue(respond([{ ...BOT, sent: 0, clicksPerSent: null, topProducts: [] }]));
 
-    render(<BotAnalyticsSection />);
+    renderWithIntl(<BotAnalyticsSection />);
 
     expect(await screen.findByText("—")).toBeInTheDocument();
   });
 
   it("trocar o período recarrega do backend com o período certo", async () => {
     get.mockReturnValue(respond([BOT]));
-    render(<BotAnalyticsSection />);
+    renderWithIntl(<BotAnalyticsSection />);
     await screen.findByText("Ofertas Tech");
 
     fireEvent.click(screen.getByRole("button", { name: "Últimos 30 dias" }));
@@ -66,7 +68,7 @@ describe("BotAnalyticsSection", () => {
   it("estado vazio", async () => {
     get.mockReturnValue(respond([]));
 
-    render(<BotAnalyticsSection />);
+    renderWithIntl(<BotAnalyticsSection />);
 
     expect(await screen.findByText("Você ainda não ativou nenhum bot.")).toBeInTheDocument();
   });
@@ -75,7 +77,7 @@ describe("BotAnalyticsSection", () => {
     get.mockRejectedValueOnce(new Error("boom"));
     get.mockReturnValue(respond([BOT]));
 
-    render(<BotAnalyticsSection />);
+    renderWithIntl(<BotAnalyticsSection />);
     fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
 
     expect(await screen.findByText("Ofertas Tech")).toBeInTheDocument();

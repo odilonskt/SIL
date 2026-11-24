@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { UseFormRegister } from "react-hook-form";
 
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ export function ConnectionPlatformFields({
   register,
   isSaving,
 }: Readonly<ConnectionPlatformFieldsProps>): React.JSX.Element {
+  const t = useTranslations("AssistedPosts");
   switch (platform) {
     case "TELEGRAM":
       return (
@@ -54,8 +56,7 @@ export function ConnectionPlatformFields({
     case "WHATSAPP_ASSISTED":
       return (
         <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
-          Sem credenciais: o sistema monta a mensagem e você a envia pelo seu próprio WhatsApp, no
-          grupo que escolher. O envio só conta como feito depois que você confirmar.
+          {t("connectionNote")}
         </p>
       );
     case "WHATSAPP":

@@ -163,7 +163,7 @@ export class DiscordBotService implements OnModuleInit {
 
     const lines = logs.slice(0, LOGS_LIMIT).map((log) => {
       const when = log.sentAt ? new Date(log.sentAt).toLocaleString('pt-BR') : '—';
-      return `• [${log.status}] ${log.connection.platform} — ${when}${log.errorMessage ? ` (${log.errorMessage})` : ''}`;
+      return `• [${log.status}] ${log.connection?.platform ?? log.platform} — ${when}${log.errorMessage ? ` (${log.errorMessage})` : ''}`;
     });
 
     return [`**Últimos disparos** (${tallyLine})`, ...lines].join('\n');

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import api from "@/lib/api";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { ConnectionFormDialog } from "./connection-form-dialog";
 import { PLATFORM_LABEL, type SocialPlatform } from "./types";
@@ -159,7 +160,7 @@ function postedBody(): { platform: string; label: string; credential: string } {
 describe("ConnectionFormDialog", () => {
   beforeEach(() => {
     mockedPost.mockResolvedValue({ data: { id: "conn-1" } });
-    render(<ConnectionFormDialog open onOpenChange={onOpenChange} onCreated={onCreated} />);
+    renderWithIntl(<ConnectionFormDialog open onOpenChange={onOpenChange} onCreated={onCreated} />);
   });
 
   afterEach(() => {

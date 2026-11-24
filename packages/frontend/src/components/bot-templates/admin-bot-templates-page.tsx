@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MoreHorizontal } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { PLATFORM_LABEL } from "@/components/automations/types";
-import { PLAN_TIER_LABEL, type PlanTier } from "@/components/settings/types";
+import type { PlanTier } from "@/components/settings/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,11 +48,6 @@ function toFilters(kind: string, status: string, tier: string): AdminBotTemplate
   };
 }
 
-/** Nome do dono; o id só quando o backend não devolveu o `owner`. */
-function ownerLabel(bot: AdminBotTemplate): string {
-  return bot.owner?.name ?? `Cliente ${bot.ownerUserId ?? ""}`;
-}
-
 function FilterSelect({
   label,
   value,
@@ -88,6 +83,14 @@ function FilterSelect({
 
 /** Admin dos bots prontos. Os filtros vão ao backend (`GET /admin/bot-templates?...`), nunca no cliente. */
 export function AdminBotTemplatesPage(): React.JSX.Element {
+  const t = useTranslations("BotTemplates.admin");
+  const tPlatform = useTranslations("Platforms");
+  const tTier = useTranslations("PlanTiers");
+  /** Nome do dono; o id só quando o backend não devolveu o `owner`. */
+  const tierName = (value: string): string => (tTier.has(value) ? tTier(value) : value);
+  const platformName = (value: string): string => (tPlatform.has(value) ? tPlatform(value) : value);
+  const ownerLabel = (bot: AdminBotTemplate): string =>
+    bot.owner?.name ?? t("clientFallback", { id: bot.ownerUserId ?? "" });
   const [bots, setBots] = useState<AdminBotTemplate[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -114,10 +117,10 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
       }
     } catch (err) {
       if (seq === requestSeq.current) {
-        setLoadError(getApiErrorMessage(err, "Erro ao carregar os bots prontos"));
+        setLoadError(getApiErrorMessage(err, t("loadError")));
       }
     }
-  }, [kind, status, tier]);
+  }, [kind, status, tier, t]);
 
   useEffect(() => {
     void load();
@@ -143,7 +146,7 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
     try {
       replace(await adminBotTemplatesApi.update(bot.id, { isActive: !bot.isActive }));
     } catch (err) {
-      setActionError(getApiErrorMessage(err, "Erro ao atualizar o bot"));
+      setActionError(getApiErrorMessage(err, t("updateError")));
     } finally {
       setBusyId(null);
     }
@@ -159,7 +162,7 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
       await adminBotTemplatesApi.remove(deleting.id);
       setBots((prev) => prev?.filter((b) => b.id !== deleting.id) ?? null);
     } catch (err) {
-      setActionError(getApiErrorMessage(err, "Erro ao excluir o bot"));
+      setActionError(getApiErrorMessage(err, t("deleteError")));
     } finally {
       setDeleting(null);
       setBusyId(null);
@@ -176,7 +179,7 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
     content = <LoadError message={loadError} onRetry={() => void load()} />;
   } else if (bots === null) {
     content = (
-      <div role="status" aria-label="Carregando" className="space-y-2">
+      <div role="status" aria-label={t("loading")} className="space-y-2">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
@@ -185,15 +188,13 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
   } else if (bots.length === 0) {
     content = hasFilter ? (
       <div className="space-y-3 py-8 text-center">
-        <p className="text-sm text-muted-foreground">Nenhum bot com esses filtros</p>
+        <p className="text-sm text-muted-foreground">{t("emptyFiltered")}</p>
         <Button variant="outline" size="sm" onClick={clearFilters}>
-          Limpar filtros
+          {t("clearFilters")}
         </Button>
       </div>
     ) : (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Nenhum bot pronto criado ainda. Use &quot;Novo bot&quot; para começar.
-      </p>
+      <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>
     );
   } else {
     content = (
@@ -203,21 +204,21 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
             <div className="min-w-0">
               <p className="font-medium">{bot.name}</p>
               <p className="text-sm text-muted-foreground">
-                {bot.ownerUserId ? `Personalizado (${ownerLabel(bot)})` : "Genérico do SIL"} · Plano{" "}
-                {PLAN_TIER_LABEL[bot.minTier as PlanTier] ?? bot.minTier} ·{" "}
-                {bot.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(", ")}
+                {bot.ownerUserId ? t("custom", { owner: ownerLabel(bot) }) : t("generic")} ·{" "}
+                {t("plan", { tier: tierName(bot.minTier) })}·{" "}
+                {bot.platforms.map((p) => platformName(p)).join(", ")}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant={bot.isActive ? "default" : "secondary"}>
-                {bot.isActive ? "Ativo" : "Inativo"}
+                {bot.isActive ? t("active") : t("inactive")}
               </Badge>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
                     size="sm"
-                    aria-label={`Ações de ${bot.name}`}
+                    aria-label={t("actionsOf", { name: bot.name })}
                     disabled={busyId === bot.id}
                   >
                     <MoreHorizontal className="h-4 w-4" />
@@ -229,10 +230,10 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
                       openForm(bot);
                     }}
                   >
-                    Editar
+                    {t("edit")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => void toggle(bot)}>
-                    {bot.isActive ? "Desativar" : "Ativar"}
+                    {bot.isActive ? t("deactivate") : t("activate")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
@@ -240,7 +241,7 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
                       setDeleting(bot);
                     }}
                   >
-                    Excluir
+                    {t("delete")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -254,13 +255,13 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Bots prontos</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <Button
           onClick={() => {
             openForm(null);
           }}
         >
-          Novo bot
+          {t("newBot")}
         </Button>
       </div>
       {actionError && (
@@ -270,32 +271,32 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
       )}
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect
-          label="Tipo"
+          label={t("filterKind")}
           value={kind}
           onChange={setKind}
           options={[
-            [ALL, "Todos"],
-            ["generic", "Genéricos do SIL"],
-            ["custom", "Personalizados"],
+            [ALL, t("all")],
+            ["generic", t("kindGeneric")],
+            ["custom", t("kindCustom")],
           ]}
         />
         <FilterSelect
-          label="Status"
+          label={t("filterStatus")}
           value={status}
           onChange={setStatus}
           options={[
-            [ALL, "Todos"],
-            ["true", "Ativos"],
-            ["false", "Inativos"],
+            [ALL, t("all")],
+            ["true", t("statusActive")],
+            ["false", t("statusInactive")],
           ]}
         />
         <FilterSelect
-          label="Plano mínimo"
+          label={t("filterTier")}
           value={tier}
           onChange={setTier}
           options={[
-            [ALL, "Todos"],
-            ...TIER_ORDER.map((t): [string, string] => [t, PLAN_TIER_LABEL[t]]),
+            [ALL, t("all")],
+            ...TIER_ORDER.map((tierKey): [string, string] => [tierKey, tTier(tierKey)]),
           ]}
         />
       </div>
@@ -310,9 +311,9 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
       />
       <ConfirmDialog
         open={deleting !== null}
-        title={`Excluir ${deleting?.name ?? "o bot"}?`}
-        description="As campanhas já criadas com este bot continuam; ele some da galeria."
-        confirmLabel="Excluir"
+        title={deleting ? t("deleteTitle", { name: deleting.name }) : t("deleteTitleFallback")}
+        description={t("deleteDescription")}
+        confirmLabel={t("delete")}
         destructive
         isPending={busyId !== null}
         onConfirm={() => void confirmDelete()}
