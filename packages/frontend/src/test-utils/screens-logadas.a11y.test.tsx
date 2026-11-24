@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 
 import { AffiliateLinksList } from "@/components/affiliate-links/affiliate-links-list";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -75,6 +75,34 @@ const PRODUCT = {
   _count: { feedbacks: 3, views: 7 },
 };
 
+const CAMPAIGN = {
+  id: "ca1",
+  name: "Ofertas da semana",
+  status: "ACTIVE",
+  approvalMode: "AUTOMATIC",
+  templateId: "t1",
+  connectionId: "co1",
+  intervalMinutes: 30,
+  minPrice: null,
+  maxPrice: null,
+  minDiscountPercent: null,
+  minRating: null,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+  template: { id: "t1", name: "Padrão" },
+  connection: { id: "co1", platform: "TELEGRAM", label: "Canal Ofertas", isActive: true },
+  products: [{ product: { id: "p1", name: "Fone Bluetooth" } }],
+};
+
+const ADMIN_CONNECTION = {
+  id: "co1",
+  platform: "TELEGRAM",
+  label: "Canal Ofertas",
+  isActive: true,
+  createdAt: "2026-01-01T00:00:00Z",
+  user: { id: "1", name: "Ana", email: "ana@example.com" },
+};
+
 function respond(populated: boolean): void {
   mockedApi.get.mockImplementation((url: string) => {
     if (url === "/products") {
@@ -88,6 +116,12 @@ function respond(populated: boolean): void {
     }
     if (url === "/analytics/affiliate-links") {
       return Promise.resolve({ data: { totalLinks: 0, totalClicks: 0, links: [] } });
+    }
+    if (url === "/campaigns") {
+      return Promise.resolve({ data: populated ? [CAMPAIGN] : [] });
+    }
+    if (url === "/automation/connections/admin") {
+      return Promise.resolve({ data: populated ? [ADMIN_CONNECTION] : [] });
     }
     if (url === "/analytics/campaigns") {
       return Promise.resolve({ data: { campaigns: [] } });
@@ -121,6 +155,14 @@ beforeEach(() => {
   });
 });
 
+// Telas sem skeleton aria-busy esperam por um texto que só existe depois de
+// carregar (vazia, com dados). As demais esperam o aria-busy sair.
+const loaded: Record<string, [string, string]> = {
+  automações: ["Nenhuma automação configurada ainda.", "Ofertas da semana"],
+  bots: ["Nenhum bot cadastrado ainda.", "Canal Ofertas"],
+  relatórios: ["Links gerados", "Links gerados"],
+};
+
 const screens: Array<[string, () => ReactElement]> = [
   ["produtos", () => <ProductsList />],
   ["links de afiliado", () => <AffiliateLinksList />],
@@ -137,6 +179,10 @@ describe.each([
   it.each(screens)("%s não tem violações", async (_name, make) => {
     respond(populated);
     const { container } = renderWithIntl(<DashboardShell title="Tela">{make()}</DashboardShell>);
+    const text = loaded[_name]?.[populated ? 1 : 0];
+    if (text) {
+      await screen.findAllByText(text);
+    }
     // Espera o carregamento sair: sem skeleton/aria-busy ativo.
     await waitFor(() => expect(container.querySelector("[aria-busy='true']")).toBeNull());
     await expectNoA11yViolations(container);
