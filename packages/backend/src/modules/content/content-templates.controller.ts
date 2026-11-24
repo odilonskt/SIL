@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AiContentService } from './ai-content.service';
 import { ContentPreviewService } from './content-preview.service';
-import { CONTENT_TEMPLATE_PRESETS } from './content-template-presets';
+import { CONTENT_TEMPLATE_PRESETS, renderPresetPreview } from './content-template-presets';
 import { ContentTemplatesService } from './content-templates.service';
 import {
   CreateContentTemplateDto,
@@ -24,7 +24,10 @@ export class ContentTemplatesController {
 
   @Get('presets')
   findPresets() {
-    return CONTENT_TEMPLATE_PRESETS;
+    return CONTENT_TEMPLATE_PRESETS.map((preset) => ({
+      ...preset,
+      preview: renderPresetPreview(preset.body),
+    }));
   }
 
   @Post('ai-generate')
