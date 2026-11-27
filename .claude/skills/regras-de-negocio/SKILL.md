@@ -1,5 +1,6 @@
 ---
 name: regras-de-negocio
+disable-model-invocation: true
 description: Find, apply and record SIL business rules (BR-<DOMÍNIO>-NNN in docs/business-rules/). Use before changing behavior in any backend module (plans, quotas, payments, links, campaigns, publishing, coupons, referrals, auth, LGPD), when a spec or PR must cite a rule, when code and docs disagree, or when the user says "regra de negócio", "BR-", "regra do produto".
 ---
 

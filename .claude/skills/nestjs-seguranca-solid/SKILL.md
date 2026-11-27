@@ -1,5 +1,6 @@
 ---
 name: nestjs-seguranca-solid
+disable-model-invocation: true
 description: Segurança, SOLID, DDD e reaproveitamento em backends NestJS + Prisma — bounded contexts, agregados, value objects, auth/guards, ownership multi-tenant, IDs e filtros vindos do cliente, regras de negócio no back-end, tabelas de domínio no lugar de enum, delete/update com where seguro, criptografia de dados sensíveis, Swagger + documentação do projeto, TypeScript sem any, testes Jest, validação, erros, BullMQ, rate limit, logs e varredura para achar falhas. Use SEMPRE que a tarefa envolver código NestJS (controllers, casos de uso, agregados, repositórios, guards, pipes, processors), schema.prisma, migrations, endpoints, listagens, deletes, status, limites de plano, arquitetura/modelagem de domínio, testes, tipagem, documentação, LGPD, revisão/auditoria de segurança ou refatoração de backend TypeScript, mesmo sem citar 'segurança', 'SOLID' ou 'DDD'.
 ---
 

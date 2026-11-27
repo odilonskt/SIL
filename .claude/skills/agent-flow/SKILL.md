@@ -1,5 +1,6 @@
 ---
 name: agent-flow
+disable-model-invocation: true
 description: Run a change through the agent pipeline - spec-writer -> dev agent (backend and/or frontend) -> qa -> back to the dev agent on FAIL, or on to devops on PASS. Use when the user asks to run the flow, hand a task through the agents, or says "agent-flow" / "fluxo de agentes".
 ---
 

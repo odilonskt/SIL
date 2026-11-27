@@ -1,5 +1,6 @@
 ---
 name: tipo-de-loading
+disable-model-invocation: true
 description: Choose which loading pattern a frontend wait gets (nothing, skeleton, inline spinner, progress bar, lazy loading, preloader, interactive) and wire it with the repo's existing components. Use when building or reviewing any screen, button, upload, AI generation, image or heavy component in packages/frontend that waits on data, or when the user says "loading", "carregando", "spinner", "skeleton", "barra de progresso", "lazy loading", "preloader".
 ---
 
