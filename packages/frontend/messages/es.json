@@ -413,10 +413,6 @@
     "marketplaceSubtitle": "Distribución de clics entre los marketplaces",
     "marketplaceEmptyTitle": "Aún no hay clics registrados",
     "marketplaceEmptyHint": "Crea campañas y genera clics para ver el análisis",
-    "categoryTitle": "Clics por categoría",
-    "categorySubtitle": "Distribución de clics entre las categorías de productos",
-    "categoryEmptyTitle": "Aún no hay clics por categoría",
-    "categoryEmptyHint": "Genera clics en enlaces de productos para ver qué categorías rinden más",
     "marketplaceUnknown": "Desconocido",
     "marketplaceSummary": "Resumen",
     "clicksLabel": "Clics",
@@ -424,7 +420,6 @@
     "topProductsSubtitle": "Productos con más clics",
     "topProductsEmptyTitle": "Aún no hay productos con clics",
     "topProductsEmptyHint": "Los productos con más clics aparecerán aquí",
-    "topProductsDistribution": "Distribución",
     "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo.",
     "retry": "Reintentar",
     "planUnavailable": "Disponible en los planes con automatización.",
@@ -826,7 +821,28 @@
   "DashboardHome": {
     "greeting": "Hola, {name}",
     "overview": "Resumen",
-    "subtitle": "Analítica de afiliados en tiempo real"
+    "subtitle": "Analítica de afiliados en tiempo real",
+    "planTitle": "Tu plan",
+    "planNone": "Sin plan activo",
+    "planStatus": {
+      "ACTIVE": "Activa",
+      "CANCELED": "Cancelada",
+      "EXPIRED": "Vencida",
+      "INACTIVE": "Inactiva"
+    },
+    "planSubscribe": "Suscribirse a un plan",
+    "planManage": "Gestionar plan",
+    "planError": "No pudimos cargar tu plan. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "botsTitle": "Bots de WhatsApp",
+    "botsConnected": "Conectado",
+    "botsDisconnected": "Desconectado",
+    "botsConnectedHint": "Tu número está listo para publicar en los grupos.",
+    "botsDisconnectedHint": "Conecta tu número para publicar en los grupos.",
+    "botsOpen": "Abrir bots",
+    "botsSafety": "Los límites de envío protegen tu número; reducen el riesgo, pero no lo garantizan.",
+    "botsError": "No pudimos comprobar la conexión de WhatsApp. Inténtalo de nuevo.",
+    "firstLink": "Generar el primer enlace"
   },
   "Auth": {
     "common": {

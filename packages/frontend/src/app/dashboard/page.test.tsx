@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 
+import { zapiApi } from "@/components/zapi/zapi-api";
 import * as client from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
@@ -8,6 +9,7 @@ import DashboardPage from "./page";
 jest.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { name: "Ana Souza" } }),
 }));
+jest.mock("@/components/zapi/zapi-api", () => ({ zapiApi: { listConnections: jest.fn() } }));
 jest.mock("@/components/layout/dashboard-shell", () => ({
   DashboardShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
@@ -29,14 +31,14 @@ jest.mock("recharts", () => {
 jest.mock("@/lib/api", () => ({
   getUserStats: jest.fn(),
   getClicksByMarketplace: jest.fn(),
-  getClicksByCategory: jest.fn(),
   getTopProducts: jest.fn(),
   getAutomationPipelineSummary: jest.fn(),
   getSalesPosts: jest.fn(),
-  getMyActivity: jest.fn(),
+  getMySubscription: jest.fn(),
 }));
 
 const api = jest.mocked(client);
+const listConnections = jest.mocked(zapiApi.listConnections);
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -47,7 +49,6 @@ beforeEach(() => {
     activeCampaigns: 4,
   });
   api.getClicksByMarketplace.mockResolvedValue([{ marketplace: "ml", clickCount: 2 }]);
-  api.getClicksByCategory.mockResolvedValue([]);
   api.getTopProducts.mockResolvedValue([{ productId: "p1", name: "Fone X", clickCount: 9 }]);
   api.getAutomationPipelineSummary.mockResolvedValue({
     scheduled: 1,
@@ -56,28 +57,32 @@ beforeEach(() => {
     failed: 0,
   });
   api.getSalesPosts.mockResolvedValue([]);
-  api.getMyActivity.mockResolvedValue({
-    items: [],
-    meta: { total: 0, page: 1, limit: 10, totalPages: 1 },
-  });
+  api.getMySubscription.mockResolvedValue({ subscription: null, payments: [] });
+  listConnections.mockResolvedValue([]);
 });
 
 describe("DashboardPage", () => {
-  it("monta 1 provider: 3 de analytics, 1 de categoria, 2 de automação e 1 de atividade, com esqueleto inicial", async () => {
+  it("monta 6 blocos (analytics, plano, bots, automação), com esqueleto inicial e uma chamada por endpoint", async () => {
     const { container } = renderWithIntl(<DashboardPage />);
 
     expect(container.querySelectorAll("[class*='animate-pulse']").length).toBeGreaterThan(0);
     expect(await screen.findByText("Fone X", { selector: "p" })).toBeInTheDocument();
     expect(await screen.findByText("Nenhum post ainda.")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Assinar um plano" })).toHaveAttribute(
+      "href",
+      "/settings/billing"
+    );
+    expect(await screen.findByText("Desconectado")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir bots" })).toHaveAttribute("href", "/bots");
 
     for (const fn of [
       api.getUserStats,
       api.getClicksByMarketplace,
-      api.getClicksByCategory,
       api.getTopProducts,
       api.getAutomationPipelineSummary,
       api.getSalesPosts,
-      api.getMyActivity,
+      api.getMySubscription,
+      listConnections,
     ]) {
       expect(fn).toHaveBeenCalledTimes(1);
     }

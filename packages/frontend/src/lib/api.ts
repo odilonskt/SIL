@@ -1,6 +1,7 @@
 import axios, { type AxiosError } from "axios";
 
 import type { Marketplace } from "@/components/affiliate-links/types";
+import type { MySubscriptionResponse } from "@/components/settings/types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -201,6 +202,9 @@ export const getAutomationPipelineSummary = async () =>
   (await api.get<AutomationPipelineSummary>("/automation/pipeline-summary")).data;
 
 export const getSalesPosts = async () => (await api.get<SalesPost[]>("/automation/posts")).data;
+
+export const getMySubscription = async () =>
+  (await api.get<MySubscriptionResponse>("/payments/me")).data;
 
 export const getMyActivity = async (page: number, limit: number) =>
   (await api.get<ActivityPage>("/activity/me", { params: { page, limit } })).data;

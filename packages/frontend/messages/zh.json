@@ -413,10 +413,6 @@
     "marketplaceSubtitle": "各市场的点击分布",
     "marketplaceEmptyTitle": "尚无点击记录",
     "marketplaceEmptyHint": "创建活动并产生点击后即可查看分析",
-    "categoryTitle": "各品类点击数",
-    "categorySubtitle": "各商品品类的点击分布",
-    "categoryEmptyTitle": "尚无品类点击记录",
-    "categoryEmptyHint": "商品链接产生点击后，即可查看哪些品类表现最好",
     "marketplaceUnknown": "未知",
     "marketplaceSummary": "摘要",
     "clicksLabel": "点击",
@@ -424,7 +420,6 @@
     "topProductsSubtitle": "点击最多的商品",
     "topProductsEmptyTitle": "尚无被点击的商品",
     "topProductsEmptyHint": "点击最多的商品将显示在这里",
-    "topProductsDistribution": "分布",
     "loadError": "无法加载数据，请重试。",
     "retry": "重试",
     "planUnavailable": "包含自动化的套餐可用。",
@@ -826,7 +821,28 @@
   "DashboardHome": {
     "greeting": "你好，{name}",
     "overview": "概览",
-    "subtitle": "实时联盟数据分析"
+    "subtitle": "实时联盟数据分析",
+    "planTitle": "您的套餐",
+    "planNone": "没有有效套餐",
+    "planStatus": {
+      "ACTIVE": "有效",
+      "CANCELED": "已取消",
+      "EXPIRED": "已过期",
+      "INACTIVE": "未激活"
+    },
+    "planSubscribe": "订阅套餐",
+    "planManage": "管理套餐",
+    "planError": "无法加载您的套餐。请检查网络后重试。",
+    "retry": "重试",
+    "botsTitle": "WhatsApp 机器人",
+    "botsConnected": "已连接",
+    "botsDisconnected": "未连接",
+    "botsConnectedHint": "您的号码已可向群组发布。",
+    "botsDisconnectedHint": "连接您的号码以向群组发布。",
+    "botsOpen": "打开机器人",
+    "botsSafety": "发送限制可保护您的号码；它能降低风险，但不能保证安全。",
+    "botsError": "无法检查 WhatsApp 连接。请重试。",
+    "firstLink": "生成第一个链接"
   },
   "Auth": {
     "common": {

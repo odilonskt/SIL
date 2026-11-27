@@ -31,9 +31,11 @@ Prioridade de produto: **1 tempo, 2 consistência, 3 gestão**.
 
 ## Regras que nunca mudam
 
-1. **Só API oficial.** Marketplace e canal usam a API oficial. Sem scraping, sem automação de sessão pessoal
-   (WhatsApp Web, Baileys etc.), sem contornar limite. Se a API não permite, o produto **declara o limite** (e oferece
-   modo assistido quando existir) em vez de fingir que publicou.
+1. **API oficial primeiro.** Marketplace e canal usam a API oficial sempre que ela existe; sem contornar limite. Se
+   a API não permite, o produto **declara o limite** (e oferece modo assistido quando existir) em vez de fingir que
+   publicou. Exceção do dono: WhatsApp em grupos por QR Code com Baileys (módulo `zapi`), com opt-in, termo de risco e
+   limites anti-banimento que o cliente não desliga ([ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md)). Os limites
+   reduzem o risco de banimento do número; não o eliminam, e o produto não promete o contrário.
 2. **Sem spam nem fraude.** Nada de envio em massa não solicitado, contas falsas, bypass de CAPTCHA ou rate limit,
    fraude de clique, avaliação falsa.
 3. **Não prometer resultado.** O SIL organiza e otimiza divulgações; **não garante vendas nem comissões** e **não
