@@ -1,5 +1,6 @@
 ---
 name: http-status-audit
+disable-model-invocation: true
 description: Auditoria da semântica HTTP e do transporte do SIL - código de status por erro, erro que vira 500 ou vaza detalhe, resposta de webhook ao provedor, /status, redirects, cookies, CORS, nginx e TLS. Use ao revisar controller, filtro de erro, webhook, redirect, página /status, nginx.conf ou PR que toque transporte. Somente leitura; saída BLOQUEIA/SUGESTÃO/DÚVIDA com arquivo:linha e HTTP VERDICT.
 when_to_use: endpoint-audit, pr-review, transport-audit, status-page-review, error-handling-review
 version: 1.0

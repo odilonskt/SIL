@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
@@ -8,6 +7,7 @@ import {
   MarketplaceProvider,
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
+import { parseStoreCredential } from './store-credential';
 
 const HYBRID_GATEWAY_URL = 'https://hb.afl.rakuten.co.jp/hgc';
 const ITEM_SEARCH_URL = 'https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601';
@@ -34,34 +34,31 @@ export class RakutenProvider implements MarketplaceProvider {
     return this.hostPattern.test(url.hostname);
   }
 
-  constructor(private readonly config: ConfigService) {}
-
-  async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
+  async generateAffiliateLink({
+    productUrl,
+    affiliateTag,
+  }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     this.parseUrl(productUrl);
 
-    const affiliateId = this.config.get<string>('RAKUTEN_AFFILIATE_ID');
-    if (!affiliateId) {
-      throw new InternalServerErrorException(
-        'RAKUTEN_AFFILIATE_ID não configurado — necessário para integrar com a Rakuten',
-      );
-    }
+    const { affiliateId } = parseStoreCredential('Rakuten', affiliateTag, [
+      'affiliateId',
+      'applicationId',
+    ]);
 
     const generatedUrl = `${HYBRID_GATEWAY_URL}/${affiliateId}/?pc=${encodeURIComponent(productUrl)}`;
     return { generatedUrl };
   }
 
-  async validateProductUrl(productUrl: string): Promise<ProductData> {
+  async validateProductUrl(productUrl: string, credential?: string): Promise<ProductData> {
     const { shopCode, itemCode } = this.extractItemCodes(this.parseUrl(productUrl));
     if (!shopCode || !itemCode) {
       throw new BadRequestException('Não foi possível identificar o item na URL da Rakuten');
     }
 
-    const applicationId = this.config.get<string>('RAKUTEN_APPLICATION_ID');
-    if (!applicationId) {
-      throw new InternalServerErrorException(
-        'RAKUTEN_APPLICATION_ID não configurado — necessário para consultar a Rakuten Ichiba Item Search API',
-      );
-    }
+    const { applicationId } = parseStoreCredential('Rakuten', credential, [
+      'affiliateId',
+      'applicationId',
+    ]);
 
     const query = new URLSearchParams({
       applicationId,

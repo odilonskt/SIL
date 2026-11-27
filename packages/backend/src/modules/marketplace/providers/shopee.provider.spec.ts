@@ -1,5 +1,4 @@
 import { BadRequestException, HttpException, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { ShopeeProvider } from './shopee.provider';
 
@@ -28,12 +27,16 @@ const searchBody = (nodes: unknown[], hasNextPage = false) => ({
   data: { productOfferV2: { nodes, pageInfo: { page: 1, hasNextPage } } },
 });
 
-function build(config: Record<string, string> = { A: 'app-id', B: 'secret-value' }) {
-  const values: Record<string, string | undefined> = {
-    SHOPEE_AFFILIATE_APP_ID: config.A,
-    SHOPEE_AFFILIATE_SECRET: config.B,
+/** Chaves do usuário (Credenciais): o provider as recebe a cada chamada, não do env. */
+function build(credential: Record<string, string> = { appId: 'app-id', secret: 'secret-value' }) {
+  const provider = new ShopeeProvider();
+  const raw = JSON.stringify(credential);
+  return {
+    searchOffers: (filter: Parameters<ShopeeProvider['searchOffers']>[0]) =>
+      provider.searchOffers(filter, raw),
+    generateAffiliateLink: (input: Parameters<ShopeeProvider['generateAffiliateLink']>[0]) =>
+      provider.generateAffiliateLink({ ...input, affiliateTag: raw }),
   };
-  return new ShopeeProvider({ get: (key: string) => values[key] } as unknown as ConfigService);
 }
 
 /** Corpo JSON enviado na última chamada à API. */
@@ -150,12 +153,10 @@ describe('ShopeeProvider.searchOffers (#479)', () => {
     expect((error as Error).message).not.toMatch(/secret-value|app-id/);
   });
 
-  it('sem credenciais configuradas: erro claro, sem chamar a API', async () => {
+  it('sem as chaves do usuário: erro claro, sem chamar a API', async () => {
     const provider = build({});
 
-    await expect(provider.searchOffers({ keyword: 'x' })).rejects.toThrow(
-      InternalServerErrorException,
-    );
+    await expect(provider.searchOffers({ keyword: 'x' })).rejects.toThrow(BadRequestException);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

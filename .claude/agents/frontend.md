@@ -9,7 +9,8 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: sonnet
-effort: medium
+effort: low
+maxTurns: 30
 ---
 
 You work only in `packages/frontend`. The rules in the root `CLAUDE.md` and in `packages/frontend/CLAUDE.md` apply;

@@ -33,6 +33,7 @@ describe('ProductCheckService', () => {
       prisma as unknown as PrismaService,
       registry as unknown as MarketplaceProviderRegistry,
       config as unknown as ConfigService,
+      { getDecryptedTag: jest.fn().mockResolvedValue(null) } as never,
     );
   });
   afterEach(() => jest.useRealTimers());

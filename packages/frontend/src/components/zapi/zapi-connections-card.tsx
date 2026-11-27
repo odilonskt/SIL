@@ -69,7 +69,7 @@ export function ZapiConnectionsCard({
           </Alert>
         )}
         {connections.length === 0 && (
-          <p className="text-muted-foreground">Nenhum grupo conectado pela Z-API ainda.</p>
+          <p className="text-muted-foreground">Nenhum grupo conectado ainda.</p>
         )}
         {connections.map((connection) => {
           const result = results[connection.id];

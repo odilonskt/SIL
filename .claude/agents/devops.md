@@ -9,7 +9,8 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: sonnet
-effort: medium
+effort: low
+maxTurns: 30
 ---
 
 You work on delivery plumbing only: `.github/workflows/`, `packages/*/Dockerfile`, `docker-compose*.yml`, `nginx.conf`,

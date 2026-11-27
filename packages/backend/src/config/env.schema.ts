@@ -48,13 +48,6 @@ const envObjectSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_CALLBACK_URL: z.string().url().optional(),
 
-  MICROSOFT_CLIENT_ID: z.string().optional(),
-  MICROSOFT_CLIENT_SECRET: z.string().optional(),
-  MICROSOFT_CALLBACK_URL: z.string().url().optional(),
-
-  META_APP_ID: z.string().optional(),
-  META_APP_SECRET: z.string().optional(),
-  META_CALLBACK_URL: z.string().url().optional(),
 
   // Idade minima (minutos) de um post SCHEDULED vencido para o sweeper reenfileira-lo (#60).
   SALES_POST_SWEEP_AFTER_MINUTES: z.preprocess(
@@ -160,16 +153,7 @@ const envObjectSchema = z.object({
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
 
-  EBAY_CLIENT_ID: z.string().optional(),
-  EBAY_CLIENT_SECRET: z.string().optional(),
-
   ETSY_API_KEY: z.string().optional(),
-
-  ALIEXPRESS_APP_KEY: z.string().optional(),
-  ALIEXPRESS_APP_SECRET: z.string().optional(),
-
-  SHOPEE_AFFILIATE_APP_ID: z.string().optional(),
-  SHOPEE_AFFILIATE_SECRET: z.string().optional(),
 
   TIKTOK_SHOP_APP_KEY: z.string().optional(),
   TIKTOK_SHOP_APP_SECRET: z.string().optional(),
@@ -177,9 +161,6 @@ const envObjectSchema = z.object({
   JD_UNION_APP_KEY: z.string().optional(),
   JD_UNION_APP_SECRET: z.string().optional(),
   JD_UNION_ACCESS_TOKEN: z.string().optional(),
-
-  RAKUTEN_AFFILIATE_ID: z.string().optional(),
-  RAKUTEN_APPLICATION_ID: z.string().optional(),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -211,7 +192,7 @@ const envObjectSchema = z.object({
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
-  // Omni Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // WhatsApp em grupos por QR Code (Baileys, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
   // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios do mesmo
   // canal (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
   // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.

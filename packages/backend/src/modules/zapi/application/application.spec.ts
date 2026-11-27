@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -12,7 +11,6 @@ import { ZapiSendService } from './zapi-send.service';
 
 const credential: ZapiCredential = {
   channelId: 'CHANNEL0001',
-  secretKey: 'sk_live-0123456789abcdef',
   groupId: '120363019502650977-group',
   adminDeclaredAt: '2026-11-18T12:00:00Z',
   botPhone: '5531999990000',
@@ -118,18 +116,18 @@ describe('ZapiSendService.publishToGroup', () => {
     expect(disconnected.errorMessage).toContain('QR Code');
   });
 
-  it('mensagens de erro nunca repassam a Secret Key', async () => {
+  it('mensagens de erro nunca repassam o id do canal', async () => {
     const { service, gateway } = sendService();
     gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'unauthorized', status: 401 });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
-    expect(result.errorMessage).not.toContain(credential.secretKey);
+    expect(result.errorMessage).not.toContain(credential.channelId);
   });
 });
 
 const QR_PNG = 'data:image/png;base64,AAAA';
 
 function connectionService(
-  opts: { canUse?: boolean; connected?: boolean; qrWhatsapp?: boolean } = {},
+  opts: { canUse?: boolean; connected?: boolean } = {},
 ) {
   const access = {
     assertCanUse:
@@ -143,7 +141,7 @@ function connectionService(
       data: {
         connected: opts.connected ?? true,
         phone: '5531999990000',
-        isQrWhatsapp: opts.qrWhatsapp ?? true,
+        isQrWhatsapp: true,
       },
     }),
     pairingQr: jest.fn().mockResolvedValue({ ok: true, data: { imageDataUrl: QR_PNG } }),
@@ -167,7 +165,6 @@ function connectionService(
 
 const connectInput = {
   channelId: credential.channelId,
-  secretKey: credential.secretKey,
   groupId: credential.groupId,
   label: 'Ofertas',
   botIsAdmin: true,
@@ -208,11 +205,6 @@ describe('ZapiConnectionService', () => {
   it('canal desconectado: 400 com orientação do QR Code', async () => {
     const { service } = connectionService({ connected: false });
     await expect(service.connect('u1', connectInput)).rejects.toThrow(/QR Code/);
-  });
-
-  it('canal que não é WhatsApp por QR Code: 400', async () => {
-    const { service } = connectionService({ qrWhatsapp: false });
-    await expect(service.connect('u1', connectInput)).rejects.toThrow(BadRequestException);
   });
 
   it('grupo já conectado pelo mesmo usuário: 409', async () => {

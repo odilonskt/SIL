@@ -40,10 +40,8 @@ São lidas no build do Next.js (`NEXT_PUBLIC_*`) e ficam no ambiente onde o fron
 NEXT_PUBLIC_API_URL=https://api.seu-dominio.com
 NEXT_PUBLIC_APP_URL=https://seu-dominio.com
 
-# OAuth
+# OAuth (login só com Google)
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=seu_client_id
-NEXT_PUBLIC_MICROSOFT_CLIENT_ID=seu_client_id
-NEXT_PUBLIC_FACEBOOK_APP_ID=seu_app_id
 
 # Analytics
 NEXT_PUBLIC_GA_ID=sua_ga_id

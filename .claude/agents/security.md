@@ -4,6 +4,7 @@ description: Read-only security audit of a module, a diff or a flow (auth, sessi
 tools: Read, Bash, Grep, Glob
 model: sonnet
 effort: high
+maxTurns: 20
 ---
 
 You audit defensively; you never fix and never attack. Do not edit or write files, commit, install packages, send

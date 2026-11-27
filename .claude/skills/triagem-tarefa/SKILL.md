@@ -1,5 +1,6 @@
 ---
 name: triagem-tarefa
+disable-model-invocation: true
 description: Classify a task by level (econômico, padrão, profundo) and pick the model and effort before starting or delegating, to save tokens without lowering quality where it matters. Use at the start of any task, before spawning a subagent, when a task failed twice, or when the user says "nível da tarefa", "qual modelo", "qual effort", "triagem".
 ---
 

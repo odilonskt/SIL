@@ -409,7 +409,7 @@ export class AuthService {
         // e-mail: o provedor afirma verificação E o dono da conta local já
         // comprovou posse do e-mail alguma vez (emailVerifiedAt). Sem isso,
         // um atacante que registrou vitima@x.com por senha manteria acesso
-        // quando a vítima entrasse por Google/Microsoft/Meta — o
+        // quando a vítima entrasse por Google — o
         // pré-sequestro que esta mudança fecha. Falha genérica: não revela
         // se a conta existe nem por que o vínculo foi recusado.
         if (!profile.emailVerified || !existingUser.emailVerifiedAt) {
@@ -423,9 +423,8 @@ export class AuthService {
               email,
               name: profile.name ?? email,
               role: 'USER',
-              // Só quando o PROVEDOR afirma verificação — Microsoft e Meta
-              // nunca afirmam (ver oauth-profile.interface.ts), então essas
-              // contas nascem não verificadas e só poderão ser vinculadas a
+              // Só quando o PROVEDOR afirma verificação — se o Google
+              // não afirmar, a conta nasce não verificada e só poderá ser vinculada a
               // outra depois de uma redefinição de senha provando o e-mail.
               emailVerifiedAt: profile.emailVerified ? new Date() : null,
               profile: { create: {} },

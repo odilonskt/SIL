@@ -61,11 +61,11 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
-| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno do WhatsApp em grupos (Omni Z-API) em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite) | `22` / `7` |
-| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesmo canal do Omni Z-API (30 a 3600 s) | `90` |
+| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno do WhatsApp em grupos (Baileys, QR Code) em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite) | `22` / `7` |
+| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesma conexão de WhatsApp em grupos (30 a 3600 s) | `90` |
 | `ZAPI_GAP_JITTER_SECONDS` | Variação aleatória somada ao intervalo (0 a 1800 s) | `60` |
 | `ZAPI_MAX_WAIT_SECONDS` | Espera máxima dentro do job pelo intervalo; acima disso o envio é adiado com retry (0 a 120 s) | `30` |
-| `ZAPI_HOURLY_CAP` | Teto de envios por hora por canal do Omni Z-API (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
+| `ZAPI_HOURLY_CAP` | Teto de envios por hora por conexão de WhatsApp em grupos (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
 | `MONITOR_MIN_INTERVAL_SECONDS` | Piso do intervalo do monitor quando o destino NÃO é WhatsApp (60 a 86400 s). Para WhatsApp o piso sai das variáveis `ZAPI_*`: `max(MIN_GAP + JITTER, ceil(3600 / HOURLY_CAP))`. Ver `docs/MIGRACAO_MONITOR.md` | `300` |
 | `MONITOR_QUEUE_MAX` | Ofertas esperando vez por monitor (1 a 200); ao encher, a mais antiga é descartada. Ver `docs/MIGRACAO_MONITOR.md` | `20` |
 | `MONITOR_OFFER_TTL_MINUTES` | Validade de uma oferta na fila (5 a 1440 min); vencida não é publicada. Ver `docs/MIGRACAO_MONITOR.md` | `120` |

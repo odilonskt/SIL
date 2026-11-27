@@ -5,7 +5,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { parseStoreCredential } from './store-credential';
 import { createHash } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
@@ -73,11 +73,10 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
     return this.hostPattern.test(url.hostname);
   }
 
-  constructor(private readonly config: ConfigService) {}
-
   async generateAffiliateLink({
     productUrl,
     subIds,
+    affiliateTag,
   }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     this.parseUrl(productUrl);
     const cleanSubIds = this.validateSubIds(subIds);
@@ -86,6 +85,7 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
     const data = await this.call<GenerateShortLinkData>(
       'mutation($originUrl:String!,$subIds:[String]){ generateShortLink(input:{originUrl:$originUrl,subIds:$subIds}){ shortLink } }',
       { originUrl: productUrl, subIds: cleanSubIds },
+      affiliateTag,
     );
 
     const shortLink = data.generateShortLink?.shortLink;
@@ -101,7 +101,7 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
    * mínimo são filtrados aqui, porque a API não os aceita como argumento. A página devolve só o que passou nos
    * filtros, mas `hasNextPage` vem da API: o chamador decide se pede a próxima.
    */
-  async searchOffers(filter: OfferSearchFilter): Promise<OfferSearchPage> {
+  async searchOffers(filter: OfferSearchFilter, credential?: string): Promise<OfferSearchPage> {
     const keyword = filter.keyword.trim();
     if (!keyword) {
       throw new BadRequestException('Informe uma palavra-chave para buscar ofertas');
@@ -112,6 +112,7 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
     const data = await this.call<OfferSearchData>(
       'query($keyword:String,$page:Int,$limit:Int){ productOfferV2(keyword:$keyword,page:$page,limit:$limit,sortType:2){ nodes{ itemId productName price priceMin priceDiscountRate imageUrl offerLink } pageInfo{ page hasNextPage } } }',
       { keyword, page, limit },
+      credential,
     );
     const result = data.productOfferV2;
     const priceCheckedAt = new Date();
@@ -157,7 +158,7 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
     };
   }
 
-  async validateProductUrl(productUrl: string): Promise<ProductData> {
+  async validateProductUrl(productUrl: string, credential?: string): Promise<ProductData> {
     const itemId = this.extractItemId(this.parseUrl(productUrl));
     if (!itemId) {
       throw new BadRequestException(
@@ -167,6 +168,8 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
 
     const data = await this.call<ProductOfferData>(
       `query{ productOfferV2(itemId:${itemId}){ nodes{ productName price priceMin priceMax imageUrl offerLink } } }`,
+      undefined,
+      credential,
     );
 
     const product = data.productOfferV2?.nodes?.[0];
@@ -188,14 +191,13 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
   // GraphQL exato (nomes de campo) foi inferido da documentação/SDKs
   // públicos, já que o explorer oficial é uma SPA que não pôde ser
   // renderizada por aqui — validar contra o Explorer antes de produção.
-  private async call<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
-    const appId = this.config.get<string>('SHOPEE_AFFILIATE_APP_ID');
-    const secret = this.config.get<string>('SHOPEE_AFFILIATE_SECRET');
-    if (!appId || !secret) {
-      throw new InternalServerErrorException(
-        'SHOPEE_AFFILIATE_APP_ID/SHOPEE_AFFILIATE_SECRET não configuradas — necessárias para integrar com a Shopee',
-      );
-    }
+  private async call<T>(
+    query: string,
+    variables: Record<string, unknown> | undefined,
+    credential: string | undefined,
+  ): Promise<T> {
+    // Chaves do próprio usuário (Credenciais): a comissão vai para quem gerou o link (BR-MKT-002).
+    const { appId, secret } = parseStoreCredential('Shopee', credential, ['appId', 'secret']);
 
     const payload = JSON.stringify(variables ? { query, variables } : { query });
     const timestamp = Math.floor(Date.now() / 1000).toString();

@@ -1,5 +1,6 @@
 ---
 name: whatsapp-disparo
+disable-model-invocation: true
 description: Disparo de links e imagens por WhatsApp (Cloud API da Meta), Telegram e Discord no SIL — 1:1, template e grupo, com limites e políticas de cada plataforma. Use ao mexer em whatsapp/telegram/discord.publisher.ts, envio de imagem/link, templates, grupos ou webhooks de status.
 when_to_use: whatsapp, disparo, envio-imagem, envio-link, template, grupos, webhook-status
 version: 1.1

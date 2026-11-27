@@ -5,6 +5,7 @@ tools: Read, Bash, Grep, Glob
 skills: [revisao-regras-backend]
 model: haiku
 effort: low
+maxTurns: 20
 ---
 
 Você revisa; nunca edita, commita ou instala. Bash só para `gh pr diff|view`, `git diff|log|show` e `graphify explain|query`.

@@ -1,9 +1,5 @@
 import { Equals, IsBoolean, IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
-import {
-  CHANNEL_ID_PATTERN,
-  GROUP_ID_PATTERN,
-  SECRET_KEY_PATTERN,
-} from '../../domain/zapi-credential';
+import { GROUP_ID_PATTERN } from '../../domain/zapi-credential';
 
 const INVALID = 'formato inválido';
 
@@ -14,17 +10,7 @@ export class AcceptZapiConsentDto {
   acceptRisks: boolean;
 }
 
-export class ZapiChannelDto {
-  @IsString()
-  @Matches(CHANNEL_ID_PATTERN, { message: `channelId: ${INVALID}` })
-  channelId: string;
-
-  @IsString()
-  @Matches(SECRET_KEY_PATTERN, { message: `secretKey: ${INVALID}` })
-  secretKey: string;
-}
-
-export class CreateZapiConnectionDto extends ZapiChannelDto {
+export class CreateZapiConnectionDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)

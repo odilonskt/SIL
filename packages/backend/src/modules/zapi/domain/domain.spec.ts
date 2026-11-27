@@ -85,10 +85,9 @@ describe('randomJitterMs', () => {
   });
 });
 
-describe('credencial do Omni', () => {
+describe('credencial do canal', () => {
   const auth = {
     channelId: '01A1F010D9C572D689572F5FED92B031',
-    secretKey: 'sk_live-0123456789abcdef',
   };
   const full = {
     ...auth,
@@ -107,11 +106,6 @@ describe('credencial do Omni', () => {
       expect(isValidChannelAuth({ ...auth, channelId: bad })).toBe(false);
     },
   );
-
-  it('recusa Secret Key com espaço ou quebra de linha (injeção de cabeçalho)', () => {
-    expect(isValidChannelAuth({ ...auth, secretKey: 'abc def ghi jkl mno pqr' })).toBe(false);
-    expect(isValidChannelAuth({ ...auth, secretKey: 'abcdefghijklmnop\r\nX-Evil: 1' })).toBe(false);
-  });
 
   it('recusa id de grupo com caracteres perigosos', () => {
     expect(isValidGroupId('../x')).toBe(false);

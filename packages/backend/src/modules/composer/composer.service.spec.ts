@@ -153,6 +153,7 @@ function build(
     new PublicationMessageService(signatures as unknown as ChannelSignatureService),
     guard,
     dispatchQueue as unknown as SalesPostDispatchQueueService,
+    { getDecryptedTag: jest.fn().mockResolvedValue(null) } as never,
   );
   const connections = (...ids: string[]) =>
     prisma.socialConnection.findMany.mockResolvedValue(
