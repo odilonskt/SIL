@@ -26,7 +26,10 @@ interface MercadoLivreDescription {
 export class MercadoLivreProvider implements MarketplaceProvider {
   static readonly marketplace: Marketplace = 'MERCADO_LIVRE';
 
-  private readonly hostPattern = /(^|\.)mercadolivre\.com\.br$|(^|\.)mercadolibre\.com(\.\w+)?$/;
+  // Lista fechada de sufixos dos sites do Mercado Livre (`mercadolibre.com` e `mercadolibre.com.<país>`):
+  // um sufixo qualquer (`mercadolibre.com.xyz`) não é do Mercado Livre e viraria redirect aberto no `/r/:id`.
+  private readonly hostPattern =
+    /(^|\.)mercadolivre\.com\.br$|(^|\.)mercadolibre\.com(\.(br|ar|mx|co|cl|pe|uy|ve|ec|bo|py|cr|do|gt|hn|ni|pa|sv))?$/;
 
   acceptsTargetUrl(url: URL): boolean {
     return this.hostPattern.test(url.hostname);

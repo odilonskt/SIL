@@ -27,10 +27,14 @@ import {
 import { buildTemplateFacts } from '../content/utils/template-facts';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
-import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
+import {
+  MarketplaceTagsService,
+  missingAffiliateTagMessage,
+} from '../marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
+import { ProductLookupCache } from './product-lookup-cache';
 import { lockUserPublishing, PublishGuardService } from '../automation/publish-guard.service';
 
 const URL_NOT_SUPPORTED =
@@ -91,6 +95,7 @@ export interface ComposeReplay {
 @Injectable()
 export class ComposerService {
   private readonly logger = new Logger(ComposerService.name);
+  private readonly productCache = new ProductLookupCache();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -131,7 +136,12 @@ export class ComposerService {
     const targets = await this.resolveTargets(userId, dto);
     const template = await this.templates.getOwnedForUse(userId, dto.templateId);
 
-    const existingLink = await this.findAffiliateLink(userId, marketplace, url.toString());
+    // Sem tag de afiliado não há link possível: recusa ANTES de gastar a API oficial (credenciais da plataforma).
+    if (!(await this.tags.hasTag(userId, marketplace))) {
+      throw new BadRequestException(missingAffiliateTagMessage(marketplace));
+    }
+
+    const existingLink = await this.findReusableLink(userId, marketplace, url.toString());
     if (publishing) {
       // Falha cedo, sem trava e sem efeito colateral (a checagem que vale roda de novo dentro da transação).
       await this.planAccess.assertCanPublish(userId);
@@ -146,7 +156,9 @@ export class ComposerService {
 
     const provider = this.registry.resolve(marketplace);
     const credential = await this.tags.getDecryptedTag(userId, marketplace);
-    const product = await provider.validateProductUrl(url.toString(), credential ?? undefined);
+    const product = await this.productCache.get(ProductLookupCache.keyFor(marketplace, url), () =>
+      provider.validateProductUrl(url.toString(), credential ?? undefined),
+    );
 
     const link =
       existingLink ??
@@ -236,6 +248,17 @@ export class ComposerService {
       }
       salesPost = created;
       await this.enqueueOrCleanUp(userId, salesPost.id, scheduledAt);
+    }
+
+    if (!publishing) {
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'COMPOSE_DRAFT_CREATED',
+          entity: 'SalesPost',
+          entityId: salesPost.id,
+          userId,
+        },
+      });
     }
 
     return {
@@ -445,15 +468,16 @@ export class ComposerService {
 
   /** Destino: exatamente um entre lista e conexões; tudo do próprio usuário e ativo, ausência = 404. */
   private async resolveTargets(userId: string, dto: ComposeSalesPostDto): Promise<Target[]> {
-    const hasList = dto.channelListId !== undefined;
-    const hasTargets = dto.targetIds !== undefined;
-    if (hasList === hasTargets) {
+    // `null` vale como ausente (o JSON pode trazer `"targetIds": null`).
+    const channelListId = dto.channelListId ?? undefined;
+    const targetIds = dto.targetIds ?? undefined;
+    if ((channelListId !== undefined) === (targetIds !== undefined)) {
       throw new BadRequestException('Informe exatamente um entre channelListId e targetIds');
     }
 
-    if (dto.channelListId) {
+    if (channelListId !== undefined) {
       const list = await this.prisma.channelList.findFirst({
-        where: { id: dto.channelListId, userId },
+        where: { id: channelListId, userId },
         select: { items: { select: { socialConnectionId: true } } },
       });
       if (!list) {
@@ -467,7 +491,10 @@ export class ComposerService {
       return connections;
     }
 
-    const ids = [...new Set(dto.targetIds)];
+    const ids = [...new Set(targetIds)];
+    if (ids.length === 0) {
+      throw new BadRequestException('Informe pelo menos um canal de destino');
+    }
     const connections = await this.findActiveConnections(userId, ids);
     if (connections.length !== ids.length) {
       // Inexistente, de outro usuário ou inativa: a mesma resposta, sem revelar qual.
@@ -484,7 +511,7 @@ export class ComposerService {
     return rows;
   }
 
-  private findAffiliateLink(userId: string, marketplace: Marketplace, url: string) {
+  private findReusableLink(userId: string, marketplace: Marketplace, url: string) {
     return this.prisma.affiliateLink.findFirst({
       where: { userId, marketplace, input: url },
       select: { id: true, couponId: true },
@@ -507,7 +534,8 @@ export class ComposerService {
   private productFacts(product: ProductData) {
     const warnings: string[] = [];
     const inBrl = product.currency === 'BRL';
-    if (product.price !== undefined && !inBrl) {
+    const hasPrice = Number.isFinite(product.price);
+    if (hasPrice && !inBrl) {
       warnings.push('O preço oficial não está em reais, então o anúncio sai sem preço.');
     }
     return {
@@ -515,8 +543,11 @@ export class ComposerService {
       product: {
         name: product.title,
         description: product.description ?? '',
-        price: inBrl && product.price !== undefined ? product.price : null,
-        originalPrice: inBrl && product.originalPrice !== undefined ? product.originalPrice : null,
+        price: inBrl && hasPrice ? (product.price as number) : null,
+        originalPrice:
+          inBrl && hasPrice && Number.isFinite(product.originalPrice)
+            ? (product.originalPrice as number)
+            : null,
       },
     };
   }
