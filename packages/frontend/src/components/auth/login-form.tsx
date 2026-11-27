@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,11 +12,18 @@ import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { AuthVisualPanel } from "@/components/auth/auth-visual-panel";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { AuthBrand } from "@/components/brand/auth-brand";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -27,6 +34,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { getApiErrorStatus } from "@/lib/errors";
 
 const buildLoginSchema = (m: { emailInvalid: string; passwordRequired: string }) =>
@@ -47,6 +55,7 @@ type TwoFactorFormData = z.infer<ReturnType<typeof buildTwoFactorSchema>>;
 
 export function LoginForm() {
   const t = useTranslations("Auth");
+  const tNav = useTranslations("Nav");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -144,267 +153,241 @@ export function LoginForm() {
   };
 
   const noticeAlert = notice && (
-    <Alert className="mb-6 animate-in slide-in-from-top" role="status">
+    <Alert className="animate-in slide-in-from-top" role="status">
       <AlertDescription>{notice}</AlertDescription>
     </Alert>
   );
 
   const errorAlert = error && (
-    <Alert variant="destructive" className="mb-6 animate-in slide-in-from-top">
+    <Alert variant="destructive" className="animate-in slide-in-from-top">
       <AlertDescription>{error}</AlertDescription>
     </Alert>
   );
 
+  const linkClass =
+    "font-medium text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm";
+
   return (
-    <AuthShell>
-      <div className="flex min-h-dvh bg-background">
-        <div className="flex w-full flex-col items-center justify-center px-gutter py-8 lg:w-[560px] lg:flex-none lg:px-12">
-          <Card className="w-full max-w-md overflow-hidden border shadow-sm">
-            {pendingToken || oauthTwoFactor ? (
-              <>
-                <CardHeader className="space-y-1 pb-8 pt-10 text-center">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
-                    <Lock className="h-8 w-8 text-primary-foreground" />
-                  </div>
-                  <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
-                    {t("twoFactor.title")}
-                  </CardTitle>
-                  <CardDescription>{t("twoFactor.description")}</CardDescription>
-                </CardHeader>
+    <AuthShell hideBrand>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-gutter py-16">
+        <Link
+          href="/"
+          className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <AuthBrand label={tNav("brand")} tagline={tNav("brandTagline")} />
+        </Link>
 
-                <CardContent className="pb-10">
-                  {noticeAlert}
-                  {errorAlert}
+        <Card className="w-full max-w-sm">
+          {pendingToken || oauthTwoFactor ? (
+            <>
+              <CardHeader className="text-center">
+                <CardTitle as="h1" className="text-2xl">
+                  {t("twoFactor.title")}
+                </CardTitle>
+                <CardDescription>{t("twoFactor.description")}</CardDescription>
+              </CardHeader>
 
-                  <Form {...twoFactorForm}>
-                    <form
-                      onSubmit={(e) => void twoFactorForm.handleSubmit(onTwoFactorSubmit)(e)}
-                      className="space-y-6"
-                      noValidate
+              <CardContent className="grid gap-4">
+                {noticeAlert}
+                {errorAlert}
+
+                <Form {...twoFactorForm}>
+                  <form
+                    onSubmit={(e) => void twoFactorForm.handleSubmit(onTwoFactorSubmit)(e)}
+                    className="grid gap-4"
+                    noValidate
+                  >
+                    <FormField
+                      control={twoFactorForm.control}
+                      name="code"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("twoFactor.codeLabel")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              placeholder="000000"
+                              className="text-center tracking-widest"
+                              autoFocus
+                              {...field}
+                              disabled={isLoading}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                      {isLoading ? t("twoFactor.confirming") : t("twoFactor.confirm")}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full text-muted-foreground"
+                      onClick={() => {
+                        setPendingToken(null);
+                        setOauthTwoFactor(false);
+                        setError("");
+                      }}
                     >
-                      <FormField
-                        control={twoFactorForm.control}
-                        name="code"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">
-                              {t("twoFactor.codeLabel")}
-                            </FormLabel>
+                      {t("twoFactor.back")}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </>
+          ) : (
+            <>
+              <CardHeader className="text-center">
+                <CardTitle as="h1" className="text-2xl">
+                  {t("login.submit")}
+                </CardTitle>
+                <CardDescription>{t("login.subtitle")}</CardDescription>
+              </CardHeader>
+
+              <CardContent className="grid gap-6">
+                {noticeAlert}
+                {errorAlert}
+
+                <OAuthButtons layout="stacked" disabled={isLoading} />
+
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <Separator className="flex-1" />
+                  <span>{t("login.orEmail")}</span>
+                  <Separator className="flex-1" />
+                </div>
+
+                <Form {...form}>
+                  <form
+                    onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+                    className="grid gap-5"
+                    noValidate
+                  >
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("common.email")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              placeholder={t("common.emailPlaceholder")}
+                              autoComplete="email"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              {...field}
+                              disabled={isLoading}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex items-center justify-between gap-2">
+                            <FormLabel>{t("common.password")}</FormLabel>
+                            <Link
+                              href="/forgot-password"
+                              className={`${linkClass} inline-flex min-h-6 items-center text-sm pointer-coarse:min-h-11`}
+                            >
+                              {t("login.forgot")}
+                            </Link>
+                          </div>
+                          <div className="relative">
                             <FormControl>
                               <Input
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                placeholder="000000"
-                                className="h-12 text-center text-lg tracking-widest"
-                                autoFocus
+                                type={showPassword ? "text" : "password"}
+                                className="pe-12"
+                                autoComplete="current-password"
                                 {...field}
                                 disabled={isLoading}
                               />
                             </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={
+                                showPassword ? t("common.hidePassword") : t("common.showPassword")
+                              }
+                              aria-pressed={showPassword}
+                              className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+                              onClick={() => setShowPassword((v) => !v)}
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                      <Button
-                        type="submit"
-                        className="h-12 w-full text-lg font-semibold"
-                        disabled={isLoading}
-                      >
-                        {isLoading ? t("twoFactor.confirming") : t("twoFactor.confirm")}
-                      </Button>
+                    <FormField
+                      control={form.control}
+                      name="remember"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex min-h-6 items-center gap-2 text-sm font-medium leading-none pointer-coarse:min-h-11">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                disabled={isLoading}
+                              />
+                            </FormControl>
+                            {t("login.remember")}
+                          </FormLabel>
+                        </FormItem>
+                      )}
+                    />
 
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="w-full text-sm font-medium text-muted-foreground"
-                        onClick={() => {
-                          setPendingToken(null);
-                          setOauthTwoFactor(false);
-                          setError("");
-                        }}
-                      >
-                        {t("twoFactor.back")}
-                      </Button>
-                    </form>
-                  </Form>
-                </CardContent>
-              </>
-            ) : (
-              <>
-                <CardHeader className="space-y-1 pb-8 pt-10 text-center">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
-                    <Lock className="h-8 w-8 text-primary-foreground" />
-                  </div>
-                  <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
-                    {t("login.title")}
-                  </CardTitle>
-                  <CardDescription>{t("login.subtitle")}</CardDescription>
-                </CardHeader>
-
-                <CardContent className="pb-10">
-                  {noticeAlert}
-                  {errorAlert}
-
-                  <Form {...form}>
-                    <form
-                      onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
-                      className="space-y-6"
-                      noValidate
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={isLoading}
+                      aria-busy={isLoading}
                     >
-                      <div className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="email"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                {t("common.email")}
-                              </FormLabel>
-                              <div className="relative">
-                                <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <FormControl>
-                                  <Input
-                                    type="email"
-                                    placeholder={t("common.emailPlaceholder")}
-                                    className="h-12 ps-10"
-                                    autoComplete="email"
-                                    {...field}
-                                    disabled={isLoading}
-                                  />
-                                </FormControl>
-                              </div>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                      {isLoading ? (
+                        <span className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+                          />
+                          {t("login.submitting")}
+                        </span>
+                      ) : (
+                        t("login.submit")
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
 
-                        <FormField
-                          control={form.control}
-                          name="password"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                {t("common.password")}
-                              </FormLabel>
-                              <div className="relative">
-                                <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <FormControl>
-                                  <Input
-                                    type={showPassword ? "text" : "password"}
-                                    placeholder="••••••••"
-                                    className="h-12 ps-10 pe-12"
-                                    autoComplete="current-password"
-                                    {...field}
-                                    disabled={isLoading}
-                                  />
-                                </FormControl>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={
-                                    showPassword
-                                      ? t("common.hidePassword")
-                                      : t("common.showPassword")
-                                  }
-                                  aria-pressed={showPassword}
-                                  className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
-                                  onClick={() => setShowPassword((v) => !v)}
-                                >
-                                  {showPassword ? (
-                                    <EyeOff className="h-4 w-4" />
-                                  ) : (
-                                    <Eye className="h-4 w-4" />
-                                  )}
-                                </Button>
-                              </div>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <FormField
-                          control={form.control}
-                          name="remember"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="flex min-h-6 items-center gap-2 text-sm font-medium leading-none pointer-coarse:min-h-11">
-                                <FormControl>
-                                  <Checkbox
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    disabled={isLoading}
-                                  />
-                                </FormControl>
-                                {t("login.remember")}
-                              </FormLabel>
-                            </FormItem>
-                          )}
-                        />
-
-                        <Link
-                          href="/forgot-password"
-                          className="inline-flex min-h-6 items-center text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline pointer-coarse:min-h-11"
-                        >
-                          {t("login.forgot")}
-                        </Link>
-                      </div>
-
-                      <Button
-                        type="submit"
-                        className="h-12 w-full text-lg font-semibold"
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <div className="flex items-center gap-2">
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                            {t("login.submitting")}
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            {t("login.submit")}
-                            <ArrowRight className="h-4 w-4" />
-                          </div>
-                        )}
-                      </Button>
-
-                      <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                          <div className="w-full border-t border-border" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-card px-2 text-muted-foreground">
-                            {t("common.orContinue")}
-                          </span>
-                        </div>
-                      </div>
-
-                      <OAuthButtons disabled={isLoading} />
-                    </form>
-                  </Form>
-
-                  <div className="mt-8 text-center">
-                    <p className="text-muted-foreground">
-                      {t("login.noAccount")}{" "}
-                      <Link
-                        href="/register"
-                        className="font-semibold text-foreground underline underline-offset-4 hover:no-underline"
-                      >
-                        {t("login.signUp")}
-                      </Link>
-                    </p>
-                  </div>
-                </CardContent>
-              </>
-            )}
-          </Card>
-        </div>
-
-        <AuthVisualPanel />
+              <CardFooter className="justify-center text-sm">
+                <p className="text-muted-foreground">
+                  {t("login.noAccount")}{" "}
+                  <Link href="/register" className={linkClass}>
+                    {t("login.signUp")}
+                  </Link>
+                </p>
+              </CardFooter>
+            </>
+          )}
+        </Card>
       </div>
     </AuthShell>
   );

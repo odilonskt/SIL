@@ -836,7 +836,8 @@
       "showPassword": "Mostrar contraseña",
       "hidePassword": "Ocultar contraseña",
       "orContinue": "O continúa con",
-      "emailInvalid": "Correo electrónico no válido"
+      "emailInvalid": "Correo electrónico no válido",
+      "continueWith": "Continuar con {provider}"
     },
     "login": {
       "title": "Te damos la bienvenida de nuevo",
@@ -852,7 +853,8 @@
       "failed": "No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en unos instantes.",
       "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
       "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
-      "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada."
+      "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada.",
+      "orEmail": "o continúa con el correo"
     },
     "twoFactor": {
       "title": "Verificación en dos pasos",
