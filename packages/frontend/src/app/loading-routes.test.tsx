@@ -4,9 +4,15 @@ import { createTranslator } from "use-intl/core";
 import pt from "../../messages/pt.json";
 
 import AffiliateLinks from "./affiliate-links/loading";
+import Analytics from "./analytics/loading";
 import Automations from "./automations/loading";
 import Bots from "./bots/loading";
+import BotsProntos from "./bots/prontos/loading";
+import BotsWhatsapp from "./bots/whatsapp/loading";
+import Compose from "./compose/loading";
+import Coupons from "./coupons/loading";
 import Dashboard from "./dashboard/loading";
+import DashboardCoupons from "./dashboard/coupons/loading";
 import Notifications from "./notifications/loading";
 import Products from "./products/loading";
 import Profile from "./profile/loading";
@@ -28,7 +34,9 @@ jest.mock("@/components/layout/dashboard-shell", () => ({
   ),
 }));
 
-const ROUTES: Array<[string, () => React.JSX.Element, string]> = [
+type LoadingRoute = () => React.JSX.Element | Promise<React.JSX.Element>;
+
+const ROUTES: Array<[string, LoadingRoute, string]> = [
   ["dashboard", Dashboard, "Painel"],
   ["products", Products, "Produtos"],
   ["affiliate-links", AffiliateLinks, "Links de Afiliado"],
@@ -40,11 +48,17 @@ const ROUTES: Array<[string, () => React.JSX.Element, string]> = [
   ["settings/billing", Billing, "Assinatura e pagamentos"],
   ["settings/credentials", Credentials, "Credenciais"],
   ["bots", Bots, "Bots"],
+  ["bots/prontos", BotsProntos, "Bots"],
+  ["bots/whatsapp", BotsWhatsapp, "Bots"],
+  ["analytics", Analytics, "Análises"],
+  ["compose", Compose, "Compor"],
+  ["coupons", Coupons, pt.Pending.coupons.title],
+  ["dashboard/coupons", DashboardCoupons, "Cupons"],
 ];
 
-async function renderLoading(Loading: () => React.JSX.Element) {
+async function renderLoading(Loading: LoadingRoute) {
   // O loading.tsx devolve um Server Component assíncrono (RouteLoading): resolve-o à mão.
-  const element = Loading();
+  const element = await Loading();
   const Route = element.type as (props: unknown) => Promise<React.JSX.Element>;
   return render(await Route(element.props));
 }

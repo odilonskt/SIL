@@ -41,9 +41,7 @@ export function TopProducts() {
       </div>
     );
   } else if (isEmpty) {
-    body = (
-      <p className="text-sm text-muted-foreground">{t("topProductsEmptyHint")}</p>
-    );
+    body = <p className="text-sm text-muted-foreground">{t("topProductsEmptyHint")}</p>;
   } else {
     body = (
       <ul className="space-y-2">
