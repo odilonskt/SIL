@@ -351,7 +351,11 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
 
     const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
     if (!secretKey) {
-      throw new ServiceUnavailableException(message);
+      // O detalhe (nome da variável) fica no log; quem paga recebe só uma mensagem neutra.
+      this.logger.error(message);
+      throw new ServiceUnavailableException(
+        'Pagamento indisponível no momento. Tente novamente mais tarde.',
+      );
     }
 
     // Sem `timeout` o SDK espera 80 s por chamada; usa o mesmo limite das demais chamadas de saída.
