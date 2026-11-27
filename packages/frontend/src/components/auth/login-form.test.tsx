@@ -7,8 +7,6 @@ import { renderWithIntl } from "@/test-utils/intl";
 import { LoginForm } from "./login-form";
 
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
-jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
-jest.mock("@/components/auth/auth-visual-panel", () => ({ AuthVisualPanel: () => null }));
 // fix-oauth-account-takeover: o callback OAuth redireciona pro login com
 // `?requires2fa=1` ou `?error=oauth_unavailable` em vez de devolver JSON
 // (ver auth.controller.ts). `mockSearchParams` começa com "mock" de
@@ -58,6 +56,87 @@ describe("LoginForm", () => {
 
   afterEach(() => {
     jest.resetAllMocks();
+  });
+
+  describe("formato minimalista (cartão centralizado)", () => {
+    it("tem um único h1 'Entrar' e nenhum painel visual nem texto de marketing", () => {
+      renderWithIntl(<LoginForm />);
+
+      const headings = screen.getAllByRole("heading", { level: 1 });
+      expect(headings).toHaveLength(1);
+      expect(headings[0]).toHaveTextContent("Entrar");
+      expect(screen.queryByText("Atividade da conta")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Gere links, automatize/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+    });
+
+    it("campos têm label associado e autocomplete correto", () => {
+      renderWithIntl(<LoginForm />);
+
+      expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email");
+      expect(screen.getByLabelText("Senha")).toHaveAttribute("autocomplete", "current-password");
+    });
+
+    it("mostra os três logins sociais antes do separador 'ou continue com e-mail'", () => {
+      renderWithIntl(<LoginForm />);
+
+      const google = screen.getByRole("link", { name: "Continuar com Google" });
+      expect(screen.getByRole("link", { name: "Continuar com Microsoft" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Continuar com Meta" })).toBeInTheDocument();
+      expect(google).toHaveAttribute("href", expect.stringContaining("google"));
+      const separator = screen.getByText("ou continue com e-mail");
+      expect(
+        google.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        separator.compareDocumentPosition(screen.getByLabelText("Email")) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it("rodapé tem os links de esqueci a senha, criar conta, termos e privacidade", () => {
+      renderWithIntl(<LoginForm />);
+
+      expect(screen.getByRole("link", { name: "Esqueceu a senha?" })).toHaveAttribute(
+        "href",
+        "/forgot-password"
+      );
+      expect(screen.getByRole("link", { name: "Criar conta" })).toHaveAttribute(
+        "href",
+        "/register"
+      );
+      expect(screen.getByRole("link", { name: "Termos de uso" })).toHaveAttribute("href", "/terms");
+      expect(screen.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute(
+        "href",
+        "/privacy"
+      );
+    });
+
+    it("mostra a marca uma única vez, como link para a Home, e um único main", () => {
+      renderWithIntl(<LoginForm />);
+
+      const brand = screen.getAllByRole("link", { name: "SIL" });
+      expect(brand).toHaveLength(1);
+      expect(brand[0]).toHaveAttribute("href", "/");
+      expect(screen.getAllByRole("main")).toHaveLength(1);
+    });
+
+    it("enquanto envia, o botão principal e os logins sociais ficam desabilitados", async () => {
+      login.mockReturnValue(new Promise(() => {}));
+      renderWithIntl(<LoginForm />);
+
+      fill("Email", "ana@exemplo.com");
+      fill("Senha", "segredo123");
+      submit();
+
+      const label = await screen.findByText("Entrando...");
+      expect(label.closest("button")).toBeDisabled();
+      expect(screen.getByLabelText("Email")).toBeDisabled();
+      expect(screen.getByText("Continuar com Google").closest("a")).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
+    });
   });
 
   it("envio válido chama login(email, senha)", async () => {
@@ -129,6 +208,10 @@ describe("LoginForm", () => {
     expect(code).toHaveAttribute("autocomplete", "one-time-code");
     expect(code).toHaveAttribute("inputmode", "numeric");
     expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Verificação em duas etapas"
+    );
 
     verifyTwoFactorLogin.mockResolvedValue(undefined);
     fireEvent.change(code, { target: { value: " 123456 " } });

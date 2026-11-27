@@ -41,6 +41,15 @@ describe("AuthShell", () => {
     expect(screen.getByRole("link", { name: "SIL" })).toHaveAttribute("href", "/");
   });
 
+  it("hideBrand não renderiza a marca do canto e mantém o resto da casca", () => {
+    renderWithIntl(<AuthShell hideBrand>x</AuthShell>);
+    expect(screen.queryByRole("link", { name: "SIL" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Pular para o conteúdo principal" })
+    ).toBeInTheDocument();
+  });
+
   it("o alternador de tema tem nome acessível", async () => {
     renderWithIntl(<AuthShell>x</AuthShell>);
     expect(await screen.findByRole("button", { name: "Tema" })).toBeInTheDocument();
