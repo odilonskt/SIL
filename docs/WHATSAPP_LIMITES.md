@@ -51,17 +51,14 @@ por opt-in com termo de risco, só em grupo onde o número é administrador e **
 [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md). O risco de banimento do número é do cliente e está nos termos
 (`/terms`, seção 13).
 
-## Continua fora do projeto, por regra
+## Outras bibliotecas
 
-Nenhuma biblioteca ou serviço de automação não oficial do WhatsApp entra **por conta própria** no projeto:
-whatsapp-web.js, venom-bot, WPPConnect, WAHA, Whapi e afins. A **única** exceção é o Baileys dentro do módulo
-`modules/zapi`, atrás do aceite do termo de risco; em nenhum outro lugar do código ele pode ser importado. **Ler ou
-monitorar conversas de grupos** (o "monitor de grupos" de concorrentes) segue proibido, com ou sem o Baileys.
-Verificação (o Baileys aparece no `package.json` do backend, só para o módulo `zapi`):
+O Baileys é o cliente não oficial do projeto, dentro do módulo `modules/zapi`, atrás do aceite do termo de risco e dos
+limites anti-banimento (seção acima). Outras bibliotecas ou serviços não oficiais (whatsapp-web.js, venom-bot,
+WPPConnect, WAHA, Whapi) não entram: trocar de cliente é uma decisão do dono, feita no `ZapiGateway`. O monitor de
+grupos tem módulo, opt-in e limites próprios (`add-offer-monitor`). Verificação (as duas saídas têm de ser vazias):
 
 ```bash
 grep -rniE "whatsapp-web|venom-bot|wppconnect|waha|whapi" packages/*/package.json
-grep -rln "from 'baileys'" packages/backend/src   # só packages/backend/src/modules/zapi/
+grep -rln "from 'baileys'" packages/backend/src | grep -v modules/zapi/
 ```
-
-A saída tem de ser vazia.

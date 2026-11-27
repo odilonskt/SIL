@@ -1,13 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
+
+import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 
 /**
  * Gráfico de cliques por marketplace
@@ -15,6 +19,7 @@ import { useAnalytics } from "@/hooks/useAnalytics";
  */
 export function MarketplaceBreakdown() {
   const t = useTranslations("Dashboard");
+  const tHome = useTranslations("DashboardHome");
   const locale = useLocale();
   const { clicksByMarketplace, isLoading, clicksError: error, refetch } = useAnalytics();
 
@@ -40,23 +45,26 @@ export function MarketplaceBreakdown() {
         />
       );
     } else if (isLoading) {
-      body = <Skeleton className="h-80 w-full" />;
+      body = <Skeleton className="h-48 w-full" />;
     } else {
       body = (
-        <div className="flex h-80 items-center justify-center">
-          <p className="text-muted-foreground">{t("marketplaceEmptyHint")}</p>
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-sm text-muted-foreground">{t("marketplaceEmptyHint")}</p>
+          <Link href="/affiliate-links" className={buttonVariants({ variant: "outline" })}>
+            {tHome("firstLink")}
+          </Link>
         </div>
       );
     }
     return (
-      <Card>
-        <CardHeader>
+      <Card className={CARD}>
+        <CardHeader className={CARD_HEADER}>
           <CardTitle>{t("marketplaceTitle")}</CardTitle>
           <CardDescription>
             {isEmpty ? t("marketplaceEmptyTitle") : t("marketplaceSubtitle")}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className={CARD_CONTENT}>
           <LiveRegion>{live}</LiveRegion>
           {body}
         </CardContent>
@@ -72,15 +80,15 @@ export function MarketplaceBreakdown() {
     }));
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className={CARD}>
+      <CardHeader className={CARD_HEADER}>
         <CardTitle>{t("marketplaceTitle")}</CardTitle>
         <CardDescription>{t("marketplaceSubtitle")}</CardDescription>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className={CARD_CONTENT}>
         <LiveRegion>{live}</LiveRegion>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={192}>
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--muted)" />
             <XAxis dataKey="marketplace" />
@@ -98,7 +106,7 @@ export function MarketplaceBreakdown() {
         </ResponsiveContainer>
 
         {/* Tabela de detalhes */}
-        <div className="mt-6 space-y-2">
+        <div className="mt-4 space-y-2">
           <h3 className="text-sm font-medium">{t("marketplaceSummary")}</h3>
           <div className="space-y-2">
             {data.map((item) => {

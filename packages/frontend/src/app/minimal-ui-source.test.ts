@@ -46,6 +46,8 @@ const overviewFiles = [
   "components/dashboard/real-time-stats.tsx",
   "components/dashboard/marketplace-breakdown.tsx",
   "components/dashboard/top-products.tsx",
+  "components/dashboard/plan-card.tsx",
+  "components/dashboard/bots-card.tsx",
   "components/profile/activity-feed.tsx",
 ];
 const shellFiles = [

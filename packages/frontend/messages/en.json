@@ -413,10 +413,6 @@
     "marketplaceSubtitle": "Click distribution across marketplaces",
     "marketplaceEmptyTitle": "No clicks recorded yet",
     "marketplaceEmptyHint": "Create campaigns and generate clicks to see the analysis",
-    "categoryTitle": "Clicks by category",
-    "categorySubtitle": "Click distribution across product categories",
-    "categoryEmptyTitle": "No category clicks yet",
-    "categoryEmptyHint": "Generate clicks on product links to see which categories perform best",
     "marketplaceUnknown": "Unknown",
     "marketplaceSummary": "Summary",
     "clicksLabel": "Clicks",
@@ -424,7 +420,6 @@
     "topProductsSubtitle": "Most clicked products",
     "topProductsEmptyTitle": "No clicked products yet",
     "topProductsEmptyHint": "Your most clicked products will appear here",
-    "topProductsDistribution": "Distribution",
     "loadError": "Could not load the data. Please try again.",
     "retry": "Try again",
     "planUnavailable": "Available on plans with automation.",
@@ -826,7 +821,28 @@
   "DashboardHome": {
     "greeting": "Hello, {name}",
     "overview": "Overview",
-    "subtitle": "Real-time affiliate analytics"
+    "subtitle": "Real-time affiliate analytics",
+    "planTitle": "Your plan",
+    "planNone": "No active plan",
+    "planStatus": {
+      "ACTIVE": "Active",
+      "CANCELED": "Canceled",
+      "EXPIRED": "Expired",
+      "INACTIVE": "Inactive"
+    },
+    "planSubscribe": "Subscribe to a plan",
+    "planManage": "Manage plan",
+    "planError": "We could not load your plan. Check your connection and try again.",
+    "retry": "Try again",
+    "botsTitle": "WhatsApp bots",
+    "botsConnected": "Connected",
+    "botsDisconnected": "Disconnected",
+    "botsConnectedHint": "Your number is ready to post to groups.",
+    "botsDisconnectedHint": "Connect your number to post to groups.",
+    "botsOpen": "Open bots",
+    "botsSafety": "Sending limits protect your number; they reduce the risk but do not guarantee safety.",
+    "botsError": "We could not check the WhatsApp connection. Try again.",
+    "firstLink": "Generate your first link"
   },
   "Auth": {
     "common": {

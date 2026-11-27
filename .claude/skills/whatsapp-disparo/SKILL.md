@@ -93,7 +93,7 @@ e Discord podem ser anunciados como publicação automática; não venda WhatsAp
     { "type": "body", "parameters": [{ "type": "text", "text": "..." }] } ] } }
 ```
 - Opt-in do destinatário é obrigatório (política Meta / LGPD). Sem opt-in registrado, não envia: o CLAUDE.md proíbe
-  disparo em massa não solicitado e qualquer API não oficial (Baileys, whatsapp-web.js etc.).
+  disparo em massa não solicitado. Este fluxo usa só a Cloud API; grupos por QR Code (Baileys) são o módulo `zapi`.
 - Plano: o `/divulgar` do bot confere `hasAutomationAccess` na abertura **e** logo antes de criar o post (BR-PUB-003; o
   `PlanFeatureGuard` só roda em rota HTTP). Cota e limites passam por `PlanAccessService`. Regra de negócio: skill
   `regras-de-negocio` (cite o `BR-`).

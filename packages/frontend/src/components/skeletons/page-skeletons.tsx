@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+
+import { CARD, CARD_CONTENT, CARD_HEADER, STAT_GRID } from "@/components/dashboard/card-styles";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Skeleton,
@@ -44,37 +47,65 @@ export function ReportBodySkeleton() {
   );
 }
 
+/** Cartão de título + corpo, com a densidade da visão geral (mesmas classes dos cartões reais). */
+function OverviewCard({ children, header }: Readonly<{ children: ReactNode; header?: ReactNode }>) {
+  return (
+    <Card aria-hidden="true" className={CARD}>
+      <CardHeader className={CARD_HEADER}>
+        {header ?? <Skeleton className="h-4 w-32" />}
+      </CardHeader>
+      <CardContent className={CARD_CONTENT}>{children}</CardContent>
+    </Card>
+  );
+}
+
 export function DashboardSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label}>
-      <div aria-hidden="true" className="mb-8">
+      <div aria-hidden="true" className="mb-6">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="mt-1 h-8 w-64 max-w-full" />
-        <Skeleton className="mt-2 h-6 w-80 max-w-full" />
+        <Skeleton className="mt-1 h-6 w-80 max-w-full" />
       </div>
-      <div className="space-y-6">
-        <SkeletonStatGrid count={4} />
-        <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <SkeletonCard bodyClassName="h-80 w-full" />
-          </div>
-          <Card>
-            <CardHeader>
-              <Skeleton className="h-5 w-40 max-w-full" />
-              <Skeleton className="h-5 w-56 max-w-full" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </CardContent>
-          </Card>
+      <div className="space-y-4">
+        <div aria-hidden="true" className={STAT_GRID}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <OverviewCard key={i} header={<Skeleton className="h-5 w-24" />}>
+              <Skeleton className="h-8 w-16" />
+            </OverviewCard>
+          ))}
         </div>
-        <Card aria-hidden="true">
-          <CardHeader>
-            <Skeleton className="h-5 w-48 max-w-full" />
-          </CardHeader>
-          <CardContent className="space-y-6">
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <OverviewCard>
+            <div className="space-y-4">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
+            </div>
+          </OverviewCard>
+          <OverviewCard>
+            <div className="space-y-4">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-10 w-32 pointer-coarse:h-11" />
+            </div>
+          </OverviewCard>
+        </div>
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <OverviewCard header={<Skeleton className="h-[42px] w-56 max-w-full" />}>
+              <Skeleton className="h-48 w-full" />
+            </OverviewCard>
+          </div>
+          <OverviewCard header={<Skeleton className="h-[42px] w-40 max-w-full" />}>
+            <div className="space-y-2">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
+            </div>
+          </OverviewCard>
+        </div>
+        <OverviewCard>
+          <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i}>
@@ -87,9 +118,8 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
               <Skeleton className="h-5 w-32" />
               <Skeleton className="h-24 w-full" />
             </div>
-          </CardContent>
-        </Card>
-        <SkeletonCard lines={3} />
+          </div>
+        </OverviewCard>
       </div>
     </SkeletonRegion>
   );
