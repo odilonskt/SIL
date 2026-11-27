@@ -55,16 +55,21 @@ export class AffiliateLinksService {
       affiliateTag,
     });
 
-    const affiliateLink = await this.prisma.affiliateLink.create({
-      data: {
-        userId,
-        marketplace: dto.marketplace,
-        input: dto.productUrl,
-        generatedUrl,
-        productId: dto.productId,
-        couponId,
-      },
-      select: LINK_SELECT,
+    // Reconta e cria sob lock por usuário (#63): o pré-check acima evita a
+    // chamada externa quando já estourou; este garante o limite sob concorrência.
+    const affiliateLink = await this.planAccess.withUserQuotaLock(userId, async (tx) => {
+      await this.planAccess.assertCanGenerateAffiliateLink(userId, tx);
+      return tx.affiliateLink.create({
+        data: {
+          userId,
+          marketplace: dto.marketplace,
+          input: dto.productUrl,
+          generatedUrl,
+          productId: dto.productId,
+          couponId,
+        },
+        select: LINK_SELECT,
+      });
     });
 
     await this.prisma.auditLog.create({

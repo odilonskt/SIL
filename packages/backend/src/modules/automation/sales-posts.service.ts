@@ -76,48 +76,53 @@ export class SalesPostsService {
 
   async create(userId: string, dto: CreateSalesPostDto) {
     await this.planAccess.assertUserActive(userId);
-    await this.planAccess.assertCanPublish(userId);
-    // Intervalo mínimo por canal (#68), independente da cota mensal acima:
-    // nunca publica de novo no MESMO canal antes desse intervalo, mesmo que a
-    // cota mensal ainda tenha folga.
-    const minChannelIntervalSeconds = this.config.get<number>(
-      'SALES_POST_MIN_CHANNEL_INTERVAL_SECONDS',
-      60,
-    );
-    await this.planAccess.assertPublishCadence(
-      userId,
-      dto.connectionIds,
-      minChannelIntervalSeconds,
-    );
 
-    if (dto.affiliateLinkId) {
-      await this.assertAffiliateLinkUsable(userId, dto.affiliateLinkId);
-    }
-
-    const connections = await this.prisma.socialConnection.findMany({
-      where: { id: { in: dto.connectionIds }, userId, isActive: true },
-      select: { id: true },
-    });
-
-    if (connections.length !== dto.connectionIds.length) {
-      throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
-    }
-
-    const salesPost = await this.prisma.salesPost.create({
-      data: {
+    // Quota + cadência + criação serializadas por usuário (#63): N requisições
+    // paralelas não passam do limite do plano. A fila só é tocada depois do commit.
+    const salesPost = await this.planAccess.withUserQuotaLock(userId, async (tx) => {
+      await this.planAccess.assertCanPublish(userId, tx);
+      // Intervalo mínimo por canal (#68), independente da cota mensal acima:
+      // nunca publica de novo no MESMO canal antes desse intervalo, mesmo que a
+      // cota mensal ainda tenha folga.
+      const minChannelIntervalSeconds = this.config.get<number>(
+        'SALES_POST_MIN_CHANNEL_INTERVAL_SECONDS',
+        60,
+      );
+      await this.planAccess.assertPublishCadence(
         userId,
-        message: dto.message,
-        imageUrl: dto.imageUrl,
-        affiliateLinkId: dto.affiliateLinkId,
-        status: 'SCHEDULED',
-        targets: {
-          create: connections.map((connection) => ({
-            connectionId: connection.id,
-            status: 'SCHEDULED',
-          })),
+        dto.connectionIds,
+        minChannelIntervalSeconds,
+      );
+
+      if (dto.affiliateLinkId) {
+        await this.assertAffiliateLinkUsable(userId, dto.affiliateLinkId);
+      }
+
+      const connections = await this.prisma.socialConnection.findMany({
+        where: { id: { in: dto.connectionIds }, userId, isActive: true },
+        select: { id: true },
+      });
+
+      if (connections.length !== dto.connectionIds.length) {
+        throw new NotFoundException('Uma ou mais conexões selecionadas não foram encontradas');
+      }
+
+      return tx.salesPost.create({
+        data: {
+          userId,
+          message: dto.message,
+          imageUrl: dto.imageUrl,
+          affiliateLinkId: dto.affiliateLinkId,
+          status: 'SCHEDULED',
+          targets: {
+            create: connections.map((connection) => ({
+              connectionId: connection.id,
+              status: 'SCHEDULED',
+            })),
+          },
         },
-      },
-      select: { id: true },
+        select: { id: true },
+      });
     });
 
     await this.enqueueOrFail(userId, salesPost.id);

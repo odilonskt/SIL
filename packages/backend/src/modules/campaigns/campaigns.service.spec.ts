@@ -57,6 +57,7 @@ describe('CampaignsService', () => {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
     assertPublishCadence: jest.Mock;
+    withUserQuotaLock: jest.Mock;
   };
   let campaignQueue: { upsertRepeatable: jest.Mock; removeRepeatable: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
@@ -81,6 +82,10 @@ describe('CampaignsService', () => {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
       assertPublishCadence: jest.fn().mockResolvedValue(undefined),
+      // #63: o lock real roda numa transação; aqui só repassa o prisma mock como tx.
+      withUserQuotaLock: jest.fn((_userId: string, fn: (tx: unknown) => Promise<unknown>) =>
+        fn(prisma),
+      ),
     };
     campaignQueue = { upsertRepeatable: jest.fn(), removeRepeatable: jest.fn() };
     publisherRegistry = { resolve: jest.fn() };

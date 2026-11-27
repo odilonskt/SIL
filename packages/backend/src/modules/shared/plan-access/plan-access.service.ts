@@ -1,5 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface SubscriptionValidity {
@@ -82,8 +83,33 @@ export class PlanAccessService {
     return isSubscriptionValid(subscription) && !!subscription?.plan.automaticModeEnabled;
   }
 
-  async assertCanGenerateAffiliateLink(userId: string): Promise<void> {
-    const subscription = await this.prisma.subscription.findUnique({
+  /**
+   * Serializa "contar a quota + criar o recurso" por usuário (#63). Sem isto,
+   * N requisições paralelas leem a mesma contagem (abaixo do limite) e todas
+   * criam, estourando o plano. Trava a linha de `User` (`FOR UPDATE`) dentro de
+   * uma transação: a segunda chamada só conta depois que a primeira commitou.
+   * Postgres, não Redis: `RedisService.claimOnce` falha aberto, o que
+   * reabriria a corrida exatamente quando o Redis cai.
+   *
+   * Quem chama deve passar `tx` às checagens (`assertCanPublish(userId, tx)`) e
+   * criar o recurso por `tx`; qualquer efeito externo (fila) vai DEPOIS do commit.
+   */
+  async withUserQuotaLock<T>(
+    userId: string,
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      return fn(tx);
+    });
+  }
+
+  async assertCanGenerateAffiliateLink(
+    userId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    const db = tx ?? this.prisma;
+    const subscription = await db.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
@@ -101,7 +127,7 @@ export class PlanAccessService {
       return;
     }
 
-    const usedThisMonth = await this.prisma.affiliateLink.count({
+    const usedThisMonth = await db.affiliateLink.count({
       where: { userId, createdAt: { gte: startOfCurrentMonth() } },
     });
 
@@ -169,8 +195,9 @@ export class PlanAccessService {
    * publicações por mês, já que o intervalo mínimo de uma campanha só limita
    * a frequência, não quantas publicações no total ela gera no mês.
    */
-  async assertCanPublish(userId: string): Promise<void> {
-    const subscription = await this.prisma.subscription.findUnique({
+  async assertCanPublish(userId: string, tx?: Prisma.TransactionClient): Promise<void> {
+    const db = tx ?? this.prisma;
+    const subscription = await db.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
@@ -188,8 +215,16 @@ export class PlanAccessService {
       return;
     }
 
-    const usedThisMonth = await this.prisma.salesPost.count({
-      where: { userId, createdAt: { gte: startOfCurrentMonth() } },
+    // Só SCHEDULED e SENT consomem a quota (#63/#69): DRAFT (rascunho de
+    // SEMI_AUTOMATIC ainda não aprovado), CANCELED e FAILED não são
+    // publicações que aconteceram. É um count ao vivo, então um post que vira
+    // FAILED depois de contar deixa de contar sem ajuste retroativo.
+    const usedThisMonth = await db.salesPost.count({
+      where: {
+        userId,
+        status: { in: ['SCHEDULED', 'SENT'] },
+        createdAt: { gte: startOfCurrentMonth() },
+      },
     });
 
     if (usedThisMonth >= limit) {

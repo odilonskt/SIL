@@ -276,19 +276,26 @@ export class CampaignsService {
     // devolve o post existente em vez de publicar de novo.
     let salesPost: { id: string; message: string; status: string };
     try {
-      salesPost = await this.prisma.salesPost.create({
-        data: {
-          userId,
-          message,
-          status: initialStatus,
-          campaignId: id,
-          jobId: jobId ?? null,
-          affiliateLinkId: existingLink?.id,
-          targets: {
-            create: [{ id: targetId, connectionId: campaign.connectionId, status: initialStatus }],
+      // Quota + criação sob lock por usuário (#63). Um P2002 de (campanha, job)
+      // aborta a transação e sobe daqui, caindo no tratamento de deduped abaixo.
+      salesPost = await this.planAccess.withUserQuotaLock(userId, async (tx) => {
+        await this.planAccess.assertCanPublish(userId, tx);
+        return tx.salesPost.create({
+          data: {
+            userId,
+            message,
+            status: initialStatus,
+            campaignId: id,
+            jobId: jobId ?? null,
+            affiliateLinkId: existingLink?.id,
+            targets: {
+              create: [
+                { id: targetId, connectionId: campaign.connectionId, status: initialStatus },
+              ],
+            },
           },
-        },
-        select: { id: true, message: true, status: true },
+          select: { id: true, message: true, status: true },
+        });
       });
     } catch (err) {
       if (jobId && isUniqueConstraintViolation(err)) {

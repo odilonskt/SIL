@@ -37,6 +37,7 @@ describe('SalesPostsService', () => {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
     assertPublishCadence: jest.Mock;
+    withUserQuotaLock: jest.Mock;
     hasAutomationAccess: jest.Mock;
   };
   let dispatchQueue: { enqueue: jest.Mock };
@@ -63,6 +64,10 @@ describe('SalesPostsService', () => {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
       assertPublishCadence: jest.fn().mockResolvedValue(undefined),
+      // #63: o lock real roda numa transação; aqui só repassa o prisma mock como tx.
+      withUserQuotaLock: jest.fn((_userId: string, fn: (tx: unknown) => Promise<unknown>) =>
+        fn(prisma),
+      ),
       hasAutomationAccess: jest.fn().mockResolvedValue(true),
     };
     dispatchQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
@@ -168,6 +173,40 @@ describe('SalesPostsService', () => {
 
       expect(prisma.salesPost.create).not.toHaveBeenCalled();
       expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create (quota atômica, #63)', () => {
+    it('checa a quota e cria o post dentro do lock por usuário, e só enfileira depois', async () => {
+      const order: string[] = [];
+      planAccess.withUserQuotaLock.mockImplementationOnce(async (_userId, fn) => {
+        order.push('lock:start');
+        const result = await fn(prisma);
+        order.push('lock:end');
+        return result;
+      });
+      planAccess.assertCanPublish.mockImplementationOnce(async (_userId, tx) => {
+        order.push(tx === prisma ? 'assertCanPublish(tx)' : 'assertCanPublish(sem tx)');
+      });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }]);
+      prisma.salesPost.create.mockImplementation(async () => {
+        order.push('create');
+        return { id: 'post-1' };
+      });
+      dispatchQueue.enqueue.mockImplementation(async () => {
+        order.push('enqueue');
+      });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1' });
+
+      await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
+
+      expect(order).toEqual([
+        'lock:start',
+        'assertCanPublish(tx)',
+        'create',
+        'lock:end',
+        'enqueue',
+      ]);
     });
   });
 
