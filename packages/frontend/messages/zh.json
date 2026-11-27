@@ -836,7 +836,8 @@
       "showPassword": "显示密码",
       "hidePassword": "隐藏密码",
       "orContinue": "或使用以下方式继续",
-      "emailInvalid": "邮箱格式无效"
+      "emailInvalid": "邮箱格式无效",
+      "continueWith": "使用 {provider} 继续"
     },
     "login": {
       "title": "欢迎回来",
@@ -852,7 +853,8 @@
       "failed": "暂时无法登录，请稍后重试。",
       "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。",
       "registeredNotice": "账号已创建。我们已发送邮箱确认链接：请先打开链接，再在此登录。",
-      "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。"
+      "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。",
+      "orEmail": "或使用邮箱继续"
     },
     "twoFactor": {
       "title": "两步验证",
