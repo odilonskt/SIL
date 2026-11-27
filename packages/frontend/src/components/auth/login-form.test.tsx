@@ -72,6 +72,12 @@ describe("LoginForm", () => {
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
+  it("o título da tela é o único h1", () => {
+    renderWithIntl(<LoginForm />, "en");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeInTheDocument();
+  });
+
   it("envio válido chama login(email, senha)", async () => {
     login.mockResolvedValue({ requires2FA: false });
     renderWithIntl(<LoginForm />);
