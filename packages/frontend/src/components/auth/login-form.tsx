@@ -166,7 +166,7 @@ export function LoginForm() {
                   <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
                     <Lock className="h-8 w-8 text-primary-foreground" />
                   </div>
-                  <CardTitle className="text-3xl font-semibold tracking-tight">
+                  <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
                     {t("twoFactor.title")}
                   </CardTitle>
                   <CardDescription>{t("twoFactor.description")}</CardDescription>
@@ -237,7 +237,7 @@ export function LoginForm() {
                   <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
                     <Lock className="h-8 w-8 text-primary-foreground" />
                   </div>
-                  <CardTitle className="text-3xl font-semibold tracking-tight">
+                  <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
                     {t("login.title")}
                   </CardTitle>
                   <CardDescription>{t("login.subtitle")}</CardDescription>
