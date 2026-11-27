@@ -2,8 +2,12 @@ import { BadRequestException, Logger } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
 import { egressDns } from '../shared/http/egress-guard';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
+import { PRODUCT_SCAN_HOSTS } from './product-scan-hosts';
 import { AmazonProvider } from './providers/amazon.provider';
 import { AwinGenericProvider } from './providers/awin-generic.provider';
+import { MercadoLivreProvider } from './providers/mercado-livre.provider';
+import { AliExpressProvider } from './providers/aliexpress.provider';
+import { HpProvider } from './providers/hp.provider';
 import {
   ProductPageScannerService,
   SCAN_MAX_PER_MARKETPLACE_PER_MINUTE,
@@ -15,7 +19,10 @@ const AWIN = 'AWIN_OUTRAS' as Marketplace;
 const HOST = 'www.amazon.com.br';
 const PAGE = `https://${HOST}/dp/B0SECRET123?tag=meu-tag`;
 const ROBOTS = `https://${HOST}/robots.txt`;
-const IMG = 'https://images.amazon.com/p.jpg';
+const IMG = 'https://m.media-amazon.com/images/I/p.jpg';
+const ML = 'MERCADO_LIVRE' as Marketplace;
+const ALI = 'ALIEXPRESS' as Marketplace;
+const HP = 'HP' as Marketplace;
 
 const respond =
   (body: string | null, status = 200, headers: Record<string, string> = {}) =>
@@ -39,6 +46,9 @@ describe('ProductPageScannerService (BR-MON-006: leitura da página só na pré-
     const registry = {
       resolve: (m: Marketplace) => {
         if (m === AMZ) return new AmazonProvider();
+        if (m === ML) return new MercadoLivreProvider();
+        if (m === ALI) return new AliExpressProvider();
+        if (m === HP) return new HpProvider({} as never);
         if (m === AWIN) return new AwinGenericProvider({} as never);
         throw new Error('sem provider');
       },
@@ -85,6 +95,53 @@ describe('ProductPageScannerService (BR-MON-006: leitura da página só na pré-
       );
       await expect(scanner.scan(AWIN, PAGE)).rejects.toBeInstanceOf(BadRequestException);
       expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      'https://evil.amazon.com.br/dp/X',
+      'https://amazon.com.br.evil.com/dp/X',
+      'https://evilamazon.com.br/dp/X',
+      'https://x.amazon.com.br/dp/X',
+    ])('lista exata (Amazon): %s recusado sem requisição', async (url) => {
+      await expect(scanner.scan(AMZ, url)).rejects.toBeInstanceOf(BadRequestException);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(dnsSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [ML, 'https://evil.mercadolivre.com.br/MLB-1'],
+      [ML, 'https://lista.mercadolivre.com.br/MLB-1'],
+      [ML, 'https://mercadolivre.com.br.evil.com/MLB-1'],
+      [ALI, 'https://evil.aliexpress.com/item/1.html'],
+      [ALI, 'https://br.aliexpress.com/item/1.html'],
+      [ALI, 'https://aliexpress.com.br.evil.com/item/1.html'],
+    ])('subdomínio inventado de loja grande (%s %s): recusado sem requisição', async (m, url) => {
+      await expect(scanner.scan(m, url)).rejects.toBeInstanceOf(BadRequestException);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [AMZ, 'https://www.amazon.com.br/dp/X'],
+      [ML, 'https://produto.mercadolivre.com.br/MLB-1'],
+      [ALI, 'https://pt.aliexpress.com/item/1.html'],
+    ])('host de produto conhecido (%s %s): aceito', async (m, url) => {
+      const host = new URL(url).hostname;
+      routes[`https://${host}/robots.txt`] = respond('', 404);
+      routes[url] = htmlOf(og('og:title', 'Ok'));
+      await expect(scanner.scan(m, url)).resolves.toEqual({ title: 'Ok' });
+    });
+
+    it('loja com provider mas SEM entrada no mapa: 400 e nenhuma requisição', async () => {
+      const original = PRODUCT_SCAN_HOSTS.HP;
+      delete PRODUCT_SCAN_HOSTS.HP;
+      try {
+        await expect(scanner.scan(HP, 'https://www.hp.com/p/1')).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+        expect(fetchSpy).not.toHaveBeenCalled();
+      } finally {
+        PRODUCT_SCAN_HOSTS.HP = original;
+      }
     });
 
     it('aceita o domínio exato (sem www)', async () => {
@@ -324,14 +381,31 @@ describe('ProductPageScannerService (BR-MON-006: leitura da página só na pré-
     it.each([
       'https://evil.com/p.jpg',
       'https://www.amazon.com.br.evil.com/p.jpg',
-      'http://images.amazon.com/p.jpg',
-      'https://u:p@images.amazon.com/p.jpg',
+      'https://images.amazon.com/p.jpg',
+      'https://evil.amazon.com.br/p.jpg',
+      'http://m.media-amazon.com/p.jpg',
+      'https://u:p@m.media-amazon.com/p.jpg',
+      'https://m.media-amazon.com:8443/p.jpg',
+      'https://m.media-amazon.com.evil.com/p.jpg',
       'data:image/png;base64,AAAA',
       'javascript:alert(1)',
       '//evil.com/p.jpg',
     ])('imagem fora da regra é descartada: %s', async (image) => {
       routes[PAGE] = htmlOf(og('og:title', 'P') + og('og:image', image));
       await expect(scanner.scan(AMZ, PAGE)).resolves.toEqual({ title: 'P' });
+    });
+
+    it('CDN de imagem vale só na loja dona dela: m.media-amazon.com na Amazon sim, no Mercado Livre não', async () => {
+      const mlPage = 'https://produto.mercadolivre.com.br/MLB-1';
+      routes['https://produto.mercadolivre.com.br/robots.txt'] = respond('', 404);
+      routes[mlPage] = htmlOf(og('og:image', IMG));
+      await expect(scanner.scan(ML, mlPage)).resolves.toEqual({});
+      routes[mlPage] = htmlOf(og('og:image', 'https://http2.mlstatic.com/D_1.jpg'));
+      await expect(scanner.scan(ML, mlPage)).resolves.toEqual({
+        imageUrl: 'https://http2.mlstatic.com/D_1.jpg',
+      });
+      routes[PAGE] = htmlOf(og('og:image', IMG));
+      await expect(scanner.scan(AMZ, PAGE)).resolves.toEqual({ imageUrl: IMG });
     });
 
     it('imagem relativa resolve para o host da própria página', async () => {

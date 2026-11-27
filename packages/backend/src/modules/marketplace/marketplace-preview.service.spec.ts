@@ -212,6 +212,32 @@ describe('MarketplacePreviewService (#79, #209)', () => {
       expect(validateProductUrl).toHaveBeenCalledTimes(2);
     });
 
+    it('loja sem entrada em PRODUCT_SCAN_HOSTS: nenhuma requisição e devolve o resultado da API', async () => {
+      const validateProductUrl = jest.fn().mockResolvedValue({ name: 'Oficial' });
+      const registry = {
+        resolve: () => ({ validateProductUrl, acceptsTargetUrl: () => true }),
+      } as unknown as MarketplaceProviderRegistry;
+      const scanner = new ProductPageScannerService(registry, { get: () => undefined } as never);
+      const fetchSpy = jest.spyOn(globalThis, 'fetch');
+      const service = new MarketplacePreviewService(
+        registry,
+        {
+          assertCanPreviewMarketplace: jest.fn().mockResolvedValue(undefined),
+          recordMarketplacePreview: jest.fn().mockResolvedValue(undefined),
+        } as unknown as PlanAccessService,
+        { getDecryptedTag: jest.fn().mockResolvedValue(null) } as unknown as MarketplaceTagsService,
+        scanner,
+      );
+      try {
+        await expect(
+          service.preview('u1', 'LAZADA' as Marketplace, 'https://www.lazada.com/p/1'),
+        ).resolves.toEqual({ name: 'Oficial' });
+        expect(fetchSpy).not.toHaveBeenCalled();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
     it('provider recusou (erro): não lê a página', async () => {
       const { service, validateProductUrl, scan } = build();
       validateProductUrl.mockRejectedValue(new BadRequestException('inválida'));
