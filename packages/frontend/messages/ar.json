@@ -413,10 +413,6 @@
     "marketplaceSubtitle": "توزيع النقرات بين المتاجر",
     "marketplaceEmptyTitle": "لم تُسجَّل أي نقرات بعد",
     "marketplaceEmptyHint": "أنشئ حملات وولّد نقرات لعرض التحليل",
-    "categoryTitle": "النقرات حسب الفئة",
-    "categorySubtitle": "توزيع النقرات بين فئات المنتجات",
-    "categoryEmptyTitle": "لا توجد نقرات حسب الفئة بعد",
-    "categoryEmptyHint": "ولّد نقرات على روابط المنتجات لمعرفة الفئات الأفضل أداءً",
     "marketplaceUnknown": "غير معروف",
     "marketplaceSummary": "ملخص",
     "clicksLabel": "النقرات",
@@ -424,7 +420,6 @@
     "topProductsSubtitle": "المنتجات الأكثر نقرًا",
     "topProductsEmptyTitle": "لا توجد منتجات منقورة بعد",
     "topProductsEmptyHint": "ستظهر المنتجات الأكثر نقرًا هنا",
-    "topProductsDistribution": "التوزيع",
     "loadError": "تعذر تحميل البيانات. حاول مرة أخرى.",
     "retry": "إعادة المحاولة",
     "planUnavailable": "متاح في الباقات التي تتضمن الأتمتة.",
@@ -826,7 +821,28 @@
   "DashboardHome": {
     "greeting": "مرحبًا، {name}",
     "overview": "نظرة عامة",
-    "subtitle": "تحليلات الأفلييت في الوقت الفعلي"
+    "subtitle": "تحليلات الأفلييت في الوقت الفعلي",
+    "planTitle": "خطتك",
+    "planNone": "لا توجد خطة نشطة",
+    "planStatus": {
+      "ACTIVE": "نشطة",
+      "CANCELED": "ملغاة",
+      "EXPIRED": "منتهية",
+      "INACTIVE": "غير نشطة"
+    },
+    "planSubscribe": "اشترك في خطة",
+    "planManage": "إدارة الخطة",
+    "planError": "تعذّر تحميل خطتك. تحقق من اتصالك وحاول مرة أخرى.",
+    "retry": "حاول مرة أخرى",
+    "botsTitle": "بوتات واتساب",
+    "botsConnected": "متصل",
+    "botsDisconnected": "غير متصل",
+    "botsConnectedHint": "رقمك جاهز للنشر في المجموعات.",
+    "botsDisconnectedHint": "اربط رقمك للنشر في المجموعات.",
+    "botsOpen": "فتح البوتات",
+    "botsSafety": "حدود الإرسال تحمي رقمك؛ فهي تقلل المخاطر لكنها لا تضمن السلامة.",
+    "botsError": "تعذّر التحقق من اتصال واتساب. حاول مرة أخرى.",
+    "firstLink": "أنشئ أول رابط"
   },
   "Auth": {
     "common": {
@@ -836,7 +852,8 @@
       "showPassword": "إظهار كلمة المرور",
       "hidePassword": "إخفاء كلمة المرور",
       "orContinue": "أو تابع باستخدام",
-      "emailInvalid": "البريد الإلكتروني غير صالح"
+      "emailInvalid": "البريد الإلكتروني غير صالح",
+      "continueWith": "المتابعة باستخدام {provider}"
     },
     "login": {
       "title": "مرحبًا بعودتك",
@@ -852,7 +869,8 @@
       "failed": "تعذّر تسجيل الدخول الآن. حاول مرة أخرى بعد قليل.",
       "oauthUnavailable": "تعذّرت المتابعة مع هذا المزوّد. جرّب تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.",
       "registeredNotice": "تم إنشاء حسابك. أرسلنا رابطًا لتأكيد بريدك الإلكتروني: افتحه ثم سجّل الدخول هنا.",
-      "verifyNotice": "أكّد بريدك الإلكتروني قبل تسجيل الدخول. عند الحاجة أعدنا إرسال الرابط إلى صندوق الوارد."
+      "verifyNotice": "أكّد بريدك الإلكتروني قبل تسجيل الدخول. عند الحاجة أعدنا إرسال الرابط إلى صندوق الوارد.",
+      "orEmail": "أو تابع باستخدام البريد الإلكتروني"
     },
     "twoFactor": {
       "title": "التحقق بخطوتين",

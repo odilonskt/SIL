@@ -8,7 +8,6 @@ import { LoginForm } from "./login-form";
 
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/oauth-buttons", () => ({ OAuthButtons: () => null }));
-jest.mock("@/components/auth/auth-visual-panel", () => ({ AuthVisualPanel: () => null }));
 // fix-oauth-account-takeover: o callback OAuth redireciona pro login com
 // `?requires2fa=1` ou `?error=oauth_unavailable` em vez de devolver JSON
 // (ver auth.controller.ts). `mockSearchParams` começa com "mock" de
@@ -63,7 +62,7 @@ describe("LoginForm", () => {
   it("em inglês traduz título, campos, botão e o erro de e-mail inválido", async () => {
     renderWithIntl(<LoginForm />, "en");
 
-    expect(screen.getByText("Welcome back")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
     fill("Email", "sem-arroba");
     fireEvent.click(screen.getByRole("button", { name: /^Sign in/ }));
 
@@ -72,10 +71,16 @@ describe("LoginForm", () => {
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
+  it("mostra o divisor de e-mail abaixo do login social", () => {
+    renderWithIntl(<LoginForm />, "en");
+
+    expect(screen.getByText("or continue with email")).toBeInTheDocument();
+  });
+
   it("o título da tela é o único h1", () => {
     renderWithIntl(<LoginForm />, "en");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
   });
 
   it("envio válido chama login(email, senha)", async () => {

@@ -9,6 +9,8 @@ import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
+import { CARD, CARD_CONTENT, CARD_HEADER, STAT_GRID } from "./card-styles";
+
 /** Métricas principais, lidas do AnalyticsProvider. */
 export function RealTimeStats() {
   const t = useTranslations("Dashboard");
@@ -33,14 +35,14 @@ export function RealTimeStats() {
     );
   } else if (isLoading || !stats) {
     body = (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className={STAT_GRID}>
         {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="pb-3">
+          <Card key={i} className={CARD}>
+            <CardHeader className={CARD_HEADER}>
               <Skeleton className="h-5 w-24" />
             </CardHeader>
-            <CardContent>
-              <Skeleton className="h-9 w-16" />
+            <CardContent className={CARD_CONTENT}>
+              <Skeleton className="h-8 w-16" />
             </CardContent>
           </Card>
         ))}
@@ -59,18 +61,18 @@ export function RealTimeStats() {
       },
     ];
     body = (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className={STAT_GRID}>
         {metrics.map(({ key, label, value, icon: Icon }) => (
-          <Card key={key}>
-            <CardHeader className="pb-3">
+          <Card key={key} className={CARD}>
+            <CardHeader className={CARD_HEADER}>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">{label}</CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-2">
-              <div className="text-3xl font-semibold">{value.toLocaleString(locale)}</div>
+            <CardContent className={`${CARD_CONTENT} space-y-1`}>
+              <div className="text-2xl font-semibold">{value.toLocaleString(locale)}</div>
 
               {key === "active" && stats.totalCampaigns > 0 && (
                 <p className="text-xs text-muted-foreground">

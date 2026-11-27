@@ -28,7 +28,7 @@ describe("RealTimeStats", () => {
     mockAnalytics({ stats: null, isLoading: true, error: null });
     const { container } = renderWithIntl(<RealTimeStats />);
 
-    expect(container.querySelectorAll("[class*='animate-pulse'][class*='h-9']")).toHaveLength(4);
+    expect(container.querySelectorAll("[class*='animate-pulse'][class*='h-8']")).toHaveLength(4);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Carregando o painel...");
   });

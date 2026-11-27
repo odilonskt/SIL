@@ -413,10 +413,6 @@
     "marketplaceSubtitle": "Distribuição de cliques entre os marketplaces",
     "marketplaceEmptyTitle": "Nenhum clique registrado ainda",
     "marketplaceEmptyHint": "Crie campanhas e gere cliques para ver a análise",
-    "categoryTitle": "Cliques por categoria",
-    "categorySubtitle": "Distribuição de cliques entre as categorias dos produtos",
-    "categoryEmptyTitle": "Nenhum clique por categoria ainda",
-    "categoryEmptyHint": "Gere cliques em links de produtos para ver quais categorias rendem mais",
     "marketplaceUnknown": "Desconhecido",
     "marketplaceSummary": "Resumo",
     "clicksLabel": "Cliques",
@@ -424,7 +420,6 @@
     "topProductsSubtitle": "Produtos mais clicados",
     "topProductsEmptyTitle": "Nenhum produto clicado ainda",
     "topProductsEmptyHint": "Os produtos mais clicados aparecerão aqui",
-    "topProductsDistribution": "Distribuição",
     "loadError": "Não foi possível carregar os dados. Tente novamente.",
     "retry": "Tentar novamente",
     "planUnavailable": "Disponível nos planos com automação.",
@@ -790,7 +785,7 @@
     "description": "Gere links oficiais de afiliado dos principais marketplaces, monte campanhas com filtros reais de oferta, publique automaticamente nos seus canais e acompanhe as métricas de clique."
   },
   "PageTitles": {
-    "dashboard": "Dashboard",
+    "dashboard": "Painel",
     "products": "Produtos",
     "affiliateLinks": "Links de Afiliado",
     "automations": "Automações",
@@ -826,7 +821,28 @@
   "DashboardHome": {
     "greeting": "Olá, {name}",
     "overview": "Visão geral",
-    "subtitle": "Analytics de afiliado em tempo real"
+    "subtitle": "Analytics de afiliado em tempo real",
+    "planTitle": "Seu plano",
+    "planNone": "Sem plano ativo",
+    "planStatus": {
+      "ACTIVE": "Ativa",
+      "CANCELED": "Cancelada",
+      "EXPIRED": "Expirada",
+      "INACTIVE": "Inativa"
+    },
+    "planSubscribe": "Assinar um plano",
+    "planManage": "Gerenciar plano",
+    "planError": "Não foi possível carregar seu plano. Verifique sua conexão e tente de novo.",
+    "retry": "Tentar de novo",
+    "botsTitle": "Bots no WhatsApp",
+    "botsConnected": "Conectado",
+    "botsDisconnected": "Desconectado",
+    "botsConnectedHint": "Seu número está pronto para publicar nos grupos.",
+    "botsDisconnectedHint": "Conecte seu número para publicar nos grupos.",
+    "botsOpen": "Abrir bots",
+    "botsSafety": "Limites de envio protegem seu número; reduzem o risco, não garantem.",
+    "botsError": "Não foi possível verificar a conexão do WhatsApp. Tente de novo.",
+    "firstLink": "Gerar primeiro link"
   },
   "Auth": {
     "common": {
@@ -836,7 +852,8 @@
       "showPassword": "Mostrar senha",
       "hidePassword": "Ocultar senha",
       "orContinue": "Ou continue com",
-      "emailInvalid": "Email inválido"
+      "emailInvalid": "Email inválido",
+      "continueWith": "Continuar com {provider}"
     },
     "login": {
       "title": "Bem-vindo de volta",
@@ -852,7 +869,8 @@
       "failed": "Não foi possível entrar agora. Tente novamente em instantes.",
       "oauthUnavailable": "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha.",
       "registeredNotice": "Seu cadastro foi feito. Enviamos um link para confirmar o e-mail: abra-o e depois entre aqui.",
-      "verifyNotice": "Confirme seu e-mail antes de entrar. Se for preciso, enviamos o link de novo para a sua caixa de entrada."
+      "verifyNotice": "Confirme seu e-mail antes de entrar. Se for preciso, enviamos o link de novo para a sua caixa de entrada.",
+      "orEmail": "ou continue com e-mail"
     },
     "twoFactor": {
       "title": "Verificação em duas etapas",

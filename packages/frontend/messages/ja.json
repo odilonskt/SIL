@@ -413,10 +413,6 @@
     "marketplaceSubtitle": "マーケットプレイス間のクリック分布",
     "marketplaceEmptyTitle": "まだクリックが記録されていません",
     "marketplaceEmptyHint": "キャンペーンを作成してクリックを集めると分析が表示されます",
-    "categoryTitle": "カテゴリ別クリック数",
-    "categorySubtitle": "商品カテゴリ間のクリック分布",
-    "categoryEmptyTitle": "カテゴリ別のクリックはまだありません",
-    "categoryEmptyHint": "商品リンクのクリックを集めると、どのカテゴリが成果を出しているか表示されます",
     "marketplaceUnknown": "不明",
     "marketplaceSummary": "概要",
     "clicksLabel": "クリック",
@@ -424,7 +420,6 @@
     "topProductsSubtitle": "クリック数の多い商品",
     "topProductsEmptyTitle": "まだクリックされた商品はありません",
     "topProductsEmptyHint": "クリック数の多い商品がここに表示されます",
-    "topProductsDistribution": "分布",
     "loadError": "データを読み込めませんでした。もう一度お試しください。",
     "retry": "再試行",
     "planUnavailable": "自動化対応プランで利用できます。",
@@ -826,7 +821,28 @@
   "DashboardHome": {
     "greeting": "こんにちは、{name}さん",
     "overview": "概要",
-    "subtitle": "アフィリエイト分析をリアルタイムで"
+    "subtitle": "アフィリエイト分析をリアルタイムで",
+    "planTitle": "ご利用中のプラン",
+    "planNone": "有効なプランはありません",
+    "planStatus": {
+      "ACTIVE": "有効",
+      "CANCELED": "キャンセル済み",
+      "EXPIRED": "期限切れ",
+      "INACTIVE": "無効"
+    },
+    "planSubscribe": "プランに登録する",
+    "planManage": "プランを管理",
+    "planError": "プランを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "retry": "もう一度試す",
+    "botsTitle": "WhatsApp ボット",
+    "botsConnected": "接続済み",
+    "botsDisconnected": "未接続",
+    "botsConnectedHint": "番号はグループへの投稿の準備ができています。",
+    "botsDisconnectedHint": "グループに投稿するには番号を接続してください。",
+    "botsOpen": "ボットを開く",
+    "botsSafety": "送信制限は番号を守りますが、リスクを減らすだけで安全を保証するものではありません。",
+    "botsError": "WhatsApp の接続を確認できませんでした。もう一度お試しください。",
+    "firstLink": "最初のリンクを作成"
   },
   "Auth": {
     "common": {
@@ -836,7 +852,8 @@
       "showPassword": "パスワードを表示",
       "hidePassword": "パスワードを非表示",
       "orContinue": "または次で続行",
-      "emailInvalid": "メールアドレスが正しくありません"
+      "emailInvalid": "メールアドレスが正しくありません",
+      "continueWith": "{provider}で続ける"
     },
     "login": {
       "title": "おかえりなさい",
@@ -852,7 +869,8 @@
       "failed": "現在ログインできません。しばらくしてからもう一度お試しください。",
       "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。",
       "registeredNotice": "アカウントを作成しました。メール確認用のリンクを送信しました。開いてからここでログインしてください。",
-      "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。"
+      "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。",
+      "orEmail": "またはメールで続ける"
     },
     "twoFactor": {
       "title": "2段階認証",
