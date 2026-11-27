@@ -56,7 +56,9 @@ export function PlanCard() {
       <CardHeader className={CARD_HEADER}>
         <CardTitle className="text-base">{t("planTitle")}</CardTitle>
       </CardHeader>
-      <CardContent className={`${CARD_CONTENT} flex flex-col items-start gap-4`}>{body}</CardContent>
+      <CardContent className={`${CARD_CONTENT} flex flex-col items-start gap-4`}>
+        {body}
+      </CardContent>
     </Card>
   );
 }

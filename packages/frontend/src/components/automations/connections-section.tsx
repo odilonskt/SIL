@@ -6,6 +6,7 @@ import { MoreHorizontal, Plus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -136,6 +137,7 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <BrandMark name={PLATFORM_LABEL[connection.platform]} size={24} />
                     <span className="font-medium">{connection.label}</span>
                     <Badge variant="outline">{PLATFORM_LABEL[connection.platform]}</Badge>
                     {!connection.isActive && <Badge variant="secondary">Pausado</Badge>}

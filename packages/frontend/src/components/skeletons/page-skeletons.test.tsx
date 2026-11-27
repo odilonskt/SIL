@@ -21,6 +21,7 @@ import {
   SettingsSkeleton,
   StaffAnalyticsSkeleton,
   StaffSupportSkeleton,
+  StepCardsSkeleton,
   TicketsSkeleton,
   UsersSkeleton,
 } from "./page-skeletons";
@@ -37,6 +38,7 @@ const PAGES = {
   CredentialsSkeleton,
   BillingSkeleton,
   BotsSkeleton,
+  StepCardsSkeleton,
   AdminHomeSkeleton,
   UsersSkeleton,
   AdminProductsSkeleton,
