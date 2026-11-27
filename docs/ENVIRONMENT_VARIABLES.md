@@ -53,7 +53,8 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
-| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-opus-5` |
+| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-haiku-5-5` |
+| `AI_CACHE_TTL_SECONDS` | Tempo em segundos que o texto de IA gerado fica em cache por usuário, produto e parâmetros (60 a 86400) | `3600` |
 | `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
 | `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |

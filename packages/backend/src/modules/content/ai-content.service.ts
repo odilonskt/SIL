@@ -1,8 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createHash } from 'node:crypto';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { getChannelCharLimit } from './channel-char-limits';
@@ -30,6 +32,7 @@ const PRODUCT_SELECT = {
   description: true,
   price: true,
   originalPrice: true,
+  updatedAt: true,
   status: true,
   affiliateLinks: { select: { id: true, userId: true } },
 } as const;
@@ -48,6 +51,8 @@ interface LoadedProduct {
   price: number | null;
   originalPrice: number | null;
   affiliateLink: string;
+  /** Parte da chave de cache: produto editado gera texto novo. */
+  updatedAtMs: number;
 }
 
 interface AttemptUsage {
@@ -76,6 +81,7 @@ export class AiContentService {
     private readonly config: ConfigService,
     private readonly planAccess: PlanAccessService,
     private readonly affiliateLinks: AffiliateLinksService,
+    private readonly cache: CacheService,
   ) {}
 
   private getClient(): Anthropic {
@@ -97,6 +103,43 @@ export class AiContentService {
     dto: GenerateAiCopyDto,
   ): Promise<GenerateAiCopyResult> {
     const product = await this.loadApprovedProductWithLink(userId, dto.productId);
+
+    // Mesma chamada de novo (mesmo usuário, produto não editado, mesmos parâmetros): devolve o texto guardado, sem
+    // chamar o provedor nem gastar cota mensal. O texto leva o link do próprio usuário, então a chave tem o userId.
+    const ttl = this.config.get<number>('AI_CACHE_TTL_SECONDS', 3600);
+    let generated = false;
+    const result = await this.cache.remember(this.cacheKey(userId, dto, product), ttl, async () => {
+      generated = true;
+      return this.generateFresh(userId, dto, product);
+    });
+    if (!generated) {
+      // O limite por minuto e a assinatura valem também no cache hit; só a cota mensal não conta (cached = true).
+      await this.planAccess.assertCanGenerateAi(userId);
+      await this.recordUsage(
+        userId,
+        product.id,
+        dto.channel,
+        { inputTokens: 0, outputTokens: 0 },
+        'success',
+        true,
+      );
+    }
+    return result;
+  }
+
+  private cacheKey(userId: string, dto: GenerateAiCopyDto, product: LoadedProduct): string {
+    const params = createHash('sha256')
+      .update(JSON.stringify([dto.channel, dto.locale, dto.tone ?? '', dto.variations]))
+      .digest('hex')
+      .slice(0, 16);
+    return `ai:copy:${userId}:${product.id}:${product.updatedAtMs}:${params}`;
+  }
+
+  private async generateFresh(
+    userId: string,
+    dto: GenerateAiCopyDto,
+    product: LoadedProduct,
+  ): Promise<GenerateAiCopyResult> {
     const charLimit = getChannelCharLimit(dto.channel);
     const facts: GeneratedTextFacts = {
       price: product.price,
@@ -179,7 +222,7 @@ export class AiContentService {
 
     try {
       const response = await client.messages.create({
-        model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-opus-5'),
+        model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-haiku-5-5'),
         max_tokens: this.config.get<number>('AI_MAX_TOKENS', 512),
         system: this.buildSystemPrompt(dto, charLimit),
         messages: [{ role: 'user', content: this.buildUserPrompt(product, dto) }],
@@ -281,6 +324,7 @@ export class AiContentService {
       price: product.price,
       originalPrice: product.originalPrice,
       affiliateLink: this.affiliateLinks.shortUrlFor(ownLink.id),
+      updatedAtMs: product.updatedAt.getTime(),
     };
   }
 
@@ -291,13 +335,14 @@ export class AiContentService {
     channel: SocialPlatform,
     usage: AttemptUsage,
     result: 'success' | 'validation_failed' | 'provider_error',
+    cached = false,
   ): Promise<void> {
     try {
       await this.prisma.aiGeneration.create({
         data: {
           userId,
           productId,
-          cached: false,
+          cached,
           channel,
           inputTokens: usage.inputTokens,
           outputTokens: usage.outputTokens,
