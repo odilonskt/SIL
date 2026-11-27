@@ -94,7 +94,7 @@ describe("LoginForm", () => {
       ).toBeTruthy();
     });
 
-    it("rodapé tem os links de esqueci a senha, criar conta, termos e privacidade", () => {
+    it("tem os links de esqueci a senha (junto ao campo), criar conta, termos e privacidade", () => {
       renderWithIntl(<LoginForm />);
 
       expect(screen.getByRole("link", { name: "Esqueceu a senha?" })).toHaveAttribute(
@@ -178,6 +178,26 @@ describe("LoginForm", () => {
     expect(alert).toHaveTextContent("Credenciais inválidas");
     expect(screen.getByLabelText("Email")).toHaveValue("ana@exemplo.com");
     await waitFor(() => expect(screen.getByLabelText("Senha")).toHaveValue(""));
+  });
+
+  it("depois de um erro de login devolve o foco ao campo de senha", async () => {
+    login.mockRejectedValue(httpError(401, "Credenciais inválidas"));
+    renderWithIntl(<LoginForm />);
+
+    fill("Email", "ana@exemplo.com");
+    fill("Senha", "errada123");
+    submit();
+
+    await screen.findByRole("alert");
+    await waitFor(() => expect(screen.getByLabelText("Senha")).toHaveFocus());
+  });
+
+  it("'Esqueceu a senha?' fica junto ao campo de senha e a senha não tem placeholder", () => {
+    renderWithIntl(<LoginForm />);
+
+    const field = screen.getByLabelText("Senha").closest("div")?.parentElement as HTMLElement;
+    expect(field).toContainElement(screen.getByRole("link", { name: "Esqueceu a senha?" }));
+    expect(screen.getByLabelText("Senha")).not.toHaveAttribute("placeholder");
   });
 
   it.each([

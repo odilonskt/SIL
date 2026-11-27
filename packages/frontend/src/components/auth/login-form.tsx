@@ -36,6 +36,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { getApiErrorStatus } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 const loginSchema = z.object({
   email: z.email("Email inválido"),
@@ -110,6 +111,9 @@ export function LoginForm() {
       form.resetField("password");
     } finally {
       setIsLoading(false);
+      // Os campos ficam desabilitados durante o envio e o foco cai no body:
+      // devolve o foco ao campo que o usuário precisa corrigir.
+      setTimeout(() => form.setFocus("password"), 0);
     }
   };
 
@@ -130,17 +134,22 @@ export function LoginForm() {
       );
     } finally {
       setIsLoading(false);
+      setTimeout(() => twoFactorForm.setFocus("code"), 0);
     }
   };
 
   const errorAlert = error && (
-    <Alert variant="destructive" className="mb-4">
+    <Alert variant="destructive">
       <AlertDescription>{error}</AlertDescription>
     </Alert>
   );
 
   const linkClass =
     "inline-flex min-h-6 items-center rounded-sm font-medium text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11";
+
+  // Links dentro de texto corrido: sem min-h (quebrariam a linha), mas com anel de foco visível.
+  const legalLinkClass =
+    "rounded-sm underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
   return (
     <AuthShell hideBrand>
@@ -164,7 +173,7 @@ export function LoginForm() {
                 </CardDescription>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="grid gap-4">
                 {errorAlert}
 
                 <Form {...twoFactorForm}>
@@ -225,7 +234,7 @@ export function LoginForm() {
                 <CardDescription>Use sua conta para continuar</CardDescription>
               </CardHeader>
 
-              <CardContent className="grid gap-4">
+              <CardContent className="grid gap-6">
                 {errorAlert}
 
                 <OAuthButtons layout="stacked" disabled={isLoading} />
@@ -239,7 +248,7 @@ export function LoginForm() {
                 <Form {...form}>
                   <form
                     onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
-                    className="grid gap-4"
+                    className="grid gap-5"
                     noValidate
                   >
                     <FormField
@@ -253,6 +262,8 @@ export function LoginForm() {
                               type="email"
                               placeholder="seu@email.com"
                               autoComplete="email"
+                              autoCapitalize="none"
+                              spellCheck={false}
                               {...field}
                               disabled={isLoading}
                             />
@@ -267,12 +278,19 @@ export function LoginForm() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Senha</FormLabel>
+                          <div className="flex items-center justify-between gap-2">
+                            <FormLabel>Senha</FormLabel>
+                            <Link
+                              href="/forgot-password"
+                              className={cn(linkClass, "min-h-0 text-sm pointer-coarse:min-h-11")}
+                            >
+                              Esqueceu a senha?
+                            </Link>
+                          </div>
                           <div className="relative">
                             <FormControl>
                               <Input
                                 type={showPassword ? "text" : "password"}
-                                placeholder="••••••••"
                                 className="pe-12"
                                 autoComplete="current-password"
                                 {...field}
@@ -310,12 +328,17 @@ export function LoginForm() {
                       )}
                     />
 
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                    >
                       {isLoading ? (
                         <span className="flex items-center gap-2">
                           <span
                             aria-hidden="true"
-                            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                            className="h-4 w-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
                           />
                           Entrando...
                         </span>
@@ -327,22 +350,20 @@ export function LoginForm() {
                 </Form>
               </CardContent>
 
-              <CardFooter className="flex-col gap-3 text-center text-sm">
-                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-                  <Link href="/forgot-password" className={linkClass}>
-                    Esqueceu a senha?
-                  </Link>
+              <CardFooter className="flex-col gap-4 text-center text-sm">
+                <p className="text-muted-foreground">
+                  Não tem uma conta?{" "}
                   <Link href="/register" className={linkClass}>
                     Criar conta
                   </Link>
-                </div>
-                <p className="text-xs text-muted-foreground">
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   Ao entrar, você concorda com os{" "}
-                  <Link href="/terms" className="underline underline-offset-4 hover:no-underline">
+                  <Link href="/terms" className={legalLinkClass}>
                     Termos de uso
                   </Link>{" "}
                   e a{" "}
-                  <Link href="/privacy" className="underline underline-offset-4 hover:no-underline">
+                  <Link href="/privacy" className={legalLinkClass}>
                     Política de privacidade
                   </Link>
                   .
