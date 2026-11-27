@@ -37,10 +37,10 @@ function googleProfile(overrides: Partial<OAuthProfile> = {}): OAuthProfile {
   };
 }
 
-function microsoftProfile(overrides: Partial<OAuthProfile> = {}): OAuthProfile {
+function unverifiedProfile(overrides: Partial<OAuthProfile> = {}): OAuthProfile {
   return {
-    provider: 'MICROSOFT',
-    providerAccountId: 'ms-account-1',
+    provider: 'GOOGLE',
+    providerAccountId: 'google-account-2',
     email: 'vitima@example.com',
     name: 'Vítima',
     emailVerified: false,
@@ -128,11 +128,11 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
-    it('provedor não verificado (Microsoft/Meta) nunca vincula, mesmo com a conta local verificada', async () => {
+    it('provedor não verificado nunca vincula, mesmo com a conta local verificada', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: new Date() });
 
-      await expect(service.oauthLogin(microsoftProfile())).rejects.toThrow(UnauthorizedException);
+      await expect(service.oauthLogin(unverifiedProfile())).rejects.toThrow(UnauthorizedException);
 
       expect(prisma.oAuthAccount.create).not.toHaveBeenCalled();
       expect(prisma.session.create).not.toHaveBeenCalled();
@@ -211,7 +211,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
         .mockResolvedValueOnce({ ...FULL_USER, id: 'new-user' });
       prisma.user.create.mockResolvedValue({ id: 'new-user' });
 
-      await service.oauthLogin(microsoftProfile({ email: 'novo@example.com' }));
+      await service.oauthLogin(unverifiedProfile({ email: 'novo@example.com' }));
 
       expect(prisma.user.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ emailVerifiedAt: null }) }),

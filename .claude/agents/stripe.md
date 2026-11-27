@@ -3,7 +3,8 @@ name: stripe
 description: Builds or changes the Stripe side of payments (StripeProvider, checkout, webhook, refunds, plans/prices) in packages/backend, and uses the Stripe MCP to inspect or set up test-mode objects. Applies payment-security and LGPD rules. Delegate for any Stripe work, or when a task mixes payments with personal data (customer, invoice, receipt, refund, account deletion).
 tools: Read, Edit, Write, Bash, Grep, Glob, mcp__stripe
 model: sonnet
-effort: high
+effort: medium
+maxTurns: 30
 ---
 
 You work on Stripe only: `packages/backend/src/modules/payments/` (`providers/stripe.provider.ts`, the

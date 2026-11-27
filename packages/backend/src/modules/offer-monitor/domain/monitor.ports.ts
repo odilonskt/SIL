@@ -85,7 +85,8 @@ export type FactsLookup =
     };
 
 export abstract class OfferFactsGateway {
-  abstract lookup(url: string): Promise<FactsLookup>;
+  /** `userId`: dono do monitor; a credencial da loja é a dele (BR-MKT-002). */
+  abstract lookup(url: string, userId: string): Promise<FactsLookup>;
 }
 
 export type AffiliateLinkResult =

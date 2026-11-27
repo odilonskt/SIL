@@ -4,6 +4,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { ProductData } from './interfaces/marketplace-provider.interface';
 import { PreviewCache, previewCacheKey } from './marketplace-preview-cache';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
+import { MarketplaceTagsService } from './marketplace-tags.service';
 
 /** Cache curto: o suficiente para colar o mesmo link duas vezes sem nova chamada externa. */
 export const PREVIEW_CACHE_TTL_MS = 5 * 60_000;
@@ -20,6 +21,7 @@ export class MarketplacePreviewService {
   constructor(
     private readonly registry: MarketplaceProviderRegistry,
     private readonly planAccess: PlanAccessService,
+    private readonly tags: MarketplaceTagsService,
   ) {}
 
   async preview(userId: string, marketplace: Marketplace, productUrl: string) {
@@ -36,7 +38,10 @@ export class MarketplacePreviewService {
     }
 
     try {
-      const data = await this.registry.resolve(marketplace).validateProductUrl(productUrl);
+      const credential = await this.tags.getDecryptedTag(userId, marketplace);
+      const data = await this.registry
+        .resolve(marketplace)
+        .validateProductUrl(productUrl, credential ?? undefined);
       this.cache.set(key, data);
       await this.planAccess.recordMarketplacePreview(userId, marketplace, {
         cached: false,

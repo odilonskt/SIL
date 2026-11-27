@@ -1,5 +1,9 @@
 import { Marketplace } from '../../../generated/prisma/client';
-import { getCredentialSchema, normalizeCredential } from './marketplace-credential-schema';
+import {
+  getCredentialSchema,
+  hasRemoteVerification,
+  normalizeCredential,
+} from './marketplace-credential-schema';
 
 describe('marketplace-credential-schema', () => {
   it('cobre todo marketplace do enum', () => {
@@ -41,6 +45,29 @@ describe('marketplace-credential-schema', () => {
       normalizeCredential(Marketplace.NATURA, '{"apiToken":"a","publisherId":"1"}'),
     ).toThrow('advertiserId');
     expect(() => normalizeCredential(Marketplace.NATURA, 'não é json')).toThrow('affiliateTag');
+  });
+
+  it.each([
+    [Marketplace.SHOPEE, { appId: '123', secret: 'abc_DEF' }],
+    [Marketplace.ALIEXPRESS, { appKey: '1', appSecret: 'xyz' }],
+    [Marketplace.EBAY, { clientId: 'App-PRD-1', clientSecret: 'PRD-abc' }],
+    [Marketplace.RAKUTEN, { affiliateId: 'a.b.c', applicationId: '99' }],
+  ])('%s: chave por usuário em JSON, sem verificação remota', (m, value) => {
+    expect(getCredentialSchema(m).format).toBe('json');
+    expect(hasRemoteVerification(m)).toBe(false);
+    expect(JSON.parse(normalizeCredential(m, JSON.stringify(value)))).toMatchObject(value);
+    expect(getCredentialSchema(m).fields.some((f) => f.secret)).toBe(true);
+  });
+
+  it('chave própria: rejeita campo faltante ou com caractere inválido', () => {
+    expect(() => normalizeCredential(Marketplace.SHOPEE, '{"appId":"1"}')).toThrow('secret');
+    expect(() =>
+      normalizeCredential(Marketplace.EBAY, '{"clientId":"a b","clientSecret":"x"}'),
+    ).toThrow('clientId');
+  });
+
+  it('Awin segue com verificação remota', () => {
+    expect(hasRemoteVerification(Marketplace.NATURA)).toBe(true);
   });
 
   it('coming_soon não aceita configuração', () => {

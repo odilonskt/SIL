@@ -1,4 +1,4 @@
-import { renewalExpiry } from './payments.service';
+import { renewalExpiry, renewalPeriod } from './payments.service';
 
 describe('renewalExpiry (#93)', () => {
   const now = new Date('2026-11-24T12:00:00Z');
@@ -22,5 +22,44 @@ describe('renewalExpiry (#93)', () => {
   it('troca de plano não soma os dias do plano anterior', () => {
     const previous = { planId: 'p0', expiresAt: new Date('2026-12-04T12:00:00Z') };
     expect(days(renewalExpiry(previous, { id: 'p1', billingCycle: 'YEARLY' }, now))).toBe(365);
+  });
+});
+
+describe('renewalPeriod (#101)', () => {
+  const now = new Date('2026-11-24T12:00:00Z');
+  const monthly = { id: 'p1', billingCycle: 'MONTHLY' };
+
+  it('renovar com 10 dias restantes: o período novo começa no fim do anterior e termina 1 ciclo depois', () => {
+    const previousEnd = new Date('2026-12-04T12:00:00Z');
+
+    const { periodStart, expiresAt } = renewalPeriod(
+      { planId: 'p1', expiresAt: previousEnd },
+      monthly,
+      now,
+    );
+
+    expect(periodStart).toEqual(previousEnd);
+    expect(expiresAt).toEqual(new Date('2027-01-03T12:00:00Z')); // fimAnterior + 30 dias, não agora + 30
+  });
+
+  it.each([
+    ['primeira assinatura', null],
+    ['assinatura vencida', { planId: 'p1', expiresAt: new Date('2026-11-20T12:00:00Z') }],
+    ['troca de plano', { planId: 'p0', expiresAt: new Date('2026-12-04T12:00:00Z') }],
+  ])('%s: o período começa agora', (_nome, previous) => {
+    const { periodStart, expiresAt } = renewalPeriod(previous, monthly, now);
+
+    expect(periodStart).toEqual(now);
+    expect(expiresAt).toEqual(new Date('2026-12-24T12:00:00Z'));
+  });
+
+  it('ciclo anual soma 365 dias', () => {
+    const { periodStart, expiresAt } = renewalPeriod(
+      null,
+      { id: 'p1', billingCycle: 'YEARLY' },
+      now,
+    );
+
+    expect((expiresAt.getTime() - periodStart.getTime()) / 86_400_000).toBe(365);
   });
 });

@@ -10,13 +10,14 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { ProductData } from './interfaces/marketplace-provider.interface';
 import { MarketplacePreviewService } from './marketplace-preview.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
+import { MarketplaceTagsService } from './marketplace-tags.service';
 
 const ML = 'MERCADO_LIVRE' as Marketplace;
 const URL1 = 'https://produto.mercadolivre.com.br/MLB-123';
 const DATA = { name: 'Produto' } as unknown as ProductData;
 
 function build() {
-  const validateProductUrl = jest.fn<Promise<ProductData>, [string]>().mockResolvedValue(DATA);
+  const validateProductUrl = jest.fn<Promise<ProductData>, [string, string?]>().mockResolvedValue(DATA);
   const registry = {
     resolve: jest.fn().mockReturnValue({ validateProductUrl }),
   } as unknown as MarketplaceProviderRegistry;
@@ -24,14 +25,23 @@ function build() {
     assertCanPreviewMarketplace: jest.fn().mockResolvedValue(undefined),
     recordMarketplacePreview: jest.fn().mockResolvedValue(undefined),
   };
+  const tags = { getDecryptedTag: jest.fn().mockResolvedValue('{"k":"v"}') };
   const service = new MarketplacePreviewService(
     registry,
     planAccess as unknown as PlanAccessService,
+    tags as unknown as MarketplaceTagsService,
   );
-  return { service, validateProductUrl, planAccess };
+  return { service, validateProductUrl, planAccess, tags };
 }
 
 describe('MarketplacePreviewService (#79, #209)', () => {
+  it('passa ao provider a credencial do próprio usuário (BR-MKT-002)', async () => {
+    const { service, validateProductUrl, tags } = build();
+    await service.preview('u1', ML, URL1);
+    expect(tags.getDecryptedTag).toHaveBeenCalledWith('u1', ML);
+    expect(validateProductUrl).toHaveBeenCalledWith(URL1, '{"k":"v"}');
+  });
+
   it('plano sem direito (403) ou cota estourada (429): não chama o provider nem registra', async () => {
     for (const denial of [new ForbiddenException('sem plano'), new HttpException('cota', 429)]) {
       const { service, validateProductUrl, planAccess } = build();
@@ -92,12 +102,12 @@ describe('MarketplacePreviewService (#79, #209)', () => {
   it('erro 5xx do provider (ex.: credencial ausente) também vira 503 genérico e não é cacheado', async () => {
     const { service, validateProductUrl } = build();
     validateProductUrl.mockRejectedValueOnce(
-      new InternalServerErrorException('EBAY_CLIENT_ID não configurada'),
+      new InternalServerErrorException('chave da eBay não configurada'),
     );
 
     const err = await service.preview('u1', ML, URL1).catch((e: HttpException) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
-    expect(JSON.stringify((err as HttpException).getResponse())).not.toMatch(/EBAY_CLIENT_ID/);
+    expect(JSON.stringify((err as HttpException).getResponse())).not.toMatch(/eBay/);
 
     await expect(service.preview('u1', ML, URL1)).resolves.toBe(DATA);
     expect(validateProductUrl).toHaveBeenCalledTimes(2);

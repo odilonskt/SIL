@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
@@ -9,6 +8,7 @@ import {
   MarketplaceProvider,
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
+import { parseStoreCredential } from './store-credential';
 
 const SYNC_URL = 'https://api-sg.aliexpress.com/sync';
 
@@ -56,8 +56,6 @@ export class AliExpressProvider implements MarketplaceProvider {
     return this.hostPattern.test(url.hostname);
   }
 
-  constructor(private readonly config: ConfigService) {}
-
   async generateAffiliateLink({
     productUrl,
     affiliateTag,
@@ -69,8 +67,10 @@ export class AliExpressProvider implements MarketplaceProvider {
       {
         promotion_link_type: '0',
         source_values: productUrl,
-        tracking_id: affiliateTag,
+        // tracking_id é o ID de rastreio do portal; o par appKey/appSecret só assina a chamada.
+        tracking_id: this.trackingId(affiliateTag),
       },
+      affiliateTag,
     );
 
     const link =
@@ -86,7 +86,7 @@ export class AliExpressProvider implements MarketplaceProvider {
     return { generatedUrl: link };
   }
 
-  async validateProductUrl(productUrl: string): Promise<ProductData> {
+  async validateProductUrl(productUrl: string, credential?: string): Promise<ProductData> {
     const productId = this.extractProductId(this.parseUrl(productUrl));
     if (!productId) {
       throw new BadRequestException(
@@ -97,6 +97,7 @@ export class AliExpressProvider implements MarketplaceProvider {
     const data = await this.call<AliExpressProductDetailResponse>(
       'aliexpress.affiliate.productdetail.get',
       { product_ids: productId },
+      credential,
     );
 
     const product =
@@ -124,14 +125,15 @@ export class AliExpressProvider implements MarketplaceProvider {
   // AliExpress Open Platform: concatena chave+valor de todos os parâmetros
   // ordenados alfabeticamente (sem separador) e assina com o app secret,
   // igual ao esquema documentado em openservice.aliexpress.com/doc/api.htm.
-  private async call<T>(method: string, businessParams: Record<string, string>): Promise<T> {
-    const appKey = this.config.get<string>('ALIEXPRESS_APP_KEY');
-    const appSecret = this.config.get<string>('ALIEXPRESS_APP_SECRET');
-    if (!appKey || !appSecret) {
-      throw new InternalServerErrorException(
-        'ALIEXPRESS_APP_KEY/ALIEXPRESS_APP_SECRET não configuradas — necessárias para integrar com a AliExpress',
-      );
-    }
+  private async call<T>(
+    method: string,
+    businessParams: Record<string, string>,
+    credential: string | undefined,
+  ): Promise<T> {
+    const { appKey, appSecret } = parseStoreCredential('AliExpress', credential, [
+      'appKey',
+      'appSecret',
+    ]);
 
     const params: Record<string, string> = {
       ...businessParams,
@@ -160,6 +162,12 @@ export class AliExpressProvider implements MarketplaceProvider {
     }
 
     return response.json() as Promise<T>;
+  }
+
+  private trackingId(credential: string): string {
+    parseStoreCredential('AliExpress', credential, ['appKey', 'appSecret']); // valida antes de ler o resto
+    const raw = (JSON.parse(credential) as { trackingId?: unknown }).trackingId;
+    return typeof raw === 'string' && raw ? raw : 'default';
   }
 
   private errorMessage(data: { error_response?: { msg?: string } }): string | null {

@@ -38,9 +38,7 @@ import {
 } from './dto/two-factor.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
-import { FacebookAuthGuard } from './guards/facebook-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
-import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { TwoFactorService } from './two-factor.service';
@@ -215,34 +213,6 @@ export class AuthController {
   @UseGuards(GoogleAuthGuard)
   @Get('google/callback')
   async googleAuthCallback(@Req() req: Request, @Res() res: Response) {
-    return this.handleOAuthCallback(req, res);
-  }
-
-  @Public()
-  @UseGuards(MicrosoftAuthGuard)
-  @Get('microsoft')
-  async microsoftAuth() {
-    // Redireciona para o consentimento da Microsoft via MicrosoftAuthGuard
-  }
-
-  @Public()
-  @UseGuards(MicrosoftAuthGuard)
-  @Get('microsoft/callback')
-  async microsoftAuthCallback(@Req() req: Request, @Res() res: Response) {
-    return this.handleOAuthCallback(req, res);
-  }
-
-  @Public()
-  @UseGuards(FacebookAuthGuard)
-  @Get('meta')
-  async metaAuth() {
-    // Redireciona para o consentimento da Meta via FacebookAuthGuard
-  }
-
-  @Public()
-  @UseGuards(FacebookAuthGuard)
-  @Get('meta/callback')
-  async metaAuthCallback(@Req() req: Request, @Res() res: Response) {
     return this.handleOAuthCallback(req, res);
   }
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { MarketplaceProviderRegistry } from '../../marketplace/marketplace-provider.registry';
+import { MarketplaceTagsService } from '../../marketplace/marketplace-tags.service';
 import { FactsLookup, OfferFactsGateway, ShortLinkResolver } from '../domain/monitor.ports';
 import { isShortLinkHost } from '../domain/short-links';
 
@@ -13,11 +14,12 @@ export class ProviderOfferFactsGateway extends OfferFactsGateway {
   constructor(
     private readonly registry: MarketplaceProviderRegistry,
     private readonly shortLinks: ShortLinkResolver,
+    private readonly tags: MarketplaceTagsService,
   ) {
     super();
   }
 
-  async lookup(raw: string): Promise<FactsLookup> {
+  async lookup(raw: string, userId: string): Promise<FactsLookup> {
     let url = parse(raw);
     if (url === null) {
       return { ok: false, reason: 'INVALID_URL' };
@@ -34,7 +36,10 @@ export class ProviderOfferFactsGateway extends OfferFactsGateway {
       return { ok: false, reason: 'UNSUPPORTED_STORE' };
     }
     try {
-      const data = await this.registry.resolve(marketplace).validateProductUrl(url.toString());
+      const credential = await this.tags.getDecryptedTag(userId, marketplace);
+      const data = await this.registry
+        .resolve(marketplace)
+        .validateProductUrl(url.toString(), credential ?? undefined);
       return {
         ok: true,
         productUrl: url.toString(),

@@ -19,7 +19,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 - **Objetivo de negócio:** rota nova nasce protegida.
 - **Rotas públicas (prefixo `/api/v1`):** `auth/register|login|2fa/login|forgot-password|reset-password`, callbacks
   OAuth; `status*`; `legal/terms` (GET); `products` e `categories` (GET); `payments/plans`;
-  `payments/webhooks/mercadopago|stripe`; `telegram-bot/webhook`; `discord-bot/interactions`; `referrals/validate`;
+  `payments/webhooks/stripe`; `telegram-bot/webhook`; `discord-bot/interactions`; `referrals/validate`;
   `r/:id`; `automation/posts/feed/public`; `automation/tiktok/callback`. A API por chave (`public-api/*`) é
   `@Public` para o JWT, mas exige `X-API-Key`.
 - **Fluxos alternativos:** webhooks de pagamento e `GET status` pulam os dois throttlers.
@@ -66,7 +66,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 
 - **Domínio:** Autenticação · **Tipo:** técnica (segurança) · **Status:** contraditória · **Prioridade:** P0 ·
   **Candidata a OpenSpec** (change `fix-oauth-account-takeover`, não implementada)
-- **Descrição:** Google, Microsoft ou Meta só podem entrar numa conta existente se o provedor confirmou o e-mail e o
+- **Descrição:** O login OAuth é só Google (Microsoft e Meta removidos); ele só pode entrar numa conta existente se o provedor confirmou o e-mail e o
   dono da conta já provou o e-mail.
 - **Comportamento atual:** sem vínculo prévio, o login social procura usuário pelo e-mail e **entra nele direto**
   (`auth.service.ts:235-242`, conferido); não lê `email_verified` do provedor; não há `emailVerified` no schema; as
@@ -75,7 +75,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 - **Ator:** visitante via OAuth.
 - **Fluxos alternativos (desejados):** e-mail não verificado → não vincula, pede login com senha e confirmação.
 - **Impacto no banco:** `User.emailVerifiedAt`; `OAuthAccount` já existe.
-- **Impacto na API:** callbacks `auth/google|microsoft|meta/callback`.
+- **Impacto na API:** callback `auth/google/callback`.
 - **Evidência:** `auth/auth.service.ts:217-283`; `auth/strategies/*.strategy.ts`.
 - **Cenários de teste:** existente AS:356 (só usuário novo). Faltam: e-mail existente + provedor sem verificação →
   sem vínculo; com verificação + conta verificada → vincula; parâmetro `state` ausente → 401.

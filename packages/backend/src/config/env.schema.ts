@@ -48,23 +48,6 @@ const envObjectSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_CALLBACK_URL: z.string().url().optional(),
 
-  MICROSOFT_CLIENT_ID: z.string().optional(),
-  MICROSOFT_CLIENT_SECRET: z.string().optional(),
-  MICROSOFT_CALLBACK_URL: z.string().url().optional(),
-
-  META_APP_ID: z.string().optional(),
-  META_APP_SECRET: z.string().optional(),
-  META_CALLBACK_URL: z.string().url().optional(),
-
-  MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
-  MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
-
-  // Janela (dias) da reconciliaÃ§Ã£o diÃ¡ria de pagamentos com a API do Mercado Pago.
-  // SÃ³ lista e registra divergÃªncias; nunca corrige valores sozinha.
-  RECONCILE_DAYS: z.preprocess(
-    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
-    z.coerce.number().int().min(1).max(30).default(3),
-  ),
 
   // Idade minima (minutos) de um post SCHEDULED vencido para o sweeper reenfileira-lo (#60).
   SALES_POST_SWEEP_AFTER_MINUTES: z.preprocess(
@@ -138,7 +121,7 @@ const envObjectSchema = z.object({
       .default(10),
   ),
 
-  // Nº de proxies de confiança à frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
+  // Nï¿½ de proxies de confianï¿½a ï¿½ frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
   REDIS_URL: z.string().url().optional(),
@@ -170,16 +153,7 @@ const envObjectSchema = z.object({
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
 
-  EBAY_CLIENT_ID: z.string().optional(),
-  EBAY_CLIENT_SECRET: z.string().optional(),
-
   ETSY_API_KEY: z.string().optional(),
-
-  ALIEXPRESS_APP_KEY: z.string().optional(),
-  ALIEXPRESS_APP_SECRET: z.string().optional(),
-
-  SHOPEE_AFFILIATE_APP_ID: z.string().optional(),
-  SHOPEE_AFFILIATE_SECRET: z.string().optional(),
 
   TIKTOK_SHOP_APP_KEY: z.string().optional(),
   TIKTOK_SHOP_APP_SECRET: z.string().optional(),
@@ -187,9 +161,6 @@ const envObjectSchema = z.object({
   JD_UNION_APP_KEY: z.string().optional(),
   JD_UNION_APP_SECRET: z.string().optional(),
   JD_UNION_ACCESS_TOKEN: z.string().optional(),
-
-  RAKUTEN_AFFILIATE_ID: z.string().optional(),
-  RAKUTEN_APPLICATION_ID: z.string().optional(),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -221,7 +192,7 @@ const envObjectSchema = z.object({
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
-  // Omni Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // WhatsApp em grupos por QR Code (Baileys, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
   // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios do mesmo
   // canal (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
   // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.

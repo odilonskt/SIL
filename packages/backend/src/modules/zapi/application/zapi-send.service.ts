@@ -35,7 +35,7 @@ export class ZapiSendService {
   ): Promise<SocialPublishResult> {
     if (!(await this.access.hasAcceptedRisks(context.userId))) {
       return blockedResult(
-        'aceite do termo de risco ausente; aceite em Conexões > WhatsApp (Z-API Omni)',
+        'aceite do termo de risco ausente; aceite em Conexões > WhatsApp (QR Code)',
       );
     }
 

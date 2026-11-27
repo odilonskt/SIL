@@ -3,20 +3,17 @@ import { RETRYABLE_THROTTLE_REASONS, ThrottleReason } from '../domain/send-polic
 import { ZapiFailureReason } from '../domain/zapi.types';
 
 /** Textos mostrados ao usuário. Fixos e nossos: nunca repassam corpo de resposta ou `error.message` de terceiros. */
-export const LABEL = 'WhatsApp (Z-API Omni)';
+export const LABEL = 'WhatsApp (QR Code)';
 
-/** Falha ao falar com o Omni durante a conexão (resposta 400 para o cliente). */
+/** Falha ao conectar o WhatsApp (resposta 400 para o cliente). */
 export const CONNECT_FAILURE_MESSAGES: Readonly<Record<ZapiFailureReason, string>> = {
-  network: 'Não foi possível falar com o Omni Z-API agora. Tente novamente em instantes',
-  unauthorized: 'O Omni Z-API recusou a Secret Key. Gere uma nova em Segurança no painel do Omni',
-  not_found: 'Canal não encontrado neste workspace. Confira o ID do canal',
+  network: 'Não foi possível falar com o WhatsApp agora. Tente novamente em instantes',
+  unauthorized: 'O WhatsApp recusou a sessão. Escaneie o QR Code de novo',
+  not_found: 'Sessão do WhatsApp não encontrada. Gere o QR Code e conecte o número',
   not_connected: 'O canal não está conectado ao WhatsApp. Escaneie o QR Code para conectar',
-  http: 'O Omni Z-API respondeu com erro. Confira o canal no painel do Omni',
-  unexpected: 'O Omni Z-API respondeu em formato inesperado. Confira o canal no painel do Omni',
+  http: 'O WhatsApp respondeu com erro. Tente novamente em instantes',
+  unexpected: 'O WhatsApp respondeu de forma inesperada. Tente novamente em instantes',
 };
-
-export const WRONG_CHANNEL_TYPE_MESSAGE =
-  'Este canal não é um WhatsApp por QR Code (Z_API_WHATSAPP). Crie um canal desse tipo no painel do Omni';
 
 const THROTTLE_MESSAGES: Readonly<Record<ThrottleReason, string>> = {
   QUIET_HOURS: 'envio fora do horário permitido (22h às 7h, horário de Brasília)',
@@ -40,7 +37,7 @@ export function blockedResult(reason: string): SocialPublishResult {
   return { success: false, errorMessage: `${LABEL}: ${reason}` };
 }
 
-/** Falha do Omni durante a publicação: transitória (rede, 429, 5xx) pode tentar de novo; o resto não. */
+/** Falha do WhatsApp durante a publicação: transitória (rede, 429, 5xx) pode tentar de novo; o resto não. */
 export function publishFailureResult(
   reason: ZapiFailureReason,
   status?: number,
@@ -53,9 +50,9 @@ export function publishFailureResult(
         errorMessage: `Falha de rede ao contatar ${LABEL}`,
       };
     case 'unauthorized':
-      return { success: false, errorMessage: `Secret Key de ${LABEL} recusada; reconecte o canal` };
+      return { success: false, errorMessage: `${LABEL}: sessão recusada; reconecte o número` };
     case 'not_found':
-      return { success: false, errorMessage: `${LABEL}: canal não encontrado; reconecte o canal` };
+      return { success: false, errorMessage: `${LABEL}: sessão não encontrada; reconecte o número` };
     case 'not_connected':
       return {
         success: false,

@@ -138,6 +138,25 @@ export const SUPPORTED_MARKETPLACES: SupportedMarketplace[] = [
   "TEMU",
 ];
 
+/** Lojas com chave de API por usuário (JSON). Espelha OWN_API_FIELDS do backend; `secret` vira campo de senha. */
+export const OWN_API_CREDENTIAL_FIELDS: Partial<
+  Record<SupportedMarketplace, { key: string; label: string; secret: boolean; required: boolean }[]>
+> = {
+  SHOPEE: [
+    { key: "appId", label: "App ID", secret: false, required: true },
+    { key: "secret", label: "Secret", secret: true, required: true },
+  ],
+  ALIEXPRESS: [
+    { key: "appKey", label: "App Key", secret: false, required: true },
+    { key: "appSecret", label: "App Secret", secret: true, required: true },
+    { key: "trackingId", label: "Tracking ID (opcional)", secret: false, required: false },
+  ],
+  RAKUTEN: [
+    { key: "affiliateId", label: "ID de afiliado", secret: false, required: true },
+    { key: "applicationId", label: "Application ID", secret: true, required: true },
+  ],
+};
+
 /**
  * Marketplaces que não têm API própria de afiliados — a geração de link
  * roda pela API oficial da Awin (rede real, não scraping). Nesses casos a

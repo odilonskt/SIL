@@ -1,5 +1,6 @@
 ---
 name: perf-qa
+disable-model-invocation: true
 description: "QA de rendimiento front-end y back-end: valida con evidencia las 31 mejoras de performance (skeletons, WebP/AVIF, N+1, Redis, índices, OpenTelemetry, CWV, etc.). Usar con /perf-qa, 'validar mejoras de performance', 'checklist de rendimiento', 'QA de performance'."
 ---
 

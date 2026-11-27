@@ -20,6 +20,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 import {
   AWIN_MARKETPLACES,
   MARKETPLACE_LABEL,
+  OWN_API_CREDENTIAL_FIELDS,
   SUPPORTED_MARKETPLACES,
   type Marketplace,
   type MarketplaceTag,
@@ -36,14 +37,25 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
   const [awinApiToken, setAwinApiToken] = useState("");
   const [awinPublisherId, setAwinPublisherId] = useState("");
   const [awinAdvertiserId, setAwinAdvertiserId] = useState("");
+  const [ownValues, setOwnValues] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
   const isAwin = AWIN_MARKETPLACES.includes(marketplace as (typeof AWIN_MARKETPLACES)[number]);
 
+  const ownFields = OWN_API_CREDENTIAL_FIELDS[marketplace as keyof typeof OWN_API_CREDENTIAL_FIELDS];
+
   const handleSave = async () => {
     let credential: string;
-    if (isAwin) {
+    if (ownFields) {
+      if (ownFields.some((f) => f.required && !ownValues[f.key]?.trim())) {
+        setError(`Preencha todas as chaves de ${MARKETPLACE_LABEL[marketplace]}`);
+        return;
+      }
+      credential = JSON.stringify(
+        Object.fromEntries(ownFields.map((f) => [f.key, (ownValues[f.key] ?? "").trim()])),
+      );
+    } else if (isAwin) {
       if (!awinApiToken.trim() || !awinPublisherId.trim() || !awinAdvertiserId.trim()) {
         setError("Informe o token da API, o Publisher ID e o Advertiser ID da Awin");
         return;
@@ -69,6 +81,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
       setAwinApiToken("");
       setAwinPublisherId("");
       setAwinAdvertiserId("");
+      setOwnValues({});
       onSaved();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao salvar o ID de afiliado"));
@@ -106,9 +119,17 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
 
         <div className="space-y-3">
           <div>
-            <Label className="mb-2 block text-sm font-medium">Marketplace</Label>
-            <Select value={marketplace} onValueChange={(v) => setMarketplace(v as Marketplace)}>
-              <SelectTrigger>
+            <Label htmlFor="marketplace-tag-select" className="mb-2 block text-sm font-medium">
+              Marketplace
+            </Label>
+            <Select
+              value={marketplace}
+              onValueChange={(v) => {
+                setMarketplace(v as Marketplace);
+                setOwnValues({});
+              }}
+            >
+              <SelectTrigger id="marketplace-tag-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -121,7 +142,38 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
             </Select>
           </div>
 
-          {isAwin ? (
+          {ownFields ? (
+            <div className="space-y-3 rounded-lg border border-border p-3">
+              <p className="text-xs text-muted-foreground">
+                Chaves da sua conta de afiliado em {MARKETPLACE_LABEL[marketplace]}. Ficam cifradas e
+                não são exibidas de novo; para trocar, salve novamente.
+              </p>
+              {ownFields.map((f) => (
+                <div key={f.key}>
+                  <Label htmlFor={`own-${f.key}`} className="mb-2 block text-sm font-medium">
+                    {f.label}
+                  </Label>
+                  <Input
+                    id={`own-${f.key}`}
+                    type={f.secret ? "password" : "text"}
+                    autoComplete="off"
+                    value={ownValues[f.key] ?? ""}
+                    onChange={(e) => setOwnValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                    disabled={isSaving}
+                  />
+                </div>
+              ))}
+              <Button
+                onClick={() => {
+                  void handleSave();
+                }}
+                disabled={isSaving}
+                className="w-full sm:w-auto"
+              >
+                {isSaving ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+          ) : isAwin ? (
             <div className="space-y-3 rounded-lg border border-border p-3">
               <p className="text-xs text-muted-foreground">
                 {marketplace === "AWIN_OUTRAS" ? (

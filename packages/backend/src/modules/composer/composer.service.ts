@@ -27,6 +27,7 @@ import {
 import { buildTemplateFacts } from '../content/utils/template-facts';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
@@ -100,6 +101,7 @@ export class ComposerService {
     private readonly publicationMessage: PublicationMessageService,
     private readonly guard: PublishGuardService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
+    private readonly tags: MarketplaceTagsService,
   ) {}
 
   async compose(userId: string, dto: ComposeSalesPostDto, idempotencyKey?: string) {
@@ -138,12 +140,13 @@ export class ComposerService {
       }
     }
 
-    // Cada compose lê a API oficial com as credenciais da plataforma: o teto de links do plano limita isso
+    // Cada compose lê a API oficial com a credencial do próprio usuário: o teto de links do plano limita isso
     // (mesmo reaproveitando um link existente), no mesmo espírito do #79.
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
     const provider = this.registry.resolve(marketplace);
-    const product = await provider.validateProductUrl(url.toString());
+    const credential = await this.tags.getDecryptedTag(userId, marketplace);
+    const product = await provider.validateProductUrl(url.toString(), credential ?? undefined);
 
     const link =
       existingLink ??
@@ -344,10 +347,19 @@ export class ComposerService {
     if (!dto.confirmDuplicate) {
       await this.guard.assertNoDuplicate(db, { userId, affiliateLinkId, targets: guardTargets });
     }
+    const when = scheduledAt ?? new Date();
+    const pacing = await this.planAccess.getChannelPacing(userId);
     await this.guard.assertCadence(db, {
       userId,
       targets: guardTargets,
-      when: scheduledAt ?? new Date(),
+      when,
+      minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+    });
+    await this.guard.assertDailyCap(db, {
+      userId,
+      targets: guardTargets,
+      when,
+      maxPostsPerDay: pacing.maxPostsPerDay,
     });
   }
 

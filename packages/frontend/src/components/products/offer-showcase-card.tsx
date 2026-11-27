@@ -66,7 +66,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
         <div className="flex items-baseline justify-between gap-2">
           <p className="truncate text-sm font-medium">{name}</p>
           {offer.trending && (
-            <span className="shrink-0 text-xs font-medium text-primary">{t("trending")}</span>
+            <span className="shrink-0 text-xs font-medium text-success">{t("trending")}</span>
           )}
         </div>
         <p className="line-clamp-2 text-xs text-muted-foreground">{t(`offerDesc.${offer.id}`)}</p>
@@ -79,7 +79,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
         </p>
         <div className="flex items-baseline gap-2">
           <p className="text-2xl font-semibold tracking-tight">{money(price.currentCents)}</p>
-          <span className="text-xs font-medium text-primary">
+          <span className="text-xs font-medium text-success">
             {t("discountBadge", { pct: discountPct(price) })}
           </span>
         </div>

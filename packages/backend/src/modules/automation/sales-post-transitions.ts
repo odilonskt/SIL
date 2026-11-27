@@ -41,3 +41,20 @@ export function assertValidSalesPostTransition(from: SalesPostStatus, to: SalesP
     throw new InvalidSalesPostTransitionError(from, to);
   }
 }
+
+/**
+ * Estado agregado do post a partir dos destinos: `null` enquanto algum destino segue SCHEDULED (o post ainda não
+ * terminou); com destino ASSISTED, o post aguarda (ASSISTED); senão, todos SENT fecha SENT e qualquer outra coisa
+ * fecha FAILED. Destino CANCELED (canal que a campanha pulou, #478) não entra na conta; sem nenhum destino nada foi
+ * enviado: FAILED, nunca SENT (#70).
+ */
+export function aggregatePostStatus(targetStatuses: SalesPostStatus[]): SalesPostStatus | null {
+  const counted = targetStatuses.filter((status) => status !== 'CANCELED');
+  if (counted.some((status) => status === 'SCHEDULED')) {
+    return null;
+  }
+  if (counted.some((status) => status === 'ASSISTED')) {
+    return 'ASSISTED';
+  }
+  return counted.length > 0 && counted.every((status) => status === 'SENT') ? 'SENT' : 'FAILED';
+}

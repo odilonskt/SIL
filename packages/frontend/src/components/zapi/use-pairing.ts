@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { zapiApi } from "./zapi-api";
-import type { PairingResult, ZapiChannelAuth } from "./zapi-types";
+import type { PairingResult } from "./zapi-types";
 
-/** O QR Code da Z-API expira em segundos: a tela pede um novo (e confere se já conectou) nesse ritmo. */
+/** O QR Code expira em segundos: a tela pede um novo (e confere se já conectou) nesse ritmo. */
 export const PAIRING_POLL_MS = 6000;
 
 interface PairingState {
@@ -14,17 +14,13 @@ interface PairingState {
 }
 
 /**
- * Pareamento por QR Code: enquanto `auth` estiver preenchido, consulta `/zapi/instance/pairing` e repete até a
- * canal conectar. Para sozinho ao conectar, ao trocar `auth` para `null` ou ao desmontar. As credenciais ficam
- * só em memória (nunca em storage do navegador).
+ * Pareamento por QR Code: enquanto `active`, consulta `/zapi/instance/pairing` e repete até o canal conectar.
+ * Para sozinho ao conectar, ao virar `false` ou ao desmontar. O canal é da plataforma (env do backend).
  */
-export function usePairing(auth: ZapiChannelAuth | null): PairingState {
+export function usePairing(active: boolean): PairingState {
   const [state, setState] = useState<PairingState>({ result: null, error: "" });
-  const authRef = useRef(auth);
-  authRef.current = auth;
-
   useEffect(() => {
-    if (!auth) {
+    if (!active) {
       return undefined;
     }
     let cancelled = false;
@@ -32,7 +28,7 @@ export function usePairing(auth: ZapiChannelAuth | null): PairingState {
 
     const poll = async () => {
       try {
-        const result = await zapiApi.pairing(auth);
+        const result = await zapiApi.pairing();
         if (cancelled) {
           return;
         }
@@ -58,7 +54,7 @@ export function usePairing(auth: ZapiChannelAuth | null): PairingState {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [auth]);
+  }, [active]);
 
   return state;
 }

@@ -2,8 +2,6 @@ import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import type { Request } from 'express';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { PrismaService } from '../shared/prisma/prisma.service';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 
@@ -21,9 +19,7 @@ describe('PaymentsController', () => {
     getMyPaymentHistory: jest.Mock;
     createCheckout: jest.Mock;
     createPublicationPackCheckout: jest.Mock;
-    handleMercadoPagoWebhook: jest.Mock;
     handleStripeWebhook: jest.Mock;
-    reprocessWebhookEvent: jest.Mock;
   };
   const req = { ip: '203.0.113.7' } as Request;
 
@@ -33,18 +29,12 @@ describe('PaymentsController', () => {
       getMyPaymentHistory: jest.fn(),
       createCheckout: jest.fn(),
       createPublicationPackCheckout: jest.fn(),
-      handleMercadoPagoWebhook: jest.fn(),
       handleStripeWebhook: jest.fn(),
-      reprocessWebhookEvent: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PaymentsController],
-      providers: [
-        { provide: PaymentsService, useValue: service },
-        // RolesGuard (rota de reprocessamento) injeta PrismaService; o guard nunca roda nestes testes.
-        { provide: PrismaService, useValue: {} },
-      ],
+      providers: [{ provide: PaymentsService, useValue: service }],
     }).compile();
 
     controller = module.get<PaymentsController>(PaymentsController);
@@ -81,14 +71,13 @@ describe('PaymentsController', () => {
   });
 
   it('createCheckout usa o usuário autenticado e o planId do corpo, nunca um userId do corpo', async () => {
-    service.createCheckout.mockResolvedValue({ checkoutUrl: 'https://mp.example/pref' });
+    service.createCheckout.mockResolvedValue({ checkoutUrl: 'https://checkout.stripe.com/x' });
 
-    await controller.createCheckout(user, { planId: 'plan-1', provider: 'mercadopago' }, req);
+    await controller.createCheckout(user, { planId: 'plan-1' }, req);
 
     expect(service.createCheckout).toHaveBeenCalledWith(
       'user-1',
       'plan-1',
-      'mercadopago',
       undefined,
       '203.0.113.7',
     );
@@ -101,31 +90,12 @@ describe('PaymentsController', () => {
       headers: { 'x-forwarded-for': '1.2.3.4' },
     } as unknown as Request;
 
-    await controller.createCheckout(user, { planId: 'plan-1', provider: 'mercadopago' }, forged);
+    await controller.createCheckout(user, { planId: 'plan-1' }, forged);
 
-    expect(service.createCheckout.mock.calls[0][4]).toBe('198.51.100.1');
+    expect(service.createCheckout.mock.calls[0][3]).toBe('198.51.100.1');
   });
 
-  describe('reprocessWebhookEvent', () => {
-    it('só ADMIN: a rota exige RolesGuard com papel ADMIN', () => {
-      const handler = PaymentsController.prototype.reprocessWebhookEvent;
-      expect(Reflect.getMetadata('roles', handler)).toEqual(['ADMIN']);
-      expect(Reflect.getMetadata('__guards__', handler)).toContain(RolesGuard);
-    });
-
-    it('audita com o admin autenticado, nunca um id vindo de fora', async () => {
-      service.reprocessWebhookEvent.mockResolvedValue({ reprocessed: true, status: 'PROCESSED' });
-
-      await controller.reprocessWebhookEvent('3f1c2a52-8f3b-4f0e-9d58-0a6b1c2d3e4f', user);
-
-      expect(service.reprocessWebhookEvent).toHaveBeenCalledWith(
-        '3f1c2a52-8f3b-4f0e-9d58-0a6b1c2d3e4f',
-        'user-1',
-      );
-    });
-  });
-
-  it('createCheckout repassa provider e currency do DTO para o serviço', async () => {
+  it('createCheckout repassa a currency do DTO para o serviço', async () => {
     service.createCheckout.mockResolvedValue({ checkoutUrl: 'https://checkout.stripe.com/x' });
 
     await controller.createCheckout(
@@ -134,34 +104,12 @@ describe('PaymentsController', () => {
       req,
     );
 
-    expect(service.createCheckout).toHaveBeenCalledWith(
-      'user-1',
-      'plan-1',
-      'stripe',
-      'usd',
-      '203.0.113.7',
-    );
+    expect(service.createCheckout).toHaveBeenCalledWith('user-1', 'plan-1', 'usd', '203.0.113.7');
   });
 
-  describe('mercadoPagoWebhook', () => {
-    it('rejeita quando falta algum parâmetro obrigatório, sem chamar o serviço', async () => {
-      await expect(controller.mercadoPagoWebhook('', 'sig', 'req-1')).rejects.toThrow(
-        BadRequestException,
-      );
-      expect(service.handleMercadoPagoWebhook).not.toHaveBeenCalled();
-    });
-
-    it('repassa os três parâmetros pro serviço quando todos estão presentes', async () => {
-      service.handleMercadoPagoWebhook.mockResolvedValue({ received: true, duplicate: false });
-
-      await controller.mercadoPagoWebhook('payment-1', 'ts=1,v1=abc', 'req-1');
-
-      expect(service.handleMercadoPagoWebhook).toHaveBeenCalledWith({
-        dataId: 'payment-1',
-        xSignature: 'ts=1,v1=abc',
-        xRequestId: 'req-1',
-      });
-    });
+  it('as rotas do Mercado Pago (webhook e reprocessamento) não existem mais', () => {
+    expect(PaymentsController.prototype).not.toHaveProperty('mercadoPagoWebhook');
+    expect(PaymentsController.prototype).not.toHaveProperty('reprocessWebhookEvent');
   });
 
   describe('stripeWebhook', () => {

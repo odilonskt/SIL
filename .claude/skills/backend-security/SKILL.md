@@ -1,5 +1,6 @@
 ---
 name: backend-security
+disable-model-invocation: true
 description: Auditoria defensiva de segurança do backend SIL com as regras BR-XXX do catálogo. Use ao revisar módulo, diff ou PR que toque auth, ownership, plano/cota, segredos, webhooks, filas, integrações externas, IA ou LGPD. Somente leitura; saída BLOQUEIA/SUGESTÃO/DÚVIDA com arquivo:linha e SECURITY VERDICT.
 when_to_use: security-review, module-audit, pr-review, hotfix-validation, pre-merge
 version: 1.1

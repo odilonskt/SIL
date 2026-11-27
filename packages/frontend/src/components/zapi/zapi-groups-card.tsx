@@ -11,18 +11,18 @@ import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { getGroupProblems, zapiApi } from "./zapi-api";
-import type { GroupProblem, ZapiChannelAuth, ZapiConnection } from "./zapi-types";
+import type { GroupProblem, ZapiConnection } from "./zapi-types";
 
 interface ZapiGroupsCardProps {
-  auth: ZapiChannelAuth | null;
+  paired: boolean;
   onConnected: (connection: ZapiConnection) => void;
 }
 
 /**
- * Passo 3: informar o grupo. O Omni não lista grupos nem permite conferir se o número é admin, então o cliente
+ * Passo 3: informar o grupo. O sistema não lista grupos nem confere se o número é admin, então o cliente
  * digita o identificador e CONFIRMA as duas condições; o sistema guarda a data da confirmação.
  */
-export function ZapiGroupsCard({ auth, onConnected }: Readonly<ZapiGroupsCardProps>) {
+export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardProps>) {
   const [groupId, setGroupId] = useState("");
   const [label, setLabel] = useState("");
   const [botIsAdmin, setBotIsAdmin] = useState(false);
@@ -31,17 +31,17 @@ export function ZapiGroupsCard({ auth, onConnected }: Readonly<ZapiGroupsCardPro
   const [problems, setProblems] = useState<GroupProblem[]>([]);
   const [isBusy, setIsBusy] = useState(false);
 
-  const ready = Boolean(auth) && groupId.trim() !== "" && label.trim() !== "";
+  const ready = paired && groupId.trim() !== "" && label.trim() !== "";
 
   const connect = async () => {
-    if (!auth) {
+    if (!paired) {
       return;
     }
     setIsBusy(true);
     setError("");
     setProblems([]);
     try {
-      const connection = await zapiApi.connectGroup(auth, {
+      const connection = await zapiApi.connectGroup({
         label: label.trim(),
         groupId: groupId.trim(),
         botIsAdmin,
@@ -68,8 +68,8 @@ export function ZapiGroupsCard({ auth, onConnected }: Readonly<ZapiGroupsCardPro
       <CardContent className="space-y-4 text-sm">
         <p className="text-muted-foreground">
           Só divulgamos em grupo onde o número conectado é <strong>administrador</strong> e onde{" "}
-          <strong>somente administradores enviam mensagens</strong>. O Omni Z-API ainda não permite
-          que o sistema confira isso, então a conferência é sua: confirme as duas condições abaixo.
+          <strong>somente administradores enviam mensagens</strong>. O sistema ainda não consegue
+          conferir isso, então a conferência é sua: confirme as duas condições abaixo.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
@@ -77,7 +77,7 @@ export function ZapiGroupsCard({ auth, onConnected }: Readonly<ZapiGroupsCardPro
             <Input
               id="zapi-group-id"
               autoComplete="off"
-              disabled={!auth}
+              disabled={!paired}
               value={groupId}
               onChange={(event) => setGroupId(event.target.value)}
             />
@@ -86,7 +86,7 @@ export function ZapiGroupsCard({ auth, onConnected }: Readonly<ZapiGroupsCardPro
             <Label htmlFor="zapi-label">Nome desta conexão</Label>
             <Input
               id="zapi-label"
-              disabled={!auth}
+              disabled={!paired}
               maxLength={100}
               value={label}
               onChange={(event) => setLabel(event.target.value)}

@@ -157,3 +157,134 @@ describe('PublishGuardService.assertCadence (#208)', () => {
     });
   });
 });
+
+describe('PublishGuardService: ritmo por canal (#478)', () => {
+  const T2 = [
+    { id: 'conn-a', label: 'A' },
+    { id: 'conn-b', label: 'B' },
+  ];
+  function buildPacing(rows: Row[], counts: { connectionId: string; n: number }[]) {
+    const base = build(rows);
+    const groupBy = jest
+      .fn()
+      .mockResolvedValue(
+        counts.map((c) => ({ connectionId: c.connectionId, _count: { _all: c.n } })),
+      );
+    const db = { salesPostTarget: { findMany: base.findMany, groupBy } } as never;
+    return { ...base, db, groupBy };
+  }
+
+  it('assertDailyCap: canal com posts >= teto nas 24h -> 429 DAILY_CAP_REACHED só com ele', async () => {
+    const { guard, db } = buildPacing(
+      [],
+      [
+        { connectionId: 'conn-a', n: 5 },
+        { connectionId: 'conn-b', n: 4 },
+      ],
+    );
+
+    const error = await caught(
+      guard.assertDailyCap(db, { userId: U1, targets: T2, when: NOW, maxPostsPerDay: 5 }),
+    );
+
+    expect(error?.getStatus()).toBe(429);
+    expect(error?.getResponse()).toMatchObject({
+      code: 'DAILY_CAP_REACHED',
+      maxPostsPerDay: 5,
+      connectionIds: ['conn-a'],
+    });
+  });
+
+  it('assertDailyCap: sem teto (null) não consulta nada; abaixo do teto passa', async () => {
+    const { guard, db, groupBy } = buildPacing([], [{ connectionId: 'conn-a', n: 2 }]);
+
+    await expect(
+      guard.assertDailyCap(db, { userId: U1, targets: T2, when: NOW, maxPostsPerDay: null }),
+    ).resolves.toBeUndefined();
+    expect(groupBy).not.toHaveBeenCalled();
+    await expect(
+      guard.assertDailyCap(db, { userId: U1, targets: T2, when: NOW, maxPostsPerDay: 3 }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('assertDailyCap: teto 0 bloqueia todos os alvos, mesmo sem posts nas 24h', async () => {
+    const { guard, db } = buildPacing([], []);
+
+    const error = await caught(
+      guard.assertDailyCap(db, { userId: U1, targets: T2, when: NOW, maxPostsPerDay: 0 }),
+    );
+
+    expect(error?.getResponse()).toMatchObject({
+      code: 'DAILY_CAP_REACHED',
+      connectionIds: T2.map((target) => target.id),
+    });
+  });
+
+  it('a contagem do dia é escopada pelo dono e conta só posts que ocupam canal', async () => {
+    const { guard, db, groupBy } = buildPacing([], []);
+
+    await guard.assertDailyCap(db, { userId: U1, targets: T2, when: NOW, maxPostsPerDay: 3 });
+
+    const where = groupBy.mock.calls[0][0].where;
+    expect(where.salesPost.userId).toBe(U1);
+    expect(where.status.in).toEqual(['SCHEDULED', 'ASSISTED', 'SENT']);
+    expect(where.connectionId.in).toEqual(['conn-a', 'conn-b']);
+  });
+
+  it('assertCadence: o intervalo do plano vence o padrão do ambiente', async () => {
+    const rows = [slot('conn-a', at('09:30'))];
+
+    // 30 min depois do último post: o padrão (15) libera, o do plano (60) bloqueia.
+    const loose = build(rows);
+    await expect(
+      loose.guard.assertCadence(loose.db, { userId: U1, targets: TARGETS, when: NOW }),
+    ).resolves.toBeUndefined();
+
+    const strict = build(rows);
+    const error = await caught(
+      strict.guard.assertCadence(strict.db, {
+        userId: U1,
+        targets: TARGETS,
+        when: NOW,
+        minIntervalMinutes: 60,
+      }),
+    );
+    expect(error?.getResponse()).toMatchObject({
+      code: 'CADENCE_TOO_SOON',
+      minIntervalMinutes: 60,
+      nextAvailableAt: at('10:30').toISOString(),
+    });
+  });
+
+  it('blockedChannels: devolve o motivo por canal sem lançar (teto vence o intervalo)', async () => {
+    const { guard, db } = buildPacing(
+      [slot('conn-a', at('09:55')), slot('conn-b', at('09:58'))],
+      [{ connectionId: 'conn-a', n: 9 }],
+    );
+
+    const blocked = await guard.blockedChannels(db, {
+      userId: U1,
+      targets: T2,
+      when: NOW,
+      maxPostsPerDay: 9,
+    });
+
+    expect(Object.fromEntries(blocked)).toEqual({
+      'conn-a': 'DAILY_CAP_REACHED',
+      'conn-b': 'CADENCE_TOO_SOON',
+    });
+  });
+
+  it('blockedChannels: canal livre não aparece', async () => {
+    const { guard, db } = buildPacing([], []);
+
+    const blocked = await guard.blockedChannels(db, {
+      userId: U1,
+      targets: T2,
+      when: NOW,
+      maxPostsPerDay: 9,
+    });
+
+    expect(blocked.size).toBe(0);
+  });
+});

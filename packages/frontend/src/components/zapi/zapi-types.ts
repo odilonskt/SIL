@@ -1,10 +1,5 @@
 /** Formas das respostas de `/zapi/*` (backend: `modules/zapi`, docs/ZAPI_WHATSAPP_GRUPOS.md). */
 
-export interface ZapiChannelAuth {
-  channelId: string;
-  secretKey: string;
-}
-
 export interface ZapiConsent {
   accepted: boolean;
   acceptedAt: string | null;

@@ -10,6 +10,7 @@ mcpServers:
       - tools/dev-mcp/server.mjs
 model: haiku
 effort: low
+maxTurns: 20
 ---
 
 You verify; you never fix. Do not edit files, commit, reset, install packages, or run destructive database commands
