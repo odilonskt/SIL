@@ -1,6 +1,7 @@
-# Automação de Afiliados
+# SIL
 
-SaaS de automação de marketing de afiliados. O usuário cadastra produtos de marketplaces, gera links de afiliado
+SaaS de automação de marketing de afiliados (regras de negócio: [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md);
+backlog por versão: [`docs/MVP_BACKLOG.md`](docs/MVP_BACKLOG.md)). O usuário cadastra produtos de marketplaces, gera links de afiliado
 por integrações oficiais, cria campanhas e conteúdo, agenda posts automáticos em canais (Telegram, Discord e
 outros) e acompanha cliques, publicações e métricas.
 

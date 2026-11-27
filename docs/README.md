@@ -7,6 +7,13 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 > marketing de afiliados (ver `../README.md`). Os links já quebrados que existiam (`AUTH.md`,
 > `TROUBLESHOOTING.md`, `.github/BRANCH_PROTECTION.md`) não foram corrigidos nesta reorganização.
 
+## Produto e backlog
+
+| Doc | Para quê |
+|---|---|
+| [BUSINESS_RULES.md](BUSINESS_RULES.md) | SIL: público, dores, regras que nunca mudam, limites por canal, fora do v1 |
+| [MVP_BACKLOG.md](MVP_BACKLOG.md) | Todas as issues abertas por versão (v1 = MVP, v1.1, v2, v3) e tipo |
+
 ## Começar e rodar
 
 | Doc | Para quê |
