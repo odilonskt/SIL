@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { getApiErrorMessage } from "@/lib/errors";
+import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
 import { zapiApi } from "./zapi-api";
 import type { PairingResult } from "./zapi-types";
@@ -44,6 +44,11 @@ export function usePairing(active: boolean): PairingState {
           ...current,
           error: getApiErrorMessage(err, "Não foi possível gerar o QR Code. Tente novamente"),
         }));
+        // 4xx é regra (termo, plano, limite), não falha passageira: repetir a cada 6 s só reenvia o mesmo erro.
+        const status = getApiErrorStatus(err);
+        if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
+          return;
+        }
       }
       timer = setTimeout(() => void poll(), PAIRING_POLL_MS);
     };
