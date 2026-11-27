@@ -29,6 +29,18 @@ export interface GroupProblem {
   message: string;
 }
 
+/** Grupo que o número conectado enxerga, com o veredito lido no WhatsApp. */
+export interface ZapiGroupItem {
+  id: string;
+  name: string;
+  size: number;
+  botIsAdmin: boolean;
+  adminOnlyMessages: boolean;
+  eligible: boolean;
+  alreadyConnected: boolean;
+  problems: GroupProblem[];
+}
+
 export interface VerifyResult {
   approved: boolean;
   adminDeclaredAt: string;

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderWithIntl } from "@/test-utils/intl";
 
@@ -20,8 +20,28 @@ jest.mock("@/lib/api", () => ({
 
 const GENERATE_QR = "Gerar QR Code";
 const CONNECTED_TEXT = "Número conectado: 5531999990000";
-const BOT_ADMIN_LABEL = "O número conectado é administrador do grupo";
-const ADMIN_ONLY_LABEL = "Somente administradores enviam mensagens no grupo";
+const GROUP_OK = {
+  id: "120363019502650977@g.us",
+  name: "Ofertas SIL",
+  size: 120,
+  botIsAdmin: true,
+  adminOnlyMessages: true,
+  eligible: true,
+  alreadyConnected: false,
+  problems: [],
+};
+const GROUP_NOT_ADMIN = {
+  ...GROUP_OK,
+  id: "120363000000000002@g.us",
+  name: "Grupo aberto",
+  botIsAdmin: false,
+  adminOnlyMessages: false,
+  eligible: false,
+  problems: [
+    { code: "BOT_NOT_ADMIN", message: "O número conectado não é administrador deste grupo" },
+    { code: "GROUP_NOT_ADMIN_ONLY", message: "Qualquer membro pode enviar mensagens neste grupo" },
+  ],
+};
 
 const limits = {
   dailyLimitByPlan: 60,
@@ -37,6 +57,7 @@ function mockGets(accepted: boolean): void {
     const data: Record<string, unknown> = {
       "/zapi/consent": { accepted, acceptedAt: accepted ? "2026-11-18T12:00:00Z" : null },
       "/zapi/connections": [],
+      "/zapi/groups": [GROUP_OK, GROUP_NOT_ADMIN],
       "/zapi/limits": limits,
     };
     return Promise.resolve({ data: data[url] });
@@ -118,38 +139,30 @@ describe("ZapiWhatsappPage", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
-  it("conecta o grupo só depois de pareado e com as duas confirmações marcadas", async () => {
+  it("depois de parear lista os grupos e conecta o que o WhatsApp confirma", async () => {
     mockGets(true);
     post
       .mockResolvedValueOnce({ data: { connected: true, botPhone: "5531999990000" } })
       .mockResolvedValueOnce({
-        data: { id: "c1", label: "Ofertas", isActive: true, createdAt: "2026-11-18T12:00:00Z" },
+        data: { id: "c1", label: "Ofertas SIL", isActive: true, createdAt: "2026-11-18T12:00:00Z" },
       });
     renderWithIntl(<ZapiWhatsappPage />);
 
     await screen.findByText("Aceito");
-    expect(screen.getByLabelText<HTMLInputElement>("Identificador do grupo").disabled).toBe(true);
-
     fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
     await screen.findByText(CONNECTED_TEXT);
 
-    fireEvent.change(screen.getByLabelText("Identificador do grupo"), {
-      target: { value: "120363019502650977-group" },
-    });
-    fireEvent.change(screen.getByLabelText("Nome desta conexão"), { target: { value: "Ofertas" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: BOT_ADMIN_LABEL }));
-    fireEvent.click(screen.getByRole("checkbox", { name: ADMIN_ONLY_LABEL }));
-    fireEvent.click(screen.getByRole("button", { name: "Conectar grupo" }));
+    const group = (await screen.findByText("Ofertas SIL", { selector: "p" })).closest("li");
+    expect(group).not.toBeNull();
+    fireEvent.click(within(group as HTMLElement).getByRole("button", { name: "Conectar" }));
 
     await waitFor(() =>
       expect(post).toHaveBeenLastCalledWith("/zapi/connections", {
-        label: "Ofertas",
-        groupId: "120363019502650977-group",
-        botIsAdmin: true,
-        adminOnlyMessages: true,
+        label: "Ofertas SIL",
+        groupId: GROUP_OK.id,
       })
     );
-    expect(await screen.findByText("Ofertas", { selector: "span" })).toBeTruthy();
+    expect(await screen.findByText("Já conectado")).toBeTruthy();
   });
 
   it("mostra os limites de proteção do número", async () => {
@@ -199,7 +212,7 @@ describe("ZapiWhatsappPage", () => {
     expect(await screen.findByText("Aceito")).toBeTruthy();
   });
 
-  it("não deixa conectar o grupo com identificador fora do formato e diz o motivo", async () => {
+  it("grupo em que o número não é admin fica bloqueado e diz como resolver", async () => {
     mockGets(true);
     post.mockResolvedValueOnce({ data: { connected: true, botPhone: "5531999990000" } });
     renderWithIntl(<ZapiWhatsappPage />);
@@ -207,13 +220,24 @@ describe("ZapiWhatsappPage", () => {
     await screen.findByText("Aceito");
     fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
     await screen.findByText(CONNECTED_TEXT);
-    fireEvent.change(screen.getByLabelText("Identificador do grupo"), { target: { value: "a b" } });
-    fireEvent.change(screen.getByLabelText("Nome desta conexão"), { target: { value: "Ofertas" } });
 
-    const button = screen.getByRole("button", { name: "Conectar grupo" });
+    const group = (await screen.findByText("Grupo aberto", { selector: "p" })).closest("li");
+    const button = within(group as HTMLElement).getByRole("button", { name: "Conectar" });
     expect(button).toBeDisabled();
     expect(
       document.getElementById(button.getAttribute("aria-describedby") ?? "")
-    ).toHaveTextContent("de 5 a 100 caracteres");
+    ).toHaveTextContent("não é administrador deste grupo");
+    expect(within(group as HTMLElement).getByText("Número é administrador: não")).toBeTruthy();
+  });
+
+  it("sem parear nesta sessão, o botão lista os grupos de uma sessão já existente", async () => {
+    mockGets(true);
+    renderWithIntl(<ZapiWhatsappPage />);
+
+    await screen.findByText("Aceito");
+    fireEvent.click(screen.getByRole("button", { name: "Já conectei o número: ver meus grupos" }));
+
+    expect(await screen.findByText("Ofertas SIL", { selector: "p" })).toBeTruthy();
+    expect(get).toHaveBeenCalledWith("/zapi/groups");
   });
 });

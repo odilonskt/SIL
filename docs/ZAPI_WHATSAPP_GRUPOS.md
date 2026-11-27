@@ -15,7 +15,7 @@ protegida por opt-in com termo de risco. Código em `packages/backend/src/module
 
 A versão anterior usava o **Omni Z-API** (canal por QR Code, com ID de canal e Secret Key por cliente). O Omni não
 expõe listagem nem metadados de grupo e não documentava envio para grupo, então o produto passou a verificar só por
-declaração do cliente. Em 2026-11-27 o dono trocou o provedor por Baileys, que roda no próprio backend e não depende de
+declaração do cliente (hoje o Baileys lê os grupos e a verificação voltou a ser do sistema). Em 2026-11-27 o dono trocou o provedor por Baileys, que roda no próprio backend e não depende de
 conta em terceiro. Como o módulo é feito de portas (`ZapiGateway`, `SendThrottle`, repositórios), trocar o adaptador não
 muda as regras de domínio.
 
@@ -24,8 +24,8 @@ muda as regras de domínio.
 | Faz                                                                                                                                    | Não faz                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Publica texto (ou imagem com legenda) em **um grupo por conexão**                                                                      | **Ler conversas** de grupos nesta tela de envio: a leitura (monitor de ofertas) é outro módulo, com opt-in, limites e sem guardar texto de terceiros (ver [MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md) e [LGPD_MONITOR.md](LGPD_MONITOR.md)) |
-| Exige que o cliente **declare** que o número é administrador do grupo e que **só administradores falam** (guarda a data)            | **Verificar** essas duas condições pelo sistema: a regra é declarada pelo cliente                                                        |
-| Pareia o número por **QR Code** na própria tela, uma sessão por usuário                                                                | Listar os grupos do cliente (ele informa o identificador do grupo)                                                                       |
+| Lê no WhatsApp se o número é **administrador** do grupo e se **só administradores falam**, antes de conectar e ao reverificar       | Garantir que o grupo continue assim depois: quem mudar a configuração só é notado na próxima verificação                                 |
+| Pareia o número por **QR Code** na própria tela, uma sessão por usuário, e **lista os grupos** que o número enxerga                    | Ler as mensagens dos grupos (isso é o monitor de ofertas, outro módulo)                                                                  |
 | Aplica limites anti-banimento que o cliente não desliga                                                                                | Garantir que o número não será bloqueado                                                                                                 |
 
 ## Fluxo do cliente
@@ -40,8 +40,10 @@ sequenceDiagram
   API->>B: status da sessão do usuário
   B-->>API: QR Code (data URL) ou conectado
   API-->>C: QR Code até conectar; depois {connected:true, botPhone}
-  C->>API: POST /zapi/connections {label, groupId, botIsAdmin, adminOnlyMessages}
-  API-->>C: 201 ou 422 se faltou declarar
+  C->>API: GET /zapi/groups
+  API-->>C: grupos do número, cada um com {botIsAdmin, adminOnlyMessages, eligible}
+  C->>API: POST /zapi/connections {label, groupId}
+  API-->>C: 201, ou 422 se o WhatsApp mostra que não é admin ou que qualquer um fala
   Note over C,API: publicar = fluxo normal de posts (/automation/posts) apontando para a conexão
 ```
 
@@ -58,9 +60,10 @@ Autenticadas (JWT global) e protegidas por `PlanFeatureGuard` (plano com automa�
 | `POST /zapi/consent`                | Aceita o termo de risco                 | Corpo `{"acceptRisks": true}`; outro valor = 400. Auditado                                                                             |
 | `GET /zapi/limits`                  | Limites do usuário                      | Teto do plano, por hora, intervalo, silêncio, aquecimento                                                                              |
 | `POST /zapi/instance/pairing`       | Pareamento por QR Code                  | Sem corpo. Desconectado: `{connected:false, qrCode}` (data URL PNG/JPEG); conectado: `{connected:true, botPhone}`; 20/min (a tela repete a cada 6 s) |
-| `POST /zapi/connections`            | Conecta um grupo                        | Corpo `{label, groupId, botIsAdmin, adminOnlyMessages}`. 201; 403 sem termo/plano; 422 sem as duas declarações; 400 sem sessão conectada; 409 duplicado; 10/min |
+| `GET /zapi/groups`                  | Grupos que o número enxerga             | `[{id, name, size, botIsAdmin, adminOnlyMessages, eligible, alreadyConnected, problems[]}]`; 10/min; lista em cache por 10 s; 403 sem termo/plano; 400 sem sessão conectada |
+| `POST /zapi/connections`            | Conecta um grupo                        | Corpo `{label, groupId}` (admin e só-admin-fala são lidos no WhatsApp). 201; 403 sem termo/plano; 422 se o grupo não aparece, o número não é admin ou qualquer um fala; 400 sem sessão conectada; 409 duplicado; 10/min |
 | `GET /zapi/connections`             | Lista conexões                          | Sem credencial na resposta                                                                                                             |
-| `POST /zapi/connections/:id/verify` | Reconfere se a sessão continua conectada | `{approved, adminDeclaredAt, problems[]}`; **não** reverifica admin do grupo                                                           |
+| `POST /zapi/connections/:id/verify` | Reconfere sessão e grupo                 | `{approved, adminDeclaredAt, problems[]}`; reconfere a sessão **e** o grupo (admin e só-admin-fala)                                                           |
 | `DELETE /zapi/connections/:id`      | Remove                                  | 409 se há envio agendado ou campanha ativa                                                                                             |
 
 `POST /automation/connections` com `platform: WHATSAPP_ZAPI` responde **400**: o caminho genérico pularia termo,
@@ -74,22 +77,23 @@ POST /zapi/connections
   "botIsAdmin": true, "adminOnlyMessages": true }
 ```
 
-Sem as duas declarações (422):
+Quando o grupo não atende (422):
 
 ```json
 {
-  "message": "Confirme as duas condições do grupo para divulgar",
+  "message": "Este grupo não atende às condições para divulgar",
   "problems": [
     {
-      "code": "GROUP_NOT_ADMIN_ONLY_DECLARED",
-      "message": "Confirme que o grupo está configurado para que apenas administradores enviem mensagens"
+      "code": "GROUP_NOT_ADMIN_ONLY",
+      "message": "Qualquer membro pode enviar mensagens neste grupo. Nas configurações do grupo, deixe que apenas administradores enviem"
     }
   ]
 }
 ```
 
-Códigos: `BOT_NOT_ADMIN_DECLARED`, `GROUP_NOT_ADMIN_ONLY_DECLARED`. A data da declaração fica em
-`credential.adminDeclaredAt` e **sem ela o publisher recusa a credencial** (`parseZapiCredential`).
+Códigos: `GROUP_NOT_FOUND`, `BOT_NOT_ADMIN`, `GROUP_NOT_ADMIN_ONLY`. A data da conferência fica em
+`credential.adminDeclaredAt` (nome mantido para não migrar credenciais guardadas) e **sem ela o publisher recusa a
+credencial** (`parseZapiCredential`).
 
 ## Sessão WhatsApp (Baileys)
 
@@ -133,7 +137,7 @@ modules/zapi/
 ├─ domain/            regras puras, sem Nest/Prisma/HTTP (testáveis só com jest)
 │  ├─ zapi.types.ts           linguagem do domínio (canal = sessão do usuário, credencial, resultado)
 │  ├─ zapi-credential.ts      formatos válidos e parse da credencial
-│  ├─ group-eligibility.ts    REGRA: bot admin + só admin fala (hoje por declaração)
+│  ├─ group-eligibility.ts    REGRA: bot admin + só admin fala (lidos no WhatsApp)
 │  ├─ send-policy.ts          REGRAS: silêncio, aquecimento, jitter, política padrão
 │  └─ zapi.ports.ts           portas: ZapiGateway, SendThrottle, ZapiConnectionRepository, ZapiConsentRepository
 ├─ application/       casos de uso (orquestram portas; sem HTTP nem banco)
@@ -161,7 +165,7 @@ Regra de dependência: `domain` não importa nada de fora; `application` importa
 
 | Quero…                                                                    | Mexa só em…                                                                                                                                                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verificar o grupo pelo sistema (se o WhatsApp Web passar a expor isso)    | `ZapiGateway` (método novo) + `infrastructure/baileys.gateway.ts` + `domain/group-eligibility.ts`; chamar em `zapi-connection.service.ts` e `zapi-send.service.ts` |
+| Mudar o que conta como grupo elegível                                     | `domain/group-eligibility.ts` (`findGroupProblems`); a leitura dos grupos está em `infrastructure/baileys-groups.ts`                    |
 | Trocar o Baileys por outro cliente                                        | nova classe que estende `ZapiGateway` e trocar o `useClass`; a sessão e o auth state ficam em `infrastructure/`                                                      |
 | Mudar horário, aquecimento ou limites padrão                              | `domain/send-policy.ts` (`DEFAULT_SEND_POLICY`) ou as env `ZAPI_*`                                                                                                   |
 | Trocar a ordem ou acrescentar um passo antes de enviar                    | `application/zapi-send.service.ts`                                                                                                                                   |
@@ -193,15 +197,15 @@ Só os limites: `ZAPI_QUIET_START_HOUR`, `ZAPI_QUIET_END_HOUR`, `ZAPI_MIN_GAP_SE
 ## Limites conhecidos e pendências
 
 - **Tela**: `/bots/whatsapp` (link na tela de Bots), em `packages/frontend/src/components/zapi/`: termo de risco, QR Code,
-  grupo (identificador digitado + as duas confirmações), grupos conectados (verificar / remover) e limites. Só em
+  grupos do número (com o veredito de cada um), grupos conectados (verificar / remover) e limites. Só em
   português por enquanto (sem chaves de i18n). Testada com Jest (API simulada).
 - **Catálogo comercial:** os planos Start/Plus/Pro/Master (1/3/5/10 grupos) do dono ainda **não** estão no seed nem na
   Stripe; exige novo tier e novos prices (ver `docs/PAYMENTS.md`). Hoje os grupos seguem `maxSocialConnections`.
 - **Agendar "ao longo do dia":** o espaçamento é imposto no envio (intervalo + tetos). Distribuir um lote em horários
   automaticamente (o "melhor horário") é outra etapa.
 - **Monitor de grupos:** fora do escopo desta tela, por decisão (lê conversa de terceiros).
-- **Sem verificação de admin/só-admin:** vale a declaração do cliente; se ele mentir ou mudar o grupo depois, o sistema
-  não percebe. Registrado nos termos.
+- **Verificação no momento:** admin e só-admin-fala são conferidos ao conectar e ao reverificar. Se alguém mudar o
+  grupo depois, o sistema só percebe na próxima verificação; o envio em si não reconfere.
 - **Risco de banimento:** WhatsApp Web não é API oficial; o número pode ser banido a qualquer momento.
 - **Uma réplica:** ver seção "Sessão WhatsApp (Baileys)".
 
