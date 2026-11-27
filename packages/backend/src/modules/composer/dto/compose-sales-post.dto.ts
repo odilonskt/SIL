@@ -9,6 +9,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
 // #81: teto de tamanho para entradas livres.
@@ -36,11 +37,12 @@ export class ComposeSalesPostDto {
   @IsUUID()
   templateId: string;
 
-  @IsOptional()
+  // `null` não vale como ausente: só `undefined` pula a validação (o service também trata null como ausente).
+  @ValidateIf((_o, value) => value !== undefined)
   @IsUUID()
   channelListId?: string;
 
-  @IsOptional()
+  @ValidateIf((_o, value) => value !== undefined)
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(COMPOSE_MAX_TARGETS)
