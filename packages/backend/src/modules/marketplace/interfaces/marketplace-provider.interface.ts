@@ -39,7 +39,7 @@ export interface OfferSearchPage {
 
 /** Provider que descobre ofertas sozinho, sem o cliente colar o link. */
 export interface OfferSearchProvider {
-  searchOffers(filter: OfferSearchFilter): Promise<OfferSearchPage>;
+  searchOffers(filter: OfferSearchFilter, credential?: string): Promise<OfferSearchPage>;
 }
 
 export interface AffiliateLinkResult {
@@ -58,7 +58,8 @@ export interface ProductData {
 
 export interface MarketplaceProvider {
   generateAffiliateLink(input: AffiliateLinkInput): Promise<AffiliateLinkResult>;
-  validateProductUrl(url: string): Promise<ProductData>;
+  /** `credential`: valor decifrado da credencial do usuário dono (JSON), para lojas com chave por usuário; as demais ignoram. */
+  validateProductUrl(url: string, credential?: string): Promise<ProductData>;
   /** Host da URL pertence a este marketplace? Ausente = provider sem allow-list (ex.: Awin genérica). */
   acceptsTargetUrl?(url: URL): boolean;
 }

@@ -1,13 +1,10 @@
 import { ConfigService } from '@nestjs/config';
-import { FacebookStrategy } from './facebook.strategy';
 import { GoogleStrategy } from './google.strategy';
-import { MicrosoftStrategy } from './microsoft.strategy';
 import { OAuthProfile } from './oauth-profile.interface';
 
 // fix-oauth-account-takeover: `emailVerified` é o que distingue um e-mail
 // afirmado pelo provedor de um e-mail só declarado. Google traz essa
-// informação no perfil; Microsoft e Meta, do jeito que o código consome os
-// perfis delas, não trazem — por isso ficam sempre `false` (ver proposal.md).
+// informação no perfil.
 const configService = { get: jest.fn().mockReturnValue(undefined) } as unknown as ConfigService;
 
 function validate(
@@ -51,32 +48,6 @@ describe('GoogleStrategy.validate — emailVerified', () => {
   it('falso quando o perfil não traz o campo verified', async () => {
     const result = await validate(strategy, {
       id: 'g-1',
-      displayName: 'Nome',
-      emails: [{ value: 'a@x.com' }],
-    });
-    expect(result?.emailVerified).toBe(false);
-  });
-});
-
-describe('MicrosoftStrategy.validate — emailVerified', () => {
-  const strategy = new MicrosoftStrategy(configService);
-
-  it('sempre falso: Microsoft Graph não afirma verificação neste fluxo', async () => {
-    const result = await validate(strategy, {
-      id: 'm-1',
-      displayName: 'Nome',
-      emails: [{ value: 'a@x.com' }],
-    });
-    expect(result?.emailVerified).toBe(false);
-  });
-});
-
-describe('FacebookStrategy.validate — emailVerified', () => {
-  const strategy = new FacebookStrategy(configService);
-
-  it('sempre falso: Meta Graph não afirma verificação neste fluxo', async () => {
-    const result = await validate(strategy, {
-      id: 'f-1',
       displayName: 'Nome',
       emails: [{ value: 'a@x.com' }],
     });

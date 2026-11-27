@@ -62,7 +62,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
 | BR-MKT-001 | Só integração oficial por loja | parcial | `marketplace/marketplace-provider.registry.ts:52-81` | P0 | |
-| BR-MKT-002 | Comissão é do usuário que gerou o link | contraditória | `marketplace/providers/shopee.provider.ts:48-53` | P0 | sim |
+| BR-MKT-002 | Comissão é do usuário que gerou o link | implementada | `marketplace/marketplace-credential-schema.ts`; `marketplace/providers/store-credential.ts` | P0 | |
 | BR-MKT-003 | Registry válido no boot | implementada | `marketplace/marketplace-provider.registry.ts:52-74` | P2 | |
 | BR-MKT-004 | Um ID de afiliado por usuário e loja, cifrado | implementada | `marketplace/marketplace-tags.service.ts:6-47` | P1 | |
 | BR-MKT-005 | Validação do ID de afiliado | parcial | `marketplace/dto/set-marketplace-tag.dto.ts:5-10` | P2 | |

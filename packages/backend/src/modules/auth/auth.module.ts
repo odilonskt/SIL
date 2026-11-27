@@ -11,10 +11,8 @@ import { RedisModule } from '../shared/redis/redis.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AvatarStorageService } from './avatar-storage.service';
-import { FacebookStrategy } from './strategies/facebook.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { MicrosoftStrategy } from './strategies/microsoft.strategy';
 import { TwoFactorService } from './two-factor.service';
 import { resolveJwtExpiration } from './utils/jwt-expiration';
 
@@ -42,8 +40,6 @@ import { resolveJwtExpiration } from './utils/jwt-expiration';
     AvatarStorageService,
     JwtStrategy,
     GoogleStrategy,
-    MicrosoftStrategy,
-    FacebookStrategy,
   ],
   exports: [AuthService],
 })

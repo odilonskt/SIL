@@ -43,7 +43,7 @@ extend an existing service instead of reimplementing its rules.
 
 ## Domain notes
 
-- **Auth**: JWT, Google/Microsoft/Facebook OAuth strategies, local email/password, TOTP 2FA (`two-factor.service.ts`).
+- **Auth**: JWT, Google-only OAuth strategy, local email/password, TOTP 2FA (`two-factor.service.ts`).
   RBAC via `RolesGuard` + `@Roles()`; roles are always checked server-side.
 - **Marketplace**: `MarketplaceProvider` interface (`generateAffiliateLink`, `validateProductUrl`), one adapter per
   marketplace in `providers/`, resolved by `marketplace-provider.registry.ts`; many Awin retailers go through
@@ -52,9 +52,10 @@ extend an existing service instead of reimplementing its rules.
 - **Automation**: `automation-pipeline.service.ts` orchestrates; one publisher per channel in `publishers/` behind
   `social-publisher.interface.ts` and `publisher-registry.service.ts`; BullMQ dispatch in `queue/`. Jobs must be
   idempotent (BullMQ retries). `guards/plan-feature.guard.ts` gates by plan.
-- **WhatsApp**: no unofficial automation (whatsapp-web.js, Baileys, venom, WPPConnect, WAHA, Whapi): official Cloud API
-  or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **One
-  owner-approved exception:** groups via Omni Z-API (`WHATSAPP_ZAPI`), module `modules/zapi/` (DDD layers: `domain`,
+- **WhatsApp**: no unofficial automation (whatsapp-web.js, venom, WPPConnect, WAHA, Whapi): official Cloud API
+  or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **The only
+  owner-approved exception is module `modules/zapi/`:** Baileys (QR Code) for groups (`WHATSAPP_ZAPI`), one session per
+  user, encrypted in Redis (DDD layers: `domain`,
   `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, declared bot admin + admins-only
   group, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Owner-approved since 2026-11-18: monitoring WhatsApp groups
   and page scanning for offers (`modules/offer-monitor/`, change `add-offer-monitor`), always behind the same anti-ban limits; the

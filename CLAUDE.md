@@ -8,9 +8,9 @@ content, schedule automated posts to channels, and track clicks and metrics.
 
 Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit bypass, click fraud or fake reviews.
 
-Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Omni Z-API (unofficial QR-code
-channel; opt-in with a risk term, own instance only, bot must be group admin and the group admins-only, declared by the
-client because Omni cannot verify; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
+Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Baileys (unofficial QR-code
+channel, one session per user held by the backend; opt-in with a risk term, own number only, bot must be group admin and the group admins-only, declared by the
+client because it cannot be verified; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
 and **page scanning/scraping for offers**. Each needs, in its spec and in the product, the declared risk (number ban,
 store/WhatsApp terms, LGPD for third-party messages), a per-user opt-in, and rate limits that keep the user's number and
 our infra safe (change `add-offer-monitor`). Prefer an official API where one exists.

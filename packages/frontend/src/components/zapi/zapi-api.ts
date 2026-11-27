@@ -8,11 +8,10 @@ import type {
   VerifyResult,
   ZapiConnection,
   ZapiConsent,
-  ZapiChannelAuth,
   ZapiLimits,
 } from "./zapi-types";
 
-/** Grupo a conectar e as duas confirmações do cliente (o Omni não deixa o sistema conferir). */
+/** Grupo a conectar e as duas confirmações do cliente (o sistema não consegue conferir). */
 export interface GroupInput {
   label: string;
   groupId: string;
@@ -26,10 +25,9 @@ export const zapiApi = {
   acceptConsent: () =>
     api.post<ZapiConsent>("/zapi/consent", { acceptRisks: true }).then((r) => r.data),
   getLimits: () => api.get<ZapiLimits>("/zapi/limits").then((r) => r.data),
-  pairing: (auth: ZapiChannelAuth) =>
-    api.post<PairingResult>("/zapi/instance/pairing", auth).then((r) => r.data),
-  connectGroup: (auth: ZapiChannelAuth, input: GroupInput) =>
-    api.post<ZapiConnection>("/zapi/connections", { ...auth, ...input }).then((r) => r.data),
+  pairing: () => api.post<PairingResult>("/zapi/instance/pairing").then((r) => r.data),
+  connectGroup: (input: GroupInput) =>
+    api.post<ZapiConnection>("/zapi/connections", input).then((r) => r.data),
   listConnections: () => api.get<ZapiConnection[]>("/zapi/connections").then((r) => r.data),
   verifyConnection: (id: string) =>
     api.post<VerifyResult>(`/zapi/connections/${id}/verify`).then((r) => r.data),

@@ -53,7 +53,7 @@ export class OfferPublishingService {
     offer: QueuedOfferRecord,
     now: Date,
   ): Promise<ProcessOutcome> {
-    const lookup = await this.facts.lookup(offer.url);
+    const lookup = await this.facts.lookup(offer.url, monitor.userId);
     if (lookup.ok === false) {
       return this.discard(offer, lookup.reason);
     }

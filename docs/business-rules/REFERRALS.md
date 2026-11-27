@@ -48,7 +48,7 @@ IDs, evidência e o que diverge. Código: `modules/referrals/`, `payments/paymen
 | BR-REF-003 | Código de indicação | implementada | P2 | 8 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (`crypto.randomInt`), maiúsculos, único; criado ao abrir `GET /referrals/me`, até 5 tentativas | `referrals/referral-code.util.ts:4-14`; `referrals.service.ts:21-43` | `referrals.service.spec.ts:25-72` |
 | BR-REF-004 | Validação pública sem enumeração | implementada | P1 | `GET /referrals/validate` público, 10/min por IP, mesma resposta para inexistente e inativo, não revela o dono. Sem `TRUST_PROXY_HOPS` vira balde único do proxy | `referrals.controller.ts:21-26`; `referrals.service.ts:60-67` | `referrals.controller.spec.ts:19-37`; `referrals.service.spec.ts:103,113` |
 | BR-REF-005 | Captura no cadastro | parcial | P2 | `ref` opcional; inexistente, inativo ou próprio é ignorado sem erro. A checagem de auto-indicação compara com o usuário recém-criado, que ainda não tem código: na prática não barra nada | `auth/auth.service.ts:186,197-215`; `auth/dto/register.dto.ts:18-19` | `auth.service.spec.ts:312-348` |
-| BR-REF-006 | OAuth não captura `ref` | implementada (limite) | P3 | Cadastro por Google/Microsoft/Meta não cria `ReferralSignup` | `auth/auth.service.ts:217-274` | `auth.service.spec.ts:356` |
+| BR-REF-006 | OAuth não captura `ref` | implementada (limite) | P3 | Cadastro por Google não cria `ReferralSignup` | `auth/auth.service.ts:217-274` | `auth.service.spec.ts:356` |
 | BR-REF-007 | Sem recompensa ao indicador | implementada | P1 | Indicador só vê código, link e contagens | `referrals.service.ts:45-58` | `referrals.service.spec.ts:81` |
 
 ## Dúvidas para decisão humana

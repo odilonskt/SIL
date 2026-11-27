@@ -13,7 +13,7 @@ import {
 import { ZapiConnectionRepository, ZapiGateway } from '../domain/zapi.ports';
 import { ZapiChannelAuth, ZapiCredential, ZapiFailureReason } from '../domain/zapi.types';
 import { ZapiAccessService } from './zapi-access.service';
-import { CONNECT_FAILURE_MESSAGES, WRONG_CHANNEL_TYPE_MESSAGE } from './zapi-messages';
+import { CONNECT_FAILURE_MESSAGES } from './zapi-messages';
 
 function failed(reason: ZapiFailureReason): never {
   throw new BadRequestException(CONNECT_FAILURE_MESSAGES[reason]);
@@ -54,7 +54,7 @@ export class ZapiConnectionService {
   }
 
   /**
-   * Conecta um grupo. O Omni não permite conferir admin nem "só admin fala": o cliente DECLARA os dois (regra em
+   * Conecta um grupo. Não conferimos admin nem "só admin fala": o cliente DECLARA os dois (regra em
    * `group-eligibility.ts`) e a data da declaração fica na credencial.
    */
   async connect(userId: string, input: ConnectGroupInput) {
@@ -73,7 +73,6 @@ export class ZapiConnectionService {
     await this.assertNotAlreadyConnected(userId, input.channelId, input.groupId);
     const credential: ZapiCredential = {
       channelId: input.channelId,
-      secretKey: input.secretKey,
       groupId: input.groupId,
       adminDeclaredAt: new Date().toISOString(),
       botPhone: status.phone || undefined,
@@ -117,14 +116,11 @@ export class ZapiConnectionService {
     return { message: 'Conexão removida com sucesso' };
   }
 
-  /** Canal existe neste workspace, é WhatsApp por QR Code e a chave vale. */
+  /** Estado da sessão do canal. */
   private async qrChannelStatus(auth: ZapiChannelAuth) {
     const status = await this.gateway.channelStatus(auth);
     if (status.ok === false) {
       return failed(status.reason);
-    }
-    if (!status.data.isQrWhatsapp) {
-      throw new BadRequestException(WRONG_CHANNEL_TYPE_MESSAGE);
     }
     return status.data;
   }

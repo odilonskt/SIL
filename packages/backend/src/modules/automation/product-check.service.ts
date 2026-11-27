@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 export const PRODUCT_UNAVAILABLE_MESSAGE = 'Produto indisponível no marketplace';
@@ -31,6 +32,7 @@ export class ProductCheckService {
     private readonly prisma: PrismaService,
     private readonly registry: MarketplaceProviderRegistry,
     private readonly config: ConfigService,
+    private readonly tags: MarketplaceTagsService,
   ) {}
 
   /** Mensagem fixa do motivo para NÃO publicar, ou `null` quando pode publicar (inclusive "não conferido"). */
@@ -46,8 +48,11 @@ export class ProductCheckService {
       if (!link) {
         return null;
       }
+      const credential = await this.tags.getDecryptedTag(userId, link.marketplace);
       const data = await this.withTimeout(
-        this.registry.resolve(link.marketplace).validateProductUrl(link.input),
+        this.registry
+          .resolve(link.marketplace)
+          .validateProductUrl(link.input, credential ?? undefined),
       );
 
       if (data.availability && UNAVAILABLE_STATES.has(data.availability.toLowerCase())) {

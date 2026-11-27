@@ -16,9 +16,9 @@ import { AuthenticatedUser } from '../../auth/interfaces/authenticated-user.inte
 import { PlanFeatureGuard } from '../../automation/guards/plan-feature.guard';
 import { ZapiAccessService } from '../application/zapi-access.service';
 import { ZapiConnectionService } from '../application/zapi-connection.service';
-import { AcceptZapiConsentDto, CreateZapiConnectionDto, ZapiChannelDto } from './dto/zapi.dto';
+import { AcceptZapiConsentDto, CreateZapiConnectionDto } from './dto/zapi.dto';
 
-// Rotas que recebem credencial de terceiro ou chamam o Omni: teto de tentativas baixo.
+// Rotas que recebem credencial de terceiro ou chamam o WhatsApp: teto de tentativas baixo.
 const STRICT = { default: { limit: 10, ttl: 60000 } };
 
 /**
@@ -34,6 +34,11 @@ export class ZapiController {
     private readonly access: ZapiAccessService,
     private readonly connections: ZapiConnectionService,
   ) {}
+
+  // O canal é a sessão do próprio usuário: o id vem do token, nunca do corpo da requisição.
+  private channelOf(user: AuthenticatedUser) {
+    return { channelId: user.userId };
+  }
 
   @ApiOperation({ summary: 'Estado do aceite do termo de risco da Z-API' })
   @Get('consent')
@@ -58,23 +63,23 @@ export class ZapiController {
   // A tela repete esta chamada a cada poucos segundos enquanto o cliente escaneia: teto maior que o das demais.
   @ApiOperation({
     summary:
-      'Pareamento por QR Code: devolve o QR atual (ou {connected:true, botPhone}); não grava a Secret Key',
+      'Pareamento por QR Code: devolve o QR atual (ou {connected:true, botPhone}); não grava nada',
   })
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(200)
   @Post('instance/pairing')
-  pairing(@CurrentUser() user: AuthenticatedUser, @Body() dto: ZapiChannelDto) {
-    return this.connections.pairing(user.userId, dto);
+  pairing(@CurrentUser() user: AuthenticatedUser) {
+    return this.connections.pairing(user.userId, this.channelOf(user));
   }
 
   @ApiOperation({
     summary:
-      'Conecta um grupo (o cliente declara bot admin e só-admin-fala; Secret Key gravada cifrada)',
+      'Conecta um grupo (o cliente declara bot admin e só-admin-fala; credencial gravada cifrada)',
   })
   @Throttle(STRICT)
   @Post('connections')
   connect(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateZapiConnectionDto) {
-    return this.connections.connect(user.userId, dto);
+    return this.connections.connect(user.userId, { ...this.channelOf(user), ...dto });
   }
 
   @ApiOperation({ summary: 'Grupos de WhatsApp conectados pela Z-API' })

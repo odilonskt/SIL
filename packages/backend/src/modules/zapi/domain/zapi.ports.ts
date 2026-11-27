@@ -3,11 +3,11 @@ import { ZapiChannelAuth, ZapiChannelStatus, ZapiCredential, ZapiResult } from '
 
 /**
  * Portas do domínio: o que a aplicação precisa do mundo de fora. São classes abstratas (e não interfaces) para
- * servirem de token de injeção do Nest. Cada uma tem UMA implementação em `infrastructure/`; trocar Redis, a API da
- * Z-API ou o banco é escrever outra implementação, sem tocar na aplicação.
+ * servirem de token de injeção do Nest. Cada uma tem UMA implementação em `infrastructure/`; trocar Redis, o WhatsApp
+ * ou o banco é escrever outra implementação, sem tocar na aplicação.
  */
 
-/** Fala com o Omni Z-API. */
+/** Fala com o WhatsApp (Baileys). */
 export abstract class ZapiGateway {
   /** Estado do canal (conectado? número? é WhatsApp por QR Code?). */
   abstract channelStatus(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiChannelStatus>>;
