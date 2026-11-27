@@ -9,8 +9,9 @@ anti-banimento: [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md).
 
 Lê **grupos de WhatsApp** (webhook do Omni Z-API) e **páginas de listagem** (blog de ofertas, RSS, sitemap), põe os
 links de oferta numa fila curta e, a cada ciclo, publica **no máximo uma** pelo fluxo normal de posts. Os dados do produto
-vêm **só das APIs oficiais de afiliado** dos providers; o scanner **nunca baixa página de produto de loja** (por isso não
-há CAPTCHA para contornar) e **para** no primeiro bloqueio.
+vêm **só das APIs oficiais de afiliado** dos providers; o **monitor** lê só listagens, nunca página de produto de loja, e
+**para** no primeiro bloqueio ou CAPTCHA (BR-MON-006). A página de produto só é lida na pré-visualização do link colado pelo
+usuário, em domínio permitido da loja, e só completa o que a API oficial não trouxe.
 
 | Fonte | Como entra | O que se guarda |
 |---|---|---|

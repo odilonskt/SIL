@@ -344,7 +344,7 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-003 | Janela do usuário cortada pelo silêncio noturno | implementada | `offer-monitor/domain/monitor-policy.ts` | P0 | |
 | BR-MON-004 | Dedupe da oferta por URL normalizada | implementada | `offer-monitor/domain/offer-identity.ts` | P1 | |
 | BR-MON-005 | Fila curta com validade | implementada | `offer-monitor/domain/offer-queue.ts` | P1 | |
-| BR-MON-006 | Scanner só lê listagem e para ao primeiro bloqueio | implementada | `offer-monitor/infrastructure/http-listing.fetcher.ts` | P0 | |
+| BR-MON-006 | Monitor só lê listagem; página de produto só na pré-visualização do link colado, em domínio permitido; para ao primeiro bloqueio | implementada | `shared/http/polite-fetch.ts`, `marketplace/product-page-scanner.service.ts` | P0 | |
 | BR-MON-007 | Dados do produto só pela API oficial | implementada | `offer-monitor/infrastructure/provider-offer-facts.gateway.ts` | P0 | |
 | BR-MON-008 | Nada de terceiros é guardado | implementada | `offer-monitor/domain/omni-webhook.ts` | P0 | |
 | BR-MON-009 | Webhook autenticado, deduplicado, sem replay | implementada | `offer-monitor/application/group-webhook.service.ts` | P0 | |
