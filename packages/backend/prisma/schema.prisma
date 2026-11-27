@@ -54,6 +54,7 @@ model User {
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
   marketplacePreviewUsages  MarketplacePreviewUsage[]
+  channelLists              ChannelList[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -342,29 +343,32 @@ model Subscription {
 }
 
 model Plan {
-  id                        String         @id @default(uuid())
-  tier                      PlanTier
-  billingCycle              BillingCycle
-  name                      String
-  priceInCents              Int
-  maxAffiliateLinksPerMonth Int?
+  id                             String         @id @default(uuid())
+  tier                           PlanTier
+  billingCycle                   BillingCycle
+  name                           String
+  priceInCents                   Int
+  maxAffiliateLinksPerMonth      Int?
   // Nulo = ilimitado, mesmo padrão de maxAffiliateLinksPerMonth.
-  maxContentTemplates       Int?
-  maxChannelSignatures      Int?
-  apiEnabled                Boolean        @default(false)
-  automaticModeEnabled      Boolean        @default(false)
-  maxApiRequestsPerMonth    Int?
-  maxPublicationsPerMonth   Int?
-  maxTeamMembers            Int            @default(1)
+  maxContentTemplates            Int?
+  maxChannelSignatures           Int?
+  // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
+  maxChannelLists                Int?
+  maxChannelListItems            Int?
+  apiEnabled                     Boolean        @default(false)
+  automaticModeEnabled           Boolean        @default(false)
+  maxApiRequestsPerMonth         Int?
+  maxPublicationsPerMonth        Int?
+  maxTeamMembers                 Int            @default(1)
   // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
   // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
-  maxAiGenerationsPerMonth  Int            @default(30)
+  maxAiGenerationsPerMonth       Int            @default(30)
   // Cota mensal de previews de marketplace (credenciais da plataforma). 0 = plano sem direito (403);
   // Int, não Int?: null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
-  maxMarketplacePreviewsPerMonth Int         @default(30)
-  isActive                  Boolean        @default(true)
-  createdAt                 DateTime       @default(now())
-  subscriptions             Subscription[]
+  maxMarketplacePreviewsPerMonth Int            @default(30)
+  isActive                       Boolean        @default(true)
+  createdAt                      DateTime       @default(now())
+  subscriptions                  Subscription[]
 
   @@unique([tier, billingCycle])
 }
@@ -559,19 +563,47 @@ model ContentTemplate {
 // nulo continuam permitidas), e o mesmo vale pra `@@unique([userId, platform])`
 // — não precisa de índice parcial pra isso (checado: #tasks.md 1.1).
 model ChannelSignature {
-  id           String          @id @default(uuid())
+  id           String            @id @default(uuid())
   userId       String
   connectionId String?
   platform     SocialPlatform?
   body         String
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   connection   SocialConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, connectionId])
   @@unique([userId, platform])
   @@index([userId])
+}
+
+// Lista nomeada de conexões de canal onde o composer rápido publica (#206, pai #174). Sempre escopada por
+// userId; teto de listas e de itens por plano (Plan.maxChannelLists / maxChannelListItems, null = ilimitado).
+model ChannelList {
+  id        String            @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     ChannelListItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+// Apagar a conexão (ou a lista) remove só o item: a outra ponta e o histórico de envios (SalesPostTarget) ficam.
+model ChannelListItem {
+  id                 String           @id @default(uuid())
+  channelListId      String
+  socialConnectionId String
+  createdAt          DateTime         @default(now())
+  channelList        ChannelList      @relation(fields: [channelListId], references: [id], onDelete: Cascade)
+  socialConnection   SocialConnection @relation(fields: [socialConnectionId], references: [id], onDelete: Cascade)
+
+  @@unique([channelListId, socialConnectionId])
+  @@index([socialConnectionId])
 }
 
 model Campaign {
@@ -637,18 +669,19 @@ model OAuthAccount {
 }
 
 model SocialConnection {
-  id         String            @id @default(uuid())
-  userId     String
-  platform   SocialPlatform
-  label      String
-  credential String
-  isActive   Boolean            @default(true)
-  createdAt  DateTime           @default(now())
-  updatedAt  DateTime           @updatedAt
-  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  targets    SalesPostTarget[]
-  campaigns  Campaign[]
+  id                String             @id @default(uuid())
+  userId            String
+  platform          SocialPlatform
+  label             String
+  credential        String
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets           SalesPostTarget[]
+  campaigns         Campaign[]
   channelSignatures ChannelSignature[]
+  channelListItems  ChannelListItem[]
 
   @@index([userId])
 }

@@ -1,13 +1,25 @@
 import { RedisService } from './redis.service';
 
-const clients: Array<{ set: jest.Mock; quit: jest.Mock; on: jest.Mock }> = [];
+const clients: Array<{
+  set: jest.Mock;
+  get: jest.Mock;
+  multi: jest.Mock;
+  quit: jest.Mock;
+  on: jest.Mock;
+}> = [];
 const ctor = jest.fn();
 
 jest.mock('ioredis', () => ({
   __esModule: true,
   default: function (url: string, opts: unknown) {
     ctor(url, opts);
-    const client = { set: jest.fn(), quit: jest.fn().mockResolvedValue('OK'), on: jest.fn() };
+    const client = {
+      set: jest.fn(),
+      get: jest.fn(),
+      multi: jest.fn(),
+      quit: jest.fn().mockResolvedValue('OK'),
+      on: jest.fn(),
+    };
     clients.push(client);
     return client;
   },
@@ -42,5 +54,49 @@ describe('RedisService', () => {
     );
     await service.onModuleDestroy();
     expect(clients[0].quit).toHaveBeenCalled();
+  });
+
+  describe('contadores com janela fixa (#80)', () => {
+    function mockMulti(exec: jest.Mock) {
+      const chain = { incr: jest.fn(), expire: jest.fn(), exec };
+      chain.incr.mockReturnValue(chain);
+      chain.expire.mockReturnValue(chain);
+      clients[0].multi.mockReturnValue(chain);
+      return chain;
+    }
+
+    it('incrementCounter faz INCR e EXPIRE ... NX na mesma transação e devolve o valor', async () => {
+      const chain = mockMulti(
+        jest.fn().mockResolvedValue([
+          [null, 3],
+          [null, 0],
+        ]),
+      );
+
+      await expect(service.incrementCounter('k', 900)).resolves.toBe(3);
+
+      expect(chain.incr).toHaveBeenCalledWith('k');
+      expect(chain.expire).toHaveBeenCalledWith('k', 900, 'NX');
+    });
+
+    it('incrementCounter falha aberta (0) se o Redis cair ou o INCR vier com erro', async () => {
+      mockMulti(jest.fn().mockRejectedValue(new Error('down')));
+      await expect(service.incrementCounter('k', 900)).resolves.toBe(0);
+
+      mockMulti(jest.fn().mockResolvedValue([[new Error('wrongtype'), null]]));
+      await expect(service.incrementCounter('k', 900)).resolves.toBe(0);
+
+      mockMulti(jest.fn().mockResolvedValue(null));
+      await expect(service.incrementCounter('k', 900)).resolves.toBe(0);
+    });
+
+    it('getCounter devolve 0 sem chave ou com erro, e o valor numérico quando existe', async () => {
+      clients[0].get.mockResolvedValueOnce(null).mockResolvedValueOnce('7');
+      await expect(service.getCounter('k')).resolves.toBe(0);
+      await expect(service.getCounter('k')).resolves.toBe(7);
+
+      clients[0].get.mockRejectedValue(new Error('down'));
+      await expect(service.getCounter('k')).resolves.toBe(0);
+    });
   });
 });

@@ -10,8 +10,8 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 79 |
-| parcial | 48 |
+| implementada | 80 |
+| parcial | 47 |
 | ausente | 31 |
 | contraditória | 16 |
 | **Total** | **174** |
@@ -66,7 +66,7 @@ Por prioridade: P0 51, P1 58, P2 39, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-MKT-003 | Registry válido no boot | implementada | `marketplace/marketplace-provider.registry.ts:52-74` | P2 | |
 | BR-MKT-004 | Um ID de afiliado por usuário e loja, cifrado | implementada | `marketplace/marketplace-tags.service.ts:6-47` | P1 | |
 | BR-MKT-005 | Validação do ID de afiliado | parcial | `marketplace/dto/set-marketplace-tag.dto.ts:5-10` | P2 | |
-| BR-MKT-006 | Prévia de produto com plano, cota e timeout | parcial | `marketplace/marketplace-preview.controller.ts:11-14` | P1 | sim |
+| BR-MKT-006 | Prévia de produto com plano, cota e timeout | implementada (PR #375) | `marketplace/marketplace-preview.service.ts` | P1 | |
 | BR-MKT-007 | Timeout em chamadas de loja | ausente | `modules/marketplace/` | P1 | sim |
 | BR-MKT-008 | Catálogo compartilhado e curado pelo ADMIN | implementada | `products/products.service.ts:46,351-360` | P1 | |
 | BR-MKT-009 | Sugestão de produto pelo usuário | implementada | `products/products.service.ts:79-99` | P2 | |
@@ -275,7 +275,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-LINK-006 | API pública devolve link monetizado de outro usuário | `fix-cross-user-data-exposure` (incluir) |
 | BR-LINK-001 | Cota de links sem atomicidade, sem usuário ativo, `productId` não validado | — |
 | BR-MKT-002 | Shopee e Rakuten creditam a conta da plataforma | — (decisão comercial antes) |
-| BR-MKT-006, BR-MKT-007 | Prévia sem plano, cota e timeout gasta credenciais da plataforma | — (#79, #209, #59) |
+| BR-MKT-007 | Requisição de saída sem timeout (BR-MKT-006 resolvida no PR #375: plano, cota, limite por minuto, cache e 503 amigável) | — (#59) |
 | BR-CHAN-001 | Vínculo do Telegram sequestrável por força bruta do código | `fix-telegram-link-binding` |
 | BR-CHAN-003 | SSRF por webhook do Discord, Postiz e imagem do Weibo | `block-ssrf-in-channel-integrations` |
 | BR-CHAN-002 | Dois módulos de conexão com regras diferentes; um sem plano | `block-ssrf-in-channel-integrations` (parte) |

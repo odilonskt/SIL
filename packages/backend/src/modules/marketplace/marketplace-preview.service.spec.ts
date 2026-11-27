@@ -5,7 +5,9 @@ import {
   InternalServerErrorException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { NotImplementedException } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
+import { markOutboundCall } from '../shared/http/outbound-call-tracker';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { ProductData } from './interfaces/marketplace-provider.interface';
 import { MarketplacePreviewService } from './marketplace-preview.service';
@@ -75,7 +77,10 @@ describe('MarketplacePreviewService (#79, #209)', () => {
     const { service, validateProductUrl, planAccess } = build();
     const timeout = new Error('{"error":"invalid_client","client_secret":"SEGREDO-DO-PROVEDOR"}');
     timeout.name = 'TimeoutError';
-    validateProductUrl.mockRejectedValue(timeout);
+    validateProductUrl.mockImplementation(() => {
+      markOutboundCall();
+      return Promise.reject(timeout);
+    });
 
     const err = await service.preview('u1', ML, URL1).catch((e: HttpException) => e);
 
@@ -91,9 +96,10 @@ describe('MarketplacePreviewService (#79, #209)', () => {
 
   it('erro 5xx do provider (ex.: credencial ausente) também vira 503 genérico e não é cacheado', async () => {
     const { service, validateProductUrl } = build();
-    validateProductUrl.mockRejectedValueOnce(
-      new InternalServerErrorException('EBAY_CLIENT_ID não configurada'),
-    );
+    validateProductUrl.mockImplementationOnce(() => {
+      markOutboundCall();
+      return Promise.reject(new InternalServerErrorException('EBAY_CLIENT_ID não configurada'));
+    });
 
     const err = await service.preview('u1', ML, URL1).catch((e: HttpException) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
@@ -103,11 +109,64 @@ describe('MarketplacePreviewService (#79, #209)', () => {
     expect(validateProductUrl).toHaveBeenCalledTimes(2);
   });
 
-  it('erro de validação 4xx do provider passa como está', async () => {
-    const { service, validateProductUrl } = build();
+  it('4xx de validação local (URL/host/ID, sem chamada externa) passa como está e NÃO grava uso', async () => {
+    const { service, validateProductUrl, planAccess } = build();
     const invalid = new BadRequestException('URL de produto inválida');
     validateProductUrl.mockRejectedValue(invalid);
 
     await expect(service.preview('u1', ML, URL1)).rejects.toBe(invalid);
+    expect(planAccess.recordMarketplacePreview).not.toHaveBeenCalled();
+  });
+
+  it('4xx DEPOIS da chamada externa (ex.: produto não encontrado na API) passa como está e gasta cota', async () => {
+    const { service, validateProductUrl, planAccess } = build();
+    const notFound = new BadRequestException('Produto não encontrado na API do Mercado Livre');
+    validateProductUrl.mockImplementation(async () => {
+      markOutboundCall();
+      await Promise.resolve();
+      throw notFound;
+    });
+
+    await expect(service.preview('u1', ML, URL1)).rejects.toBe(notFound);
+    expect(planAccess.recordMarketplacePreview).toHaveBeenCalledWith('u1', ML, {
+      cached: false,
+      success: false,
+    });
+  });
+
+  it('501 (loja sem consulta de produto, ex.: Amazon/Awin) passa como está, não vira 503 e NÃO grava uso', async () => {
+    const { service, validateProductUrl, planAccess } = build();
+    const notImplemented = new NotImplementedException('não expõe dados de produto');
+    validateProductUrl.mockRejectedValue(notImplemented);
+
+    const err = await service.preview('u1', ML, URL1).catch((e: HttpException) => e);
+    expect(err).toBe(notImplemented);
+    expect((err as HttpException).getStatus()).toBe(501);
+    expect(planAccess.recordMarketplacePreview).not.toHaveBeenCalled();
+  });
+
+  it('5xx sem nenhuma chamada externa (ex.: credencial ausente antes do fetch) vira 503 mas não gasta cota', async () => {
+    const { service, validateProductUrl, planAccess } = build();
+    validateProductUrl.mockRejectedValue(
+      new InternalServerErrorException('SEGREDO não configurada'),
+    );
+
+    const err = await service.preview('u1', ML, URL1).catch((e: HttpException) => e);
+    expect(err).toBeInstanceOf(ServiceUnavailableException);
+    expect(planAccess.recordMarketplacePreview).not.toHaveBeenCalled();
+  });
+
+  it('falha do banco ao gravar o uso não mascara o erro do provider nem o sucesso', async () => {
+    const { service, validateProductUrl, planAccess } = build();
+    planAccess.recordMarketplacePreview.mockRejectedValue(new Error('db down'));
+
+    validateProductUrl.mockImplementationOnce(() => {
+      markOutboundCall();
+      return Promise.reject(new Error('ECONNRESET'));
+    });
+    const err = await service.preview('u1', ML, URL1).catch((e: HttpException) => e);
+    expect(err).toBeInstanceOf(ServiceUnavailableException);
+
+    await expect(service.preview('u1', ML, URL1)).resolves.toBe(DATA);
   });
 });

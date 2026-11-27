@@ -20,6 +20,8 @@
  * `add-http-fetch-timeout`.
  */
 
+import { markOutboundCall } from './outbound-call-tracker';
+
 export const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 
 let configuredTimeoutMs: number | undefined;
@@ -55,6 +57,7 @@ export async function fetchWithTimeout(
   init?: RequestInit,
   timeoutMs?: number,
 ): Promise<Response> {
+  markOutboundCall();
   const effectiveTimeoutMs = timeoutMs ?? configuredTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
 
   const timeoutController = new AbortController();

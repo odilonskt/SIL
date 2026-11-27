@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const envSchema = z.object({
+const envObjectSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL de conexão válida'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
@@ -111,6 +111,32 @@ const envSchema = z.object({
 
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+});
+
+// Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres
+// (ex.: `openssl rand -hex 32`); em produção com o bot ligado ele é obrigatório. Ver #80.
+export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
+
+const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  if (!env.TELEGRAM_BOT_TOKEN) return;
+  const secret = env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secret) {
+    if (env.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TELEGRAM_WEBHOOK_SECRET'],
+        message: `obrigatório em produção quando TELEGRAM_BOT_TOKEN está definido (mínimo ${TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH} caracteres)`,
+      });
+    }
+    return;
+  }
+  if (secret.length < TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['TELEGRAM_WEBHOOK_SECRET'],
+      message: `deve ter pelo menos ${TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH} caracteres quando TELEGRAM_BOT_TOKEN está definido`,
+    });
+  }
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

@@ -25,6 +25,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: projeto_redis
+    # Guarda as filas BullMQ (jobs de retry) e o throttler: nunca evictar chaves (noeviction: sem memória,
+    # a escrita falha de forma visível em vez de sumir com jobs) e AOF para sobreviver a reinício. Ver docs/DOCKER.md.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '256mb', '--maxmemory-policy', 'noeviction']
     ports:
       # Host port only; the backend container uses redis:6379. Set REDIS_HOST_PORT (e.g. 6380) when a local Redis
       # already listens on 6379.
@@ -33,6 +36,21 @@ services:
       - redis_data:/data
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - projeto-network
+
+  # Captura de e-mail em desenvolvimento: o backend envia para cá (SMTP interno mailpit:1025) e nada sai para a rua.
+  # UI e API em http://127.0.0.1:8025 (só no loopback do host). Ver docs/EMAIL_DNS.md.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: projeto_mailpit
+    ports:
+      - '127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
       interval: 5s
       timeout: 3s
       retries: 5
@@ -58,6 +76,11 @@ services:
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
       REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      # E-mail de dev: capturado pelo Mailpit (sem autenticação, sem TLS). Precedência sobre o env_file.
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: 'false'
+      MAIL_FROM: ${MAIL_FROM:-SIL Dev <no-reply@sil.localhost>}
       DEBUG: app:*
     volumes:
       - .:/app                                    # Source code (bind mount)
@@ -68,6 +91,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
     command: yarn dev:backend
     networks:

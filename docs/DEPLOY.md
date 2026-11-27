@@ -543,6 +543,11 @@ docker-compose -f docker-compose.prod.yml down
 docker-compose -f docker-compose.prod.yml up -d
 ```
 
+## 📧 E-mail
+
+Configure `SMTP_*` e `MAIL_FROM` no ambiente do servidor e publique SPF, DKIM e DMARC do subdomínio de envio antes de
+ligar o envio real: veja [EMAIL_DNS.md](EMAIL_DNS.md).
+
 ## 📋 Checklist Pré-Deploy
 
 - [ ] Testar localmente (`make dev`)

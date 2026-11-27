@@ -315,4 +315,61 @@ export class PlanAccessService {
       throw new ForbiddenException(`Limite de ${limit} assinaturas de canal do seu plano atingido`);
     }
   }
+
+  /** Chamado por ChannelListsService.create: único ponto que limita a QUANTIDADE de listas por usuário. */
+  async assertCanCreateChannelList(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxChannelLists: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para criar listas de canais');
+    }
+
+    const limit = subscription?.plan.maxChannelLists;
+    if (limit == null) {
+      return;
+    }
+
+    const used = await this.prisma.channelList.count({ where: { userId } });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} listas de canais do seu plano atingido`);
+    }
+  }
+
+  /**
+   * Chamado ao adicionar uma conexão a uma lista: limita as conexões POR LISTA. O chamador já
+   * confirmou que a lista é do usuário; a contagem ainda filtra pelo dono da lista.
+   */
+  async assertCanAddChannelListItem(userId: string, channelListId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxChannelListItems: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para editar listas de canais');
+    }
+
+    const limit = subscription?.plan.maxChannelListItems;
+    if (limit == null) {
+      return;
+    }
+
+    const used = await this.prisma.channelListItem.count({
+      where: { channelListId, channelList: { userId } },
+    });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} canais por lista do seu plano atingido`);
+    }
+  }
 }

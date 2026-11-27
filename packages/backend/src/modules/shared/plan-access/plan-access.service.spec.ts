@@ -12,6 +12,8 @@ describe('PlanAccessService', () => {
     user: { findUnique: jest.Mock };
     aiGeneration: { count: jest.Mock; create: jest.Mock };
     marketplacePreviewUsage: { count: jest.Mock; create: jest.Mock };
+    channelList: { count: jest.Mock };
+    channelListItem: { count: jest.Mock };
   };
   let config: { get: jest.Mock };
 
@@ -22,6 +24,8 @@ describe('PlanAccessService', () => {
       user: { findUnique: jest.fn() },
       aiGeneration: { count: jest.fn(), create: jest.fn() },
       marketplacePreviewUsage: { count: jest.fn(), create: jest.fn() },
+      channelList: { count: jest.fn() },
+      channelListItem: { count: jest.fn() },
     };
     config = { get: jest.fn((_key: string, def?: number) => def) };
 
@@ -359,6 +363,57 @@ describe('PlanAccessService', () => {
       expect(prisma.marketplacePreviewUsage.create).toHaveBeenCalledWith({
         data: { userId: 'u1', marketplace: 'AMAZON', cached: false, success: true },
       });
+    });
+  });
+
+  describe('listas de canais (#206)', () => {
+    const sub = (plan: Record<string, unknown>, over: Record<string, unknown> = {}) => ({
+      status: 'ACTIVE',
+      expiresAt: null,
+      plan,
+      ...over,
+    });
+
+    it('assertCanCreateChannelList: abaixo do teto passa; no teto -> 403, contando só as do usuário', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub({ maxChannelLists: 1 }));
+      prisma.channelList.count.mockResolvedValue(0);
+      await expect(service.assertCanCreateChannelList('u1')).resolves.toBeUndefined();
+
+      prisma.channelList.count.mockResolvedValue(1);
+      await expect(service.assertCanCreateChannelList('u1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.channelList.count).toHaveBeenCalledWith({ where: { userId: 'u1' } });
+    });
+
+    it('assertCanAddChannelListItem: no teto de itens -> 403, contando os itens da lista do usuário', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub({ maxChannelListItems: 5 }));
+      prisma.channelListItem.count.mockResolvedValue(4);
+      await expect(service.assertCanAddChannelListItem('u1', 'l1')).resolves.toBeUndefined();
+
+      prisma.channelListItem.count.mockResolvedValue(5);
+      await expect(service.assertCanAddChannelListItem('u1', 'l1')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.channelListItem.count).toHaveBeenCalledWith({
+        where: { channelListId: 'l1', channelList: { userId: 'u1' } },
+      });
+    });
+
+    it('teto nulo = ilimitado (nem consulta a contagem)', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(
+        sub({ maxChannelLists: null, maxChannelListItems: null }),
+      );
+      await expect(service.assertCanCreateChannelList('u1')).resolves.toBeUndefined();
+      await expect(service.assertCanAddChannelListItem('u1', 'l1')).resolves.toBeUndefined();
+      expect(prisma.channelList.count).not.toHaveBeenCalled();
+      expect(prisma.channelListItem.count).not.toHaveBeenCalled();
+    });
+
+    it('sem assinatura ativa -> 403 nos dois', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      await expect(service.assertCanCreateChannelList('u1')).rejects.toThrow(ForbiddenException);
+      await expect(service.assertCanAddChannelListItem('u1', 'l1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 });
