@@ -2,9 +2,11 @@
 
 ## What this is
 
-SaaS for **affiliate marketing automation** (not a feedback app: the repo name and some old docs are stale). Users
-register products from marketplaces, generate affiliate links through official integrations, run campaigns and
-content, schedule automated posts to channels, and track clicks and metrics.
+**SIL**: SaaS for **affiliate marketing automation** (not a feedback app: the repo name and some old docs are stale).
+Users register products from marketplaces, generate affiliate links through official integrations, run campaigns and
+content, schedule automated posts to channels, and track clicks and metrics. It never promises sales or commissions.
+Business rules, channel limits and what is out of v1: `docs/BUSINESS_RULES.md` (read it before specifying a flow).
+Issues carry a version label (`v1` = launch, with `mvp`; `v1.1`, `v2`, `v3`): `docs/MVP_BACKLOG.md`. Work `mvp` first.
 
 Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit bypass, click fraud or fake reviews.
 

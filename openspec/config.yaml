@@ -10,6 +10,8 @@ schema: spec-driven
 #     Write all artifacts in Spanish
 context: |
   Write all artifacts in Brazilian Portuguese (pt-BR).
+  The product is SIL. Specs must respect docs/BUSINESS_RULES.md: official APIs only, no promise of sales or
+  commission, declare channel limits instead of working around them. Prefer issues labeled `mvp` (v1).
   Developers run on Windows 11 + WSL 2 with Docker Desktop; designs and tasks must work there as well as Linux/macOS.
   Processes on the host reach Postgres/Redis via 127.0.0.1 (localhost may resolve to ::1 on Windows); containers use
   the Compose service names.
