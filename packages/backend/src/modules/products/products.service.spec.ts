@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProductsService } from './products.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -356,6 +356,43 @@ describe('ProductsService', () => {
           data: expect.objectContaining({ action: 'PRODUCT_SUGGESTED', userId: 'user-1' }),
         }),
       );
+    });
+
+    describe('teto diário por usuário (#81)', () => {
+      const dto = { name: 'Fone X', description: 'desc', categoryId: 'cat-1' };
+
+      it('permite a 10ª sugestão (9 nas últimas 24 h)', async () => {
+        prisma.product.count.mockResolvedValue(9);
+        prisma.product.create.mockResolvedValue({ id: 'prod-1', status: 'PENDING' });
+
+        await expect(service.suggest('user-1', dto)).resolves.toMatchObject({ id: 'prod-1' });
+        expect(prisma.product.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('recusa a 11ª sugestão com 429 sem criar produto nem log', async () => {
+        prisma.product.count.mockResolvedValue(10);
+
+        const err = await service.suggest('user-1', dto).catch((e: unknown) => e);
+
+        expect(err).toBeInstanceOf(HttpException);
+        expect((err as HttpException).getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+        expect(prisma.product.create).not.toHaveBeenCalled();
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+      });
+
+      it('conta só as sugestões do próprio usuário nas últimas 24 h', async () => {
+        prisma.product.count.mockResolvedValue(0);
+        prisma.product.create.mockResolvedValue({ id: 'prod-1' });
+        const before = Date.now();
+
+        await service.suggest('user-1', dto);
+
+        const [args] = prisma.product.count.mock.calls[0];
+        expect(args.where.suggestedByUserId).toBe('user-1');
+        const since = (args.where.createdAt.gte as Date).getTime();
+        expect(Date.now() - since).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
+        expect(since).toBeLessThanOrEqual(before - 24 * 60 * 60 * 1000 + 1000);
+      });
     });
   });
 });

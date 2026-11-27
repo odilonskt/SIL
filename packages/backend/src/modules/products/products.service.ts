@@ -1,5 +1,11 @@
 import { createHash } from 'crypto';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -33,6 +39,10 @@ const PUBLIC_PRODUCT_SUMMARY_SELECT = {
 } as const;
 
 const VIEW_DEDUPE_SECONDS = 30 * 60;
+
+// #81: teto de sugestões por usuário numa janela móvel de 24 h (protege a fila de moderação).
+const MAX_SUGGESTIONS_PER_DAY = 10;
+const SUGGESTION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class ProductsService {
@@ -77,6 +87,22 @@ export class ProductsService {
    * de `create()`, que é ação de admin e já entra aprovada.
    */
   async suggest(userId: string, createProductDto: CreateProductDto) {
+    // Conta no banco (Product.suggestedByUserId), não no audit log: o log tem retenção.
+    // Contagem seguida de create, sem serialização: rajadas paralelas podem passar do teto
+    // em poucas unidades, já limitadas pelo throttler global.
+    const recent = await this.prisma.product.count({
+      where: {
+        suggestedByUserId: userId,
+        createdAt: { gte: new Date(Date.now() - SUGGESTION_WINDOW_MS) },
+      },
+    });
+    if (recent >= MAX_SUGGESTIONS_PER_DAY) {
+      throw new HttpException(
+        `Limite de ${MAX_SUGGESTIONS_PER_DAY} sugestões de produto por dia atingido. Tente novamente amanhã.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const product = await this.prisma.product.create({
       data: {
         ...createProductDto,
