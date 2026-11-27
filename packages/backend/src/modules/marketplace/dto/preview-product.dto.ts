@@ -1,4 +1,4 @@
-import { IsEnum, IsUrl } from 'class-validator';
+import { IsEnum, IsUrl, MaxLength } from 'class-validator';
 import { Marketplace } from '../../../../generated/prisma/client';
 
 export class PreviewProductDto {
@@ -6,5 +6,6 @@ export class PreviewProductDto {
   marketplace: Marketplace;
 
   @IsUrl()
+  @MaxLength(2048)
   productUrl: string;
 }

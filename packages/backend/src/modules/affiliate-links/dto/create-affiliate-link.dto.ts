@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsUrl, IsUUID } from 'class-validator';
+import { IsEnum, IsOptional, IsUrl, IsUUID, MaxLength } from 'class-validator';
 import { Marketplace } from '../../../../generated/prisma/client';
 
 export class CreateAffiliateLinkDto {
@@ -6,6 +6,7 @@ export class CreateAffiliateLinkDto {
   marketplace: Marketplace;
 
   @IsUrl()
+  @MaxLength(2048)
   productUrl: string;
 
   @IsOptional()

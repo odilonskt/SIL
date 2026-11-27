@@ -5,6 +5,7 @@ import { ProductData } from './interfaces/marketplace-provider.interface';
 import { PreviewCache, previewCacheKey } from './marketplace-preview-cache';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { MarketplaceTagsService } from './marketplace-tags.service';
+import { ProductPageScannerService } from './product-page-scanner.service';
 
 /** Cache curto: o suficiente para colar o mesmo link duas vezes sem nova chamada externa. */
 export const PREVIEW_CACHE_TTL_MS = 5 * 60_000;
@@ -22,6 +23,7 @@ export class MarketplacePreviewService {
     private readonly registry: MarketplaceProviderRegistry,
     private readonly planAccess: PlanAccessService,
     private readonly tags: MarketplaceTagsService,
+    private readonly scanner: ProductPageScannerService,
   ) {}
 
   async preview(userId: string, marketplace: Marketplace, productUrl: string) {
@@ -39,10 +41,13 @@ export class MarketplacePreviewService {
 
     try {
       const credential = await this.tags.getDecryptedTag(userId, marketplace);
-      const data = await this.registry
+      const official = await this.registry
         .resolve(marketplace)
         .validateProductUrl(productUrl, credential ?? undefined);
-      this.cache.set(key, data);
+      const { data, cacheable } = await this.completeFromPage(marketplace, productUrl, official);
+      if (cacheable) {
+        this.cache.set(key, data);
+      }
       await this.planAccess.recordMarketplacePreview(userId, marketplace, {
         cached: false,
         success: true,
@@ -55,6 +60,39 @@ export class MarketplacePreviewService {
         success: false,
       });
       throw this.toClientError(marketplace, error);
+    }
+  }
+
+  /**
+   * API oficial primeiro; a leitura da página (BR-MON-006) só preenche o que ela não trouxe e só roda se faltar algo.
+   * Faz parte da mesma pré-visualização (mesma cota, mesmo cache) e a falha dela nunca derruba o resultado oficial,
+   * mas um resultado vindo de leitura que falhou ou foi limitada NÃO vai para o cache (`cacheable: false`).
+   */
+  private async completeFromPage(
+    marketplace: Marketplace,
+    productUrl: string,
+    data: ProductData,
+  ): Promise<{ data: ProductData; cacheable: boolean }> {
+    if (data.title && data.price !== undefined && data.imageUrl) {
+      return { data, cacheable: true };
+    }
+    try {
+      const page = await this.scanner.scan(marketplace, productUrl);
+      const patch: Partial<ProductData> = {};
+      if (!data.title && page.title) patch.title = page.title;
+      if (!data.imageUrl && page.imageUrl) patch.imageUrl = page.imageUrl;
+      if (data.price === undefined && page.price !== undefined) {
+        patch.price = page.price;
+        if (!data.currency && page.currency) patch.currency = page.currency;
+      }
+      return {
+        data: Object.keys(patch).length > 0 ? { ...data, ...patch } : data,
+        cacheable: true,
+      };
+    } catch (error) {
+      const name = error instanceof Error ? error.name : 'unknown';
+      this.logger.warn(`Leitura da página falhou em ${marketplace}: ${name}`);
+      return { data, cacheable: false };
     }
   }
 
