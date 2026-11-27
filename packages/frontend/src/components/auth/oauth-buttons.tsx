@@ -5,7 +5,7 @@ import { getOAuthUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /** Ícone oficial de 4 quadrados da Microsoft (não disponível no simple-icons). */
-function MicrosoftIcon({ className }: { className?: string }) {
+function MicrosoftIcon({ className }: Readonly<{ className?: string }>) {
   return (
     <svg className={className} viewBox="0 0 21 21" aria-hidden="true">
       <rect x="1" y="1" width="9" height="9" fill="#f25022" />
@@ -32,10 +32,10 @@ const providers = [
 export function OAuthButtons({
   disabled,
   layout = "row",
-}: {
+}: Readonly<{
   disabled?: boolean;
   layout?: "row" | "stacked";
-}) {
+}>) {
   const stacked = layout === "stacked";
   return (
     <div className={stacked ? "grid gap-2" : "grid grid-cols-3 gap-3"}>
