@@ -830,7 +830,11 @@
       "EXPIRED": "已过期",
       "INACTIVE": "未激活"
     },
-    "planSubscribe": "订阅套餐",
+    "planSeePlans": "查看套餐",
+    "planStartingAt": "每月 {price} 起",
+    "planPrice": "{cycle, select, YEARLY {每年 {price}} other {每月 {price}}}",
+    "planOnRequest": "按需报价",
+    "planExpires": "到期日：{date}",
     "planManage": "管理套餐",
     "planError": "无法加载您的套餐。请检查网络后重试。",
     "retry": "重试",
@@ -1152,6 +1156,42 @@
         "outOfRange": "{label}:数值超出限制",
         "outOfRangeWithLimits": "{label}:数值超出限制({min} 至 {max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "显示{field}",
+    "opensNewTab": "(在新标签页中打开)",
+    "marketplaces": "电商平台",
+    "channels": "渠道",
+    "channelsTitle": "发布渠道",
+    "channelsHint": "各渠道的密钥会在连接该渠道时填写,并附有该渠道自己的操作步骤。",
+    "connectChannel": "连接渠道",
+    "needName": "请为此连接起一个名称",
+    "helpWhere": "请在{store}的联盟后台获取密钥。",
+    "helpLink": "在哪里找",
+    "fillRequired": "请填写所有必填项后再保存。",
+    "saved": "{store}:已保存。",
+    "savedMasked": "{store}:密钥已保存({mask})。出于安全考虑,不会再次显示。"
+  },
+  "Zapi": {
+    "loadError": "无法加载 WhatsApp 连接。",
+    "retry": "重试",
+    "planTitle": "您的套餐不包含 WhatsApp 群组发布",
+    "planBody": "此功能属于包含 WhatsApp 群组发送的套餐。其他渠道仍可正常使用。",
+    "seePlans": "查看套餐",
+    "qrNeedsConsent": "请先接受风险提示(第 1 步)以启用二维码。",
+    "groupNeedsPairing": "请先连接号码(第 2 步)以启用此步骤。",
+    "groupNeedsId": "请填写群组标识。",
+    "groupIdInvalid": "群组标识为 5 到 100 个字符,可使用字母、数字、@、点、连字符或下划线。",
+    "groupNeedsLabel": "请为此连接起一个名称。",
+    "protection": {
+      "title": "号码保护",
+      "intro": "这些规则可以降低号码被封的风险,但不能保证号码不会被封。",
+      "daily": "您的套餐每天最多发送 {count} 条(巴西利亚时间)。",
+      "hourly": "每个渠道每小时最多发送 {count} 条。",
+      "gap": "两次发送之间至少间隔 {seconds} 秒,另加最多 {jitter} 秒的随机波动。",
+      "quiet": "{start} 至 {end} 不发送(夜间静默)。",
+      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。"
     }
   }
 }

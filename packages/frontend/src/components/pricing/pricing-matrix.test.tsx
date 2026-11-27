@@ -4,12 +4,14 @@ import { join } from "node:path";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import type { Plan } from "@/components/settings/types";
-import api from "@/lib/api";
+import { getPlans } from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
 import { PricingMatrix, buildRows, plansForCycle, yearlySavingsPercent } from "./pricing-matrix";
 
-jest.mock("@/lib/api", () => ({ __esModule: true, default: { get: jest.fn() } }));
+jest.mock("@/lib/api", () => ({ getPlans: jest.fn() }));
+
+const plansApi = jest.mocked(getPlans);
 
 const base: Plan = {
   id: "free",
@@ -63,7 +65,7 @@ describe("lógica da matriz", () => {
 
   it("linha de automação mostra Incluído/Não incluído quando a API envia o campo", async () => {
     const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
-    (api.get as jest.Mock).mockResolvedValue({ data: withMode });
+    plansApi.mockResolvedValue(withMode);
     renderWithIntl(<PricingMatrix />);
     const label = await screen.findByRole("rowheader", { name: "Modo automático" });
     const cells = label.closest("tr")!.querySelectorAll("td");
@@ -77,7 +79,7 @@ describe("PricingMatrix", () => {
   afterEach(() => jest.resetAllMocks());
 
   it("lê valores da API: nulo = Ilimitado, falso = Não incluído, CTA por plano", async () => {
-    (api.get as jest.Mock).mockResolvedValue({ data: [base, pro, proYear] });
+    plansApi.mockResolvedValue([base, pro, proYear]);
     renderWithIntl(<PricingMatrix />);
 
     expect((await screen.findAllByText("7", { selector: "td" })).length).toBeGreaterThan(0);
@@ -100,10 +102,10 @@ describe("PricingMatrix", () => {
   });
 
   it("mostra erro com tentar de novo", async () => {
-    (api.get as jest.Mock).mockRejectedValue(new Error("x"));
+    plansApi.mockRejectedValue(new Error("x"));
     renderWithIntl(<PricingMatrix />);
     fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(plansApi).toHaveBeenCalledTimes(2));
   });
 });
 

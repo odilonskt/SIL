@@ -8,6 +8,19 @@ const BOX = {
   48: "size-12 text-lg",
 } as const;
 
+/**
+ * Logos dos canais que existem em public/logos/channels; os demais (WhatsApp, Instagram, X, TikTok Shop...)
+ * ainda não têm arquivo e mostram a inicial. Os logos dos marketplaces ficam em `getMarketplaceLogo`.
+ */
+const CHANNEL_LOGOS: Readonly<Record<string, string>> = {
+  TELEGRAM: "/logos/channels/telegram.svg",
+  DISCORD: "/logos/channels/discord.svg",
+};
+
+export function getChannelLogo(platform: string): string | null {
+  return CHANNEL_LOGOS[platform] ?? null;
+}
+
 interface BrandMarkProps {
   /** Nome da empresa, sempre escrito ao lado: o logo é só reconhecimento visual, nunca a única informação. */
   readonly name: string;
@@ -31,6 +44,7 @@ export function BrandMark({ name, src = null, size = 32 }: Readonly<BrandMarkPro
         <img
           src={src}
           alt=""
+          loading="lazy"
           width={size}
           height={size}
           className="max-h-full max-w-full object-contain p-1"
@@ -39,6 +53,16 @@ export function BrandMark({ name, src = null, size = 32 }: Readonly<BrandMarkPro
       ) : (
         name.charAt(0).toLocaleUpperCase()
       )}
+    </span>
+  );
+}
+
+/** Logo + nome lado a lado (listas, seletores e títulos de grupo). O nome é o texto acessível. */
+export function BrandLabel({ name, src = null, size = 24 }: Readonly<BrandMarkProps>) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <BrandMark name={name} src={src} size={size} />
+      <span className="truncate">{name}</span>
     </span>
   );
 }

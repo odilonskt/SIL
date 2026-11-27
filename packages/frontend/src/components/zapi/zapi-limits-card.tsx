@@ -1,34 +1,30 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import type { ZapiLimits } from "./zapi-types";
 
 const pad = (hour: number) => `${String(hour).padStart(2, "0")}h`;
 
-/** Os limites que protegem o número. Não dá para desligar: reduzem o risco de bloqueio, não o eliminam. */
+/** Proteção do número (GET /zapi/limits): regras fixas do servidor, em linguagem simples. Reduzem o risco; não garantem. */
 export function ZapiLimitsCard({ limits }: Readonly<{ limits: ZapiLimits }>) {
+  const t = useTranslations("Zapi.protection");
   const { quietHours, warmup } = limits;
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Limites de proteção do número</CardTitle>
+        <CardTitle className="text-base">{t("title")}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
-          <li>
-            Até <strong>{limits.dailyLimitByPlan}</strong> envios por dia no seu plano (horário de
-            Brasília).
-          </li>
-          <li>Até {limits.hourlyLimitPerChannel} envios por hora por canal.</li>
-          <li>
-            Intervalo mínimo de {limits.minGapSeconds}s entre envios, mais uma variação aleatória de
-            até {limits.gapJitterSeconds}s.
-          </li>
-          <li>
-            Nenhum envio entre {pad(quietHours.startHour)} e {pad(quietHours.endHour)}.
-          </li>
-          <li>
-            Número novo: até {warmup.dailyLimit} envios por dia nos primeiros {warmup.days} dias.
-          </li>
+      <CardContent className="space-y-3 text-sm text-muted-foreground">
+        <p>{t("intro")}</p>
+        <ul className="list-disc space-y-1 ps-5">
+          <li>{t("daily", { count: limits.dailyLimitByPlan })}</li>
+          <li>{t("hourly", { count: limits.hourlyLimitPerChannel })}</li>
+          <li>{t("gap", { seconds: limits.minGapSeconds, jitter: limits.gapJitterSeconds })}</li>
+          <li>{t("quiet", { start: pad(quietHours.startHour), end: pad(quietHours.endHour) })}</li>
+          <li>{t("warmup", { count: warmup.dailyLimit, days: warmup.days })}</li>
         </ul>
       </CardContent>
     </Card>

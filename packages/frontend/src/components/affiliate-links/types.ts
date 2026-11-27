@@ -157,6 +157,16 @@ export const OWN_API_CREDENTIAL_FIELDS: Partial<
   ],
 };
 
+/** Onde achar a chave/ID em cada loja com programa próprio (páginas oficiais; as lojas da Awin usam ui.awin.com). */
+export const MARKETPLACE_HELP_URL: Partial<Record<SupportedMarketplace, string>> = {
+  MERCADO_LIVRE: "https://www.mercadolivre.com.br/afiliados",
+  AMAZON: "https://associados.amazon.com.br/",
+  ALIEXPRESS: "https://portals.aliexpress.com/",
+  SHOPEE: "https://affiliate.shopee.com.br/",
+  JD_COM: "https://union.jd.com/",
+  RAKUTEN: "https://webservice.rakuten.co.jp/",
+};
+
 /**
  * Marketplaces que não têm API própria de afiliados — a geração de link
  * roda pela API oficial da Awin (rede real, não scraping). Nesses casos a

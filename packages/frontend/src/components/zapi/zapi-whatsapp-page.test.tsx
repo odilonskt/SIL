@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { PAIRING_POLL_MS } from "./use-pairing";
 import { ZapiWhatsappPage } from "./zapi-whatsapp-page";
@@ -51,10 +53,12 @@ describe("ZapiWhatsappPage", () => {
 
   it("sem aceite: o QR Code fica bloqueado até aceitar o termo de risco", async () => {
     mockGets(false);
-    render(<ZapiWhatsappPage />);
+    renderWithIntl(<ZapiWhatsappPage />);
 
     expect(await screen.findByText("1. Termo de risco")).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: GENERATE_QR }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: GENERATE_QR }).disabled).toBe(
+      true
+    );
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Aceitar e continuar" }).disabled
     ).toBe(true);
@@ -63,7 +67,7 @@ describe("ZapiWhatsappPage", () => {
   it("aceita o termo (só com a caixa marcada) e libera o pareamento", async () => {
     mockGets(false);
     post.mockResolvedValue({ data: { accepted: true, acceptedAt: "2026-11-18T12:00:00Z" } });
-    render(<ZapiWhatsappPage />);
+    renderWithIntl(<ZapiWhatsappPage />);
 
     await screen.findByText("1. Termo de risco");
     fireEvent.click(screen.getByRole("checkbox", { name: "Li e aceito os riscos" }));
@@ -71,13 +75,15 @@ describe("ZapiWhatsappPage", () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledWith("/zapi/consent", { acceptRisks: true }));
     await waitFor(() =>
-      expect(screen.getByRole<HTMLButtonElement>("button", { name: GENERATE_QR }).disabled).toBe(false)
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: GENERATE_QR }).disabled).toBe(
+        false
+      )
     );
   });
 
   it("não pede ID do canal nem Secret Key (o canal é da plataforma)", async () => {
     mockGets(true);
-    render(<ZapiWhatsappPage />);
+    renderWithIntl(<ZapiWhatsappPage />);
     await screen.findByText("Aceito");
     expect(screen.queryByLabelText(/Secret Key|ID do canal/)).toBeNull();
   });
@@ -88,7 +94,7 @@ describe("ZapiWhatsappPage", () => {
     post
       .mockResolvedValueOnce({ data: { connected: false, qrCode: "data:image/png;base64,AAAA" } })
       .mockResolvedValueOnce({ data: { connected: true, botPhone: "5531999990000" } });
-    render(<ZapiWhatsappPage />);
+    renderWithIntl(<ZapiWhatsappPage />);
 
     await screen.findByText("Aceito");
     fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
@@ -119,7 +125,7 @@ describe("ZapiWhatsappPage", () => {
       .mockResolvedValueOnce({
         data: { id: "c1", label: "Ofertas", isActive: true, createdAt: "2026-11-18T12:00:00Z" },
       });
-    render(<ZapiWhatsappPage />);
+    renderWithIntl(<ZapiWhatsappPage />);
 
     await screen.findByText("Aceito");
     expect(screen.getByLabelText<HTMLInputElement>("Identificador do grupo").disabled).toBe(true);
@@ -148,9 +154,66 @@ describe("ZapiWhatsappPage", () => {
 
   it("mostra os limites de proteção do número", async () => {
     mockGets(true);
-    render(<ZapiWhatsappPage />);
+    renderWithIntl(<ZapiWhatsappPage />);
 
-    expect(await screen.findByText("Limites de proteção do número")).toBeTruthy();
-    expect(screen.getByText(/Nenhum envio entre 22h e 07h/)).toBeTruthy();
+    expect(await screen.findByText("Proteção do número")).toBeTruthy();
+    expect(
+      screen.getByText(/reduzem o risco de bloqueio do número, mas não garantem/)
+    ).toBeTruthy();
+    expect(screen.getByText(/Sem envios entre 22h e 07h/)).toBeTruthy();
+    expect(screen.getByText(/Até 10 envios por hora/)).toBeTruthy();
+  });
+
+  it("QR Code bloqueado diz o motivo e a numeração começa no passo 1", async () => {
+    mockGets(false);
+    renderWithIntl(<ZapiWhatsappPage />);
+
+    await screen.findByText("1. Termo de risco");
+    const button = screen.getByRole("button", { name: GENERATE_QR });
+    const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+    expect(reason).toHaveTextContent("Aceite o termo de risco (passo 1)");
+  });
+
+  it("plano sem o recurso (403): aviso calmo com Ver planos, sem caixa de erro", async () => {
+    get.mockRejectedValue(
+      Object.assign(new Error("x"), { isAxiosError: true, response: { status: 403 } })
+    );
+    renderWithIntl(<ZapiWhatsappPage />);
+
+    const link = await screen.findByRole("link", { name: "Ver planos" });
+    expect(link).toHaveAttribute("href", "/settings/billing");
+    expect(screen.getByRole("status")).toHaveTextContent("não está no seu plano");
+    expect(screen.queryByText("1. Termo de risco")).toBeNull();
+  });
+
+  it("falha ao carregar: mensagem amigável e Tentar de novo recarrega", async () => {
+    get.mockRejectedValueOnce(new Error("boom")).mockRejectedValueOnce(new Error("boom"));
+    get.mockRejectedValueOnce(new Error("boom"));
+    renderWithIntl(<ZapiWhatsappPage />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Não foi possível carregar a conexão com o WhatsApp.");
+    expect(alert).not.toHaveTextContent("boom");
+    mockGets(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Aceito")).toBeTruthy();
+  });
+
+  it("não deixa conectar o grupo com identificador fora do formato e diz o motivo", async () => {
+    mockGets(true);
+    post.mockResolvedValueOnce({ data: { connected: true, botPhone: "5531999990000" } });
+    renderWithIntl(<ZapiWhatsappPage />);
+
+    await screen.findByText("Aceito");
+    fireEvent.click(screen.getByRole("button", { name: GENERATE_QR }));
+    await screen.findByText(CONNECTED_TEXT);
+    fireEvent.change(screen.getByLabelText("Identificador do grupo"), { target: { value: "a b" } });
+    fireEvent.change(screen.getByLabelText("Nome desta conexão"), { target: { value: "Ofertas" } });
+
+    const button = screen.getByRole("button", { name: "Conectar grupo" });
+    expect(button).toBeDisabled();
+    expect(
+      document.getElementById(button.getAttribute("aria-describedby") ?? "")
+    ).toHaveTextContent("de 5 a 100 caracteres");
   });
 });

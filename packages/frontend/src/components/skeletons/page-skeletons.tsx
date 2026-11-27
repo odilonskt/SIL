@@ -77,6 +77,7 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
           <OverviewCard>
             <div className="space-y-4">
               <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-5 w-32" />
               <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
             </div>
           </OverviewCard>

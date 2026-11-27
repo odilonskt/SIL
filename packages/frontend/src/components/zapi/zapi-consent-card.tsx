@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getApiErrorMessage } from "@/lib/errors";
+import { useFocusOnError } from "@/lib/use-focus-on-error";
 
 import { zapiApi } from "./zapi-api";
 import type { ZapiConsent } from "./zapi-types";
@@ -24,6 +25,7 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
   const [checked, setChecked] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const errorRef = useFocusOnError<HTMLDivElement>(error);
 
   const accept = async () => {
     setIsSaving(true);
@@ -57,7 +59,7 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
           .
         </p>
         {error && (
-          <Alert variant="destructive">
+          <Alert ref={errorRef} tabIndex={-1} variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -70,7 +72,8 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
                 aria-label="Li e aceito os riscos"
               />
               <span>
-                Li e aceito os riscos de conectar o WhatsApp por QR Code, inclusive o de banimento do número.
+                Li e aceito os riscos de conectar o WhatsApp por QR Code, inclusive o de banimento
+                do número.
               </span>
             </label>
             <Button type="button" disabled={!checked || isSaving} onClick={() => void accept()}>
