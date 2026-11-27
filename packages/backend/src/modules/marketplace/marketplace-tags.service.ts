@@ -9,6 +9,11 @@ const TAG_SUMMARY_SELECT = {
   updatedAt: true,
 } as const;
 
+/** Mensagem única de "sem ID de afiliado": usada ao gerar link e pelo compose antes de chamar o provider. */
+export function missingAffiliateTagMessage(marketplace: string): string {
+  return `Configure seu ID de afiliado para ${marketplace} antes de gerar links (PUT /marketplace-tags)`;
+}
+
 @Injectable()
 export class MarketplaceTagsService {
   constructor(
@@ -44,6 +49,12 @@ export class MarketplaceTagsService {
       where: { userId },
       select: TAG_SUMMARY_SELECT,
     });
+  }
+
+  /** Só confere se o usuário configurou a tag (sem descriptografar): checagem barata antes de chamadas externas. */
+  async hasTag(userId: string, marketplace: SetMarketplaceTagDto['marketplace']) {
+    const count = await this.prisma.marketplaceTag.count({ where: { userId, marketplace } });
+    return count > 0;
   }
 
   /** Uso interno (AffiliateLinksService) — nunca exposto via controller. */
