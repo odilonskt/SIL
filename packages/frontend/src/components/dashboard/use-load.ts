@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-type LoadState<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
+type LoadState<T> =
+  { status: "loading" } | { status: "error"; error: unknown } | { status: "ready"; data: T };
 
 /** Uma leitura com estado e "tentar de novo". `load` precisa ter identidade estável (função do módulo). */
 export function useLoad<T>(load: () => Promise<T>) {
@@ -11,7 +12,7 @@ export function useLoad<T>(load: () => Promise<T>) {
     let cancelled = false;
     load()
       .then((data) => !cancelled && setState({ status: "ready", data }))
-      .catch(() => !cancelled && setState({ status: "error" }));
+      .catch((error: unknown) => !cancelled && setState({ status: "error", error }));
     return () => {
       cancelled = true;
     };

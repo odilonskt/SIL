@@ -11,13 +11,16 @@ import { ProductData } from './interfaces/marketplace-provider.interface';
 import { MarketplacePreviewService } from './marketplace-preview.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { MarketplaceTagsService } from './marketplace-tags.service';
+import { ProductPageScannerService } from './product-page-scanner.service';
 
 const ML = 'MERCADO_LIVRE' as Marketplace;
 const URL1 = 'https://produto.mercadolivre.com.br/MLB-123';
 const DATA = { name: 'Produto' } as unknown as ProductData;
 
 function build() {
-  const validateProductUrl = jest.fn<Promise<ProductData>, [string, string?]>().mockResolvedValue(DATA);
+  const validateProductUrl = jest
+    .fn<Promise<ProductData>, [string, string?]>()
+    .mockResolvedValue(DATA);
   const registry = {
     resolve: jest.fn().mockReturnValue({ validateProductUrl }),
   } as unknown as MarketplaceProviderRegistry;
@@ -26,12 +29,16 @@ function build() {
     recordMarketplacePreview: jest.fn().mockResolvedValue(undefined),
   };
   const tags = { getDecryptedTag: jest.fn().mockResolvedValue('{"k":"v"}') };
+  const scan = jest
+    .fn<Promise<Partial<ProductData>>, [Marketplace, string]>()
+    .mockResolvedValue({});
   const service = new MarketplacePreviewService(
     registry,
     planAccess as unknown as PlanAccessService,
     tags as unknown as MarketplaceTagsService,
+    { scan } as unknown as ProductPageScannerService,
   );
-  return { service, validateProductUrl, planAccess, tags };
+  return { service, validateProductUrl, planAccess, tags, scan };
 }
 
 describe('MarketplacePreviewService (#79, #209)', () => {
@@ -119,5 +126,97 @@ describe('MarketplacePreviewService (#79, #209)', () => {
     validateProductUrl.mockRejectedValue(invalid);
 
     await expect(service.preview('u1', ML, URL1)).rejects.toBe(invalid);
+  });
+
+  describe('leitura da página do produto (BR-MON-006)', () => {
+    const FULL = {
+      title: 'Oficial',
+      price: 10,
+      currency: 'BRL',
+      imageUrl: 'https://img.mercadolivre.com.br/a.jpg',
+    } as ProductData;
+
+    it('API oficial completa: não lê a página', async () => {
+      const { service, validateProductUrl, scan } = build();
+      validateProductUrl.mockResolvedValue(FULL);
+      await expect(service.preview('u1', ML, URL1)).resolves.toBe(FULL);
+      expect(scan).not.toHaveBeenCalled();
+    });
+
+    it('só preenche o que a API não trouxe e nunca sobrescreve o oficial', async () => {
+      const { service, validateProductUrl, scan } = build();
+      validateProductUrl.mockResolvedValue({ title: 'Oficial' } as ProductData);
+      scan.mockResolvedValue({
+        title: 'Da página',
+        price: 99.9,
+        currency: 'BRL',
+        imageUrl: 'https://img.mercadolivre.com.br/b.jpg',
+      });
+      await expect(service.preview('u1', ML, URL1)).resolves.toEqual({
+        title: 'Oficial',
+        price: 99.9,
+        currency: 'BRL',
+        imageUrl: 'https://img.mercadolivre.com.br/b.jpg',
+      });
+    });
+
+    it('preço oficial presente: o da página (e a moeda dele) é ignorado', async () => {
+      const { service, validateProductUrl, scan } = build();
+      validateProductUrl.mockResolvedValue({
+        title: 'T',
+        price: 5,
+        currency: 'BRL',
+      } as ProductData);
+      scan.mockResolvedValue({
+        price: 1,
+        currency: 'USD',
+        imageUrl: 'https://img.mercadolivre.com.br/c.jpg',
+      });
+      await expect(service.preview('u1', ML, URL1)).resolves.toEqual({
+        title: 'T',
+        price: 5,
+        currency: 'BRL',
+        imageUrl: 'https://img.mercadolivre.com.br/c.jpg',
+      });
+    });
+
+    it('falha do scanner (inclusive 400 de política) não derruba a pré-visualização', async () => {
+      const { service, validateProductUrl, scan, planAccess } = build();
+      validateProductUrl.mockResolvedValue({ title: 'T' } as ProductData);
+      scan.mockRejectedValue(new BadRequestException('fora da lista'));
+      await expect(service.preview('u1', ML, URL1)).resolves.toEqual({ title: 'T' });
+      expect(planAccess.recordMarketplacePreview).toHaveBeenCalledWith('u1', ML, {
+        cached: false,
+        success: true,
+      });
+    });
+
+    it('resultado completado entra no cache e conta como uma só pré-visualização (cota)', async () => {
+      const { service, validateProductUrl, scan, planAccess } = build();
+      validateProductUrl.mockResolvedValue({ title: 'T' } as ProductData);
+      scan.mockResolvedValue({ price: 7 });
+      await service.preview('u1', ML, URL1);
+      await expect(service.preview('u1', ML, URL1)).resolves.toEqual({ title: 'T', price: 7 });
+      expect(scan).toHaveBeenCalledTimes(1);
+      expect(planAccess.recordMarketplacePreview).toHaveBeenCalledTimes(2);
+    });
+
+    it('scanner que falhou ou foi limitado: devolve o oficial, mas NÃO cacheia o resultado', async () => {
+      const { service, validateProductUrl, scan } = build();
+      validateProductUrl.mockResolvedValue({ title: 'T' } as ProductData);
+      scan.mockRejectedValueOnce(new Error('RATE_LIMITED'));
+      await expect(service.preview('u1', ML, URL1)).resolves.toEqual({ title: 'T' });
+      scan.mockResolvedValueOnce({ price: 9 });
+      await expect(service.preview('u1', ML, URL1)).resolves.toEqual({ title: 'T', price: 9 });
+      expect(scan).toHaveBeenCalledTimes(2);
+      expect(validateProductUrl).toHaveBeenCalledTimes(2);
+    });
+
+    it('provider recusou (erro): não lê a página', async () => {
+      const { service, validateProductUrl, scan } = build();
+      validateProductUrl.mockRejectedValue(new BadRequestException('inválida'));
+      await service.preview('u1', ML, URL1).catch(() => undefined);
+      expect(scan).not.toHaveBeenCalled();
+    });
   });
 });

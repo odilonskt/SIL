@@ -174,15 +174,29 @@ describe("ConnectionFormDialog", () => {
     expect(screen.getByLabelText("Nome da conexão")).toBeInTheDocument();
     expect(screen.getByLabelText("Token do bot")).toBeInTheDocument();
     expect(screen.getByLabelText("Chat ID")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+    // Nada preenchido: o botão fica desabilitado e o motivo está ligado a ele.
+    expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
   });
 
-  it("exige o nome da conexão e não chama a API sem ele", async () => {
+  it("exige o nome da conexão: botão desabilitado com o motivo escrito", () => {
     fillFields(CASES[0].required);
     submit();
 
-    expect(await screen.findByText("Dê um nome pra essa conexão")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Conectar" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Dê um nome pra essa conexão");
     expect(mockedPost).not.toHaveBeenCalled();
+  });
+
+  it("campos de chave são de senha, sem preenchimento automático, e o botão alterna a visibilidade", () => {
+    const token = screen.getByLabelText("Token do bot");
+    expect(token).toHaveAttribute("type", "password");
+    expect(token).toHaveAttribute("autocomplete", "new-password");
+    const toggle = screen.getByRole("button", { name: "Mostrar Token do bot" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(token).toHaveAttribute("type", "text");
   });
 
   describe.each(CASES)("$platform", ({ platform, required, credential, error }) => {
@@ -208,8 +222,7 @@ describe("ConnectionFormDialog", () => {
       fill("Nome da conexão", "Canal de ofertas");
       submit();
 
-      const alert = await screen.findByText(error);
-      expect(alert.closest('[role="alert"]')).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Conectar" })).toHaveAccessibleDescription(error);
       expect(mockedPost).not.toHaveBeenCalled();
       expect(onCreated).not.toHaveBeenCalled();
     });
@@ -225,7 +238,7 @@ describe("ConnectionFormDialog", () => {
         );
         submit();
 
-        expect(await screen.findByText(error)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Conectar" })).toHaveAccessibleDescription(error);
         expect(mockedPost).not.toHaveBeenCalled();
       });
     }

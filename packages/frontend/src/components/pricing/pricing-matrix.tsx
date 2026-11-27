@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { BillingCycle, Plan } from "@/components/settings/types";
 import { buttonVariants } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
-import api from "@/lib/api";
+import { getPlans } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 // Decisão editorial (não é dado de vendas): no máximo um plano leva o selo "Recomendado".
@@ -105,8 +105,7 @@ export function PricingMatrix() {
   const load = useCallback(async () => {
     setError(false);
     try {
-      const res = await api.get<Plan[]>("/payments/plans");
-      setPlans(res.data);
+      setPlans(await getPlans());
     } catch {
       setError(true);
     }

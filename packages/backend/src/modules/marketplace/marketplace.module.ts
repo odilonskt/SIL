@@ -6,6 +6,7 @@ import { MarketplacePreviewController } from './marketplace-preview.controller';
 import { MarketplacePreviewService } from './marketplace-preview.service';
 import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
+import { ProductPageScannerService } from './product-page-scanner.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { MARKETPLACE_PROVIDERS } from './marketplace-provider.tokens';
 import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
@@ -109,6 +110,7 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
     MarketplaceTagsService,
     MarketplaceProviderRegistry,
     MarketplacePreviewService,
+    ProductPageScannerService,
     AwinLinkBuilderService,
     ...MARKETPLACE_PROVIDER_CLASSES,
     {

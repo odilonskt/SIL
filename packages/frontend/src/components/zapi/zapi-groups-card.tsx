@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,9 +11,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/errors";
+import { useFocusOnError } from "@/lib/use-focus-on-error";
 
 import { getGroupProblems, zapiApi } from "./zapi-api";
 import type { GroupProblem, ZapiConnection } from "./zapi-types";
+
+/** Mesmo formato que o backend aceita (GROUP_ID_PATTERN): confere antes de enviar. */
+const GROUP_ID_PATTERN = /^[A-Za-z0-9@._-]{5,100}$/;
 
 interface ZapiGroupsCardProps {
   paired: boolean;
@@ -30,8 +36,21 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
   const [error, setError] = useState("");
   const [problems, setProblems] = useState<GroupProblem[]>([]);
   const [isBusy, setIsBusy] = useState(false);
+  const t = useTranslations("Zapi");
+  const errorRef = useFocusOnError<HTMLDivElement>(error);
 
-  const ready = paired && groupId.trim() !== "" && label.trim() !== "";
+  // Primeiro motivo que impede o envio; vazio = pode conectar.
+  let blockedReason = "";
+  if (!paired) {
+    blockedReason = t("groupNeedsPairing");
+  } else if (groupId.trim() === "") {
+    blockedReason = t("groupNeedsId");
+  } else if (!GROUP_ID_PATTERN.test(groupId.trim())) {
+    blockedReason = t("groupIdInvalid");
+  } else if (label.trim() === "") {
+    blockedReason = t("groupNeedsLabel");
+  }
+  const ready = blockedReason === "";
 
   const connect = async () => {
     if (!paired) {
@@ -77,6 +96,7 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
             <Input
               id="zapi-group-id"
               autoComplete="off"
+              maxLength={100}
               disabled={!paired}
               value={groupId}
               onChange={(event) => setGroupId(event.target.value)}
@@ -111,12 +131,22 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
             Este grupo está configurado para que somente administradores enviem mensagens.
           </span>
         </label>
-        <Button type="button" disabled={!ready || isBusy} onClick={() => void connect()}>
+        {blockedReason && (
+          <p id="zapi-group-reason" className="text-muted-foreground">
+            {blockedReason}
+          </p>
+        )}
+        <Button
+          type="button"
+          disabled={!ready || isBusy}
+          aria-describedby={ready ? undefined : "zapi-group-reason"}
+          onClick={() => void connect()}
+        >
           Conectar grupo
         </Button>
 
         {error && (
-          <Alert variant="destructive">
+          <Alert ref={errorRef} tabIndex={-1} variant="destructive">
             <AlertDescription>
               {error}
               {problems.length > 0 && (

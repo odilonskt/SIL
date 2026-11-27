@@ -15,7 +15,8 @@ channel, one session per user held by the backend; opt-in with a risk term, own 
 client because it cannot be verified; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
 and **page scanning/scraping for offers**. Each needs, in its spec and in the product, the declared risk (number ban,
 store/WhatsApp terms, LGPD for third-party messages), a per-user opt-in, and rate limits that keep the user's number and
-our infra safe (change `add-offer-monitor`). Prefer an official API where one exists.
+our infra safe (change `add-offer-monitor`). Prefer an official API where one exists. The offer monitor reads listings only;
+a store product page is read only in the preview of a link the user pasted, on allowed store domains (BR-MON-006).
 
 Competitor references (e.g. DivulgaNinja) inspire features and UX only: never copy their text, brand, images,
 pricing, metrics claims or testimonials. Every claim on our pages must be true for our product or labeled "Exemplo".

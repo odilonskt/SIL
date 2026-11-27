@@ -162,6 +162,16 @@ describe('HttpListingFetcher (leitor educado de páginas de listagem)', () => {
     });
   });
 
+  it('exceção no filtro de loja ou na extração vira HTTP_ERROR (não derruba o ciclo)', async () => {
+    routes[PAGE] = page('https://loja.com/p/1');
+    const filter = new FakeFilter();
+    jest.spyOn(filter, 'isCandidate').mockImplementation(() => {
+      throw new Error('quebrou');
+    });
+    fetcher = new HttpListingFetcher({ get: () => undefined } as never, filter, new FakePolicy());
+    expect(await fetcher.fetchLinks(PAGE, 10)).toEqual({ ok: false, reason: 'HTTP_ERROR' });
+  });
+
   describe('segurança de saída', () => {
     it('http (sem TLS) e credencial na URL: UNSAFE_URL, nenhuma requisição sai', async () => {
       expect(await fetcher.fetchLinks('http://blog.exemplo.com/ofertas', 10)).toEqual({

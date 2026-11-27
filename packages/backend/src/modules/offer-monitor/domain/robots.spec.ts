@@ -54,4 +54,35 @@ describe('isAllowedByRobots (RFC 9309)', () => {
     expect(isAllowedByRobots(txt, '/ofertas', UA)).toBe(true);
     expect(isAllowedByRobots(txt, '/(a+)+', UA)).toBe(false);
   });
+
+  describe('entrada hostil (ReDoS)', () => {
+    const hostile = `/?${'&a'.repeat(995)}`; // ~2000 caracteres, cheio de & e ?
+
+    it('regra com muitos * contra caminho longo resolve rápido (< 200 ms)', () => {
+      const txt = 'User-agent: *\nDisallow: /*?*&*&*&*zzz';
+      const started = Date.now();
+      expect(isAllowedByRobots(txt, hostile, UA)).toBe(true);
+      expect(Date.now() - started).toBeLessThan(200);
+    });
+
+    it('regra com mais de 5 * é ignorada (não casa), sem custo', () => {
+      const txt = `User-agent: *\nDisallow: /${'*&'.repeat(30)}a`;
+      const started = Date.now();
+      expect(isAllowedByRobots(txt, `/${'&a'.repeat(900)}`, UA)).toBe(true);
+      expect(Date.now() - started).toBeLessThan(200);
+    });
+
+    it('caminho acima de 2048 caracteres não é lido (conservador: não permite)', () => {
+      const txt = 'User-agent: *\nDisallow: /x';
+      expect(isAllowedByRobots(txt, `/${'a'.repeat(2048)}`, UA)).toBe(false);
+    });
+
+    it('casamento sem regex: * no meio, $ no fim e literais com metacaracteres', () => {
+      const txt = 'User-agent: *\nDisallow: /a*b*c$\nDisallow: /q.p+(x)';
+      expect(isAllowedByRobots(txt, '/a-1-b-2-c', UA)).toBe(false);
+      expect(isAllowedByRobots(txt, '/a-1-b-2-c-d', UA)).toBe(true);
+      expect(isAllowedByRobots(txt, '/q.p+(x)/y', UA)).toBe(false);
+      expect(isAllowedByRobots(txt, '/qXp+(x)', UA)).toBe(true);
+    });
+  });
 });

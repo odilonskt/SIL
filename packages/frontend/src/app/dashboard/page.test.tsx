@@ -35,6 +35,7 @@ jest.mock("@/lib/api", () => ({
   getAutomationPipelineSummary: jest.fn(),
   getSalesPosts: jest.fn(),
   getMySubscription: jest.fn(),
+  getPlans: jest.fn(),
 }));
 
 const api = jest.mocked(client);
@@ -58,6 +59,7 @@ beforeEach(() => {
   });
   api.getSalesPosts.mockResolvedValue([]);
   api.getMySubscription.mockResolvedValue({ subscription: null, payments: [] });
+  api.getPlans.mockResolvedValue([]);
   listConnections.mockResolvedValue([]);
 });
 
@@ -68,9 +70,9 @@ describe("DashboardPage", () => {
     expect(container.querySelectorAll("[class*='animate-pulse']").length).toBeGreaterThan(0);
     expect(await screen.findByText("Fone X", { selector: "p" })).toBeInTheDocument();
     expect(await screen.findByText("Nenhum post ainda.")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Assinar um plano" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Ver planos" })).toHaveAttribute(
       "href",
-      "/settings/billing"
+      "/precos"
     );
     expect(await screen.findByText("Desconectado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Abrir bots" })).toHaveAttribute("href", "/bots");
@@ -82,6 +84,7 @@ describe("DashboardPage", () => {
       api.getAutomationPipelineSummary,
       api.getSalesPosts,
       api.getMySubscription,
+      api.getPlans,
       listConnections,
     ]) {
       expect(fn).toHaveBeenCalledTimes(1);
