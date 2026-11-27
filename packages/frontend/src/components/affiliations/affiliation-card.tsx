@@ -1,9 +1,9 @@
 "use client";
 
-import { Store } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { MarketplaceProvider } from "@/lib/api";
@@ -48,14 +48,7 @@ export function AffiliationCard({
     <Card className={isComingSoon ? "h-full opacity-80" : "h-full"}>
       <CardContent className="flex h-full flex-col gap-4 pt-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-background p-1.5">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- logos estáticos em public/
-              <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
-            ) : (
-              <Store className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            )}
-          </div>
+          <BrandMark name={name} src={logo} size={48} />
           <div className="min-w-0">
             <h3 className="truncate text-base font-semibold">{name}</h3>
             {!isComingSoon && (

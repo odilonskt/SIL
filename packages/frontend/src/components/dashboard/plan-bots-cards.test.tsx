@@ -52,7 +52,9 @@ describe("PlanCard", () => {
     subscription.mockRejectedValueOnce(new Error("boom 500")).mockResolvedValue(paid as never);
     const { container } = renderWithIntl(<PlanCard />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar seu plano");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar seu plano"
+    );
     expect(container).not.toHaveTextContent("boom 500");
     expect(screen.queryByRole("link")).toBeNull();
 

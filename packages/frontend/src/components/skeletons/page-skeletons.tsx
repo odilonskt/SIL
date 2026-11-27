@@ -51,9 +51,7 @@ export function ReportBodySkeleton() {
 function OverviewCard({ children, header }: Readonly<{ children: ReactNode; header?: ReactNode }>) {
   return (
     <Card aria-hidden="true" className={CARD}>
-      <CardHeader className={CARD_HEADER}>
-        {header ?? <Skeleton className="h-4 w-32" />}
-      </CardHeader>
+      <CardHeader className={CARD_HEADER}>{header ?? <Skeleton className="h-4 w-32" />}</CardHeader>
       <CardContent className={CARD_CONTENT}>{children}</CardContent>
     </Card>
   );
@@ -262,6 +260,27 @@ export function SettingsSkeleton({ label }: PageSkeletonProps) {
   );
 }
 
+/** Cartão de formulário: título, rótulos + campos de altura de `Input` e o botão de salvar. */
+function FormCardSkeleton({ fields = 2 }: Readonly<{ fields?: number }>) {
+  return (
+    <Card aria-hidden="true">
+      <CardHeader>
+        <Skeleton className="h-[18px] w-40 max-w-full" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <SkeletonText lines={2} />
+        {Array.from({ length: fields }, (_, i) => (
+          <div key={i} className="space-y-2">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-9 w-full pointer-coarse:h-11" />
+          </div>
+        ))}
+        <Skeleton className="h-9 w-full sm:w-28 pointer-coarse:h-11" />
+      </CardContent>
+    </Card>
+  );
+}
+
 export function CredentialsSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label} className="mx-auto max-w-2xl">
@@ -270,9 +289,21 @@ export function CredentialsSkeleton({ label }: PageSkeletonProps) {
       </div>
       <SkeletonPageHeader className="mt-4" />
       <div className="mt-6 space-y-6">
-        <SkeletonCard lines={4} />
-        <SkeletonCard lines={4} />
+        <FormCardSkeleton fields={1} />
+        <FormCardSkeleton fields={3} />
       </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Telas em passos (WhatsApp em grupos, bots prontos): cartões empilhados de `max-w-3xl`. */
+export function StepCardsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl space-y-6">
+      <Skeleton aria-hidden="true" className="h-5 w-72 max-w-full" />
+      <SkeletonCard lines={3} />
+      <FormCardSkeleton fields={1} />
+      <SkeletonCard lines={2} />
     </SkeletonRegion>
   );
 }
