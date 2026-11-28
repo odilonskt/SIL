@@ -203,7 +203,7 @@ Só os limites: `ZAPI_QUIET_START_HOUR`, `ZAPI_QUIET_END_HOUR`, `ZAPI_MIN_GAP_SE
   Stripe; exige novo tier e novos prices (ver `docs/PAYMENTS.md`). Hoje os grupos seguem `maxSocialConnections`.
 - **Agendar "ao longo do dia":** o espaçamento é imposto no envio (intervalo + tetos). Distribuir um lote em horários
   automaticamente (o "melhor horário") é outra etapa.
-- **Monitor de grupos:** fora do escopo desta tela, por decisão (lê conversa de terceiros).
+- **Monitor de grupos:** fora do escopo desta tela. O monitor de ofertas lê os grupos escolhidos pela mesma sessão do Baileys (ver `docs/MIGRACAO_MONITOR.md`); nada do Omni resta no backend.
 - **Verificação no momento:** admin e só-admin-fala são conferidos ao conectar e ao reverificar. Se alguém mudar o
   grupo depois, o sistema só percebe na próxima verificação; o envio em si não reconfere.
 - **Risco de banimento:** WhatsApp Web não é API oficial; o número pode ser banido a qualquer momento.

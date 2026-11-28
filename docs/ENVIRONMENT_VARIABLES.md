@@ -78,7 +78,6 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MONITOR_INGEST_PER_MINUTE` | Mensagens de grupo processadas por minuto e por grupo; o excesso é ignorado (1 a 600). Ver `docs/MIGRACAO_MONITOR.md` | `30` |
 | `MONITOR_MAX_SOURCE_GROUPS` | Grupos de origem por monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
 | `MONITOR_MAX_SCAN_URLS` | Páginas de listagem por monitor (1 a 50). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
-| `MONITOR_WEBHOOK_TOLERANCE_SECONDS` | Diferença máxima de relógio aceita na assinatura do webhook do Omni, contra replay (30 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `300` |
 | `MONITOR_OFFER_RETENTION_DAYS` | Retenção das ofertas do monitor (1 a 365 dias); só URL e hash, nunca texto de terceiros. Ver `docs/MIGRACAO_MONITOR.md` | `30` |
 | `SCAN_MIN_INTERVAL_MINUTES` | Intervalo mínimo entre duas leituras da mesma página de listagem (5 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `15` |
 | `SCAN_HOST_MIN_GAP_SECONDS` | Intervalo mínimo entre duas leituras do mesmo site, de qualquer usuário (10 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
