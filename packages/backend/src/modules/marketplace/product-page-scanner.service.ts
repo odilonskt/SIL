@@ -4,6 +4,7 @@ import { Marketplace } from '../../../generated/prisma/client';
 import { politeFetchText } from '../shared/http/polite-fetch';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { ScannedProduct, extractProductFacts } from './product-page-extract';
+import { isScanCdnHost, isScanPageHost } from './product-scan-hosts';
 
 const AGENT_TOKEN = 'SILBot';
 const MAX_BYTES = 1_000_000;
@@ -25,8 +26,8 @@ export class ScanUnavailableError extends Error {
 /**
  * Lê a PÁGINA de um produto colado pelo próprio usuário, só para completar a pré-visualização quando a API oficial
  * não trouxe título, preço ou imagem (BR-MON-006: o monitor continua lendo só listagens). Só roda em domínio da loja
- * escolhida, derivado do `acceptsTargetUrl` do provider (hostname exato ou sufixo com ponto), e a validação acontece
- * ANTES de qualquer rede. A leitura é a educada de `shared/http/polite-fetch.ts` (robots, para no primeiro bloqueio
+ * escolhida: o host tem de passar no `acceptsTargetUrl` do provider E constar, exato, em `PRODUCT_SCAN_HOSTS`
+ * (`product-scan-hosts.ts`; loja sem entrada não é lida), e a validação acontece ANTES de qualquer rede. A leitura é a educada de `shared/http/polite-fetch.ts` (robots, para no primeiro bloqueio
  * ou CAPTCHA, sem retry). O conteúdo é não confiável: só dados saem (`product-page-extract.ts`).
  *
  * shortcut: o limite por loja é em memória, por instância (com N réplicas o teto real é N vezes maior); passar para
@@ -65,20 +66,29 @@ export class ProductPageScannerService {
       throw new ScanUnavailableError(page.reason);
     }
     try {
-      return extractProductFacts(page.body, url, (host) => this.isStoreHost(marketplace, host));
+      return extractProductFacts(page.body, url, (host) => this.isImageHost(marketplace, host));
     } catch {
       this.logger.warn(`Leitura da página falhou em ${marketplace}: PARSE_ERROR`);
       return {};
     }
   }
 
-  private isStoreHost(marketplace: Marketplace, host: string): boolean {
+  /** Página: o host passa no `acceptsTargetUrl` do provider E está exato em `PRODUCT_SCAN_HOSTS[loja].pages`. */
+  private isPageHost(marketplace: Marketplace, host: string): boolean {
     try {
       const provider = this.registry.resolve(marketplace);
-      return provider.acceptsTargetUrl?.(new URL(`https://${host}/`)) === true;
+      return (
+        isScanPageHost(marketplace, host) &&
+        provider.acceptsTargetUrl?.(new URL(`https://${host}/`)) === true
+      );
     } catch {
       return false; // loja sem provider ou sem lista de domínios: recusa
     }
+  }
+
+  /** Imagem: CDN exata de `images` da loja, ou um host que passaria como página. */
+  private isImageHost(marketplace: Marketplace, host: string): boolean {
+    return isScanCdnHost(marketplace, host) || this.isPageHost(marketplace, host);
   }
 
   private assertAllowed(marketplace: Marketplace, raw: string): URL {
@@ -100,7 +110,7 @@ export class ProductPageScannerService {
       url.username ||
       url.password ||
       url.port !== '' ||
-      !this.isStoreHost(marketplace, url.hostname)
+      !this.isPageHost(marketplace, url.hostname)
     ) {
       throw refuse();
     }
