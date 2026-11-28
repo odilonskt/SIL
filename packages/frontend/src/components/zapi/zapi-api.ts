@@ -34,6 +34,18 @@ export const zapiApi = {
   removeConnection: (id: string) => api.delete(`/zapi/connections/${id}`).then(() => undefined),
 };
 
+/** Segundos até poder verificar de novo, quando o servidor recusou com 429 (intervalo entre verificações). */
+export function getRetryAfterSeconds(error: unknown): number | null {
+  if (
+    !axios.isAxiosError<{ retryAfterSeconds?: number }>(error) ||
+    error.response?.status !== 429
+  ) {
+    return null;
+  }
+  const seconds = error.response.data?.retryAfterSeconds;
+  return typeof seconds === "number" && seconds > 0 ? seconds : null;
+}
+
 /** Condições que o grupo não cumpre (não é admin, qualquer um fala, não achado): o 422 da conexão. */
 export function getGroupProblems(error: unknown): GroupProblem[] {
   if (!axios.isAxiosError<{ problems?: GroupProblem[] }>(error) || error.response?.status !== 422) {

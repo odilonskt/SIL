@@ -65,6 +65,14 @@ export abstract class ZapiConnectionRepository {
   abstract remove(userId: string, connectionId: string): Promise<boolean>;
 }
 
+/**
+ * Intervalo entre duas verificações do mesmo grupo. Devolve os segundos que faltam, ou `null` quando pode verificar
+ * agora (e então já marca o início do intervalo). Quem decide o tempo é o servidor, não a tela.
+ */
+export abstract class VerifyCooldown {
+  abstract acquire(connectionId: string, seconds: number): Promise<number | null>;
+}
+
 export interface ConsentRecord {
   acceptedAt: Date;
   termsVersion: number;

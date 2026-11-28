@@ -15,7 +15,7 @@ import { HoverHint } from "@/components/ui/hover-hint";
 import { SkeletonRegion, Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 
-import { zapiApi } from "./zapi-api";
+import { getRetryAfterSeconds, zapiApi } from "./zapi-api";
 import type { VerifyResult, ZapiConnection } from "./zapi-types";
 
 interface ZapiGroupPageProps {
@@ -31,6 +31,19 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  // Intervalo entre verificações: o servidor define `total`; a tela só conta `left` para baixo.
+  const [cooldown, setCooldown] = useState({ total: 0, left: 0 });
+
+  // Um tique por segundo enquanto a barra roda; ao zerar, o botão volta sozinho.
+  useEffect(() => {
+    if (cooldown.left <= 0) {
+      return;
+    }
+    const id = window.setTimeout(() => setCooldown((c) => ({ ...c, left: c.left - 1 })), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown.left]);
+
+  const startCooldown = (seconds: number) => setCooldown({ total: seconds, left: seconds });
 
   const load = useCallback(async () => {
     setError("");
@@ -52,9 +65,17 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
     setBusy(true);
     setError("");
     try {
-      setResult(await zapiApi.verifyConnection(connectionId));
+      const verified = await zapiApi.verifyConnection(connectionId);
+      setResult(verified);
+      startCooldown(verified.retryAfterSeconds);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Não foi possível verificar o grupo"));
+      // 429: o servidor ainda está no intervalo; a barra mostra quanto falta, sem mensagem de erro.
+      const wait = getRetryAfterSeconds(err);
+      if (wait) {
+        startCooldown(wait);
+      } else {
+        setError(getApiErrorMessage(err, "Não foi possível verificar o grupo"));
+      }
     } finally {
       setBusy(false);
     }
@@ -141,17 +162,42 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
           <p className="text-muted-foreground">
             Confere no WhatsApp se o número continua admin e se só admins enviam mensagens.
           </p>
-          <HoverHint text="Confere no WhatsApp, agora, se o número ainda é admin do grupo e se só admins enviam.">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled={busy}
-              onClick={() => void verify()}
-            >
-              Verificar agora
-            </Button>
-          </HoverHint>
+          <div className="space-y-2">
+            {cooldown.left > 0 && (
+              <div className="space-y-1">
+                <div
+                  role="progressbar"
+                  aria-label="Tempo até a próxima verificação"
+                  aria-valuemin={0}
+                  aria-valuemax={cooldown.total}
+                  aria-valuenow={cooldown.total - cooldown.left}
+                  aria-valuetext={`faltam ${cooldown.left} segundos`}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
+                    style={{
+                      width: `${((cooldown.total - cooldown.left) / cooldown.total) * 100}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Próxima verificação em {cooldown.left} s
+                </p>
+              </div>
+            )}
+            <HoverHint text="Confere no WhatsApp, agora, se o número ainda é admin do grupo e se só admins enviam.">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={busy || cooldown.left > 0}
+                onClick={() => void verify()}
+              >
+                Verificar agora
+              </Button>
+            </HoverHint>
+          </div>
 
           <div role="status" aria-live="polite">
             {result?.approved && (
