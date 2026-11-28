@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { HoverHint } from "@/components/ui/hover-hint";
 import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -141,10 +142,14 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
             <p className="text-sm text-muted-foreground">{channel.description}</p>
           </div>
         </div>
-        <Button className="min-h-11" onClick={() => setIsFormOpen(true)}>
-          <Plus aria-hidden="true" className="mr-2 size-4" />
-          Conectar {channel.title}
-        </Button>
+        <HoverHint
+          text={`Abre o formulário para conectar um bot de ${channel.title} com as credenciais dele.`}
+        >
+          <Button className="min-h-11" onClick={() => setIsFormOpen(true)}>
+            <Plus aria-hidden="true" className="mr-2 size-4" />
+            Conectar {channel.title}
+          </Button>
+        </HoverHint>
       </header>
 
       {error && (
@@ -190,33 +195,45 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11"
-                        disabled={busyId === connection.id}
-                        onClick={() => void test(connection)}
+                      <HoverHint text="Confere o token e as permissões deste bot. Não publica nada.">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11"
+                          disabled={busyId === connection.id}
+                          onClick={() => void test(connection)}
+                        >
+                          Testar
+                        </Button>
+                      </HoverHint>
+                      <HoverHint
+                        text={
+                          connection.isActive
+                            ? "Pausa as publicações deste bot. Ele fica guardado e pode ser ativado de novo."
+                            : "Volta a publicar com este bot a partir de agora."
+                        }
                       >
-                        Testar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11"
-                        disabled={busyId === connection.id}
-                        onClick={() => void toggleActive(connection)}
-                      >
-                        {connection.isActive ? "Pausar" : "Ativar"}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11"
-                        disabled={busyId === connection.id}
-                        onClick={() => setRemoving(connection)}
-                      >
-                        Remover
-                      </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11"
+                          disabled={busyId === connection.id}
+                          onClick={() => void toggleActive(connection)}
+                        >
+                          {connection.isActive ? "Pausar" : "Ativar"}
+                        </Button>
+                      </HoverHint>
+                      <HoverHint text="Remove este bot da sua conta. Para usá-lo de novo, conecte-o outra vez.">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11"
+                          disabled={busyId === connection.id}
+                          onClick={() => setRemoving(connection)}
+                        >
+                          Remover
+                        </Button>
+                      </HoverHint>
                     </div>
                     {testResults[connection.id] && (
                       <p

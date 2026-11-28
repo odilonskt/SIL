@@ -1,6 +1,6 @@
-import { StepCardsSkeleton } from "@/components/skeletons/page-skeletons";
+import { ChannelBotsSkeleton } from "@/components/skeletons/page-skeletons";
 import { RouteLoading } from "@/components/skeletons/route-loading";
 
 export default function Loading() {
-  return <RouteLoading titleKey="bots" skeleton={StepCardsSkeleton} />;
+  return <RouteLoading titleKey="bots" skeleton={ChannelBotsSkeleton} />;
 }
