@@ -31,7 +31,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
   return (
     <article
       aria-label={`${t("example")}: ${name}`}
-      className="relative flex h-full flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 text-start"
+      className="relative flex h-full flex-col gap-4 overflow-hidden rounded-xl border border-border bg-card p-5 text-start transition-shadow duration-200 ease-out motion-safe:hover:shadow-md"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
@@ -110,7 +110,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
         <p className="text-xs text-muted-foreground">{t("disclaimer")}</p>
       </div>
 
-      <Link href="/register" className={cn(buttonVariants({ size: "sm" }), "w-full")}>
+      <Link href="/register" className={cn(buttonVariants({ size: "default" }), "min-h-11 w-full")}>
         {t("cta")}
         <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Link>

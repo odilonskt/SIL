@@ -47,44 +47,60 @@ export function TopProducts() {
   } else {
     body = (
       <>
-        <div className="space-y-4">
+        <ol className="space-y-3">
           {(topProducts ?? []).map((product, idx) => (
-            <div
+            <li
               key={product.productId}
-              className="flex items-center justify-between rounded-lg bg-muted p-3"
+              className="flex items-center justify-between gap-4 rounded-lg bg-muted p-4"
             >
-              <div className="flex items-center gap-3 flex-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground"
+                >
                   {idx + 1}
-                </div>
+                </span>
                 <p className="min-w-0 flex-1 truncate text-sm font-medium" title={product.name}>
+                  <span className="sr-only">{`${idx + 1}º: `}</span>
                   {product.name}
                 </p>
               </div>
-              <div className="text-end">
-                <span className="text-sm font-semibold">
+              <div className="shrink-0 text-end">
+                <p className="text-sm font-semibold tabular-nums">
                   {product.clickCount.toLocaleString(locale)}
-                </span>
-                <p className="text-xs text-muted-foreground">
+                </p>
+                <p className="text-xs tabular-nums text-muted-foreground">
                   {((product.clickCount / total) * 100).toFixed(1)}%
                 </p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-8 space-y-4">
           <h4 className="text-sm font-semibold">{t("topProductsDistribution")}</h4>
           {(topProducts ?? []).slice(0, 5).map((product) => {
-            const percentage = ((product.clickCount / total) * 100).toFixed(0);
+            const percentage = Math.round((product.clickCount / total) * 100);
             return (
-              <div key={product.productId}>
-                <div className="flex justify-between mb-1">
-                  <span className="text-xs text-muted-foreground">{product.name}</span>
-                  <span className="text-xs font-medium">{percentage}%</span>
+              <div key={product.productId} className="space-y-2">
+                <div className="flex justify-between gap-4">
+                  <span className="min-w-0 truncate text-sm text-muted-foreground">
+                    {product.name}
+                  </span>
+                  <span className="shrink-0 text-sm font-medium tabular-nums">{percentage}%</span>
                 </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div className="h-full bg-primary" style={{ width: `${percentage}%` }} />
+                <div
+                  role="progressbar"
+                  aria-label={product.name}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percentage}
+                  className="h-2 overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full bg-primary motion-safe:transition-[width] motion-safe:duration-500 motion-safe:ease-out"
+                    style={{ width: `${percentage}%` }}
+                  />
                 </div>
               </div>
             );
