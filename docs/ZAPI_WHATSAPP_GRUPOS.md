@@ -58,7 +58,7 @@ Autenticadas (JWT global) e protegidas por `PlanFeatureGuard` (plano com automa�
 | ----------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /zapi/consent`                 | Estado do aceite                        | `{accepted, acceptedAt, acceptedTermsVersion, currentTermsVersion}`                                                                    |
 | `POST /zapi/consent`                | Aceita o termo de risco                 | Corpo `{"acceptRisks": true}`; outro valor = 400. Auditado                                                                             |
-| `GET /zapi/limits`                  | Limites do usuário                      | Teto do plano, por hora, intervalo, silêncio, aquecimento                                                                              |
+| `GET /zapi/limits`                  | Limites do usuário                      | Teto do plano, por hora, intervalo, silêncio, aquecimento, `contentRules` (regra de texto repetido)                                                                              |
 | `POST /zapi/instance/pairing`       | Pareamento por QR Code                  | Sem corpo. Desconectado: `{connected:false, qrCode}` (data URL PNG/JPEG); conectado: `{connected:true, botPhone}`; 20/min (a tela repete a cada 6 s) |
 | `GET /zapi/groups`                  | Grupos que o número enxerga             | `[{id, name, size, botIsAdmin, adminOnlyMessages, eligible, alreadyConnected, problems[]}]`; 10/min; lista em cache por 10 s; 403 sem termo/plano; 400 sem sessão conectada |
 | `POST /zapi/connections`            | Conecta um grupo                        | Corpo `{label, groupId}` (admin e só-admin-fala são lidos no WhatsApp). 201; 403 sem termo/plano; 422 se o grupo não aparece, o número não é admin ou qualquer um fala; 400 sem sessão conectada; 409 duplicado; 10/min |
@@ -118,17 +118,32 @@ automação. Impostos pelo sistema, em **todo** envio e na ordem abaixo (cada re
 | --- | --------------------------------------------------------- | --------------------------- | ------------------------------------------------- | ------------------------------------------------------------- |
 | 1   | Termo de risco aceito                                     | obrigatório                 | —                                                 | falha, sem retry                                              |
 | 2   | Silêncio noturno (Brasília)                               | 22h às 7h                   | `ZAPI_QUIET_START_HOUR`, `ZAPI_QUIET_END_HOUR`    | falha, sem retry                                              |
+| 2b  | Texto repetido: o mesmo texto não vai 2x ao mesmo grupo em 24 h | 24 h                  | `ZAPI_DUPLICATE_WINDOW_HOURS` (1 a 168)           | falha, sem retry, sem gastar cota; varie o texto              |
+| 2c  | Texto espalhado: o mesmo texto não vai a mais de 3 grupos do mesmo número em 60 min | 3 grupos / 60 min | `ZAPI_SPREAD_MAX_GROUPS` (1 a 20), `ZAPI_SPREAD_WINDOW_MINUTES` (5 a 1440) | adiado com retry até a janela liberar, sem gastar cota |
 | 3   | Teto diário do plano (soma de todas as conexões do usuário) | `Plan.maxZapiSendsPerDay` | seed/plano                                        | falha, sem retry                                              |
 | 4   | Aquecimento: número novo na nossa base                    | 10/dia nos 3 primeiros dias | `DEFAULT_SEND_POLICY`                             | falha, sem retry                                              |
 | 5   | Teto por hora por conexão                                 | 10                          | `ZAPI_HOURLY_CAP`                                 | falha, sem retry                                              |
 | 6   | Intervalo mínimo por conexão + variação aleatória         | 90 s + 0 a 60 s             | `ZAPI_MIN_GAP_SECONDS`, `ZAPI_GAP_JITTER_SECONDS` | espera até `ZAPI_MAX_WAIT_SECONDS` (30 s); acima disso, retry |
 
-- **Falha fechado:** Redis fora do ar = não envia (retry), nunca "envia sem proteção".
+- **Silêncio noturno em teste local:** o silêncio vale para todo envio, inclusive de teste. Para testar fora do horário,
+  ponha `ZAPI_QUIET_START_HOUR=0` e `ZAPI_QUIET_END_HOUR=0` no `.env` do backend e reinicie (a janela vazia desliga o
+  silêncio). **Nunca em produção**: é uma proteção contra banimento do número do cliente.
+- **Falha fechado:** Redis fora do ar = não envia (retry), nunca "envia sem proteção". Falha ao consultar o grupo
+  também não envia.
+- **Regra de texto repetido (BR-CHAN-018):** mensagem idêntica enviada em massa é um sinal clássico de spam para o
+  WhatsApp. O texto é normalizado (sem diferença de maiúsculas ou espaços; **link diferente = mensagem diferente**) e
+  vira um hash `sha256`. Só o hash fica no Redis (`zapi:c:<canal>:dup:<grupo>:<hash>` e `zapi:c:<canal>:spread:<hash>`),
+  com validade igual à janela: **o texto nunca é guardado**. A checagem vem depois da do grupo e antes da cota; o
+  registro só acontece **depois** de um envio bem-sucedido, para que um envio que falhou possa ser repetido.
+  `shortcut: checar e registrar são dois passos no Redis, então dois posts iguais simultâneos podem passar juntos; o
+  intervalo mínimo entre envios do canal os serializa na prática; mover para Lua se precisar de garantia estrita`.
+  A mensagem de adiamento fala em "última hora" mesmo se `ZAPI_SPREAD_WINDOW_MINUTES` for mudado.
 - "Falha, sem retry" porque repetir em segundos não resolve; o dono vê o motivo no post.
 - O contador do dia usa o **dia de Brasília**, não o do servidor.
 - Valores de plano (`maxZapiSendsPerDay`: FREE 0, Iniciante 0, Profissional 60, Agência 150, Enterprise 300) são
   **provisórios**; quem define é o dono. Plano com `0` não usa o recurso (403).
-- Variar o texto entre grupos é recomendação que o sistema **não** impõe; a tela deve orientar o cliente.
+- Variar o texto entre grupos agora é **imposto** pela regra de texto repetido (2b e 2c); além do mínimo, a tela orienta o
+  cliente a variar a mensagem.
 
 ## Arquitetura (DDD em camadas)
 
