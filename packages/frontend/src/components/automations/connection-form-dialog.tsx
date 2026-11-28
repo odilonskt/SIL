@@ -44,12 +44,15 @@ interface ConnectionFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (connection: SocialConnection) => void;
+  /** Plataforma já escolhida ao abrir (ex.: página do Discord). Continua trocável no seletor. */
+  defaultPlatform?: "TELEGRAM" | "DISCORD";
 }
 
 export function ConnectionFormDialog({
   open,
   onOpenChange,
   onCreated,
+  defaultPlatform = "TELEGRAM",
 }: Readonly<ConnectionFormDialogProps>) {
   const t = useTranslations("Credentials");
   const [isSaving, setIsSaving] = useState(false);
@@ -65,7 +68,7 @@ export function ConnectionFormDialog({
     formState: { errors },
   } = useForm<ConnectionFormData>({
     resolver: zodResolver(connectionSchema),
-    defaultValues: { platform: "TELEGRAM", label: "" },
+    defaultValues: { platform: defaultPlatform, label: "" },
   });
 
   const values = watch();
@@ -96,7 +99,7 @@ export function ConnectionFormDialog({
       });
       onCreated(response.data);
       onOpenChange(false);
-      reset({ platform: "TELEGRAM", label: "" });
+      reset({ platform: defaultPlatform, label: "" });
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao conectar o canal"));
     } finally {
