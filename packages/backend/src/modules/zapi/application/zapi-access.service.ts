@@ -61,6 +61,11 @@ export class ZapiAccessService {
         timeZone: 'America/Sao_Paulo',
       },
       warmup: { days: policy.warmupDays, dailyLimit: policy.warmupDailyLimit },
+      contentRules: {
+        duplicateWindowHours: policy.duplicateWindowHours,
+        spreadMaxGroups: policy.spreadMaxGroups,
+        spreadWindowMinutes: policy.spreadWindowMinutes,
+      },
     };
   }
 }

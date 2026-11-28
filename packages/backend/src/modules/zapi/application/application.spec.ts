@@ -5,7 +5,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DEFAULT_SEND_POLICY } from '../domain/send-policy';
-import { ZapiCredential, ZapiGroup } from '../domain/zapi.types';
+import { ZapiCredential, ZapiGroup, ZapiResult } from '../domain/zapi.types';
+import { ZapiAccessService } from './zapi-access.service';
 import { ZapiConnectionService } from './zapi-connection.service';
 import { ZapiSendService } from './zapi-send.service';
 
@@ -24,12 +25,24 @@ const GROUP_OK: ZapiGroup = {
 };
 const context = { userId: 'u1', connectionId: 'c1' };
 
-function sendService(overrides: { quiet?: boolean; consent?: boolean } = {}) {
+function sendService(
+  overrides: {
+    content?: unknown;
+    quiet?: boolean;
+    consent?: boolean;
+    groups?: ZapiResult<ZapiGroup[]>;
+  } = {},
+) {
   const access = { hasAcceptedRisks: jest.fn().mockResolvedValue(overrides.consent ?? true) };
   const gateway = {
+    listGroups: jest.fn().mockResolvedValue(overrides.groups ?? { ok: true, data: [GROUP_OK] }),
     sendToGroup: jest.fn().mockResolvedValue({ ok: true, data: { messageId: 'M1' } }),
   };
   const throttle = { reserve: jest.fn().mockResolvedValue({ allowed: true, waitMs: 0 }) };
+  const contentGuard = {
+    check: jest.fn().mockResolvedValue(overrides.content ?? { allowed: true }),
+    record: jest.fn().mockResolvedValue(undefined),
+  };
   // Silêncio configurável pela política: 0-24h = sempre quieto; 0-0 = nunca.
   const policy = {
     get: () => ({
@@ -43,10 +56,11 @@ function sendService(overrides: { quiet?: boolean; consent?: boolean } = {}) {
     access as never,
     gateway as never,
     throttle as never,
+    contentGuard as never,
     policy as never,
     planAccess as never,
   );
-  return { service, gateway, throttle };
+  return { service, gateway, throttle, contentGuard };
 }
 
 describe('ZapiSendService.publishToGroup', () => {
@@ -66,6 +80,36 @@ describe('ZapiSendService.publishToGroup', () => {
     });
   });
 
+  it('o número perdeu o admin do grupo: não envia e não gasta a cota', async () => {
+    const { service, gateway, throttle } = sendService({
+      groups: { ok: true, data: [{ ...GROUP_OK, botIsAdmin: false }] },
+    });
+    const result = await service.publishToGroup(credential, { message: 'x' }, context);
+    expect(result).toMatchObject({
+      success: false,
+      errorMessage: expect.stringContaining('administrador'),
+    });
+    expect(throttle.reserve).not.toHaveBeenCalled();
+    expect(gateway.sendToGroup).not.toHaveBeenCalled();
+  });
+
+  it('o grupo deixou de ser só-admin-fala ou sumiu da lista: não envia', async () => {
+    for (const data of [[{ ...GROUP_OK, adminOnlyMessages: false }], []]) {
+      const { service, gateway } = sendService({ groups: { ok: true, data } });
+      const result = await service.publishToGroup(credential, { message: 'x' }, context);
+      expect(result.success).toBe(false);
+      expect(gateway.sendToGroup).not.toHaveBeenCalled();
+    }
+  });
+
+  it('canal desconectado na conferência: falha permanente com orientação do QR Code', async () => {
+    const { service, gateway } = sendService({ groups: { ok: false, reason: 'not_connected' } });
+    const result = await service.publishToGroup(credential, { message: 'x' }, context);
+    expect(result.retryable).toBeUndefined();
+    expect(result.errorMessage).toContain('QR Code');
+    expect(gateway.sendToGroup).not.toHaveBeenCalled();
+  });
+
   it('sem aceite do termo de risco: nada é enviado', async () => {
     const { service, gateway, throttle } = sendService({ consent: false });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
@@ -77,7 +121,7 @@ describe('ZapiSendService.publishToGroup', () => {
     expect(gateway.sendToGroup).not.toHaveBeenCalled();
   });
 
-  it('silêncio noturno: falha sem retry e sem tocar no Omni', async () => {
+  it('silêncio noturno: falha sem retry e sem consultar o grupo', async () => {
     const { service, gateway } = sendService({ quiet: true });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
     expect(result).toMatchObject({
@@ -85,6 +129,7 @@ describe('ZapiSendService.publishToGroup', () => {
       errorMessage: expect.stringContaining('horário'),
     });
     expect(result.retryable).toBeUndefined();
+    expect(gateway.listGroups).not.toHaveBeenCalled();
     expect(gateway.sendToGroup).not.toHaveBeenCalled();
   });
 
@@ -128,6 +173,71 @@ describe('ZapiSendService.publishToGroup', () => {
     gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'unauthorized', status: 401 });
     const result = await service.publishToGroup(credential, { message: 'x' }, context);
     expect(result.errorMessage).not.toContain(credential.channelId);
+  });
+});
+
+describe('ZapiSendService: regra de conteúdo (BR-CHAN-018)', () => {
+  const send = (s: ReturnType<typeof sendService>) =>
+    s.service.publishToGroup(credential, { message: 'oferta' }, context);
+
+  it('duplicata no grupo: falha sem retry, sem reservar cota nem enviar', async () => {
+    const s = sendService({ content: { allowed: false, reason: 'DUPLICATE_GROUP' } });
+    const result = await send(s);
+    expect(result).toMatchObject({
+      success: false,
+      errorMessage: expect.stringContaining('24 horas'),
+    });
+    expect(result.retryable).toBeUndefined();
+    expect(s.throttle.reserve).not.toHaveBeenCalled();
+    expect(s.gateway.sendToGroup).not.toHaveBeenCalled();
+  });
+
+  it('espalhamento: retryable, sem reservar cota nem enviar', async () => {
+    const s = sendService({ content: { allowed: false, reason: 'SPREAD_LIMIT', waitMs: 1 } });
+    expect(await send(s)).toMatchObject({ success: false, retryable: true });
+    expect(s.throttle.reserve).not.toHaveBeenCalled();
+    expect(s.gateway.sendToGroup).not.toHaveBeenCalled();
+  });
+
+  it('sucesso registra o conteúdo (hash, não o texto)', async () => {
+    const s = sendService();
+    await send(s);
+    expect(s.contentGuard.record).toHaveBeenCalledWith(
+      credential.channelId,
+      credential.groupId,
+      expect.stringMatching(/^[0-9a-f]{64}$/),
+      expect.anything(),
+      expect.any(Date),
+    );
+  });
+
+  it('envio falho não registra', async () => {
+    const s = sendService();
+    s.gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'network' });
+    await send(s);
+    expect(s.contentGuard.record).not.toHaveBeenCalled();
+  });
+
+  it('Redis fora do ar na checagem: falha fechado, retryable, não envia', async () => {
+    const s = sendService();
+    s.contentGuard.check.mockRejectedValue(new Error('ECONNREFUSED'));
+    expect(await send(s)).toMatchObject({ success: false, retryable: true });
+    expect(s.gateway.sendToGroup).not.toHaveBeenCalled();
+  });
+});
+
+describe('ZapiAccessService.getLimits', () => {
+  it('expõe as regras de conteúdo', async () => {
+    const access = new ZapiAccessService(
+      {} as never,
+      { getZapiDailyLimit: jest.fn().mockResolvedValue(40) } as never,
+      { get: () => DEFAULT_SEND_POLICY } as never,
+    );
+    expect((await access.getLimits('u1')).contentRules).toEqual({
+      duplicateWindowHours: 24,
+      spreadMaxGroups: 3,
+      spreadWindowMinutes: 60,
+    });
   });
 });
 
