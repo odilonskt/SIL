@@ -218,7 +218,6 @@ const envObjectSchema = z.object({
   MONITOR_INGEST_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
   MONITOR_MAX_SOURCE_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
   MONITOR_MAX_SCAN_URLS: z.coerce.number().int().min(1).max(50).default(5),
-  MONITOR_WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   MONITOR_OFFER_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   // Scanner de paginas de listagem: nunca baixa pagina de produto de loja (dados vem dos providers oficiais).
   SCAN_MIN_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(15),

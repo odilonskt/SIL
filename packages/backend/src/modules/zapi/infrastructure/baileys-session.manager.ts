@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { AnyMessageContent, WASocket } from 'baileys';
+import type { AnyMessageContent, BaileysEventMap, WASocket } from 'baileys';
 import { CredentialCryptoService } from '../../shared/crypto/credential-crypto.service';
 import { RedisService } from '../../shared/redis/redis.service';
 import { ZapiGroup } from '../domain/zapi.types';
@@ -19,6 +19,10 @@ const LOGGED_OUT = 401;
 const MAX_RECONNECTS = 5;
 // Evita martelar o WhatsApp (clique duplo, tela reabrindo): a lista de grupos vale por alguns segundos.
 const GROUPS_CACHE_MS = 10_000;
+
+/** Lote de mensagens do WhatsApp (`messages.upsert`), como o Baileys entrega. */
+export type MessagesUpsert = BaileysEventMap['messages.upsert'];
+export type MessagesListener = (event: MessagesUpsert) => void;
 
 /** Sem sessão aberta para este usuário (nunca pareou, saiu ou ainda conectando). */
 export class NotConnectedError extends Error {}
@@ -54,6 +58,9 @@ export class BaileysSessionManager {
   private readonly logger = new Logger(BaileysSessionManager.name);
   private readonly sessions = new Map<string, Session>();
   private readonly groupsCache = new Map<string, { at: number; groups: ZapiGroup[] }>();
+  // Um ouvinte por usuário, lido a cada evento: sobrevive à troca de socket numa reconexão e sai em `removeMessageListener`.
+  private readonly messageListeners = new Map<string, MessagesListener>();
+  private readonly openHandlers: Array<(userId: string) => void> = [];
   private lib?: Promise<BaileysModule>;
 
   constructor(
@@ -68,6 +75,25 @@ export class BaileysSessionManager {
       await this.waitFor(session, () => session.connected, 10_000);
     }
     return { connected: session?.connected === true, phone: session?.phone ?? '' };
+  }
+
+  /** Registra (troca, se já houver) o ouvinte de mensagens do usuário. `false` se a sessão não está conectada. */
+  async addMessageListener(userId: string, listener: MessagesListener): Promise<boolean> {
+    if (!(await this.status(userId)).connected) {
+      this.messageListeners.delete(userId);
+      return false;
+    }
+    this.messageListeners.set(userId, listener);
+    return true;
+  }
+
+  removeMessageListener(userId: string): void {
+    this.messageListeners.delete(userId);
+  }
+
+  /** Avisa sempre que a sessão de um usuário abre (QR lido, retomada ou reconexão); quem recebe deve ser idempotente. */
+  onSessionOpen(handler: (userId: string) => void): void {
+    this.openHandlers.push(handler);
   }
 
   /** QR atual (texto), ou `null` se já conectou. Lança se o WhatsApp não mandou QR a tempo. */
@@ -157,6 +183,7 @@ export class BaileysSessionManager {
     });
     session.sock = sock;
     sock.ev.on('creds.update', () => void saveCreds());
+    sock.ev.on('messages.upsert', (event) => this.messageListeners.get(userId)?.(event));
     sock.ev.on('connection.update', (update) => {
       if (update.qr) {
         session.qr = update.qr;
@@ -166,6 +193,7 @@ export class BaileysSessionManager {
         session.qr = undefined;
         session.reconnects = 0;
         session.phone = (sock.user?.id ?? '').split(':')[0].split('@')[0].replace(/\D/g, '');
+        this.openHandlers.forEach((handler) => handler(userId));
       }
       if (update.connection === 'close') {
         session.connected = false;
@@ -184,6 +212,7 @@ export class BaileysSessionManager {
     if (code === LOGGED_OUT || session.reconnects >= MAX_RECONNECTS) {
       session.closed = true;
       this.sessions.delete(userId);
+      this.messageListeners.delete(userId);
       if (code === LOGGED_OUT) {
         await this.store(userId).remove();
       }

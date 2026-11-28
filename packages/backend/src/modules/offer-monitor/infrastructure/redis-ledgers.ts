@@ -1,32 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '../../shared/redis/redis.service';
-import { AbuseLedger, DeliveryLedger, IngestLimiter, ScanHostGate } from '../domain/monitor.ports';
-
-/**
- * Entregas do Omni já vistas. FALHA FECHADO de propósito: se o Redis cair, a exceção sobe e o webhook responde 5xx,
- * então o Omni reenvia em minutos (o `claimOnce` do RedisService falha aberto e aceitaria tudo).
- */
-@Injectable()
-export class RedisDeliveryLedger extends DeliveryLedger {
-  constructor(private readonly redis: RedisService) {
-    super();
-  }
-
-  async claim(deliveryId: string): Promise<boolean> {
-    return (
-      (await this.redis.client.set(`monitor:delivery:${deliveryId}`, '1', 'EX', 86_400, 'NX')) ===
-      'OK'
-    );
-  }
-
-  async release(deliveryId: string): Promise<void> {
-    await this.redis.release(`monitor:delivery:${deliveryId}`);
-  }
-}
+import { AbuseLedger, IngestLimiter, ScanHostGate } from '../domain/monitor.ports';
 
 /**
  * Violações e bloqueio por usuário. Falha aberta (Redis fora = sem bloqueio): é uma trava de abuso, não de segurança
- * de envio; o envio em si continua protegido pela guarda anti-banimento da Z-API, que falha fechada.
+ * de envio; o envio em si continua protegido pela guarda anti-banimento do WhatsApp, que falha fechada.
  */
 @Injectable()
 export class RedisAbuseLedger extends AbuseLedger {
