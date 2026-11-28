@@ -68,7 +68,6 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
-  offerMonitorWebhook       OfferMonitorWebhook?
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -1341,7 +1340,7 @@ model OfferMonitorSource {
   id        String            @id @default(uuid())
   monitorId String
   kind      OfferSourceKind
-  // WHATSAPP_GROUP: id do grupo no Omni (ex.: 120363430845284251-group). PAGE_SCAN: url da página.
+  // WHATSAPP_GROUP: id do grupo no WhatsApp (ex.: 120363430845284251-group). PAGE_SCAN: url da página.
   groupId   String?
   url       String?
   status    OfferSourceStatus @default(ACTIVE)
@@ -1375,12 +1374,3 @@ model MonitorOffer {
   @@index([createdAt])
 }
 
-// Endpoint de webhook do Omni por usuário: o id vai na URL (não adivinhável) e o segredo assina cada entrega (HMAC).
-model OfferMonitorWebhook {
-  id            String   @id @default(uuid())
-  userId        String   @unique
-  // Segredo de assinatura, cifrado como as demais credenciais; nunca volta em resposta.
-  signingSecret String
-  createdAt     DateTime @default(now())
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
