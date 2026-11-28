@@ -65,11 +65,12 @@ describe("lógica da matriz", () => {
     const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
     (api.get as jest.Mock).mockResolvedValue({ data: withMode });
     renderWithIntl(<PricingMatrix />);
-    const label = await screen.findByRole("rowheader", { name: "Modo automático" });
-    const cells = label.closest("tr")!.querySelectorAll("td");
-    expect(cells[0]).toHaveTextContent("Não incluído");
-    expect(cells[1]).toHaveTextContent("Incluído");
-    expect(screen.getByRole("rowheader", { name: "Marketplaces" })).toBeInTheDocument();
+    const labels = await screen.findAllByText("Modo automático", { selector: "dt" });
+    expect(labels).toHaveLength(2);
+    const values = labels.map((dt) => dt.parentElement!.querySelector("dd"));
+    expect(values[0]).toHaveTextContent("Não incluído");
+    expect(values[1]).toHaveTextContent("Incluído");
+    expect(screen.getAllByText("Marketplaces", { selector: "dt" })).toHaveLength(2);
   });
 });
 
@@ -80,7 +81,7 @@ describe("PricingMatrix", () => {
     (api.get as jest.Mock).mockResolvedValue({ data: [base, pro, proYear] });
     renderWithIntl(<PricingMatrix />);
 
-    expect((await screen.findAllByText("7", { selector: "td" })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("7", { selector: "dd" })).length).toBeGreaterThan(0);
     expect(screen.getByText("Ilimitado")).toBeInTheDocument();
     expect(screen.getByText("Não incluído")).toBeInTheDocument();
     expect(screen.getByText("Recomendado")).toBeInTheDocument();

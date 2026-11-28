@@ -13,7 +13,6 @@ import { ProfileSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import api, { getAvatarUrl } from "@/lib/api";
@@ -153,148 +152,172 @@ export function ProfileForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
+    <div className="mx-auto max-w-2xl space-y-10">
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
+        <p className="mt-2 text-muted-foreground">Suas informações pessoais e sua foto.</p>
+      </header>
 
-      <ActivityFeed className="mt-6" />
-
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle className="text-lg">Informações da conta</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="relative">
-              <Avatar size="xl">
-                {user.profile?.imageUrl ? (
-                  <AvatarImage
-                    src={getAvatarUrl(user.profile.imageUrl)}
-                    alt={user.name}
-                    className="object-cover"
-                  />
-                ) : null}
-                <AvatarFallback className="text-lg">{getInitials(user.name)}</AvatarFallback>
-              </Avatar>
-              <button
-                type="button"
-                aria-label="Alterar foto de perfil"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploadingAvatar}
-                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
-              >
-                {isUploadingAvatar ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  void handleAvatarChange(e);
-                }}
-                className="sr-only"
-                aria-hidden="true"
-                tabIndex={-1}
+      <section aria-labelledby="foto-titulo" className="flex items-center gap-5">
+        <div className="relative shrink-0">
+          <Avatar size="xl">
+            {user.profile?.imageUrl ? (
+              <AvatarImage
+                src={getAvatarUrl(user.profile.imageUrl)}
+                alt={`Foto de ${user.name}`}
+                className="object-cover"
               />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium">{user.name}</p>
-              <p className="text-sm text-muted-foreground">{user.email}</p>
-              {user.profile?.imageUrl && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleRemoveAvatar();
-                  }}
-                  disabled={isUploadingAvatar}
-                  className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                  Remover foto
-                </button>
-              )}
-            </div>
+            ) : null}
+            <AvatarFallback className="text-lg">{getInitials(user.name)}</AvatarFallback>
+          </Avatar>
+          <button
+            type="button"
+            aria-label="Alterar foto de perfil"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploadingAvatar}
+            className="absolute -bottom-1 -end-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+          >
+            {isUploadingAvatar ? (
+              <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+            ) : (
+              <Camera className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              void handleAvatarChange(e);
+            }}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 id="foto-titulo" className="sr-only">
+            Foto de perfil
+          </h2>
+          <p className="truncate font-medium">{user.name}</p>
+          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+          {user.profile?.imageUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                void handleRemoveAvatar();
+              }}
+              disabled={isUploadingAvatar}
+              className="inline-flex min-h-9 items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Remover foto
+            </button>
+          )}
+        </div>
+      </section>
+
+      {avatarError && (
+        <Alert variant="destructive">
+          <AlertDescription>{avatarError}</AlertDescription>
+        </Alert>
+      )}
+
+      <section aria-labelledby="dados-titulo" className="space-y-6">
+        <h2 id="dados-titulo" className="text-lg font-semibold">
+          Dados pessoais
+        </h2>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {success && (
+          <Alert>
+            <AlertDescription>Perfil atualizado com sucesso.</AlertDescription>
+          </Alert>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-6"
+          noValidate
+        >
+          <div className="space-y-2">
+            <Label htmlFor="bio" className="text-sm font-medium">
+              Bio
+            </Label>
+            <textarea
+              id="bio"
+              rows={3}
+              placeholder="Conte um pouco sobre você"
+              aria-invalid={errors.bio ? true : undefined}
+              aria-describedby={errors.bio ? "bio-erro" : undefined}
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+              {...register("bio")}
+              disabled={isSaving}
+            />
+            {errors.bio && (
+              <p id="bio-erro" className="text-sm text-destructive">
+                {errors.bio.message}
+              </p>
+            )}
           </div>
 
-          {avatarError && (
-            <Alert variant="destructive">
-              <AlertDescription>{avatarError}</AlertDescription>
-            </Alert>
-          )}
+          <div className="space-y-2">
+            <Label htmlFor="phone" className="text-sm font-medium">
+              Telefone
+            </Label>
+            <Input
+              id="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+55 11 91234-5678"
+              aria-invalid={errors.phone ? true : undefined}
+              aria-describedby={errors.phone ? "phone-erro" : undefined}
+              {...register("phone")}
+              disabled={isSaving}
+            />
+            {errors.phone && (
+              <p id="phone-erro" className="text-sm text-destructive">
+                {errors.phone.message}
+              </p>
+            )}
+          </div>
 
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {success && (
-            <Alert>
-              <AlertDescription>Perfil atualizado com sucesso.</AlertDescription>
-            </Alert>
-          )}
+          <div className="space-y-2">
+            <Label htmlFor="website" className="text-sm font-medium">
+              Website
+            </Label>
+            <Input
+              id="website"
+              type="url"
+              autoComplete="url"
+              placeholder="https://seusite.com"
+              aria-invalid={errors.website ? true : undefined}
+              aria-describedby={errors.website ? "website-erro" : undefined}
+              {...register("website")}
+              disabled={isSaving}
+            />
+            {errors.website && (
+              <p id="website-erro" className="text-sm text-destructive">
+                {errors.website.message}
+              </p>
+            )}
+          </div>
 
-          <form
-            onSubmit={(e) => {
-              void handleSubmit(onSubmit)(e);
-            }}
-            className="space-y-4"
-            noValidate
-          >
-            <div>
-              <Label htmlFor="bio" className="mb-2 block text-sm font-medium">
-                Bio
-              </Label>
-              <textarea
-                id="bio"
-                rows={3}
-                placeholder="Conte um pouco sobre você"
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                {...register("bio")}
-                disabled={isSaving}
-              />
-              {errors.bio && <p className="mt-1 text-sm text-destructive">{errors.bio.message}</p>}
-            </div>
-
-            <div>
-              <Label htmlFor="phone" className="mb-2 block text-sm font-medium">
-                Telefone
-              </Label>
-              <Input
-                id="phone"
-                placeholder="+55 11 91234-5678"
-                {...register("phone")}
-                disabled={isSaving}
-              />
-              {errors.phone && (
-                <p className="mt-1 text-sm text-destructive">{errors.phone.message}</p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="website" className="mb-2 block text-sm font-medium">
-                Website
-              </Label>
-              <Input
-                id="website"
-                placeholder="https://seusite.com"
-                {...register("website")}
-                disabled={isSaving}
-              />
-              {errors.website && (
-                <p className="mt-1 text-sm text-destructive">{errors.website.message}</p>
-              )}
-            </div>
-
-            <Button type="submit" disabled={isSaving}>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isSaving} className="min-h-11 w-full sm:w-auto">
               {isSaving ? "Salvando..." : "Salvar alterações"}
             </Button>
-          </form>
-        </CardContent>
-      </Card>
+          </div>
+        </form>
+      </section>
+
+      <ActivityFeed />
     </div>
   );
 }

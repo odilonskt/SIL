@@ -25,9 +25,7 @@ type FeatureKey =
   | "marketplaces";
 
 export type Cell =
-  | { kind: "bool"; value: boolean }
-  | { kind: "limit"; value: number | null }
-  | { kind: "text" };
+  { kind: "bool"; value: boolean } | { kind: "limit"; value: number | null } | { kind: "text" };
 
 /** Linha só existe se o backend expõe o campo em todos os planos; `null` num limite = ilimitado. */
 export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
@@ -124,7 +122,7 @@ export function PricingMatrix() {
   if (!plans) {
     return (
       <p role="status" className="text-center text-muted-foreground">
-        …
+        {t.has("loading") ? t("loading") : "…"}
       </p>
     );
   }
@@ -135,6 +133,7 @@ export function PricingMatrix() {
 
   const number = new Intl.NumberFormat(locale);
   const tierName = (p: Plan) => (t.has(`tiers.${p.tier}`) ? t(`tiers.${p.tier}`) : p.name);
+  const rows = buildRows(visible);
 
   const renderCell = (c: Cell) => {
     if (c.kind === "text") return t("marketplacesValue");
@@ -152,85 +151,97 @@ export function PricingMatrix() {
   };
 
   return (
-    <div>
-      <div role="group" aria-label={t("cycleLabel")} className="mb-6 flex justify-center gap-2">
-        {(["MONTHLY", "YEARLY"] as const).map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={cycle === c}
-            onClick={() => setCycle(c)}
-            className={buttonVariants({ variant: cycle === c ? "default" : "outline", size: "sm" })}
-          >
-            {t(c === "MONTHLY" ? "monthly" : "yearly")}
-          </button>
-        ))}
+    <div className="space-y-8">
+      <div role="group" aria-label={t("cycleLabel")} className="flex justify-center">
+        <div className="inline-flex rounded-lg border border-border p-1">
+          {(["MONTHLY", "YEARLY"] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={cycle === c}
+              onClick={() => setCycle(c)}
+              className={cn(
+                "min-h-11 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                cycle === c
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t(c === "MONTHLY" ? "monthly" : "yearly")}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] border-collapse text-start text-sm">
-          <caption className="sr-only">{t("caption")}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="p-3 text-start font-semibold">
-                {t("feature")}
-              </th>
-              {visible.map((p) => (
-                <th key={p.id} scope="col" className="p-3 text-start align-top font-semibold">
-                  <span className="block">{tierName(p)}</span>
-                  {p.tier === RECOMMENDED_TIER && (
-                    <span className="mt-1 inline-block rounded-md border border-border px-2 py-0.5 text-xs">
+      <h2 className="sr-only">{t("caption")}</h2>
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map((p, i) => {
+          const headingId = `plan-${p.id}`;
+          const savings = p.billingCycle === "YEARLY" ? yearlySavingsPercent(plans, p.tier) : null;
+          const recommended = p.tier === RECOMMENDED_TIER;
+          return (
+            <li key={p.id}>
+              <article
+                aria-labelledby={headingId}
+                className={cn(
+                  "flex h-full flex-col rounded-xl border bg-card p-6 transition-shadow duration-200 ease-out motion-safe:hover:shadow-md",
+                  recommended ? "border-primary ring-1 ring-primary" : "border-border"
+                )}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 id={headingId} className="text-lg font-semibold">
+                    {tierName(p)}
+                  </h3>
+                  {recommended && (
+                    <span className="rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
                       {t("recommended")}
                     </span>
                   )}
-                  <span className="mt-2 block text-lg">
-                    {p.priceInCents === 0 ? (
-                      t("free")
-                    ) : (
-                      <>
-                        {formatPlanPrice(locale, p.priceInCents)}
-                        <span className="text-sm font-normal text-muted-foreground">
-                          {p.billingCycle === "YEARLY" ? t("perYear") : t("perMonth")}
-                        </span>
-                      </>
-                    )}
-                  </span>
-                  {p.billingCycle === "YEARLY" &&
-                    (() => {
-                      const savings = yearlySavingsPercent(plans, p.tier);
-                      return savings === null ? null : (
-                        <span className="mt-1 block text-xs font-medium text-emerald-600">
-                          {t("savings", { percent: savings })}
-                        </span>
-                      );
-                    })()}
-                  <Link
-                    href={p.tier === "FREE" ? "/register" : `/register?plan=${p.tier}`}
-                    className={cn(buttonVariants({ size: "sm" }), "mt-3")}
-                  >
-                    {p.tier === "FREE" ? nav("ctaPrimary") : t("ctaPaid")}
-                  </Link>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {buildRows(visible).map((row) => (
-              <tr key={row.key} className="border-t border-border">
-                <th scope="row" className="p-3 text-start font-medium">
-                  {t(row.key)}
-                </th>
-                {row.cells.map((c, i) => (
-                  <td key={visible[i].id} className="p-3">
-                    {renderCell(c)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-4 text-center text-sm text-muted-foreground">{t("currencyNote")}</p>
+                </div>
+
+                <p className="mt-4 text-3xl font-semibold tracking-tight">
+                  {p.priceInCents === 0 ? (
+                    t("free")
+                  ) : (
+                    <>
+                      {formatPlanPrice(locale, p.priceInCents)}
+                      <span className="ms-1 text-sm font-normal text-muted-foreground">
+                        {p.billingCycle === "YEARLY" ? t("perYear") : t("perMonth")}
+                      </span>
+                    </>
+                  )}
+                </p>
+                {savings !== null && (
+                  <p className="mt-1 text-sm font-medium text-success">
+                    {t("savings", { percent: savings })}
+                  </p>
+                )}
+
+                <Link
+                  href={p.tier === "FREE" ? "/register" : `/register?plan=${p.tier}`}
+                  aria-describedby={headingId}
+                  className={cn(
+                    buttonVariants({ size: "lg", variant: recommended ? "default" : "outline" }),
+                    "mt-6 w-full"
+                  )}
+                >
+                  {p.tier === "FREE" ? nav("ctaPrimary") : t("ctaPaid")}
+                </Link>
+
+                <dl className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
+                  {rows.map((row) => (
+                    <div key={row.key} className="flex items-start justify-between gap-4">
+                      <dt className="text-muted-foreground">{t(row.key)}</dt>
+                      <dd className="text-end font-medium">{renderCell(row.cells[i])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-center text-sm text-muted-foreground">{t("currencyNote")}</p>
     </div>
   );
 }
