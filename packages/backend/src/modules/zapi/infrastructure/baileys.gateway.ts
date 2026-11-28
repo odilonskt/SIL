@@ -6,6 +6,7 @@ import {
   ZapiChannelAuth,
   ZapiChannelStatus,
   ZapiCredential,
+  ZapiGroup,
   ZapiResult,
 } from '../domain/zapi.types';
 import { BaileysSessionManager, NotConnectedError } from './baileys-session.manager';
@@ -59,6 +60,17 @@ export class BaileysGateway extends ZapiGateway {
       return { ok: true, data: { imageDataUrl: qr ? await toDataURL(qr, { margin: 1 }) : null } };
     } catch {
       return { ok: false, reason: 'unexpected' };
+    }
+  }
+
+  async listGroups(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiGroup[]>> {
+    try {
+      return { ok: true, data: await this.sessions.groups(auth.channelId) };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: error instanceof NotConnectedError ? 'not_connected' : 'unexpected',
+      };
     }
   }
 

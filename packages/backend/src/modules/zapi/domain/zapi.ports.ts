@@ -1,5 +1,11 @@
 import { Reservation, ZapiSendPolicy } from './send-policy';
-import { ZapiChannelAuth, ZapiChannelStatus, ZapiCredential, ZapiResult } from './zapi.types';
+import {
+  ZapiChannelAuth,
+  ZapiChannelStatus,
+  ZapiCredential,
+  ZapiGroup,
+  ZapiResult,
+} from './zapi.types';
 
 /**
  * Portas do domínio: o que a aplicação precisa do mundo de fora. São classes abstratas (e não interfaces) para
@@ -13,6 +19,8 @@ export abstract class ZapiGateway {
   abstract channelStatus(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiChannelStatus>>;
   /** QR Code (imagem em data URL) para escanear em WhatsApp > Aparelhos conectados; `null` se já conectado. */
   abstract pairingQr(auth: ZapiChannelAuth): Promise<ZapiResult<{ imageDataUrl: string | null }>>;
+  /** Grupos que o número conectado enxerga, com o papel dele em cada um (admin, só-admin-fala). */
+  abstract listGroups(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiGroup[]>>;
   abstract sendToGroup(
     credential: ZapiCredential,
     message: { text: string; imageUrl?: string },

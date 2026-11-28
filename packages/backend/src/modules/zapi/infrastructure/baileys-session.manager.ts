@@ -2,7 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { AnyMessageContent, WASocket } from 'baileys';
 import { CredentialCryptoService } from '../../shared/crypto/credential-crypto.service';
 import { RedisService } from '../../shared/redis/redis.service';
+import { ZapiGroup } from '../domain/zapi.types';
 import { BaileysAuthLib, loadAuthState } from './baileys-auth-state';
+import { RawGroup, toZapiGroups } from './baileys-groups';
 
 type BaileysModule = typeof import('baileys');
 
@@ -15,6 +17,8 @@ const SESSION_TTL_SECONDS = 90 * 24 * 3600;
 const POLL_MS = 250;
 const LOGGED_OUT = 401;
 const MAX_RECONNECTS = 5;
+// Evita martelar o WhatsApp (clique duplo, tela reabrindo): a lista de grupos vale por alguns segundos.
+const GROUPS_CACHE_MS = 10_000;
 
 /** Sem sessão aberta para este usuário (nunca pareou, saiu ou ainda conectando). */
 export class NotConnectedError extends Error {}
@@ -49,6 +53,7 @@ const silentLogger = {
 export class BaileysSessionManager {
   private readonly logger = new Logger(BaileysSessionManager.name);
   private readonly sessions = new Map<string, Session>();
+  private readonly groupsCache = new Map<string, { at: number; groups: ZapiGroup[] }>();
   private lib?: Promise<BaileysModule>;
 
   constructor(
@@ -76,6 +81,25 @@ export class BaileysSessionManager {
       throw new Error('QR Code não gerado a tempo');
     }
     return session.qr;
+  }
+
+  /** Grupos que o número conectado enxerga, com o papel dele em cada um. Lança `NotConnectedError` sem sessão. */
+  async groups(userId: string): Promise<ZapiGroup[]> {
+    const session = await this.ensure(userId, false);
+    if (session) {
+      await this.waitFor(session, () => session.connected, 10_000);
+    }
+    if (!session?.connected || !session.sock) {
+      throw new NotConnectedError();
+    }
+    const cached = this.groupsCache.get(userId);
+    if (cached && Date.now() - cached.at < GROUPS_CACHE_MS) {
+      return cached.groups;
+    }
+    const raw = await session.sock.groupFetchAllParticipating();
+    const groups = toZapiGroups(raw as unknown as Record<string, RawGroup>, session.sock.user ?? {});
+    this.groupsCache.set(userId, { at: Date.now(), groups });
+    return groups;
   }
 
   async send(userId: string, jid: string, content: AnyMessageContent): Promise<string> {
