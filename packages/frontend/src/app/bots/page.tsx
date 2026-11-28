@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { BotsAdminPage } from "@/components/bots/bots-admin-page";
+import { BotsHub } from "@/components/bots/bots-hub";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +18,10 @@ export default async function BotsPage() {
   const t = await getTranslations("PageTitles");
   return (
     <DashboardShell title={t("bots")}>
-      <BotsAdminPage />
+      <div className="mx-auto max-w-5xl space-y-10">
+        <BotsHub />
+        <BotsAdminPage />
+      </div>
     </DashboardShell>
   );
 }
