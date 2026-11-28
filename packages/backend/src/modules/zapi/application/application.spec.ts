@@ -5,7 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DEFAULT_SEND_POLICY } from '../domain/send-policy';
-import { ZapiCredential } from '../domain/zapi.types';
+import { ZapiCredential, ZapiGroup } from '../domain/zapi.types';
 import { ZapiConnectionService } from './zapi-connection.service';
 import { ZapiSendService } from './zapi-send.service';
 
@@ -14,6 +14,13 @@ const credential: ZapiCredential = {
   groupId: '120363019502650977-group',
   adminDeclaredAt: '2026-11-18T12:00:00Z',
   botPhone: '5531999990000',
+};
+const GROUP_OK: ZapiGroup = {
+  id: `${credential.groupId}@g.us`,
+  name: 'Ofertas SIL',
+  size: 120,
+  botIsAdmin: true,
+  adminOnlyMessages: true,
 };
 const context = { userId: 'u1', connectionId: 'c1' };
 
@@ -127,7 +134,7 @@ describe('ZapiSendService.publishToGroup', () => {
 const QR_PNG = 'data:image/png;base64,AAAA';
 
 function connectionService(
-  opts: { canUse?: boolean; connected?: boolean } = {},
+  opts: { canUse?: boolean; connected?: boolean; groups?: ZapiGroup[] } = {},
 ) {
   const access = {
     assertCanUse:
@@ -145,6 +152,7 @@ function connectionService(
       },
     }),
     pairingQr: jest.fn().mockResolvedValue({ ok: true, data: { imageDataUrl: QR_PNG } }),
+    listGroups: jest.fn().mockResolvedValue({ ok: true, data: opts.groups ?? [GROUP_OK] }),
   };
   const connections = {
     create: jest
@@ -167,12 +175,10 @@ const connectInput = {
   channelId: credential.channelId,
   groupId: credential.groupId,
   label: 'Ofertas',
-  botIsAdmin: true,
-  adminOnlyMessages: true,
 };
 
 describe('ZapiConnectionService', () => {
-  it('conecta com a declaração, grava a data dela e o número do canal', async () => {
+  it('conecta o grupo conferido no WhatsApp, grava a data e o número do canal', async () => {
     const { service, connections } = connectionService();
     await service.connect('u1', connectInput);
     expect(connections.create).toHaveBeenCalledWith(
@@ -187,12 +193,24 @@ describe('ZapiConnectionService', () => {
     );
   });
 
-  it('sem declarar as duas condições: 422 com os motivos, sem falar com o Omni nem gravar', async () => {
-    const { service, gateway, connections } = connectionService();
-    await expect(
-      service.connect('u1', { ...connectInput, adminOnlyMessages: false }),
-    ).rejects.toThrow(UnprocessableEntityException);
-    expect(gateway.channelStatus).not.toHaveBeenCalled();
+  it.each([
+    ['número não é admin', { botIsAdmin: false }, 'BOT_NOT_ADMIN'],
+    ['qualquer um pode falar', { adminOnlyMessages: false }, 'GROUP_NOT_ADMIN_ONLY'],
+  ])('%s: 422 com o motivo e nada é gravado', async (_name, change, code) => {
+    const { service, connections } = connectionService({ groups: [{ ...GROUP_OK, ...change }] });
+    const error = await service.connect('u1', connectInput).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(JSON.stringify((error as UnprocessableEntityException).getResponse())).toContain(code);
+    expect(connections.create).not.toHaveBeenCalled();
+  });
+
+  it('grupo que o número não enxerga: 422 GROUP_NOT_FOUND, nada é gravado', async () => {
+    const { service, connections } = connectionService({ groups: [] });
+    const error = await service.connect('u1', connectInput).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(JSON.stringify((error as UnprocessableEntityException).getResponse())).toContain(
+      'GROUP_NOT_FOUND',
+    );
     expect(connections.create).not.toHaveBeenCalled();
   });
 
@@ -252,6 +270,53 @@ describe('ZapiConnectionService', () => {
       approved: false,
       problems: [{ code: 'CHANNEL_DISCONNECTED' }],
     });
+  });
+
+  describe('groups (o que o número enxerga)', () => {
+    it('devolve cada grupo com o veredito e marca o que já está conectado', async () => {
+      const other = { ...GROUP_OK, id: '120363000000000002@g.us', name: 'Outro', botIsAdmin: false };
+      const { service, connections } = connectionService({ groups: [GROUP_OK, other] });
+      connections.listCredentials.mockResolvedValue([credential]);
+      const result = await service.groups('u1', { channelId: credential.channelId });
+      expect(result).toEqual([
+        expect.objectContaining({ id: GROUP_OK.id, eligible: true, alreadyConnected: true, problems: [] }),
+        expect.objectContaining({
+          id: other.id,
+          eligible: false,
+          alreadyConnected: false,
+          problems: [expect.objectContaining({ code: 'BOT_NOT_ADMIN' })],
+        }),
+      ]);
+    });
+
+    it('sem termo/plano: 403 antes de falar com o WhatsApp', async () => {
+      const { service, gateway } = connectionService({ canUse: false });
+      await expect(service.groups('u1', { channelId: credential.channelId })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(gateway.listGroups).not.toHaveBeenCalled();
+    });
+
+    it('canal desconectado: 400 com orientação do QR Code', async () => {
+      const { service, gateway } = connectionService();
+      gateway.listGroups.mockResolvedValue({ ok: false, reason: 'not_connected' });
+      await expect(service.groups('u1', { channelId: credential.channelId })).rejects.toThrow(
+        /QR Code/,
+      );
+    });
+  });
+
+  it('verify reprova quando o número perdeu o admin do grupo', async () => {
+    const { service } = connectionService({ groups: [{ ...GROUP_OK, botIsAdmin: false }] });
+    const result = await service.verify('u1', 'c1');
+    expect(result.approved).toBe(false);
+    expect(result.problems).toEqual([expect.objectContaining({ code: 'BOT_NOT_ADMIN' })]);
+  });
+
+  it('verify reprova quando o número saiu do grupo', async () => {
+    const { service } = connectionService({ groups: [] });
+    const result = await service.verify('u1', 'c1');
+    expect(result.problems).toEqual([expect.objectContaining({ code: 'GROUP_NOT_FOUND' })]);
   });
 
   it('verify e remove de conexão que não é do usuário: 404', async () => {

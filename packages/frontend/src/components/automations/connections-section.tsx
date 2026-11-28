@@ -3,10 +3,11 @@
 import { useState } from "react";
 
 import { MoreHorizontal, Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BrandMark, getChannelLogo } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -21,9 +22,13 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { safeExternalRedirect } from "@/lib/safe-redirect";
 
-import { ConnectionFormDialog } from "./connection-form-dialog";
 import { TikTokShopPanel } from "./tiktok-shop-panel";
 import { PLATFORM_LABEL, type SocialConnection } from "./types";
+
+// O formulário (react-hook-form + zod + seletor) só pesa quando o usuário clica em "Conectar canal".
+const ConnectionFormDialog = dynamic(() =>
+  import("./connection-form-dialog").then((m) => m.ConnectionFormDialog)
+);
 
 interface ConnectionsSectionProps {
   readonly connections: SocialConnection[];
@@ -137,7 +142,11 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <BrandMark name={PLATFORM_LABEL[connection.platform]} size={24} />
+                    <BrandMark
+                      name={PLATFORM_LABEL[connection.platform]}
+                      src={getChannelLogo(connection.platform)}
+                      size={24}
+                    />
                     <span className="font-medium">{connection.label}</span>
                     <Badge variant="outline">{PLATFORM_LABEL[connection.platform]}</Badge>
                     {!connection.isActive && <Badge variant="secondary">Pausado</Badge>}
@@ -205,11 +214,9 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
           ))}
       </CardContent>
 
-      <ConnectionFormDialog
-        open={isFormOpen}
-        onOpenChange={setIsFormOpen}
-        onCreated={() => onChanged()}
-      />
+      {isFormOpen && (
+        <ConnectionFormDialog open onOpenChange={setIsFormOpen} onCreated={() => onChanged()} />
+      )}
 
       <ConfirmDialog
         open={removing !== null}

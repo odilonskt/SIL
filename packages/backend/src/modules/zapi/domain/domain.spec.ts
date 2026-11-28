@@ -1,4 +1,4 @@
-import { describeProblems, findDeclarationProblems } from './group-eligibility';
+import { describeGroupProblems, findGroupProblems, sameGroup } from './group-eligibility';
 import {
   DEFAULT_SEND_POLICY,
   brazilClock,
@@ -8,26 +8,33 @@ import {
 } from './send-policy';
 import { isValidChannelAuth, isValidGroupId, parseZapiCredential } from './zapi-credential';
 
-describe('findDeclarationProblems (bot admin + só admin fala, por declaração)', () => {
-  it('aprova quando o cliente declara as duas condições', () => {
-    expect(findDeclarationProblems({ botIsAdmin: true, adminOnlyMessages: true })).toEqual([]);
+describe('findGroupProblems (bot admin + só admin fala, lidos no WhatsApp)', () => {
+  it('aprova quando o número é admin e só admins falam', () => {
+    expect(findGroupProblems({ botIsAdmin: true, adminOnlyMessages: true })).toEqual([]);
   });
 
-  it('recusa cada condição não declarada e acumula', () => {
-    expect(findDeclarationProblems({ botIsAdmin: false, adminOnlyMessages: true })).toEqual([
-      'BOT_NOT_ADMIN_DECLARED',
+  it('recusa cada condição e acumula', () => {
+    expect(findGroupProblems({ botIsAdmin: false, adminOnlyMessages: true })).toEqual([
+      'BOT_NOT_ADMIN',
     ]);
-    expect(findDeclarationProblems({ botIsAdmin: true, adminOnlyMessages: false })).toEqual([
-      'GROUP_NOT_ADMIN_ONLY_DECLARED',
+    expect(findGroupProblems({ botIsAdmin: true, adminOnlyMessages: false })).toEqual([
+      'GROUP_NOT_ADMIN_ONLY',
     ]);
-    const both = findDeclarationProblems({ botIsAdmin: false, adminOnlyMessages: false });
-    expect(both).toHaveLength(2);
-    expect(describeProblems(both)).toHaveLength(2);
+    const both = findGroupProblems({ botIsAdmin: false, adminOnlyMessages: false });
+    expect(both).toEqual(['BOT_NOT_ADMIN', 'GROUP_NOT_ADMIN_ONLY']);
+    expect(describeGroupProblems(both).every((p) => p.message.length > 0)).toBe(true);
   });
 
   it('só `true` de verdade vale (nada de valor truthy)', () => {
-    const loose = { botIsAdmin: 'true', adminOnlyMessages: 1 } as never;
-    expect(findDeclarationProblems(loose)).toHaveLength(2);
+    const loose = { botIsAdmin: 'yes', adminOnlyMessages: 1 } as never;
+    expect(findGroupProblems(loose)).toHaveLength(2);
+  });
+});
+
+describe('sameGroup', () => {
+  it('compara o JID inteiro com a parte numérica guardada', () => {
+    expect(sameGroup('120363000000000001@g.us', '120363000000000001')).toBe(true);
+    expect(sameGroup('120363000000000001@g.us', '120363000000000002@g.us')).toBe(false);
   });
 });
 

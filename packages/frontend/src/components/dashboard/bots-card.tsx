@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { zapiApi } from "@/components/zapi/zapi-api";
+import { getApiErrorStatus } from "@/lib/errors";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 import { useLoad } from "./use-load";
@@ -16,6 +17,7 @@ import { useLoad } from "./use-load";
 /** Conectado = há conexão ativa em /zapi/connections, a mesma lista da tela /bots/whatsapp. */
 export function BotsCard() {
   const t = useTranslations("DashboardHome");
+  const tPlan = useTranslations("Dashboard");
   const { state, retry } = useLoad(zapiApi.listConnections);
 
   let body;
@@ -27,7 +29,13 @@ export function BotsCard() {
       </>
     );
   } else if (state.status === "error") {
-    body = <LoadError message={t("botsError")} onRetry={retry} retryLabel={t("retry")} />;
+    // 403 = o plano não inclui o recurso: aviso calmo, não erro (a tela /bots/whatsapp faz o mesmo).
+    body =
+      getApiErrorStatus(state.error) === 403 ? (
+        <p className="text-sm text-muted-foreground">{tPlan("planUnavailable")}</p>
+      ) : (
+        <LoadError message={t("botsError")} onRetry={retry} retryLabel={t("retry")} />
+      );
   } else {
     const connected = state.data.some((connection) => connection.isActive);
     body = (

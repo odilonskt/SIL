@@ -830,7 +830,11 @@
       "EXPIRED": "Expired",
       "INACTIVE": "Inactive"
     },
-    "planSubscribe": "Subscribe to a plan",
+    "planSeePlans": "See plans",
+    "planStartingAt": "From {price} per month",
+    "planPrice": "{cycle, select, YEARLY {{price} per year} other {{price} per month}}",
+    "planOnRequest": "On request",
+    "planExpires": "due {date}",
     "planManage": "Manage plan",
     "planError": "We could not load your plan. Check your connection and try again.",
     "retry": "Try again",
@@ -1152,6 +1156,42 @@
         "outOfRange": "{label}: value out of range",
         "outOfRangeWithLimits": "{label}: value out of range ({min} to {max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "Show {field}",
+    "opensNewTab": "(opens in a new tab)",
+    "marketplaces": "Marketplaces",
+    "channels": "Channels",
+    "channelsTitle": "Posting channels",
+    "channelsHint": "Each channel's keys are asked for when you connect it, with that channel's own step-by-step guide.",
+    "connectChannel": "Connect channel",
+    "needName": "Give this connection a name",
+    "helpWhere": "Get the key in the {store} affiliate dashboard.",
+    "helpLink": "Where to find it",
+    "fillRequired": "Fill in all required fields to save.",
+    "saved": "{store}: details saved.",
+    "savedMasked": "{store}: key saved ({mask}). For your safety, it is not shown again."
+  },
+  "Zapi": {
+    "loadError": "Could not load the WhatsApp connection.",
+    "retry": "Try again",
+    "planTitle": "WhatsApp groups are not in your plan",
+    "planBody": "This feature is part of the plans that include sending to WhatsApp groups. Your other channels keep working as usual.",
+    "seePlans": "See plans",
+    "qrNeedsConsent": "Accept the risk notice (step 1) to unlock the QR Code.",
+    "groupNeedsPairing": "Connect the number (step 2) to unlock this step.",
+    "groupNeedsId": "Enter the group identifier.",
+    "groupIdInvalid": "The group identifier must have 5 to 100 characters: letters, numbers, @, dot, hyphen or underscore.",
+    "groupNeedsLabel": "Give this connection a name.",
+    "protection": {
+      "title": "Number protection",
+      "intro": "These rules reduce the risk of the number being blocked, but do not guarantee it will not be.",
+      "daily": "Up to {count} messages per day on your plan (Brasilia time).",
+      "hourly": "Up to {count} messages per hour on each channel.",
+      "gap": "At least {seconds} seconds between messages, plus a random variation of up to {jitter} seconds.",
+      "quiet": "No messages between {start} and {end} (night quiet hours).",
+      "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up)."
     }
   }
 }

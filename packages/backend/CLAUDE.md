@@ -56,10 +56,12 @@ extend an existing service instead of reimplementing its rules.
   or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **The only
   owner-approved exception is module `modules/zapi/`:** Baileys (QR Code) for groups (`WHATSAPP_ZAPI`), one session per
   user, encrypted in Redis (DDD layers: `domain`,
-  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, declared bot admin + admins-only
-  group, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Owner-approved since 2026-11-18: monitoring WhatsApp groups
+  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, bot admin + admins-only group
+  verified from WhatsApp, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Owner-approved since 2026-11-18: monitoring WhatsApp groups
   and page scanning for offers (`modules/offer-monitor/`, change `add-offer-monitor`), always behind the same anti-ban limits; the
-  scanner never fetches store product pages (data comes from the official provider APIs) and stops at the first CAPTCHA or block.
+  monitor never fetches store product pages (BR-MON-006; its data comes from the official provider APIs) and stops at the first CAPTCHA or block.
+  Only the preview of a link the user pasted reads the product page (`marketplace/product-page-scanner.service.ts`): allowed store domains only,
+  after the official API, via the shared polite fetch `shared/http/polite-fetch.ts`.
 - **Shared**: `shared/prisma/prisma.service.ts` is the only Prisma client. `shared/plan-access/plan-access.service.ts`
   centralizes plan limits (`assertUserActive`, `hasApiAccess`): route plan-gated logic through it.
   `shared/crypto/credential-crypto.service.ts` encrypts stored third-party credentials;

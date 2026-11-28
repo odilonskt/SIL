@@ -1,36 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
+import { formatPlanPrice, lowestPaidMonthly } from "@/components/pricing/pricing-matrix";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getMySubscription } from "@/lib/api";
+import { getMySubscription, getPlans } from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/errors";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 import { useLoad } from "./use-load";
 
-/** Plano e situação vindos de /payments/me; a assinatura e o checkout ficam em /settings/billing. */
+/**
+ * Plano de /payments/me e, sem plano, o menor mensal pago de /payments/plans; nenhum valor é digitado aqui.
+ * Assinatura e checkout ficam em /settings/billing; a lista de planos, em /precos.
+ */
 export function PlanCard() {
   const t = useTranslations("DashboardHome");
-  const { state, retry } = useLoad(getMySubscription);
+  const locale = useLocale();
+  const { state: subState, retry } = useLoad(getMySubscription);
+  const { state: plansState } = useLoad(getPlans);
 
   let body;
-  if (state.status === "loading") {
+  if (subState.status === "error") {
+    body = (
+      <LoadError
+        message={getApiErrorMessage(subState.error, t("planError"))}
+        onRetry={retry}
+        retryLabel={t("retry")}
+      />
+    );
+  } else if (subState.status === "loading" || plansState.status === "loading") {
     body = (
       <>
         <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-5 w-32" />
         <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
       </>
     );
-  } else if (state.status === "error") {
-    body = <LoadError message={t("planError")} onRetry={retry} retryLabel={t("retry")} />;
   } else {
-    const subscription = state.data.subscription;
-    const isPaid = subscription !== null && subscription.plan.tier !== "FREE";
+    const { subscription } = subState.data;
+    const plan = subscription && subscription.plan.tier !== "FREE" ? subscription.plan : null;
+    // Sem plano e sem preço (falha em /payments/plans ou nenhum plano pago): só o botão, sem valor.
+    const lowest = plansState.status === "ready" ? lowestPaidMonthly(plansState.data) : null;
+    // O contrato de Plan diz number, mas um plano sob consulta pode vir sem preço.
+    const cents: number | null = plan?.priceInCents ?? null;
     body = (
       <>
         <div className="flex flex-wrap items-center gap-2">
@@ -41,18 +59,37 @@ export function PlanCard() {
             </Badge>
           )}
         </div>
+        {plan && (
+          <p className="text-sm text-muted-foreground">
+            {cents === null
+              ? t("planOnRequest")
+              : t("planPrice", {
+                  price: formatPlanPrice(locale, cents),
+                  cycle: plan.billingCycle,
+                })}
+            {subscription?.expiresAt &&
+              ` · ${t("planExpires", {
+                date: new Date(subscription.expiresAt).toLocaleDateString(locale),
+              })}`}
+          </p>
+        )}
+        {!plan && lowest && (
+          <p className="text-sm text-muted-foreground">
+            {t("planStartingAt", { price: formatPlanPrice(locale, lowest.priceInCents) })}
+          </p>
+        )}
         <Link
-          href="/settings/billing"
-          className={buttonVariants({ variant: isPaid ? "outline" : "default" })}
+          href={plan ? "/settings/billing" : "/precos"}
+          className={buttonVariants({ variant: plan ? "outline" : "default" })}
         >
-          {isPaid ? t("planManage") : t("planSubscribe")}
+          {plan ? t("planManage") : t("planSeePlans")}
         </Link>
       </>
     );
   }
 
   return (
-    <Card className={CARD} aria-busy={state.status === "loading"}>
+    <Card className={CARD} aria-busy={subState.status === "loading"}>
       <CardHeader className={CARD_HEADER}>
         <CardTitle className="text-base">{t("planTitle")}</CardTitle>
       </CardHeader>

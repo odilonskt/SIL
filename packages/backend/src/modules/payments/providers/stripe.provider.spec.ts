@@ -81,6 +81,8 @@ describe('StripeProvider', () => {
       const { provider } = build({ STRIPE_SECRET_KEY: undefined });
 
       await expect(provider.createCheckout(params)).rejects.toThrow(ServiceUnavailableException);
+      // A mensagem que chega ao usuário não revela o nome da variável de ambiente.
+      await expect(provider.createCheckout(params)).rejects.toThrow(/^Pagamento indisponível/);
     });
 
     it('envia o Payment.id em client_reference_id, metadata e payment_intent_data, com Idempotency-Key derivada', async () => {

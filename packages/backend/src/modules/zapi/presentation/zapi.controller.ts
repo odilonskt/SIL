@@ -82,6 +82,16 @@ export class ZapiController {
     return this.connections.connect(user.userId, { ...this.channelOf(user), ...dto });
   }
 
+  @ApiOperation({
+    summary:
+      'Grupos que o número conectado enxerga, com o veredito (é admin? só admins falam?) lido no WhatsApp',
+  })
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Get('groups')
+  groups(@CurrentUser() user: AuthenticatedUser) {
+    return this.connections.groups(user.userId, this.channelOf(user));
+  }
+
   @ApiOperation({ summary: 'Grupos de WhatsApp conectados pela Z-API' })
   @Get('connections')
   list(@CurrentUser() user: AuthenticatedUser) {

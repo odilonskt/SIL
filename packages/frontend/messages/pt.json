@@ -830,7 +830,11 @@
       "EXPIRED": "Expirada",
       "INACTIVE": "Inativa"
     },
-    "planSubscribe": "Assinar um plano",
+    "planSeePlans": "Ver planos",
+    "planStartingAt": "A partir de {price} por mês",
+    "planPrice": "{cycle, select, YEARLY {{price} por ano} other {{price} por mês}}",
+    "planOnRequest": "Sob consulta",
+    "planExpires": "vence em {date}",
     "planManage": "Gerenciar plano",
     "planError": "Não foi possível carregar seu plano. Verifique sua conexão e tente de novo.",
     "retry": "Tentar de novo",
@@ -1152,6 +1156,42 @@
         "outOfRange": "{label}: valor fora do limite",
         "outOfRangeWithLimits": "{label}: valor fora do limite ({min} a {max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "Mostrar {field}",
+    "opensNewTab": "(abre em nova aba)",
+    "marketplaces": "Marketplaces",
+    "channels": "Canais",
+    "channelsTitle": "Canais de divulgação",
+    "channelsHint": "As chaves de cada canal são pedidas na hora de conectá-lo, com o passo a passo do próprio canal.",
+    "connectChannel": "Conectar canal",
+    "needName": "Dê um nome pra essa conexão",
+    "helpWhere": "Pegue a chave no painel de afiliados de {store}.",
+    "helpLink": "Onde encontrar",
+    "fillRequired": "Preencha todos os campos obrigatórios para salvar.",
+    "saved": "{store}: dados salvos.",
+    "savedMasked": "{store}: chave salva ({mask}). Por segurança, ela não é mostrada de novo."
+  },
+  "Zapi": {
+    "loadError": "Não foi possível carregar a conexão com o WhatsApp.",
+    "retry": "Tentar de novo",
+    "planTitle": "O WhatsApp em grupos não está no seu plano",
+    "planBody": "Este recurso faz parte dos planos com envio para grupos de WhatsApp. Os outros canais continuam funcionando normalmente.",
+    "seePlans": "Ver planos",
+    "qrNeedsConsent": "Aceite o termo de risco (passo 1) para liberar o QR Code.",
+    "groupNeedsPairing": "Conecte o número (passo 2) para liberar este passo.",
+    "groupNeedsId": "Informe o identificador do grupo.",
+    "groupIdInvalid": "O identificador do grupo tem de 5 a 100 caracteres: letras, números, @, ponto, hífen ou sublinhado.",
+    "groupNeedsLabel": "Dê um nome para esta conexão.",
+    "protection": {
+      "title": "Proteção do número",
+      "intro": "Estas regras reduzem o risco de bloqueio do número, mas não garantem que ele não será bloqueado.",
+      "daily": "Até {count} envios por dia no seu plano (horário de Brasília).",
+      "hourly": "Até {count} envios por hora em cada canal.",
+      "gap": "Pelo menos {seconds} segundos entre um envio e outro, mais uma variação aleatória de até {jitter} segundos.",
+      "quiet": "Sem envios entre {start} e {end} (silêncio noturno).",
+      "warmup": "Número novo: até {count} envios por dia nos primeiros {days} dias (aquecimento)."
     }
   }
 }

@@ -8,48 +8,129 @@ import { renderWithIntl } from "@/test-utils/intl";
 import { BotsCard } from "./bots-card";
 import { PlanCard } from "./plan-card";
 
-jest.mock("@/lib/api", () => ({ getMySubscription: jest.fn() }));
+jest.mock("@/lib/api", () => ({ getMySubscription: jest.fn(), getPlans: jest.fn() }));
 jest.mock("@/components/zapi/zapi-api", () => ({ zapiApi: { listConnections: jest.fn() } }));
 
 const subscription = jest.mocked(client.getMySubscription);
+const plans = jest.mocked(client.getPlans);
 const connections = jest.mocked(zapiApi.listConnections);
 
-const paid = {
-  subscription: {
-    status: "ACTIVE" as const,
-    startedAt: null,
-    expiresAt: null,
-    plan: { id: "p1", tier: "PRO" as const, name: "Profissional" },
-  },
-  payments: [],
-};
+const plan = (id: string, tier: string, billingCycle: string, priceInCents: number | null) =>
+  ({ id, name: id, tier, billingCycle, priceInCents }) as never;
+const catalog = [
+  plan("Grátis", "FREE", "MONTHLY", 0),
+  plan("Anual", "STARTER", "YEARLY", 10000),
+  plan("Mensal caro", "PRO", "MONTHLY", 5990),
+  plan("Mensal barato", "STARTER", "MONTHLY", 2990),
+];
 
-beforeEach(() => jest.resetAllMocks());
+const paid = (over: object = {}, expiresAt: string | null = null) =>
+  ({
+    subscription: {
+      status: "ACTIVE" as const,
+      startedAt: null,
+      expiresAt,
+      plan: {
+        id: "p1",
+        tier: "PRO" as const,
+        name: "Profissional",
+        billingCycle: "MONTHLY" as const,
+        priceInCents: 5990,
+        ...over,
+      },
+    },
+    payments: [],
+  }) as never;
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  plans.mockResolvedValue(catalog);
+});
 
 describe("PlanCard", () => {
-  it("plano pago: nome, situação e link para gerenciar", async () => {
-    subscription.mockResolvedValue(paid as never);
+  it("com plano: nome, valor e ciclo em texto, vencimento e link para gerenciar", async () => {
+    subscription.mockResolvedValue(paid({}, "2026-12-15T12:00:00.000Z"));
     const { container } = renderWithIntl(<PlanCard />);
 
     expect(await screen.findByText("Profissional")).toBeInTheDocument();
     expect(screen.getByText("Ativa")).toBeInTheDocument();
+    expect(container).toHaveTextContent(/R\$\s59,90 por mês · vence em 15\/12\/2026/);
     expect(screen.getByRole("link", { name: "Gerenciar plano" })).toHaveAttribute(
       "href",
       "/settings/billing"
     );
+    expect(container).not.toHaveTextContent("A partir de");
     await expectNoA11yViolations(container);
   });
 
-  it("FREE ou sem assinatura: convida a assinar", async () => {
-    subscription.mockResolvedValue({ subscription: null, payments: [] });
-    renderWithIntl(<PlanCard />);
+  it("plano anual mostra por ano; sem vencimento não mostra data", async () => {
+    subscription.mockResolvedValue(paid({ billingCycle: "YEARLY", priceInCents: 59900 }));
+    const { container } = renderWithIntl(<PlanCard />);
 
-    expect(await screen.findByText("Sem plano ativo")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Assinar um plano" })).toBeInTheDocument();
+    expect(await screen.findByText("Profissional")).toBeInTheDocument();
+    expect(container).toHaveTextContent(/R\$\s599,00 por ano/);
+    expect(container).not.toHaveTextContent("vence");
   });
 
-  it("erro: alerta curto e retry que busca de novo, sem dado inventado", async () => {
-    subscription.mockRejectedValueOnce(new Error("boom 500")).mockResolvedValue(paid as never);
+  it("plano sem preço (sob consulta): não inventa valor", async () => {
+    subscription.mockResolvedValue(paid({ priceInCents: null }));
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByText("Sob consulta")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent("R$");
+  });
+
+  it("sem assinatura: A partir de o menor mensal pago da API e link para os planos", async () => {
+    subscription.mockResolvedValue({ subscription: null, payments: [] });
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByText("Sem plano ativo")).toBeInTheDocument();
+    expect(container).toHaveTextContent(/A partir de R\$\s29,90 por mês/);
+    expect(screen.getByRole("link", { name: "Ver planos" })).toHaveAttribute("href", "/precos");
+    expect(screen.queryByRole("link", { name: "Gerenciar plano" })).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it("plano FREE conta como sem plano", async () => {
+    subscription.mockResolvedValue(paid({ tier: "FREE", name: "Grátis", priceInCents: 0 }));
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByRole("link", { name: "Ver planos" })).toBeInTheDocument();
+    expect(container).toHaveTextContent("A partir de R$");
+  });
+
+  it("sem plano e sem nenhum plano pago na API: só o botão, sem valor", async () => {
+    subscription.mockResolvedValue({ subscription: null, payments: [] });
+    plans.mockResolvedValue([catalog[0], catalog[1]]);
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByRole("link", { name: "Ver planos" })).toBeInTheDocument();
+    expect(container).not.toHaveTextContent("R$");
+  });
+
+  it("erro só em /payments/plans: sem valor, mas o botão Ver planos continua", async () => {
+    subscription.mockResolvedValue({ subscription: null, payments: [] });
+    plans.mockRejectedValue(new Error("boom 500"));
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByRole("link", { name: "Ver planos" })).toHaveAttribute(
+      "href",
+      "/precos"
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(container).not.toHaveTextContent("R$");
+  });
+
+  it("carregando: esqueleto sem texto de valor", () => {
+    subscription.mockReturnValue(new Promise(() => {}));
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(container.querySelectorAll("[class*='animate-pulse']")).toHaveLength(3);
+    expect(container).not.toHaveTextContent("R$");
+  });
+
+  it("erro na assinatura: alerta curto e retry que busca de novo, sem dado inventado", async () => {
+    subscription.mockRejectedValueOnce(new Error("boom 500")).mockResolvedValue(paid());
     const { container } = renderWithIntl(<PlanCard />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -61,6 +142,7 @@ describe("PlanCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Profissional")).toBeInTheDocument();
     expect(subscription).toHaveBeenCalledTimes(2);
+    expect(plans).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -89,5 +171,17 @@ describe("BotsCard", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Desconectado")).toBeInTheDocument();
+  });
+
+  it("403 (plano sem o recurso): aviso calmo do plano, sem alerta de erro nem retry", async () => {
+    connections.mockRejectedValue(
+      Object.assign(new Error("forbidden"), { isAxiosError: true, response: { status: 403 } }),
+    );
+    renderWithIntl(<BotsCard />);
+
+    expect(await screen.findByText("Disponível nos planos com automação.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir bots" })).toBeInTheDocument();
   });
 });

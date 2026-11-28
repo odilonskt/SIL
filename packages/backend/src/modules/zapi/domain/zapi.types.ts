@@ -25,6 +25,18 @@ export interface ZapiChannelStatus {
   isQrWhatsapp: boolean;
 }
 
+/** Um grupo que o número conectado enxerga, com o que o WhatsApp informa sobre o papel do número nele. */
+export interface ZapiGroup {
+  /** JID do grupo (`1203...@g.us`). */
+  id: string;
+  name: string;
+  size: number;
+  /** O número conectado é administrador do grupo. */
+  botIsAdmin: boolean;
+  /** Só administradores enviam mensagens (grupo "somente admins" no WhatsApp). */
+  adminOnlyMessages: boolean;
+}
+
 /** Por que uma chamada ao WhatsApp falhou. Nunca carrega detalhe de terceiro. */
 export type ZapiFailureReason =
   'network' | 'unauthorized' | 'not_found' | 'not_connected' | 'http' | 'unexpected';
