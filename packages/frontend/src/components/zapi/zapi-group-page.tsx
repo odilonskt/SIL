@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { HoverHint } from "@/components/ui/hover-hint";
 import { SkeletonRegion, Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -140,15 +141,17 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
           <p className="text-muted-foreground">
             Confere no WhatsApp se o número continua admin e se só admins enviam mensagens.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            disabled={busy}
-            onClick={() => void verify()}
-          >
-            Verificar agora
-          </Button>
+          <HoverHint text="Confere no WhatsApp, agora, se o número ainda é admin do grupo e se só admins enviam.">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              disabled={busy}
+              onClick={() => void verify()}
+            >
+              Verificar agora
+            </Button>
+          </HoverHint>
 
           <div role="status" aria-live="polite">
             {result?.approved && (
@@ -176,15 +179,17 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
           <p className="text-muted-foreground">
             O sistema deixa de publicar neste grupo. Você pode conectá-lo de novo depois.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            disabled={busy}
-            onClick={() => setConfirmingRemove(true)}
-          >
-            Remover este grupo
-          </Button>
+          <HoverHint text="Para de publicar neste grupo. Você pode conectá-lo de novo depois.">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              disabled={busy}
+              onClick={() => setConfirmingRemove(true)}
+            >
+              Remover este grupo
+            </Button>
+          </HoverHint>
         </CardContent>
       </Card>
 
