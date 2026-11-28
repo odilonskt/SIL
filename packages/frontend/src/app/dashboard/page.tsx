@@ -4,7 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
+import { BotsStatusCard } from "@/components/dashboard/bots-status-card";
 import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
+import { GroupsStatusCard } from "@/components/dashboard/groups-status-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
 import { TopProducts } from "@/components/dashboard/top-products";
@@ -38,6 +40,11 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <AnalyticsProvider>
           <RealTimeStats />
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <BotsStatusCard />
+            <GroupsStatusCard />
+          </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">

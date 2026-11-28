@@ -82,7 +82,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
       <SkipLink>{t("skipToContent")}</SkipLink>
       {sidebar ?? <AppSidebar />}
       <SidebarInset>
-        <header className="shrink-0 border-b border-border">
+        <header className="shrink-0 border-b border-border bg-background">
           <div className="flex h-16 items-center justify-between gap-2 px-gutter sm:gap-4">
             {/* min-w-0 + truncate: o título cede espaço em vez de empurrar o cabeçalho para fora da janela. */}
             <div className="flex min-w-0 items-center gap-3">
@@ -95,7 +95,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
               </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2">
               {searchForm("relative hidden items-center lg:flex", "w-72 ps-10")}
 
               <LanguageSwitcher />

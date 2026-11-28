@@ -1,27 +1,34 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuItem,
-} from "@radix-ui/react-dropdown-menu";
 import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getAvatarUrl } from "@/lib/api";
 
 import { useAuth } from "./auth-provider";
 
-// sonarjs/function-return-type flags the idiomatic React "return null when
-// there's nothing to render" early-return against the JSX return below —
-// this is a standard, intentional pattern (declared explicitly via the
-// return type), not an inconsistency to fix.
+const itemClass = "flex cursor-pointer items-center gap-3 px-3 py-2 text-sm";
 
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+/** Menu da conta no cabeçalho: usa o dropdown do projeto (fundo, borda, sombra e foco) e rotas já existentes. */
 export function AvatarDropdown(): React.JSX.Element | null {
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -39,92 +46,63 @@ export function AvatarDropdown(): React.JSX.Element | null {
     }
   };
 
-  // sonarjs/null-dereference misfires on this string param + `.split().map()`
-  // chain (verified in isolation to trigger on any non-nullable string).
-
-  const getInitials = (name: string): string => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          aria-label={t("userMenu")}
-          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
-            {user.profile?.imageUrl ? (
-              <AvatarImage
-                src={getAvatarUrl(user.profile.imageUrl)}
-                alt={user.name}
-                className="object-cover"
-              />
-            ) : null}
-            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-              {getInitials(user.name)}
-            </AvatarFallback>
-          </Avatar>
-        </button>
+      <DropdownMenuTrigger
+        aria-label={t("userMenu")}
+        className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <Avatar className="h-9 w-9 border border-border transition-colors hover:border-primary">
+          {user.profile?.imageUrl ? (
+            <AvatarImage
+              src={getAvatarUrl(user.profile.imageUrl)}
+              alt={user.name}
+              className="object-cover"
+            />
+          ) : null}
+          <AvatarFallback className="bg-primary text-sm font-semibold text-primary-foreground">
+            {getInitials(user.name)}
+          </AvatarFallback>
+        </Avatar>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
-            <div className="flex items-center gap-1 mt-1">
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                  user.role === "ADMIN"
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-secondary text-secondary-foreground"
-                }`}
-              >
-                {user.role}
-              </span>
-            </div>
-          </div>
+      <DropdownMenuContent align="end" className="w-64 p-1">
+        <DropdownMenuLabel className="px-3 py-2">
+          <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+          <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => router.push("/profile")} className="cursor-pointer">
-          <User className="mr-2 h-4 w-4" />
+        <DropdownMenuItem onSelect={() => router.push("/profile")} className={itemClass}>
+          <User className="h-4 w-4" aria-hidden="true" />
           <span>Meu Perfil</span>
         </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={() => router.push("/notifications")} className="cursor-pointer">
-          <Bell className="mr-2 h-4 w-4" />
+        <DropdownMenuItem onSelect={() => router.push("/notifications")} className={itemClass}>
+          <Bell className="h-4 w-4" aria-hidden="true" />
           <span>Notificações</span>
         </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
-          <Settings className="mr-2 h-4 w-4" />
+        <DropdownMenuItem onSelect={() => router.push("/settings")} className={itemClass}>
+          <Settings className="h-4 w-4" aria-hidden="true" />
           <span>Configurações</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => router.push("/help")} className="cursor-pointer">
-          <HelpCircle className="mr-2 h-4 w-4" />
+        <DropdownMenuItem onSelect={() => router.push("/help")} className={itemClass}>
+          <HelpCircle className="h-4 w-4" aria-hidden="true" />
           <span>Ajuda</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={() => {
+          onSelect={() => {
             void handleLogout();
           }}
-          className="cursor-pointer text-destructive focus:text-destructive"
+          className={`${itemClass} text-destructive focus:text-destructive`}
         >
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>Sair</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

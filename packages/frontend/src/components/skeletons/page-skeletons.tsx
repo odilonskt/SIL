@@ -54,6 +54,10 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
       </div>
       <div className="space-y-6">
         <SkeletonStatGrid count={4} />
+        <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <SkeletonCard lines={3} />
+          <SkeletonCard lines={3} />
+        </div>
         <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <SkeletonCard bodyClassName="h-80 w-full" />
