@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -11,7 +13,7 @@ import {
   GroupProblem,
   sameGroup,
 } from '../domain/group-eligibility';
-import { ZapiConnectionRepository, ZapiGateway } from '../domain/zapi.ports';
+import { VerifyCooldown, ZapiConnectionRepository, ZapiGateway } from '../domain/zapi.ports';
 import { ZapiChannelAuth, ZapiCredential, ZapiFailureReason } from '../domain/zapi.types';
 import { ZapiAccessService } from './zapi-access.service';
 import { CONNECT_FAILURE_MESSAGES } from './zapi-messages';
@@ -25,6 +27,9 @@ export interface ConnectGroupInput extends ZapiChannelAuth {
   groupId: string;
 }
 
+/** Intervalo entre duas verificações do mesmo grupo. A tela mostra a barra com o tempo que o servidor devolve. */
+export const VERIFY_COOLDOWN_SECONDS = 30;
+
 /** Casos de uso de parear, conectar, listar, reverificar e remover grupos. Sem HTTP, sem banco: só orquestra as portas. */
 @Injectable()
 export class ZapiConnectionService {
@@ -32,6 +37,7 @@ export class ZapiConnectionService {
     private readonly access: ZapiAccessService,
     private readonly gateway: ZapiGateway,
     private readonly connections: ZapiConnectionRepository,
+    private readonly cooldown: VerifyCooldown,
   ) {}
 
   /**
@@ -110,6 +116,14 @@ export class ZapiConnectionService {
     if (!credential) {
       throw new NotFoundException('Conexão não encontrada');
     }
+    // Só depois de confirmar que a conexão é do usuário: um id alheio não gera trava nenhuma.
+    const wait = await this.cooldown.acquire(connectionId, VERIFY_COOLDOWN_SECONDS);
+    if (wait !== null) {
+      throw new HttpException(
+        { message: `Aguarde ${wait}s para verificar de novo`, retryAfterSeconds: wait },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const status = await this.gateway.channelStatus(credential);
     if (status.ok === false) {
       return failed(status.reason);
@@ -129,6 +143,8 @@ export class ZapiConnectionService {
       approved: problems.length === 0,
       adminDeclaredAt: credential.adminDeclaredAt,
       problems,
+      // A tela usa isto para a barra: quanto falta até poder verificar de novo.
+      retryAfterSeconds: VERIFY_COOLDOWN_SECONDS,
     };
   }
 

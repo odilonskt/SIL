@@ -1,12 +1,14 @@
 import {
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DEFAULT_SEND_POLICY } from '../domain/send-policy';
 import { ZapiCredential, ZapiGroup } from '../domain/zapi.types';
-import { ZapiConnectionService } from './zapi-connection.service';
+import { VERIFY_COOLDOWN_SECONDS, ZapiConnectionService } from './zapi-connection.service';
 import { ZapiSendService } from './zapi-send.service';
 
 const credential: ZapiCredential = {
@@ -163,12 +165,14 @@ function connectionService(
     findCredential: jest.fn().mockResolvedValue(credential),
     remove: jest.fn().mockResolvedValue(true),
   };
+  const cooldown = { acquire: jest.fn().mockResolvedValue(null) };
   const service = new ZapiConnectionService(
     access as never,
     gateway as never,
     connections as never,
+    cooldown as never,
   );
-  return { service, gateway, connections };
+  return { service, gateway, connections, cooldown };
 }
 
 const connectInput = {
@@ -325,5 +329,35 @@ describe('ZapiConnectionService', () => {
     connections.remove.mockResolvedValue(false);
     await expect(service.verify('u2', 'c1')).rejects.toThrow(NotFoundException);
     await expect(service.remove('u2', 'c1')).rejects.toThrow(NotFoundException);
+  });
+
+  describe('verify: intervalo entre verificações', () => {
+    it('dentro do intervalo responde 429 com os segundos que faltam e não fala com o WhatsApp', async () => {
+      const { service, gateway, cooldown } = connectionService();
+      cooldown.acquire.mockResolvedValue(20);
+      const error = await service.verify('u1', 'c1').catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+      expect((error as HttpException).getResponse()).toMatchObject({ retryAfterSeconds: 20 });
+      expect(gateway.channelStatus).not.toHaveBeenCalled();
+    });
+
+    it('a trava é por conexão e só depois de confirmar que ela é do usuário', async () => {
+      const { service, cooldown, connections } = connectionService();
+      await service.verify('u1', 'c1');
+      expect(cooldown.acquire).toHaveBeenCalledWith('c1', VERIFY_COOLDOWN_SECONDS);
+
+      cooldown.acquire.mockClear();
+      connections.findCredential.mockResolvedValue(null);
+      await expect(service.verify('u2', 'c1')).rejects.toThrow(NotFoundException);
+      expect(cooldown.acquire).not.toHaveBeenCalled();
+    });
+
+    it('quando pode verificar, devolve o tempo do intervalo para a barra da tela', async () => {
+      const { service } = connectionService();
+      expect(await service.verify('u1', 'c1')).toMatchObject({
+        retryAfterSeconds: VERIFY_COOLDOWN_SECONDS,
+      });
+    });
   });
 });

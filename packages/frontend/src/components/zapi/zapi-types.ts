@@ -45,4 +45,6 @@ export interface VerifyResult {
   approved: boolean;
   adminDeclaredAt: string;
   problems: GroupProblem[];
+  /** Intervalo até a próxima verificação: a barra da tela conta a partir daqui. */
+  retryAfterSeconds: number;
 }
