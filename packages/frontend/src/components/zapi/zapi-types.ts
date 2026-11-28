@@ -12,6 +12,12 @@ export interface ZapiLimits {
   gapJitterSeconds: number;
   quietHours: { startHour: number; endHour: number; timeZone: string };
   warmup: { days: number; dailyLimit: number };
+  /** Regra de texto repetido (anti-banimento); ausente em servidor antigo. */
+  contentRules?: {
+    duplicateWindowHours: number;
+    spreadMaxGroups: number;
+    spreadWindowMinutes: number;
+  };
 }
 
 export type PairingResult =
