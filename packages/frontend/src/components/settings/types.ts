@@ -58,6 +58,14 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   REFUNDED: "Reembolsado",
 };
 
+/** Estado do pagamento: sempre cor e palavra, nunca o neon da marca (reservado à ação principal). */
+export const PAYMENT_BADGE = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  FAILED: "destructive",
+  REFUNDED: "outline",
+} as const;
+
 export interface Plan {
   id: string;
   tier: PlanTier;

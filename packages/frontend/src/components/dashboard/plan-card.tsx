@@ -54,7 +54,7 @@ export function PlanCard() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{subscription?.plan.name ?? t("planNone")}</span>
           {subscription && (
-            <Badge variant={subscription.status === "ACTIVE" ? "default" : "outline"}>
+            <Badge dot variant={subscription.status === "ACTIVE" ? "success" : "outline"}>
               {t(`planStatus.${subscription.status}`)}
             </Badge>
           )}
