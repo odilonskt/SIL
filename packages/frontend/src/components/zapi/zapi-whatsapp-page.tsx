@@ -113,12 +113,7 @@ export function ZapiWhatsappPage(): React.JSX.Element {
           )}
         </>
       )}
-      {!planBlocked && (
-        <ZapiConnectionsCard
-          connections={connections}
-          onRemoved={(id) => setConnections((current) => current.filter((c) => c.id !== id))}
-        />
-      )}
+      {!planBlocked && <ZapiConnectionsCard connections={connections} />}
       {limits && <ZapiLimitsCard limits={limits} />}
     </div>
   );

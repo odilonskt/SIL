@@ -41,7 +41,11 @@
     "mobileNav": "移动主导航",
     "pricing": "价格",
     "faq": "常见问题",
-    "brandTagline": "联盟推广，自动运行"
+    "brandTagline": "联盟推广，自动运行",
+    "themeLabel": "主题",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",

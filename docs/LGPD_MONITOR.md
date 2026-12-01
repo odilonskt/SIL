@@ -11,7 +11,7 @@
 | Papel | Quem |
 |---|---|
 | Controlador | o **usuário do SIL** que cria o monitor sobre os grupos dele (decide finalidade e meios) |
-| Operador | o **SIL**, que executa o tratamento por conta do usuário (e o Omni Z-API, subprocessador de transporte) |
+| Operador | o **SIL**, que executa o tratamento por conta do usuário. Desde 2026-11-27 não há subprocessador de transporte: a sessão do WhatsApp (Baileys) roda no backend do SIL, sem terceiro entre o WhatsApp e o SIL |
 | Titulares | as **pessoas que escrevem** nos grupos monitorados |
 
 > Questão para o advogado: o SIL pode também ser controlador conjunto, por definir os meios (limites, retenção)? Isso
@@ -30,14 +30,15 @@ afiliado do próprio usuário) nos grupos dele. **Não** é perfilar pessoas, me
 | Hash da URL normalizada (`sha256`) | **sim** | `MonitorOffer.dedupeHash` (30 dias) |
 | Id do grupo de origem (cadastrado pelo usuário) | sim | `OfferMonitorSource.groupId` |
 | **Texto da mensagem** | **não** | só lido em memória para achar URLs; nunca gravado, logado, enfileirado nem devolvido |
-| **Nome, telefone e LID de quem escreveu** | **não** | chegam no webhook; **descartados em memória**, sem campo para eles no retorno de `parseOmniGroupMessage` |
+| **Nome, telefone e LID de quem escreveu** | **não** | chegam no evento `messages.upsert` do Baileys; **descartados em memória** no adaptador, que só repassa texto, grupo e horário (sem campo para o autor) |
 | **Nome do grupo** | **não** | idem |
 | Mensagens de outros grupos e conversas individuais | **não** | descartadas **antes** de qualquer gravação |
-| Mensagens enviadas por nós | **não** | descartadas (`from_me`), o que também evita laço |
+| Mensagens enviadas por nós | **não** | descartadas (`fromMe`), o que também evita laço |
 | Dado pessoal sensível (art. 5º, II) | **não** | o texto não é interpretado; só URLs são extraídas |
 
-Isso é garantido por teste (`omni-webhook.spec.ts`, "nada de terceiros no retorno"; `group-webhook.service.spec.ts`,
-"só a URL e o hash são gravados") e por mutação manual.
+Isso é garantido por teste (`baileys-group-message.source.spec.ts`, em que o autor nunca é repassado;
+`group-message-intake.service.spec.ts`, em que só a URL e o hash são gravados) e por mutação manual. Os testes usam o Baileys simulado: o comportamento com
+um número real ainda precisa de teste manual ([MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md), seção 4).
 
 Um **link** pode, por si só, identificar um produto e, indiretamente, um interesse; o risco é baixo, mas é por isso que o
 registro é curto e restrito à URL.
@@ -61,15 +62,17 @@ sistema não os trata). A ANPD recomenda formalizar a análise (guia de legítim
 
 ## 6. Medidas técnicas e organizacionais
 
-- **Minimização na origem**: o webhook é reduzido a `{groupId, urls}` em uma função pura; os demais campos não têm onde
-  ser guardados.
+- **Minimização na origem**: o evento do Baileys é reduzido a texto, id do grupo e horário em uma função pura, e só
+  para grupos com monitor ativo; os demais campos (autor, nome, telefone, LID) não têm onde ser guardados.
 - **Passivo**: o monitor nunca envia, responde, reage nem entra em grupo de origem.
-- **Autenticidade**: assinatura HMAC-SHA256 em tempo constante, tolerância de relógio contra replay, deduplicação de
-  entregas, endpoint com id não adivinhável por usuário.
-- **Segredo** de assinatura **cifrado** em repouso (`CredentialCryptoService`), nunca devolvido depois da criação.
+- **Liga só com opt-in**: o ouvinte só roda enquanto o usuário tem monitor de grupo ativo, aceitou o termo de risco e a
+  sessão está conectada; desliga ao pausar ou apagar o último monitor de grupo.
+- **Sem endpoint público**: não há mais webhook de entrada, então não há URL para forjar, segredo de assinatura nem
+  replay a tratar. A sessão do WhatsApp fica cifrada no Redis (`wa:auth:{userId}`, `CredentialCryptoService`).
+- **Deduplicação** de ofertas por hash da URL.
 - **Retenção**: `MONITOR_OFFER_RETENTION_DAYS` (padrão 30), job diário `offer-monitor-purge`.
-- **Exclusão**: apagar a conta apaga monitores, fila e endpoint (`ON DELETE CASCADE`, testado em banco real).
-- **Escopo**: toda consulta é por dono; monitor, fonte ou endpoint de outro usuário responde 404.
+- **Exclusão**: apagar a conta apaga monitores e fila (`ON DELETE CASCADE`, testado em banco real).
+- **Escopo**: toda consulta é por dono; monitor ou fonte de outro usuário responde 404.
 - **Limites**: taxa de ingestão por grupo e por usuário, bloqueio temporário por abuso, teto por plano.
 - **Auditoria** das ações (`AuditLog`), sem URL, segredo ou texto de terceiros no registro.
 - **Logs**: só ids e nomes de erro; nunca URL, texto, nome ou telefone.
@@ -83,13 +86,15 @@ usuário (apagar o monitor) ou expira em 30 dias. O canal de contato e o encarre
 
 ## 8. Riscos e pendências
 
-1. **Termos do WhatsApp**: o canal por QR Code do Omni não é a API oficial; o número do usuário pode ser banido (ver
+1. **Termos do WhatsApp**: o canal por QR Code (Baileys, WhatsApp Web) não é a API oficial; o número do usuário pode ser banido (ver
    [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md)). O aviso e o termo de risco são obrigatórios antes de ativar a leitura de grupo.
 2. **Termos das lojas** para o scanner: o scanner só lê listagens, respeita `robots.txt` e para ao primeiro bloqueio, mas
    os termos de cada site não foram revisados.
 3. **Revisão jurídica** deste documento, do teste de balanceamento e da seção 13 de `/terms`.
 4. **RIPD** (relatório de impacto, art. 38): avaliar com o advogado se é exigível para este tratamento.
-5. **Transferência internacional**: o Omni Z-API processa as mensagens na infraestrutura dele; confirmar localização e contrato.
+5. **Transferência internacional**: as mensagens agora são lidas na infraestrutura do SIL (sem o Omni Z-API). Confirmar
+   com o advogado a localização do servidor e se o provedor de hospedagem exige cláusula própria. A tabela
+   `OfferMonitorWebhook` (só guardava o segredo de assinatura, cifrado) sai do banco na migration `20261127230000_drop_offer_monitor_webhook`.
 
 ## 9. Fontes consultadas (2026-11-18)
 

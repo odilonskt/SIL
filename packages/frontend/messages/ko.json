@@ -41,7 +41,11 @@
     "mobileNav": "모바일 메인",
     "pricing": "요금",
     "faq": "자주 묻는 질문",
-    "brandTagline": "제휴 마케팅 자동 운영"
+    "brandTagline": "제휴 마케팅 자동 운영",
+    "themeLabel": "테마",
+    "themeSystem": "시스템",
+    "themeLight": "라이트",
+    "themeDark": "다크"
   },
   "Hero": {
     "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",

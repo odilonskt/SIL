@@ -331,6 +331,24 @@ describe('SocialConnectionsService', () => {
     });
   });
 
+  describe('findAll: filtro por plataforma no servidor', () => {
+    it('sem plataforma, lista todos os canais do dono', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([]);
+      await service.findAll('user-1');
+      expect(prisma.socialConnection.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-1' } }),
+      );
+    });
+
+    it('com plataforma, o filtro vai para o banco (nunca filtrado no cliente)', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([]);
+      await service.findAll('user-1', 'DISCORD');
+      expect(prisma.socialConnection.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-1', platform: 'DISCORD' } }),
+      );
+    });
+  });
+
   describe('auditoria (#74)', () => {
     const audit = (action: string, entityId: string) => ({
       data: { action, entity: 'SocialConnection', entityId, userId: 'user-1' },

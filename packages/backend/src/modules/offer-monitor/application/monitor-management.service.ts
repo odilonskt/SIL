@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EgressBlockedError, assertSafeEgressUrl } from '../../shared/http/egress-guard';
-import { isValidGroupId } from '../domain/group-id';
+import { isSameGroup, isValidGroupId } from '../domain/group-id';
 import {
   ConnectionGateway,
   MonitorAudit,
@@ -19,6 +19,7 @@ import {
 import { checkInterval, destinationKindOf, publishHold } from '../domain/monitor-policy';
 import { Monitor, MonitorStatus, NewMonitor, NewMonitorSource } from '../domain/monitor.types';
 import { AbuseGuardService } from './abuse-guard.service';
+import { GroupListeningService } from './group-listening.service';
 import { MonitorLimitsService } from './monitor-limits.service';
 
 export type CreateMonitorInput = Omit<NewMonitor, 'userId'>;
@@ -43,6 +44,7 @@ export class MonitorManagementService {
     private readonly abuse: AbuseGuardService,
     private readonly audit: MonitorAudit,
     private readonly policy: MonitorPolicySource,
+    private readonly listening: GroupListeningService,
   ) {}
 
   async create(userId: string, input: CreateMonitorInput): Promise<Monitor> {
@@ -62,6 +64,7 @@ export class MonitorManagementService {
 
     const created = await this.monitors.create({ ...input, userId, sources });
     await this.audit.record('MONITOR_CREATED', created.id, userId);
+    this.listening.refresh(userId);
     return created;
   }
 
@@ -92,6 +95,7 @@ export class MonitorManagementService {
       throw new NotFoundException('Monitor não encontrado');
     }
     await this.audit.record('MONITOR_DELETED', id, userId);
+    this.listening.refresh(userId);
   }
 
   /** Estado, contagens das últimas 24 h e as ofertas recentes com o motivo de cada descarte. */
@@ -121,6 +125,7 @@ export class MonitorManagementService {
       throw new NotFoundException('Monitor não encontrado');
     }
     await this.audit.record(action, id, userId);
+    this.listening.refresh(userId);
   }
 
   private async assertPlanAllows(userId: string, sourceCount: number): Promise<void> {
@@ -164,14 +169,14 @@ export class MonitorManagementService {
     }
     if (groups.length > 0 && !(await this.consent.hasAccepted(userId))) {
       throw new ForbiddenException(
-        'Aceite o termo de risco da Z-API antes de ler grupos de WhatsApp',
+        'Aceite o termo de risco do WhatsApp antes de ler grupos de WhatsApp',
       );
     }
     for (const group of groups) {
       if (!isValidGroupId(group.groupId)) {
         throw new BadRequestException('Identificador de grupo inválido');
       }
-      if (destination.groupId !== null && group.groupId === destination.groupId) {
+      if (destination.groupId !== null && isSameGroup(group.groupId, destination.groupId)) {
         throw new BadRequestException('O grupo de origem não pode ser o grupo de destino');
       }
     }

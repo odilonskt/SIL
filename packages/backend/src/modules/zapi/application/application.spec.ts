@@ -148,7 +148,7 @@ describe('ZapiSendService.publishToGroup', () => {
     expect(gateway.sendToGroup).not.toHaveBeenCalled();
   });
 
-  it('5xx e 429 do Omni são transitórios; 400 e canal desconectado são permanentes', async () => {
+  it('5xx e 429 do WhatsApp são transitórios; 400 e canal desconectado são permanentes', async () => {
     const { service, gateway } = sendService();
     gateway.sendToGroup.mockResolvedValue({ ok: false, reason: 'http', status: 503 });
     expect(await service.publishToGroup(credential, { message: 'x' }, context)).toMatchObject({
@@ -324,7 +324,7 @@ describe('ZapiConnectionService', () => {
     expect(connections.create).not.toHaveBeenCalled();
   });
 
-  it('sem termo/plano: 403 antes de falar com o Omni', async () => {
+  it('sem termo/plano: 403 antes de falar com o WhatsApp', async () => {
     const { service, gateway } = connectionService({ canUse: false });
     await expect(service.connect('u1', connectInput)).rejects.toThrow(ForbiddenException);
     expect(gateway.channelStatus).not.toHaveBeenCalled();
@@ -365,7 +365,7 @@ describe('ZapiConnectionService', () => {
       expect(await service.pairing('u1', connectInput)).toMatchObject({ connected: true });
     });
 
-    it('sem termo/plano: 403 antes de falar com o Omni', async () => {
+    it('sem termo/plano: 403 antes de falar com o WhatsApp', async () => {
       const { service, gateway } = connectionService({ canUse: false });
       await expect(service.pairing('u1', connectInput)).rejects.toThrow(ForbiddenException);
       expect(gateway.channelStatus).not.toHaveBeenCalled();

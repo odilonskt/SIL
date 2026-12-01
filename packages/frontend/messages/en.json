@@ -41,7 +41,11 @@
     "mobileNav": "Mobile main",
     "pricing": "Pricing",
     "faq": "FAQ",
-    "brandTagline": "Affiliates on autopilot"
+    "brandTagline": "Affiliates on autopilot",
+    "themeLabel": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",

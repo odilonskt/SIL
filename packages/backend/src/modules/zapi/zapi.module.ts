@@ -46,7 +46,7 @@ import { ZapiPublisher } from './zapi.publisher';
     ZapiPublisher,
     PlanFeatureGuard,
   ],
-  // O monitor de ofertas reutiliza o termo de risco e a política de envio (piso do intervalo), sem duplicá-los.
-  exports: [ZapiPublisher, ZapiAccessService, ZapiPolicyProvider],
+  // O monitor de ofertas reutiliza o termo de risco e a política de envio (piso do intervalo) e a escuta de mensagens de grupo, sem duplicá-los.
+  exports: [ZapiPublisher, ZapiAccessService, ZapiPolicyProvider, BaileysSessionManager],
 })
 export class ZapiModule {}

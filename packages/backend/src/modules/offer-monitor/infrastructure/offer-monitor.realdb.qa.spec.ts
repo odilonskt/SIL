@@ -10,7 +10,6 @@ import { NewMonitor } from '../domain/monitor.types';
 import { PrismaConnectionGateway } from './prisma-connection.gateway';
 import { PrismaMonitorRepository } from './prisma-monitor.repository';
 import { PrismaOfferRepository } from './prisma-offer.repository';
-import { PrismaWebhookEndpointRepository } from './prisma-webhook-endpoint.repository';
 
 const url = process.env.QA_REAL_DB_URL;
 const d = url ? describe : describe.skip;
@@ -25,7 +24,6 @@ d('offer-monitor (banco real)', () => {
   let prisma: PrismaClient;
   let monitors: PrismaMonitorRepository;
   let offers: PrismaOfferRepository;
-  let endpoints: PrismaWebhookEndpointRepository;
   const tag = `qa${Date.now()}`;
   let seq = 0;
 
@@ -64,7 +62,6 @@ d('offer-monitor (banco real)', () => {
     const service = prisma as unknown as PrismaService;
     monitors = new PrismaMonitorRepository(service);
     offers = new PrismaOfferRepository(service);
-    endpoints = new PrismaWebhookEndpointRepository(service, crypto);
   });
   afterAll(async () => {
     await prisma.$disconnect();
@@ -311,12 +308,10 @@ d('offer-monitor (banco real)', () => {
       expect(await prisma.offerMonitorSource.count({ where: { monitorId: monitor.id } })).toBe(0);
     });
 
-    it('apagar o usuário apaga monitores e endpoint de webhook (LGPD: nada fica órfão)', async () => {
+    it('apagar o usuário apaga monitores (LGPD: nada fica órfão)', async () => {
       const { user } = await setup();
-      await endpoints.upsert(user.id, 'segredo');
       await prisma.user.delete({ where: { id: user.id } });
       expect(await prisma.offerMonitor.count({ where: { userId: user.id } })).toBe(0);
-      expect(await prisma.offerMonitorWebhook.count({ where: { userId: user.id } })).toBe(0);
     });
 
     it('conexão usada por monitor ATIVO não pode ser removida (409); pausado ou de outro usuário não bloqueia', async () => {
@@ -331,20 +326,6 @@ d('offer-monitor (banco real)', () => {
       ).resolves.toBeUndefined();
       await monitors.setStatus(user.id, monitor.id, 'PAUSED');
       await expect(assertConnectionNotInUse(service, user.id, conn.id)).resolves.toBeUndefined();
-    });
-  });
-
-  describe('endpoint de webhook', () => {
-    it('um por usuário; a rotação troca o segredo e mantém o id; a coluna NÃO guarda o segredo em claro', async () => {
-      const user = await mkUser();
-      const first = await endpoints.upsert(user.id, 'segredo-um');
-      const second = await endpoints.upsert(user.id, 'segredo-dois');
-      expect(second.id).toBe(first.id);
-      expect((await endpoints.findById(first.id))?.signingSecret).toBe('segredo-dois');
-      const raw = await prisma.offerMonitorWebhook.findUniqueOrThrow({ where: { id: first.id } });
-      expect(raw.signingSecret).not.toContain('segredo');
-      expect(await endpoints.findByUser(user.id)).toMatchObject({ id: first.id });
-      expect(await endpoints.findById('00000000-0000-4000-8000-000000000000')).toBeNull();
     });
   });
 
@@ -369,11 +350,8 @@ d('offer-monitor (banco real)', () => {
       const user = await mkUser();
       const credential = JSON.stringify({
         channelId: 'ABCDEFGH12345678',
-        secretKey: 'chave-secreta-de-teste-1234',
-        groupId: '120363000000000099-group',
+        groupId: '120363000000000099@g.us',
         adminDeclaredAt: new Date().toISOString(),
-        botIsAdmin: true,
-        adminOnlyMessages: true,
       });
       const conn = await prisma.socialConnection.create({
         data: {
@@ -386,7 +364,7 @@ d('offer-monitor (banco real)', () => {
       expect(await gateway.findOwnedActive(user.id, conn.id)).toEqual({
         id: conn.id,
         platform: 'WHATSAPP_ZAPI',
-        groupId: '120363000000000099-group',
+        groupId: '120363000000000099@g.us',
       });
     });
   });

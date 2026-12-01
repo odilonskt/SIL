@@ -10,6 +10,7 @@ import {
   CreateSocialConnectionDto,
   UpdateSocialConnectionDto,
 } from './dto/create-social-connection.dto';
+import { SocialPlatform } from '../../../generated/prisma/client';
 
 // Credencial gravada (cifrada) na conexão de WhatsApp em envio assistido: nada a guardar (#176).
 const ASSISTED_CREDENTIAL = '{}';
@@ -91,9 +92,9 @@ export class SocialConnectionsService {
     });
   }
 
-  findAll(userId: string) {
+  findAll(userId: string, platform?: SocialPlatform) {
     return this.prisma.socialConnection.findMany({
-      where: { userId },
+      where: { userId, ...(platform ? { platform } : {}) },
       select: CONNECTION_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
     });

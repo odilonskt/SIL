@@ -41,7 +41,11 @@
     "mobileNav": "モバイルメイン",
     "pricing": "料金",
     "faq": "よくある質問",
-    "brandTagline": "アフィリエイトを自動運転に"
+    "brandTagline": "アフィリエイトを自動運転に",
+    "themeLabel": "テーマ",
+    "themeSystem": "システム",
+    "themeLight": "ライト",
+    "themeDark": "ダーク"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",

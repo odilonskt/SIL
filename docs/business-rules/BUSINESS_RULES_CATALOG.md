@@ -347,8 +347,8 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-005 | Fila curta com validade | implementada | `offer-monitor/domain/offer-queue.ts` | P1 | |
 | BR-MON-006 | Monitor só lê listagem; página de produto só na pré-visualização do link colado, em domínio permitido; para ao primeiro bloqueio | implementada | `shared/http/polite-fetch.ts`, `marketplace/product-page-scanner.service.ts` | P0 | |
 | BR-MON-007 | Dados do produto só pela API oficial | implementada | `offer-monitor/infrastructure/provider-offer-facts.gateway.ts` | P0 | |
-| BR-MON-008 | Nada de terceiros é guardado | implementada | `offer-monitor/domain/omni-webhook.ts` | P0 | |
-| BR-MON-009 | Webhook autenticado, deduplicado, sem replay | implementada | `offer-monitor/application/group-webhook.service.ts` | P0 | |
+| BR-MON-008 | Nada de terceiros é guardado | implementada | `offer-monitor/infrastructure/baileys-group-message.source.ts` | P0 | |
+| BR-MON-009 | Leitura de grupos por Baileys só com opt-in, só de grupo com monitor ativo, deduplicada | parcial | `offer-monitor/application/group-message-intake.service.ts`, `offer-monitor/application/group-listening.service.ts`, `offer-monitor/infrastructure/baileys-group-message.source.ts` | P0 | |
 | BR-MON-010 | Disjuntor de falhas seguidas | implementada | `offer-monitor/domain/monitor-health.ts` | P1 | |
 | BR-MON-011 | Bloqueio temporário por abuso dos limites | implementada | `offer-monitor/application/abuse-guard.service.ts` | P1 | |
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |

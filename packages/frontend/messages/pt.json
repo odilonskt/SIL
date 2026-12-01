@@ -41,7 +41,11 @@
     "mobileNav": "Principal móvel",
     "pricing": "Preços",
     "faq": "Perguntas",
-    "brandTagline": "Afiliados no piloto automático"
+    "brandTagline": "Afiliados no piloto automático",
+    "themeLabel": "Tema",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Escuro"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",
