@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { discountPct, type ShowcaseOffer } from "@/components/home/showcase-offers";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { interactiveCard } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const CHANCE_DOT = {
@@ -31,14 +33,17 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
   return (
     <article
       aria-label={`${t("example")}: ${name}`}
-      className="relative flex h-full flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 text-start"
+      className={cn(
+        "relative flex h-full flex-col gap-3 overflow-hidden rounded-card border border-border bg-card p-5 text-start",
+        interactiveCard
+      )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <span className="rounded-sm bg-white px-1">
             <Image
               src={offer.marketplace.logo}
-              alt={offer.marketplace.name}
+              alt=""
               width={80}
               height={20}
               className="h-4 w-auto max-w-[4rem] object-contain"
@@ -46,54 +51,53 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
           </span>
           <span className="truncate">{offer.marketplace.name}</span>
         </span>
-        <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+        <Badge variant="secondary" className="shrink-0 font-normal">
           {t("example")}
-        </span>
+        </Badge>
       </div>
 
-      {/* Respiro no topo: a imagem não encosta na borda do bloco. */}
-      <div className="relative mt-1 h-[150px] shrink-0 rounded-md bg-muted/40 sm:h-[170px]">
+      {/* Imagem decorativa: o nome do produto está no texto logo abaixo. */}
+      <div className="relative h-[128px] shrink-0 rounded-md bg-muted sm:h-[144px]">
         <Image
           src={offer.image}
           alt=""
           fill
           sizes="(min-width: 640px) 336px, 320px"
-          className="object-contain px-4 pb-3 pt-7"
+          className="object-contain p-4"
         />
       </div>
 
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-sm font-medium">{name}</p>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate font-semibold">{name}</p>
           {offer.trending && (
-            <span className="shrink-0 text-xs font-medium text-success">{t("trending")}</span>
+            <Badge variant="success" className="shrink-0">
+              {t("trending")}
+            </Badge>
           )}
         </div>
-        <p className="line-clamp-2 text-xs text-muted-foreground">{t(`offerDesc.${offer.id}`)}</p>
+        <p className="line-clamp-2 text-sm text-muted-foreground">{t(`offerDesc.${offer.id}`)}</p>
       </div>
 
-      <div data-testid="example-price" className="space-y-0.5">
-        <p className="text-xs text-muted-foreground line-through">
-          <span className="sr-only">{t("originalPrice")}: </span>
-          {money(price.originalCents)}
-        </p>
-        <div className="flex items-baseline gap-2">
+      <div data-testid="example-price" className="space-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-2">
           <p className="text-2xl font-semibold tracking-tight">{money(price.currentCents)}</p>
-          <span className="text-xs font-medium text-success">
-            {t("discountBadge", { pct: discountPct(price) })}
-          </span>
+          <Badge variant="success">{t("discountBadge", { pct: discountPct(price) })}</Badge>
+          <del className="text-sm text-muted-foreground line-through">
+            <span className="sr-only">{t("originalPrice")}: </span>
+            {money(price.originalCents)}
+          </del>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("pixLine", { price: money(price.pixCents) })}
-        </p>
-        <p className="text-xs text-muted-foreground">
+          <span aria-hidden="true"> · </span>
           {t("installmentsLine", {
             total: money(price.currentCents),
             n: price.installments,
             parcel: money(Math.round(price.currentCents / price.installments)),
           })}
         </p>
-        <p className="truncate pt-1 text-xs text-muted-foreground">{offer.shortLink}</p>
+        <p className="truncate text-xs text-muted-foreground">{offer.shortLink}</p>
       </div>
 
       <div className="mt-auto space-y-1 border-t border-border pt-3">
@@ -110,7 +114,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
         <p className="text-xs text-muted-foreground">{t("disclaimer")}</p>
       </div>
 
-      <Link href="/register" className={cn(buttonVariants({ size: "sm" }), "w-full")}>
+      <Link href="/register" className={cn(buttonVariants(), "w-full")}>
         {t("cta")}
         <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Link>

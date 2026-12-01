@@ -25,7 +25,7 @@ export async function HowItWorks() {
           {STEPS.map((key, index) => (
             <li
               key={key}
-              className={cn("rounded-card border border-border bg-card p-card", interactiveCard)}
+              className={cn("reveal rounded-card border border-border bg-card p-card", interactiveCard)}
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex size-11 items-center justify-center rounded-md bg-muted text-foreground">

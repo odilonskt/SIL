@@ -54,18 +54,19 @@ describe("OfferShowcaseCard", () => {
     expect(screen.queryByText("Em alta")).not.toBeInTheDocument();
   });
 
-  it("marketplace aparece de forma discreta: logo com alt e nome, sem chip nem faixa coloridos", () => {
+  it("marketplace aparece de forma discreta: nome em texto e logo decorativo, sem chip nem faixa coloridos", () => {
     const { container } = card(trending);
-    expect(screen.getByRole("img", { name: trending.marketplace.name })).toBeInTheDocument();
+    // O nome já está no texto ao lado: o logo é decorativo (alt vazio) para o leitor de tela não repetir.
+    expect(screen.queryByRole("img", { name: trending.marketplace.name })).not.toBeInTheDocument();
     expect(screen.getAllByText(trending.marketplace.name).length).toBeGreaterThan(0);
     // minimalista: só o fundo branco do logo usa estilo inline; nada na cor da marca
     expect(container.querySelector(`[style*="${trending.marketplace.color}"]`)).toBeNull();
   });
 
-  it("a imagem do produto tem respiro no topo (padding superior)", () => {
+  it("a imagem do produto tem respiro em volta (padding), sem encostar na borda do bloco", () => {
     const { container } = card(trending);
-    const image = container.querySelector('img[alt=""]')!;
-    expect(image.className).toMatch(/\bpt-\d/);
+    const image = container.querySelector('div.bg-muted img')!;
+    expect(image.className).toMatch(/\bp-\d/);
   });
 
   it("leva o CTA para /register", () => {

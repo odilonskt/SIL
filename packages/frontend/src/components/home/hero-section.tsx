@@ -23,7 +23,7 @@ export async function HeroSection() {
   }));
 
   return (
-    <section className="overflow-x-clip py-section gradient-primary-soft">
+    <section className="overflow-x-clip py-section">
       <div className="mx-auto max-w-6xl px-gutter">
         <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2">
           <div className="text-center md:text-start">
