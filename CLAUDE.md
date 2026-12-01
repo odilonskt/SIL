@@ -55,6 +55,15 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   (skills `nextjs-docs`, and web search via `pesquisa-web` when the skills do not cover it).
 - Automations (composer, campaigns, scheduled publishing, channel APIs, sales-post): delegate to `automacoes`
   (skills `whatsapp-disparo`, `canais-whatsapp`; web search for current platform policy and limits).
+- Visibility in Brazilian and global search and in AI answers (metadata, sitemap, robots, hreflang, JSON-LD, public
+  copy): delegate to `seo` (skill `seo-docs`). It does not promise rankings; owner steps in Search Console are listed in its reply.
+- Security hardening of front end and back end (headers and CSP, cookies, XSS, open redirect, validation, ownership,
+  SSRF, webhook signatures, crypto at rest): delegate fixes to `seguranca`; then `security` reads the result independently.
+  It never audits its own work.
+- LGPD in code (rights, export and deletion, consent records, retention): delegate to `privacidade` (skill `lgpd-docs`);
+  legal decisions stay with the owner and a lawyer. E-mail sending, unsubscribe, bounce: `email` (skill `email-docs`).
+- LLM features (prompts, sanitization, model calls, token limits): delegate to `ia` (skill `ia-docs`).
+- Visual layout and spacing: `ui` (skill `ui-responsivo-docs`); UX flow, forms, errors and pt-BR formats: `ux` (skill `ux-br-docs`).
 - Commit message and PR body drafted and checked with commitlint, without committing: `pr-writer` (skill `commit-pr`).
 - "It doesn't work locally" (e-mail, :3001, Redis, worktree, truncated cache): `ambiente` (skills `debug-ambiente`,
   `worktree-leve`).
