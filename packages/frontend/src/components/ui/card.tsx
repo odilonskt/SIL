@@ -2,13 +2,9 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Resposta ao ponteiro e ao teclado: a borda firma e o card sobe 2 px em 200 ms, tanto no hover (só em
- * dispositivo com ponteiro) quanto quando um link ou botão de dentro recebe foco. Sem sombra; parado com
- * movimento reduzido.
- */
+/** Resposta ao ponteiro: a borda firma e o card sobe 2 px em 200 ms; sem sombra e parado com movimento reduzido. */
 export const interactiveCard =
-  "transition-[border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-input focus-within:-translate-y-0.5 focus-within:border-input motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-within:translate-y-0";
+  "transition-[border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-input motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 const Card = React.forwardRef<
   HTMLDivElement,

@@ -20,7 +20,7 @@ export function ProblemSolution() {
         {columns.map(({ title, items, Icon }) => (
           <div
             key={title}
-            className={cn("reveal rounded-card border border-border bg-card p-card", interactiveCard)}
+            className={cn("rounded-card border border-border bg-card p-card", interactiveCard)}
           >
             <p className="mb-4 text-lg font-semibold">{title}</p>
             <ul className="space-y-3 text-sm text-muted-foreground">

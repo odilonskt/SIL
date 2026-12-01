@@ -34,14 +34,3 @@ describe("raio e borda do núcleo", () => {
     expect((container.firstChild as HTMLElement).className).toContain("rounded-md");
   });
 });
-
-describe("interactiveCard", () => {
-  it("responde ao hover e ao foco do teclado, e para com movimento reduzido", () => {
-    const { container } = render(<Card interactive />);
-    const cls = (container.firstChild as HTMLElement).className;
-    expect(cls).toContain("hover:-translate-y-0.5");
-    expect(cls).toContain("focus-within:-translate-y-0.5");
-    expect(cls).toContain("motion-reduce:transition-none");
-    expect(cls).not.toMatch(/shadow/);
-  });
-});

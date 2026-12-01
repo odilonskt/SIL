@@ -850,7 +850,8 @@
     "botsOpen": "Abrir bots",
     "botsSafety": "Limites de envio protegem seu número; reduzem o risco, não garantem.",
     "botsError": "Não foi possível verificar a conexão do WhatsApp. Tente de novo.",
-    "firstLink": "Gerar primeiro link"
+    "firstLink": "Gerar primeiro link",
+    "refresh": "Atualizar"
   },
   "Auth": {
     "common": {

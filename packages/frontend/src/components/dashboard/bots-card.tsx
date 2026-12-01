@@ -60,7 +60,7 @@ export function BotsCard() {
       </CardHeader>
       <CardContent className={`${CARD_CONTENT} flex flex-col items-start gap-4`}>
         {body}
-        <Link href="/bots" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/bots" className={`${buttonVariants({ variant: "outline" })} w-full sm:w-auto`}>
           {t("botsOpen")}
         </Link>
       </CardContent>
