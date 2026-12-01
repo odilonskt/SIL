@@ -27,5 +27,8 @@ Commands live in the root `CLAUDE.md` and the per-package `CLAUDE.md` files. Typ
 
 Leave any server or container you started in the state you found it, unless told otherwise.
 
+Also report any change that lowers the quality bar (`.claude/QUALITY_BAR.md`): new `any`, `@ts-ignore`, `eslint-disable`,
+skipped or deleted test, weakened limit or threshold.
+
 Reply with a table: check | command | PASS/FAIL. For each FAIL, add the shortest output excerpt that shows the cause
 (at most ~10 lines). Nothing else.

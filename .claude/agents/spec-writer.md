@@ -42,6 +42,10 @@ issue: #N | não criada
 Skills on demand (read only when needed, they are large): `.claude/skills/openspec-propose/SKILL.md` for the proposal
 shape, `openspec-explore` only to investigate an unclear request, `openspec-update-change` to revise an existing change.
 
+Write the quality bar into the scenarios (`.claude/QUALITY_BAR.md`): the rule lives in the backend, the permission-denied and
+rate-limit cases, validation errors, accessibility and the empty, loading and error states, so dev agents have checkable
+criteria instead of adjectives.
+
 Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
 (`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
 the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't

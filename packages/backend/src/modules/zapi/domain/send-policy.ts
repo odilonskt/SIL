@@ -1,8 +1,10 @@
+import { ContentPolicy, DEFAULT_CONTENT_POLICY } from './content-policy';
+
 /**
  * Política anti-banimento: regras PURAS (sem Redis, sem relógio global). O que cada número significa está em
  * docs/ZAPI_WHATSAPP_GRUPOS.md. Para mudar um limite, mude `DEFAULT_SEND_POLICY` ou a variável de ambiente.
  */
-export interface ZapiSendPolicy {
+export interface ZapiSendPolicy extends ContentPolicy {
   /** Janela de silêncio no horário de Brasília: início inclusive, fim exclusive (22 → 7 atravessa a meia-noite). */
   quietStartHour: number;
   quietEndHour: number;
@@ -26,6 +28,7 @@ export const DEFAULT_SEND_POLICY: ZapiSendPolicy = {
   hourlyCapPerChannel: 10,
   warmupDays: 3,
   warmupDailyLimit: 10,
+  ...DEFAULT_CONTENT_POLICY,
 };
 
 /** Por que um envio foi segurado. */

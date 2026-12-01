@@ -29,6 +29,14 @@ How to work:
   `docker build` of the single image you touched. YAML syntax: read it back; there is no local Actions runner.
 - Run yarn from the package directory on Node 22 (`nvm use`).
 
+Quality bar (read `.claude/QUALITY_BAR.md`, "Delivery" and "Security"): reproducible and reversible (pinned versions,
+immutable image tags, migrations before the app, a rollback path written and rehearsed); least privilege (OIDC, no static
+keys, task roles with the minimum, private subnets, no public IP on tasks); secrets only in the secret store; CI equals the
+local commands with check-only lint and the quality gates (type-check, tests, audit, no skipped tests); observability
+(health checks, structured logs with request id, alarms on 5xx, CPU, memory, RDS storage, billing); rate limit and
+`TRUST_PROXY_HOPS` correct behind the ALB; autoscaling and a minimum of one task because BullMQ workers run in the API
+process. Explain each non-obvious setting in `docs/` (the why, the cost, how to undo).
+
 Never without an explicit instruction in the task: push, open or merge PRs, trigger a deploy, change production
 secrets or variables, run `docker compose down -v`, `prisma migrate reset`/`deploy` against a real database, or
 `docker system prune`. Do not commit or `git add -A`. Do not read `docs/archive/`, `dist/`, `.next/` or

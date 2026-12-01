@@ -39,12 +39,17 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
+- Anything that calls a language model (prompts, chatbot tools, AI quotas, cost, prompt-injection defense, evals):
+  delegate to `ai` (the chat screen itself stays with `frontend`). Then `qa` + `security`.
 - Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
   `spec-writer`; dev agents execute from the spec.
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
   dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
 - Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
 - The main session plans, decides, and makes cross-package or small edits itself.
+- Before any non-trivial change (more than ~3 files, or auth, payments, plans, channels, AI, schema, deploy), or when
+  agents disagree: delegate to `tech-lead` (read-only). It questions the task against the MVP and `.claude/QUALITY_BAR.md`,
+  decides scope and order, and returns a `TECH LEAD PLAN` block that the main session routes to the other agents.
 - Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
 - Anything Stripe (provider, checkout, webhook, refunds, Stripe MCP): delegate to `stripe` (test mode only; payment
   security and LGPD rules live in the agent). Then `qa` + `security`, as for any payment change.
@@ -67,7 +72,7 @@ Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). Root scripts fan out with 
 - `packages/mcp`: local read-only MCP server (stdio) over the public API-key surface; see its `README.md`.
 
 Backend dependencies are **nohoisted** (`packages/backend/node_modules`); the rest are hoisted to the root. So the two
-apps run different tool majors: backend = Jest 29 + ESLint 8 (`.eslintrc.js`), frontend = Jest 30 + ESLint 9 flat
+apps run different tool majors: backend = Jest 30 + ESLint 8 (`.eslintrc.js`), frontend = Jest 30 + ESLint 9 flat
 config (`eslint.config.mjs`). The root ESLint 9 cannot read the backend config: lint from inside each package.
 
 ## Commands (repo root)
@@ -80,9 +85,9 @@ yarn lint:fix                                # see the lint warning below
 yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 
-# One spec / one case. The flag differs per package (Jest 29 backend, Jest 30 frontend); `-t` filters by test title
-yarn --cwd packages/backend test --testPathPattern=<regex>
-yarn --cwd packages/backend test --testPathPattern=<regex> -t "<describe or it title>"
+# One spec / one case. The flag differs per package (both packages are on Jest 30: plural flag); `-t` filters by test title
+yarn --cwd packages/backend test --testPathPatterns=<regex>
+yarn --cwd packages/backend test --testPathPatterns=<regex> -t "<describe or it title>"
 yarn --cwd packages/frontend test --testPathPatterns=<regex>
 
 # Local validation (GitHub Actions may be down)
@@ -90,8 +95,8 @@ yarn ci:agent <stage>     # conflicts|migrations|pr|backend|frontend|e2e|full|al
 yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONTEND.md
 ```
 
-- **Wrong Jest flag, wrong result.** Backend (Jest 29) silently ignores `--testPathPatterns` and runs the **whole**
-  suite; frontend (Jest 30) rejects `--testPathPattern` with an error. A `-t` title that matches nothing exits 0 with
+- **Wrong Jest flag, wrong result.** Both packages are on Jest 30, which rejects the old singular `--testPathPattern` with an error
+  (older docs claimed the backend silently ran the whole suite). A `-t` title that matches nothing exits 0 with
   every test skipped: check the `passed` count, not the exit code.
 - **Node must be 22.x.** The root `package.json` has `engines.node: ">=22 <23"` and Yarn 1 enforces it: on another
   major every root `yarn <script>` (`dev`, `build`, `test`, `ci:*`, ...) exits with "engine node is incompatible"

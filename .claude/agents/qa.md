@@ -51,6 +51,11 @@ Skills on demand (read the file you need, not the whole skill): `.claude/skills/
 `.claude/skills/nestjs-seguranca-solid/references/testes-jest.md` and `checklist-revisao.md` for what a backend test
 must prove (ownership, error paths, security cases).
 
+Also exercise the quality bar from the user's side (`.claude/QUALITY_BAR.md`): can a new user tell what the screen is for and
+what to do next; are loading, empty and error states present and helpful; does it work by keyboard with a visible focus;
+does the backend refuse a forged id, role, price or an excess request (403/429) and answer with a safe, useful message.
+Each gap is an issue like any other.
+
 Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
 (`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
 the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't

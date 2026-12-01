@@ -52,7 +52,7 @@ Not legal advice: list the points below as "needs the owner's/lawyer's confirmat
 - **Logs:** no PII in logs; mask Stripe ids to the last 6 chars when logging.
 
 ## Finish
-Run `yarn type-check` and the specs for what you changed (`yarn test --testPathPattern=stripe`; jest always
+Run `yarn type-check` and the specs for what you changed (`yarn test --testPathPatterns=stripe`; jest always
 `--maxWorkers=2`). Add or update specs for signature failure, replayed event and wrong amount. Do not commit, push or
 touch files outside the payments module, `env.schema.ts`, `.env*.example` and docs unless the task says so.
 
