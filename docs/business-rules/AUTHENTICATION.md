@@ -19,7 +19,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 - **Objetivo de negócio:** rota nova nasce protegida.
 - **Rotas públicas (prefixo `/api/v1`):** `auth/register|login|2fa/login|forgot-password|reset-password`, callbacks
   OAuth; `status*`; `legal/terms` (GET); `products` e `categories` (GET); `payments/plans`;
-  `payments/webhooks/mercadopago|stripe`; `telegram-bot/webhook`; `discord-bot/interactions`; `referrals/validate`;
+  `payments/webhooks/stripe`; `telegram-bot/webhook`; `discord-bot/interactions`; `referrals/validate`;
   `r/:id`; `automation/posts/feed/public`; `automation/tiktok/callback`. A API por chave (`public-api/*`) é
   `@Public` para o JWT, mas exige `X-API-Key`.
 - **Fluxos alternativos:** webhooks de pagamento e `GET status` pulam os dois throttlers.
@@ -66,7 +66,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 
 - **Domínio:** Autenticação · **Tipo:** técnica (segurança) · **Status:** contraditória · **Prioridade:** P0 ·
   **Candidata a OpenSpec** (change `fix-oauth-account-takeover`, não implementada)
-- **Descrição:** Google, Microsoft ou Meta só podem entrar numa conta existente se o provedor confirmou o e-mail e o
+- **Descrição:** O login OAuth é só Google (Microsoft e Meta removidos); ele só pode entrar numa conta existente se o provedor confirmou o e-mail e o
   dono da conta já provou o e-mail.
 - **Comportamento atual:** sem vínculo prévio, o login social procura usuário pelo e-mail e **entra nele direto**
   (`auth.service.ts:235-242`, conferido); não lê `email_verified` do provedor; não há `emailVerified` no schema; as
@@ -75,7 +75,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 - **Ator:** visitante via OAuth.
 - **Fluxos alternativos (desejados):** e-mail não verificado → não vincula, pede login com senha e confirmação.
 - **Impacto no banco:** `User.emailVerifiedAt`; `OAuthAccount` já existe.
-- **Impacto na API:** callbacks `auth/google|microsoft|meta/callback`.
+- **Impacto na API:** callback `auth/google/callback`.
 - **Evidência:** `auth/auth.service.ts:217-283`; `auth/strategies/*.strategy.ts`.
 - **Cenários de teste:** existente AS:356 (só usuário novo). Faltam: e-mail existente + provedor sem verificação →
   sem vínculo; com verificação + conta verificada → vincula; parâmetro `state` ausente → 401.
@@ -85,7 +85,7 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
 | ID | Nome | Status | Prior. | Regra / comportamento | Evidência | Testes |
 |---|---|---|---|---|---|---|
 | BR-AUTH-002 | Sessão | implementada | P0 | JWT de 7 dias com `jti` aleatório; SHA-256 do token em `Session` (`@unique`); `JwtStrategy` exige sessão viva; token só no cookie `access_token` (httpOnly, SameSite strict, secure em produção), nunca no corpo. Sem refresh token | `auth/auth.service.ts:34,305-315,503-528`; `strategies/jwt.strategy.ts:15,31-44`; `auth.controller.ts:277-284` | AS:227,241,381,386; `auth.controller.spec.ts:58,80` |
-| BR-AUTH-003 | Cadastro | parcial | P1 | 409 se o e-mail existe (enumeração, #40); papel USER, perfil vazio, plano FREE, auditoria, sessão imediata **sem verificar e-mail** (#76) | `auth/auth.service.ts:159-193` | AS:293 |
+| BR-AUTH-003 | Cadastro | implementada | P1 | `202` com a mesma mensagem para e-mail novo e já cadastrado (sem enumeração, #40), sem sessão e sem plano; papel USER, perfil vazio, auditoria. O plano FREE e o login só vêm depois do link de verificação (`POST /auth/verify-email`, JWT `email-verify` de 24 h); login/OAuth de conta não verificada devolve `requiresEmailVerification` e reenvia o link no máximo a cada 5 min (#76) | `auth/auth.service.ts` (`register`, `verifyEmail`, `blockUnverified`) | `auth.service.spec.ts` |
 | BR-AUTH-004 | Política de senha | contraditória | P1 | Mínimo 6, sem máximo, no cadastro, reset e troca; `SECURITY.md` diz 8; change `harden-auth-input-policy` propõe 10-128 | `auth/dto/register.dto.ts:6,13`; `reset-password.dto.ts:8`; `change-password.dto.ts:8` | sem teste |
 | BR-AUTH-005 | Hash de senha | implementada | P0 | Argon2id; hash bcrypt antigo é aceito e regravado em Argon2id no login. `SECURITY.md` ainda diz bcrypt | `auth/utils/password.util.ts:5,11-19`; `auth.service.ts:70-76` | sem teste do rehash |
 | BR-AUTH-006 | Limite de tentativas | parcial | P1 | 5/min por IP em cadastro, login, 2FA, esqueci, reset e troca; 10/min no avatar. Sem bloqueio por conta; `LoginAttempt`, `UserIpSession`, `RequestLog` existem no schema e ninguém usa | `auth/auth.controller.ts:59,80,103,144,156,167,244`; `prisma/schema.prisma:836,871,892` | sem teste |

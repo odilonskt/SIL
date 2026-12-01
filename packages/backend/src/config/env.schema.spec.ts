@@ -4,9 +4,24 @@ import { validateEnv } from './env.schema';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+  NODE_ENV: 'test',
 };
 
 describe('validateEnv', () => {
+  describe('NODE_ENV', () => {
+    it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
+      const withoutNodeEnv: Record<string, unknown> = { ...base };
+      delete withoutNodeEnv.NODE_ENV;
+      expect(() => validateEnv(withoutNodeEnv)).toThrow(/NODE_ENV/);
+    });
+    it.each(['development', 'production', 'test'])('aceita %s', (value) => {
+      expect(validateEnv({ ...base, NODE_ENV: value }).NODE_ENV).toBe(value);
+    });
+    it.each(['staging', ''])('rejeita %j citando a variavel', (value) => {
+      expect(() => validateEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
+    });
+  });
+
   describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
     it('ausente vira 90', () => {
       expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);
@@ -15,6 +30,21 @@ describe('validateEnv', () => {
       expect(() => validateEnv({ ...base, ANALYTICS_LOG_RETENTION_DAYS: raw })).toThrow(
         /ANALYTICS_LOG_RETENTION_DAYS/,
       );
+    });
+  });
+
+  describe('pool do banco (DATABASE_POOL_*)', () => {
+    it('ausentes viram os defaults', () => {
+      const env = validateEnv({ ...base });
+      expect(env.DATABASE_POOL_MAX).toBe(10);
+      expect(env.DATABASE_POOL_MIN).toBe(2);
+      expect(env.DATABASE_POOL_CONNECTION_TIMEOUT_MS).toBe(5000);
+    });
+    it('converte strings do .env em numero', () => {
+      expect(validateEnv({ ...base, DATABASE_POOL_MAX: '25' }).DATABASE_POOL_MAX).toBe(25);
+    });
+    it.each(['0', 'abc', '101'])('rejeita DATABASE_POOL_MAX=%j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, DATABASE_POOL_MAX: raw })).toThrow(/DATABASE_POOL_MAX/);
     });
   });
 
@@ -29,14 +59,62 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('AI_CONTENT_MODEL', () => {
+    it('ausente vira claude-haiku-5-5', () => {
+      expect(validateEnv({ ...base }).AI_CONTENT_MODEL).toBe('claude-haiku-5-5');
+    });
+    it('aceita valor customizado', () => {
+      expect(validateEnv({ ...base, AI_CONTENT_MODEL: 'claude-sonnet-5' }).AI_CONTENT_MODEL).toBe(
+        'claude-sonnet-5',
+      );
+    });
+    it('rejeita string vazia citando a variavel', () => {
+      expect(() => validateEnv({ ...base, AI_CONTENT_MODEL: '' })).toThrow(/AI_CONTENT_MODEL/);
+    });
+  });
+
+  describe('AI_MAX_TOKENS', () => {
+    it('ausente vira 512', () => {
+      expect(validateEnv({ ...base }).AI_MAX_TOKENS).toBe(512);
+    });
+    it.each(['0', 'abc', '10000'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, AI_MAX_TOKENS: raw })).toThrow(/AI_MAX_TOKENS/);
+    });
+  });
+
+  describe('AI_TIMEOUT_MS', () => {
+    it('ausente vira 20000', () => {
+      expect(validateEnv({ ...base }).AI_TIMEOUT_MS).toBe(20000);
+    });
+    it.each(['500', 'abc', '999999'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, AI_TIMEOUT_MS: raw })).toThrow(/AI_TIMEOUT_MS/);
+    });
+  });
+
+  describe('AI_COST_CEILING_CENTS', () => {
+    it('ausente fica undefined (sem teto)', () => {
+      expect(validateEnv({ ...base }).AI_COST_CEILING_CENTS).toBeUndefined();
+    });
+    it('aceita inteiro positivo', () => {
+      expect(validateEnv({ ...base, AI_COST_CEILING_CENTS: '500' }).AI_COST_CEILING_CENTS).toBe(
+        500,
+      );
+    });
+    it.each(['0', 'abc'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, AI_COST_CEILING_CENTS: raw })).toThrow(
+        /AI_COST_CEILING_CENTS/,
+      );
+    });
+  });
+
   describe('TRUST_PROXY_HOPS', () => {
     it('ausente vira 0', () => {
       expect(validateEnv({ ...base }).TRUST_PROXY_HOPS).toBe(0);
     });
-    it('"1" vira o número 1', () => {
+    it('"1" vira o nï¿½mero 1', () => {
       expect(validateEnv({ ...base, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
     });
-    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variável', (raw) => {
+    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variï¿½vel', (raw) => {
       expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: raw })).toThrow(/TRUST_PROXY_HOPS/);
     });
   });
@@ -156,6 +234,29 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS', () => {
+    it('ausente vira 3', () => {
+      expect(validateEnv({ ...base }).BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS).toBe(3);
+    });
+
+    it.each([
+      ['1', 1],
+      ['7', 7],
+      ['30', 30],
+    ])('converte %j para %d', (raw, expected) => {
+      expect(
+        validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })
+          .BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS,
+      ).toBe(expected);
+    });
+
+    it.each(['0', '-1', 'abc', '1.5'])('rejeita %j citando a variï¿½vel', (raw) => {
+      expect(() => validateEnv({ ...base, BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS: raw })).toThrow(
+        /BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS/,
+      );
+    });
+  });
+
   describe('EMAIL_PROVIDER', () => {
     it('ausente vira "smtp"', () => {
       expect(validateEnv({ ...base }).EMAIL_PROVIDER).toBe('smtp');
@@ -167,6 +268,48 @@ describe('validateEnv', () => {
 
     it.each(['ses', 'resend', 'sendgrid', ''])('rejeita %j citando a variavel', (raw) => {
       expect(() => validateEnv({ ...base, EMAIL_PROVIDER: raw })).toThrow(/EMAIL_PROVIDER/);
+    });
+  });
+  describe('JWT_EXPIRATION', () => {
+    it('ausente (ou vazia) vira "7d"', () => {
+      expect(validateEnv({ ...base }).JWT_EXPIRATION).toBe('7d');
+      expect(validateEnv({ ...base, JWT_EXPIRATION: ' ' }).JWT_EXPIRATION).toBe('7d');
+    });
+    it.each(['30m', '1h', '12h', '7d', '2w'])('aceita %j', (raw) => {
+      expect(validateEnv({ ...base, JWT_EXPIRATION: raw }).JWT_EXPIRATION).toBe(raw);
+    });
+    // Sem unidade o jsonwebtoken le milissegundos: 604800 viraria menos de 10 minutos.
+    it.each(['abc', '604800', '0d', '-1d', '1 year', '1.5h'])(
+      'rejeita %j citando a variavel',
+      (raw) => {
+        expect(() => validateEnv({ ...base, JWT_EXPIRATION: raw })).toThrow(/JWT_EXPIRATION/);
+      },
+    );
+  });
+
+  describe('LOG_LEVEL', () => {
+    it('ausente (ou vazia) vira "info"', () => {
+      expect(validateEnv({ ...base }).LOG_LEVEL).toBe('info');
+      expect(validateEnv({ ...base, LOG_LEVEL: '' }).LOG_LEVEL).toBe('info');
+    });
+    it.each(['error', 'warn', 'info', 'debug', 'verbose'])('aceita %j', (raw) => {
+      expect(validateEnv({ ...base, LOG_LEVEL: raw }).LOG_LEVEL).toBe(raw);
+    });
+    it.each(['loud', 'trace', 'INFO'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, LOG_LEVEL: raw })).toThrow(/LOG_LEVEL/);
+    });
+  });
+
+  describe('PORT', () => {
+    it('ausente (ou vazia) vira 3001', () => {
+      expect(validateEnv({ ...base }).PORT).toBe(3001);
+      expect(validateEnv({ ...base, PORT: '' }).PORT).toBe(3001);
+    });
+    it('converte para numero', () => {
+      expect(validateEnv({ ...base, PORT: '8080' }).PORT).toBe(8080);
+    });
+    it.each(['0', '65536', 'abc', '-1', '30.5'])('rejeita %j citando a variavel', (raw) => {
+      expect(() => validateEnv({ ...base, PORT: raw })).toThrow(/PORT/);
     });
   });
 });
@@ -210,5 +353,87 @@ describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
 
   it('em desenvolvimento com bot, permite ficar sem segredo', () => {
     expect(() => validateEnv({ ...base, ...token })).not.toThrow();
+  });
+});
+
+describe('Stripe (stripe-pagamento-global)', () => {
+  it('sem nenhuma variavel Stripe o boot funciona e aplica os padroes', () => {
+    const env = validateEnv(base);
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+    expect(env.STRIPE_CHECKOUT_TTL_MINUTES).toBe(30);
+    expect(env.STRIPE_ENABLED_CURRENCIES).toEqual(['brl', 'usd', 'eur']);
+    expect(env.STRIPE_TAX_ENABLED).toBe(false);
+    expect(env.STRIPE_WEBHOOK_TOLERANCE_SECONDS).toBe(300);
+  });
+
+  it.each(['sk_test_abc123', 'sk_live_abc123'])('aceita a chave %s', (key) => {
+    expect(validateEnv({ ...base, STRIPE_SECRET_KEY: key }).STRIPE_SECRET_KEY).toBe(key);
+  });
+
+  it.each(['pk_test_abc', 'rk_live_abc', 'abc', 'sk_test_'])(
+    'rejeita STRIPE_SECRET_KEY %j citando a variavel',
+    (key) => {
+      expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: key })).toThrow(/STRIPE_SECRET_KEY/);
+    },
+  );
+
+  it('string vazia conta como ausente (.env.example traz as chaves vazias)', () => {
+    const env = validateEnv({ ...base, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+    expect(env.STRIPE_WEBHOOK_SECRET).toBeUndefined();
+  });
+
+  it('rejeita STRIPE_WEBHOOK_SECRET sem o prefixo whsec_', () => {
+    expect(() => validateEnv({ ...base, STRIPE_WEBHOOK_SECRET: 'segredo' })).toThrow(
+      /STRIPE_WEBHOOK_SECRET/,
+    );
+  });
+
+  it.each(['29', '1441', 'abc', '45.5'])('rejeita STRIPE_CHECKOUT_TTL_MINUTES %j', (ttl) => {
+    expect(() => validateEnv({ ...base, STRIPE_CHECKOUT_TTL_MINUTES: ttl })).toThrow(
+      /STRIPE_CHECKOUT_TTL_MINUTES/,
+    );
+  });
+
+  it.each([
+    ['30', 30],
+    ['1440', 1440],
+  ])('aceita STRIPE_CHECKOUT_TTL_MINUTES %s', (ttl, expected) => {
+    expect(
+      validateEnv({ ...base, STRIPE_CHECKOUT_TTL_MINUTES: ttl }).STRIPE_CHECKOUT_TTL_MINUTES,
+    ).toBe(expected);
+  });
+
+  it('normaliza STRIPE_ENABLED_CURRENCIES (minusculo, sem espacos) e rejeita codigo invalido', () => {
+    expect(
+      validateEnv({ ...base, STRIPE_ENABLED_CURRENCIES: ' BRL, usd ,JPY' })
+        .STRIPE_ENABLED_CURRENCIES,
+    ).toEqual(['brl', 'usd', 'jpy']);
+    expect(() => validateEnv({ ...base, STRIPE_ENABLED_CURRENCIES: 'brl,dolar' })).toThrow(
+      /STRIPE_ENABLED_CURRENCIES/,
+    );
+  });
+
+  it('STRIPE_TAX_ENABLED so liga com "true"', () => {
+    expect(validateEnv({ ...base, STRIPE_TAX_ENABLED: 'true' }).STRIPE_TAX_ENABLED).toBe(true);
+    expect(() => validateEnv({ ...base, STRIPE_TAX_ENABLED: 'sim' })).toThrow(/STRIPE_TAX_ENABLED/);
+  });
+
+  it('producao com STRIPE_SECRET_KEY e sem STRIPE_WEBHOOK_SECRET falha o boot', () => {
+    expect(() =>
+      validateEnv({ ...base, NODE_ENV: 'production', STRIPE_SECRET_KEY: 'sk_live_abc' }),
+    ).toThrow(/STRIPE_WEBHOOK_SECRET/);
+  });
+
+  it('producao com as duas variaveis, ou fora de producao sem o segredo, sobe', () => {
+    expect(() =>
+      validateEnv({
+        ...base,
+        NODE_ENV: 'production',
+        STRIPE_SECRET_KEY: 'sk_live_abc',
+        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      }),
+    ).not.toThrow();
+    expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc' })).not.toThrow();
   });
 });

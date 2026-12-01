@@ -17,7 +17,7 @@ import { SocialPlatform } from '../../../generated/prisma/client';
  */
 export const CHANNEL_CHAR_LIMITS: Record<SocialPlatform, number> = {
   X: 280, // limite real da API
-  TELEGRAM: 4096, // sendMessage/caption
+  TELEGRAM: 4096, // sendMessage; com foto a legenda vai só até 1024 (ver getChannelCharLimit)
   WHATSAPP: 4096, // Cloud API
   INSTAGRAM: 2200, // legenda
   DISCORD: 4096, // embed.description (payload atual usa embed)
@@ -29,8 +29,34 @@ export const CHANNEL_CHAR_LIMITS: Record<SocialPlatform, number> = {
   POSTIZ: 2200, // agregador — usa o menor teto comum entre canais
   SAAS_FEED: 4096, // feed interno, sem limite externo real; teto alto de segurança
   NOTION: 2000, // corpo de página, aproximação
+  WHATSAPP_ASSISTED: 4096, // mesmo teto do WhatsApp; o texto vai no `wa.me?text=` (#176)
+  WHATSAPP_ZAPI: 4096, // texto puro pela Z-API, teto conservador; com imagem a legenda cai para 1024 (abaixo)
 };
 
-export function getChannelCharLimit(platform: SocialPlatform): number {
-  return CHANNEL_CHAR_LIMITS[platform];
+/**
+ * Legenda de foto do Telegram (`sendPhoto.caption`): a Bot API aceita até 1024 caracteres, contra 4096 do
+ * `sendMessage`. Acima disso ela recusa a mensagem inteira com HTTP 400 (confirmado contra a API real: foto com
+ * legenda de 300 caracteres aceita, de 1100 recusada, e texto puro de 1100 aceito).
+ */
+export const TELEGRAM_PHOTO_CAPTION_LIMIT = 1024;
+
+/** Canais em que a imagem muda o teto do texto: o post vira "mídia + legenda", e a legenda tem teto menor. */
+const PHOTO_CAPTION_LIMITS: Partial<Record<SocialPlatform, number>> = {
+  TELEGRAM: TELEGRAM_PHOTO_CAPTION_LIMIT,
+  // Legenda de imagem do WhatsApp: aproximação conservadora (1024), a Z-API repassa a legenda ao app.
+  WHATSAPP_ZAPI: 1024,
+};
+
+export interface ChannelCharLimitOptions {
+  /** O post leva imagem (no Telegram vai como foto + legenda). Padrão: sem imagem. */
+  hasImage?: boolean;
+}
+
+export function getChannelCharLimit(
+  platform: SocialPlatform,
+  { hasImage = false }: ChannelCharLimitOptions = {},
+): number {
+  const limit = CHANNEL_CHAR_LIMITS[platform];
+  const captionLimit = hasImage ? PHOTO_CAPTION_LIMITS[platform] : undefined;
+  return captionLimit === undefined ? limit : Math.min(limit, captionLimit);
 }

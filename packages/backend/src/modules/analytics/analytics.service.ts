@@ -151,6 +151,36 @@ export class AnalyticsService {
       .sort((a, b) => b.clickCount - a.clickCount);
   }
 
+  // Cliques humanos por categoria do produto, só dos links do dono. Product/Category não têm
+  // userId: o escopo vem dos links do usuário e links sem produto ficam de fora.
+  async getUserClicksByCategory(userId: string) {
+    const clicks = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: { affiliateLink: { userId }, isBot: false },
+      _count: { id: true },
+    });
+    if (clicks.length === 0) return [];
+
+    const links = await this.prisma.affiliateLink.findMany({
+      where: { id: { in: clicks.map((c) => c.affiliateLinkId) }, userId },
+      select: { id: true, product: { select: { category: { select: { id: true, name: true } } } } },
+    });
+    const linkToCategory = new Map(links.map((l) => [l.id, l.product?.category]));
+
+    const totals = new Map<string, { category: string; clickCount: number }>();
+    for (const c of clicks) {
+      const category = linkToCategory.get(c.affiliateLinkId);
+      if (!category) continue;
+      const entry = totals.get(category.id) ?? { category: category.name, clickCount: 0 };
+      entry.clickCount += c._count.id;
+      totals.set(category.id, entry);
+    }
+
+    return [...totals.entries()]
+      .map(([categoryId, { category, clickCount }]) => ({ categoryId, category, clickCount }))
+      .sort((a, b) => b.clickCount - a.clickCount || a.category.localeCompare(b.category));
+  }
+
   async getUserTopProducts(userId: string, limit = 10) {
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],
@@ -371,6 +401,21 @@ export class AnalyticsService {
     });
   }
 
+  /** Cliques (sem robôs) por link, em uma única query para N links. */
+  private async countClicksByLink(linkIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (linkIds.length === 0) return counts;
+    const rows = await this.prisma.affiliateLinkClick.groupBy({
+      by: ['affiliateLinkId'],
+      where: { affiliateLinkId: { in: linkIds }, isBot: false },
+      _count: { _all: true },
+    });
+    for (const row of rows) {
+      counts.set(row.affiliateLinkId, row._count._all);
+    }
+    return counts;
+  }
+
   async getCampaignsOverview(userId: string) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { userId },
@@ -419,24 +464,26 @@ export class AnalyticsService {
       }
     }
 
-    const overviewCampaigns = await Promise.all(
-      campaigns.map(async (campaign) => {
-        const linkIds = linkIdsByCampaign.get(campaign.id) ?? [];
-        const clicks = await this.countClicksForLinks(linkIds);
-        const publications = publicationsByCampaign.get(campaign.id) ?? 0;
-        const failedPublications = failedPublicationsByCampaign.get(campaign.id) ?? 0;
+    // Uma query para todas as campanhas (antes: um count por campanha, N+1).
+    const allLinkIds = [...new Set([...linkIdsByCampaign.values()].flat())];
+    const clicksByLink = await this.countClicksByLink(allLinkIds);
 
-        return {
-          id: campaign.id,
-          name: campaign.name,
-          status: campaign.status,
-          publications,
-          failedPublications,
-          clicks,
-          ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
-        };
-      }),
-    );
+    const overviewCampaigns = campaigns.map((campaign) => {
+      const linkIds = linkIdsByCampaign.get(campaign.id) ?? [];
+      const clicks = linkIds.reduce((sum, id) => sum + (clicksByLink.get(id) ?? 0), 0);
+      const publications = publicationsByCampaign.get(campaign.id) ?? 0;
+      const failedPublications = failedPublicationsByCampaign.get(campaign.id) ?? 0;
+
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        status: campaign.status,
+        publications,
+        failedPublications,
+        clicks,
+        ctr: publications > 0 ? Number((clicks / publications).toFixed(2)) : null,
+      };
+    });
 
     return { campaigns: overviewCampaigns };
   }

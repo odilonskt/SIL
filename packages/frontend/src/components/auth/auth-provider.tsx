@@ -24,10 +24,14 @@ interface User {
   createdAt: string;
 }
 
-type LoginResult = { requires2FA: true; pendingToken: string } | { requires2FA: false };
+type LoginResult =
+  | { requires2FA: true; pendingToken: string }
+  | { requires2FA: false; requiresEmailVerification?: true };
 
 interface LoginApiResponse {
   requires2FA: boolean;
+  /** Senha certa, e-mail ainda não confirmado: nenhuma sessão foi aberta (#76). */
+  requiresEmailVerification?: boolean;
   pendingToken?: string;
   user?: User;
 }
@@ -42,8 +46,12 @@ interface AuthContextType {
   isAuthenticated: boolean;
   /** `/auth/me` falhou sem ser 401 (rede, timeout, 5xx): a sessão é desconhecida, não ausente. */
   sessionCheckFailed: boolean;
-  login: (email: string, password: string) => Promise<LoginResult>;
-  verifyTwoFactorLogin: (pendingToken: string, code: string) => Promise<void>;
+  login: (email: string, password: string, next?: string) => Promise<LoginResult>;
+  // pendingToken ausente: veio de um login social, cujo callback é um
+  // redirect — o token viaja num cookie httpOnly que o navegador já manda
+  // sozinho (api.ts tem `withCredentials: true`), nunca em JS
+  // (fix-oauth-account-takeover, design.md Decisão 4).
+  verifyTwoFactorLogin: (pendingToken: string | undefined, code: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (
     name: string,
@@ -60,7 +68,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const AUTH_ME_PATH = "/auth/me";
 
-export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
+export function AuthProvider({ children }: Readonly<{ children: ReactNode }>): React.JSX.Element {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
@@ -91,26 +99,32 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     void checkAuth();
   }, []);
 
-  const login = async (email: string, password: string): Promise<LoginResult> => {
+  const login = async (email: string, password: string, next?: string): Promise<LoginResult> => {
     setIsLoading(true);
     try {
       const response = await api.post<LoginApiResponse>("/auth/login", { email, password });
       if (response.data.requires2FA) {
         return { requires2FA: true, pendingToken: response.data.pendingToken ?? "" };
       }
+      if (response.data.requiresEmailVerification) {
+        return { requires2FA: false, requiresEmailVerification: true };
+      }
       setUser(response.data.user ?? null);
-      router.push("/dashboard");
+      router.push(safeRedirect(next));
       return { requires2FA: false };
     } finally {
       setIsLoading(false);
     }
   };
 
-  const verifyTwoFactorLogin = async (pendingToken: string, code: string): Promise<void> => {
+  const verifyTwoFactorLogin = async (
+    pendingToken: string | undefined,
+    code: string
+  ): Promise<void> => {
     setIsLoading(true);
     try {
       const response = await api.post<AuthUserApiResponse>("/auth/2fa/login", {
-        pendingToken,
+        ...(pendingToken ? { pendingToken } : {}),
         code,
       });
       setUser(response.data.user);
@@ -130,19 +144,23 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     name: string,
     email: string,
     password: string,
-    next = "/dashboard",
+    next?: string,
     ref?: string
   ): Promise<void> => {
     setIsLoading(true);
     try {
-      const response = await api.post<AuthUserApiResponse>("/auth/register", {
+      // 202 sem sessão: a conta só entra depois do link enviado ao e-mail (#76).
+      await api.post("/auth/register", {
         name,
         email,
         password,
         ...(ref && { ref }),
       });
-      setUser(response.data.user);
-      router.push(safeRedirect(next));
+      // `next` (ex.: tela de assinatura escolhida no cadastro) segue para depois do login.
+      const target = next ? safeRedirect(next) : null;
+      router.push(
+        target ? `/login?registered=1&next=${encodeURIComponent(target)}` : "/login?registered=1"
+      );
     } finally {
       setIsLoading(false);
     }

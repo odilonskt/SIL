@@ -6,8 +6,10 @@ import { Plus, Tags } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { SHOWCASE_OFFERS } from "@/components/home/showcase-offers";
+import { ProductsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { LiveRegion } from "@/components/ui/live-region";
 import { ScrollCarousel } from "@/components/ui/scroll-carousel";
@@ -18,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
 import { OfferShowcaseCard } from "./offer-showcase-card";
@@ -50,6 +52,9 @@ export function ProductsList() {
     setPage,
     loadCategories,
     loadProducts,
+    productToDelete,
+    setProductToDelete,
+    isDeleting,
     handleDelete,
     handleStatusChange,
   } = useProductsList();
@@ -59,7 +64,7 @@ export function ProductsList() {
   const [isCategoriesDialogOpen, setIsCategoriesDialogOpen] = useState(false);
 
   if (isAuthLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return <ProductsSkeleton />;
   }
 
   if (!user) {
@@ -153,11 +158,28 @@ export function ProductsList() {
           : tLive("results", { count: meta?.total ?? products.length })}
       </LiveRegion>
 
-      <div className="mt-6">{renderProductsBody()}</div>
+      <div className="mt-6" aria-busy={isLoadingProducts}>
+        {renderProductsBody()}
+      </div>
 
       {meta && meta.totalPages > 1 && (
         <ProductsPagination page={page} meta={meta} onPageChange={setPage} />
       )}
+
+      <ConfirmDialog
+        open={productToDelete !== null}
+        title="Excluir produto"
+        description={`Excluir "${productToDelete?.name ?? ""}"? Essa ação não pode ser desfeita.`}
+        confirmLabel="Excluir"
+        destructive
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (productToDelete) {
+            void handleDelete(productToDelete);
+          }
+        }}
+        onCancel={() => setProductToDelete(null)}
+      />
 
       {isAdmin && (
         <>
@@ -184,13 +206,7 @@ export function ProductsList() {
 
   function renderProductsBody(): React.JSX.Element {
     if (isLoadingProducts) {
-      return (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-24 rounded-lg" />
-          ))}
-        </div>
-      );
+      return <SkeletonList count={3} />;
     }
     if (products.length === 0) {
       return (
@@ -211,9 +227,7 @@ export function ProductsList() {
               onStatusChange={(selected, action) => {
                 void handleStatusChange(selected, action);
               }}
-              onDelete={(selected) => {
-                void handleDelete(selected);
-              }}
+              onDelete={setProductToDelete}
             />
           </li>
         ))}

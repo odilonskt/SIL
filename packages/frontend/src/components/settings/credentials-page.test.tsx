@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { CredentialsPage } from "./credentials-page";
 
@@ -29,7 +30,7 @@ describe("CredentialsPage", () => {
 
   it("falha em /marketplace-tags mostra alerta no lugar do cartão e mantém as chaves de API", async () => {
     mockGet.mockRejectedValue(new Error("Network Error"));
-    render(<CredentialsPage />);
+    renderWithIntl(<CredentialsPage />);
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Não foi possível carregar suas tags de afiliado.");
@@ -40,7 +41,7 @@ describe("CredentialsPage", () => {
 
   it("com sucesso mostra o cartão de tags, sem alerta", async () => {
     mockGet.mockResolvedValue({ data: [] });
-    render(<CredentialsPage />);
+    renderWithIntl(<CredentialsPage />);
 
     expect(await screen.findByText("Cartão de tags")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

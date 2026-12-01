@@ -11,9 +11,11 @@ import * as z from "zod";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { SettingsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FeedbackDialog } from "@/components/ui/feedback-dialog";
 import {
   Form,
   FormControl,
@@ -94,11 +96,7 @@ export function ChangePasswordForm() {
   };
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <SettingsSkeleton />;
   }
 
   if (!user) {
@@ -155,11 +153,14 @@ export function ChangePasswordForm() {
             </Alert>
           )}
           <LiveRegion>{success ? tLive("saved") : ""}</LiveRegion>
-          {success && (
-            <Alert>
-              <AlertDescription>Senha alterada com sucesso.</AlertDescription>
-            </Alert>
-          )}
+          <FeedbackDialog
+            open={success}
+            onOpenChange={(open) => setSuccess(open)}
+            variant="success"
+            title="Senha alterada"
+            description="Senha alterada com sucesso."
+            actionLabel="Entendi"
+          />
 
           <Form {...form}>
             <form

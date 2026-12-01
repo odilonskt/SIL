@@ -9,20 +9,21 @@ function pipe() {
 }
 
 describe('CreateCheckoutDto', () => {
-  it('WHEN provider não é informado THEN é aceito e assume "mercadopago" (compatibilidade com chamadas existentes)', async () => {
+  it('WHEN provider e currency não são informados THEN é aceito (o checkout cobra em BRL por padrão)', async () => {
     const result = await pipe().transform({ planId: PLAN_ID }, meta);
-    expect(result.provider).toBe('mercadopago');
+    expect(result.provider).toBeUndefined();
+    expect(result.currency).toBeUndefined();
   });
 
-  it('WHEN provider é "mercadopago" sem currency THEN é aceito (currency não é exigida)', async () => {
-    const result = await pipe().transform({ planId: PLAN_ID, provider: 'mercadopago' }, meta);
-    expect(result.provider).toBe('mercadopago');
-  });
-
-  it('WHEN provider é "stripe" sem currency THEN é rejeitado com 400', async () => {
+  it('WHEN provider é "mercadopago" (removido) THEN é rejeitado com 400', async () => {
     await expect(
-      pipe().transform({ planId: PLAN_ID, provider: 'stripe' }, meta),
+      pipe().transform({ planId: PLAN_ID, provider: 'mercadopago' }, meta),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('WHEN provider é "stripe" sem currency THEN é aceito', async () => {
+    const result = await pipe().transform({ planId: PLAN_ID, provider: 'stripe' }, meta);
+    expect(result.provider).toBe('stripe');
   });
 
   it('WHEN provider é "stripe" com currency válida (ISO 4217, 3 letras minúsculas) THEN é aceito', async () => {

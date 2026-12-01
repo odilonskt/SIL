@@ -74,6 +74,70 @@ describe('AnalyticsService', () => {
     });
   });
 
+  describe('getUserClicksByCategory', () => {
+    const cat = (id: string, name: string) => ({ product: { category: { id, name } } });
+
+    it('soma os cliques por categoria, ordenado desc, e ignora link sem produto', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'l1', _count: { id: 2 } },
+        { affiliateLinkId: 'l2', _count: { id: 6 } },
+        { affiliateLinkId: 'l3', _count: { id: 3 } },
+        { affiliateLinkId: 'l4', _count: { id: 9 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([
+        { id: 'l1', ...cat('c-moda', 'Moda') },
+        { id: 'l2', ...cat('c-casa', 'Casa') },
+        { id: 'l3', ...cat('c-moda', 'Moda') },
+        { id: 'l4', product: null },
+      ]);
+
+      await expect(service.getUserClicksByCategory('user-1')).resolves.toEqual([
+        { categoryId: 'c-casa', category: 'Casa', clickCount: 6 },
+        { categoryId: 'c-moda', category: 'Moda', clickCount: 5 },
+      ]);
+    });
+
+    it('desempata por nome da categoria', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'l1', _count: { id: 4 } },
+        { affiliateLinkId: 'l2', _count: { id: 4 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([
+        { id: 'l1', ...cat('c-z', 'Zebra') },
+        { id: 'l2', ...cat('c-a', 'Alfa') },
+      ]);
+
+      const result = await service.getUserClicksByCategory('user-1');
+
+      expect(result.map((r) => r.category)).toEqual(['Alfa', 'Zebra']);
+    });
+
+    it('escopa as consultas pelo dono e exclui bots', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'l1', _count: { id: 1 } },
+      ]);
+      prisma.affiliateLink.findMany.mockResolvedValue([{ id: 'l1', ...cat('c1', 'Moda') }]);
+
+      await service.getUserClicksByCategory('user-1');
+
+      expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { affiliateLink: { userId: 'user-1' }, isBot: false },
+        }),
+      );
+      expect(prisma.affiliateLink.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ['l1'] }, userId: 'user-1' } }),
+      );
+    });
+
+    it('sem cliques devolve lista vazia sem consultar links', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([]);
+
+      await expect(service.getUserClicksByCategory('user-1')).resolves.toEqual([]);
+      expect(prisma.affiliateLink.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getCampaignAnalytics', () => {
     it('lança NotFoundException pra uma campanha de outro usuário (não vaza 403 vs. 404)', async () => {
       // findFirst já filtra por { id, userId } — simula "não encontrada
@@ -182,6 +246,38 @@ describe('AnalyticsService', () => {
       expect(result.campaigns[0].clicks).toBe(10);
     });
 
+    it('com várias campanhas, conta cliques em uma única query (sem N+1)', async () => {
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', name: 'A', status: 'ACTIVE' },
+        { id: 'camp-2', name: 'B', status: 'ACTIVE' },
+        { id: 'camp-3', name: 'C', status: 'ACTIVE' },
+      ]);
+      prisma.salesPost.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status')) {
+          return Promise.resolve([
+            { campaignId: 'camp-1', status: 'SENT', _count: { _all: 2 } },
+            { campaignId: 'camp-2', status: 'SENT', _count: { _all: 1 } },
+          ]);
+        }
+        return Promise.resolve([
+          { campaignId: 'camp-1', affiliateLinkId: 'link-1' },
+          { campaignId: 'camp-1', affiliateLinkId: 'link-2' },
+          { campaignId: 'camp-2', affiliateLinkId: 'link-3' },
+        ]);
+      });
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-1', _count: { _all: 4 } },
+        { affiliateLinkId: 'link-2', _count: { _all: 6 } },
+        { affiliateLinkId: 'link-3', _count: { _all: 3 } },
+      ]);
+
+      const result = await service.getCampaignsOverview('user-1');
+
+      expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledTimes(1);
+      expect(prisma.affiliateLinkClick.count).not.toHaveBeenCalled();
+      expect(result.campaigns.map((c) => c.clicks)).toEqual([10, 3, 0]);
+    });
+
     // Overview deixa de depender de um findMany sem take (uma linha por
     // SalesPost); status e links distintos vêm de salesPost.groupBy.
     it('overview obtém status e links distintos por agregação, sem depender de findMany sem agregação para contar', async () => {
@@ -194,7 +290,7 @@ describe('AnalyticsService', () => {
         }
         return Promise.resolve([{ campaignId: 'camp-1', affiliateLinkId: 'link-1' }]);
       });
-      prisma.affiliateLinkClick.count.mockResolvedValue(10);
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([]);
 
       await service.getCampaignsOverview('user-1');
 
@@ -225,6 +321,9 @@ describe('AnalyticsService', () => {
         return Promise.resolve([{ campaignId: 'camp-1', affiliateLinkId: 'link-1' }]);
       });
       prisma.affiliateLinkClick.count.mockResolvedValue(10);
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([
+        { affiliateLinkId: 'link-1', _count: { _all: 10 } },
+      ]);
 
       const overview = await service.getCampaignsOverview('user-1');
       const detail = await service.getCampaignAnalytics('user-1', 'camp-1');
@@ -232,7 +331,7 @@ describe('AnalyticsService', () => {
       expect(overview.campaigns[0].clicks).toBe(10);
       expect(detail.clicks).toBe(10);
       expect(overview.campaigns[0].clicks).toBe(detail.clicks);
-      expect(countSpy).toHaveBeenCalledTimes(2);
+      expect(countSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

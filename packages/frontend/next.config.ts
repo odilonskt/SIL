@@ -1,5 +1,8 @@
 import { createMDX } from "fumadocs-mdx/next";
+import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+
+import { NOINDEX_PREFIXES } from "./src/lib/seo";
 
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
@@ -12,17 +15,32 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
   // geoip-country lê seus dados via fs; empacotado pelo Turbopack o caminho quebra.
   serverExternalPackages: ["geoip-country"],
 
-  headers: () => Promise.resolve([{ source: "/:path*", headers: securityHeaders }]),
+  headers: () =>
+    Promise.resolve([
+      { source: "/:path*", headers: securityHeaders },
+      // Áreas logadas e transacionais: o buscador não indexa nem segue links (robots.ts só impede o rastreio).
+      ...NOINDEX_PREFIXES.map((prefix) => ({
+        source: `${prefix}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+    ]),
 
   transpilePackages: ["@shared"],
 
   reactStrictMode: true,
+
+  images: {
+    // AVIF (cerca de 20% menor que o WebP) quando o navegador aceita; WebP como reserva. O `Accept` precisa chegar
+    // ao Next: o nginx repassa os cabeçalhos por padrão. Sem `remotePatterns` de propósito: imagens de produto vêm
+    // de hosts arbitrários dos marketplaces e seguem em <img> com lazy loading (ver product-card.tsx).
+    formats: ["image/avif", "image/webp"],
+  },
 
   typescript: {
     ignoreBuildErrors: false,

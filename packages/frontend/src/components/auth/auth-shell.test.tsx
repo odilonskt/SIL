@@ -38,12 +38,15 @@ describe("AuthShell", () => {
 
   it("mostra a logo como link para a Home", () => {
     renderWithIntl(<AuthShell>x</AuthShell>);
-    expect(screen.getByRole("link", { name: "SIL" })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("link", { name: "SIL Afiliados no piloto automático" })
+    ).toHaveAttribute("href", "/");
   });
 
   it("o alternador de tema tem nome acessível", async () => {
     renderWithIntl(<AuthShell>x</AuthShell>);
-    expect(await screen.findByRole("button", { name: "Tema" })).toBeInTheDocument();
+    // O nome inclui o tema atual ("Tema: Sistema", #665): basta começar por "Tema".
+    expect(await screen.findByRole("button", { name: /^Tema/ })).toBeInTheDocument();
   });
 
   it("em en o skip link usa Nav.skipToContent e aponta para o main", () => {

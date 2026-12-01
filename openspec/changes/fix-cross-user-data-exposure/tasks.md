@@ -25,7 +25,7 @@ Não tocar em `modules/social-connections` nem em `modules/automation/social-con
 
 ## 4. Vendas: logs de admin e feed público (agente `backend`)
 
-- [x] 4.1 Testes vermelhos em `automation/sales-posts.service.spec.ts` e `sales-posts.controller.spec.ts`: `findAllLogsForAdmin` com papel `ADMIN` pede `connection.user` com `id`, `name`, `email`; com `ANALYST`, sem `email`; `getPublicFeed` não pede `user`; o controller passa `user.role`. Verificar com `yarn --cwd packages/backend test sales-posts` (falham)
+- [x] 4.1 Testes vermelhos em `automation/sales-posts.service.spec.ts` e `sales-posts.controller.spec.ts`: `findAllLogsForAdmin` com papel `ADMIN` pede `connection.user` com `id`, `name`, `email`; com `ANALYST`, sem `email`; `getPublicFeed` não pede `user`; o controller passa `user.userId` e o serviço relê o papel do banco. Verificar com `yarn --cwd packages/backend test sales-posts` (falham)
 - [x] 4.2 Corrigir `sales-posts.service.ts` (dois selects por papel; feed sem `user`) e `sales-posts.controller.ts` (`@CurrentUser()` na rota `admin/logs`). Verificar com `yarn --cwd packages/backend test sales-posts && yarn --cwd packages/backend type-check`
 - [ ] 4.3 Revisão de segurança do grupo 4. Verificar com a skill `security-review` (sem achado aberto)
 
@@ -37,7 +37,7 @@ Não tocar em `modules/social-connections` nem em `modules/automation/social-con
 ## 6. Regressão transversal e fechamento (agente `backend`)
 
 - [x] 6.1 Criar `src/modules/response-leaks.spec.ts` (ou ao lado de cada serviço) que percorre as respostas simuladas de campanhas, produtos públicos, feedback, feed público e logs de admin e falha se achar a chave `credential`, `suggestedByUserId` ou `userId` alheio em `affiliateLinks`. Rodá-lo antes do grupo 1 para registrar a falha e ao final para ver passar. Verificar com `yarn --cwd packages/backend test response-leaks`
-- [x] 6.2 Suíte completa, type-check e lint sem reescrever arquivos. Verificar com `yarn --cwd packages/backend test && yarn --cwd packages/backend type-check && yarn --cwd packages/backend lint:check && yarn --cwd packages/frontend test`
+- [ ] 6.2 Suíte completa, type-check e lint sem reescrever arquivos. Verificar com `yarn --cwd packages/backend test && yarn --cwd packages/backend type-check && yarn --cwd packages/backend lint:check && yarn --cwd packages/frontend test`
 - [x] 6.3 Confirmar que `add-specs-for-untested-modules` não foi duplicada: `git diff --stat` não toca `modules/social-connections`. Verificar com `git diff --stat -- packages/backend/src/modules/social-connections packages/backend/src/modules/automation/social-connections` (vazio)
 
 ## Workflow follow-up

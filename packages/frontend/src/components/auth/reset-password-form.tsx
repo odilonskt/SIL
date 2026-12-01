@@ -28,20 +28,29 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-const buildResetPasswordSchema = (mismatch: string) =>
+interface ResetPasswordMessages {
+  mismatch: string;
+  passwordMin: string;
+  mustUppercase: string;
+  mustLowercase: string;
+  mustNumber: string;
+  mustSpecial: string;
+}
+
+const buildResetPasswordSchema = (m: ResetPasswordMessages) =>
   z
     .object({
       password: z
         .string()
-        .min(8, "Senha deve ter pelo menos 8 caracteres")
-        .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-        .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-        .regex(/\d/, "Deve conter pelo menos um número")
-        .regex(/[!@#$%^&*]/, "Deve conter pelo menos um caractere especial"),
+        .min(8, m.passwordMin)
+        .regex(/[A-Z]/, m.mustUppercase)
+        .regex(/[a-z]/, m.mustLowercase)
+        .regex(/\d/, m.mustNumber)
+        .regex(/[!@#$%^&*]/, m.mustSpecial),
       confirmPassword: z.string(),
     })
     .refine((data) => data.password === data.confirmPassword, {
-      message: mismatch,
+      message: m.mismatch,
       path: ["confirmPassword"],
     });
 
@@ -92,7 +101,19 @@ export function ResetPasswordForm() {
   const [passwordScore, setPasswordScore] = useState(0);
 
   const t = useTranslations("Forms");
-  const schema = useMemo(() => buildResetPasswordSchema(t("passwordMismatch")), [t]);
+  const ta = useTranslations("Auth");
+  const schema = useMemo(
+    () =>
+      buildResetPasswordSchema({
+        mismatch: t("passwordMismatch"),
+        passwordMin: ta("register.passwordMin"),
+        mustUppercase: ta("register.mustUppercase"),
+        mustLowercase: ta("register.mustLowercase"),
+        mustNumber: ta("register.mustNumber"),
+        mustSpecial: ta("register.mustSpecial"),
+      }),
+    [t, ta]
+  );
 
   const form = useForm<ResetPasswordFormData>({
     resolver: zodResolver(schema),
@@ -111,14 +132,14 @@ export function ResetPasswordForm() {
       await api.post("/auth/reset-password", { token, password: data.password });
       setSuccess(true);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Não foi possível redefinir a senha"));
+      setError(getApiErrorMessage(err, ta("reset.failed")));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="relative flex min-h-dvh items-center justify-center bg-background p-4">
       <div className="absolute right-4 top-4">
         <ThemeToggleButton />
       </div>
@@ -133,13 +154,9 @@ export function ResetPasswordForm() {
             )}
           </div>
           <CardTitle className="text-3xl font-semibold tracking-tight">
-            {success ? "Senha redefinida" : "Nova senha"}
+            {success ? ta("reset.titleDone") : ta("reset.title")}
           </CardTitle>
-          <CardDescription>
-            {success
-              ? "Sua senha foi alterada com sucesso"
-              : "Escolha uma nova senha para sua conta"}
-          </CardDescription>
+          <CardDescription>{success ? ta("reset.doneText") : ta("reset.prompt")}</CardDescription>
         </CardHeader>
 
         <CardContent className="pb-10">{renderContent()}</CardContent>
@@ -151,10 +168,13 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-6 text-center">
         <Alert variant="destructive">
-          <AlertDescription>Link de redefinição inválido ou incompleto.</AlertDescription>
+          <AlertDescription>{ta("reset.invalidLink")}</AlertDescription>
         </Alert>
-        <Link href="/forgot-password" className="text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline">
-          Solicitar um novo link
+        <Link
+          href="/forgot-password"
+          className="text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
+        >
+          {ta("reset.newLink")}
         </Link>
       </div>
     );
@@ -164,7 +184,7 @@ export function ResetPasswordForm() {
     return (
       <div className="text-center">
         <Link href="/login" className={cn(buttonVariants(), "h-12 w-full text-lg font-semibold")}>
-          Ir para o login
+          {ta("reset.toLogin")}
         </Link>
       </div>
     );
@@ -192,7 +212,7 @@ export function ResetPasswordForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Nova senha</FormLabel>
+                  <FormLabel className="text-sm font-medium">{ta("reset.newPassword")}</FormLabel>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <FormControl>
@@ -213,7 +233,9 @@ export function ResetPasswordForm() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-label={
+                        showPassword ? ta("common.hidePassword") : ta("common.showPassword")
+                      }
                       aria-pressed={showPassword}
                       className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
                       onClick={() => setShowPassword((v) => !v)}
@@ -224,11 +246,13 @@ export function ResetPasswordForm() {
 
                   <div className="mt-2">
                     <div className="mb-1 flex justify-between">
-                      <span className="text-xs text-muted-foreground">Força da senha</span>
+                      <span className="text-xs text-muted-foreground">
+                        {ta("register.strength")}
+                      </span>
                       <span className="text-xs font-medium">{passwordScore}%</span>
                     </div>
                     <Progress
-                      aria-label="Força da senha"
+                      aria-label={ta("register.strength")}
                       value={passwordScore}
                       className="h-2"
                       indicatorClassName={getPasswordStrengthColor(passwordScore)}
@@ -245,7 +269,7 @@ export function ResetPasswordForm() {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Confirmar nova senha</FormLabel>
+                  <FormLabel className="text-sm font-medium">{ta("reset.confirmNew")}</FormLabel>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <FormControl>
@@ -262,7 +286,9 @@ export function ResetPasswordForm() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-label={
+                        showConfirmPassword ? ta("common.hidePassword") : ta("common.showPassword")
+                      }
                       aria-pressed={showConfirmPassword}
                       className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
                       onClick={() => setShowConfirmPassword((v) => !v)}
@@ -287,11 +313,11 @@ export function ResetPasswordForm() {
               {isLoading ? (
                 <div className="flex items-center gap-2">
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Redefinindo...
+                  {ta("reset.submitting")}
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  Redefinir senha
+                  {ta("reset.submit")}
                   <ArrowRight className="h-4 w-4" />
                 </div>
               )}

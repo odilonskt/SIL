@@ -1,5 +1,6 @@
 ---
 name: openspec-apply-change
+disable-model-invocation: true
 description: Implement tasks from an OpenSpec change. Use when the user wants to start implementing, continue implementation, or work through tasks. Also use when the user says "openspec apply", "opsx apply", or "openspec implement".
 allowed-tools: Bash(openspec:*)
 license: MIT

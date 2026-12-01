@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { MyBotsPage } from "@/components/bots/my-bots-page";
+import { BotsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,18 +15,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonList, SkeletonRegion, SkeletonTable } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
-type Platform = "TELEGRAM" | "DISCORD" | "WHATSAPP" | "INSTAGRAM" | "SAAS_FEED" | "X";
+type Platform =
+  "TELEGRAM" | "DISCORD" | "WHATSAPP" | "WHATSAPP_ASSISTED" | "INSTAGRAM" | "SAAS_FEED" | "X";
 
-type LogStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
+type LogStatus = "DRAFT" | "SCHEDULED" | "ASSISTED" | "SENT" | "FAILED" | "CANCELED";
 
 const PLATFORM_LABEL: Record<Platform, string> = {
   TELEGRAM: "Telegram",
   DISCORD: "Discord",
   WHATSAPP: "WhatsApp",
+  WHATSAPP_ASSISTED: "WhatsApp (envio assistido)",
   INSTAGRAM: "Instagram",
   SAAS_FEED: "Feed do SaaS",
   X: "X (Twitter)",
@@ -33,6 +37,7 @@ const PLATFORM_LABEL: Record<Platform, string> = {
 const LOG_STATUS_LABEL: Record<LogStatus, string> = {
   DRAFT: "Rascunho",
   SCHEDULED: "Agendado",
+  ASSISTED: "Aguardando envio manual",
   SENT: "Enviado",
   FAILED: "Falhou",
   CANCELED: "Cancelado",
@@ -41,6 +46,7 @@ const LOG_STATUS_LABEL: Record<LogStatus, string> = {
 const LOG_STATUS_VARIANT: Record<LogStatus, "default" | "destructive" | "outline" | "secondary"> = {
   DRAFT: "outline",
   SCHEDULED: "secondary",
+  ASSISTED: "secondary",
   SENT: "default",
   FAILED: "destructive",
   CANCELED: "outline",
@@ -71,7 +77,7 @@ interface AdminLogEntry {
     id: string;
     platform: Platform;
     label: string;
-    // O e-mail só vem para ADMIN (o backend omite para ANALYST).
+    // O e-mail do dono só vem para ADMIN: a API o omite para os demais papéis.
     user: { id: string; name: string; email?: string };
   };
 }
@@ -114,26 +120,20 @@ export function BotsAdminPage() {
   }, [user, load]);
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-5xl">
-        <Skeleton className="h-64 rounded-lg" />
-      </div>
-    );
+    return <BotsSkeleton />;
   }
 
   if (user?.role !== "ADMIN") {
-    return (
-      <div className="mx-auto max-w-5xl py-16 text-center">
-        <p className="text-muted-foreground">
-          Você precisa ser admin para ver os bots da plataforma.
-        </p>
-      </div>
-    );
+    return <MyBotsPage />;
   }
 
   let connectionsBody: React.JSX.Element;
   if (isLoading) {
-    connectionsBody = <Skeleton className="h-24 rounded-lg" />;
+    connectionsBody = (
+      <SkeletonRegion>
+        <SkeletonTable rows={3} columns={5} />
+      </SkeletonRegion>
+    );
   } else if (connections.length === 0) {
     connectionsBody = <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>;
   } else {
@@ -175,7 +175,7 @@ export function BotsAdminPage() {
 
   let logsBody: React.JSX.Element;
   if (isLoading) {
-    logsBody = <Skeleton className="h-24 rounded-lg" />;
+    logsBody = <SkeletonList variant="divided" count={3} />;
   } else if (logs.length === 0) {
     logsBody = <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>;
   } else {
@@ -191,7 +191,7 @@ export function BotsAdminPage() {
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               {log.connection.user.name}
-              {log.connection.user.email && ` (${log.connection.user.email})`} ·{" "}
+              {log.connection.user.email ? ` (${log.connection.user.email})` : ""} ·{" "}
               {log.sentAt
                 ? new Date(log.sentAt).toLocaleString("pt-BR")
                 : new Date(log.salesPost.createdAt).toLocaleString("pt-BR")}

@@ -6,6 +6,9 @@ import { ApiKeyAuditInterceptor } from '../api-keys/interceptors/api-key-audit.i
 import { PublicProductsController } from './public-products.controller';
 import { ProductsService } from './products.service';
 
+const requestOf = (apiKeyUserId?: string) =>
+  ({ apiKeyUserId, query: {} }) as unknown as ApiKeyRequest;
+
 describe('PublicProductsController', () => {
   let controller: PublicProductsController;
   let service: {
@@ -68,14 +71,24 @@ describe('PublicProductsController', () => {
       expect(service.findAll).toHaveBeenCalledWith(1, 5, undefined, undefined);
     });
 
-    it('devolve o resultado do service (que já não traz suggestedByUserId) sem alterar', async () => {
-      const result = {
-        products: [{ id: 'p1', name: 'A', category: { id: 'c1' } }],
-        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
-      };
-      service.findAll.mockResolvedValue(result);
+    it('remove suggestedByUserId de cada produto e mantém meta e demais campos', async () => {
+      const meta = { total: 2, page: 1, limit: 10, totalPages: 1 };
+      service.findAll.mockResolvedValue({
+        products: [
+          { id: 'p1', name: 'A', suggestedByUserId: 'user-9', category: { id: 'c1' } },
+          { id: 'p2', name: 'B', suggestedByUserId: null, category: { id: 'c1' } },
+        ],
+        meta,
+      });
 
-      await expect(controller.findAll()).resolves.toBe(result);
+      const result = await controller.findAll();
+
+      expect(result.meta).toEqual(meta);
+      expect(result.products).toEqual([
+        { id: 'p1', name: 'A', category: { id: 'c1' } },
+        { id: 'p2', name: 'B', category: { id: 'c1' } },
+      ]);
+      result.products.forEach((product) => expect(product).not.toHaveProperty('suggestedByUserId'));
     });
 
     it('repassa categoria e busca', async () => {
@@ -84,19 +97,82 @@ describe('PublicProductsController', () => {
     });
   });
 
-  describe('random (link de afiliado só do dono da chave)', () => {
-    it('delega a findRandomApproved com a categoria e o apiKeyUserId da chave', async () => {
-      const request = { apiKeyUserId: 'owner-1', query: {} } as unknown as ApiKeyRequest;
-
-      await expect(controller.random(request, 'cat-1')).resolves.toEqual({ id: 'prod-r' });
+  describe('random (API por chave: só o link do dono da chave)', () => {
+    it('repassa ao service a categoria e o dono da chave (request.apiKeyUserId)', async () => {
+      await expect(controller.random(requestOf('owner-1'), 'cat-1')).resolves.toEqual({
+        id: 'prod-r',
+      });
       expect(service.findRandomApproved).toHaveBeenCalledWith('cat-1', 'owner-1');
     });
 
-    it('nega (401) sem apiKeyUserId, em vez de consultar com userId undefined', () => {
-      const request = { query: {} } as unknown as ApiKeyRequest;
+    it('ignora um userId enviado na query: o dono vem sempre da chave', async () => {
+      const request = {
+        apiKeyUserId: 'owner-1',
+        query: { userId: 'victim-2' },
+      } as unknown as ApiKeyRequest;
 
-      expect(() => controller.random(request, 'cat-1')).toThrow(UnauthorizedException);
+      await controller.random(request);
+
+      expect(service.findRandomApproved).toHaveBeenCalledWith(undefined, 'owner-1');
+    });
+
+    it('nega (401) se a rota rodar sem apiKeyUserId, em vez de consultar com userId undefined', () => {
+      expect(() => controller.random(requestOf(undefined), 'cat-1')).toThrow(UnauthorizedException);
       expect(service.findRandomApproved).not.toHaveBeenCalled();
+    });
+
+    // Controller e ProductsService reais; só o Prisma é simulado. Emula o filtro de `affiliateLinks`
+    // sobre uma "tabela" em memória (como o banco faz): o produto sorteado tem um link de A e outro de B.
+    describe('com o ProductsService real', () => {
+      const links = [
+        { userId: 'owner-b', generatedUrl: 'https://b.test/tag-b', marketplace: 'AMAZON' },
+        { userId: 'owner-a', generatedUrl: 'https://a.test/tag-a', marketplace: 'AMAZON' },
+      ];
+      let realController: PublicProductsController;
+
+      beforeEach(() => {
+        const prisma = {
+          product: {
+            count: jest.fn().mockResolvedValue(1),
+            findMany: jest.fn(
+              ({
+                select,
+              }: {
+                select: { affiliateLinks: { where?: { userId: string }; take: number } };
+              }) => {
+                const { where, take } = select.affiliateLinks;
+                const own = links.filter((link) => !where || link.userId === where.userId);
+                return Promise.resolve([
+                  {
+                    id: 'prod-1',
+                    affiliateLinks: own
+                      .slice(0, take)
+                      .map(({ generatedUrl, marketplace }) => ({ generatedUrl, marketplace })),
+                  },
+                ]);
+              },
+            ),
+          },
+        };
+        realController = new PublicProductsController(
+          new ProductsService(prisma as never, {} as never, {} as never),
+        );
+      });
+
+      it('chave de A, que tem link para o produto: devolve só o link de A', async () => {
+        const product = await realController.random(requestOf('owner-a'));
+
+        expect(product.affiliateLinks).toEqual([
+          { generatedUrl: 'https://a.test/tag-a', marketplace: 'AMAZON' },
+        ]);
+      });
+
+      it('chave de um dono sem link (só A e B têm): lista vazia, nunca o link de outro', async () => {
+        const product = await realController.random(requestOf('owner-c'));
+
+        expect(product.affiliateLinks).toEqual([]);
+        expect(JSON.stringify(product)).not.toContain('b.test');
+      });
     });
   });
 

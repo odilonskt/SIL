@@ -6,6 +6,7 @@ import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 
 interface FeedbackTrendPoint {
@@ -89,7 +90,7 @@ export function FeedbackChart() {
     <Card className="rounded-3xl border-0 shadow-sm">
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <div className="rounded-2xl p-2 bg-primary/10">
               <BarChart3 className="h-5 w-5 text-foreground" />
             </div>
@@ -121,7 +122,7 @@ export function FeedbackChart() {
 
       <CardContent>
         {!view ? (
-          <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+          <Skeleton className="h-64 rounded-2xl" />
         ) : (
           <>
             <div className="flex items-end justify-between mb-8">

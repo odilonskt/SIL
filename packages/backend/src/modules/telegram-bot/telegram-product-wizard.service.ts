@@ -4,6 +4,7 @@ import { AffiliateLinksService } from '../affiliate-links/affiliate-links.servic
 import { CategoriesService } from '../categories/categories.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
 import { ProductsService } from '../products/products.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { TelegramApiClient } from './telegram-api.client';
 import { telegramFriendlyErrorMessage } from './telegram-friendly-error';
@@ -63,6 +64,11 @@ function detectMarketplaceFromUrl(url: URL): Marketplace | null {
   return null;
 }
 
+// Mesmo critério do PlanFeatureGuard (BR-PUB-003): publicar é recurso pago. O guard só roda em rota HTTP, então o bot
+// precisa conferir por conta própria (SalesPostsService.create não olha `automaticModeEnabled`).
+const DIVULGAR_PLAN_REQUIRED_MESSAGE =
+  'Divulgar pelo bot é um recurso dos planos Profissional e Agência com assinatura ativa. Veja os planos no painel.';
+
 /**
  * Assistente conversacional "/montarproduto" (sugere um Product novo pro
  * catálogo + gera o AffiliateLink) e "/divulgar" (publica um SalesPost a
@@ -85,6 +91,7 @@ export class TelegramProductWizardService {
     private readonly affiliateLinks: AffiliateLinksService,
     private readonly salesPosts: SalesPostsService,
     private readonly products: ProductsService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   async hasActiveState(userId: string): Promise<boolean> {
@@ -109,6 +116,11 @@ export class TelegramProductWizardService {
   }
 
   async startDivulgar(userId: string, replyChatId: string): Promise<void> {
+    if (!(await this.planAccess.hasAutomationAccess(userId))) {
+      await this.telegram.sendMessage(replyChatId, DIVULGAR_PLAN_REQUIRED_MESSAGE);
+      return;
+    }
+
     const links = await this.prisma.affiliateLink.findMany({
       where: { userId, product: { status: 'APPROVED' } },
       select: {
@@ -306,11 +318,25 @@ export class TelegramProductWizardService {
 
     await this.clearState(userId);
 
-    const product = await this.products.suggest(userId, {
-      name: draft.name,
-      description: draft.description,
-      categoryId: draft.categoryId,
-    });
+    let product: Awaited<ReturnType<ProductsService['suggest']>>;
+    try {
+      product = await this.products.suggest(userId, {
+        name: draft.name,
+        description: draft.description,
+        categoryId: draft.categoryId,
+      });
+    } catch (err) {
+      // Ex.: teto diário de sugestões (429). Sem isto o webhook falharia e o Telegram reenviaria a mesma mensagem.
+      this.logger.warn(`Falha ao sugerir produto no assistente: ${err}`);
+      await this.telegram.sendMessage(
+        replyChatId,
+        telegramFriendlyErrorMessage(
+          err,
+          'Não consegui cadastrar o produto agora. Tente de novo em instantes.',
+        ),
+      );
+      return;
+    }
 
     try {
       const link = await this.affiliateLinks.create(userId, {
@@ -422,6 +448,12 @@ export class TelegramProductWizardService {
     await this.clearState(userId);
 
     try {
+      // O plano pode ter vencido ou mudado desde que a conversa começou: esta é a checagem que de fato impede o post.
+      if (!(await this.planAccess.hasAutomationAccess(userId))) {
+        await this.telegram.sendMessage(replyChatId, DIVULGAR_PLAN_REQUIRED_MESSAGE);
+        return;
+      }
+
       await this.salesPosts.create(userId, {
         message: text,
         affiliateLinkId: draft.affiliateLinkId,

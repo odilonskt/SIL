@@ -2,20 +2,29 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Pencil, Plus } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { AutomationsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
+import { AssistedPostsSection } from "./assisted-posts-section";
 import { AutomationWizard } from "./automation-wizard";
+import { BotLogsSection } from "./bot-logs-section";
 import { CampaignEditDialog } from "./campaign-edit-dialog";
 import { ConnectionsSection } from "./connections-section";
 import { PendingPostsSection } from "./pending-posts-section";
@@ -145,7 +154,7 @@ export function AutomationsPage() {
   };
 
   if (isAuthLoading) {
-    return <Skeleton className="h-64 rounded-lg" />;
+    return <AutomationsSkeleton />;
   }
 
   if (!user) {
@@ -186,15 +195,14 @@ export function AutomationsPage() {
 
       <div className="mt-6">
         <PendingPostsSection />
+        <AssistedPostsSection />
       </div>
 
       <div className="mt-6">
         {isLoading && (
-          <div className="space-y-3">
-            {Array.from({ length: 2 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 rounded-lg" />
-            ))}
-          </div>
+          <SkeletonRegion>
+            <SkeletonList count={2} />
+          </SkeletonRegion>
         )}
         {!isLoading && campaigns.length === 0 && (
           <p className="py-8 text-center text-sm text-muted-foreground">
@@ -223,25 +231,6 @@ export function AutomationsPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      {campaign.status === "ACTIVE" ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={pendingAction === `${campaign.id}:pause`}
-                          onClick={() => void runAction(campaign, "pause")}
-                        >
-                          Pausar
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={pendingAction === `${campaign.id}:activate`}
-                          onClick={() => void runAction(campaign, "activate")}
-                        >
-                          Ativar
-                        </Button>
-                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -250,14 +239,38 @@ export function AutomationsPage() {
                       >
                         Publicar agora
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label="Editar automação"
-                        onClick={() => setEditingCampaign(campaign)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Ações de ${campaign.name}`}
+                          >
+                            Ações
+                            <MoreHorizontal className="ml-2 h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {campaign.status === "ACTIVE" ? (
+                            <DropdownMenuItem
+                              disabled={pendingAction === `${campaign.id}:pause`}
+                              onClick={() => void runAction(campaign, "pause")}
+                            >
+                              Pausar
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              disabled={pendingAction === `${campaign.id}:activate`}
+                              onClick={() => void runAction(campaign, "activate")}
+                            >
+                              Ativar
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={() => setEditingCampaign(campaign)}>
+                            Editar
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </CardContent>
                 </Card>
@@ -269,6 +282,7 @@ export function AutomationsPage() {
 
       <div className="mt-8 space-y-6">
         <ConnectionsSection connections={connections} onChanged={() => void loadConnections()} />
+        <BotLogsSection connections={connections} />
         <TemplatesSection
           templates={templates}
           previewProduct={products[0]}

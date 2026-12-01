@@ -20,6 +20,8 @@ import { ProductsService } from './products.service';
 export const PUBLIC_PRODUCTS_DEFAULT_LIMIT = 10;
 export const PUBLIC_PRODUCTS_MAX_LIMIT = 50;
 
+type WithSuggestedBy<T> = T & { suggestedByUserId?: unknown };
+
 // Query string chega como texto; valor ausente ou não numérico vira o padrão
 // em vez de 400, e o resultado é forçado para dentro de [min, max].
 function toBoundedInt(raw: string | undefined, fallback: number, min: number, max: number): number {
@@ -46,22 +48,34 @@ export class PublicProductsController {
   // Parâmetros individuais (e não um DTO): com forbidNonWhitelisted global,
   // um DTO responderia 400 a qualquer parâmetro extra; aqui extras são ignorados.
   @Get()
-  findAll(
+  async findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('category') categoryId?: string,
     @Query('search') search?: string,
   ) {
-    // `findAll` já usa `select` explícito: sem suggestedByUserId (id interno de quem sugeriu o produto).
-    return this.productsService.findAll(
+    const result = await this.productsService.findAll(
       toBoundedInt(page, 1, 1, Number.MAX_SAFE_INTEGER),
       toBoundedInt(limit, PUBLIC_PRODUCTS_DEFAULT_LIMIT, 1, PUBLIC_PRODUCTS_MAX_LIMIT),
       categoryId,
       search,
     );
+
+    // suggestedByUserId é o id interno de quem sugeriu o produto: não sai pela API de integração. O service já
+    // devolve uma lista explícita de campos sem ele; este corte fica como defesa em profundidade.
+    return {
+      ...result,
+      products: result.products.map(
+        ({
+          suggestedByUserId: _omit,
+          ...product
+        }: WithSuggestedBy<(typeof result.products)[number]>) => product,
+      ),
+    };
   }
 
-  // Precisa ficar declarado antes de ':id', senão ':id' captura "random".
+  // Precisa ficar declarado antes de ':id', senão ':id' captura "random". O link devolvido é sempre o do dono
+  // da chave (request.apiKeyUserId), nunca o de outro usuário; sem link dele, `affiliateLinks` vem vazio.
   @Get('random')
   random(@Req() request: ApiKeyRequest, @Query('category') categoryId?: string) {
     return this.productsService.findRandomApproved(categoryId, requireApiKeyUserId(request));

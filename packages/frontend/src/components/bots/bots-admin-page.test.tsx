@@ -12,33 +12,26 @@ jest.mock("@/lib/api", () => ({
   default: { get: (url: string, config?: unknown) => mockGet(url, config) },
 }));
 
-function logWith(
-  errorMessage: string | null,
-  owner: { id: string; name: string; email?: string } = {
-    id: "u1",
-    name: "Ana",
-    email: "ana@exemplo.com",
-  }
-) {
+interface LogOwner {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+const OWNER_WITH_EMAIL: LogOwner = { id: "u1", name: "Ana", email: "ana@exemplo.com" };
+
+function logWith(errorMessage: string | null, owner: LogOwner) {
   return {
     id: "l1",
     status: "FAILED",
     sentAt: null,
     errorMessage,
     salesPost: { id: "p1", message: "Oferta", createdAt: "2026-01-01T00:00:00.000Z" },
-    connection: {
-      id: "c1",
-      platform: "TELEGRAM",
-      label: "Canal",
-      user: owner,
-    },
+    connection: { id: "c1", platform: "TELEGRAM", label: "Canal", user: owner },
   };
 }
 
-async function renderPage(
-  errorMessage: string | null,
-  owner?: { id: string; name: string; email?: string }
-) {
+async function renderPage(errorMessage: string | null, owner: LogOwner = OWNER_WITH_EMAIL) {
   (useAuth as jest.Mock).mockReturnValue({
     user: { id: "admin1", role: "ADMIN" },
     isLoading: false,
@@ -62,6 +55,21 @@ describe("BotsAdminPage", () => {
     expect(screen.getByRole("combobox", { name: "Filtrar por status" })).toBeInTheDocument();
   });
 
+  it("mostra o nome e o e-mail do dono quando a API devolve o e-mail (admin)", async () => {
+    await renderPage(null);
+
+    expect(screen.getByText(/^Ana \(ana@exemplo\.com\) · /)).toBeInTheDocument();
+  });
+
+  it("sem e-mail do dono (ANALYST), mostra só o nome, sem parênteses vazios", async () => {
+    await renderPage(null, { id: "u1", name: "Ana" });
+
+    const owner = screen.getByText(/^Ana/);
+    expect(owner).toHaveTextContent(/^Ana · /);
+    expect(owner.textContent).not.toMatch(/[()]/);
+    expect(owner.textContent).not.toContain("undefined");
+  });
+
   it("mostra inteiro um errorMessage curto", async () => {
     await renderPage("Credencial de Telegram inválida");
 
@@ -75,19 +83,5 @@ describe("BotsAdminPage", () => {
     const shown = (line.textContent ?? "").replace("Erro: ", "");
     expect(shown.length).toBeLessThanOrEqual(200);
     expect(shown.endsWith("…")).toBe(true);
-  });
-
-  it("mostra nome e e-mail do dono do log quando o e-mail vem (ADMIN)", async () => {
-    await renderPage(null);
-
-    expect(screen.getByText(/^Ana \(ana@exemplo\.com\) ·/)).toBeInTheDocument();
-  });
-
-  it("mostra só o nome, sem parênteses vazios, quando o log vem sem e-mail", async () => {
-    await renderPage(null, { id: "u1", name: "Ana" });
-
-    const line = screen.getByText(/^Ana/);
-    expect(line.textContent).not.toContain("(");
-    expect(line.textContent).not.toContain("undefined");
   });
 });

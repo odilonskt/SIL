@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -32,7 +33,7 @@ import type { Feedback, ProductOption } from "./types";
 const feedbackSchema = z.object({
   productId: z.string().min(1, "Selecione um produto"),
   rating: z.number().min(1, "Escolha uma nota").max(5),
-  comment: z.string().min(1, "Escreva um comentário"),
+  comment: z.string().min(1, "Escreva um comentário").max(2000, "Comentário muito longo"),
 });
 
 type FeedbackFormData = z.infer<typeof feedbackSchema>;
@@ -112,6 +113,9 @@ export function FeedbackFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{feedback ? "Editar feedback" : "Novo feedback"}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Avalie o produto e escreva seu comentário.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (

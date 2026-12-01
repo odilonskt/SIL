@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 import { CryptoModule } from '../shared/crypto/crypto.module';
+import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { MarketplacePreviewController } from './marketplace-preview.controller';
+import { MarketplacePreviewService } from './marketplace-preview.service';
 import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
+import { ProductPageScannerService } from './product-page-scanner.service';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { MARKETPLACE_PROVIDERS } from './marketplace-provider.tokens';
 import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
@@ -44,6 +47,7 @@ import { SamsungProvider } from './providers/samsung.provider';
 import { SephoraProvider } from './providers/sephora.provider';
 import { ShopeeProvider } from './providers/shopee.provider';
 import { SkyProvider } from './providers/sky.provider';
+import { TemuProvider } from './providers/temu.provider';
 import { TokStokProvider } from './providers/tok-stok.provider';
 import { TripComProvider } from './providers/trip-com.provider';
 import { UnderArmourProvider } from './providers/under-armour.provider';
@@ -96,14 +100,17 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
   NordvpnProvider,
   BookingComProvider,
   HpProvider,
+  TemuProvider,
 ] as const;
 
 @Module({
-  imports: [PrismaModule, CryptoModule],
+  imports: [PrismaModule, CryptoModule, PlanAccessModule],
   controllers: [MarketplaceTagsController, MarketplacePreviewController],
   providers: [
     MarketplaceTagsService,
     MarketplaceProviderRegistry,
+    MarketplacePreviewService,
+    ProductPageScannerService,
     AwinLinkBuilderService,
     ...MARKETPLACE_PROVIDER_CLASSES,
     {

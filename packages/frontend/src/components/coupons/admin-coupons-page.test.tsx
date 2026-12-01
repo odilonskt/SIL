@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import {
   createAdminCoupon,
@@ -71,11 +71,12 @@ describe("AdminCouponsPage", () => {
   });
 
   it("exclui após confirmar", async () => {
-    jest.spyOn(window, "confirm").mockReturnValue(true);
     (deleteAdminCoupon as jest.Mock).mockResolvedValue(undefined);
     render(<AdminCouponsPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Excluir cupom VERAO10" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
 
     await waitFor(() => expect(deleteAdminCoupon).toHaveBeenCalledWith("c1"));
   });

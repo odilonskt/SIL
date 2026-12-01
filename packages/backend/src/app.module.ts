@@ -11,9 +11,13 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
 import { AutomationModule } from './modules/automation/automation.module';
+import { OfferMonitorModule } from './modules/offer-monitor/offer-monitor.module';
+import { BillingEmailSchedulerModule } from './modules/payments/billing-email-scheduler/billing-email-scheduler.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
+import { BotTemplatesModule } from './modules/bot-templates/bot-templates.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ChannelListsModule } from './modules/channel-lists/channel-lists.module';
+import { ComposerModule } from './modules/composer/composer.module';
 import { ContentModule } from './modules/content/content.module';
 import { DataRetentionModule } from './modules/data-retention/data-retention.module';
 import { DiscordBotModule } from './modules/discord-bot/discord-bot.module';
@@ -26,6 +30,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { ProductsModule } from './modules/products/products.module';
 import { SocialConnectionsModule } from './modules/social-connections/social-connections.module';
+import { globalExceptionFilterProviders } from './modules/shared/filters/global-exception.filter';
 import { SupportModule } from './modules/support/support.module';
 import { TelegramBotModule } from './modules/telegram-bot/telegram-bot.module';
 import { UsersModule } from './modules/users/users.module';
@@ -95,13 +100,17 @@ import { validateEnv } from './config/env.schema';
     FeedbackModule,
     AnalyticsModule,
     AutomationModule,
+    OfferMonitorModule,
     ApiKeysModule,
     MarketplaceModule,
     AffiliateLinksModule,
     ContentModule,
     ChannelListsModule,
+    ComposerModule,
     CampaignsModule,
+    BotTemplatesModule,
     PaymentsModule,
+    BillingEmailSchedulerModule,
     HealthModule,
     SupportModule,
     NotificationsModule,
@@ -125,6 +134,9 @@ import { validateEnv } from './config/env.schema';
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
+    // Filtro de exceções global: P2002->409, P2003->400, P2025->404, HttpException
+    // preservada, resto -> 500 genérico (ver shared/filters/global-exception.filter.ts).
+    ...globalExceptionFilterProviders,
   ],
 })
 export class AppModule {}

@@ -1,17 +1,27 @@
 import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { BotsAdminPage } from "@/components/bots/bots-admin-page";
+import { BotsHub } from "@/components/bots/bots-hub";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
-export const metadata: Metadata = {
-  title: "Bots | SIL",
-  description: "Bots e conexões de canal cadastrados na plataforma, com log de publicações",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageTitles");
+  const tDesc = await getTranslations("PageDescriptions");
+  return {
+    title: `${t("bots")} | SIL`,
+    description: tDesc("bots"),
+  };
+}
 
-export default function BotsPage() {
+export default async function BotsPage() {
+  const t = await getTranslations("PageTitles");
   return (
-    <DashboardShell title="Bots">
-      <BotsAdminPage />
+    <DashboardShell title={t("bots")}>
+      <div className="mx-auto max-w-5xl space-y-10">
+        <BotsHub />
+        <BotsAdminPage />
+      </div>
     </DashboardShell>
   );
 }

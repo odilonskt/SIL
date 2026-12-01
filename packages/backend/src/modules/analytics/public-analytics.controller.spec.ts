@@ -41,6 +41,7 @@ describe('PublicAnalyticsController', () => {
     let service: {
       getUserStats: jest.Mock;
       getUserClicksByMarketplace: jest.Mock;
+      getUserClicksByCategory: jest.Mock;
       getUserTopProducts: jest.Mock;
       getAffiliateLinkAnalytics: jest.Mock;
     };
@@ -49,6 +50,7 @@ describe('PublicAnalyticsController', () => {
       service = {
         getUserStats: jest.fn().mockResolvedValue({}),
         getUserClicksByMarketplace: jest.fn().mockResolvedValue([]),
+        getUserClicksByCategory: jest.fn().mockResolvedValue([]),
         getUserTopProducts: jest.fn().mockResolvedValue([]),
         getAffiliateLinkAnalytics: jest.fn().mockResolvedValue({}),
       };
@@ -63,6 +65,11 @@ describe('PublicAnalyticsController', () => {
     it('clicks-by-marketplace -> getUserClicksByMarketplace(owner)', async () => {
       await controller.getClicksByMarketplace(request);
       expect(service.getUserClicksByMarketplace).toHaveBeenCalledWith('owner-1');
+    });
+
+    it('clicks-by-category -> getUserClicksByCategory(owner)', async () => {
+      await controller.getClicksByCategory(request);
+      expect(service.getUserClicksByCategory).toHaveBeenCalledWith('owner-1');
     });
 
     it('top-products -> getUserTopProducts(owner) com o limite padrão do service', async () => {

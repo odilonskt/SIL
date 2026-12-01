@@ -25,6 +25,8 @@ import { TelegramBotService } from './telegram-bot.service';
 export const TELEGRAM_WEBHOOK_MAX_INVALID_ATTEMPTS = 10;
 /** Janela fixa (segundos) do contador de falhas por IP. */
 export const TELEGRAM_WEBHOOK_INVALID_WINDOW_SECONDS = 15 * 60;
+/** Por quanto tempo lembrar de um `update_id` já tratado. O Telegram reentrega em não-2xx, sem prazo documentado. */
+export const TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS = 24 * 60 * 60;
 
 @ApiTags('telegram-bot')
 @Controller('telegram-bot')
@@ -58,7 +60,24 @@ export class TelegramBotController {
       !!expectedSecret && !!secretToken && timingSafeStringEqual(secretToken, expectedSecret);
 
     if (isValid) {
-      await this.service.handleUpdate(update);
+      // Só depois do segredo válido: quem não o tem não consegue queimar o update_id de ninguém.
+      const dedupeKey = Number.isInteger(update.update_id)
+        ? `telegram-webhook:update:${update.update_id}`
+        : null;
+      if (
+        dedupeKey &&
+        !(await this.redis.claimOnce(dedupeKey, TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS))
+      ) {
+        // Reentrega (timeout ou 5xx anterior): já tratado, responde 200 para o Telegram parar de repetir.
+        return { ok: true, duplicate: true };
+      }
+      try {
+        await this.service.handleUpdate(update);
+      } catch (error) {
+        // Falhou: o 5xx faz o Telegram reentregar, então a chave sai para a reentrega valer.
+        if (dedupeKey) await this.redis.release(dedupeKey);
+        throw error;
+      }
       return { ok: true };
     }
 

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { ReferralCard } from "@/components/referrals/referral-card";
+import { BillingSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -20,6 +22,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { parsePlanTier } from "@/lib/plan-tier";
@@ -27,6 +30,7 @@ import { safeExternalRedirect } from "@/lib/safe-redirect";
 
 import {
   BILLING_CYCLE_LABEL,
+  PAYMENT_BADGE,
   PAYMENT_STATUS_LABEL,
   PLAN_TIER_LABEL,
   SUBSCRIPTION_STATUS_LABEL,
@@ -115,11 +119,7 @@ export function BillingPage() {
   };
 
   if (isAuthLoading) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
+    return <BillingSkeleton />;
   }
 
   if (!user) {
@@ -146,7 +146,7 @@ export function BillingPage() {
       </Breadcrumb>
 
       <h1 className="mt-4 text-3xl font-semibold tracking-tight">Assinatura e pagamentos</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-2 text-sm text-muted-foreground">
         Seu plano atual, upgrade e histórico de pagamentos
       </p>
 
@@ -163,12 +163,14 @@ export function BillingPage() {
       )}
 
       {isLoading ? (
-        <div className="mt-6 h-40 animate-pulse rounded-lg bg-muted" />
+        <SkeletonRegion className="mt-6">
+          <SkeletonCard lines={3} />
+        </SkeletonRegion>
       ) : (
         <div className="mt-6 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Plano atual</CardTitle>
+              <CardTitle className="text-xl">Plano atual</CardTitle>
             </CardHeader>
             <CardContent>
               {data?.subscription ? (
@@ -177,7 +179,8 @@ export function BillingPage() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{data.subscription.plan.name}</span>
                       <Badge
-                        variant={data.subscription.status === "ACTIVE" ? "default" : "outline"}
+                        dot
+                        variant={data.subscription.status === "ACTIVE" ? "success" : "outline"}
                       >
                         {SUBSCRIPTION_STATUS_LABEL[data.subscription.status]}
                       </Badge>
@@ -200,7 +203,7 @@ export function BillingPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Planos disponíveis</CardTitle>
+              <CardTitle className="text-xl">Planos disponíveis</CardTitle>
             </CardHeader>
             <CardContent>
               {plans.length === 0 ? (
@@ -263,27 +266,37 @@ export function BillingPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Histórico de pagamentos</CardTitle>
+              <CardTitle className="text-xl">Histórico de pagamentos</CardTitle>
             </CardHeader>
             <CardContent>
               {!data || data.payments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum pagamento registrado ainda.</p>
               ) : (
-                <ul className="divide-y divide-border rounded-md border">
+                <ul className="divide-y divide-border rounded-md border border-border">
                   {data.payments.map((payment) => (
-                    <li
-                      key={payment.id}
-                      className="flex items-center justify-between px-3 py-3 text-sm"
-                    >
-                      <div>
-                        <span className="font-medium">{formatAmountToBRL(payment.amount)}</span>
-                        <span className="ml-2 text-muted-foreground">
-                          {new Date(payment.createdAt).toLocaleDateString("pt-BR")}
+                    <li key={payment.id}>
+                      <Link
+                        href={`/settings/billing/comprovante/${payment.id}`}
+                        className="flex items-center justify-between gap-3 px-4 py-4 text-sm transition-colors duration-150 ease-out hover:bg-muted focus-visible:bg-muted focus-visible:outline-none motion-reduce:transition-none"
+                      >
+                        <div>
+                          <span className="font-medium tabular-nums">
+                            {formatAmountToBRL(payment.amount)}
+                          </span>
+                          <span className="ms-3 text-muted-foreground">
+                            {new Date(payment.createdAt).toLocaleDateString("pt-BR")}
+                          </span>
+                        </div>
+                        <span className="flex items-center gap-3">
+                          <Badge dot variant={PAYMENT_BADGE[payment.status]}>
+                            {PAYMENT_STATUS_LABEL[payment.status]}
+                          </Badge>
+                          <span className="text-muted-foreground">
+                            <span className="sr-only">Ver comprovante</span>
+                            <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+                          </span>
                         </span>
-                      </div>
-                      <Badge variant={payment.status === "CONFIRMED" ? "default" : "outline"}>
-                        {PAYMENT_STATUS_LABEL[payment.status]}
-                      </Badge>
+                      </Link>
                     </li>
                   ))}
                 </ul>

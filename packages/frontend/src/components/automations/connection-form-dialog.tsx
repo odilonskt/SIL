@@ -3,14 +3,17 @@
 import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { BrandLabel, getChannelLogo } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -19,31 +22,42 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { useFocusOnError } from "@/lib/use-focus-on-error";
 
 import { buildConnectionCredential } from "./build-connection-credential";
 import { ConnectionPlatformFields } from "./connection-platform-fields";
 import { connectionSchema, type ConnectionFormData } from "./connection-schema";
 import { PLATFORM_LABEL, type SocialConnection } from "./types";
 
+const FORM_PLATFORMS = connectionSchema.shape.platform.options;
+const LABEL_MAX = 100;
+
 interface ConnectionFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (connection: SocialConnection) => void;
+  /** Plataforma já escolhida ao abrir (ex.: página do Discord). Continua trocável no seletor. */
+  defaultPlatform?: "TELEGRAM" | "DISCORD";
 }
 
 export function ConnectionFormDialog({
   open,
   onOpenChange,
   onCreated,
+  defaultPlatform = "TELEGRAM",
 }: Readonly<ConnectionFormDialogProps>) {
+  const t = useTranslations("Credentials");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const errorRef = useFocusOnError<HTMLDivElement>(error);
 
   const {
     register,
@@ -54,10 +68,19 @@ export function ConnectionFormDialog({
     formState: { errors },
   } = useForm<ConnectionFormData>({
     resolver: zodResolver(connectionSchema),
-    defaultValues: { platform: "TELEGRAM", label: "" },
+    defaultValues: { platform: defaultPlatform, label: "" },
   });
 
-  const platform = watch("platform");
+  const values = watch();
+  const platform = values.platform;
+  // Botão só habilita com tudo preenchido; enquanto isso, o motivo fica escrito ao lado dele.
+  const preview = buildConnectionCredential(values);
+  let blockedReason = "";
+  if (!values.label.trim()) {
+    blockedReason = t("needName");
+  } else if ("error" in preview) {
+    blockedReason = preview.error;
+  }
 
   const onSubmit = async (data: ConnectionFormData) => {
     const built = buildConnectionCredential(data);
@@ -76,7 +99,7 @@ export function ConnectionFormDialog({
       });
       onCreated(response.data);
       onOpenChange(false);
-      reset({ platform: "TELEGRAM", label: "" });
+      reset({ platform: defaultPlatform, label: "" });
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao conectar o canal"));
     } finally {
@@ -86,20 +109,26 @@ export function ConnectionFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* Com 6 campos (WeChat, Postiz) o formulário passa da altura de celular: a rolagem fica dentro do modal. */}
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Conectar canal</DialogTitle>
+          <DialogDescription className="sr-only">
+            Informe as credenciais do canal que será conectado.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (
-          <Alert variant="destructive">
+          <Alert ref={errorRef} tabIndex={-1} variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
           <div>
-            <Label className="mb-2 block text-sm font-medium">Plataforma</Label>
+            <Label htmlFor="connection-platform" className="mb-2 block text-sm font-medium">
+              Plataforma
+            </Label>
             <Controller
               name="platform"
               control={control}
@@ -109,21 +138,18 @@ export function ConnectionFormDialog({
                   onValueChange={(v) => field.onChange(v)}
                   disabled={isSaving}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="connection-platform">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TELEGRAM">{PLATFORM_LABEL.TELEGRAM}</SelectItem>
-                    <SelectItem value="DISCORD">{PLATFORM_LABEL.DISCORD}</SelectItem>
-                    <SelectItem value="WHATSAPP">{PLATFORM_LABEL.WHATSAPP}</SelectItem>
-                    <SelectItem value="INSTAGRAM">{PLATFORM_LABEL.INSTAGRAM}</SelectItem>
-                    <SelectItem value="X">{PLATFORM_LABEL.X}</SelectItem>
-                    <SelectItem value="POSTIZ">{PLATFORM_LABEL.POSTIZ}</SelectItem>
-                    <SelectItem value="WECHAT">{PLATFORM_LABEL.WECHAT}</SelectItem>
-                    <SelectItem value="WEIBO">{PLATFORM_LABEL.WEIBO}</SelectItem>
-                    <SelectItem value="VK">{PLATFORM_LABEL.VK}</SelectItem>
-                    <SelectItem value="LINE">{PLATFORM_LABEL.LINE}</SelectItem>
-                    <SelectItem value="NOTION">{PLATFORM_LABEL.NOTION}</SelectItem>
+                    <SelectGroup>
+                      <SelectLabel>{t("channels")}</SelectLabel>
+                      {FORM_PLATFORMS.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          <BrandLabel name={PLATFORM_LABEL[value]} src={getChannelLogo(value)} />
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
               )}
@@ -137,18 +163,33 @@ export function ConnectionFormDialog({
             <Input
               id="label"
               placeholder="Ex.: Canal de ofertas"
+              maxLength={LABEL_MAX}
               {...register("label")}
               disabled={isSaving}
+              aria-invalid={errors.label ? true : undefined}
+              aria-describedby={errors.label ? "connection-label-error" : undefined}
             />
             {errors.label && (
-              <p className="mt-1 text-sm text-destructive">{errors.label.message}</p>
+              <p id="connection-label-error" className="mt-1 text-sm text-destructive">
+                {errors.label.message}
+              </p>
             )}
           </div>
 
           <ConnectionPlatformFields platform={platform} register={register} isSaving={isSaving} />
 
+          {blockedReason && (
+            <p id="connection-blocked-reason" className="text-sm text-muted-foreground">
+              {blockedReason}
+            </p>
+          )}
+
           <DialogFooter>
-            <Button type="submit" disabled={isSaving}>
+            <Button
+              type="submit"
+              disabled={isSaving || blockedReason !== ""}
+              aria-describedby={blockedReason ? "connection-blocked-reason" : undefined}
+            >
               {isSaving ? "Conectando..." : "Conectar"}
             </Button>
           </DialogFooter>

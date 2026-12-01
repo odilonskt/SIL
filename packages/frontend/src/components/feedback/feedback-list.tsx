@@ -9,6 +9,7 @@ import { SessionRequired } from "@/components/auth/session-required";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Select,
   SelectContent,
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -40,6 +42,8 @@ export function FeedbackList() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState<Feedback | null>(null);
+  const [deleting, setDeleting] = useState<Feedback | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -112,19 +116,20 @@ export function FeedbackList() {
   };
 
   const handleDelete = async (feedback: Feedback) => {
-    if (!window.confirm("Excluir esse feedback? Essa ação não pode ser desfeita.")) {
-      return;
-    }
+    setIsDeleting(true);
     try {
       await api.delete(`/feedback/${feedback.id}`);
       await loadFeedbacks();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao excluir o feedback"));
+    } finally {
+      setIsDeleting(false);
+      setDeleting(null);
     }
   };
 
   if (isAuthLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return <Skeleton className="h-64 w-full" />;
   }
 
   if (!user) {
@@ -133,13 +138,7 @@ export function FeedbackList() {
 
   let feedbackListBody: React.JSX.Element;
   if (isLoading) {
-    feedbackListBody = (
-      <div className="space-y-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="h-24 animate-pulse rounded-lg bg-muted" />
-        ))}
-      </div>
-    );
+    feedbackListBody = <SkeletonList count={3} />;
   } else if (feedbacks.length === 0) {
     feedbackListBody = (
       <p className="py-8 text-center text-sm text-muted-foreground">Nenhum feedback encontrado.</p>
@@ -201,9 +200,7 @@ export function FeedbackList() {
                             variant="outline"
                             size="sm"
                             className="text-destructive hover:text-destructive"
-                            onClick={() => {
-                              void handleDelete(feedback);
-                            }}
+                            onClick={() => setDeleting(feedback)}
                           >
                             Excluir
                           </Button>
@@ -311,6 +308,21 @@ export function FeedbackList() {
         onSaved={() => {
           void loadFeedbacks();
         }}
+      />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title="Excluir feedback"
+        description="Excluir esse feedback? Essa ação não pode ser desfeita."
+        confirmLabel="Excluir"
+        destructive
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (deleting) {
+            void handleDelete(deleting);
+          }
+        }}
+        onCancel={() => setDeleting(null)}
       />
     </div>
   );

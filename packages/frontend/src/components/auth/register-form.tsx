@@ -3,13 +3,13 @@
 import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Check, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthBrand } from "@/components/brand/auth-brand";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import type { PlanTier } from "@/components/settings/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import { getApiErrorMessage } from "@/lib/errors";
 import { useReferralRef } from "@/lib/referral";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ import {
   passwordRequirements,
 } from "./password-strength";
 import { PasswordToggle } from "./password-toggle";
-import { registerSchema, type RegisterFormData } from "./register-schema";
+import { buildRegisterSchema, type RegisterFormData } from "./register-schema";
 
 /** `plan` já validado no servidor (parsePlanTier); leva o usuário à tela de assinatura, onde o preço vem do backend. */
 export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}) {
@@ -47,10 +48,24 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register: registerUser } = useAuth();
   const t = useTranslations("Referrals");
+  const ta = useTranslations("Auth");
+  const tNav = useTranslations("Nav");
   const { ref, isValid: refIsValid, clear } = useReferralRef();
 
   const form = useForm<RegisterFormData>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(
+      buildRegisterSchema({
+        nameMin: ta("register.nameMin"),
+        emailInvalid: ta("common.emailInvalid"),
+        passwordMin: ta("register.passwordMin"),
+        mustUppercase: ta("register.mustUppercase"),
+        mustLowercase: ta("register.mustLowercase"),
+        mustNumber: ta("register.mustNumber"),
+        mustSpecial: ta("register.mustSpecial"),
+        termsRequired: ta("register.termsRequired"),
+        mismatch: ta("register.mismatch"),
+      })
+    ),
     defaultValues: {
       name: "",
       email: "",
@@ -62,7 +77,14 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
 
   const password = form.watch("password");
   const passwordScore = checkPasswordStrength(password);
-  const passwordLevel = getPasswordStrengthLabel(passwordScore);
+  const strengthKeys = {
+    Fraca: "strengthWeak",
+    Média: "strengthMedium",
+    Forte: "strengthStrong",
+  } as const;
+  const passwordLevel = ta(
+    `register.${strengthKeys[getPasswordStrengthLabel(passwordScore) as keyof typeof strengthKeys]}`
+  );
 
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
@@ -78,7 +100,7 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
       );
       clear();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao cadastrar"));
+      setError(getApiErrorMessage(err, ta("register.failed")));
       form.resetField("password");
       form.resetField("confirmPassword");
     } finally {
@@ -87,47 +109,24 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
   };
 
   return (
-    <AuthShell>
-      <div className="flex min-h-dvh items-center justify-center bg-background px-gutter py-8">
-        <Card className="w-full max-w-2xl overflow-hidden border shadow-sm">
-          <div className="md:flex">
-            <div className="hidden bg-primary p-card text-primary-foreground md:flex md:w-1/2">
-              <div className="flex flex-col justify-center">
-                <div className="mb-8">
-                  <h2 className="mb-4 text-3xl font-semibold tracking-tight">
-                    Comece a divulgar em minutos
-                  </h2>
-                  <p className="text-primary-foreground/80">
-                    Gere links de afiliado, conecte seus canais e automatize a divulgação dos seus
-                    produtos.
-                  </p>
-                </div>
+    <AuthShell hideBrand>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-gutter py-10 sm:py-16">
+        <Link
+          href="/"
+          className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <AuthBrand label={tNav("brand")} tagline={tNav("brandTagline")} />
+        </Link>
 
-                <div className="space-y-4">
-                  {[
-                    "Links de afiliado por marketplace",
-                    "Automação de publicações",
-                    "Analytics de cliques e conversões",
-                    "Suas credenciais, sempre criptografadas",
-                  ].map((feature) => (
-                    <div key={feature} className="flex items-center gap-4">
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/20">
-                        <Check className="h-3 w-3" />
-                      </div>
-                      <span>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+        <Card className="w-full max-w-sm border-0 bg-transparent sm:border sm:bg-card">
+          <CardHeader className="px-0 text-center sm:px-6">
+            <CardTitle as="h1" className="text-2xl">
+              {ta("register.title")}
+            </CardTitle>
+            <CardDescription>{ta("register.subtitle")}</CardDescription>
+          </CardHeader>
 
-            <div className="p-card md:w-1/2">
-              <CardHeader className="space-y-1 p-0 pb-6">
-                <CardTitle className="text-2xl font-semibold tracking-tight">Criar conta</CardTitle>
-                <CardDescription>Preencha os dados abaixo para começar</CardDescription>
-              </CardHeader>
-
-              <CardContent className="p-0">
+          <CardContent className="grid gap-6 px-0 sm:px-6">
                 {refIsValid && (
                   <p role="status" className="mb-6 text-sm text-muted-foreground">
                     {t("applied")}
@@ -140,12 +139,20 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                   </Alert>
                 )}
 
+                <OAuthButtons layout="stacked" disabled={isLoading} />
+
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <Separator className="flex-1" />
+                  <span>{ta("login.orEmail")}</span>
+                  <Separator className="flex-1" />
+                </div>
+
                 <Form {...form}>
                   <form
                     onSubmit={(e) => {
                       void form.handleSubmit(onSubmit)(e);
                     }}
-                    className="space-y-6"
+                    className="grid gap-5"
                     noValidate
                   >
                     <div className="grid gap-4">
@@ -154,13 +161,13 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                         name="name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Nome completo</FormLabel>
+                            <FormLabel className="text-sm font-medium">
+                              {ta("register.name")}
+                            </FormLabel>
                             <div className="relative">
-                              <User className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                               <FormControl>
                                 <Input
-                                  placeholder="Seu nome"
-                                  className="h-12 ps-10"
+                                  placeholder={ta("register.namePlaceholder")}
                                   autoComplete="name"
                                   {...field}
                                   disabled={isLoading}
@@ -177,14 +184,14 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Email</FormLabel>
+                            <FormLabel className="text-sm font-medium">
+                              {ta("common.email")}
+                            </FormLabel>
                             <div className="relative">
-                              <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                               <FormControl>
                                 <Input
                                   type="email"
-                                  placeholder="seu@email.com"
-                                  className="h-12 ps-10"
+                                  placeholder={ta("common.emailPlaceholder")}
                                   autoComplete="email"
                                   {...field}
                                   disabled={isLoading}
@@ -201,14 +208,15 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Senha</FormLabel>
+                            <FormLabel className="text-sm font-medium">
+                              {ta("common.password")}
+                            </FormLabel>
                             <div className="relative">
-                              <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                               <FormControl>
                                 <Input
                                   type={showPassword ? "text" : "password"}
                                   placeholder="••••••••"
-                                  className="h-12 ps-10 pe-12"
+                                  className="pe-12"
                                   autoComplete="new-password"
                                   {...field}
                                   disabled={isLoading}
@@ -217,28 +225,30 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                               <PasswordToggle
                                 shown={showPassword}
                                 onToggle={() => setShowPassword((v) => !v)}
-                                showLabel="Mostrar senha"
-                                hideLabel="Ocultar senha"
+                                showLabel={ta("common.showPassword")}
+                                hideLabel={ta("common.hidePassword")}
                               />
                             </div>
 
-                            <div>
-                              <div className="mb-2 flex justify-between">
-                                <span className="text-xs text-muted-foreground">
-                                  Força da senha
-                                </span>
-                                <span className="text-xs font-medium">
-                                  <span>{passwordLevel}</span> ({passwordScore}%)
-                                </span>
+                            {password && (
+                              <div>
+                                <div className="mb-2 flex justify-between">
+                                  <span className="text-xs text-muted-foreground">
+                                    {ta("register.strength")}
+                                  </span>
+                                  <span className="text-xs font-medium">
+                                    <span>{passwordLevel}</span> ({passwordScore}%)
+                                  </span>
+                                </div>
+                                <Progress
+                                  value={passwordScore}
+                                  aria-label={ta("register.strength")}
+                                  aria-valuetext={`${passwordLevel}, ${passwordScore}%`}
+                                  className="h-2"
+                                  indicatorClassName={getPasswordStrengthColor(passwordScore)}
+                                />
                               </div>
-                              <Progress
-                                value={passwordScore}
-                                aria-label="Força da senha"
-                                aria-valuetext={`${passwordLevel}, ${passwordScore}%`}
-                                className="h-2"
-                                indicatorClassName={getPasswordStrengthColor(passwordScore)}
-                              />
-                            </div>
+                            )}
 
                             {password && (
                               <ul className="space-y-2">
@@ -280,9 +290,11 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                                           isValid ? "text-success" : "text-muted-foreground"
                                         )}
                                       >
-                                        {req.label}
+                                        {ta(
+                                          `register.req${req.id[0].toUpperCase()}${req.id.slice(1)}`
+                                        )}
                                         <span className="sr-only">
-                                          {isValid ? " (atendido)" : " (pendente)"}
+                                          {` ${isValid ? ta("register.met") : ta("register.pending")}`}
                                         </span>
                                       </span>
                                     </li>
@@ -301,14 +313,15 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                         name="confirmPassword"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Confirmar senha</FormLabel>
+                            <FormLabel className="text-sm font-medium">
+                              {ta("register.confirmPassword")}
+                            </FormLabel>
                             <div className="relative">
-                              <Lock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                               <FormControl>
                                 <Input
                                   type={showConfirmPassword ? "text" : "password"}
                                   placeholder="••••••••"
-                                  className="h-12 ps-10 pe-12"
+                                  className="pe-12"
                                   autoComplete="new-password"
                                   {...field}
                                   disabled={isLoading}
@@ -317,8 +330,8 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                               <PasswordToggle
                                 shown={showConfirmPassword}
                                 onToggle={() => setShowConfirmPassword((v) => !v)}
-                                showLabel="Mostrar confirmação da senha"
-                                hideLabel="Ocultar confirmação da senha"
+                                showLabel={ta("register.showConfirm")}
+                                hideLabel={ta("register.hideConfirm")}
                               />
                             </div>
                             <FormMessage />
@@ -341,13 +354,19 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                               />
                             </FormControl>
                             <span>
-                              Eu concordo com os{" "}
-                              <Link href="/terms" className="text-foreground underline underline-offset-4 hover:no-underline">
-                                termos e condições
+                              {ta("register.termsPrefix")}{" "}
+                              <Link
+                                href="/terms"
+                                className="text-foreground underline underline-offset-4 hover:no-underline"
+                              >
+                                {ta("register.termsLink")}
                               </Link>{" "}
-                              e a{" "}
-                              <Link href="/privacy" className="text-foreground underline underline-offset-4 hover:no-underline">
-                                política de privacidade
+                              {ta("register.termsAnd")}{" "}
+                              <Link
+                                href="/privacy"
+                                className="text-foreground underline underline-offset-4 hover:no-underline"
+                              >
+                                {ta("register.privacyLink")}
                               </Link>
                             </span>
                           </FormLabel>
@@ -358,46 +377,35 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
 
                     <Button
                       type="submit"
-                      className="h-12 w-full text-lg font-semibold"
+                      className="w-full"
                       disabled={isLoading}
                     >
                       {isLoading ? (
                         <div className="flex items-center gap-2">
                           <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          Criando conta...
+                          {ta("register.submitting")}
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          Criar conta
-                          <ArrowRight className="h-4 w-4" />
+                          {ta("register.submit")}
                         </div>
                       )}
                     </Button>
 
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-border" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Ou continue com</span>
-                      </div>
-                    </div>
-
-                    <OAuthButtons disabled={isLoading} />
-
                     <div className="text-center">
                       <p className="text-muted-foreground">
-                        Já tem uma conta?{" "}
-                        <Link href="/login" className="font-semibold text-foreground underline underline-offset-4 hover:no-underline">
-                          Faça login
+                        {ta("register.haveAccount")}{" "}
+                        <Link
+                          href="/login"
+                          className="font-semibold text-foreground underline underline-offset-4 hover:no-underline"
+                        >
+                          {ta("register.signIn")}
                         </Link>
                       </p>
                     </div>
                   </form>
                 </Form>
-              </CardContent>
-            </div>
-          </div>
+          </CardContent>
         </Card>
       </div>
     </AuthShell>

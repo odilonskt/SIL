@@ -13,6 +13,7 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -60,7 +61,7 @@ const positiveNumberString = z
 
 const productSchema = z.object({
   name: z.string().min(1, "Nome obrigatório").max(150, "Nome muito longo"),
-  description: z.string().min(1, "Descrição obrigatória"),
+  description: z.string().min(1, "Descrição obrigatória").max(2000, "Descrição muito longa"),
   categoryId: z.string().min(1, "Selecione uma categoria"),
   price: positiveNumberString,
   originalPrice: positiveNumberString,
@@ -203,6 +204,9 @@ export function ProductFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{product ? "Editar produto" : "Novo produto"}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Preencha os dados do produto e salve.
+          </DialogDescription>
         </DialogHeader>
 
         {error && (

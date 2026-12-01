@@ -3,12 +3,16 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
-import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
+import {
+  MarketplaceTagsService,
+  missingAffiliateTagMessage,
+} from '../marketplace/marketplace-tags.service';
 import { isBotUserAgent } from '../shared/http/is-bot-user-agent';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
+import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 
 const LINK_SELECT = {
   id: true,
@@ -44,9 +48,7 @@ export class AffiliateLinksService {
     const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, dto.marketplace);
 
     if (!affiliateTag) {
-      throw new BadRequestException(
-        `Configure seu ID de afiliado para ${dto.marketplace} antes de gerar links (PUT /marketplace-tags)`,
-      );
+      throw new BadRequestException(missingAffiliateTagMessage(dto.marketplace));
     }
 
     const provider = this.providerRegistry.resolve(dto.marketplace);
@@ -55,25 +57,31 @@ export class AffiliateLinksService {
       affiliateTag,
     });
 
-    const affiliateLink = await this.prisma.affiliateLink.create({
-      data: {
-        userId,
-        marketplace: dto.marketplace,
-        input: dto.productUrl,
-        generatedUrl,
-        productId: dto.productId,
-        couponId,
-      },
-      select: LINK_SELECT,
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'AFFILIATE_LINK_GENERATED',
-        entity: 'AffiliateLink',
-        entityId: affiliateLink.id,
-        userId,
-      },
+    // Trava própria dos links (não a das publicações) e só depois da chamada de rede: recontagem e create na mesma
+    // transação, para requisições paralelas no limite não passarem (#63).
+    const affiliateLink = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`affiliate-link:${userId}`}::text, 0))`;
+      await this.planAccess.assertCanGenerateAffiliateLink(userId, tx);
+      const created = await tx.affiliateLink.create({
+        data: {
+          userId,
+          marketplace: dto.marketplace,
+          input: dto.productUrl,
+          generatedUrl,
+          productId: dto.productId,
+          couponId,
+        },
+        select: LINK_SELECT,
+      });
+      await tx.auditLog.create({
+        data: {
+          action: 'AFFILIATE_LINK_GENERATED',
+          entity: 'AffiliateLink',
+          entityId: created.id,
+          userId,
+        },
+      });
+      return created;
     });
 
     return this.withShortUrl(affiliateLink);
@@ -84,6 +92,7 @@ export class AffiliateLinksService {
       where: { userId },
       select: LINK_SELECT,
       orderBy: { createdAt: 'desc' },
+      take: MAX_LIST_ITEMS,
     });
 
     return links.map((link) => this.withShortUrl(link));
@@ -136,6 +145,7 @@ export class AffiliateLinksService {
       select: {
         id: true,
         salesPost: { select: { affiliateLinkId: true } },
+        platform: true,
         connection: { select: { platform: true } },
       },
     });
@@ -144,7 +154,10 @@ export class AffiliateLinksService {
       return null;
     }
 
-    return { salesPostTargetId: target.id, platform: target.connection.platform };
+    return {
+      salesPostTargetId: target.id,
+      platform: target.connection?.platform ?? target.platform,
+    };
   }
 
   // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos

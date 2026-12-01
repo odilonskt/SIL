@@ -6,6 +6,7 @@ export const connectionSchema = z.object({
       "TELEGRAM",
       "DISCORD",
       "WHATSAPP",
+      "WHATSAPP_ASSISTED",
       "INSTAGRAM",
       "X",
       "POSTIZ",
@@ -17,7 +18,7 @@ export const connectionSchema = z.object({
     ],
     { error: "Selecione uma plataforma" }
   ),
-  label: z.string().min(1, "Dê um nome pra essa conexão"),
+  label: z.string().min(1, "Dê um nome pra essa conexão").max(100),
   botToken: z.string().optional(),
   chatId: z.string().optional(),
   webhookUrl: z.string().optional(),

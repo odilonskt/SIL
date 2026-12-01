@@ -6,6 +6,7 @@ dist/
 .env.*.local
 .env.docker
 .env.bak
+.env.pre-bots
 *.log
 .DS_Store
 .vscode/
@@ -18,3 +19,13 @@ coverage/
 # graphify knowledge graph (rebuild with `graphify update .`) and Playwright evidence
 graphify-out/
 tasks/evidence/
+
+# Cloudflare Workers / OpenNext
+.open-next/
+.wrangler/
+.dev.vars
+
+# Checkpoint do skill limpar-contexto (local, por sessão)
+.claude/checkpoint.md
+.claude/tmp/
+.wizard-aws.state

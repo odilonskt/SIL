@@ -1,4 +1,7 @@
-name: Deploy Backend
+name: Backend - Testes na main
+
+# Testa o backend na main e em tags v*. A imagem é gerada e publicada no ECR pelo deploy (deploy.yml, docs/DEPLOY_AWS.md).
+# Sem pull_request: lint, type-check e testes de PR já rodam em pr-validation.yml (aqui seria minuto pago em dobro).
 
 on:
   push:
@@ -9,26 +12,23 @@ on:
     paths:
       - "packages/backend/**"
       - ".github/workflows/backend-deploy.yml"
-  pull_request:
-    branches:
-      - main
-      - develop
-    paths:
-      - "packages/backend/**"
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}-backend
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-image-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test-backend:
     name: Test Backend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:15-alpine
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
@@ -70,7 +70,7 @@ jobs:
           DATABASE_URL: postgresql://test:test@localhost:5432/teste_db
         run: |
           yarn prisma:generate
-          yarn prisma:push
+          yarn prisma migrate deploy
 
       - name: Run type check
         working-directory: packages/backend
@@ -89,62 +89,3 @@ jobs:
           STRIPE_SECRET_KEY: sk_test_dummy
         run: yarn test:cov
 
-  build-backend:
-    name: Build Backend Docker Image
-    runs-on: ubuntu-latest
-    needs: test-backend
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to Container Registry
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-,enable=${{ github.ref_type == 'branch' }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: ./packages/backend/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          # mode=min: mode=max encheu o disco do runner; ignore-error: cache não pode derrubar um deploy já publicado
-          cache-to: type=gha,mode=min,ignore-error=true
-
-  notify:
-    name: Notify Deployment
-    runs-on: ubuntu-latest
-    needs: build-backend
-    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Send notification
-        run: |
-          echo "✅ Backend build successful!"
-          echo "Image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"

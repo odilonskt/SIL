@@ -8,7 +8,13 @@ import { useForm } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -139,6 +145,9 @@ export function AutomationWizard({
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Nova automação — {STEP_TITLES[step]}</DialogTitle>
+            <DialogDescription className="sr-only">
+              Siga os passos para criar uma automação de postagens.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="flex items-center gap-1">

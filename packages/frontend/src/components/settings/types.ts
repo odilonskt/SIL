@@ -13,7 +13,16 @@ export interface CreatedApiKey extends ApiKey {
   key: string;
 }
 
-export type PlanTier = "FREE" | "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE";
+export type PlanTier =
+  | "FREE"
+  | "STARTER"
+  | "PRO"
+  | "BUSINESS"
+  | "ENTERPRISE"
+  | "GRUPOS_START"
+  | "GRUPOS_PLUS"
+  | "GRUPOS_PRO"
+  | "GRUPOS_MASTER";
 export type BillingCycle = "MONTHLY" | "YEARLY";
 export type SubscriptionStatus = "ACTIVE" | "CANCELED" | "EXPIRED" | "INACTIVE";
 export type PaymentStatus = "PENDING" | "CONFIRMED" | "FAILED" | "REFUNDED";
@@ -24,6 +33,10 @@ export const PLAN_TIER_LABEL: Record<PlanTier, string> = {
   PRO: "Profissional",
   BUSINESS: "Agência",
   ENTERPRISE: "Enterprise",
+  GRUPOS_START: "Start (1 grupo)",
+  GRUPOS_PLUS: "Plus (3 grupos)",
+  GRUPOS_PRO: "Pro (5 grupos)",
+  GRUPOS_MASTER: "Master (10 grupos)",
 };
 
 export const BILLING_CYCLE_LABEL: Record<BillingCycle, string> = {
@@ -44,6 +57,14 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   FAILED: "Falhou",
   REFUNDED: "Reembolsado",
 };
+
+/** Estado do pagamento: sempre cor e palavra, nunca o neon da marca (reservado à ação principal). */
+export const PAYMENT_BADGE = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  FAILED: "destructive",
+  REFUNDED: "outline",
+} as const;
 
 export interface Plan {
   id: string;

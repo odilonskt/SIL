@@ -80,7 +80,7 @@ describe("QA integracoes: nota de custo e cor renderizada", () => {
         expect(badge?.style.getPropertyValue("--brand")).toBe(color);
       }
     }
-    for (const label of ["Trip.com", "Booking.com", "Postiz", "JD.com", "Dafiti", "Fast Shop"]) {
+    for (const label of ["Trip.com", "Booking.com", "JD.com", "Dafiti", "Fast Shop"]) {
       const badge = find(label);
       const svg = badge?.querySelector("svg");
       expect(svg).toBeTruthy();

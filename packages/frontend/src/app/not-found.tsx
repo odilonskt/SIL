@@ -10,7 +10,7 @@ export default async function NotFound() {
   const t = await getTranslations("States");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main
         id="conteudo-principal"

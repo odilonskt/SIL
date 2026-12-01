@@ -1,0 +1,6 @@
+# Lint dos arquivos staged e type-check dos pacotes tocados (scripts/pre-commit.js). Node puro.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node não encontrado, lint e type-check pulados" >&2
+  exit 0
+fi
+node scripts/pre-commit.js

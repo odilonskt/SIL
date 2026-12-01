@@ -78,7 +78,26 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    title: "12. Contato",
+    title: "12. Canais, grupos e bots",
+    paragraphs: [
+      "Para publicar em um grupo ou canal por meio de um bot (Telegram) ou de um webhook (Discord), o bot precisa ser adicionado por você como administrador do grupo ou canal, com permissão para publicar mensagens. No Discord, o webhook deve ser criado por quem tem permissão de gerenciar webhooks no canal. Sem essa permissão, a plataforma de destino pode recusar a publicação, e ela não será feita.",
+      "Ao conectar um grupo ou canal, você declara que é administrador dele ou que tem autorização de quem o administra para adicionar o bot. Conecte apenas grupos e canais seus ou que você tenha autorização para administrar, e respeite as regras do grupo e os termos do Telegram e do Discord.",
+      "Os bots do Telegram e do Discord publicam somente nos destinos que você conectou e pelos mecanismos oficiais de cada plataforma. O WhatsApp em grupos é a única exceção e segue as regras da seção 13. Se o bot for removido ou perder a permissão de administrador, as publicações naquele destino falham, e nós não tentamos contornar a restrição. Você pode reconectar o destino depois de restaurar a permissão.",
+    ],
+  },
+  {
+    title: "13. WhatsApp em grupos por QR Code (recurso opcional e não oficial)",
+    paragraphs: [
+      "Para publicar em grupos de WhatsApp, oferecemos um recurso opcional que conecta o seu número do WhatsApp à plataforma por QR Code, como um aparelho conectado (WhatsApp Web). Essa conexão não é a API oficial do WhatsApp nem da Meta. O WhatsApp pode restringir, suspender ou banir números que usam integrações desse tipo, mesmo quando todas as boas práticas são seguidas. O recurso só é liberado depois que você aceita expressamente o termo de risco na plataforma, e você assume esse risco ao aceitar.",
+      "Você conecta somente o seu próprio número, lendo o QR Code na tela, e não precisa contratar serviço de terceiros. A sessão do WhatsApp roda nos nossos servidores e fica guardada criptografada. Não controlamos as regras nem a disponibilidade do WhatsApp. Se o celular ficar desconectado ou o WhatsApp encerrar a sessão, as publicações naquele destino falham e você precisa ler o QR Code de novo.",
+      "Só divulgamos em grupo em que o seu número é administrador e que está configurado para que somente administradores enviem mensagens. Conferimos essas duas condições no WhatsApp ao conectar o grupo, ao reverificar a conexão e antes de cada publicação; se o grupo deixar de atender, a publicação não é feita e o motivo fica registrado. A conferência usa informações do WhatsApp que podem levar até 1 minuto para refletir uma mudança. Você continua responsável por mantê-las verdadeiras. Conecte apenas grupos seus ou que você tenha autorização para administrar.",
+      "Para reduzir o risco de bloqueio, aplicamos limites que você não consegue desativar: nenhum envio entre 22h e 7h (horário de Brasília); limite diário de envios conforme o seu plano; limite por hora; intervalo mínimo, com variação aleatória, entre dois envios do mesmo canal; e limite reduzido nos primeiros dias de um número novo. Posts que esbarram nesses limites são adiados ou falham com o motivo registrado. Esses limites reduzem o risco, mas não garantem que o número não será bloqueado.",
+      "Recomendamos usar um número dedicado à divulgação, e não o seu número pessoal ou de atendimento. Não nos responsabilizamos por bloqueio, suspensão ou perda do número, do grupo ou dos contatos, nem por lucros cessantes decorrentes disso. É proibido usar o recurso para spam, envio em massa não solicitado, conteúdo ilícito ou grupos de terceiros sem autorização.",
+      "A sessão do seu WhatsApp é guardada criptografada e usada somente para parear o número, listar os seus grupos, conferir as condições acima e publicar as mensagens que você pediu. Mostramos os nomes dos seus grupos só a você, na tela de escolha, e não os guardamos. Quem tiver acesso à sessão controla o número: se suspeitar de vazamento, desconecte o aparelho em WhatsApp > Aparelhos conectados. A publicação não lê as conversas dos seus grupos. Se você ativar o monitor de ofertas, ele lê as mensagens apenas dos grupos que você escolher, só para encontrar links de oferta, e guarda somente o link: nunca o texto, o nome nem o telefone de quem escreveu. Ao remover a conexão do grupo, os dados daquele destino são apagados.",
+    ],
+  },
+  {
+    title: "14. Contato",
     paragraphs: ["Dúvidas sobre estes Termos: [e-mail de contato a definir]."],
   },
 ];

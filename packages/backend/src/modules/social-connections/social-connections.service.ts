@@ -1,8 +1,14 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from 'generated/prisma/client';
+import {
+  assertConnectionNotInUse,
+  promoteCampaignPrimary,
+} from '../shared/prisma/connection-usage';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { fetchWithTimeout } from '../shared/http/fetch-with-timeout';
+import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CreateSocialConnectionDto } from './dto/create-social-connection.dto';
 
 const PROVIDER_TO_PLATFORM: Record<string, SocialPlatform> = {
@@ -15,6 +21,7 @@ export class SocialConnectionsService {
   constructor(
     private prisma: PrismaService,
     private cryptoService: CredentialCryptoService,
+    private planAccess: PlanAccessService,
   ) {}
 
   async createOrUpdate(userId: string, dto: CreateSocialConnectionDto) {
@@ -53,22 +60,26 @@ export class SocialConnectionsService {
       });
     }
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'SOCIAL_CONNECTION_CREATED',
-        entity: 'SocialConnection',
-        entityId: '',
-        userId,
-      },
-    });
+    // Teto de grupos/canais do plano, sob trava do usuário e na mesma transação da criação.
+    return this.prisma.$transaction(async (tx) => {
+      await this.planAccess.assertCanCreateConnection(userId, tx);
+      await tx.auditLog.create({
+        data: {
+          action: 'SOCIAL_CONNECTION_CREATED',
+          entity: 'SocialConnection',
+          entityId: '',
+          userId,
+        },
+      });
 
-    return this.prisma.socialConnection.create({
-      data: {
-        userId,
-        platform,
-        credential: encryptedCredential,
-        label: `${dto.provider} Connection`,
-      },
+      return tx.socialConnection.create({
+        data: {
+          userId,
+          platform,
+          credential: encryptedCredential,
+          label: `${dto.provider} Connection`,
+        },
+      });
     });
   }
 
@@ -130,6 +141,9 @@ export class SocialConnectionsService {
       throw new NotFoundException('Conexão não encontrada');
     }
 
+    // Com envio agendado ou campanha ativa a remoção é recusada (409), como em automation/social-connections (#70).
+    await assertConnectionNotInUse(this.prisma, userId, connectionId);
+
     await this.prisma.auditLog.create({
       data: {
         action: 'SOCIAL_CONNECTION_REVOKED',
@@ -139,6 +153,8 @@ export class SocialConnectionsService {
       },
     });
 
+    await promoteCampaignPrimary(this.prisma, userId, connectionId);
+
     return this.prisma.socialConnection.delete({
       where: { id: connectionId },
     });
@@ -147,7 +163,8 @@ export class SocialConnectionsService {
   private validateCredential(provider: string, credential: Record<string, unknown>): void {
     const validators: Record<string, (c: Record<string, unknown>) => boolean> = {
       telegram: (c) => typeof c.botToken === 'string' && typeof c.chatId === 'string',
-      discord: (c) => typeof c.webhookUrl === 'string',
+      // Só o webhook oficial (#28): qualquer outro host seria SSRF a partir do servidor.
+      discord: (c) => isDiscordWebhookUrl(c.webhookUrl),
     };
 
     const validator = validators[provider];
@@ -170,11 +187,9 @@ export class SocialConnectionsService {
       }
 
       return { success: false, error: 'Provedor desconhecido' };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Erro desconhecido',
-      };
+    } catch {
+      // Mensagem fixa: o erro de rede pode trazer detalhe interno (host, IP, porta).
+      return { success: false, error: 'Falha de rede ao testar a conexão' };
     }
   }
 
@@ -201,8 +216,12 @@ export class SocialConnectionsService {
   }
 
   private async testDiscord(credential: Record<string, string>) {
+    if (!isDiscordWebhookUrl(credential.webhookUrl)) {
+      return { success: false, error: 'Webhook de Discord inválido' };
+    }
     const response = await fetchWithTimeout(credential.webhookUrl, {
       method: 'POST',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         content: '✅ Teste de conexão com SIL',

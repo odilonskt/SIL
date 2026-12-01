@@ -1,8 +1,10 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
 import { CategoriesService } from '../categories/categories.service';
 import { ProductsService } from '../products/products.service';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { TelegramApiClient } from './telegram-api.client';
 
@@ -24,6 +26,7 @@ describe('TelegramProductWizardService', () => {
   let affiliateLinks: { create: jest.Mock };
   let salesPosts: { create: jest.Mock };
   let products: { suggest: jest.Mock };
+  let planAccess: { hasAutomationAccess: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -40,6 +43,7 @@ describe('TelegramProductWizardService', () => {
     affiliateLinks = { create: jest.fn() };
     salesPosts = { create: jest.fn() };
     products = { suggest: jest.fn() };
+    planAccess = { hasAutomationAccess: jest.fn().mockResolvedValue(true) };
 
     service = new TelegramProductWizardService(
       prisma as unknown as PrismaService,
@@ -48,6 +52,7 @@ describe('TelegramProductWizardService', () => {
       affiliateLinks as unknown as AffiliateLinksService,
       salesPosts as unknown as SalesPostsService,
       products as unknown as ProductsService,
+      planAccess as unknown as PlanAccessService,
     );
   });
 
@@ -198,6 +203,32 @@ describe('TelegramProductWizardService', () => {
         expect.objectContaining({ marketplace: 'SHOPEE' }),
       );
     });
+
+    it('avisa o limite diário de sugestões, sem gerar link e sem deixar o webhook falhar (#81)', async () => {
+      products.suggest.mockRejectedValue(
+        new HttpException(
+          'Limite diário de sugestões de produto atingido. Tente novamente mais tarde.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        ),
+      );
+      prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+        step: 'PRODUCT_MARKETPLACE_MANUAL',
+        draft: {
+          name: 'x',
+          description: 'y',
+          categoryId: 'cat-1',
+          productUrl: 'https://loja-desconhecida.exemplo.com/p/1',
+        },
+      });
+
+      await expect(service.handleFreeText('user-1', 'chat-1', 'shopee')).resolves.toBeUndefined();
+
+      expect(affiliateLinks.create).not.toHaveBeenCalled();
+      expect(telegram.sendMessage).toHaveBeenLastCalledWith(
+        'chat-1',
+        expect.stringContaining('Limite diário'),
+      );
+    });
   });
 
   describe('/divulgar', () => {
@@ -266,6 +297,72 @@ describe('TelegramProductWizardService', () => {
       });
       expect(prisma.telegramConversationState.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'user-1' },
+      });
+      // plano conferido na abertura e de novo imediatamente antes de criar o post
+      expect(planAccess.hasAutomationAccess).toHaveBeenCalledTimes(2);
+      expect(planAccess.hasAutomationAccess).toHaveBeenCalledWith('user-1');
+    });
+
+    describe('plano com automação (BR-PUB-003)', () => {
+      const PLAN_MESSAGE = /Profissional e Agência/;
+
+      function mockLastStep(): void {
+        prisma.telegramConversationState.findUnique.mockResolvedValueOnce({
+          step: 'DIVULGAR_MESSAGE',
+          draft: { affiliateLinkId: 'link-1', connectionId: 'conn-1' },
+        });
+      }
+
+      it('plano sem automação não abre o fluxo: não lista links nem grava estado', async () => {
+        planAccess.hasAutomationAccess.mockResolvedValue(false);
+
+        await service.startDivulgar('user-1', 'chat-1');
+
+        expect(planAccess.hasAutomationAccess).toHaveBeenCalledWith('user-1');
+        expect(telegram.sendMessage).toHaveBeenCalledWith(
+          'chat-1',
+          expect.stringMatching(PLAN_MESSAGE),
+        );
+        expect(prisma.affiliateLink.findMany).not.toHaveBeenCalled();
+        expect(prisma.telegramConversationState.upsert).not.toHaveBeenCalled();
+        expect(salesPosts.create).not.toHaveBeenCalled();
+      });
+
+      it('plano perdido no último passo: limpa o estado e não cria o post', async () => {
+        planAccess.hasAutomationAccess.mockResolvedValue(false);
+        mockLastStep();
+
+        await service.handleFreeText('user-1', 'chat-1', 'Oferta imperdível, corre!');
+
+        expect(salesPosts.create).not.toHaveBeenCalled();
+        expect(prisma.telegramConversationState.deleteMany).toHaveBeenCalledWith({
+          where: { userId: 'user-1' },
+        });
+        expect(telegram.sendMessage).toHaveBeenCalledWith(
+          'chat-1',
+          expect.stringMatching(PLAN_MESSAGE),
+        );
+        expect(telegram.sendMessage).not.toHaveBeenCalledWith(
+          'chat-1',
+          expect.stringMatching(/Post agendado/),
+        );
+      });
+
+      it('erro ao consultar o plano no último passo: não cria o post e avisa sem vazar o erro', async () => {
+        planAccess.hasAutomationAccess.mockRejectedValue(new Error('db down: segredo-interno'));
+        mockLastStep();
+
+        await service.handleFreeText('user-1', 'chat-1', 'Oferta imperdível, corre!');
+
+        expect(salesPosts.create).not.toHaveBeenCalled();
+        expect(telegram.sendMessage).toHaveBeenCalledWith(
+          'chat-1',
+          expect.stringMatching(/Não consegui agendar/),
+        );
+        expect(telegram.sendMessage).not.toHaveBeenCalledWith(
+          'chat-1',
+          expect.stringContaining('segredo-interno'),
+        );
       });
     });
 

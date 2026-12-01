@@ -8,8 +8,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -23,6 +25,8 @@ export function ApiKeysSection() {
   const [isCreating, setIsCreating] = useState(false);
   const [justCreated, setJustCreated] = useState<CreatedApiKey | null>(null);
   const [copied, setCopied] = useState(false);
+  const [revoking, setRevoking] = useState<ApiKey | null>(null);
+  const [isRevoking, setIsRevoking] = useState(false);
 
   const loadKeys = useCallback(async () => {
     setIsLoading(true);
@@ -75,21 +79,22 @@ export function ApiKeysSection() {
   };
 
   const handleRevoke = async (key: ApiKey) => {
-    if (!window.confirm(`Revogar a chave "${key.name}"? Essa ação não pode ser desfeita.`)) {
-      return;
-    }
+    setIsRevoking(true);
     setError("");
     try {
       await api.delete(`/api-keys/${key.id}`);
       await loadKeys();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao revogar a chave"));
+    } finally {
+      setIsRevoking(false);
+      setRevoking(null);
     }
   };
 
   const renderKeysList = () => {
     if (isLoading) {
-      return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
+      return <SkeletonList count={2} variant="divided" />;
     }
 
     if (keys.length === 0) {
@@ -125,7 +130,7 @@ export function ApiKeysSection() {
                   variant="outline"
                   size="sm"
                   className="shrink-0 text-destructive hover:text-destructive"
-                  onClick={() => void handleRevoke(key)}
+                  onClick={() => setRevoking(key)}
                 >
                   Revogar
                 </Button>
@@ -193,6 +198,21 @@ export function ApiKeysSection() {
 
         {renderKeysList()}
       </CardContent>
+
+      <ConfirmDialog
+        open={revoking !== null}
+        title="Revogar chave"
+        description={`Revogar a chave "${revoking?.name ?? ""}"? Essa ação não pode ser desfeita.`}
+        confirmLabel="Revogar"
+        destructive
+        isPending={isRevoking}
+        onConfirm={() => {
+          if (revoking) {
+            void handleRevoke(revoking);
+          }
+        }}
+        onCancel={() => setRevoking(null)}
+      />
     </Card>
   );
 }

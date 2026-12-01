@@ -121,6 +121,33 @@ describe('ReferralsService', () => {
     });
   });
 
+  describe('acceptedPaidCents', () => {
+    const plan = { priceInCents: 10000 };
+
+    it('usa o cliente recebido (tx) e não o prisma padrão: não toma 2ª conexão do pool', async () => {
+      const { prisma, service } = build({ REFERRAL_DISCOUNT_PERCENT: 10 });
+      const tx = { referralSignup: { findUnique: jest.fn().mockResolvedValue({ id: 's1' }) } };
+
+      await expect(service.acceptedPaidCents('u1', plan, tx as never)).resolves.toEqual([
+        10000, 9000,
+      ]);
+
+      expect(tx.referralSignup.findUnique).toHaveBeenCalledWith({
+        where: { referredUserId: 'u1' },
+        select: { id: true },
+      });
+      expect(prisma.referralSignup.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('sem cliente recebido, lê pelo prisma padrão; sem indicação só o preço cheio', async () => {
+      const { prisma, service } = build();
+      prisma.referralSignup.findUnique.mockResolvedValue(null);
+
+      await expect(service.acceptedPaidCents('u1', plan)).resolves.toEqual([10000]);
+      expect(prisma.referralSignup.findUnique).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('referralDiscountFor', () => {
     const plan = { priceInCents: 10000 };
     const eligible = (prisma: ReturnType<typeof build>['prisma']) => {
@@ -166,8 +193,17 @@ describe('ReferralsService', () => {
       prisma.payment.findFirst.mockResolvedValue({ id: 'pay' });
       expect((await service.referralDiscountFor('u1', plan)).discountCents).toBe(0);
       expect(prisma.payment.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u1', status: 'CONFIRMED' } }),
+        expect.objectContaining({ where: { userId: 'u1', status: 'CONFIRMED', kind: 'PLAN' } }),
       );
+    });
+
+    it('comprar pacote de posts não gasta o desconto da primeira assinatura (só pagamento de PLANO conta)', async () => {
+      const { prisma, service } = build();
+      eligible(prisma);
+      prisma.payment.findFirst.mockResolvedValue(null);
+      expect((await service.referralDiscountFor('u1', plan)).discountCents).toBeGreaterThan(0);
+      const call = prisma.payment.findFirst.mock.calls[0][0] as { where: { kind: string } };
+      expect(call.where.kind).toBe('PLAN');
     });
   });
 

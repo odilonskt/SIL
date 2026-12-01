@@ -12,6 +12,8 @@ interface IntegrationBadgeProps {
   // Cor oficial da marca (ver integration-brands.ts): pinta o ícone e o destaque de hover. Sem ela, o card fica neutro.
   brandColor?: string;
   label: string;
+  /** Selo opcional sob o nome (p.ex. "Em breve"); deixa o card mais apagado. */
+  tag?: string;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function IntegrationBadge({
   imageSrc,
   brandColor,
   label,
+  tag,
   className,
 }: Readonly<IntegrationBadgeProps>) {
   let mark: React.ReactNode = null;
@@ -59,7 +62,7 @@ export function IntegrationBadge({
       // Elevação (-translate-y-1 = 4px) tira o card de baixo do ponteiro parado na borda inferior e o hover pisca.
       // O after (h-1, só no hover) devolve esses 4px à área do card enquanto ele está elevado.
       className={cn(
-        "group/badge relative flex w-40 flex-col items-center gap-3 rounded-xl border border-border/70 bg-card p-card text-center text-muted-foreground [--brand:var(--muted-foreground)] transition-[translate,border-color,color] ease-out-soft duration-(--duration-ui) hover:border-(--brand) hover:text-foreground motion-safe:hover:-translate-y-1 motion-safe:hover:after:absolute motion-safe:hover:after:inset-x-0 motion-safe:hover:after:top-full motion-safe:hover:after:h-1 motion-safe:active:translate-y-0.5",
+        "group/badge relative flex w-40 flex-col items-center gap-3 rounded-card border border-border/70 bg-card p-card text-center text-muted-foreground [--brand:var(--muted-foreground)] transition-[translate,border-color,color] ease-out-soft duration-(--duration-ui) hover:border-(--brand) hover:text-foreground motion-safe:hover:-translate-y-1 motion-safe:hover:after:absolute motion-safe:hover:after:inset-x-0 motion-safe:hover:after:top-full motion-safe:hover:after:h-1 motion-safe:active:translate-y-0.5",
         className
       )}
     >
@@ -67,6 +70,9 @@ export function IntegrationBadge({
         {mark}
       </span>
       <span className="text-sm font-medium">{label}</span>
+      {tag ? (
+        <span className="rounded-full border border-border px-2 py-0.5 text-sm">{tag}</span>
+      ) : null}
     </div>
   );
 }

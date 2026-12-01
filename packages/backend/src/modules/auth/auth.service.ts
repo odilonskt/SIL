@@ -1,6 +1,7 @@
 import {
   BadRequestException,
-  ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -11,8 +12,10 @@ import { createHash, randomBytes, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { User, UserProfile } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
+import { sendMailBestEffort } from '../shared/mail/safe-send';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { AvatarStorageService } from './avatar-storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -23,7 +26,10 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { TwoFactorService } from './two-factor.service';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { AllowedImageType } from './utils/image-signature.util';
+import { resolveJwtExpiration } from './utils/jwt-expiration';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
+import { normalizeEmail } from '../shared/mail/normalize-email';
+import { Prisma } from '../../../generated/prisma/client';
 
 export interface RequestMeta {
   ip?: string;
@@ -31,8 +37,20 @@ export interface RequestMeta {
 }
 
 const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TWO_FACTOR_PENDING_TTL = '5m';
+const EMAIL_VERIFY_TTL = '24h';
+// Reenvio do link ao tentar entrar sem verificar: no máximo um a cada 5 minutos por conta, para o login não virar
+// máquina de spam na caixa de entrada de terceiros.
+const EMAIL_VERIFY_RESEND_SECONDS = 5 * 60;
+// Limite de erros de senha por e-mail (#40). Vale para qualquer e-mail digitado, exista ou não, para a resposta não
+// revelar contas. Janela fixa: depois de 15 min sem estourar o contador, volta a zero.
+const LOGIN_FAILURE_LIMIT = 10;
+const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+
+// Resposta única do cadastro, para e-mail novo e já cadastrado (sem enumeração).
+const REGISTER_MESSAGE =
+  'Se o e-mail puder ser cadastrado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.';
+const INVALID_VERIFY_LINK = 'Link inválido ou expirado';
 
 type UserWithProfile = User & { profile: UserProfile | null };
 
@@ -48,10 +66,19 @@ export class AuthService {
     private planAccess: PlanAccessService,
     private twoFactorService: TwoFactorService,
     private avatarStorage: AvatarStorageService,
+    private redis: RedisService,
   ) {}
 
   async login(loginDto: LoginDto, meta: RequestMeta = {}) {
     const { email, password } = loginDto;
+
+    const failureKey = this.loginFailureKey(email);
+    if ((await this.redis.getCounter(failureKey)) >= LOGIN_FAILURE_LIMIT) {
+      throw new HttpException(
+        'Muitas tentativas de login. Tente novamente em alguns minutos.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
 
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -59,13 +86,19 @@ export class AuthService {
     });
 
     if (!user || !user.password) {
+      // Gasta o mesmo tempo de um hash de verdade: sem isso, "e-mail não existe" responde mais rápido que
+      // "senha errada" e a diferença enumera contas (#40).
+      await verifyPassword(await this.getDummyHash(), password);
+      await this.registerLoginFailure(failureKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
     const passwordMatch = await verifyPassword(user.password, password);
     if (!passwordMatch) {
+      await this.registerLoginFailure(failureKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
+    await this.redis.deleteKeys(failureKey);
 
     if (isLegacyHash(user.password)) {
       const upgradedHash = await hashPassword(password);
@@ -75,17 +108,94 @@ export class AuthService {
       });
     }
 
+    // Só depois de a senha estar certa: quem erra a senha nunca sabe se a conta está verificada.
+    const unverified = await this.blockUnverified(user);
+    if (unverified) {
+      return unverified;
+    }
+
     if (user.twoFactorEnabled) {
-      // Ainda não emite sessão nenhuma — só um token de curta duração que só
-      // serve pra provar, no passo seguinte, que a senha já foi conferida.
-      const pendingToken = this.jwtService.sign(
-        { sub: user.id, purpose: '2fa-pending' },
-        { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
-      );
-      return { requires2FA: true, pendingToken };
+      return this.issueTwoFactorChallenge(user.id);
     }
 
     return this.finishLogin(user, meta);
+  }
+
+  // Chave do contador de erros: o e-mail entra só como hash, para não ficar legível no Redis.
+  private loginFailureKey(email: string): string {
+    return `auth:login-failures:${this.hashToken(email)}`;
+  }
+
+  private async registerLoginFailure(key: string): Promise<void> {
+    await this.redis.incrementCounter(key, LOGIN_FAILURE_WINDOW_SECONDS);
+  }
+
+  private dummyHash?: Promise<string>;
+
+  // Hash descartável para igualar o tempo do caminho "e-mail não existe". Gerado uma vez, com os mesmos parâmetros
+  // do hash real (argon2id padrão), então a verificação custa o mesmo.
+  private getDummyHash(): Promise<string> {
+    this.dummyHash ??= hashPassword(randomBytes(16).toString('hex'));
+    return this.dummyHash;
+  }
+
+  // Conta sem e-mail comprovado não abre sessão (#76). Chamado só depois da credencial validada (senha, 2FA ou
+  // provedor): devolve `{ requiresEmailVerification }` e reenvia o link no máximo a cada 5 min por conta.
+  private async blockUnverified(user: {
+    id: string;
+    email: string;
+    emailVerifiedAt: Date | null;
+  }): Promise<{ requiresEmailVerification: true } | null> {
+    if (user.emailVerifiedAt) {
+      return null;
+    }
+    if (await this.redis.claimOnce(`auth:verify-resend:${user.id}`, EMAIL_VERIFY_RESEND_SECONDS)) {
+      void this.sendVerificationInBackground(user);
+    }
+    return { requiresEmailVerification: true };
+  }
+
+  private signEmailVerificationToken(user: { id: string; email: string }): string {
+    return this.jwtService.sign(
+      { sub: user.id, email: user.email, purpose: 'email-verify' },
+      { expiresIn: EMAIL_VERIFY_TTL, secret: this.configService.get('JWT_SECRET') },
+    );
+  }
+
+  // Envio sem `await` na resposta (latência não pode revelar nada) e sem e-mail no log.
+  private async sendVerificationInBackground(user: { id: string; email: string }): Promise<void> {
+    try {
+      const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+      const token = this.signEmailVerificationToken(user);
+      await this.mailService.sendEmailVerificationEmail(
+        user.email,
+        `${frontendUrl}/verify-email?token=${token}`,
+      );
+    } catch (err) {
+      this.logger.error(`Falha ao enviar e-mail de verificação: ${(err as Error).message}`);
+    }
+  }
+
+  private async sendAccountExistsInBackground(email: string): Promise<void> {
+    try {
+      const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+      await this.mailService.sendAccountExistsEmail(email, `${frontendUrl}/forgot-password`);
+    } catch (err) {
+      this.logger.error(`Falha ao enviar aviso de conta existente: ${(err as Error).message}`);
+    }
+  }
+
+  // Ainda não emite sessão nenhuma — só um token de curta duração que só
+  // serve pra provar, no passo seguinte, que a senha (ou o login social) já
+  // foi conferido. Usado por `login` e por `oauthLogin` — login social não
+  // pode pular o 2FA só porque entrou por um provedor em vez de senha
+  // (fix-oauth-account-takeover).
+  private issueTwoFactorChallenge(userId: string): { requires2FA: true; pendingToken: string } {
+    const pendingToken = this.jwtService.sign(
+      { sub: userId, purpose: '2fa-pending' },
+      { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
+    );
+    return { requires2FA: true, pendingToken };
   }
 
   async completeTwoFactorLogin(pendingToken: string, code: string, meta: RequestMeta = {}) {
@@ -113,6 +223,11 @@ export class AuthService {
     });
     if (!user) {
       throw new UnauthorizedException('Usuário não encontrado');
+    }
+
+    const unverified = await this.blockUnverified(user);
+    if (unverified) {
+      return unverified;
     }
 
     return this.finishLogin(user, meta);
@@ -156,40 +271,95 @@ export class AuthService {
     return { message: '2FA desativado com sucesso' };
   }
 
+  /**
+   * Cadastro com resposta única (#76): a mesma resposta para e-mail novo e já cadastrado, sem sessão. A conta nasce
+   * sem plano e sem `emailVerifiedAt`; plano e acesso só depois do link enviado ao e-mail. Quem cadastra o e-mail de
+   * outra pessoa não ganha nada: o link cai na caixa do dono. O hash roda nos dois caminhos para o tempo não revelar
+   * se o e-mail já existe.
+   */
   async register(registerDto: RegisterDto, meta: RequestMeta = {}) {
     const { email, password, name } = registerDto;
 
+    const hashedPassword = await hashPassword(password);
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
+      select: { id: true },
     });
 
     if (existingUser) {
-      throw new ConflictException('Usuário já existe');
+      void this.sendAccountExistsInBackground(email);
+      return { message: REGISTER_MESSAGE };
     }
 
-    const hashedPassword = await hashPassword(password);
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name,
-        role: 'USER',
-        profile: {
-          create: {},
+    let user: UserWithProfile;
+    try {
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          password: hashedPassword,
+          name,
+          role: 'USER',
+          profile: {
+            create: {},
+          },
         },
-      },
-      include: { profile: true },
-    });
+        include: { profile: true },
+      });
+    } catch (err) {
+      // Corrida: dois cadastros do mesmo e-mail ao mesmo tempo. O perdedor responde como "já existe", nunca 500.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        void this.sendAccountExistsInBackground(email);
+        return { message: REGISTER_MESSAGE };
+      }
+      throw err;
+    }
 
-    await this.planAccess.assignFreePlan(user.id);
     await this.logAuthEvent('USER_CREATED', user.id, meta);
     await this.recordReferralSignup(user.id, registerDto.ref);
+    void this.sendVerificationInBackground(user);
 
-    const token = await this.issueSession(user);
-    return {
-      user: this.sanitizeUser(user),
-      access_token: token,
-    };
+    return { message: REGISTER_MESSAGE };
+  }
+
+  /**
+   * Confirma o e-mail pelo link (#76). Idempotente: o mesmo link de novo responde 200 sem mexer em nada. Nunca abre
+   * sessão: quem clica ainda precisa entrar (e passar pelo 2FA, se tiver). O link só vale para o e-mail atual da conta.
+   */
+  async verifyEmail(token: string): Promise<{ message: string }> {
+    let payload: { sub?: string; email?: string; purpose?: string };
+    try {
+      payload = this.jwtService.verify(token, { secret: this.configService.get('JWT_SECRET') });
+    } catch {
+      throw new BadRequestException(INVALID_VERIFY_LINK);
+    }
+    if (payload.purpose !== 'email-verify' || !payload.sub || !payload.email) {
+      throw new BadRequestException(INVALID_VERIFY_LINK);
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        email: true,
+        emailVerifiedAt: true,
+        subscription: { select: { id: true } },
+      },
+    });
+    if (!user || user.email !== payload.email) {
+      throw new BadRequestException(INVALID_VERIFY_LINK);
+    }
+
+    if (!user.emailVerifiedAt) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerifiedAt: new Date() },
+      });
+    }
+    if (!user.subscription) {
+      await this.planAccess.assignFreePlan(user.id);
+    }
+
+    return { message: 'E-mail confirmado. Agora é só entrar.' };
   }
 
   // Indicação nunca quebra nem revela nada no cadastro: ref inexistente,
@@ -218,6 +388,7 @@ export class AuthService {
     if (!profile.email) {
       throw new UnauthorizedException('Não foi possível obter o e-mail da conta do provedor');
     }
+    const email = normalizeEmail(profile.email);
 
     const existingAccount = await this.prisma.oAuthAccount.findUnique({
       where: {
@@ -234,19 +405,33 @@ export class AuthService {
 
     if (!userId) {
       const existingUser = await this.prisma.user.findUnique({
-        where: { email: profile.email },
-        select: { id: true },
+        where: { email },
+        select: { id: true, emailVerifiedAt: true },
       });
 
       if (existingUser) {
+        // Vínculo a conta JÁ existente só quando os dois lados provam o
+        // e-mail: o provedor afirma verificação E o dono da conta local já
+        // comprovou posse do e-mail alguma vez (emailVerifiedAt). Sem isso,
+        // um atacante que registrou vitima@x.com por senha manteria acesso
+        // quando a vítima entrasse por Google — o
+        // pré-sequestro que esta mudança fecha. Falha genérica: não revela
+        // se a conta existe nem por que o vínculo foi recusado.
+        if (!profile.emailVerified || !existingUser.emailVerifiedAt) {
+          throw new UnauthorizedException('Credenciais inválidas');
+        }
         userId = existingUser.id;
       } else {
         userId = (
           await this.prisma.user.create({
             data: {
-              email: profile.email,
-              name: profile.name ?? profile.email,
+              email,
+              name: profile.name ?? email,
               role: 'USER',
+              // Só quando o PROVEDOR afirma verificação — se o Google
+              // não afirmar, a conta nasce não verificada e só poderá ser vinculada a
+              // outra depois de uma redefinição de senha provando o e-mail.
+              emailVerifiedAt: profile.emailVerified ? new Date() : null,
               profile: { create: {} },
             },
             select: { id: true },
@@ -274,6 +459,20 @@ export class AuthService {
     }
 
     await this.logAuthEvent(isNewUser ? 'USER_CREATED' : 'LOGIN', userId, meta);
+
+    // Microsoft e Meta nunca afirmam e-mail verificado: a conta nasce sem `emailVerifiedAt` e só entra depois do link.
+    const unverified = await this.blockUnverified(user);
+    if (unverified) {
+      return unverified;
+    }
+
+    // Login social não pode pular o segundo fator: quem conhece o e-mail de
+    // uma conta e controla um login social com o mesmo e-mail (vínculo já
+    // existente, ou recém-permitido acima) não pode entrar sem o 2FA que o
+    // dono ativou (fix-oauth-account-takeover).
+    if (user.twoFactorEnabled) {
+      return this.issueTwoFactorChallenge(user.id);
+    }
 
     const token = await this.issueSession(user);
     return {
@@ -393,8 +592,24 @@ export class AuthService {
     });
 
     // Sempre retorna a mesma mensagem genérica, exista ou não o usuário,
-    // pra não permitir enumerar e-mails cadastrados.
+    // pra não permitir enumerar e-mails cadastrados. O trabalho do caminho
+    // "existe" (token, e-mail, auditoria) roda sem `await`: se a resposta o
+    // esperasse, a latência revelaria se a conta existe. O e-mail sai pela fila
+    // `email-outbound` (com retry); falha aqui só é logada.
     if (user && user.isActive) {
+      void this.issuePasswordResetInBackground(user, meta);
+    }
+
+    return {
+      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
+    };
+  }
+
+  private async issuePasswordResetInBackground(
+    user: { id: string; email: string },
+    meta: RequestMeta,
+  ): Promise<void> {
+    try {
       const rawToken = randomBytes(32).toString('hex');
       const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
 
@@ -412,22 +627,24 @@ export class AuthService {
           `${frontendUrl}/reset-password?token=${rawToken}`,
         );
       } catch (err) {
-        // Não deixa uma falha transitória no envio derrubar a resposta genérica
-        // (evitaria vazar, por diferença de status HTTP, se o e-mail existe).
         this.logger.error(`Falha ao enviar e-mail de redefinição de senha: ${err}`);
       }
       await this.logAuthEvent('PASSWORD_RESET_REQUESTED', user.id, meta);
+    } catch (err) {
+      this.logger.error(`Falha ao processar pedido de redefinição de senha: ${err}`);
     }
-
-    return {
-      message: 'Se o e-mail existir em nossa base, enviaremos instruções de redefinição de senha.',
-    };
   }
 
   async resetPassword(dto: ResetPasswordDto, meta: RequestMeta = {}) {
     const resetToken = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash: this.hashResetToken(dto.token) },
-      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        usedAt: true,
+        user: { select: { emailVerifiedAt: true } },
+      },
     });
 
     if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
@@ -435,11 +652,18 @@ export class AuthService {
     }
 
     const hashedPassword = await hashPassword(dto.password);
+    // Esta é a primeira prova de posse do e-mail: o link só chegou à caixa
+    // de entrada dele. Se a conta nasceu por OAuth sem verificação (ou nunca
+    // teve o e-mail comprovado), quem mantinha um vínculo OAuth anterior
+    // pode ter sido um atacante de pré-sequestro — apaga os vínculos na
+    // mesma transação pra não deixá-lo com acesso (fix-oauth-account-takeover,
+    // design.md Decisão 2).
+    const wasUnverified = !resetToken.user?.emailVerifiedAt;
 
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: resetToken.userId },
-        data: { password: hashedPassword },
+        data: { password: hashedPassword, emailVerifiedAt: new Date() },
       }),
       this.prisma.passwordResetToken.update({
         where: { id: resetToken.id },
@@ -449,6 +673,9 @@ export class AuthService {
         where: { userId: resetToken.userId, id: { not: resetToken.id } },
       }),
       this.prisma.session.deleteMany({ where: { userId: resetToken.userId } }),
+      ...(wasUnverified
+        ? [this.prisma.oAuthAccount.deleteMany({ where: { userId: resetToken.userId } })]
+        : []),
     ]);
 
     await this.logAuthEvent('PASSWORD_RESET_COMPLETED', resetToken.userId, meta);
@@ -495,7 +722,11 @@ export class AuthService {
     });
 
     await this.logAuthEvent('PASSWORD_CHANGED', userId, meta);
-    await this.mailService.sendPasswordChangedEmail(user.email);
+    // A senha já foi trocada e as outras sessões já caíram: falha no aviso não pode virar 500 para
+    // quem trocou a senha com sucesso (finishLogin segue a mesma regra).
+    await sendMailBestEffort(this.logger, 'auth.password-changed', () =>
+      this.mailService.sendPasswordChangedEmail(user.email),
+    );
 
     return { message: 'Senha alterada com sucesso' };
   }
@@ -511,8 +742,9 @@ export class AuthService {
       name: user.name,
       jti: randomUUID(),
     };
+    const expiration = resolveJwtExpiration(this.configService.get('JWT_EXPIRATION'));
     const token = this.jwtService.sign(payload, {
-      expiresIn: '7d',
+      expiresIn: expiration.value,
       secret: this.configService.get('JWT_SECRET'),
     });
 
@@ -520,7 +752,7 @@ export class AuthService {
       data: {
         userId: user.id,
         token: this.hashToken(token),
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        expiresAt: new Date(Date.now() + expiration.ms),
       },
     });
 

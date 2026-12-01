@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import api from "@/lib/api";
@@ -222,6 +222,62 @@ describe("ProductsList", () => {
     });
   });
 
+  it("descarta a resposta antiga quando uma busca mais nova já respondeu e aborta a anterior", async () => {
+    jest.useFakeTimers();
+    const listOf = (name: string): { data: unknown } => ({
+      data: {
+        products: [makeProduct({ id: name, name })],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      },
+    });
+    let resolveStale!: (value: unknown) => void;
+    const signals: AbortSignal[] = [];
+    let listCalls = 0;
+    mockedApi.get.mockImplementation((url: string, config?: { signal?: AbortSignal }) => {
+      if (url === "/categories") {
+        return Promise.resolve({ data: CATEGORIES });
+      }
+      if (url === "/products/stats") {
+        return Promise.resolve({ data: STATS });
+      }
+      listCalls += 1;
+      if (config?.signal) {
+        signals.push(config.signal);
+      }
+      if (listCalls === 2) {
+        // A busca "fo" fica pendente até o fim do teste (rede lenta).
+        return new Promise((resolve) => {
+          resolveStale = resolve;
+        });
+      }
+      return Promise.resolve(listOf(listCalls === 1 ? "Inicial" : "Novo"));
+    });
+
+    renderWithIntl(<ProductsList />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    const input = screen.getByRole("textbox", { name: "Buscar produtos" });
+
+    fireEvent.change(input, { target: { value: "fo" } });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    fireEvent.change(input, { target: { value: "fone" } });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    expect(screen.getByText("Novo")).toBeInTheDocument();
+    expect(signals[1].aborted).toBe(true);
+
+    await act(async () => {
+      resolveStale(listOf("Velho"));
+      await Promise.resolve();
+    });
+    expect(screen.queryByText("Velho")).not.toBeInTheDocument();
+    expect(screen.getByText("Novo")).toBeInTheDocument();
+  });
+
   it("envia a categoria escolhida como query param, na página 1", async () => {
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
@@ -269,40 +325,45 @@ describe("ProductsList", () => {
   });
 
   it("exclui com confirmação: DELETE /products/:id e recarrega a lista", async () => {
-    const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(true);
     mockedApi.delete.mockResolvedValue({});
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
-
-    await waitFor(() => expect(productCalls()).toHaveLength(before + 1));
-    expect(confirmSpy).toHaveBeenCalledWith(
+    const dialog = await screen.findByRole("dialog", { name: "Excluir produto" });
+    expect(dialog).toHaveAccessibleDescription(
       'Excluir "Fone Bluetooth"? Essa ação não pode ser desfeita.'
     );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(productCalls()).toHaveLength(before + 1));
     expect(mockedApi.delete).toHaveBeenCalledWith("/products/p1");
   });
 
   it("não chama nada quando a confirmação da exclusão é cancelada", async () => {
-    jest.spyOn(window, "confirm").mockReturnValue(false);
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
     const before = productCalls().length;
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar" })
+    );
 
     expect(mockedApi.delete).not.toHaveBeenCalled();
     expect(productCalls()).toHaveLength(before);
   });
 
   it("mostra o erro quando a exclusão falha", async () => {
-    jest.spyOn(window, "confirm").mockReturnValue(true);
     mockedApi.delete.mockRejectedValue(new Error("falhou"));
     renderWithIntl(<ProductsList />);
     await screen.findByText("Fone Bluetooth");
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Excluir" })
+    );
 
     expect(await screen.findByText("Erro ao excluir o produto")).toBeInTheDocument();
   });

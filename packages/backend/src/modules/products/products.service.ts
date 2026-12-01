@@ -1,10 +1,24 @@
 import { createHash } from 'crypto';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
+
+// Teto de sugestões por usuário em 24 h (#81): sem ele qualquer conta autenticada enche a fila de moderação.
+// Janela móvel (não o dia do calendário), então não depende de fuso. É um freio anti-abuso, não uma regra de
+// plano: a contagem e o `create` não são atômicos, e uma rajada paralela pode passar do teto por poucas unidades.
+export const MAX_SUGGESTIONS_PER_DAY = 10;
+const SUGGESTION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // Só os campos do autor de um feedback que a UI realmente usa (nome +
 // avatar) — nunca o hash de senha, e nunca o resto do UserProfile
@@ -32,8 +46,9 @@ const PUBLIC_PRODUCT_SUMMARY_SELECT = {
   _count: { select: { feedbacks: true, views: true } },
 } as const;
 
-// Campos do produto nas rotas públicas (GET /products, /products/:id, /products/stats): lista explícita, sem
-// `suggestedByUserId` (id interno de quem sugeriu). Com `select`, um campo novo no modelo não sai sozinho.
+// Produto nas rotas públicas (GET /products, /products/:id, /products/stats): lista explícita de campos, e não
+// o produto inteiro, que traria suggestedByUserId (id interno de quem sugeriu). Allowlist em vez de omit: campo
+// novo no modelo não sai por padrão. Os campos são os que o frontend consome (components/products/types.ts).
 const PUBLIC_PRODUCT_SELECT = {
   id: true,
   name: true,
@@ -51,6 +66,16 @@ const PUBLIC_PRODUCT_SELECT = {
 
 const VIEW_DEDUPE_SECONDS = 30 * 60;
 
+/**
+ * BR-MKT-012: preço original abaixo do preço atual geraria um "de/por" falso nos textos (BR-CONT-001). Só confere
+ * quando os dois vêm na mesma requisição; no PATCH com um só campo o outro valor está no banco.
+ */
+function assertOriginalPriceNotBelowPrice(dto: { price?: number; originalPrice?: number }): void {
+  if (dto.price !== undefined && dto.originalPrice !== undefined && dto.originalPrice < dto.price) {
+    throw new BadRequestException('O preço original não pode ser menor que o preço atual');
+  }
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -61,6 +86,7 @@ export class ProductsService {
 
   async create(userId: string, createProductDto: CreateProductDto) {
     await this.assertAdmin(userId, 'criar produtos');
+    assertOriginalPriceNotBelowPrice(createProductDto);
 
     return this.prisma.product.create({
       data: {
@@ -94,6 +120,20 @@ export class ProductsService {
    * de `create()`, que é ação de admin e já entra aprovada.
    */
   async suggest(userId: string, createProductDto: CreateProductDto) {
+    assertOriginalPriceNotBelowPrice(createProductDto);
+    const recentSuggestions = await this.prisma.product.count({
+      where: {
+        suggestedByUserId: userId,
+        createdAt: { gte: new Date(Date.now() - SUGGESTION_WINDOW_MS) },
+      },
+    });
+    if (recentSuggestions >= MAX_SUGGESTIONS_PER_DAY) {
+      throw new HttpException(
+        'Limite diário de sugestões de produto atingido. Tente novamente mais tarde.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const product = await this.prisma.product.create({
       data: {
         ...createProductDto,
@@ -160,18 +200,13 @@ export class ProductsService {
       where: { id },
       select: {
         ...PUBLIC_PRODUCT_SELECT,
-        // Só `_count.likes`: a lista de curtidas traria o `userId` de cada pessoa (rota pública).
         feedbacks: {
-          select: {
-            id: true,
-            rating: true,
-            comment: true,
-            userId: true,
-            productId: true,
-            createdAt: true,
-            updatedAt: true,
+          // Sem `likes`: a lista de curtidas traria o userId de cada pessoa. `_count.likes` basta.
+          include: {
             user: { select: SAFE_USER_SELECT },
-            _count: { select: { likes: true } },
+            _count: {
+              select: { likes: true },
+            },
           },
           orderBy: {
             createdAt: 'desc',
@@ -221,6 +256,7 @@ export class ProductsService {
 
   async update(id: string, userId: string, updateProductDto: UpdateProductDto) {
     await this.assertAdmin(userId, 'atualizar produtos');
+    assertOriginalPriceNotBelowPrice(updateProductDto);
 
     return this.prisma.product.update({
       where: { id },
@@ -239,8 +275,24 @@ export class ProductsService {
   async remove(id: string, userId: string) {
     await this.assertAdmin(userId, 'remover produtos');
 
-    return this.prisma.product.delete({
-      where: { id },
+    await this.assertExists(id);
+
+    // Feedback e campanha nunca somem em silêncio: com dependência, 409 apontando o `archive`.
+    // Os logs de visualização são só telemetria (todo GET público grava um), então saem junto.
+    // Dependente criado entre a contagem e a exclusão: a FK (RESTRICT) lança P2003, que o filtro global
+    // de exceções (shared/filters) já converte em 409; não há segundo mapeamento aqui.
+    return this.prisma.$transaction(async (tx) => {
+      const [feedbacks, campaigns] = await Promise.all([
+        tx.feedback.count({ where: { productId: id } }),
+        tx.campaignProduct.count({ where: { productId: id } }),
+      ]);
+      if (feedbacks > 0 || campaigns > 0) {
+        throw new ConflictException(
+          'Produto com feedbacks ou campanhas não pode ser excluído; arquive-o.',
+        );
+      }
+      await tx.productViewLog.deleteMany({ where: { productId: id } });
+      return tx.product.delete({ where: { id } });
     });
   }
 
@@ -316,7 +368,6 @@ export class ProductsService {
     };
   }
 
-  // `userId` é o dono da chave de API: o link devolvido é sempre o dele, nunca o de outro usuário.
   async findRandomApproved(categoryId: string | undefined, userId: string) {
     const where = {
       status: 'APPROVED' as const,
@@ -340,6 +391,7 @@ export class ProductsService {
         createdAt: true,
         category: { select: { name: true } },
         affiliateLinks: {
+          // Só o link do dono da chave: sem o filtro, `take: 1` devolveria o do primeiro usuário que calhar.
           where: { userId },
           select: { generatedUrl: true, marketplace: true },
           take: 1,

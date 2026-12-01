@@ -24,6 +24,7 @@ Contrato de requisitos: `openspec/changes/add-affiliate-mcp-server/specs/affilia
 | `GET /public-api/affiliate-links` | Links do dono da chave, com `shortUrl` rastreável | — |
 | `GET /public-api/analytics/stats` | Totais de links, cliques e campanhas do dono | — |
 | `GET /public-api/analytics/clicks-by-marketplace` | Cliques somados por marketplace, do maior ao menor | — |
+| `GET /public-api/analytics/clicks-by-category` | Cliques humanos somados por categoria do produto (`categoryId`, `category`, `clickCount`), do maior ao menor; link sem produto fica de fora | — |
 | `GET /public-api/analytics/top-products` | Os 10 produtos mais clicados (`productId`, `name`, `clickCount`), somados por produto | — |
 | `GET /public-api/analytics/affiliate-links` | Cliques por link, do mais ao menos clicado | — |
 

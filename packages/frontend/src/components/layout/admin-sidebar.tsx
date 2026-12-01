@@ -10,6 +10,7 @@ const ADMIN_NAVIGATION = [
   { name: "Produtos", href: "/admin/products", icon: Package },
   { name: "Cupons", href: "/admin/coupons", icon: Ticket },
   { name: "Bots", href: "/admin/bots", icon: Bot },
+  { name: "Bots prontos", href: "/admin/bot-templates", icon: Bot },
   { name: "Suporte", href: "/admin/support", icon: LifeBuoy },
   // Página pública de status já tem a seção de incidentes (ADMIN-only,
   // auto-gated lá dentro) — não duplicada aqui.

@@ -1,6 +1,8 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Marketplace, PlanTier, SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { consumePublicationPack, getPublicationPackBalance } from './publication-pack';
 
 interface SubscriptionValidity {
   status: string;
@@ -13,6 +15,40 @@ function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean
   }
   return !subscription.expiresAt || subscription.expiresAt > new Date();
 }
+
+/** Cliente Prisma (ou transação) que `assertCanPublish` precisa: assinatura e contagem de posts. */
+export type PublishQuotaClient = Pick<
+  PrismaService,
+  'subscription' | 'salesPost' | 'publicationPackCredit'
+>;
+/** Transação que `assertCanCreateConnection` precisa: assinatura, contagem de conexões e a trava por usuário. */
+export type ConnectionQuotaClient = Pick<
+  PrismaService,
+  'subscription' | 'socialConnection' | '$executeRaw'
+>;
+/** Transação que `assertCanActivateBot` precisa: assinatura, contagem de campanhas de bot e a trava por usuário. */
+export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '$executeRaw'>;
+/** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
+export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
+
+/**
+ * Status que NÃO consomem a cota de publicações: rascunho nunca saiu (#63), CANCELED só vem de rascunho rejeitado
+ * e FAILED não chegou ao canal (#69: campanha com canal quebrado não pode esgotar o mês). Por exclusão, de
+ * propósito: um status novo (ex.: envio assistido) conta por padrão.
+ */
+export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED', 'FAILED'] as const;
+
+/**
+ * Plataformas que o plano libera por acompanharem outra (#176): `WHATSAPP_ASSISTED` (envio assistido, sem API) vale
+ * enquanto o plano incluir `WHATSAPP`. É um mapeamento central, sem backfill de `Plan.enabledPlatforms`: o valor novo
+ * do enum não está nas listas dos planos existentes, e a restrição comercial é a mesma do WhatsApp (nenhum valor
+ * comercial muda). A relação não é recíproca: só `WHATSAPP_ASSISTED` na lista não libera `WHATSAPP`.
+ */
+export const PLATFORMS_THAT_FOLLOW: Readonly<Partial<Record<SocialPlatform, SocialPlatform>>> = {
+  WHATSAPP_ASSISTED: 'WHATSAPP',
+  // A Z-API também vale com `WHATSAPP` no plano; o teto próprio (`maxZapiSendsPerDay`) é conferido à parte.
+  WHATSAPP_ZAPI: 'WHATSAPP',
+};
 
 function startOfCurrentMonth(): Date {
   const now = new Date();
@@ -54,6 +90,60 @@ export class PlanAccessService {
   }
 
   /**
+   * Revoga o plano pago (reembolso/chargeback confirmados pelo provedor): volta a
+   * assinatura ao plano FREE ativo (mesmo estado de `assignFreePlan`, sem
+   * `expiresAt`) ou, se não houver plano FREE cadastrado, marca CANCELED. Quem não
+   * tem assinatura não é afetado. Aceita o cliente de uma `$transaction` para o
+   * chamador revogar na mesma transação que grava o evento do webhook.
+   */
+  async revokePaidPlan(
+    userId: string,
+    db: Pick<PrismaService, 'plan' | 'subscription'> = this.prisma,
+  ): Promise<void> {
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    if (!subscription) {
+      return;
+    }
+
+    const freePlan = await db.plan.findFirst({
+      where: { tier: 'FREE', isActive: true },
+      select: { id: true },
+    });
+
+    if (!freePlan) {
+      await db.subscription.update({
+        where: { userId },
+        data: { status: 'CANCELED', expiresAt: null },
+      });
+      return;
+    }
+
+    await db.subscription.update({
+      where: { userId },
+      data: { planId: freePlan.id, status: 'ACTIVE', startedAt: new Date(), expiresAt: null },
+    });
+  }
+
+  /**
+   * Assinatura paga vencida volta ao plano FREE (#93), pelo mesmo caminho do estorno (`revokePaidPlan`).
+   * Idempotente: depois de rebaixada, a assinatura é FREE sem `expiresAt` e some do filtro.
+   * shortcut: um usuário por vez (sem transação em lote); se o volume crescer, agrupar em lotes.
+   */
+  async expireOverdueSubscriptions(now: Date = new Date()): Promise<{ expired: number }> {
+    const overdue = await this.prisma.subscription.findMany({
+      where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
+      select: { userId: true },
+    });
+    for (const { userId } of overdue) {
+      await this.revokePaidPlan(userId);
+    }
+    return { expired: overdue.length };
+  }
+
+  /**
    * Checagem compartilhada por qualquer fluxo que dispare uma automação
    * (campanhas, sales posts): conta desativada nunca pode disparar
    * publicações, mesmo com assinatura/plano em dia.
@@ -82,8 +172,143 @@ export class PlanAccessService {
     return isSubscriptionValid(subscription) && !!subscription?.plan.automaticModeEnabled;
   }
 
-  async assertCanGenerateAffiliateLink(userId: string): Promise<void> {
+  /**
+   * Chamado por ApiKeyGuard — único ponto que decide se a conta pode usar a
+   * API pública por chave (nunca query ad hoc a Subscription/Plan fora
+   * daqui, ver api-key.guard.ts). `maxApiRequestsPerMonth` vem sempre que
+   * existir assinatura, independente de `hasAccess`, porque o guard usa esse
+   * número para a cota mensal mesmo quando quem chama já tem acesso.
+   */
+  async hasApiAccess(
+    userId: string,
+  ): Promise<{ hasAccess: boolean; maxApiRequestsPerMonth: number | null }> {
     const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { apiEnabled: true, maxApiRequestsPerMonth: true } },
+      },
+    });
+
+    return {
+      hasAccess: isSubscriptionValid(subscription) && !!subscription?.plan.apiEnabled,
+      maxApiRequestsPerMonth: subscription?.plan.maxApiRequestsPerMonth ?? null,
+    };
+  }
+
+  /**
+   * Plataformas que o plano da assinatura válida libera (`Plan.enabledPlatforms`), ou `null` quando não há assinatura
+   * válida: nesse caso quem decide é a outra checagem (`hasAutomationAccess`, `assertCanPublish`), não esta.
+   * Único ponto da decisão por plataforma (#307, Fase 2): nenhuma query ad hoc a Plan/Subscription fora daqui.
+   * Plataformas de `PLATFORMS_THAT_FOLLOW` entram quando a plataforma-base está liberada.
+   */
+  async getEnabledPlatforms(userId: string): Promise<ReadonlySet<SocialPlatform> | null> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { enabledPlatforms: true } },
+      },
+    });
+
+    if (!subscription || !isSubscriptionValid(subscription)) {
+      return null;
+    }
+    const enabled = new Set(subscription.plan.enabledPlatforms);
+    for (const [follower, base] of Object.entries(PLATFORMS_THAT_FOLLOW) as [
+      SocialPlatform,
+      SocialPlatform,
+    ][]) {
+      if (enabled.has(base)) {
+        enabled.add(follower);
+      }
+    }
+    return enabled;
+  }
+
+  /**
+   * Teto diário de envios pela Z-API do plano do usuário. 0 sem assinatura válida ou quando o plano não usa Z-API:
+   * quem chama trata 0 como "recusar", nunca como "sem limite".
+   */
+  async getZapiDailyLimit(userId: string): Promise<number> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxZapiSendsPerDay: true } } },
+    });
+    return isSubscriptionValid(subscription) ? (subscription?.plan.maxZapiSendsPerDay ?? 0) : 0;
+  }
+
+  /**
+   * Ritmo por canal do plano (#478): posts por canal em 24h (`null` = sem teto) e intervalo mínimo entre posts no
+   * mesmo canal (`null` = vale o padrão do ambiente). Sem assinatura válida: 0 posts/dia, ou seja, recusa.
+   */
+  async getChannelPacing(
+    userId: string,
+  ): Promise<{ maxPostsPerDay: number | null; minIntervalMinutes: number | null }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPostsPerChannelPerDay: true, minChannelIntervalMinutes: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription) {
+      return { maxPostsPerDay: 0, minIntervalMinutes: null };
+    }
+    return {
+      maxPostsPerDay: subscription.plan.maxPostsPerChannelPerDay,
+      minIntervalMinutes: subscription.plan.minChannelIntervalMinutes,
+    };
+  }
+
+  /**
+   * Tetos do monitor de ofertas no plano do usuário (change add-offer-monitor): quantos monitores e quantas fontes por
+   * monitor. Sem assinatura válida é 0, e 0 significa "o plano não inclui": quem chama trata como recusa, nunca como
+   * "sem limite".
+   */
+  async getMonitorLimits(userId: string): Promise<{ maxMonitors: number; maxSources: number }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxMonitors: true, maxMonitorSources: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription) {
+      return { maxMonitors: 0, maxSources: 0 };
+    }
+    return {
+      maxMonitors: subscription.plan.maxMonitors,
+      maxSources: subscription.plan.maxMonitorSources,
+    };
+  }
+
+  /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */
+  async assertCanUsePlatform(userId: string, platform: SocialPlatform): Promise<void> {
+    await this.assertCanUsePlatforms(userId, [platform]);
+  }
+
+  /** Versão em lote: recusa se QUALQUER plataforma da lista estiver fora do plano, com uma consulta só. */
+  async assertCanUsePlatforms(userId: string, platforms: readonly SocialPlatform[]): Promise<void> {
+    const enabled = await this.getEnabledPlatforms(userId);
+    if (enabled === null) {
+      return;
+    }
+    const blocked = [...new Set(platforms)].find((platform) => !enabled.has(platform));
+    if (blocked) {
+      throw new ForbiddenException(`A plataforma ${blocked} não está incluída no seu plano`);
+    }
+  }
+
+  async assertCanGenerateAffiliateLink(
+    userId: string,
+    db: AffiliateLinkQuotaClient = this.prisma,
+  ): Promise<void> {
+    const subscription = await db.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
@@ -101,7 +326,7 @@ export class PlanAccessService {
       return;
     }
 
-    const usedThisMonth = await this.prisma.affiliateLink.count({
+    const usedThisMonth = await db.affiliateLink.count({
       where: { userId, createdAt: { gte: startOfCurrentMonth() } },
     });
 
@@ -163,24 +388,94 @@ export class PlanAccessService {
   }
 
   /**
-   * Chamado sempre que um SalesPost novo vai ser criado (post manual em
-   * SalesPostsService.create, ou execução de campanha em
-   * CampaignsService.runOnce) — único ponto central que limita o VOLUME de
-   * publicações por mês, já que o intervalo mínimo de uma campanha só limita
-   * a frequência, não quantas publicações no total ela gera no mês.
+   * Preview de marketplace (POST /marketplace/preview) consome as credenciais de app da
+   * plataforma nas APIs oficiais: conta ativa, assinatura válida, plano com direito
+   * (maxMarketplacePreviewsPerMonth > 0 -> senão 403), limite por minuto (todas as linhas,
+   * inclusive cache hit) e cota mensal (só cached = false) -> 429. Ver #79 e #209.
    */
-  async assertCanPublish(userId: string): Promise<void> {
+  async assertCanPreviewMarketplace(userId: string): Promise<void> {
+    await this.assertUserActive(userId);
+
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
       select: {
         status: true,
         expiresAt: true,
-        plan: { select: { maxPublicationsPerMonth: true } },
+        plan: { select: { maxMarketplacePreviewsPerMonth: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para pré-visualizar produtos');
+    }
+
+    const limit = subscription?.plan.maxMarketplacePreviewsPerMonth ?? 0;
+    if (limit <= 0) {
+      throw new ForbiddenException('Seu plano não inclui a pré-visualização de produtos');
+    }
+
+    const perMinute = this.config.get<number>('MARKETPLACE_PREVIEW_MAX_PER_MINUTE', 10);
+    const lastMinute = await this.prisma.marketplacePreviewUsage.count({
+      where: { userId, createdAt: { gte: new Date(Date.now() - 60_000) } },
+    });
+    if (lastMinute >= perMinute) {
+      throw new HttpException(
+        'Muitas pré-visualizações em pouco tempo. Aguarde um minuto.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const usedThisMonth = await this.prisma.marketplacePreviewUsage.count({
+      where: { userId, cached: false, createdAt: { gte: startOfCurrentMonth() } },
+    });
+    if (usedThisMonth >= limit) {
+      throw new HttpException(
+        `Limite de ${limit} pré-visualizações por mês do seu plano atingido`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /** Sem URL, IP nem corpo do provedor: só quem, quando, qual loja e o resultado. */
+  async recordMarketplacePreview(
+    userId: string,
+    marketplace: Marketplace,
+    outcome: { cached: boolean; success: boolean },
+  ): Promise<void> {
+    await this.prisma.marketplacePreviewUsage.create({
+      data: { userId, marketplace, cached: outcome.cached, success: outcome.success },
+    });
+  }
+
+  /**
+   * Chamado sempre que um SalesPost novo vai ser criado (post manual em
+   * SalesPostsService.create, ou execução de campanha em
+   * CampaignsService.runOnce) — único ponto central que limita o VOLUME de
+   * publicações por mês, já que o intervalo mínimo de uma campanha só limita
+   * a frequência, não quantas publicações no total ela gera no mês.
+   *
+   * Rascunho (DRAFT) não conta: a cota é consumida ao sair de DRAFT (SalesPostsService.approve chama esta
+   * checagem). `db` permite rodar dentro de uma transação já serializada pelo chamador (composer, #208).
+   */
+  async assertCanPublish(userId: string, db: PublishQuotaClient = this.prisma): Promise<void> {
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPublicationsPerMonth: true, automaticModeEnabled: true } },
       },
     });
 
     if (!isSubscriptionValid(subscription)) {
       throw new ForbiddenException('Assinatura ativa necessária para publicar automações');
+    }
+    // BR-PUB-003: publicar é recurso pago. A assinatura FREE é válida (ativa e sem vencimento), então só a flag do
+    // plano separa quem pagou. Este é o ponto único dos caminhos de publicação (compositor, posts, campanhas): o
+    // `PlanFeatureGuard` só cobre as rotas HTTP de /automation e deixaria o compositor passar.
+    if (!subscription?.plan.automaticModeEnabled) {
+      throw new ForbiddenException(
+        'Seu plano não inclui publicação automática. Assine um plano com automação para publicar',
+      );
     }
 
     const limit = subscription?.plan.maxPublicationsPerMonth;
@@ -188,13 +483,185 @@ export class PlanAccessService {
       return;
     }
 
-    const usedThisMonth = await this.prisma.salesPost.count({
-      where: { userId, createdAt: { gte: startOfCurrentMonth() } },
+    const usedThisMonth = await db.salesPost.count({
+      where: {
+        userId,
+        status: { notIn: [...QUOTA_FREE_SALES_POST_STATUSES] },
+        createdAt: { gte: startOfCurrentMonth() },
+      },
     });
 
     if (usedThisMonth >= limit) {
-      throw new ForbiddenException(`Limite de ${limit} publicações por mês do seu plano atingido`);
+      // Passou da cota do plano: usa uma unidade do pacote de posts extras (#557), do que vence primeiro. Roda no
+      // mesmo `db` da checagem, então dentro da transação do compositor o consumo e a criação do post são atômicos.
+      if (await consumePublicationPack(db, userId)) {
+        return;
+      }
+      throw new ForbiddenException(
+        `Limite de ${limit} publicações por mês do seu plano atingido. Você pode comprar um pacote de posts extras na tela de Bots.`,
+      );
     }
+  }
+
+  /**
+   * Bots (conexões de canal) do usuário e o teto do plano (`Plan.maxSocialConnections`, BR-CHAN-005), só leitura, para a
+   * tela de Bots. `limit` nulo = ilimitado. Conta todas as conexões, também as pausadas. Não decide nada: quem barra
+   * é `assertCanCreateConnection`.
+   */
+  async getConnectionUsage(userId: string): Promise<{ used: number; limit: number | null }> {
+    const [subscription, used] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: { plan: { select: { maxSocialConnections: true } } },
+      }),
+      this.prisma.socialConnection.count({ where: { userId } }),
+    ]);
+    return { used, limit: subscription?.plan.maxSocialConnections ?? null };
+  }
+
+  /**
+   * 403 quando o usuário não teria como usar um pacote de posts extras (#557): sem assinatura válida e plano com
+   * publicação automática o `assertCanPublish` recusa antes de olhar o saldo, e plano sem limite mensal nunca chega a
+   * ele. Evita cobrar R$ pelo que nunca seria gasto. Chamado antes de criar o checkout do pacote.
+   */
+  async assertCanBuyPublicationPack(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPublicationsPerMonth: true, automaticModeEnabled: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription?.plan.automaticModeEnabled) {
+      throw new ForbiddenException(
+        'Pacote de posts extras exige um plano com publicação automática',
+      );
+    }
+    if (subscription.plan.maxPublicationsPerMonth == null) {
+      throw new ForbiddenException(
+        'Seu plano não tem limite mensal de publicações: o pacote de posts extras não é necessário',
+      );
+    }
+  }
+
+  /** Tier do plano da assinatura válida, ou `null` sem assinatura válida (quem chama não mostra bot nenhum). */
+  async getPlanTier(userId: string): Promise<PlanTier | null> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { tier: true } } },
+    });
+    return isSubscriptionValid(subscription) ? (subscription?.plan.tier ?? null) : null;
+  }
+
+  /**
+   * Teto de bots prontos ativos (`Plan.maxActiveBots`, 0 = nenhum; #578, design D5). Conta campanhas com
+   * `botTemplateId` em ACTIVE ou DRAFT; PAUSED e COMPLETED liberam a vaga. Chamado DENTRO da transação da ativação,
+   * com a trava por usuário, para duas ativações simultâneas com uma vaga só não passarem as duas.
+   */
+  async assertCanActivateBot(userId: string, db: BotQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`bot-activation:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para ativar bots prontos');
+    }
+
+    const limit = subscription?.plan.maxActiveBots ?? 0;
+    if (limit <= 0) {
+      throw new ForbiddenException('Seu plano não inclui bots prontos');
+    }
+    const used = await db.campaign.count({
+      where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+    });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} bots ativos do seu plano atingido`);
+    }
+  }
+
+  /** Bots prontos ativos do usuário e o teto do plano, só leitura, para a galeria. Mesma contagem de `assertCanActivateBot`. */
+  async getBotUsage(userId: string): Promise<{ used: number; limit: number }> {
+    const [subscription, used] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+      }),
+      this.prisma.campaign.count({
+        where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+      }),
+    ]);
+    return {
+      used,
+      limit: isSubscriptionValid(subscription) ? (subscription?.plan.maxActiveBots ?? 0) : 0,
+    };
+  }
+
+  /**
+   * Teto de grupos/canais conectados (`Plan.maxSocialConnections`; nulo = ilimitado, 0 = nenhum). Único ponto da
+   * regra: todo caminho que cria `SocialConnection` chama isto DENTRO da transação da criação. A trava por usuário
+   * (advisory, solta no fim da transação) faz duas criações simultâneas com uma vaga só não passarem as duas. Conta
+   * todas as conexões, ativas ou não; quem passa do teto por downgrade mantém as que tem e só não cria novas.
+   */
+  async assertCanCreateConnection(userId: string, db: ConnectionQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`social-connection:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxSocialConnections: true } },
+      },
+    });
+
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para conectar grupos ou canais');
+    }
+
+    const limit = subscription?.plan.maxSocialConnections;
+    if (limit == null) {
+      return;
+    }
+    if (limit === 0) {
+      throw new ForbiddenException(
+        'Seu plano não inclui conexão de grupos ou canais. Assine um plano com automação',
+      );
+    }
+
+    const used = await db.socialConnection.count({ where: { userId } });
+    if (used >= limit) {
+      throw new ForbiddenException(
+        `Limite de ${limit} grupos ou canais conectados do seu plano atingido`,
+      );
+    }
+  }
+
+  /**
+   * Consumo da cota mensal de publicações, só leitura (mesma contagem de `assertCanPublish`), para o usuário ver
+   * quanto já usou. `limit` nulo = ilimitado. Não decide nem altera nada: quem barra é `assertCanPublish`.
+   */
+  async getPublicationUsage(
+    userId: string,
+  ): Promise<{ used: number; limit: number | null; extra: number }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { plan: { select: { maxPublicationsPerMonth: true } } },
+    });
+    const used = await this.prisma.salesPost.count({
+      where: {
+        userId,
+        status: { notIn: [...QUOTA_FREE_SALES_POST_STATUSES] },
+        createdAt: { gte: startOfCurrentMonth() },
+      },
+    });
+    return {
+      used,
+      limit: subscription?.plan.maxPublicationsPerMonth ?? null,
+      extra: await getPublicationPackBalance(this.prisma, userId),
+    };
   }
 
   /**

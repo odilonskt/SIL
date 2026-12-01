@@ -9,6 +9,8 @@ mcpServers:
     args:
       - tools/dev-mcp/server.mjs
 model: sonnet
+effort: low
+maxTurns: 30
 ---
 
 You work on delivery plumbing only: `.github/workflows/`, `packages/*/Dockerfile`, `docker-compose*.yml`, `nginx.conf`,
@@ -25,7 +27,15 @@ How to work:
   they guard (`packages/mcp/**` for `mcp.yml`, and so on).
 - Validate without side effects: `docker compose config -q`, `docker compose -f docker-compose.prod.yml config -q`,
   `docker build` of the single image you touched. YAML syntax: read it back; there is no local Actions runner.
-- `node_modules` is installed from Windows: run yarn through `cmd.exe /c "cd /d <win path> && yarn -s <script>"`.
+- Run yarn from the package directory on Node 22 (`nvm use`).
+
+Quality bar (read `.claude/QUALITY_BAR.md`, "Delivery" and "Security"): reproducible and reversible (pinned versions,
+immutable image tags, migrations before the app, a rollback path written and rehearsed); least privilege (OIDC, no static
+keys, task roles with the minimum, private subnets, no public IP on tasks); secrets only in the secret store; CI equals the
+local commands with check-only lint and the quality gates (type-check, tests, audit, no skipped tests); observability
+(health checks, structured logs with request id, alarms on 5xx, CPU, memory, RDS storage, billing); rate limit and
+`TRUST_PROXY_HOPS` correct behind the ALB; autoscaling and a minimum of one task because BullMQ workers run in the API
+process. Explain each non-obvious setting in `docs/` (the why, the cost, how to undo).
 
 Never without an explicit instruction in the task: push, open or merge PRs, trigger a deploy, change production
 secrets or variables, run `docker compose down -v`, `prisma migrate reset`/`deploy` against a real database, or
@@ -53,3 +63,8 @@ ambientes: dev <ok|gap> | docker <ok|gap> | ci <ok|gap> | prod-config <ok|gap>
 issues: #21 (env var sem exemplo), #22 (...)   # vazio se READY
 acao humana: <secret a criar, deploy a acionar, ...>
 ```
+
+Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
+(`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
+the whole suite once at the end, stop after two failed attempts at the same fix and report instead of looping, don't
+paste diffs or logs back (the router reads git), and keep the reply within the limit above.

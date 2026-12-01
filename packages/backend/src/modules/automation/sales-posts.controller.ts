@@ -1,12 +1,23 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SocialPlatform, SalesPostStatus } from '../../../generated/prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateSalesPostDto } from './dto/create-sales-post.dto';
+import { ListAdminLogsQueryDto } from './dto/list-admin-logs-query.dto';
 import { ListSalesPostsQueryDto } from './dto/list-sales-posts-query.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SalesPostsService } from './sales-posts.service';
@@ -27,10 +38,11 @@ export class SalesPostsController {
   @Get('admin/logs')
   findAllLogsForAdmin(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('platform') platform?: SocialPlatform,
-    @Query('status') status?: SalesPostStatus,
+    @Query() query: ListAdminLogsQueryDto,
   ) {
-    return this.service.findAllLogsForAdmin(platform, status, user.role);
+    // O e-mail do dono da conexão só vai para ADMIN. O service decide pelo papel atual no banco, a
+    // partir do id: o `role` do token pode estar velho.
+    return this.service.findAllLogsForAdmin(query.platform, query.status, user.userId);
   }
 
   @UseGuards(PlanFeatureGuard)
@@ -55,6 +67,19 @@ export class SalesPostsController {
   @Patch(':id/approve')
   approve(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.approve(user.userId, id);
+  }
+
+  // Envio assistido (#176): o dono declara que enviou o destino pelo `wa.me`. Autenticada e com o limite global de
+  // taxa (sem @Public nem @SkipThrottle); o service só confirma destino do próprio dono (compare-and-set).
+  @UseGuards(PlanFeatureGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post(':id/targets/:targetId/confirm-sent')
+  confirmAssistedSent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('targetId') targetId: string,
+  ) {
+    return this.service.confirmAssistedSent(user.userId, id, targetId);
   }
 
   @UseGuards(PlanFeatureGuard)

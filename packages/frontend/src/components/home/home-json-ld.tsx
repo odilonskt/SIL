@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
+import { absoluteUrl, SITE_NAME } from "@/lib/seo";
+
 import { FAQ_ITEMS } from "./faq-section";
 
 /** JSON-LD verdadeiro: só Organization e FAQPage do texto visível, sem dados de prova social (sem dado real). */
@@ -8,7 +10,13 @@ export async function HomeJsonLd() {
   const t = await getTranslations("FAQ");
 
   const data = [
-    { "@context": "https://schema.org", "@type": "Organization", name: nav("brand") },
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: nav("brand"),
+      url: absoluteUrl("/"),
+    },
+    { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/") },
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",

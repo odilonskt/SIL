@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  hasId,
   httpFailure,
   invalidCredentialFailure,
   networkFailure,
   parseCredential,
+  readJson,
   safeFetch,
+  unconfirmedFailure,
 } from './publisher-errors';
 import {
   SocialPublishPayload,
@@ -17,6 +20,10 @@ interface NotionCredential {
   // ID da página do Notion que vai ser "pai" de cada página nova criada —
   // o usuário compartilha essa página com a integração dele no Notion.
   parentPageId: string;
+}
+
+interface NotionPageResponse {
+  id?: string;
 }
 
 const LABEL = 'Notion';
@@ -75,6 +82,12 @@ export class NotionPublisher implements SocialPublisher {
     }
     if (!response.ok) {
       return httpFailure(LABEL, response.status);
+    }
+
+    // Criar página devolve o objeto da página criada (com `id`).
+    const body = await readJson<NotionPageResponse>(response);
+    if (!hasId(body.id)) {
+      return unconfirmedFailure(LABEL);
     }
 
     return { success: true };

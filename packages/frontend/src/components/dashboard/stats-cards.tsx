@@ -6,6 +6,7 @@ import { Eye, Package, Star, ThumbsUp, TrendingUp, Users } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 
 interface DashboardTotals {
@@ -111,7 +112,7 @@ export function StatsCards() {
         ? Array.from({ length: 6 }).map((_, index) => (
             <Card key={index} className="overflow-hidden rounded-3xl border-0 shadow-sm">
               <CardContent className="pt-6">
-                <div className="h-16 animate-pulse rounded-2xl bg-muted" />
+                <Skeleton className="h-16 rounded-2xl" />
               </CardContent>
             </Card>
           ))
@@ -131,7 +132,7 @@ export function StatsCards() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stat.value}</div>
+                  <div className="text-3xl font-semibold tracking-tight sm:text-4xl">{stat.value}</div>
                 </CardContent>
               </Card>
             );

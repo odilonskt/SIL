@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  Activity,
   BarChart3,
   Bot,
   Home,
   LifeBuoy,
   Link2,
+  PenSquare,
   Package,
   Settings,
   Star,
@@ -46,6 +48,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
   {
     key: "promote",
     items: [
+      { key: "compose", href: "/compose", icon: PenSquare },
       { key: "affiliateLinks", href: "/affiliate-links", icon: Link2 },
       { key: "coupons", href: "/dashboard/coupons", icon: Ticket },
       { key: "automations", href: "/automations", icon: Workflow },
@@ -58,6 +61,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
     items: [
       { key: "dashboard", href: "/dashboard", icon: Home },
       { key: "reports", href: "/reports", icon: BarChart3 },
+      { key: "channelAnalytics", href: "/analytics", icon: Activity },
       { key: "feedback", href: "/feedback", icon: Star },
       { key: "users", href: "/users", icon: Users, roles: ["ADMIN"] },
     ],
@@ -65,6 +69,10 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
   { key: "account", items: [{ key: "settings", href: "/settings", icon: Settings }] },
   { key: "help", items: [{ key: "help", href: "/help", icon: LifeBuoy }] },
 ];
+
+/** Ícone reage ao item inteiro (hover/foco do menu); sem movimento quando o usuário pede menos animação. */
+const ICON_MOTION =
+  "transition-transform duration-150 ease-out group-hover/menu-item:scale-110 group-hover/menu-item:-rotate-6 group-focus-within/menu-item:scale-110 motion-reduce:transform-none motion-reduce:transition-none";
 
 export const navigation: readonly NavItem[] = navGroups.flatMap((g) => g.items);
 
@@ -103,13 +111,12 @@ export function AppSidebar() {
                   const label = t(`navItems.${item.key}`);
                   return (
                     <SidebarMenuItem key={item.key}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={pathname === item.href}
-                        tooltip={label}
-                      >
-                        <Link href={item.href}>
-                          <item.icon />
+                      <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={label}>
+                        <Link
+                          href={item.href}
+                          aria-current={pathname === item.href ? "page" : undefined}
+                        >
+                          <item.icon className={ICON_MOTION} />
                           <span>{label}</span>
                         </Link>
                       </SidebarMenuButton>

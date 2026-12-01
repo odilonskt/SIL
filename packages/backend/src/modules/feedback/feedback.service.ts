@@ -13,11 +13,12 @@ const SAFE_USER_SELECT = {
   profile: { select: { imageUrl: true } },
 } as const;
 
-// O frontend só usa `feedback.product.name`; o produto inteiro traria `suggestedByUserId` e, para produto
-// PENDING/REJECTED, dados que ainda não são públicos.
+// Produto de um feedback: só o que a UI usa (feedback.product.name). O produto inteiro traria
+// suggestedByUserId e, num produto ainda não aprovado, dados que não são públicos.
 const FEEDBACK_PRODUCT_SELECT = { id: true, name: true } as const;
 
-// Feedback de produto não aprovado é tratado como inexistente nas leituras e no like.
+// Feedback de produto que não está APPROVED (PENDING, REJECTED, ARCHIVED) é tratado como inexistente
+// nas leituras e no like: o id de um feedback não revela a existência de um produto em moderação.
 const APPROVED_PRODUCT = { status: 'APPROVED' } as const;
 
 @Injectable()
@@ -145,6 +146,7 @@ export class FeedbackService {
       include: {
         user: { select: SAFE_USER_SELECT },
         product: { select: FEEDBACK_PRODUCT_SELECT },
+        // Sem a lista de quem curtiu (userId e perfil de cada pessoa): só a contagem.
         _count: {
           select: { likes: true },
         },
@@ -178,7 +180,9 @@ export class FeedbackService {
       include: {
         user: { select: SAFE_USER_SELECT },
         product: { select: FEEDBACK_PRODUCT_SELECT },
-        _count: { select: { likes: true } },
+        _count: {
+          select: { likes: true },
+        },
       },
     });
   }
