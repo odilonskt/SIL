@@ -14,7 +14,7 @@ task -> tech-lead -> spec-writer -> backend/frontend -> qa -(PASS)-> devops env 
    steps per agent with checkable criteria, gates, risks). `PARAR` or open questions: ask the user before anything else;
    `ADIAR`: tell the user it is post-MVP. Use its steps as the routing below. Conflicting verdicts go back to it.
 1. **Spec.** No `openspec/changes/<name>/` yet: delegate to `spec-writer`, wait for `validate: ok`. Trivial change: skip.
-2. **Develop.** Pick backend, frontend or both (backend first, each with its own QA; test cross-package criteria once at
+2. **Develop.** Pick backend, frontend, `ai` (model calls, prompts, AI quotas) or a mix (backend first, each with its own QA; test cross-package criteria once at
    the end with the real backend). Give the agent the change name and rules; scenarios are the acceptance criteria. No
    `READY FOR QA` block = not done. `schema.prisma` change: run `migrations` first and pass its names/order to `backend`.
 3. **QA.** Give `qa` the criteria and the dev block. Mandatory for auth/session, user-scoped data, credentials/keys,

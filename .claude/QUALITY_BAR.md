@@ -24,6 +24,19 @@ weaker limit, business rule moved to the client) is a finding, not a shortcut. R
 - Ownership on every query (`where: { userId }`), never trust an id, role or price from the client. Validate and
   allow-list user-supplied URLs (SSRF), sanitize output, no PII or secrets in logs. Least privilege everywhere.
 
+## Validation and scope (validate at every boundary, then check the scope)
+- **Shape:** type, format, size, range and allowed values for every field; unknown fields rejected; arrays and strings
+  with a max length; the same rule on the client (for fast feedback) and on the server (the one that counts).
+- **Who:** the caller is authenticated, the resource belongs to them (`where: { userId }`), the role allows the action;
+  an id from the client is a hint, never proof. Tokens and API keys carry the narrowest scope that does the job.
+- **What:** allow-list the fields a caller may set (no mass assignment of `role`, `planId`, `userId`, price or status);
+  allowed state transitions only; derived values (price, discount, limits) are computed on the server.
+- **How much:** limits per plan and per user (items, groups, sends, AI calls, file size), checked before the work starts.
+- **Where:** user-supplied URLs and redirects checked against an allow-list (no private ranges, no metadata IPs).
+- **How long:** expiry on tokens, links, drafts and uploads; revoke on logout, password change and plan downgrade.
+- A rejected input returns a stable code and a safe pt-BR message that says how to fix it, and is covered by a test.
+- Scope of the **change** itself: do exactly what the task and its criteria say; extra ideas become a note for a new issue.
+
 ## Scalability and performance
 - No N+1, no unbounded list: paginate with a max page size, index what you filter or sort by, select only needed fields.
 - Slow or external work goes to a queue (idempotent jobs, retry with backoff, dead-letter), never inside the request.

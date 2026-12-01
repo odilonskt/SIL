@@ -42,6 +42,8 @@ issues corrigidas: #12, #13   # só no retorno do QA
 Quality bar (read `.claude/QUALITY_BAR.md`, the sections you need; a change that lowers it is not done):
 - **All business rules live here**, in the owning service; the frontend never decides price, limit, plan, role or
   eligibility. Cite the `BR-` id and update `docs/business-rules/` in the same change.
+- **Validation and scope** (`QUALITY_BAR.md`, "Validation and scope"): who (ownership, role), what (allow-listed fields, no
+  mass assignment), how much (plan limits first), where (URL allow-list), how long (expiry); each rejection tested.
 - **Types at the boundary:** strict TS, no `any`; DTO with class-validator and unknown fields rejected; env via Zod;
   closed unions/enums handled exhaustively; explicit response types.
 - **Tokens and rate limit:** short-lived access token, rotating revocable refresh, secrets and API keys hashed and

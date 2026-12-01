@@ -34,7 +34,7 @@ checked ("make it nice") is rewritten until it can.
 ## 3. Plan and route
 Split by owner, smallest vertical slice first (backend before the screen that uses it, schema change via `migrations`
 first, spec via `spec-writer` only when the change is large). Give each agent: the goal, the files or module to start
-from, the criteria it must meet, what it must not touch, and the verdict block it must return. Mandatory gates:
+from, the criteria it must meet, what it must not touch, and the verdict block it must return. AI features (prompts, chatbot, quotas, cost) go to the `ai` agent, then `qa` and `security`. Mandatory gates:
 `qa` for auth/session, user-scoped data, credentials, public API, payments, migrations; `security` for auth, payments, API
 keys, secrets, channel credentials, uploads, webhooks; `reviewer` before any PR; `devops` for CI, Docker, AWS, env vars.
 Independent slices can run in parallel; say which.
