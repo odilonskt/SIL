@@ -63,7 +63,12 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
   let prisma: PrismaMock;
   let jwtService: { sign: MockFn; verify: MockFn };
   let planAccess: { assignFreePlan: MockFn };
-  let redis: { claimOnce: MockFn; getCounter: MockFn; incrementCounter: MockFn; deleteKeys: MockFn };
+  let redis: {
+    claimOnce: MockFn;
+    getCounter: MockFn;
+    incrementCounter: MockFn;
+    deleteKeys: MockFn;
+  };
 
   beforeEach(async () => {
     prisma = {

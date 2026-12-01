@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '../../shared/redis/redis.service';
-import {
-  ContentDecision,
-  ContentPolicy,
-  decideContent,
-} from '../domain/content-policy';
+import { ContentDecision, ContentPolicy, decideContent } from '../domain/content-policy';
 import { ContentGuard } from '../domain/zapi.ports';
 
 /**

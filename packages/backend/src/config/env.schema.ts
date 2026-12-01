@@ -48,7 +48,6 @@ const envObjectSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_CALLBACK_URL: z.string().url().optional(),
 
-
   // Idade minima (minutos) de um post SCHEDULED vencido para o sweeper reenfileira-lo (#60).
   SALES_POST_SWEEP_AFTER_MINUTES: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
