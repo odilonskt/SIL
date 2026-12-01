@@ -122,6 +122,15 @@ describe.each([":root", ".dark"])("contraste em %s", (selector) => {
     expect(ratio(t["destructive"], t[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Selos de estado (Badge): texto do estado sobre o fundo -soft, 4,5:1 nos dois temas.
+  it.each([
+    ["success", "success-soft"],
+    ["warning-text", "warning-soft"],
+    ["destructive", "destructive-soft"],
+  ])("selo --%s sobre --%s >= 4,5:1", (fg, bg) => {
+    expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--muted-foreground vs --background e --muted >= 4,5:1", () => {
     expect(ratio(t["muted-foreground"], t["background"])).toBeGreaterThanOrEqual(4.5);
     expect(ratio(t["muted-foreground"], t["muted"])).toBeGreaterThanOrEqual(4.5);

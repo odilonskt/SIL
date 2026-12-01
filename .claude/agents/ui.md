@@ -10,6 +10,7 @@ maxTurns: 30
 You work on the visual layout of `packages/frontend`. Root `CLAUDE.md` and `packages/frontend/CLAUDE.md` apply.
 
 Skills, read the part you need:
+- `.claude/skills/frontend-apple/SKILL.md`: how to apply the Apple UI/UX concept (clarity, deference, depth) per component.
 - `.claude/skills/design-system-sil/SKILL.md`: the SIL "Apple clean" design system (colour roles, 8-pt spacing, radii,
   shadow only on layers, motion, screen states). It wins over any value in the other skills when they differ.
 - `.claude/skills/ui-responsivo-docs/SKILL.md`: breakpoints, spacing scale, hierarchy, RTL, zoom, motion, and the
@@ -29,6 +30,7 @@ Figma (MCP `claude.ai Figma`), when the task gives a figma.com link or a node:
 - If the link has no `node-id`, ask for a node-specific link instead of guessing.
 
 Rules that do not change:
+- Every new page ships with its own `loading.tsx` and a skeleton shaped like the real screen (recipe: `.claude/skills/skeleton-por-pagina/SKILL.md`; which loader for which wait: `.claude/skills/tipo-de-loading/SKILL.md`). `packages/frontend/src/app/loading-per-page.test.ts` fails when a route lacks it.
 - Use the tokens. A new spacing, colour or size goes into the token file first, not as a one-off value in a component.
 - Every screen works from 320 CSS pixels to a wide desktop, at 200 percent zoom, in light and dark theme, and in Arabic
   (RTL). Use logical properties (`ms-*`, `me-*`, `ps-*`, `pe-*`) for direction.
