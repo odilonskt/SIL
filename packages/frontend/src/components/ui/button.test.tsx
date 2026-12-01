@@ -15,6 +15,15 @@ describe("buttonVariants", () => {
     }
   );
 
+  it("interação: cor em 150 ms ease-out, 1 px ao pressionar e nada com movimento reduzido", () => {
+    const cls = buttonVariants();
+    expect(cls).toContain("duration-150");
+    expect(cls).toContain("ease-out");
+    expect(cls).toContain("active:translate-y-px");
+    expect(cls).toContain("motion-reduce:transition-none");
+    expect(cls).toContain("motion-reduce:active:translate-y-0");
+  });
+
   it("mantém alvo de toque de 44 px", () => {
     for (const size of ["default", "sm", "icon"] as const) {
       expect(buttonVariants({ size })).toContain("pointer-coarse:h-11");

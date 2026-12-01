@@ -70,7 +70,7 @@
   /* Altura do header da Landing (h-14 = 3.5rem); scroll-padding-top usa o mesmo valor. */
   --header-height: 3.5rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-ui: 300ms;
+  --duration-ui: 200ms;
 
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;

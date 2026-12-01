@@ -37,9 +37,11 @@ https://claude.ai/artifact/BE6RjJVF3sxw3fXqKrpFLL. Montar tela no Figma: `figma-
 
 Pilha do sistema, SF Pro primeiro. Estilos: `display` 48 (uma por página pública), `title-lg` 32 (título da página), `title` 24, `headline` 20 (título de card), `body` 16, `body-sm` 14, `label` 14/500 (rótulo e botão), `caption` 12, `stat` 40. Mais espaço acima do título que abaixo.
 
-## Movimento
+## Movimento e interação
 
-150 ms (hover, aba), 200 ms (fade, diálogo), 400 ms (painel, sheet), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceções: pulso do skeleton e spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea.
+150 ms (hover, foco, aba), 200 ms (fade, diálogo, entrada de página), 400 ms (painel lateral e sheet ao abrir; fechar em 200 ms), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceções: pulso do skeleton e spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea (`motion-reduce:`).
+
+Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 200 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
 
 ## Tela, formulário, modal
 
