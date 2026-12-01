@@ -20,6 +20,22 @@ export function getOAuthUrl(provider: OAuthProvider): string {
 /** Avatar de quem ainda não enviou foto (arquivo em public/). */
 export const DEFAULT_AVATAR = "/avatar-default.png";
 
+const ANIMAL_AVATARS = [
+  "/avatars/raposa.png",
+  "/avatars/coruja.png",
+  "/avatars/urso.png",
+  "/avatars/coelho.png",
+  "/avatars/gato.png",
+] as const;
+
+/** Um dos 5 animais do SIL, escolhido pelo id para o mesmo usuário ver sempre o mesmo; sem id, o avatar padrão. */
+export function getDefaultAvatar(userId?: string): string {
+  if (!userId) return DEFAULT_AVATAR;
+  let hash = 0;
+  for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return ANIMAL_AVATARS[hash % ANIMAL_AVATARS.length];
+}
+
 export function getAvatarUrl(imageUrl: string | null | undefined): string | undefined {
   if (!imageUrl) {
     return undefined;

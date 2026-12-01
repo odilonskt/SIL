@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import api, { DEFAULT_AVATAR, getAvatarUrl } from "@/lib/api";
+import api, { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { ActivityFeed } from "./activity-feed";
@@ -168,7 +168,7 @@ export function ProfileForm() {
             <div className="relative">
               <Avatar size="xl">
                 <AvatarImage
-                  src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : DEFAULT_AVATAR}
+                  src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)}
                   alt={user.name}
                   className="object-cover"
                 />
