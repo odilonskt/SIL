@@ -119,7 +119,7 @@ export function AutomationPipelineDiagram() {
       </div>
 
       {summary !== null && summary.failed > 0 && (
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-destructive">
+        <p className="mt-2 flex items-center justify-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           {summary.failed} {summary.failed > 1 ? "publicações falharam" : "publicação falhou"}
         </p>

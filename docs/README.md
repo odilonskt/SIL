@@ -53,6 +53,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [ARQUITETURA_MODELO_DE_VENDA.md](ARQUITETURA_MODELO_DE_VENDA.md) | Proposta: o cliente modela a venda uma vez e o SIL executa (assistente, arte, policy, vendas, comissão e lucro) em 3 fases |
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Design system "Apple clean": cores, espaço, raios, movimento, estados e fluxo do WhatsApp (tokens em `packages/frontend/src/design-system/`) |
 | [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
 | [PERFORMANCE_CHECKLIST.md](PERFORMANCE_CHECKLIST.md) | 31 melhorias de performance, escopo MVP e validação `/perf-qa` |

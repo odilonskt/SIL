@@ -678,3 +678,37 @@ export function PricingSkeleton({ label }: PageSkeletonProps) {
     </SkeletonRegion>
   );
 }
+
+/**
+ * Página pública de conteúdo (termos, privacidade, ajuda, estado, artigo): título, introdução e blocos de
+ * texto na largura de leitura (`max-w-3xl`). Com `cards`, troca os blocos por uma grade (lista do blog).
+ */
+export function ContentPageSkeleton({
+  label,
+  cards = false,
+}: PageSkeletonProps & Readonly<{ cards?: boolean }>) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl px-gutter py-section">
+      <div aria-hidden="true">
+        <Skeleton className="h-10 w-72 max-w-full" />
+        <Skeleton className="mt-4 h-5 w-full max-w-xl" />
+      </div>
+      {cards ? (
+        <div className="mt-10 grid gap-6 sm:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <SkeletonCard key={i} lines={3} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-10 space-y-8">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} aria-hidden="true">
+              <Skeleton className="h-6 w-48" />
+              <SkeletonText lines={4} className="mt-3" />
+            </div>
+          ))}
+        </div>
+      )}
+    </SkeletonRegion>
+  );
+}

@@ -24,7 +24,7 @@ gh repo rule create \
 # Exigir que todos os testes passem
 gh repo rule create \
   --branch main \
-  --require-status-checks "Validação de PR" "Lint" "Type Check" "Testes" "Build" "Análise CodeQL"
+  --require-status-checks "Validação de PR" "Lint" "Type Check" "Testes" "Evals (IA)" "Build" "Análise CodeQL"
 
 # Desabilitar force push
 gh repo rule create \

@@ -34,13 +34,7 @@ import { resolveJwtExpiration } from './utils/jwt-expiration';
     }),
   ],
   controllers: [AuthController],
-  providers: [
-    AuthService,
-    TwoFactorService,
-    AvatarStorageService,
-    JwtStrategy,
-    GoogleStrategy,
-  ],
+  providers: [AuthService, TwoFactorService, AvatarStorageService, JwtStrategy, GoogleStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

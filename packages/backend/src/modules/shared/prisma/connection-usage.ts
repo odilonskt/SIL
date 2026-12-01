@@ -45,7 +45,11 @@ export async function promoteCampaignPrimary(
     where: { userId, connectionId, channels: { some: { connectionId: { not: connectionId } } } },
     select: {
       id: true,
-      channels: { where: { connectionId: { not: connectionId } }, select: { connectionId: true }, take: 1 },
+      channels: {
+        where: { connectionId: { not: connectionId } },
+        select: { connectionId: true },
+        take: 1,
+      },
     },
   });
   for (const campaign of campaigns) {

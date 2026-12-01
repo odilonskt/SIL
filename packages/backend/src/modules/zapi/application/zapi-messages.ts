@@ -68,7 +68,10 @@ export function publishFailureResult(
     case 'unauthorized':
       return { success: false, errorMessage: `${LABEL}: sessão recusada; reconecte o número` };
     case 'not_found':
-      return { success: false, errorMessage: `${LABEL}: sessão não encontrada; reconecte o número` };
+      return {
+        success: false,
+        errorMessage: `${LABEL}: sessão não encontrada; reconecte o número`,
+      };
     case 'not_connected':
       return {
         success: false,

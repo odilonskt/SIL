@@ -850,7 +850,8 @@
     "botsOpen": "打开机器人",
     "botsSafety": "发送限制可保护您的号码；它能降低风险，但不能保证安全。",
     "botsError": "无法检查 WhatsApp 连接。请重试。",
-    "firstLink": "生成第一个链接"
+    "firstLink": "生成第一个链接",
+    "refresh": "刷新"
   },
   "Auth": {
     "common": {

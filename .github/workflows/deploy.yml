@@ -7,7 +7,13 @@ name: Deploy (AWS)
 #   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL
 # Ordem: imagens (tag = SHA, imutável no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
 
+# Automático: todo push na main (merge de release/hotfix com CI verde) dispara o deploy, mas só quando a variável
+# de repositório DEPLOY_ENABLED = true (interruptor: ligue depois de configurar AWS e environment, desligue p/ pausar).
+# O environment `production` segue exigindo aprovação de um revisor. Manual: Actions > Deploy (AWS) > Run workflow.
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -21,6 +27,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy produção (ECS Fargate)
+    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 60

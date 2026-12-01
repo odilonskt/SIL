@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import api, { getAvatarUrl } from "@/lib/api";
+import api, { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { ActivityFeed } from "./activity-feed";
@@ -155,25 +155,23 @@ export function ProfileForm() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
+      <p className="mt-2 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
 
-      <ActivityFeed className="mt-6" />
+      <ActivityFeed className="mt-8" />
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-lg">Informações da conta</CardTitle>
+          <CardTitle className="text-xl">Informações da conta</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center gap-4">
             <div className="relative">
               <Avatar size="xl">
-                {user.profile?.imageUrl ? (
-                  <AvatarImage
-                    src={getAvatarUrl(user.profile.imageUrl)}
-                    alt={user.name}
-                    className="object-cover"
-                  />
-                ) : null}
+                <AvatarImage
+                  src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)}
+                  alt={user.name}
+                  className="object-cover"
+                />
                 <AvatarFallback className="text-lg">{getInitials(user.name)}</AvatarFallback>
               </Avatar>
               <button
@@ -202,7 +200,7 @@ export function ProfileForm() {
               />
             </div>
             <div className="flex-1">
-              <p className="font-medium">{user.name}</p>
+              <p className="text-xl font-semibold leading-7">{user.name}</p>
               <p className="text-sm text-muted-foreground">{user.email}</p>
               {user.profile?.imageUrl && (
                 <button

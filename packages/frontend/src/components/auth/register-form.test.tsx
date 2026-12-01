@@ -145,12 +145,13 @@ describe("RegisterForm", () => {
   it("indicador de força é um progressbar com nome, valores coerentes e nível em texto", () => {
     renderWithIntl(<RegisterForm />);
 
+    // Minimalista: a barra só aparece depois que a pessoa começa a digitar a senha.
+    expect(screen.queryByRole("progressbar", { name: "Força da senha" })).not.toBeInTheDocument();
+
+    fill("Senha", "abc");
     const bar = screen.getByRole("progressbar", { name: "Força da senha" });
     expect(bar).toHaveAttribute("aria-valuemin", "0");
     expect(bar).toHaveAttribute("aria-valuemax", "100");
-    expect(bar).toHaveAttribute("aria-valuenow", "0");
-
-    fill("Senha", "abc");
     expect(bar).toHaveAttribute("aria-valuenow", "20");
     expect(screen.getByText("Fraca")).toBeInTheDocument();
 
@@ -165,10 +166,10 @@ describe("RegisterForm", () => {
   it("o indicador usa a cor do nível e a lista de requisitos marca atendido ou pendente", () => {
     renderWithIntl(<RegisterForm />);
 
-    const bar = screen.getByRole("progressbar", { name: "Força da senha" });
     expect(screen.queryByText(/Pelo menos 8 caracteres/)).not.toBeInTheDocument();
 
     fill("Senha", "abc");
+    const bar = screen.getByRole("progressbar", { name: "Força da senha" });
     expect(bar.firstElementChild).toHaveClass("bg-destructive");
     const valueText = (): string | null => bar.getAttribute("aria-valuetext");
     expect(valueText()).toBe("Fraca, 20%");

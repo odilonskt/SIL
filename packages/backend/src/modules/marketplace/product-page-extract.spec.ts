@@ -8,7 +8,8 @@ describe('extractProductFacts: entrada hostil não trava (ReDoS)', () => {
   const fast = (html: string) => {
     const started = Date.now();
     const result = run(html);
-    expect(Date.now() - started).toBeLessThan(200);
+    // 2 s: backtracking catastrófico leva dezenas de segundos ou nunca termina; 200 ms falhava no runner do CI lento.
+    expect(Date.now() - started).toBeLessThan(2000);
     return result;
   };
 

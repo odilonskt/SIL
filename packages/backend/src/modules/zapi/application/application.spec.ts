@@ -384,12 +384,22 @@ describe('ZapiConnectionService', () => {
 
   describe('groups (o que o número enxerga)', () => {
     it('devolve cada grupo com o veredito e marca o que já está conectado', async () => {
-      const other = { ...GROUP_OK, id: '120363000000000002@g.us', name: 'Outro', botIsAdmin: false };
+      const other = {
+        ...GROUP_OK,
+        id: '120363000000000002@g.us',
+        name: 'Outro',
+        botIsAdmin: false,
+      };
       const { service, connections } = connectionService({ groups: [GROUP_OK, other] });
       connections.listCredentials.mockResolvedValue([credential]);
       const result = await service.groups('u1', { channelId: credential.channelId });
       expect(result).toEqual([
-        expect.objectContaining({ id: GROUP_OK.id, eligible: true, alreadyConnected: true, problems: [] }),
+        expect.objectContaining({
+          id: GROUP_OK.id,
+          eligible: true,
+          alreadyConnected: true,
+          problems: [],
+        }),
         expect.objectContaining({
           id: other.id,
           eligible: false,

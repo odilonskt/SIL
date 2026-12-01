@@ -64,6 +64,7 @@
     "test": "nx run-many -t test",
     "test:watch": "nx run-many -t test:watch",
     "test:cov": "nx run-many -t test:cov",
+    "eval": "yarn --cwd packages/backend eval",
     "lint": "nx run-many -t lint",
     "lint:fix": "nx run-many -t lint -- --fix",
     "deps:audit": "node scripts/deps-audit.js",
