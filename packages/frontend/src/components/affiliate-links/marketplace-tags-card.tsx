@@ -40,10 +40,31 @@ import {
 interface MarketplaceTagsCardProps {
   tags: MarketplaceTag[];
   onSaved: () => void;
+  /** Trava a loja (some o seletor): usado no modal de cada card da página de credenciais. */
+  fixedMarketplace?: Marketplace;
+  /** Só o formulário, sem a moldura do Card, a lista de lojas e o texto de abertura. */
+  bare?: boolean;
 }
 
-export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsCardProps>) {
-  const [marketplace, setMarketplace] = useState<Marketplace>("MERCADO_LIVRE");
+function Shell({ bare, children }: Readonly<{ bare: boolean; children: React.ReactNode }>) {
+  if (bare) return <div className="space-y-4">{children}</div>;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Seus IDs de afiliado</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+export function MarketplaceTagsCard({
+  tags,
+  onSaved,
+  fixedMarketplace,
+  bare = false,
+}: Readonly<MarketplaceTagsCardProps>) {
+  const [marketplace, setMarketplace] = useState<Marketplace>(fixedMarketplace ?? "MERCADO_LIVRE");
   const [affiliateTag, setAffiliateTag] = useState("");
   const [awinApiToken, setAwinApiToken] = useState("");
   const [awinPublisherId, setAwinPublisherId] = useState("");
@@ -126,16 +147,14 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Seus IDs de afiliado</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Necessário configurar antes de gerar links para cada marketplace.
-        </p>
+    <Shell bare={bare}>
+        {!bare && (
+          <p className="text-sm text-muted-foreground">
+            Necessário configurar antes de gerar links para cada marketplace.
+          </p>
+        )}
 
-        {tags.length > 0 && (
+        {!bare && tags.length > 0 && (
           <ul className="divide-y divide-border rounded-md border">
             {tags.map((tag) => (
               <li key={tag.id} className="flex items-center justify-between px-3 py-2 text-sm">
@@ -168,6 +187,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
         )}
 
         <div className="space-y-3">
+          {!fixedMarketplace && (
           <div>
             <Label htmlFor="marketplace-tag-select" className="mb-2 block text-sm font-medium">
               Marketplace
@@ -194,6 +214,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
               </SelectContent>
             </Select>
           </div>
+          )}
 
           {helpUrl && (
             <p className="text-xs text-muted-foreground">
@@ -357,7 +378,6 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
             </p>
           )}
         </div>
-      </CardContent>
-    </Card>
+    </Shell>
   );
 }

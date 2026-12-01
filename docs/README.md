@@ -54,7 +54,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Design system "Apple clean": cores, espaço, raios, movimento, estados e fluxo do WhatsApp (tokens em `packages/frontend/src/design-system/`) |
-| [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
+| [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste, fluidez (skeleton, hover, menu, entrada suave) e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
 | [PERFORMANCE_CHECKLIST.md](PERFORMANCE_CHECKLIST.md) | 31 melhorias de performance, escopo MVP e validação `/perf-qa` |
 | [REDIS_MODELING.md](REDIS_MODELING.md) | Modelagem de dados no Redis |

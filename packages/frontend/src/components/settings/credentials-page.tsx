@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { MarketplaceTagsCard } from "@/components/affiliate-links/marketplace-tags-card";
+import { MarketplaceKeyCards } from "@/components/affiliate-links/marketplace-key-cards";
 import type { MarketplaceTag } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
@@ -55,7 +55,7 @@ export function CredentialsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-3xl">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -89,7 +89,7 @@ export function CredentialsPage() {
               }}
             />
           ) : (
-            <MarketplaceTagsCard
+            <MarketplaceKeyCards
               tags={tags}
               onSaved={() => {
                 void loadTags();

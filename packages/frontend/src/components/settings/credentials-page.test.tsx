@@ -15,8 +15,8 @@ jest.mock("@/lib/api", () => ({
 jest.mock("./api-keys-section", () => ({
   ApiKeysSection: () => <div>Seção de chaves de API</div>,
 }));
-jest.mock("@/components/affiliate-links/marketplace-tags-card", () => ({
-  MarketplaceTagsCard: () => <div>Cartão de tags</div>,
+jest.mock("@/components/affiliate-links/marketplace-key-cards", () => ({
+  MarketplaceKeyCards: () => <div>Cartão de tags</div>,
 }));
 
 describe("CredentialsPage", () => {
