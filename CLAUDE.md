@@ -129,7 +129,9 @@ yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONT
   `scripts/check-branch-name.js`: feat, fix, chore, docs, ci, refactor, test, perf, build, style, ai, ...), **and the
   running Node major must equal `.nvmrc`** (`scripts/check-node-version.js`, which also compares every `node-version:`
   in the workflows). Run `nvm use` first; ask the user before bypassing with `--no-verify`.
-- There is no pre-commit hook: `.lintstagedrc.json` exists but nothing runs it.
+- `pre-commit` (`scripts/pre-commit.js`): eslint on the staged `.ts/.tsx` plus `tsc --noEmit` of the touched package
+  (backend, frontend). Skips with a warning when `node_modules` or the Prisma Client is missing; CI runs both anyway.
+  `.lintstagedrc.json` exists but nothing runs it.
 - PR descriptions: `Refs #N`, never `Closes`/`Fixes`/`Resolves` (they do not close the issue on `develop`, and
   `yarn ci:agent pr --pr N` fails on them), plus "Verificado" / "Não verificado" sections (a missing one only warns).
 

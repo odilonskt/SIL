@@ -769,7 +769,8 @@ describe('CampaignsService', () => {
       await service.runOnce('user-1', 'camp-1');
 
       const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
-      expect(message).toBe("AT&T Men's\nhttps://example.com/r/l1");
+      // O aviso de afiliado entra no rascunho (BR-PUB-010/011); o que este teste guarda é o nome cru.
+      expect(message).toContain("AT&T Men's\nhttps://example.com/r/l1");
       expect(message).not.toContain('&amp;');
       expect(message).not.toContain('&#39;');
     });
