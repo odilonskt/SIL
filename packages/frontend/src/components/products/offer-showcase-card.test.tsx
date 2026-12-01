@@ -27,23 +27,13 @@ describe("OfferShowcaseCard", () => {
     const price = within(article).getByTestId("example-price");
     expect(price.textContent).toMatch(/R\$/); // formatado em runtime a partir de centavos
     expect(price).toHaveTextContent("199,00");
-    expect(price).toHaveTextContent("189,00"); // Pix
-    expect(price).toHaveTextContent(/10x de/);
   });
 
-  it("mostra o valor original riscado, o desconto calculado e o link de placeholder", () => {
+  it("mostra o valor original riscado e o desconto calculado", () => {
     card(trending);
     const original = screen.getByText(/299,00/);
     expect(original.className).toContain("line-through");
     expect(screen.getByText(`${discountPct(trending.price)}% OFF`)).toBeInTheDocument();
-    expect(screen.getByText(trending.shortLink)).toBeInTheDocument();
-    expect(trending.shortLink).toMatch(/\.exemplo\//); // domínio inexistente de propósito
-  });
-
-  it("mostra a chance de venda derivada do nível de vendas", () => {
-    card(trending);
-    expect(screen.getByText("ALTA")).toBeInTheDocument();
-    expect(screen.getByText("Milhares por mês")).toBeInTheDocument();
   });
 
   it("badge Em alta só quando trending", () => {

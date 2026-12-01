@@ -8,6 +8,7 @@ import { BotsCard } from "@/components/dashboard/bots-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
 import { PlanCard } from "@/components/dashboard/plan-card";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
+import { RefreshButton } from "@/components/dashboard/refresh-button";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
@@ -27,18 +28,21 @@ export default function DashboardPage() {
 
   return (
     <DashboardShell title={t("dashboard")}>
-      <div className="mb-6">
-        <p className="text-sm font-medium text-muted-foreground">
-          {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
-        </p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-          {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
-        </p>
-        <p className="mt-1 text-muted-foreground">{tHome("subtitle")}</p>
-      </div>
+      <AnalyticsProvider>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">
+              {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+              {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
+            </h2>
+            <p className="mt-1 text-muted-foreground">{tHome("subtitle")}</p>
+          </div>
+          <RefreshButton />
+        </div>
 
-      <div className="space-y-4">
-        <AnalyticsProvider>
+        <div className="space-y-4">
           <RealTimeStats />
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -52,10 +56,10 @@ export default function DashboardPage() {
             </div>
             <TopProducts />
           </div>
-        </AnalyticsProvider>
 
-        <AutomationSummary />
-      </div>
+          <AutomationSummary />
+        </div>
+      </AnalyticsProvider>
     </DashboardShell>
   );
 }
