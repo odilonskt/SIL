@@ -51,7 +51,15 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive-soft: var(--destructive-soft);
+  --shadow-layer: var(--layer-shadow);
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+  --radius-sm: 0.5rem;
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
@@ -153,85 +161,99 @@
   }
 }
 
+/* Design system SIL "Apple clean": valores de docs/DESIGN_SYSTEM.md e src/design-system/tokens.json. */
 :root {
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* Verde neon: texto escuro sobre ele (~13:1). Neon como texto sobre claro falha 4,5:1: use text-foreground. */
-  --primary: oklch(0.87 0.27 145);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  /* Texto secundário: ≥ 4,5:1 também sobre --muted/--secondary/--accent (0.556 dava ≈ 4,3:1). */
-  --muted-foreground: oklch(0.52 0 0);
-  --accent: oklch(0.87 0.27 145);
-  --accent-foreground: oklch(0.145 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --radius: 0.875rem;
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1f;
+  /* Verde neon: ação principal da tela, texto escuro sobre ele (12:1). Verde como texto: use text-primary-text. */
+  --primary: #39ff14;
+  --primary-hover: #2ee610;
+  --primary-foreground: #0a1f05;
+  --primary-text: #0b7a22;
+  --secondary: #ececf1;
+  --secondary-foreground: #1d1d1f;
+  --muted: #ececf1;
+  /* Texto secundário: ≥ 4,5:1 também sobre --muted/--secondary. */
+  --muted-foreground: #636366;
+  --accent: #39ff14;
+  --accent-foreground: #0a1f05;
+  --destructive: #b91c1c;
+  --destructive-soft: #fde8e6;
+  --success-soft: #dcf5e3;
+  --warning-soft: #fff1cc;
+  --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
   /* Sucesso/aviso: texto escuro sobre fundo claro do token (≥ 4,5:1). */
-  --success: oklch(0.52 0.17 150);
+  --success: #17692f;
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.8 0.16 80);
   --warning-foreground: oklch(0.145 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #e0e0e6;
+  /* Borda de controle (input, botão outline): 3:1 sobre card, background e muted. */
+  --input: #86868b;
   /* Foco: verde escuro, ≥ 3:1 contra --background, --card e --muted (neon claro daria ~1,5:1). */
-  --ring: oklch(0.5 0.16 145);
+  --ring: #0b7a22;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.87 0.27 145);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.5 0.16 145);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --sidebar: #f5f5f7;
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #39ff14;
+  --sidebar-primary-foreground: #0a1f05;
+  --sidebar-accent: #ececf1;
+  --sidebar-accent-foreground: #1d1d1f;
+  --sidebar-border: #e0e0e6;
+  --sidebar-ring: #0b7a22;
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.87 0.27 145);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.87 0.27 145);
-  --accent-foreground: oklch(0.145 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  --background: #0b0c0b;
+  --foreground: #f5f5f7;
+  --card: #151715;
+  --card-foreground: #f5f5f7;
+  --popover: #151715;
+  --popover-foreground: #f5f5f7;
+  --primary: #39ff14;
+  --primary-hover: #7dff5f;
+  --primary-foreground: #0a1f05;
+  --primary-text: #39ff14;
+  --secondary: #1f221f;
+  --secondary-foreground: #f5f5f7;
+  --muted: #1f221f;
+  --muted-foreground: #a1a1a6;
+  --accent: #39ff14;
+  --accent-foreground: #0a1f05;
+  --destructive: #ff6b61;
+  --destructive-soft: #3a1613;
+  --success-soft: #12301b;
+  --warning-soft: #33290a;
+  --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.6);
   --success: oklch(0.8 0.2 150);
   --success-foreground: oklch(0.145 0 0);
   --warning: oklch(0.82 0.16 80);
   --warning-foreground: oklch(0.145 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.87 0.27 145);
+  --border: #2a2d2a;
+  --input: #707370;
+  --ring: #39ff14;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.87 0.27 145);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.87 0.27 145);
+  --sidebar: #151715;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #39ff14;
+  --sidebar-primary-foreground: #0a1f05;
+  --sidebar-accent: #1f221f;
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: #2a2d2a;
+  --sidebar-ring: #39ff14;
 }
 
 /* Fumadocs (/docs) nos tokens do app (change redesign-neon-premium-ui). O fumadocs usa text-fd-primary em links

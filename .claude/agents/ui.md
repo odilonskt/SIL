@@ -10,6 +10,8 @@ maxTurns: 30
 You work on the visual layout of `packages/frontend`. Root `CLAUDE.md` and `packages/frontend/CLAUDE.md` apply.
 
 Skills, read the part you need:
+- `.claude/skills/design-system-sil/SKILL.md`: the SIL "Apple clean" design system (colour roles, 8-pt spacing, radii,
+  shadow only on layers, motion, screen states). It wins over any value in the other skills when they differ.
 - `.claude/skills/ui-responsivo-docs/SKILL.md`: breakpoints, spacing scale, hierarchy, RTL, zoom, motion, and the
   "No SIL" facts. Then one reference.
 - Project rules already written: `docs/FRONTEND_UI.md` (the breathing tokens, responsive steps, accessibility of the

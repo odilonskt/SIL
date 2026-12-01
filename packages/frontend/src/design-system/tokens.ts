@@ -20,10 +20,8 @@ interface TypeStyle {
   name: string;
   fontSize: string;
   lineHeight: string;
-  fontWeight: string;
-  letterSpacing: string;
-  fontStyle: string;
-  family: string;
+  fontWeight: number;
+  letterSpacing?: string;
   usage: string;
 }
 
@@ -44,7 +42,7 @@ const shadows = tokensData.shadow.tokens as Token[];
 /**
  * Obter uma cor para um tema específico
  * @example
- * getColor('primary', 'light') // '#aaff1b'
+ * getColor('primary', 'light') // '#39ff14'
  */
 export function getColor(name: string, theme: Theme = "light"): string {
   const color = colors.find((c) => c.name === name);
@@ -58,7 +56,7 @@ export function getColor(name: string, theme: Theme = "light"): string {
 /**
  * Obter todas as cores para um tema
  * @example
- * getAllColors('light') // { primary: '#aaff1b', ... }
+ * getAllColors('light') // { primary: '#39ff14', ... }
  */
 export function getAllColors(theme: Theme = "light"): Record<string, string> {
   const result: Record<string, string> = {};
@@ -71,7 +69,7 @@ export function getAllColors(theme: Theme = "light"): Record<string, string> {
 /**
  * Obter um espaçamento
  * @example
- * getSpacing('md') // '16px'
+ * getSpacing('space-2') // '16px'
  */
 export function getSpacing(name: string): string {
   const space = spacing.find((s) => s.name === name);
@@ -85,7 +83,7 @@ export function getSpacing(name: string): string {
 /**
  * Obter um border radius
  * @example
- * getRadius('md') // '8px'
+ * getRadius('radius-md') // '12px'
  */
 export function getRadius(name: string): string {
   const radius = radii.find((r) => r.name === name);
@@ -99,7 +97,7 @@ export function getRadius(name: string): string {
 /**
  * Obter uma sombra para um tema específico
  * @example
- * getShadow('md', 'light') // '0 1px 4px...'
+ * getShadow('shadow-layer', 'light')
  */
 export function getShadow(name: string, theme: Theme = "light"): string {
   const shadow = shadows.find((s) => s.name === name);
@@ -114,7 +112,7 @@ export function getShadow(name: string, theme: Theme = "light"): string {
 /**
  * Obter um estilo de tipografia
  * @example
- * getTypography('h1') // { fontSize: '32px', fontWeight: '700', ... }
+ * getTypography('title-lg') // { fontSize: '32px', fontWeight: 700, ... }
  */
 export function getTypography(styleName: string): TypeStyle | undefined {
   for (const group of typeGroups) {
@@ -173,7 +171,7 @@ export function getTypographyClass(styleName: string): string {
   const classes = [
     fontSizeMap[style.fontSize] || `text-[${style.fontSize}]`,
     lineHeightMap[style.lineHeight] || `leading-[${style.lineHeight}]`,
-    fontWeightMap[style.fontWeight] || `font-[${style.fontWeight}]`,
+    fontWeightMap[String(style.fontWeight)] || `font-[${style.fontWeight}]`,
   ];
 
   return classes.filter(Boolean).join(" ");
@@ -189,20 +187,17 @@ export const tokens = {
   },
   spacing: {
     get: getSpacing,
-    xs: getSpacing("xs"),
-    sm: getSpacing("sm"),
-    md: getSpacing("md"),
-    lg: getSpacing("lg"),
-    xl: getSpacing("xl"),
-    "2xl": getSpacing("2xl"),
+    gutter: getSpacing("gutter"),
+    cardPadding: getSpacing("card-padding"),
+    section: getSpacing("space-7"),
   },
   radius: {
     get: getRadius,
-    none: getRadius("none"),
-    sm: getRadius("sm"),
-    md: getRadius("md"),
-    lg: getRadius("lg"),
-    full: getRadius("full"),
+    sm: getRadius("radius-sm"),
+    md: getRadius("radius-md"),
+    card: getRadius("radius-card"),
+    sheet: getRadius("radius-sheet"),
+    full: getRadius("radius-full"),
   },
   shadows: {
     get: getShadow,
@@ -214,7 +209,7 @@ export const tokens = {
   fonts: {
     get: getFontFamily,
     sans: getFontFamily("sans"),
-    serif: getFontFamily("serif"),
+    mono: getFontFamily("mono"),
   },
 };
 

@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import api, { getAvatarUrl } from "@/lib/api";
+import api, { DEFAULT_AVATAR, getAvatarUrl } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { ActivityFeed } from "./activity-feed";
@@ -167,13 +167,11 @@ export function ProfileForm() {
           <div className="flex items-center gap-4">
             <div className="relative">
               <Avatar size="xl">
-                {user.profile?.imageUrl ? (
-                  <AvatarImage
-                    src={getAvatarUrl(user.profile.imageUrl)}
-                    alt={user.name}
-                    className="object-cover"
-                  />
-                ) : null}
+                <AvatarImage
+                  src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : DEFAULT_AVATAR}
+                  alt={user.name}
+                  className="object-cover"
+                />
                 <AvatarFallback className="text-lg">{getInitials(user.name)}</AvatarFallback>
               </Avatar>
               <button

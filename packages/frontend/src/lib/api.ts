@@ -17,6 +17,9 @@ export function getOAuthUrl(provider: OAuthProvider): string {
  * desde que o avatar passou a ser um upload de verdade — precisa da origem
  * da API na frente pra virar uma URL que o navegador consiga carregar.
  */
+/** Avatar de quem ainda não enviou foto (arquivo em public/). */
+export const DEFAULT_AVATAR = "/avatar-default.png";
+
 export function getAvatarUrl(imageUrl: string | null | undefined): string | undefined {
   if (!imageUrl) {
     return undefined;
