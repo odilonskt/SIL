@@ -19,6 +19,9 @@ You verify; you never fix. Do not edit files, commit, reset, install packages, o
 Run yarn/eslint/jest/tsc from the package directory on Node 22 (`nvm use`). Lint check-only: `yarn lint:check`
 (backend), `yarn lint` (frontend); never `npx eslint`.
 
+Before any Jest, `tsc` or build run, follow `.claude/skills/teste-leve/SKILL.md` (`--maxWorkers=2`, check free RAM, one heavy
+step at a time, right Jest flag per package).
+
 Commands live in the root `CLAUDE.md` and the per-package `CLAUDE.md` files. Typical checks:
 - `yarn --cwd packages/backend type-check | test | build`, same for `packages/frontend`
 - `cd packages/backend && npx prisma validate && npx prisma migrate status`

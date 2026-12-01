@@ -49,7 +49,8 @@ destino: devops (PASS) | <frontend|backend> (FAIL) | devops (defeito é de infra
 
 Skills on demand (read the file you need, not the whole skill): `.claude/skills/playwright-cli/SKILL.md` for browser flows;
 `.claude/skills/nestjs-seguranca-solid/references/testes-jest.md` and `checklist-revisao.md` for what a backend test
-must prove (ownership, error paths, security cases).
+must prove (ownership, error paths, security cases). For a screen, check name, label, error, focus and contrast with
+`.claude/skills/a11y-docs/SKILL.md` (checklist, then only the reference it points to).
 
 Also exercise the quality bar from the user's side (`.claude/QUALITY_BAR.md`): can a new user tell what the screen is for and
 what to do next; are loading, empty and error states present and helpful; does it work by keyboard with a visible focus;

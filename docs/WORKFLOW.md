@@ -64,6 +64,19 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIE
 | `reviewer` | Revisa o diff contra a spec e as regras do repo; devolve achados ordenados por gravidade | Corrigir qualquer coisa; abrir issue; commit |
 | `security` | Auditoria defensiva somente leitura de um módulo ou fluxo (authz, throttling, segredos, SSRF, sessões); `SECURITY VERDICT` | Corrigir qualquer coisa; testar contra hosts que não sejam `localhost` |
 | `migrations` | `schema.prisma` e migrations: ordem expand/contract, perda de dados, reverso; `MIGRATION VERDICT` | Editar migration já criada; `migrate reset`/`deploy`; tocar fora de `prisma/` |
+| `canais` | Módulos de canal do backend: `zapi` (Baileys), `offer-monitor`, `telegram-bot`, `discord-bot`, publishers, `bot-templates` | Frontend; remover a API oficial do WhatsApp; desligar limite anti-banimento; commit |
+| `nextjs` | `packages/frontend` em nível de framework: Server/Client Components, cache, `proxy.ts`, Server Actions, metadata, v16 | Estilo ou copy só (é do `frontend`); mexer em `.claude/skills/`; `next build`/`yarn test` |
+| `automacoes` | Composer, campanhas, publicação agendada, conectores de canal e de marketplace, sales-post, filas de envio | Spam ou envio em massa; burlar limite ou CAPTCHA; mudar regra de opt-in; `.claude/skills/` |
+| `privacidade` | LGPD no código: direitos do titular (exportação, exclusão com exceções de retenção aprovadas), registro de consentimento e de aceite por versão, revogação, retenção e eliminação | Decisão jurídica (é do dono e de advogado); apagar dado sem teste e sem aval; editar migration já criada |
+| `email` | Envio de e-mail (`shared/mail`): transacional e de marketing, fila, supressão de bounce e reclamação, `List-Unsubscribe`, textos em 7 idiomas | Registro DNS (SPF, DKIM, DMARC é do dono: a lista sai na resposta); envio real de teste; mandar marketing sem consentimento |
+| `ia` | Recursos de LLM: prompt, sanitização de entrada, validação de saída, `stop_reason`, `max_tokens`, retry, teto de custo | Chamada real à API (gasta dinheiro); enviar PII ou userId ao modelo; publicar texto truncado |
+| `ux` | Fluxo, formulário, erro, estado vazio, confirmação, preço e cancelamento antes do pagamento, formatos pt-BR | Padrão escuro; prometer o que o produto não faz; mudar regra de negócio para ajustar tela |
+| `ui` | Layout responsivo, escala de espaçamento e tokens, hierarquia, tema escuro, RTL, movimento reduzido | Copy e fluxo (é do `ux`); lógica de componente; valor fixo fora dos tokens |
+| `seguranca` | Correção e endurecimento de segurança no front (`packages/frontend`: cabeçalhos, CSP, cookies, XSS, redirect, postMessage, upload) e back (`packages/backend`: validação, ownership, rate limit, SSRF, assinatura de webhook, criptografia, logs) | Auditoria final (é do `security`); `.env` real; afrouxar CSP, guard ou throttle para passar teste; `yarn.lock`; migrations já criadas |
+| `seo` | Páginas públicas: metadata, sitemap, robots, hreflang, JSON-LD, Open Graph, copy de landing dentro das regras de claim | Dashboard (`noindex`), lógica de produto, pagamentos; cloaking, texto de concorrente, páginas em massa, avaliação falsa; mudar roteamento de idioma sem aval do dono |
+| `filas` | Filas BullMQ, processors, schedulers e opções de job nos módulos (analytics, automation, campaigns, mail, offer-monitor...) | Lógica de pagamento (é do `stripe`); frontend; commit |
+| `pr-writer` | Rascunha a mensagem de commit e o corpo do PR em `.claude/tmp/` e valida com commitlint | `git commit`, `push`, `gh pr create` |
+| `ambiente` | Worktree com junctions, e-mail/Mailpit, :3001, Redis, cache do Yarn truncado, Node | Rodar suítes (é do `verifier`); editar `.env` real; `down -v`, `prune` |
 
 A sessão principal planeja, decide e faz as edições pequenas ou que cruzam pacotes. Delegue quando o trabalho cabe
 em um pacote e passa de ~3 arquivos, ou quando a saída bruta inundaria o contexto.
@@ -75,11 +88,27 @@ Cada agente carrega só as skills do que ele faz (campo `skills:` do frontmatter
 | Quem | Skills | Para quê |
 |---|---|---|
 | `spec-writer` | `openspec-propose`, `openspec-update-change` | Escrever a change e revisá-la quando o plano muda |
-| `backend` | `nestjs-seguranca-solid` | Segurança, SOLID e DDD no NestJS (as tasks vêm de `openspec/changes/<nome>/tasks.md`, lido direto) |
-| `frontend` | `vercel-react-best-practices` | Performance de React/Next (as tasks vêm de `tasks.md`, lido direto) |
+| `backend` | `nestjs-seguranca-solid`; `nestjs-docs` e `prisma-docs` só para mecânica do framework e do banco | Segurança, SOLID e DDD no NestJS; ciclo de requisição, injeção, testes e v11 vindos da doc oficial (as tasks vêm de `openspec/changes/<nome>/tasks.md`, lido direto) |
+| `frontend` | `vercel-react-best-practices`; `nextjs-docs`, `tailwind-docs`, `next-intl-docs` (cada uma só na tarefa dela) | Performance de React/Next; mecânica do Next 16, Tailwind v4 e next-intl vinda da doc oficial, com a seção "No SIL" de cada uma (as tasks vêm de `tasks.md`, lido direto) |
 | `devops` | (nenhuma) | As tasks vêm de `tasks.md`, lido direto |
 | `security` | `backend-security`; `http-status-audit` só quando o escopo toca códigos HTTP, redirect, cookie, CORS, `/status` ou nginx (ambas lidas sob demanda) | Checklist por superfície, anti-padrões `BR-XXX` do catálogo e `SECURITY VERDICT`; o `reviewer` e a sessão principal usam `/backend-security` e `/http-status-audit` |
 | `qa`, `verifier` | `playwright-cli` | Fluxos de navegador e E2E |
+| `privacidade` | `lgpd-docs`, `criptografia-docs`, `pesquisa-web` | Artigo citado; prazo só com fonte oficial; o que é decisão do dono fica numa lista |
+| `email` | `email-docs`, `lgpd-docs`, `bullmq-docs`, `pesquisa-web` | Requisito de remetente da fonte oficial com data; DNS fica para o dono |
+| `ia` | `ia-docs`, `owasp-docs`, `pesquisa-web` | Modelo e preço só como a página oficial confirma, com data |
+| `ux` | `ux-br-docs`, `next-intl-docs`, `a11y-docs`, `pesquisa-web` | Heurística ou norma com fonte; "confirmar com advogado" onde couber |
+| `ui` | `ui-responsivo-docs`, `tailwind-docs`, `a11y-docs` | Breakpoint e escala da fonte oficial; largura, tema e idioma não testados ficam dizendo |
+| `seguranca` | `nestjs-seguranca-solid`, `backend-security`, `owasp-docs`, `criptografia-docs`, `webhooks-docs`, `lgpd-docs`, `pesquisa-web` | Regra com fonte e data; criptografia só com o que a skill confirma |
+| `seo` | `seo-docs`, `pesquisa-web` (Google, Bing, Open Graph, schema.org, Next.js metadata), `a11y-docs` | Checagem técnica no código; o que o dono faz no Search Console e no Bing fica numa lista, sem promessa de ranking |
+| `nextjs` | `nextjs-docs`, `tailwind-docs`, `a11y-docs`, `pesquisa-web` (busca na web quando a skill não cobre) | Next 16 da doc oficial, com versão e data; o que não confirmou vai em "Não verificado" |
+| `automacoes` | `whatsapp-disparo`, `canais-whatsapp`, `pesquisa-web` (política e limite atual da plataforma) | Regras de canal do repo e números de custo/limite conferidos na página oficial, com data |
+| `filas` | `bullmq-docs`; `nestjs-seguranca-solid/references/filas-jobs.md` | Opções de job, schedulers e shutdown da doc oficial; revalidação e idempotência |
+| `migrations` | `prisma-docs` (`migrate.md`, `schema.md`) | migrate dev vs deploy, `--create-only`, shadow DB, ações referenciais |
+| `qa` | `a11y-docs` além da `playwright-cli` | Checklist WCAG 2.2 e padrões ARIA em tela |
+| `canais` | `canais-whatsapp`; `whatsapp-disparo` só na seção do canal | Mapa dos módulos, regras de opt-in e anti-banimento (lidas sob demanda) |
+| `pr-writer` | `commit-pr` | Commit que passa no commitlint e PR com Verificado / Não verificado |
+| `ambiente` | `debug-ambiente`, `worktree-leve`, `teste-leve` (uma por problema) | Diagnóstico por sintoma, worktree sem `yarn install`, execução sem travar o PC |
+| `verifier` | também `teste-leve` | Workers, RAM livre e flag do Jest por pacote |
 | Sessão principal | `agent-flow`, `openspec-explore`, `openspec-sync-specs`, `openspec-archive-change` | Rotear o pipeline, pensar uma ideia, sincronizar e arquivar (as specs principais só mudam ao arquivar) |
 
 - As `openspec-*` são geradas pela CLI (`generatedBy` no frontmatter): `openspec update` as regenera, não edite à mão.

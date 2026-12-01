@@ -11,6 +11,8 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 # Disparo de link e imagem no WhatsApp (Cloud API)
 
+> Grupos por QR Code (Baileys), monitor de ofertas e limites anti-banimento: skill `canais-whatsapp`. Esta cobre a Cloud API oficial, Telegram e Discord. Leia só a seção do canal.
+
 ## Onde já existe
 
 - `packages/backend/src/modules/automation/publishers/whatsapp.publisher.ts` — hoje só `type: "text"`, `v19.0`.

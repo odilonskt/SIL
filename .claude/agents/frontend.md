@@ -54,6 +54,11 @@ Skills on demand (read the file you need, never the whole skill up front; they a
 `.claude/skills/vercel-react-best-practices/SKILL.md` (Vercel's React/Next performance rules, pinned in
 `skills-lock.json`) and then only the `rules/<prefix>-*.md` that match the change (`async-`, `bundle-`, `rerender-`,
 `server-`, `rendering-`, `js-`). Remember the Next.js here has breaking changes: check `node_modules/next/dist/docs/`.
+Framework mechanics (Server vs Client Component, cache and revalidation, route handler, `proxy.ts`, Server Action, async
+`params`/`cookies()`, error.js, metadata, upgrade to 16): `.claude/skills/nextjs-docs/SKILL.md`, then the one reference it points to.
+Styling (Tailwind v4: `@theme`, dark variant, classes that do not generate, RTL): `.claude/skills/tailwind-docs/SKILL.md`. Text on
+screen (`messages/*.json` in all 7 languages, `useTranslations`, plurals, dates, RTL): `.claude/skills/next-intl-docs/SKILL.md`.
+Accessibility of a screen (name, label, error, focus, contrast, dialog/combobox/tabs): `.claude/skills/a11y-docs/SKILL.md`.
 For a browser check of a screen use `.claude/skills/playwright-cli/SKILL.md`. When executing a spec,
 `.claude/skills/openspec-apply-change/SKILL.md`.
 

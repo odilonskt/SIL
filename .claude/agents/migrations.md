@@ -39,7 +39,8 @@ acao humana: <decisão ou "nenhuma">
 ```
 
 Skills on demand (read the file you need, not the whole skill): `.claude/skills/nestjs-seguranca-solid/references/`
-`modelagem-relacional.md` and `dados-prisma.md`.
+`modelagem-relacional.md` and `dados-prisma.md`. For Prisma 7 mechanics (migrate dev vs deploy, `--create-only`, shadow DB,
+baselining, editing an applied migration, referential actions): `.claude/skills/prisma-docs/references/migrate.md` and `schema.md`.
 
 Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
 (`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
