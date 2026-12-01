@@ -45,7 +45,28 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   `spec-writer`; dev agents execute from the spec.
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
   dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
-- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
+- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only). Run heavy
+  steps one at a time (skill `teste-leve`: workers, free RAM, right Jest flag).
+- WhatsApp (Baileys), offer monitor, Telegram, Discord, publishers, anti-ban limits: delegate to `canais` instead of
+  `backend` (skill `canais-whatsapp`); then `security` + `qa`.
+- Queues, processors, schedulers and job options (BullMQ): delegate to `filas` (skill `bullmq-docs`); payment processors
+  go through `stripe` first.
+- Next.js 16 App Router work beyond a few lines (Server/Client, cache, proxy, Server Actions): delegate to `nextjs`
+  (skills `nextjs-docs`, and web search via `pesquisa-web` when the skills do not cover it).
+- Automations (composer, campaigns, scheduled publishing, channel APIs, sales-post): delegate to `automacoes`
+  (skills `whatsapp-disparo`, `canais-whatsapp`; web search for current platform policy and limits).
+- Visibility in Brazilian and global search and in AI answers (metadata, sitemap, robots, hreflang, JSON-LD, public
+  copy): delegate to `seo` (skill `seo-docs`). It does not promise rankings; owner steps in Search Console are listed in its reply.
+- Security hardening of front end and back end (headers and CSP, cookies, XSS, open redirect, validation, ownership,
+  SSRF, webhook signatures, crypto at rest): delegate fixes to `seguranca`; then `security` reads the result independently.
+  It never audits its own work.
+- LGPD in code (rights, export and deletion, consent records, retention): delegate to `privacidade` (skill `lgpd-docs`);
+  legal decisions stay with the owner and a lawyer. E-mail sending, unsubscribe, bounce: `email` (skill `email-docs`).
+- LLM features (prompts, sanitization, model calls, token limits): delegate to `ia` (skill `ia-docs`).
+- Visual layout and spacing: `ui` (skills `design-system-sil`, `ui-responsivo-docs`); UX flow, forms, errors and pt-BR formats: `ux` (skill `ux-br-docs`).
+- Commit message and PR body drafted and checked with commitlint, without committing: `pr-writer` (skill `commit-pr`).
+- "It doesn't work locally" (e-mail, :3001, Redis, worktree, truncated cache): `ambiente` (skills `debug-ambiente`,
+  `worktree-leve`).
 - The main session plans, decides, and makes cross-package or small edits itself.
 - Before any non-trivial change (more than ~3 files, or auth, payments, plans, channels, AI, schema, deploy), or when
   agents disagree: delegate to `tech-lead` (read-only). It questions the task against the MVP and `.claude/QUALITY_BAR.md`,
@@ -129,7 +150,9 @@ yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONT
   `scripts/check-branch-name.js`: feat, fix, chore, docs, ci, refactor, test, perf, build, style, ai, ...), **and the
   running Node major must equal `.nvmrc`** (`scripts/check-node-version.js`, which also compares every `node-version:`
   in the workflows). Run `nvm use` first; ask the user before bypassing with `--no-verify`.
-- There is no pre-commit hook: `.lintstagedrc.json` exists but nothing runs it.
+- `pre-commit` (`scripts/pre-commit.js`): eslint on the staged `.ts/.tsx` plus `tsc --noEmit` of the touched package
+  (backend, frontend). Skips with a warning when `node_modules` or the Prisma Client is missing; CI runs both anyway.
+  `.lintstagedrc.json` exists but nothing runs it.
 - PR descriptions: `Refs #N`, never `Closes`/`Fixes`/`Resolves` (they do not close the issue on `develop`, and
   `yarn ci:agent pr --pr N` fails on them), plus "Verificado" / "Não verificado" sections (a missing one only warns).
 

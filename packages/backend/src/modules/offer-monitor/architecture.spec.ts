@@ -1,5 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
+
+// Caminhos com `/` em qualquer sistema: no Windows `relative` devolve `\` e as comparações abaixo falhariam.
+const rel = (from: string, to: string) => relative(from, to).split(sep).join('/');
 
 /**
  * Guarda da fronteira do módulo, para ele continuar EXTRAÍVEL como microsserviço (docs/MIGRACAO_MONITOR.md).
@@ -12,6 +15,7 @@ const ROOT = __dirname;
 /** Núcleo compartilhado permitido: código puro e sem estado, que numa extração vira biblioteca ou é copiado. */
 const SHARED_KERNEL = [
   'shared/http/egress-guard', // barreira de SSRF (biblioteca)
+  'shared/http/robots', // leitor de robots.txt: função pura, sem import nenhum
 ];
 
 const FRAMEWORK = [/^@nestjs\/common$/, /^node:/];
@@ -41,14 +45,14 @@ function violations(layer: 'domain' | 'application', allowedLayers: string[]): s
         continue;
       }
       if (spec.startsWith('.')) {
-        const target = relative(ROOT, join(file, '..', spec));
+        const target = rel(ROOT, join(file, '..', spec));
         if (allowedLayers.some((l) => target === l || target.startsWith(`${l}/`))) {
           continue;
         }
-        found.push(`${relative(ROOT, file)} -> ${spec}`);
+        found.push(`${rel(ROOT, file)} -> ${spec}`);
         continue;
       }
-      found.push(`${relative(ROOT, file)} -> ${spec}`);
+      found.push(`${rel(ROOT, file)} -> ${spec}`);
     }
   }
   return found;

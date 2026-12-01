@@ -4,6 +4,8 @@ Regras que as telas públicas, de autenticação e o shell do dashboard seguem, 
 `openspec/changes/refine-frontend-layout-a11y/specs/` (`frontend-layout-rhythm` e `frontend-accessible-structure`);
 transições e movimento reduzido: `openspec/specs/frontend-accessible-motion/`.
 
+Cores, raios, sombra, tipografia e movimento vêm do design system: `docs/DESIGN_SYSTEM.md` (tokens em `packages/frontend/src/design-system/tokens.json`, aplicados em `globals.css`).
+
 ## Respiro (espaçamento)
 
 Três tokens nomeados em `packages/frontend/src/app/globals.css` (bloco `@theme static`), com degrau responsivo:

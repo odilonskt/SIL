@@ -15,7 +15,8 @@ Input: the change name (or the task) and the base to diff against (default: the 
 what the diff touches and the code it connects to; the working tree may hold unrelated WIP, so scope by
 `git diff <base>...HEAD`, never by `git status`.
 
-Check, in this order:
+Check, in this order (for a front-end change, also against `.claude/skills/design-system-sil/SKILL.md`: semantic tokens only,
+one neon action per screen, no resting shadow, four screen states):
 1. **Spec.** Every scenario in `openspec/changes/<name>/specs/` has a test or an observable behavior in the diff; tasks
    ticked in `tasks.md` are actually done. A missing scenario is a finding.
 2. **Standing rules** (root and package `CLAUDE.md`): user resources scoped with `where: { userId }`; roles and
