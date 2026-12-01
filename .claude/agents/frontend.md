@@ -36,6 +36,20 @@ criterios cobertos: <lista ou "todos">
 issues corrigidas: #12, #13   # só no retorno do QA
 ```
 
+Quality bar (read `.claude/QUALITY_BAR.md`, the sections you need; a change that lowers it is not done):
+- **The product explains itself.** Every screen says what it is, what to do next and what just happened; first use is
+  guided (short steps, empty states with one clear action, examples), jargon-free pt-BR in all 7 `messages/*.json`.
+  Show cost and plan limits before the user hits them, with an upgrade path instead of a dead end. Inline help and
+  tooltips at the moment of need; confirm destructive actions and offer undo; never lose typed data.
+- **Fluid:** skeletons shaped like the content (`tipo-de-loading`, `skeleton-por-pagina` skills), no layout jump, optimistic
+  update only where safe, background work never blocks the screen, `prefers-reduced-motion` respected.
+- **Accessible (WCAG 2.2 AA):** real elements and landmarks, full keyboard use, visible focus, names and labels, errors
+  tied to fields and announced (`aria-live`), contrast 4.5:1, never color alone, RTL works. Check it with the browser skill.
+- **No business rule here.** Price, limit, plan, role and eligibility come from the backend; the client sends intent and
+  renders state. Types of API data come from `lib/api.ts` and are parsed, not cast; no `any`; unions handled exhaustively.
+- **Fast:** server components by default, small client bundles, lazy heavy parts, sized lazy images, no request waterfall.
+- **Clean:** small components, one responsibility, reuse the existing ones, semantic color tokens, a comment only for the why.
+
 Skills on demand (read the file you need, never the whole skill up front; they are not preloaded on purpose):
 `.claude/skills/vercel-react-best-practices/SKILL.md` (Vercel's React/Next performance rules, pinned in
 `skills-lock.json`) and then only the `rules/<prefix>-*.md` that match the change (`async-`, `bundle-`, `rerender-`,

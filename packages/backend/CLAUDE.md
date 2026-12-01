@@ -8,8 +8,8 @@ Loaded when working in `packages/backend`. Repo-wide rules are in the root `CLAU
 yarn dev                                   # nest start --watch (:3001)
 yarn type-check                            # tsc --noEmit
 yarn test                                  # unit tests (Jest, rootDir = src)
-yarn test --testPathPattern=<name>         # one spec file (Jest 29: singular flag; the plural one is ignored and runs everything)
-yarn test --testPathPattern=<name> -t "<title>"  # one describe/it by title (no match = exit 0, all skipped)
+yarn test --testPathPatterns=<name>        # one spec file (Jest 30: plural flag; the singular one errors out)
+yarn test --testPathPatterns=<name> -t "<title>"  # one describe/it by title (no match = exit 0, all skipped)
 yarn test:e2e                              # jest --config ./test/jest-e2e.json (test/ is E2E only)
 yarn prisma:generate                       # re-run after every schema.prisma change
 ```
