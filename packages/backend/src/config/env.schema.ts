@@ -204,6 +204,10 @@ const envObjectSchema = z.object({
   ZAPI_GAP_JITTER_SECONDS: z.coerce.number().int().min(0).max(1800).default(60),
   ZAPI_MAX_WAIT_SECONDS: z.coerce.number().int().min(0).max(120).default(30),
   ZAPI_HOURLY_CAP: z.coerce.number().int().min(1).max(60).default(10),
+  // Regra de conteudo (BR-CHAN-018): o mesmo texto nao repete no mesmo grupo na janela, nem vai a mais de N grupos na janela curta.
+  ZAPI_DUPLICATE_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  ZAPI_SPREAD_MAX_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
+  ZAPI_SPREAD_WINDOW_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
 
   // Monitor de ofertas (change add-offer-monitor). O piso do intervalo para destino WhatsApp NAO tem variavel propria:
   // sai da politica de envio (ZAPI_*). Detalhes e o porque de cada numero: docs/MIGRACAO_MONITOR.md.

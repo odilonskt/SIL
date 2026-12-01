@@ -1195,7 +1195,8 @@
       "hourly": "Up to {count} messages per hour on each channel.",
       "gap": "At least {seconds} seconds between messages, plus a random variation of up to {jitter} seconds.",
       "quiet": "No messages between {start} and {end} (night quiet hours).",
-      "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up)."
+      "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up).",
+      "content": "The same text is not sent twice to the same group within {hours} hours, nor to more than {groups} groups within {minutes} minutes. Vary your message."
     }
   }
 }

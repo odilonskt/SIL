@@ -1195,7 +1195,8 @@
       "hourly": "Hasta {count} envíos por hora en cada canal.",
       "gap": "Al menos {seconds} segundos entre envíos, más una variación aleatoria de hasta {jitter} segundos.",
       "quiet": "Sin envíos entre {start} y {end} (silencio nocturno).",
-      "warmup": "Número nuevo: hasta {count} envíos por día en los primeros {days} días (calentamiento)."
+      "warmup": "Número nuevo: hasta {count} envíos por día en los primeros {days} días (calentamiento).",
+      "content": "El mismo texto no se envía dos veces al mismo grupo en {hours} horas, ni a más de {groups} grupos en {minutes} minutos. Varía el mensaje."
     }
   }
 }

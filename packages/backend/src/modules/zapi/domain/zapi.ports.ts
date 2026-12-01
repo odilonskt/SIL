@@ -1,3 +1,4 @@
+import { ContentDecision, ContentPolicy } from './content-policy';
 import { Reservation, ZapiSendPolicy } from './send-policy';
 import {
   ZapiChannelAuth,
@@ -41,6 +42,25 @@ export abstract class SendThrottle {
     policy: ZapiSendPolicy,
     now: Date,
   ): Promise<Reservation>;
+}
+
+/** Guarda de conteúdo: guarda só a impressão digital do texto. Erro propaga: quem chama falha fechado. */
+export abstract class ContentGuard {
+  abstract check(
+    channelId: string,
+    groupId: string,
+    fingerprint: string,
+    policy: ContentPolicy,
+    now: Date,
+  ): Promise<ContentDecision>;
+  /** Chamar só depois de um envio bem-sucedido. */
+  abstract record(
+    channelId: string,
+    groupId: string,
+    fingerprint: string,
+    policy: ContentPolicy,
+    now: Date,
+  ): Promise<void>;
 }
 
 /** Conexões de grupo do usuário. A credencial só existe decifrada dentro da implementação e no objeto devolvido. */

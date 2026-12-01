@@ -18,6 +18,9 @@ export class ZapiPolicyProvider {
       gapJitterSeconds: read('ZAPI_GAP_JITTER_SECONDS', d.gapJitterSeconds),
       maxWaitSeconds: read('ZAPI_MAX_WAIT_SECONDS', d.maxWaitSeconds),
       hourlyCapPerChannel: read('ZAPI_HOURLY_CAP', d.hourlyCapPerChannel),
+      duplicateWindowHours: read('ZAPI_DUPLICATE_WINDOW_HOURS', d.duplicateWindowHours),
+      spreadMaxGroups: read('ZAPI_SPREAD_MAX_GROUPS', d.spreadMaxGroups),
+      spreadWindowMinutes: read('ZAPI_SPREAD_WINDOW_MINUTES', d.spreadWindowMinutes),
     };
   }
 }
