@@ -45,7 +45,19 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   `spec-writer`; dev agents execute from the spec.
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
   dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
-- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
+- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only). Run heavy
+  steps one at a time (skill `teste-leve`: workers, free RAM, right Jest flag).
+- WhatsApp (Baileys), offer monitor, Telegram, Discord, publishers, anti-ban limits: delegate to `canais` instead of
+  `backend` (skill `canais-whatsapp`); then `security` + `qa`.
+- Queues, processors, schedulers and job options (BullMQ): delegate to `filas` (skill `bullmq-docs`); payment processors
+  go through `stripe` first.
+- Next.js 16 App Router work beyond a few lines (Server/Client, cache, proxy, Server Actions): delegate to `nextjs`
+  (skills `nextjs-docs`, and web search via `pesquisa-web` when the skills do not cover it).
+- Automations (composer, campaigns, scheduled publishing, channel APIs, sales-post): delegate to `automacoes`
+  (skills `whatsapp-disparo`, `canais-whatsapp`; web search for current platform policy and limits).
+- Commit message and PR body drafted and checked with commitlint, without committing: `pr-writer` (skill `commit-pr`).
+- "It doesn't work locally" (e-mail, :3001, Redis, worktree, truncated cache): `ambiente` (skills `debug-ambiente`,
+  `worktree-leve`).
 - The main session plans, decides, and makes cross-package or small edits itself.
 - Before any non-trivial change (more than ~3 files, or auth, payments, plans, channels, AI, schema, deploy), or when
   agents disagree: delegate to `tech-lead` (read-only). It questions the task against the MVP and `.claude/QUALITY_BAR.md`,

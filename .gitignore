@@ -27,4 +27,5 @@ tasks/evidence/
 
 # Checkpoint do skill limpar-contexto (local, por sessão)
 .claude/checkpoint.md
+.claude/tmp/
 .wizard-aws.state
