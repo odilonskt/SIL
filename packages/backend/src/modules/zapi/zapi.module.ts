@@ -8,6 +8,7 @@ import { ZapiAccessService } from './application/zapi-access.service';
 import { ZapiConnectionService } from './application/zapi-connection.service';
 import { ZapiSendService } from './application/zapi-send.service';
 import {
+  ContentGuard,
   SendThrottle,
   ZapiConnectionRepository,
   ZapiConsentRepository,
@@ -17,6 +18,7 @@ import { BaileysGateway } from './infrastructure/baileys.gateway';
 import { BaileysSessionManager } from './infrastructure/baileys-session.manager';
 import { PrismaZapiConnectionRepository } from './infrastructure/prisma-zapi-connection.repository';
 import { PrismaZapiConsentRepository } from './infrastructure/prisma-zapi-consent.repository';
+import { RedisContentGuard } from './infrastructure/redis-content-guard';
 import { RedisSendThrottle } from './infrastructure/redis-send-throttle';
 import { ZapiPolicyProvider } from './infrastructure/zapi-policy.provider';
 import { ZapiController } from './presentation/zapi.controller';
@@ -34,6 +36,7 @@ import { ZapiPublisher } from './zapi.publisher';
     { provide: ZapiGateway, useClass: BaileysGateway },
     BaileysSessionManager,
     { provide: SendThrottle, useClass: RedisSendThrottle },
+    { provide: ContentGuard, useClass: RedisContentGuard },
     { provide: ZapiConnectionRepository, useClass: PrismaZapiConnectionRepository },
     { provide: ZapiConsentRepository, useClass: PrismaZapiConsentRepository },
     ZapiPolicyProvider,
@@ -43,7 +46,7 @@ import { ZapiPublisher } from './zapi.publisher';
     ZapiPublisher,
     PlanFeatureGuard,
   ],
-  // O monitor de ofertas reutiliza o termo de risco e a política de envio (piso do intervalo), sem duplicá-los.
-  exports: [ZapiPublisher, ZapiAccessService, ZapiPolicyProvider],
+  // O monitor de ofertas reutiliza o termo de risco e a política de envio (piso do intervalo) e a escuta de mensagens de grupo, sem duplicá-los.
+  exports: [ZapiPublisher, ZapiAccessService, ZapiPolicyProvider, BaileysSessionManager],
 })
 export class ZapiModule {}

@@ -25,6 +25,15 @@ export function ZapiLimitsCard({ limits }: Readonly<{ limits: ZapiLimits }>) {
           <li>{t("gap", { seconds: limits.minGapSeconds, jitter: limits.gapJitterSeconds })}</li>
           <li>{t("quiet", { start: pad(quietHours.startHour), end: pad(quietHours.endHour) })}</li>
           <li>{t("warmup", { count: warmup.dailyLimit, days: warmup.days })}</li>
+          {limits.contentRules && (
+            <li>
+              {t("content", {
+                hours: limits.contentRules.duplicateWindowHours,
+                groups: limits.contentRules.spreadMaxGroups,
+                minutes: limits.contentRules.spreadWindowMinutes,
+              })}
+            </li>
+          )}
         </ul>
       </CardContent>
     </Card>

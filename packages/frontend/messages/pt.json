@@ -41,7 +41,11 @@
     "mobileNav": "Principal móvel",
     "pricing": "Preços",
     "faq": "Perguntas",
-    "brandTagline": "Afiliados no piloto automático"
+    "brandTagline": "Afiliados no piloto automático",
+    "themeLabel": "Tema",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Escuro"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",
@@ -1191,7 +1195,8 @@
       "hourly": "Até {count} envios por hora em cada canal.",
       "gap": "Pelo menos {seconds} segundos entre um envio e outro, mais uma variação aleatória de até {jitter} segundos.",
       "quiet": "Sem envios entre {start} e {end} (silêncio noturno).",
-      "warmup": "Número novo: até {count} envios por dia nos primeiros {days} dias (aquecimento)."
+      "warmup": "Número novo: até {count} envios por dia nos primeiros {days} dias (aquecimento).",
+      "content": "O mesmo texto não vai duas vezes ao mesmo grupo em {hours} horas, nem a mais de {groups} grupos em {minutes} minutos. Varie a mensagem."
     }
   }
 }

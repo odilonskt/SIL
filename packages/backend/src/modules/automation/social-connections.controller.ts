@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -8,6 +8,7 @@ import {
   CreateSocialConnectionDto,
   UpdateSocialConnectionDto,
 } from './dto/create-social-connection.dto';
+import { ListSocialConnectionsQueryDto } from './dto/list-social-connections-query.dto';
 import { PlanFeatureGuard } from './guards/plan-feature.guard';
 import { SocialConnectionsService } from './social-connections.service';
 
@@ -24,8 +25,8 @@ export class SocialConnectionsController {
 
   @UseGuards(PlanFeatureGuard)
   @Get()
-  findAll(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.findAll(user.userId);
+  findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: ListSocialConnectionsQueryDto) {
+    return this.service.findAll(user.userId, query.platform);
   }
 
   @UseGuards(RolesGuard)

@@ -29,6 +29,11 @@ Check, in this order:
    logic without a test; weakened or deleted tests, new `@ts-ignore` / `eslint-disable`.
 5. **Frontend only.** Text in all 7 `messages/*.json`, accessible names and focus, RTL, no client-side business rules.
 
+6. **Quality bar** (`.claude/QUALITY_BAR.md`): mass assignment of `role`/`planId`/`userId`/price/status, a limit checked after the work, a URL without an allow-list, business rule in the client, `any` or an unparsed cast at a boundary,
+   a missing or weak rate limit on login/reset/checkout/AI/sending, token or key stored or compared unsafely, N+1 or an
+   unbounded list, slow work inside the request, missing accessibility (names, focus, keyboard), a screen without
+   loading, empty and error states, an error the user cannot act on, no test for the rule or the permission denied.
+
 Report only findings you confirmed in the code; name the file and line. No style nits the linter already covers, no
 praise, no rewrites.
 

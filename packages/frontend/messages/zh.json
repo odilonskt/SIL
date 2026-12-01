@@ -41,7 +41,11 @@
     "mobileNav": "移动主导航",
     "pricing": "价格",
     "faq": "常见问题",
-    "brandTagline": "联盟推广，自动运行"
+    "brandTagline": "联盟推广，自动运行",
+    "themeLabel": "主题",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
@@ -1191,7 +1195,8 @@
       "hourly": "每个渠道每小时最多发送 {count} 条。",
       "gap": "两次发送之间至少间隔 {seconds} 秒,另加最多 {jitter} 秒的随机波动。",
       "quiet": "{start} 至 {end} 不发送(夜间静默)。",
-      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。"
+      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。",
+      "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
     }
   }
 }

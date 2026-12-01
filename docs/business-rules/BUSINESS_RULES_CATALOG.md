@@ -158,6 +158,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-009 | `/logs` do Discord só para ADMIN/ANALYST | parcial | `discord-bot/application/discord-bot.service.ts:129-174` | P1 | |
 | BR-CHAN-016 | WhatsApp em grupos pelo Omni Z-API: opt-in e declaração de bot admin + grupo só-admin-fala | implementada | `modules/zapi/` (`application/zapi-access.service.ts`, `application/zapi-connection.service.ts`, `domain/group-eligibility.ts`) | P1 | |
 | BR-CHAN-017 | Limites anti-banimento do WhatsApp em grupos (Omni Z-API) | implementada | `modules/zapi/` (`domain/send-policy.ts`, `infrastructure/redis-send-throttle.ts`, `application/zapi-send.service.ts`) | P1 | sim |
+| BR-CHAN-018 | WhatsApp em grupos: o mesmo texto não é repetido nem espalhado (anti-banimento) | implementada | `modules/zapi/` (`domain/content-policy.ts`, `infrastructure/redis-content-guard.ts`, `application/zapi-send.service.ts`) | P1 | |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
 | BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014) | implementada | `automation/sales-post-transitions.ts` | P0 | |
@@ -346,8 +347,8 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-005 | Fila curta com validade | implementada | `offer-monitor/domain/offer-queue.ts` | P1 | |
 | BR-MON-006 | Monitor só lê listagem; página de produto só na pré-visualização do link colado, em domínio permitido; para ao primeiro bloqueio | implementada | `shared/http/polite-fetch.ts`, `marketplace/product-page-scanner.service.ts` | P0 | |
 | BR-MON-007 | Dados do produto só pela API oficial | implementada | `offer-monitor/infrastructure/provider-offer-facts.gateway.ts` | P0 | |
-| BR-MON-008 | Nada de terceiros é guardado | implementada | `offer-monitor/domain/omni-webhook.ts` | P0 | |
-| BR-MON-009 | Webhook autenticado, deduplicado, sem replay | implementada | `offer-monitor/application/group-webhook.service.ts` | P0 | |
+| BR-MON-008 | Nada de terceiros é guardado | implementada | `offer-monitor/infrastructure/baileys-group-message.source.ts` | P0 | |
+| BR-MON-009 | Leitura de grupos por Baileys só com opt-in, só de grupo com monitor ativo, deduplicada | parcial | `offer-monitor/application/group-message-intake.service.ts`, `offer-monitor/application/group-listening.service.ts`, `offer-monitor/infrastructure/baileys-group-message.source.ts` | P0 | |
 | BR-MON-010 | Disjuntor de falhas seguidas | implementada | `offer-monitor/domain/monitor-health.ts` | P1 | |
 | BR-MON-011 | Bloqueio temporário por abuso dos limites | implementada | `offer-monitor/application/abuse-guard.service.ts` | P1 | |
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |

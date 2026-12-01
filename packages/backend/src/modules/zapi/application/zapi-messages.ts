@@ -1,4 +1,5 @@
 import { SocialPublishResult } from '../../automation/publishers/social-publisher.interface';
+import { ContentPolicy } from '../domain/content-policy';
 import { RETRYABLE_THROTTLE_REASONS, ThrottleReason } from '../domain/send-policy';
 import { ZapiFailureReason } from '../domain/zapi.types';
 
@@ -30,6 +31,21 @@ export function throttledResult(reason: ThrottleReason): SocialPublishResult {
     success: false,
     errorMessage: `${LABEL}: ${THROTTLE_MESSAGES[reason]}`,
     ...(RETRYABLE_THROTTLE_REASONS.has(reason) && { retryable: true }),
+  };
+}
+
+export function duplicateGroupResult(policy: ContentPolicy): SocialPublishResult {
+  return blockedResult(
+    `a mesma mensagem já foi enviada a este grupo nas últimas ${policy.duplicateWindowHours} horas; varie o texto`,
+  );
+}
+
+export function spreadLimitResult(policy: ContentPolicy): SocialPublishResult {
+  return {
+    ...blockedResult(
+      `o mesmo texto já foi a ${policy.spreadMaxGroups} grupos na última hora; varie o texto ou aguarde`,
+    ),
+    retryable: true,
   };
 }
 

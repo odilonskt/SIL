@@ -3,7 +3,7 @@ import { SalesPostsService } from '../../automation/sales-posts.service';
 import { OfferPublisher, PublishHeldError } from '../domain/monitor.ports';
 
 /**
- * Publica pelo fluxo normal de posts: cota do plano, cadência do canal, fila, retry, silêncio e teto da Z-API valem
+ * Publica pelo fluxo normal de posts: cota do plano, cadência do canal, fila, retry, silêncio e teto do WhatsApp valem
  * exatamente como para um post criado à mão. Só o 429 (ritmo do canal) vira "adiar"; o resto sobe como falha.
  */
 @Injectable()

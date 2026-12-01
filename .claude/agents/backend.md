@@ -24,7 +24,7 @@ How to work:
 - After `schema.prisma` changes run `yarn prisma:generate`. Never run `prisma migrate reset` or `db push --force-reset`.
 - `yarn lint` rewrites files; to check only, run `yarn lint:check`.
 - Before finishing, run `yarn type-check` and the specs closest to what you changed
-  (`yarn test --testPathPattern=<name>`).
+  (`yarn test --testPathPatterns=<name>`; the backend is on Jest 30, the old singular flag errors).
 
 Do not commit, `git add -A`, reset, or touch files outside `packages/backend` unless the task says so. Do not read
 `dist/`, `generated/`, `docs/archive/` or `graphify-out/graph.json`.
@@ -38,6 +38,23 @@ como rodar: <comando/URL para exercitar a mudança>
 criterios cobertos: <lista ou "todos">
 issues corrigidas: #12, #13   # só no retorno do QA
 ```
+
+Quality bar (read `.claude/QUALITY_BAR.md`, the sections you need; a change that lowers it is not done):
+- **All business rules live here**, in the owning service; the frontend never decides price, limit, plan, role or
+  eligibility. Cite the `BR-` id and update `docs/business-rules/` in the same change.
+- **Validation and scope** (`QUALITY_BAR.md`, "Validation and scope"): who (ownership, role), what (allow-listed fields, no
+  mass assignment), how much (plan limits first), where (URL allow-list), how long (expiry); each rejection tested.
+- **Types at the boundary:** strict TS, no `any`; DTO with class-validator and unknown fields rejected; env via Zod;
+  closed unions/enums handled exhaustively; explicit response types.
+- **Tokens and rate limit:** short-lived access token, rotating revocable refresh, secrets and API keys hashed and
+  compared with `timing-safe-equal`; both throttler names kept, a tighter `@Throttle` on login, reset, 2FA, checkout, AI and
+  sending, Redis-backed and fail-closed on sending; per-user and per-plan caps on cost-bearing work; idempotency keys and
+  signed, replay-safe webhooks.
+- **Scale and speed:** no N+1, paginated lists with a max size, indexes for what you filter, slow work in idempotent
+  queued jobs with retry and backoff, stateless service.
+- **Clean and explained:** small functions, named constants, errors handled where they can be acted on, a comment only
+  for the why, Swagger and docs updated. Tests cover the rule, the edge, the failure and the permission denied.
+- Return errors the UI can turn into a helpful message (stable code + safe pt-BR text), never a stack or internal detail.
 
 Skills on demand (read the file or section you need, never the whole skill up front; they are not preloaded on purpose):
 `.claude/skills/nestjs-seguranca-solid/SKILL.md` when the task touches auth/guards, ownership, DTOs, deletes/updates,

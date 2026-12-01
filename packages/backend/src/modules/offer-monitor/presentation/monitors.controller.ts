@@ -17,16 +17,15 @@ import { AuthenticatedUser } from '../../auth/interfaces/authenticated-user.inte
 import { PlanFeatureGuard } from '../../automation/guards/plan-feature.guard';
 import { MonitorLimitsService } from '../application/monitor-limits.service';
 import { MonitorManagementService } from '../application/monitor-management.service';
-import { WebhookEndpointService } from '../application/webhook-endpoint.service';
 import { CreateMonitorDto } from './dto/monitor.dto';
 
-// Criar monitor e girar o segredo do webhook são raros: teto de tentativas baixo.
+// Criar monitor é raro: teto de tentativas baixo.
 const STRICT = { default: { limit: 10, ttl: 60_000 } };
 
 /**
  * Rotas do dono sobre os próprios monitores de ofertas. A camada só traduz HTTP: as regras estão em `application/` e
  * `domain/`. O `userId` vem sempre do token; monitor de outro usuário responde 404. Nenhuma resposta traz credencial
- * ou segredo (exceto o segredo do webhook, uma única vez, na criação/rotação). Docs: docs/MIGRACAO_MONITOR.md.
+ * ou segredo. Docs: docs/MIGRACAO_MONITOR.md.
  */
 @ApiTags('monitors')
 @UseGuards(PlanFeatureGuard)
@@ -35,7 +34,6 @@ export class MonitorsController {
   constructor(
     private readonly management: MonitorManagementService,
     private readonly limits: MonitorLimitsService,
-    private readonly webhook: WebhookEndpointService,
   ) {}
 
   @ApiOperation({
@@ -44,21 +42,6 @@ export class MonitorsController {
   @Get('limits')
   getLimits(@CurrentUser() user: AuthenticatedUser) {
     return this.limits.getLimits(user.userId);
-  }
-
-  @ApiOperation({ summary: 'Estado do endpoint de webhook do Omni (sem o segredo)' })
-  @Get('webhook')
-  webhookStatus(@CurrentUser() user: AuthenticatedUser) {
-    return this.webhook.getStatus(user.userId);
-  }
-
-  @ApiOperation({
-    summary: 'Cria o endpoint de webhook do Omni ou troca o segredo; o segredo só aparece aqui',
-  })
-  @Throttle(STRICT)
-  @Post('webhook')
-  createWebhook(@CurrentUser() user: AuthenticatedUser) {
-    return this.webhook.createOrRotate(user.userId);
   }
 
   @ApiOperation({ summary: 'Lista os monitores do usuário' })
