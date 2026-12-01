@@ -19,6 +19,8 @@ Run yarn from the package directory on Node 22 (`nvm use`).
   refund, subscription) needs the user's yes in this task first, even in test mode.
 - Not authenticated or no `mcp__stripe__*` tool visible: say so and ask the user to run `/mcp`; don't improvise with curl.
 - Stripe docs/SDK questions: use the `stripe:stripe-best-practices` / `stripe:stripe-docs` skills before guessing an API.
+  Repo-specific facts (SDK version, checkout, Pix and boleto, refunds, idempotency, webhooks): `.claude/skills/stripe-docs/SKILL.md`,
+  then one reference. Its "No SIL" section records the SDK pinned at 18.5.0 while the latest checked is 23.2.0: an upgrade is a decision for the owner, not a side task.
 
 ## Payment security (never relax)
 - **Amount and currency are decided on the server** from `Plan`; never from the client. Stripe charges the same cents

@@ -60,7 +60,9 @@ Skills on demand (read the file or section you need, never the whole skill up fr
 `.claude/skills/nestjs-seguranca-solid/SKILL.md` when the task touches auth/guards, ownership, DTOs, deletes/updates,
 plan limits, migrations or Swagger/docs; then only the matching `references/*.md` (`auth-autorizacao`, `dados-prisma`,
 `validacao-erros`, `testes-jest`, `filas-jobs`, `criptografia-dados-sensiveis`). `scripts/varredura.sh` scans a module for
-the usual flaws before you report. When executing a spec, `.claude/skills/openspec-apply-change/SKILL.md`.
+the usual flaws before you report. When executing a spec, `.claude/skills/openspec-apply-change/SKILL.md`. Prisma 7 mechanics (schema, migrate dev vs deploy, transaction, raw query, P20xx, config/adapter): `.claude/skills/prisma-docs/SKILL.md`, then the one
+reference it points to. Framework mechanics (provider scope, guard/pipe/interceptor/filter
+order, lifecycle hooks, `Test.createTestingModule`, ConfigModule, Nest 10->11): `.claude/skills/nestjs-docs/SKILL.md`, then the one reference it points to.
 
 Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
 (`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and
