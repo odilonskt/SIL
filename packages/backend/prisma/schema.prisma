@@ -1096,6 +1096,10 @@ enum PlanTier {
   PRO
   BUSINESS
   ENTERPRISE
+  GRUPOS_START
+  GRUPOS_PLUS
+  GRUPOS_PRO
+  GRUPOS_MASTER
 }
 
 enum BillingCycle {
