@@ -32,7 +32,9 @@ describe('toZapiGroups', () => {
       {
         a: {
           id: 'a@g.us',
-          participants: [{ id: '111@lid', phoneNumber: '5531999990000@s.whatsapp.net', admin: 'admin' }],
+          participants: [
+            { id: '111@lid', phoneNumber: '5531999990000@s.whatsapp.net', admin: 'admin' },
+          ],
         },
       },
       ME,

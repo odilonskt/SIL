@@ -122,8 +122,12 @@ export class ZapiConnectionService {
       });
     } else {
       // Reconfere o grupo no WhatsApp: o número pode ter saído, perdido o admin ou o grupo ter sido reaberto.
-      const group = (await this.fetchGroups(credential)).find((g) => sameGroup(g.id, credential.groupId));
-      problems.push(...describeGroupProblems(group ? findGroupProblems(group) : ['GROUP_NOT_FOUND']));
+      const group = (await this.fetchGroups(credential)).find((g) =>
+        sameGroup(g.id, credential.groupId),
+      );
+      problems.push(
+        ...describeGroupProblems(group ? findGroupProblems(group) : ['GROUP_NOT_FOUND']),
+      );
     }
     return {
       approved: problems.length === 0,

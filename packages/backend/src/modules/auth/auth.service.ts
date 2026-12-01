@@ -338,7 +338,12 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, emailVerifiedAt: true, subscription: { select: { id: true } } },
+      select: {
+        id: true,
+        email: true,
+        emailVerifiedAt: true,
+        subscription: { select: { id: true } },
+      },
     });
     if (!user || user.email !== payload.email) {
       throw new BadRequestException(INVALID_VERIFY_LINK);
