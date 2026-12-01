@@ -115,7 +115,7 @@ export function AutomationSummary() {
     list = (
       <ul className="space-y-2">
         {posts.map((post) => (
-          <li key={post.id} className="flex items-center justify-between gap-3 text-sm">
+          <li key={post.id} className="flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate" title={post.message}>
               {post.message}
             </span>

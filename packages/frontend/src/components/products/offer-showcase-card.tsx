@@ -9,12 +9,6 @@ import { discountPct, type ShowcaseOffer } from "@/components/home/showcase-offe
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const CHANCE_DOT = {
-  high: "bg-chart-2",
-  mid: "bg-chart-4",
-  low: "bg-destructive",
-} as const;
-
 /**
  * Card ilustrativo de produto, no estilo minimalista do shadcn: borda fina, sem faixas nem chips coloridos.
  * O preço é de EXEMPLO: só aparece aqui, com o selo "Exemplo" e o aviso de valores ilustrativos sempre
@@ -31,7 +25,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
   return (
     <article
       aria-label={`${t("example")}: ${name}`}
-      className="relative flex h-full flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 text-start"
+      className="relative flex h-full flex-col gap-4 overflow-hidden rounded-lg border border-border bg-card p-4 text-start"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
@@ -52,7 +46,7 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
       </div>
 
       {/* Respiro no topo: a imagem não encosta na borda do bloco. */}
-      <div className="relative mt-1 h-[150px] shrink-0 rounded-md bg-muted/40 sm:h-[170px]">
+      <div className="relative mt-1 h-[140px] shrink-0 rounded-md bg-muted/40">
         <Image
           src={offer.image}
           alt=""
@@ -62,14 +56,11 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
         />
       </div>
 
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-sm font-medium">{name}</p>
-          {offer.trending && (
-            <span className="shrink-0 text-xs font-medium text-success">{t("trending")}</span>
-          )}
-        </div>
-        <p className="line-clamp-2 text-xs text-muted-foreground">{t(`offerDesc.${offer.id}`)}</p>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="truncate text-sm font-medium">{name}</p>
+        {offer.trending && (
+          <span className="shrink-0 text-xs font-medium text-success">{t("trending")}</span>
+        )}
       </div>
 
       <div data-testid="example-price" className="space-y-0.5">
@@ -83,32 +74,9 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
             {t("discountBadge", { pct: discountPct(price) })}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t("pixLine", { price: money(price.pixCents) })}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t("installmentsLine", {
-            total: money(price.currentCents),
-            n: price.installments,
-            parcel: money(Math.round(price.currentCents / price.installments)),
-          })}
-        </p>
-        <p className="truncate pt-1 text-xs text-muted-foreground">{offer.shortLink}</p>
       </div>
 
-      <div className="mt-auto space-y-1 border-t border-border pt-3">
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          <span>{t("chanceLabel")}</span>
-          <span
-            className={cn("h-2 w-2 rounded-full", CHANCE_DOT[offer.salesTier])}
-            aria-hidden="true"
-          />
-          <span className="font-medium text-foreground">{t(`chance.${offer.salesTier}`)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{t(`salesTier.${offer.salesTier}`)}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">{t("disclaimer")}</p>
-      </div>
+      <p className="mt-auto text-xs text-muted-foreground">{t("disclaimer")}</p>
 
       <Link href="/register" className={cn(buttonVariants({ size: "sm" }), "w-full")}>
         {t("cta")}
