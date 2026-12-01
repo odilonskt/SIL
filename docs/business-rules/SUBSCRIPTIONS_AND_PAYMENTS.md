@@ -23,6 +23,12 @@ Os números abaixo estão no código hoje. Este documento não os aprova: são *
 | PRO "Profissional" | 4990 / 49900 | ilimitado | sim | sim | 5000 | 500 | 1 | 100 |
 | BUSINESS "Agência" | 12990 / 129900 | ilimitado | sim | sim | 50000 | 5000 | 5 | 100 |
 | ENTERPRISE | 29900 / 299000 | ilimitado | sim | sim | ilimitado | ilimitado | 20 | 100 |
+| GRUPOS_START "Start" | 4990 / — | ilimitado | não | sim | — | 500 | 1 | 100 |
+| GRUPOS_PLUS "Plus" | 6990 / — | ilimitado | não | sim | — | 500 | 1 | 100 |
+| GRUPOS_PRO "Pro" | 8990 / — | ilimitado | não | sim | — | 500 | 1 | 100 |
+| GRUPOS_MASTER "Master" | 14990 / — | ilimitado | não | sim | — | 500 | 1 | 100 |
+
+Planos `GRUPOS_*` (#688, 2026-11-30): preço e nº de grupos (`maxSocialConnections` 1/3/5/10) informados pelo dono; o **resto é provisório** (copiado do Profissional, `maxMonitors`/`maxMonitorSources` em 0) e aguarda decisão do dono. Só mensal. Stripe: produto `sil_grupos_<nível>`, Price avulso `sil_grupos_<nível>_monthly`.
 
 \* Sem automação o usuário não publica (`PlanFeatureGuard`), exceto pelo bot do Telegram (BR-PUB-003). Templates e
 assinaturas: ilimitados em todos (campos não definidos no seed). `maxTeamMembers` não é aplicado em lugar nenhum.
