@@ -2,6 +2,7 @@ import api, {
   API_BASE_URL,
   API_TIMEOUT_MS,
   getAvatarUrl,
+  getDefaultAvatar,
   getOAuthUrl,
   shouldRedirectToLogin,
 } from "./api";
@@ -68,5 +69,18 @@ describe("shouldRedirectToLogin", () => {
 
   it("não quebra quando a resposta ou a config estão ausentes", () => {
     expect(shouldRedirectToLogin({})).toBe(false);
+  });
+});
+
+describe("getDefaultAvatar", () => {
+  it("devolve sempre o mesmo animal para o mesmo id", () => {
+    expect(getDefaultAvatar("user-1")).toBe(getDefaultAvatar("user-1"));
+    expect(getDefaultAvatar("user-1")).toMatch(/^\/avatars\/\w+\.png$/);
+  });
+
+  it("usa os 5 animais e cai no avatar padrão sem id", () => {
+    const ids = Array.from({ length: 200 }, (_, i) => `id-${i}`);
+    expect(new Set(ids.map((id) => getDefaultAvatar(id))).size).toBe(5);
+    expect(getDefaultAvatar()).toBe("/avatar-default.png");
   });
 });

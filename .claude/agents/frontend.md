@@ -20,7 +20,8 @@ How to work:
 - Run yarn scripts directly (`cd packages/frontend && yarn -s <script>`), on Node 22 (`nvm use`).
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Backend calls go through `src/lib/api.ts`; lists come pre-filtered from the backend; roles are decided server-side.
-- Use the semantic color tokens from `globals.css`, not literal Tailwind colors.
+- Use the semantic color tokens from `globals.css`, not literal Tailwind colors. Look and feel follow
+  `.claude/skills/design-system-sil/SKILL.md` (read the section you need; full book in `docs/DESIGN_SYSTEM.md`).
 - Before finishing, run `yarn type-check` and `yarn test` (or the closest test file).
 
 Do not commit, `git add -A`, reset, or touch files outside `packages/frontend` unless the task says so. Do not read

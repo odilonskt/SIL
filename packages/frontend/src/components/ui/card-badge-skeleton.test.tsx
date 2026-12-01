@@ -6,13 +6,13 @@ import { Card } from "./card";
 import { Skeleton } from "./skeleton";
 
 describe("raio e borda do núcleo", () => {
-  it("Card: raio moderado, borda de 1 px e no máximo shadow-sm", () => {
+  it("Card: raio do design system (rounded-card), borda de 1 px e sem sombra", () => {
     const { container } = render(<Card />);
     const cls = (container.firstChild as HTMLElement).className;
-    expect(cls).toContain("rounded-xl");
+    expect(cls).toContain("rounded-card");
     expect(cls).not.toContain("rounded-2xl");
+    expect(cls).not.toMatch(/shadow/);
     expect(cls).toMatch(/\bborder\b/);
-    expect(cls).not.toMatch(/shadow-(md|lg|xl|2xl)/);
   });
 
   it("Badge: pílula permitida, sem sombra", () => {
