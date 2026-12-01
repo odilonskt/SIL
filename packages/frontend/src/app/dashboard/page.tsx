@@ -8,6 +8,7 @@ import { BotsCard } from "@/components/dashboard/bots-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
 import { PlanCard } from "@/components/dashboard/plan-card";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
+import { RefreshButton } from "@/components/dashboard/refresh-button";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
@@ -52,10 +53,10 @@ export default function DashboardPage() {
             </div>
             <TopProducts />
           </div>
-        </AnalyticsProvider>
 
-        <AutomationSummary />
-      </div>
+          <AutomationSummary />
+        </div>
+      </AnalyticsProvider>
     </DashboardShell>
   );
 }

@@ -850,7 +850,8 @@
     "botsOpen": "봇 열기",
     "botsSafety": "전송 한도는 번호를 보호하지만 위험을 줄일 뿐 안전을 보장하지는 않습니다.",
     "botsError": "WhatsApp 연결을 확인하지 못했습니다. 다시 시도하세요.",
-    "firstLink": "첫 링크 만들기"
+    "firstLink": "첫 링크 만들기",
+    "refresh": "새로고침"
   },
   "Auth": {
     "common": {

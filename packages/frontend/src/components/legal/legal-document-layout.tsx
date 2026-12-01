@@ -40,7 +40,7 @@ export function LegalDocumentLayout({
   const items = withSectionIds(sections);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main
         id="conteudo-principal"
