@@ -35,9 +35,9 @@
     "@commitlint/config-conventional": "^21.2.4",
     "husky": "^9.1.7",
     "globals": "^16.5.0",
-    "nx": "24.0.6",
-    "@nx/devkit": "23.3.2",
-    "@nx/eslint-plugin": "23.3.2"
+    "nx": "24.1.0",
+    "@nx/devkit": "23.3.3",
+    "@nx/eslint-plugin": "23.3.3"
   },
   "scripts": {
     "prepare": "husky || true",
