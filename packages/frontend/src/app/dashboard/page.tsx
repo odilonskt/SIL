@@ -28,18 +28,21 @@ export default function DashboardPage() {
 
   return (
     <DashboardShell title={t("dashboard")}>
-      <div className="mb-8">
-        <p className="text-sm font-medium text-muted-foreground">
-          {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
-        </p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-          {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
-        </h2>
-        <p className="mt-2 max-w-prose text-muted-foreground">{tHome("subtitle")}</p>
-      </div>
+      <AnalyticsProvider>
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">
+              {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
+            </p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+              {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
+            </h2>
+            <p className="mt-2 max-w-prose text-muted-foreground">{tHome("subtitle")}</p>
+          </div>
+          <RefreshButton />
+        </div>
 
-      <div className="space-y-6">
-        <AnalyticsProvider>
+        <div className="space-y-6">
           <RealTimeStats />
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

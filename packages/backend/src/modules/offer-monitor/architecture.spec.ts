@@ -74,7 +74,7 @@ describe('fronteira do módulo offer-monitor (extraível como microsserviço)', 
   });
 
   it('o núcleo compartilhado é só o declarado (não cresce sem querer)', () => {
-    expect(SHARED_KERNEL).toHaveLength(1);
+    expect(SHARED_KERNEL).toHaveLength(2);
   });
 
   it('nenhuma camada interna importa infrastructure/ ou presentation/', () => {

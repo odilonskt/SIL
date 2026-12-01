@@ -95,23 +95,26 @@ export function RealTimeStats() {
     ];
     body = (
       <div className={STAT_GRID}>
-        {metrics.map(({ key, label, value, icon: Icon }) => (
+        {metrics.map(({ key, label, value, icon: Icon, tone }) => (
           <Card
             key={key}
-            className={`${CARD} ${key === "clicks" ? "border-transparent bg-primary text-primary-foreground" : ""}`}
+            className={`${CARD} ${key === "clicks" ? "border-transparent bg-primary text-primary-foreground" : "transition-colors duration-150 ease-out hover:border-primary motion-reduce:transition-none"}`}
           >
             <CardHeader className={CARD_HEADER}>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">{label}</CardTitle>
-                <Icon
-                  className={`h-4 w-4 ${key === "clicks" ? "text-primary-foreground" : "text-muted-foreground"}`}
-                  aria-hidden="true"
-                />
+                <span
+                  className={`rounded-md p-2 ${key === "clicks" ? "text-primary-foreground" : TONE[tone]}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
             </CardHeader>
 
             <CardContent className={`${CARD_CONTENT} space-y-1`}>
-              <div className="text-3xl font-semibold tracking-tight sm:text-4xl">{value.toLocaleString(locale)}</div>
+              <div className="text-3xl font-semibold tracking-tight sm:text-4xl">
+                {value.toLocaleString(locale)}
+              </div>
 
               {key === "active" && stats.totalCampaigns > 0 && (
                 <p className="text-xs text-muted-foreground">
