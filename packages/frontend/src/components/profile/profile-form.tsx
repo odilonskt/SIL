@@ -154,7 +154,7 @@ export function ProfileForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-[32px] font-bold leading-10 tracking-[-0.5px]">Meu Perfil</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
       <p className="mt-2 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
 
       <ActivityFeed className="mt-8" />

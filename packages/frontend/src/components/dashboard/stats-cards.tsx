@@ -132,7 +132,7 @@ export function StatsCards() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-semibold leading-tight tracking-tight sm:text-[40px] sm:leading-[44px]">{stat.value}</div>
+                  <div className="text-3xl font-semibold tracking-tight sm:text-4xl">{stat.value}</div>
                 </CardContent>
               </Card>
             );

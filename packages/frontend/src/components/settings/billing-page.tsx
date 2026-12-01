@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
@@ -29,6 +30,7 @@ import { safeExternalRedirect } from "@/lib/safe-redirect";
 
 import {
   BILLING_CYCLE_LABEL,
+  PAYMENT_BADGE,
   PAYMENT_STATUS_LABEL,
   PLAN_TIER_LABEL,
   SUBSCRIPTION_STATUS_LABEL,
@@ -57,14 +59,6 @@ function getPlanButtonLabel(
   }
   return "Assinar";
 }
-
-/** Estado do pagamento: sempre cor e palavra, nunca o neon da marca (reservado à ação principal). */
-const PAYMENT_BADGE = {
-  CONFIRMED: "success",
-  PENDING: "warning",
-  FAILED: "destructive",
-  REFUNDED: "outline",
-} as const;
 
 const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
   success: {
@@ -151,7 +145,7 @@ export function BillingPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-[32px] font-bold leading-10 tracking-[-0.5px]">Assinatura e pagamentos</h1>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Assinatura e pagamentos</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Seu plano atual, upgrade e histórico de pagamentos
       </p>
@@ -280,19 +274,29 @@ export function BillingPage() {
               ) : (
                 <ul className="divide-y divide-border rounded-md border border-border">
                   {data.payments.map((payment) => (
-                    <li
-                      key={payment.id}
-                      className="flex items-center justify-between gap-3 px-4 py-4 text-sm"
-                    >
-                      <div>
-                        <span className="font-medium tabular-nums">{formatAmountToBRL(payment.amount)}</span>
-                        <span className="ms-3 text-muted-foreground">
-                          {new Date(payment.createdAt).toLocaleDateString("pt-BR")}
+                    <li key={payment.id}>
+                      <Link
+                        href={`/settings/billing/comprovante/${payment.id}`}
+                        className="flex items-center justify-between gap-3 px-4 py-4 text-sm transition-colors duration-150 ease-out hover:bg-muted focus-visible:bg-muted focus-visible:outline-none motion-reduce:transition-none"
+                      >
+                        <div>
+                          <span className="font-medium tabular-nums">
+                            {formatAmountToBRL(payment.amount)}
+                          </span>
+                          <span className="ms-3 text-muted-foreground">
+                            {new Date(payment.createdAt).toLocaleDateString("pt-BR")}
+                          </span>
+                        </div>
+                        <span className="flex items-center gap-3">
+                          <Badge dot variant={PAYMENT_BADGE[payment.status]}>
+                            {PAYMENT_STATUS_LABEL[payment.status]}
+                          </Badge>
+                          <span className="text-muted-foreground">
+                            <span className="sr-only">Ver comprovante</span>
+                            <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+                          </span>
                         </span>
-                      </div>
-                      <Badge dot variant={PAYMENT_BADGE[payment.status]}>
-                        {PAYMENT_STATUS_LABEL[payment.status]}
-                      </Badge>
+                      </Link>
                     </li>
                   ))}
                 </ul>

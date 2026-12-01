@@ -31,7 +31,7 @@ export default function DashboardPage() {
         <p className="text-sm font-medium text-muted-foreground">
           {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
         </p>
-        <h2 className="mt-2 text-[32px] font-bold leading-10 tracking-[-0.5px] text-foreground">
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
           {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
         </h2>
         <p className="mt-2 max-w-prose text-muted-foreground">{tHome("subtitle")}</p>

@@ -78,7 +78,7 @@ export function RealTimeStats() {
             </CardHeader>
 
             <CardContent className={`${CARD_CONTENT} space-y-1`}>
-              <div className="text-3xl font-semibold leading-tight tracking-tight sm:text-[40px] sm:leading-[44px]">{value.toLocaleString(locale)}</div>
+              <div className="text-3xl font-semibold tracking-tight sm:text-4xl">{value.toLocaleString(locale)}</div>
 
               {key === "active" && stats.totalCampaigns > 0 && (
                 <p className="text-xs text-muted-foreground">

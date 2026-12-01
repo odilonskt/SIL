@@ -77,6 +77,7 @@
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-logo-nudge: logo-nudge 500ms var(--ease-out-soft);
   --animate-page-in: page-in var(--duration-ui) var(--ease-out-soft) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -114,6 +115,11 @@
     }
   }
   /* Entrada das telas internas: só opacidade e 6 px de subida, uma vez ao montar. */
+  @keyframes shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
   @keyframes page-in {
     from {
       opacity: 0;
@@ -379,5 +385,18 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
 @media (prefers-reduced-motion: reduce) {
   .glow-primary {
     box-shadow: none;
+  }
+}
+
+/* Impressão do comprovante: some o chrome do painel (barra lateral e cabeçalho) e a rolagem interna. */
+@media print {
+  body:has(#conteudo-principal) header,
+  body:has(#conteudo-principal) [data-sidebar],
+  body:has(#conteudo-principal) nav {
+    display: none !important;
+  }
+  #conteudo-principal {
+    overflow: visible !important;
+    padding: 0 !important;
   }
 }
