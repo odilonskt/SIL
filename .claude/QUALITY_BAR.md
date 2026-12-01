@@ -41,6 +41,16 @@ weaker limit, business rule moved to the client) is a finding, not a shortcut. R
 - Fluidity: no layout jump, optimistic updates where safe, no blocking spinners for background work, instant response
   to input, smooth transitions that respect `prefers-reduced-motion`.
 
+## AI cost (every call to a model is money; applies to the product, #275 and #686)
+- Use the smallest model that does the job (classify, extract, rewrite: small; long reasoning: large); one fixed model for
+  everything is a finding. Set `max_tokens` per feature and trim the input to what the answer needs.
+- Cache before calling: identical request (same product, template and language) returns the stored result; use the provider
+  prompt caching for the long fixed prefix (instructions, catalog of facts) and keep the variable part last.
+- Count and cap: usage recorded per user and feature, a monthly quota per plan (`PlanAccessService`), a global ceiling
+  (`AI_COST_CEILING_CENTS`), and a clear message with the upgrade path when the quota ends. Fail closed on the cost ceiling.
+- Run slow or bulk generation in a queue with a retry limit; never loop on a failed or empty answer. Stream long answers so
+  the user can stop early.
+
 ## Accessibility (WCAG 2.2 AA)
 - Real elements (button, a, label, h1-h6, landmarks), full keyboard use with visible focus and logical order, no keyboard
   trap, accessible names, form errors tied to fields and announced (`aria-live`), contrast 4.5:1, never color alone,

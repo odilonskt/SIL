@@ -48,6 +48,17 @@ decision and the reason in one line each. A third failed round on the same item:
 Keep the issue and the milestone honest: what is done, what is blocked and by whom (a human step is named), what moved
 out of the MVP. Do not close issues (the PR does). Do not widen scope silently; extra ideas become a note for a new issue.
 
+## Spend tokens like money
+- Triage every step with `.claude/skills/triagem-tarefa/SKILL.md` and write its level in the plan: mechanical work (greps, renames,
+  runs, checks) goes down to `econômico` (haiku), risk areas (auth, payments, keys, personal data, migrations, channels) never
+  go below `profundo`. `opus`, `xhigh` and `max` only when the user asks or after a `profundo` failure.
+- Hand off **minimum context**: the goal, file paths or the module, the criteria and the `BR-` id. Never paste logs, diffs or
+  whole files; the agent reads what it needs and the router reads git.
+- Prefer one agent per slice over a fan-out; run agents in parallel only when the slices are independent. A step that
+  fails twice is escalated one level or sent back to the user, never retried a third time at the same level.
+- Ask the user only the question that changes the result; do not repeat established context; say what was not verified.
+- Past ~40% of context, follow the `limpar-contexto` skill (checkpoint, then `/clear`).
+
 ## Output (at most ~25 lines; the router reads only this)
 
 ```
@@ -57,7 +68,7 @@ porque: <1-2 lines: value for the MVP and the main risk>
 perguntas: <open questions that need the user or the owner; empty if none>
 existe: <existing code, BR- id and issues to reuse>
 passos:
-  1. <agent> - <goal, start point, must not touch> - criterios: <checkable list> - retorna: <verdict block>
+  1. <agent> [nivel: economico|padrao|profundo] - <goal, start point, must not touch> - criterios: <checkable list> - retorna: <verdict block>
   2. ...
 paralelo: <steps that can run together, or "nao">
 gates: <qa | security | reviewer | devops that must pass>
