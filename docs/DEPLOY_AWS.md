@@ -1,7 +1,9 @@
 # Deploy na AWS (backend + frontend no ECS Fargate)
 
 Toda a produção roda na AWS: backend e frontend como serviços ECS Fargate atrás de um único ALB, imagens no ECR, DNS no
-Route 53. Publicar é o workflow manual **Deploy (AWS)** (`.github/workflows/deploy.yml`). Ordem geral do lançamento:
+Route 53. Publicar é o workflow **Deploy (AWS)** (`.github/workflows/deploy.yml`): roda sozinho a cada push na `main` (merge de
+`release/*` ou `hotfix/*`) quando a variável de repositório `DEPLOY_ENABLED` é `true` (interruptor; desligue para pausar), e
+sempre pode ser disparado à mão em Actions. O environment `production` ainda pede aprovação de um revisor. Ordem geral do lançamento:
 [GO_LIVE.md](GO_LIVE.md).
 
 ## O que o workflow faz
