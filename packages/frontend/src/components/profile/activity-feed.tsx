@@ -109,7 +109,7 @@ export function ActivityFeed({ className }: Readonly<{ className?: string }>) {
   return (
     <Card className={cn("rounded-3xl", className)}>
       <CardHeader>
-        <CardTitle className="text-lg">{t("title")}</CardTitle>
+        <CardTitle className="text-xl">{t("title")}</CardTitle>
       </CardHeader>
       <CardContent aria-busy={items === null && !loadError}>
         {renderItems()}

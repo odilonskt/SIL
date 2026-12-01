@@ -154,14 +154,14 @@ export function ProfileForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
+      <h1 className="text-[32px] font-bold leading-10 tracking-[-0.5px]">Meu Perfil</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
 
-      <ActivityFeed className="mt-6" />
+      <ActivityFeed className="mt-8" />
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-lg">Informações da conta</CardTitle>
+          <CardTitle className="text-xl">Informações da conta</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center gap-4">
@@ -200,7 +200,7 @@ export function ProfileForm() {
               />
             </div>
             <div className="flex-1">
-              <p className="font-medium">{user.name}</p>
+              <p className="text-xl font-semibold leading-7">{user.name}</p>
               <p className="text-sm text-muted-foreground">{user.email}</p>
               {user.profile?.imageUrl && (
                 <button

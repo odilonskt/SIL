@@ -27,26 +27,26 @@ export default function DashboardPage() {
 
   return (
     <DashboardShell title={t("dashboard")}>
-      <div className="mb-6">
+      <div className="mb-8">
         <p className="text-sm font-medium text-muted-foreground">
           {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
         </p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+        <h2 className="mt-2 text-[32px] font-bold leading-10 tracking-[-0.5px] text-foreground">
           {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
-        </p>
-        <p className="mt-1 text-muted-foreground">{tHome("subtitle")}</p>
+        </h2>
+        <p className="mt-2 max-w-prose text-muted-foreground">{tHome("subtitle")}</p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-6">
         <AnalyticsProvider>
           <RealTimeStats />
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <PlanCard />
             <BotsCard />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <MarketplaceBreakdown />
             </div>

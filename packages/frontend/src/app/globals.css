@@ -55,6 +55,7 @@
   --color-primary-text: var(--primary-text);
   --color-success-soft: var(--success-soft);
   --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
   --color-destructive-soft: var(--destructive-soft);
   --shadow-layer: var(--layer-shadow);
   --radius-card: 1.25rem;
@@ -184,6 +185,7 @@
   --destructive-soft: #fde8e6;
   --success-soft: #dcf5e3;
   --warning-soft: #fff1cc;
+  --warning-text: #7a4b00;
   --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
   /* Sucesso/aviso: texto escuro sobre fundo claro do token (≥ 4,5:1). */
   --success: #17692f;
@@ -233,6 +235,7 @@
   --destructive-soft: #3a1613;
   --success-soft: #12301b;
   --warning-soft: #33290a;
+  --warning-text: #fbbf24;
   --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.6);
   --success: oklch(0.8 0.2 150);
   --success-foreground: oklch(0.145 0 0);

@@ -58,6 +58,14 @@ function getPlanButtonLabel(
   return "Assinar";
 }
 
+/** Estado do pagamento: sempre cor e palavra, nunca o neon da marca (reservado à ação principal). */
+const PAYMENT_BADGE = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  FAILED: "destructive",
+  REFUNDED: "outline",
+} as const;
+
 const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
   success: {
     text: "Pagamento aprovado! Seu plano deve atualizar em instantes.",
@@ -143,8 +151,8 @@ export function BillingPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Assinatura e pagamentos</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="mt-4 text-[32px] font-bold leading-10 tracking-[-0.5px]">Assinatura e pagamentos</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
         Seu plano atual, upgrade e histórico de pagamentos
       </p>
 
@@ -168,7 +176,7 @@ export function BillingPage() {
         <div className="mt-6 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Plano atual</CardTitle>
+              <CardTitle className="text-xl">Plano atual</CardTitle>
             </CardHeader>
             <CardContent>
               {data?.subscription ? (
@@ -177,7 +185,8 @@ export function BillingPage() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{data.subscription.plan.name}</span>
                       <Badge
-                        variant={data.subscription.status === "ACTIVE" ? "default" : "outline"}
+                        dot
+                        variant={data.subscription.status === "ACTIVE" ? "success" : "outline"}
                       >
                         {SUBSCRIPTION_STATUS_LABEL[data.subscription.status]}
                       </Badge>
@@ -200,7 +209,7 @@ export function BillingPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Planos disponíveis</CardTitle>
+              <CardTitle className="text-xl">Planos disponíveis</CardTitle>
             </CardHeader>
             <CardContent>
               {plans.length === 0 ? (
@@ -263,25 +272,25 @@ export function BillingPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Histórico de pagamentos</CardTitle>
+              <CardTitle className="text-xl">Histórico de pagamentos</CardTitle>
             </CardHeader>
             <CardContent>
               {!data || data.payments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum pagamento registrado ainda.</p>
               ) : (
-                <ul className="divide-y divide-border rounded-md border">
+                <ul className="divide-y divide-border rounded-md border border-border">
                   {data.payments.map((payment) => (
                     <li
                       key={payment.id}
-                      className="flex items-center justify-between px-3 py-3 text-sm"
+                      className="flex items-center justify-between gap-3 px-4 py-4 text-sm"
                     >
                       <div>
-                        <span className="font-medium">{formatAmountToBRL(payment.amount)}</span>
-                        <span className="ml-2 text-muted-foreground">
+                        <span className="font-medium tabular-nums">{formatAmountToBRL(payment.amount)}</span>
+                        <span className="ms-3 text-muted-foreground">
                           {new Date(payment.createdAt).toLocaleDateString("pt-BR")}
                         </span>
                       </div>
-                      <Badge variant={payment.status === "CONFIRMED" ? "default" : "outline"}>
+                      <Badge dot variant={PAYMENT_BADGE[payment.status]}>
                         {PAYMENT_STATUS_LABEL[payment.status]}
                       </Badge>
                     </li>

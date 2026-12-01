@@ -63,16 +63,22 @@ export function RealTimeStats() {
     body = (
       <div className={STAT_GRID}>
         {metrics.map(({ key, label, value, icon: Icon }) => (
-          <Card key={key} className={CARD}>
+          <Card
+            key={key}
+            className={`${CARD} ${key === "clicks" ? "border-transparent bg-primary text-primary-foreground" : ""}`}
+          >
             <CardHeader className={CARD_HEADER}>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">{label}</CardTitle>
-                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <Icon
+                  className={`h-4 w-4 ${key === "clicks" ? "text-primary-foreground" : "text-muted-foreground"}`}
+                  aria-hidden="true"
+                />
               </div>
             </CardHeader>
 
             <CardContent className={`${CARD_CONTENT} space-y-1`}>
-              <div className="text-2xl font-semibold">{value.toLocaleString(locale)}</div>
+              <div className="text-3xl font-semibold leading-tight tracking-tight sm:text-[40px] sm:leading-[44px]">{value.toLocaleString(locale)}</div>
 
               {key === "active" && stats.totalCampaigns > 0 && (
                 <p className="text-xs text-muted-foreground">
@@ -83,7 +89,7 @@ export function RealTimeStats() {
               )}
 
               {key === "clicks" && stats.totalLinks > 0 && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-primary-foreground">
                   {t("clicksPerLink", { value: (stats.totalClicks / stats.totalLinks).toFixed(1) })}
                 </p>
               )}
