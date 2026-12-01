@@ -123,7 +123,10 @@ export class BaileysSessionManager {
       return cached.groups;
     }
     const raw = await session.sock.groupFetchAllParticipating();
-    const groups = toZapiGroups(raw as unknown as Record<string, RawGroup>, session.sock.user ?? {});
+    const groups = toZapiGroups(
+      raw as unknown as Record<string, RawGroup>,
+      session.sock.user ?? {},
+    );
     this.groupsCache.set(userId, { at: Date.now(), groups });
     return groups;
   }
@@ -198,8 +201,7 @@ export class BaileysSessionManager {
       if (update.connection === 'close') {
         session.connected = false;
         const error = update.lastDisconnect?.error as
-          | { output?: { statusCode?: number } }
-          | undefined;
+          { output?: { statusCode?: number } } | undefined;
         void this.onClose(userId, session, error?.output?.statusCode);
       }
     });

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { CredentialCryptoService } from '../../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
-import { assertConnectionNotInUse, promoteCampaignPrimary } from '../../shared/prisma/connection-usage';
+import {
+  assertConnectionNotInUse,
+  promoteCampaignPrimary,
+} from '../../shared/prisma/connection-usage';
 import { deleteOwned } from '../../shared/prisma/owned-write';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { parseZapiCredential } from '../domain/zapi-credential';

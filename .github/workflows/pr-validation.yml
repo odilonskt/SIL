@@ -181,6 +181,29 @@ jobs:
           flags: backend
           fail_ci_if_error: false
 
+  evals:
+    name: Evals (IA)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
+      # Offline e determinístico (sem chamar o modelo): barreiras de entrada e saída da geração de copy por IA.
+      - name: 🧪 Evals da geração de copy
+        run: yarn eval
+
   build:
     name: Build
     runs-on: ubuntu-24.04

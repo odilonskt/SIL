@@ -58,11 +58,28 @@ describe('promoteCampaignPrimary (#478)', () => {
     await promoteCampaignPrimary(tx as never, 'user-1', 'a');
 
     expect(tx.campaign.findMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1', connectionId: 'a', channels: { some: { connectionId: { not: 'a' } } } },
-      select: { id: true, channels: { where: { connectionId: { not: 'a' } }, select: { connectionId: true }, take: 1 } },
+      where: {
+        userId: 'user-1',
+        connectionId: 'a',
+        channels: { some: { connectionId: { not: 'a' } } },
+      },
+      select: {
+        id: true,
+        channels: {
+          where: { connectionId: { not: 'a' } },
+          select: { connectionId: true },
+          take: 1,
+        },
+      },
     });
-    expect(tx.campaign.update).toHaveBeenCalledWith({ where: { id: 'camp-1' }, data: { connectionId: 'b' } });
-    expect(tx.campaign.update).toHaveBeenCalledWith({ where: { id: 'camp-2' }, data: { connectionId: 'c' } });
+    expect(tx.campaign.update).toHaveBeenCalledWith({
+      where: { id: 'camp-1' },
+      data: { connectionId: 'b' },
+    });
+    expect(tx.campaign.update).toHaveBeenCalledWith({
+      where: { id: 'camp-2' },
+      data: { connectionId: 'c' },
+    });
   });
 
   it('não mexe em nada quando a conexão é o único canal (a campanha segue sendo apagada)', async () => {
