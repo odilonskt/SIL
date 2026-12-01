@@ -1,5 +1,6 @@
 ---
 name: skeleton-por-pagina
+disable-model-invocation: true
 description: Cria ou revisa o skeleton (loading.tsx + esqueleto da tela) de cada página autenticada do frontend, no padrão do repo. Use ao adicionar uma rota nova, ao pedir "skeleton para a página X" ou ao auditar quais rotas ainda piscam sem esqueleto.
 ---
 

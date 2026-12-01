@@ -6,20 +6,21 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
-  GroupDeclaration,
-  describeProblems,
-  findDeclarationProblems,
+  describeGroupProblems,
+  findGroupProblems,
+  GroupProblem,
+  sameGroup,
 } from '../domain/group-eligibility';
 import { ZapiConnectionRepository, ZapiGateway } from '../domain/zapi.ports';
 import { ZapiChannelAuth, ZapiCredential, ZapiFailureReason } from '../domain/zapi.types';
 import { ZapiAccessService } from './zapi-access.service';
-import { CONNECT_FAILURE_MESSAGES, WRONG_CHANNEL_TYPE_MESSAGE } from './zapi-messages';
+import { CONNECT_FAILURE_MESSAGES } from './zapi-messages';
 
 function failed(reason: ZapiFailureReason): never {
   throw new BadRequestException(CONNECT_FAILURE_MESSAGES[reason]);
 }
 
-export interface ConnectGroupInput extends ZapiChannelAuth, GroupDeclaration {
+export interface ConnectGroupInput extends ZapiChannelAuth {
   label: string;
   groupId: string;
 }
@@ -54,26 +55,44 @@ export class ZapiConnectionService {
   }
 
   /**
-   * Conecta um grupo. O Omni não permite conferir admin nem "só admin fala": o cliente DECLARA os dois (regra em
-   * `group-eligibility.ts`) e a data da declaração fica na credencial.
+   * Grupos do número conectado, cada um já com o veredito: o sistema lê no WhatsApp se o número é admin e se só
+   * admins falam (regra em `group-eligibility.ts`). `alreadyConnected` evita oferecer de novo o que já está ligado.
    */
+  async groups(userId: string, auth: ZapiChannelAuth) {
+    await this.access.assertCanUse(userId);
+    const groups = await this.fetchGroups(auth);
+    const credentials = await this.connections.listCredentials(userId);
+    return groups.map((group) => {
+      const problems = findGroupProblems(group);
+      return {
+        ...group,
+        eligible: problems.length === 0,
+        problems: describeGroupProblems(problems),
+        alreadyConnected: credentials.some(
+          (c) => c.channelId === auth.channelId && sameGroup(c.groupId, group.id),
+        ),
+      };
+    });
+  }
+
+  /** Conecta um grupo depois de conferir no WhatsApp: o número está nele, é admin e só admins falam. */
   async connect(userId: string, input: ConnectGroupInput) {
     await this.access.assertCanUse(userId);
-    const problems = findDeclarationProblems(input);
-    if (problems.length > 0) {
-      throw new UnprocessableEntityException({
-        message: 'Confirme as duas condições do grupo para divulgar',
-        problems: describeProblems(problems),
-      });
-    }
     const status = await this.qrChannelStatus(input);
     if (!status.connected) {
       return failed('not_connected');
     }
+    const group = (await this.fetchGroups(input)).find((g) => sameGroup(g.id, input.groupId));
+    const problems: GroupProblem[] = group ? findGroupProblems(group) : ['GROUP_NOT_FOUND'];
+    if (problems.length > 0) {
+      throw new UnprocessableEntityException({
+        message: 'Este grupo não atende às condições para divulgar',
+        problems: describeGroupProblems(problems),
+      });
+    }
     await this.assertNotAlreadyConnected(userId, input.channelId, input.groupId);
     const credential: ZapiCredential = {
       channelId: input.channelId,
-      secretKey: input.secretKey,
       groupId: input.groupId,
       adminDeclaredAt: new Date().toISOString(),
       botPhone: status.phone || undefined,
@@ -95,18 +114,21 @@ export class ZapiConnectionService {
     if (status.ok === false) {
       return failed(status.reason);
     }
-    const connected = status.data.connected;
+    const problems: { code: string; message: string }[] = [];
+    if (!status.data.connected) {
+      problems.push({
+        code: 'CHANNEL_DISCONNECTED',
+        message: 'O canal está desconectado do WhatsApp. Escaneie o QR Code de novo',
+      });
+    } else {
+      // Reconfere o grupo no WhatsApp: o número pode ter saído, perdido o admin ou o grupo ter sido reaberto.
+      const group = (await this.fetchGroups(credential)).find((g) => sameGroup(g.id, credential.groupId));
+      problems.push(...describeGroupProblems(group ? findGroupProblems(group) : ['GROUP_NOT_FOUND']));
+    }
     return {
-      approved: connected,
+      approved: problems.length === 0,
       adminDeclaredAt: credential.adminDeclaredAt,
-      problems: connected
-        ? []
-        : [
-            {
-              code: 'CHANNEL_DISCONNECTED',
-              message: 'O canal está desconectado do WhatsApp. Escaneie o QR Code de novo',
-            },
-          ],
+      problems,
     };
   }
 
@@ -117,21 +139,26 @@ export class ZapiConnectionService {
     return { message: 'Conexão removida com sucesso' };
   }
 
-  /** Canal existe neste workspace, é WhatsApp por QR Code e a chave vale. */
+  /** Estado da sessão do canal. */
   private async qrChannelStatus(auth: ZapiChannelAuth) {
     const status = await this.gateway.channelStatus(auth);
     if (status.ok === false) {
       return failed(status.reason);
     }
-    if (!status.data.isQrWhatsapp) {
-      throw new BadRequestException(WRONG_CHANNEL_TYPE_MESSAGE);
-    }
     return status.data;
+  }
+
+  private async fetchGroups(auth: ZapiChannelAuth) {
+    const result = await this.gateway.listGroups(auth);
+    if (result.ok === false) {
+      return failed(result.reason);
+    }
+    return result.data;
   }
 
   private async assertNotAlreadyConnected(userId: string, channelId: string, groupId: string) {
     const existing = await this.connections.listCredentials(userId);
-    if (existing.some((c) => c.channelId === channelId && c.groupId === groupId)) {
+    if (existing.some((c) => c.channelId === channelId && sameGroup(c.groupId, groupId))) {
       throw new ConflictException('Este grupo já está conectado');
     }
   }

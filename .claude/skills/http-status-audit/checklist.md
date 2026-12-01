@@ -24,7 +24,6 @@ Onde: `modules/shared/filters/global-exception.filter.ts`, `catch` do diff.
 ## 3. Webhooks (o que o provedor recebe)
 Onde: `modules/payments/payments.controller.ts` (400) e `modules/payments/providers/` (401 e 503 na verificação), `modules/payments/payments.service.ts` (replay), `modules/telegram-bot/telegram-bot.controller.ts`, `modules/discord-bot/presentation/discord-bot.controller.ts`.
 
-- [ ] Mercado Pago: 400 sem `data.id`/`x-signature`/`x-request-id`; 401 com HMAC inválido; 503 sem segredo? (BR-PAY-004)
 - [ ] Evento válido já processado (replay) -> 200, para o provedor não reenviar? (BR-PAY-005)
 - [ ] Falha interna ao aplicar o efeito -> 5xx, para o provedor reenviar, e nunca 200 sem efeito? (BR-PAY-005)
 - [ ] Rotas com `@HttpCode(HttpStatus.OK)` (o default de `@Post` é 201)?
@@ -78,7 +77,7 @@ Guarda contra regressão; o status atual de cada regra está no catálogo.
 | BR-SEC-015 | `throw new XException(error.message)` ou `InternalServerErrorException` em `catch` | Deixar o `GlobalExceptionFilter` decidir |
 | BR-USER-002 | `ForbiddenException` quando o recurso é de outro usuário | 404 |
 | BR-LINK-002 | `res.redirect(` com destino vindo de `query`/`body` | Destino do banco, 302 |
-| BR-PAY-004 | Webhook do Mercado Pago devolvendo 400 para HMAC inválido ou 500 sem segredo | 401 e 503 |
+| BR-PAY-004 | Webhook da Stripe devolvendo 400 para assinatura inválida ou 500 sem segredo | 401 e 503 |
 | BR-PAY-005 | `return` 200 antes de aplicar o efeito, ou 4xx para evento válido repetido | 200 só com efeito aplicado ou replay |
 | BR-SEC-012 | `origin: '*'` ou `origin: true` com `credentials: true` | Só `FRONTEND_URL` |
 | BR-AUTH-002 | `res.cookie(` de sessão sem `httpOnly`, `secure` ou `sameSite` | Os três |

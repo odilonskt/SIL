@@ -20,6 +20,12 @@ const EMAIL_TYPES: EmailType[] = [
   'status.subscription-confirmed',
   'status.update',
   'telegram.link-code',
+  'billing.payment-approved',
+  'billing.payment-failed',
+  'billing.plan-changed',
+  'billing.subscription-expiring',
+  'billing.subscription-expired',
+  'billing.subscription-canceled',
 ];
 
 function baseData(type: EmailType, overrides: Partial<EmailJobData> = {}): EmailJobData {

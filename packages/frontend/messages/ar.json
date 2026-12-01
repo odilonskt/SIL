@@ -41,7 +41,11 @@
     "mobileNav": "الرئيسية للجوال",
     "pricing": "الأسعار",
     "faq": "الأسئلة الشائعة",
-    "brandTagline": "التسويق بالعمولة على الطيار الآلي"
+    "brandTagline": "التسويق بالعمولة على الطيار الآلي",
+    "themeLabel": "السمة",
+    "themeSystem": "النظام",
+    "themeLight": "فاتح",
+    "themeDark": "داكن"
   },
   "Hero": {
     "eyebrow": "روابط الأفلييت والأتمتة والتحليلات في لوحة تحكم واحدة",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "توزيع النقرات بين المتاجر",
     "marketplaceEmptyTitle": "لم تُسجَّل أي نقرات بعد",
     "marketplaceEmptyHint": "أنشئ حملات وولّد نقرات لعرض التحليل",
-    "categoryTitle": "النقرات حسب الفئة",
-    "categorySubtitle": "توزيع النقرات بين فئات المنتجات",
-    "categoryEmptyTitle": "لا توجد نقرات حسب الفئة بعد",
-    "categoryEmptyHint": "ولّد نقرات على روابط المنتجات لمعرفة الفئات الأفضل أداءً",
     "marketplaceUnknown": "غير معروف",
     "marketplaceSummary": "ملخص",
     "clicksLabel": "النقرات",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "المنتجات الأكثر نقرًا",
     "topProductsEmptyTitle": "لا توجد منتجات منقورة بعد",
     "topProductsEmptyHint": "ستظهر المنتجات الأكثر نقرًا هنا",
-    "topProductsDistribution": "التوزيع",
     "loadError": "تعذر تحميل البيانات. حاول مرة أخرى.",
     "retry": "إعادة المحاولة",
     "planUnavailable": "متاح في الباقات التي تتضمن الأتمتة.",
@@ -626,6 +625,7 @@
     "form": {
       "newTitle": "قسيمة جديدة",
       "editTitle": "تعديل القسيمة",
+      "dialogDescription": "املأ بيانات القسيمة ثم احفظها.",
       "marketplace": "المتجر",
       "code": "الرمز",
       "title": "العنوان",
@@ -825,7 +825,32 @@
   "DashboardHome": {
     "greeting": "مرحبًا، {name}",
     "overview": "نظرة عامة",
-    "subtitle": "تحليلات الأفلييت في الوقت الفعلي"
+    "subtitle": "تحليلات الأفلييت في الوقت الفعلي",
+    "planTitle": "خطتك",
+    "planNone": "لا توجد خطة نشطة",
+    "planStatus": {
+      "ACTIVE": "نشطة",
+      "CANCELED": "ملغاة",
+      "EXPIRED": "منتهية",
+      "INACTIVE": "غير نشطة"
+    },
+    "planSeePlans": "عرض الخطط",
+    "planStartingAt": "ابتداءً من {price} شهريًا",
+    "planPrice": "{cycle, select, YEARLY {{price} سنويًا} other {{price} شهريًا}}",
+    "planOnRequest": "عند الطلب",
+    "planExpires": "تاريخ الانتهاء: {date}",
+    "planManage": "إدارة الخطة",
+    "planError": "تعذّر تحميل خطتك. تحقق من اتصالك وحاول مرة أخرى.",
+    "retry": "حاول مرة أخرى",
+    "botsTitle": "بوتات واتساب",
+    "botsConnected": "متصل",
+    "botsDisconnected": "غير متصل",
+    "botsConnectedHint": "رقمك جاهز للنشر في المجموعات.",
+    "botsDisconnectedHint": "اربط رقمك للنشر في المجموعات.",
+    "botsOpen": "فتح البوتات",
+    "botsSafety": "حدود الإرسال تحمي رقمك؛ فهي تقلل المخاطر لكنها لا تضمن السلامة.",
+    "botsError": "تعذّر التحقق من اتصال واتساب. حاول مرة أخرى.",
+    "firstLink": "أنشئ أول رابط"
   },
   "Auth": {
     "common": {
@@ -835,7 +860,8 @@
       "showPassword": "إظهار كلمة المرور",
       "hidePassword": "إخفاء كلمة المرور",
       "orContinue": "أو تابع باستخدام",
-      "emailInvalid": "البريد الإلكتروني غير صالح"
+      "emailInvalid": "البريد الإلكتروني غير صالح",
+      "continueWith": "المتابعة باستخدام {provider}"
     },
     "login": {
       "title": "مرحبًا بعودتك",
@@ -849,7 +875,10 @@
       "passwordRequired": "كلمة المرور مطلوبة",
       "invalidCredentials": "بيانات الدخول غير صحيحة",
       "failed": "تعذّر تسجيل الدخول الآن. حاول مرة أخرى بعد قليل.",
-      "oauthUnavailable": "تعذّرت المتابعة مع هذا المزوّد. جرّب تسجيل الدخول بالبريد الإلكتروني وكلمة المرور."
+      "oauthUnavailable": "تعذّرت المتابعة مع هذا المزوّد. جرّب تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.",
+      "registeredNotice": "تم إنشاء حسابك. أرسلنا رابطًا لتأكيد بريدك الإلكتروني: افتحه ثم سجّل الدخول هنا.",
+      "verifyNotice": "أكّد بريدك الإلكتروني قبل تسجيل الدخول. عند الحاجة أعدنا إرسال الرابط إلى صندوق الوارد.",
+      "orEmail": "أو تابع باستخدام البريد الإلكتروني"
     },
     "twoFactor": {
       "title": "التحقق بخطوتين",
@@ -931,6 +960,13 @@
       "submitting": "جارٍ إعادة التعيين...",
       "submit": "إعادة تعيين كلمة المرور",
       "failed": "تعذّرت إعادة تعيين كلمة المرور"
+    },
+    "verifyEmail": {
+      "title": "تأكيد البريد الإلكتروني",
+      "verifying": "جارٍ تأكيد بريدك الإلكتروني...",
+      "success": "تم تأكيد البريد الإلكتروني. يمكنك تسجيل الدخول الآن.",
+      "invalid": "الرابط غير صالح أو منتهي. سجّل الدخول ببريدك وكلمة المرور للحصول على رابط جديد.",
+      "goLogin": "الذهاب إلى تسجيل الدخول"
     }
   },
   "Activity": {
@@ -951,6 +987,215 @@
       "TELEGRAM_UNLINKED": "تم فصل Telegram",
       "SUPPORT_TICKET_CREATED": "تم فتح تذكرة",
       "SUPPORT_TICKET_UPDATED": "تم تحديث التذكرة"
+    }
+  },
+  "Common": {
+    "cancel": "إلغاء"
+  },
+  "Platforms": {
+    "TELEGRAM": "Telegram",
+    "DISCORD": "Discord",
+    "WHATSAPP": "WhatsApp",
+    "WHATSAPP_ZAPI": "واتساب (المجموعات)",
+    "WHATSAPP_ASSISTED": "واتساب (إرسال مساعد)",
+    "INSTAGRAM": "Instagram (Meta)",
+    "X": "X (Twitter)",
+    "TIKTOK_SHOP": "TikTok Shop",
+    "POSTIZ": "Postiz",
+    "WECHAT": "ويتشات (الصين)",
+    "WEIBO": "ويبو (الصين)",
+    "VK": "VK (روسيا/أوروبا الشرقية)",
+    "LINE": "LINE (اليابان/آسيا)",
+    "NOTION": "Notion"
+  },
+  "PlanTiers": {
+    "FREE": "مجاني",
+    "STARTER": "المبتدئ",
+    "PRO": "المحترف",
+    "BUSINESS": "الوكالة",
+    "ENTERPRISE": "المؤسسات"
+  },
+  "AssistedPosts": {
+    "title": "في انتظار إرسالك",
+    "intro": "لا ينشر النظام في هذه المجموعات. افتح الرسالة في واتساب، واختر المجموعة، وأرسلها ثم أكّد هنا.",
+    "imageNote": "الصورة لا تُرسل مع الرابط: نزّلها وأرفقها في المحادثة.",
+    "downloadImage": "تنزيل الصورة",
+    "openWhatsapp": "فتح في واتساب",
+    "copied": "تم النسخ",
+    "copy": "نسخ",
+    "sent": "تم الإرسال",
+    "loadError": "حدث خطأ أثناء تحميل الإرسالات المساعدة",
+    "copyError": "تعذّر النسخ. حدّد النص وانسخه يدويًا.",
+    "confirmError": "حدث خطأ أثناء تأكيد الإرسال",
+    "targetNotFound": "لم يتم العثور على الوجهة. حدّث الصفحة.",
+    "alreadyConfirmed": "تم تأكيد هذا الإرسال بالفعل.",
+    "connectionNote": "بدون بيانات اعتماد: يُعدّ النظام الرسالة وترسلها أنت من واتساب الخاص بك في المجموعة التي تختارها. لا يُحتسب الإرسال منجزًا إلا بعد أن تؤكده."
+  },
+  "BotTemplates": {
+    "gallery": {
+      "loadError": "حدث خطأ أثناء تحميل البوتات",
+      "planNone": "خطتك لا تتضمن بوتات جاهزة.",
+      "planUsage": "تستخدم {used} من {limit} بوتات في خطتك. عند بلوغ حدود الإرسال يتوقف البوت مؤقتًا ويستأنف تلقائيًا دون أن يفشل.",
+      "empty": "لا توجد بوتات متاحة لخطتك حاليًا.",
+      "every": "كل {minutes} دقيقة",
+      "minDiscount": "خصم يبدأ من {percent}%",
+      "use": "استخدام هذا البوت"
+    },
+    "wizard": {
+      "notFound": "لم يتم العثور على البوت أو المجموعة. حدّث الصفحة وحاول مرة أخرى.",
+      "loadError": "حدث خطأ أثناء تحميل مجموعاتك",
+      "createError": "حدث خطأ أثناء إنشاء البوت",
+      "createdTitle": "تم إنشاء البوت كمسودة",
+      "createdBody": "لم تنشر الحملة <strong>{name}</strong> أي شيء بعد. راجعها وفعّلها في <link>الأتمتة</link>.",
+      "back": "العودة إلى البوتات",
+      "title": "استخدام البوت: {name}",
+      "interval": "ينشر كل {minutes} دقيقة ضمن حدود خطتك.",
+      "step1": "1. اختر المجموعة",
+      "chosen": "تم الاختيار",
+      "useGroup": "استخدام هذه المجموعة",
+      "newGroup": "ربط مجموعة جديدة",
+      "creating": "جارٍ الإنشاء...",
+      "create": "إنشاء البوت",
+      "cancel": "إلغاء"
+    },
+    "analytics": {
+      "weekly": "آخر 7 أيام",
+      "monthly": "آخر 30 يومًا",
+      "loadError": "حدث خطأ أثناء تحميل تحليلات البوتات",
+      "title": "أداء بوتاتك",
+      "loading": "جارٍ تحميل التحليلات",
+      "none": "لم تفعّل أي بوت بعد.",
+      "sent": "الإرسالات",
+      "clicks": "النقرات",
+      "perSent": "النقرات لكل إرسال",
+      "topProducts": "المنتجات الأكثر نقرًا",
+      "clickCount": "{count, plural, =0 {لا نقرات} one {نقرة واحدة} two {نقرتان} few {# نقرات} many {# نقرة} other {# نقرة}}"
+    },
+    "admin": {
+      "clientFallback": "العميل {id}",
+      "loadError": "حدث خطأ أثناء تحميل البوتات الجاهزة",
+      "updateError": "حدث خطأ أثناء تحديث البوت",
+      "deleteError": "حدث خطأ أثناء حذف البوت",
+      "loading": "جارٍ التحميل",
+      "emptyFiltered": "لا توجد بوتات تطابق هذه الفلاتر",
+      "clearFilters": "مسح الفلاتر",
+      "empty": "لم يتم إنشاء أي بوت جاهز بعد. استخدم \"بوت جديد\" للبدء.",
+      "custom": "مخصص ({owner})",
+      "generic": "عام من SIL",
+      "plan": "خطة {tier}",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "actionsOf": "إجراءات {name}",
+      "edit": "تعديل",
+      "activate": "تفعيل",
+      "deactivate": "إيقاف",
+      "delete": "حذف",
+      "title": "البوتات الجاهزة",
+      "newBot": "بوت جديد",
+      "filterKind": "النوع",
+      "filterStatus": "الحالة",
+      "filterTier": "الحد الأدنى للخطة",
+      "all": "الكل",
+      "kindGeneric": "العامة من SIL",
+      "kindCustom": "المخصصة",
+      "statusActive": "النشطة",
+      "statusInactive": "غير النشطة",
+      "deleteTitle": "حذف {name}؟",
+      "deleteTitleFallback": "حذف البوت؟",
+      "deleteDescription": "تستمر الحملات التي أُنشئت بهذا البوت، ويختفي البوت من المعرض."
+    },
+    "form": {
+      "noUsers": "لم يتم العثور على مستخدمين",
+      "searchError": "حدث خطأ أثناء البحث عن المستخدمين",
+      "ownerGeneric": "عام من SIL (ينطبق على الجميع)",
+      "clientFallback": "العميل {id}",
+      "owner": "مالك البوت",
+      "ownerSearch": "ابحث عن عميل بالاسم أو البريد الإلكتروني",
+      "search": "بحث",
+      "makeGeneric": "جعله عامًا",
+      "categoriesError": "حدث خطأ أثناء تحميل الفئات",
+      "saveError": "حدث خطأ أثناء حفظ البوت",
+      "titleEdit": "تعديل بوت جاهز",
+      "titleNew": "بوت جاهز جديد",
+      "description": "قالب يفعّله العميل من معرض البوتات الجاهزة. بدون مالك، ينطبق البوت على جميع عملاء الخطة.",
+      "name": "الاسم",
+      "descriptionLabel": "الوصف",
+      "body": "النص (المتغيرات: {variables})",
+      "example": "مثال (منتج وهمي)",
+      "exampleName": "سماعات بلوتوث تجريبية",
+      "exampleMarketplace": "المتجر الإلكتروني",
+      "categories": "الفئات",
+      "platforms": "المنصات",
+      "minTier": "الحد الأدنى للخطة",
+      "approval": "الموافقة",
+      "approvalModes": {
+        "AUTOMATIC": "تلقائي",
+        "SEMI_AUTOMATIC": "شبه تلقائي (يتطلب موافقة)",
+        "MANUAL": "يدوي"
+      },
+      "fieldInterval": "الفاصل (بالدقائق، 5 كحد أدنى)",
+      "fieldCooldown": "عدم تكرار المنتج لمدة (ساعات)",
+      "fieldMinPrice": "الحد الأدنى للسعر (اختياري)",
+      "fieldMaxPrice": "الحد الأقصى للسعر (اختياري)",
+      "fieldMinDiscount": "الحد الأدنى للخصم % (اختياري)",
+      "fieldMinRating": "الحد الأدنى للتقييم من 0 إلى 5 (اختياري)",
+      "activeLabel": "نشط (يظهر في معرض العملاء)",
+      "cancel": "إلغاء",
+      "saving": "جارٍ الحفظ...",
+      "save": "حفظ",
+      "validation": {
+        "nameRequired": "أعطِ البوت اسمًا",
+        "nameMax": "الاسم بحد أقصى {max} حرفًا",
+        "descriptionMax": "الوصف بحد أقصى {max} حرفًا",
+        "bodyRequired": "اكتب النص",
+        "bodyMax": "النص بحد أقصى {max} حرفًا",
+        "categoryRequired": "اختر فئة واحدة على الأقل",
+        "platformRequired": "اختر منصة واحدة على الأقل",
+        "intervalMin": "الحد الأدنى للفاصل هو {min} دقائق",
+        "cooldownRange": "التكرار: من {min} إلى {max} ساعة",
+        "labelMinPrice": "الحد الأدنى للسعر",
+        "labelMaxPrice": "الحد الأقصى للسعر",
+        "labelMinDiscount": "الحد الأدنى للخصم",
+        "labelMinRating": "الحد الأدنى للتقييم",
+        "outOfRange": "{label}: القيمة خارج الحد المسموح",
+        "outOfRangeWithLimits": "{label}: القيمة خارج الحد المسموح (من {min} إلى {max})"
+      }
+    }
+  },
+  "Credentials": {
+    "show": "إظهار {field}",
+    "opensNewTab": "(يفتح في علامة تبويب جديدة)",
+    "marketplaces": "المتاجر",
+    "channels": "القنوات",
+    "channelsTitle": "قنوات النشر",
+    "channelsHint": "تُطلب مفاتيح كل قناة عند ربطها، مع الخطوات الخاصة بتلك القناة.",
+    "connectChannel": "ربط قناة",
+    "needName": "أعطِ هذا الاتصال اسمًا",
+    "helpWhere": "احصل على المفتاح من لوحة الشركاء التابعين في {store}.",
+    "helpLink": "أين أجده",
+    "fillRequired": "املأ جميع الحقول المطلوبة للحفظ.",
+    "saved": "{store}: تم حفظ البيانات.",
+    "savedMasked": "{store}: تم حفظ المفتاح ({mask}). حفاظًا على أمانك، لن يُعرض مرة أخرى."
+  },
+  "Zapi": {
+    "loadError": "تعذر تحميل اتصال واتساب.",
+    "retry": "حاول مرة أخرى",
+    "planTitle": "النشر في مجموعات واتساب غير مشمول في خطتك",
+    "planBody": "هذه الميزة جزء من الخطط التي تتضمن الإرسال إلى مجموعات واتساب. تستمر القنوات الأخرى في العمل كالمعتاد.",
+    "seePlans": "عرض الخطط",
+    "qrNeedsConsent": "اقبل تنبيه المخاطر (الخطوة 1) لتفعيل رمز QR.",
+    "groupNeedsPairing": "اربط الرقم (الخطوة 2) لتفعيل هذه الخطوة.",
+    "groupNeedsId": "أدخل معرّف المجموعة.",
+    "groupIdInvalid": "يجب أن يتكون معرّف المجموعة من 5 إلى 100 حرف: أحرف وأرقام و@ ونقطة وشرطة وشرطة سفلية.",
+    "groupNeedsLabel": "أعطِ هذا الاتصال اسمًا.",
+    "protection": {
+      "title": "حماية الرقم",
+      "intro": "تقلل هذه القواعد من خطر حظر الرقم، لكنها لا تضمن عدم حظره.",
+      "daily": "حتى {count} رسالة يوميًا في خطتك (بتوقيت برازيليا).",
+      "hourly": "حتى {count} رسالة في الساعة لكل قناة.",
+      "gap": "ما لا يقل عن {seconds} ثانية بين الرسائل، بالإضافة إلى تباين عشوائي يصل إلى {jitter} ثانية.",
+      "quiet": "لا إرسال بين {start} و{end} (ساعات الهدوء الليلية).",
+      "warmup": "رقم جديد: حتى {count} رسالة يوميًا خلال أول {days} أيام (فترة التسخين)."
     }
   }
 }

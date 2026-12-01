@@ -41,7 +41,11 @@
     "mobileNav": "移动主导航",
     "pricing": "价格",
     "faq": "常见问题",
-    "brandTagline": "联盟推广，自动运行"
+    "brandTagline": "联盟推广，自动运行",
+    "themeLabel": "主题",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "各市场的点击分布",
     "marketplaceEmptyTitle": "尚无点击记录",
     "marketplaceEmptyHint": "创建活动并产生点击后即可查看分析",
-    "categoryTitle": "各品类点击数",
-    "categorySubtitle": "各商品品类的点击分布",
-    "categoryEmptyTitle": "尚无品类点击记录",
-    "categoryEmptyHint": "商品链接产生点击后，即可查看哪些品类表现最好",
     "marketplaceUnknown": "未知",
     "marketplaceSummary": "摘要",
     "clicksLabel": "点击",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "点击最多的商品",
     "topProductsEmptyTitle": "尚无被点击的商品",
     "topProductsEmptyHint": "点击最多的商品将显示在这里",
-    "topProductsDistribution": "分布",
     "loadError": "无法加载数据，请重试。",
     "retry": "重试",
     "planUnavailable": "包含自动化的套餐可用。",
@@ -626,6 +625,7 @@
     "form": {
       "newTitle": "新建优惠券",
       "editTitle": "编辑优惠券",
+      "dialogDescription": "填写优惠券信息并保存。",
       "marketplace": "市场",
       "code": "代码",
       "title": "标题",
@@ -825,7 +825,32 @@
   "DashboardHome": {
     "greeting": "你好，{name}",
     "overview": "概览",
-    "subtitle": "实时联盟数据分析"
+    "subtitle": "实时联盟数据分析",
+    "planTitle": "您的套餐",
+    "planNone": "没有有效套餐",
+    "planStatus": {
+      "ACTIVE": "有效",
+      "CANCELED": "已取消",
+      "EXPIRED": "已过期",
+      "INACTIVE": "未激活"
+    },
+    "planSeePlans": "查看套餐",
+    "planStartingAt": "每月 {price} 起",
+    "planPrice": "{cycle, select, YEARLY {每年 {price}} other {每月 {price}}}",
+    "planOnRequest": "按需报价",
+    "planExpires": "到期日：{date}",
+    "planManage": "管理套餐",
+    "planError": "无法加载您的套餐。请检查网络后重试。",
+    "retry": "重试",
+    "botsTitle": "WhatsApp 机器人",
+    "botsConnected": "已连接",
+    "botsDisconnected": "未连接",
+    "botsConnectedHint": "您的号码已可向群组发布。",
+    "botsDisconnectedHint": "连接您的号码以向群组发布。",
+    "botsOpen": "打开机器人",
+    "botsSafety": "发送限制可保护您的号码；它能降低风险，但不能保证安全。",
+    "botsError": "无法检查 WhatsApp 连接。请重试。",
+    "firstLink": "生成第一个链接"
   },
   "Auth": {
     "common": {
@@ -835,7 +860,8 @@
       "showPassword": "显示密码",
       "hidePassword": "隐藏密码",
       "orContinue": "或使用以下方式继续",
-      "emailInvalid": "邮箱格式无效"
+      "emailInvalid": "邮箱格式无效",
+      "continueWith": "使用 {provider} 继续"
     },
     "login": {
       "title": "欢迎回来",
@@ -849,7 +875,10 @@
       "passwordRequired": "请输入密码",
       "invalidCredentials": "凭据无效",
       "failed": "暂时无法登录，请稍后重试。",
-      "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。"
+      "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。",
+      "registeredNotice": "账号已创建。我们已发送邮箱确认链接：请先打开链接，再在此登录。",
+      "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。",
+      "orEmail": "或使用邮箱继续"
     },
     "twoFactor": {
       "title": "两步验证",
@@ -931,6 +960,13 @@
       "submitting": "正在重置...",
       "submit": "重置密码",
       "failed": "无法重置密码"
+    },
+    "verifyEmail": {
+      "title": "确认邮箱",
+      "verifying": "正在确认您的邮箱...",
+      "success": "邮箱已确认，现在可以登录。",
+      "invalid": "链接无效或已过期。请用邮箱和密码登录以获取新链接。",
+      "goLogin": "前往登录"
     }
   },
   "Activity": {
@@ -951,6 +987,215 @@
       "TELEGRAM_UNLINKED": "已断开 Telegram",
       "SUPPORT_TICKET_CREATED": "已创建工单",
       "SUPPORT_TICKET_UPDATED": "工单已更新"
+    }
+  },
+  "Common": {
+    "cancel": "取消"
+  },
+  "Platforms": {
+    "TELEGRAM": "Telegram",
+    "DISCORD": "Discord",
+    "WHATSAPP": "WhatsApp",
+    "WHATSAPP_ZAPI": "WhatsApp(群组)",
+    "WHATSAPP_ASSISTED": "WhatsApp(辅助发送)",
+    "INSTAGRAM": "Instagram (Meta)",
+    "X": "X (Twitter)",
+    "TIKTOK_SHOP": "TikTok Shop",
+    "POSTIZ": "Postiz",
+    "WECHAT": "微信(中国)",
+    "WEIBO": "微博(中国)",
+    "VK": "VK(俄罗斯/东欧)",
+    "LINE": "LINE(日本/亚洲)",
+    "NOTION": "Notion"
+  },
+  "PlanTiers": {
+    "FREE": "免费",
+    "STARTER": "入门版",
+    "PRO": "专业版",
+    "BUSINESS": "机构版",
+    "ENTERPRISE": "企业版"
+  },
+  "AssistedPosts": {
+    "title": "等待你发送",
+    "intro": "系统不会在这些群组中发布。请在 WhatsApp 中打开,选择群组并发送,然后在此处确认。",
+    "imageNote": "图片不包含在链接中:请下载后附加到对话中。",
+    "downloadImage": "下载图片",
+    "openWhatsapp": "在 WhatsApp 中打开",
+    "copied": "已复制",
+    "copy": "复制",
+    "sent": "我已发送",
+    "loadError": "加载辅助发送时出错",
+    "copyError": "无法复制。请选中文本后手动复制。",
+    "confirmError": "确认发送时出错",
+    "targetNotFound": "未找到目标。请刷新页面。",
+    "alreadyConfirmed": "此发送已确认。",
+    "connectionNote": "无需凭据:系统生成消息,由你通过自己的 WhatsApp 发送到所选群组。只有在你确认后,该发送才算完成。"
+  },
+  "BotTemplates": {
+    "gallery": {
+      "loadError": "加载机器人时出错",
+      "planNone": "你的套餐不包含现成机器人。",
+      "planUsage": "你的套餐共有 {limit} 个机器人,已使用 {used} 个。达到发送上限时,机器人会暂停并自动恢复,不会失败。",
+      "empty": "你的套餐目前没有可用的机器人。",
+      "every": "每 {minutes} 分钟",
+      "minDiscount": "折扣 {percent}% 起",
+      "use": "使用此机器人"
+    },
+    "wizard": {
+      "notFound": "未找到机器人或群组。请刷新页面后重试。",
+      "loadError": "加载你的群组时出错",
+      "createError": "创建机器人时出错",
+      "createdTitle": "机器人已创建为草稿",
+      "createdBody": "活动 <strong>{name}</strong> 尚未发布任何内容。请检查后在<link>自动化</link>中启用。",
+      "back": "返回机器人列表",
+      "title": "使用机器人:{name}",
+      "interval": "在套餐限额内,每 {minutes} 分钟发布一次。",
+      "step1": "1. 选择群组",
+      "chosen": "已选择",
+      "useGroup": "使用此群组",
+      "newGroup": "连接新群组",
+      "creating": "正在创建...",
+      "create": "创建机器人",
+      "cancel": "取消"
+    },
+    "analytics": {
+      "weekly": "最近 7 天",
+      "monthly": "最近 30 天",
+      "loadError": "加载机器人分析时出错",
+      "title": "你的机器人表现",
+      "loading": "正在加载分析",
+      "none": "你还没有启用任何机器人。",
+      "sent": "发送数",
+      "clicks": "点击数",
+      "perSent": "每次发送的点击数",
+      "topProducts": "点击最多的商品",
+      "clickCount": "{count} 次点击"
+    },
+    "admin": {
+      "clientFallback": "客户 {id}",
+      "loadError": "加载现成机器人时出错",
+      "updateError": "更新机器人时出错",
+      "deleteError": "删除机器人时出错",
+      "loading": "正在加载",
+      "emptyFiltered": "没有符合这些筛选条件的机器人",
+      "clearFilters": "清除筛选",
+      "empty": "尚未创建任何现成机器人。请点击“新建机器人”开始。",
+      "custom": "定制({owner})",
+      "generic": "SIL 通用",
+      "plan": "{tier}套餐",
+      "active": "已启用",
+      "inactive": "已停用",
+      "actionsOf": "{name} 的操作",
+      "edit": "编辑",
+      "activate": "启用",
+      "deactivate": "停用",
+      "delete": "删除",
+      "title": "现成机器人",
+      "newBot": "新建机器人",
+      "filterKind": "类型",
+      "filterStatus": "状态",
+      "filterTier": "最低套餐",
+      "all": "全部",
+      "kindGeneric": "SIL 通用",
+      "kindCustom": "定制",
+      "statusActive": "已启用",
+      "statusInactive": "已停用",
+      "deleteTitle": "删除 {name}?",
+      "deleteTitleFallback": "删除该机器人?",
+      "deleteDescription": "已使用此机器人创建的活动将继续运行;该机器人将从图库中消失。"
+    },
+    "form": {
+      "noUsers": "未找到用户",
+      "searchError": "搜索用户时出错",
+      "ownerGeneric": "SIL 通用(适用于所有人)",
+      "clientFallback": "客户 {id}",
+      "owner": "机器人所有者",
+      "ownerSearch": "按姓名或邮箱搜索客户",
+      "search": "搜索",
+      "makeGeneric": "设为通用",
+      "categoriesError": "加载分类时出错",
+      "saveError": "保存机器人时出错",
+      "titleEdit": "编辑现成机器人",
+      "titleNew": "新建现成机器人",
+      "description": "客户在现成机器人图库中启用的模板。未指定所有者时,该机器人适用于套餐内的所有客户。",
+      "name": "名称",
+      "descriptionLabel": "描述",
+      "body": "文本(变量:{variables})",
+      "example": "示例(虚构商品)",
+      "exampleName": "示例蓝牙耳机",
+      "exampleMarketplace": "电商平台",
+      "categories": "分类",
+      "platforms": "平台",
+      "minTier": "最低套餐",
+      "approval": "审批",
+      "approvalModes": {
+        "AUTOMATIC": "自动",
+        "SEMI_AUTOMATIC": "半自动(需要审批)",
+        "MANUAL": "手动"
+      },
+      "fieldInterval": "间隔(分钟,最少 5)",
+      "fieldCooldown": "同一商品不重复间隔(小时)",
+      "fieldMinPrice": "最低价格(可选)",
+      "fieldMaxPrice": "最高价格(可选)",
+      "fieldMinDiscount": "最低折扣 %(可选)",
+      "fieldMinRating": "最低评分 0 到 5(可选)",
+      "activeLabel": "启用(显示在客户图库中)",
+      "cancel": "取消",
+      "saving": "正在保存...",
+      "save": "保存",
+      "validation": {
+        "nameRequired": "请为机器人命名",
+        "nameMax": "名称最多 {max} 个字符",
+        "descriptionMax": "描述最多 {max} 个字符",
+        "bodyRequired": "请填写文本",
+        "bodyMax": "文本最多 {max} 个字符",
+        "categoryRequired": "请至少选择一个分类",
+        "platformRequired": "请至少选择一个平台",
+        "intervalMin": "最短间隔为 {min} 分钟",
+        "cooldownRange": "重复:{min} 至 {max} 小时",
+        "labelMinPrice": "最低价格",
+        "labelMaxPrice": "最高价格",
+        "labelMinDiscount": "最低折扣",
+        "labelMinRating": "最低评分",
+        "outOfRange": "{label}:数值超出限制",
+        "outOfRangeWithLimits": "{label}:数值超出限制({min} 至 {max})"
+      }
+    }
+  },
+  "Credentials": {
+    "show": "显示{field}",
+    "opensNewTab": "(在新标签页中打开)",
+    "marketplaces": "电商平台",
+    "channels": "渠道",
+    "channelsTitle": "发布渠道",
+    "channelsHint": "各渠道的密钥会在连接该渠道时填写,并附有该渠道自己的操作步骤。",
+    "connectChannel": "连接渠道",
+    "needName": "请为此连接起一个名称",
+    "helpWhere": "请在{store}的联盟后台获取密钥。",
+    "helpLink": "在哪里找",
+    "fillRequired": "请填写所有必填项后再保存。",
+    "saved": "{store}:已保存。",
+    "savedMasked": "{store}:密钥已保存({mask})。出于安全考虑,不会再次显示。"
+  },
+  "Zapi": {
+    "loadError": "无法加载 WhatsApp 连接。",
+    "retry": "重试",
+    "planTitle": "您的套餐不包含 WhatsApp 群组发布",
+    "planBody": "此功能属于包含 WhatsApp 群组发送的套餐。其他渠道仍可正常使用。",
+    "seePlans": "查看套餐",
+    "qrNeedsConsent": "请先接受风险提示(第 1 步)以启用二维码。",
+    "groupNeedsPairing": "请先连接号码(第 2 步)以启用此步骤。",
+    "groupNeedsId": "请填写群组标识。",
+    "groupIdInvalid": "群组标识为 5 到 100 个字符,可使用字母、数字、@、点、连字符或下划线。",
+    "groupNeedsLabel": "请为此连接起一个名称。",
+    "protection": {
+      "title": "号码保护",
+      "intro": "这些规则可以降低号码被封的风险,但不能保证号码不会被封。",
+      "daily": "您的套餐每天最多发送 {count} 条(巴西利亚时间)。",
+      "hourly": "每个渠道每小时最多发送 {count} 条。",
+      "gap": "两次发送之间至少间隔 {seconds} 秒,另加最多 {jitter} 秒的随机波动。",
+      "quiet": "{start} 至 {end} 不发送(夜间静默)。",
+      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。"
     }
   }
 }

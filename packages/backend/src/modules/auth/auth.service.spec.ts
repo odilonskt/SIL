@@ -1,16 +1,13 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '../../../generated/prisma/client';
 import { AuthService } from './auth.service';
 import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { AvatarStorageService } from './avatar-storage.service';
 import { TwoFactorService } from './two-factor.service';
 import { hashPassword } from './utils/password.util';
@@ -29,9 +26,22 @@ interface PrismaMock {
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaMock;
-  let mailService: { sendPasswordChangedEmail: MockFn; sendNewDeviceLoginEmail: MockFn };
+  let mailService: {
+    sendPasswordChangedEmail: MockFn;
+    sendNewDeviceLoginEmail: MockFn;
+    sendEmailVerificationEmail: MockFn;
+    sendAccountExistsEmail: MockFn;
+  };
   let twoFactorService: { verifyCode: MockFn };
   let jwtService: { sign: MockFn; verify: MockFn };
+  let assignFreePlan: MockFn;
+  let redis: {
+    claimOnce: MockFn;
+    getCounter: MockFn;
+    incrementCounter: MockFn;
+    deleteKeys: MockFn;
+  };
+  let configGet: MockFn;
 
   beforeEach(async () => {
     prisma = {
@@ -45,8 +55,18 @@ describe('AuthService', () => {
     mailService = {
       sendPasswordChangedEmail: jest.fn(),
       sendNewDeviceLoginEmail: jest.fn(),
+      sendEmailVerificationEmail: jest.fn(),
+      sendAccountExistsEmail: jest.fn(),
     };
     twoFactorService = { verifyCode: jest.fn() };
+    assignFreePlan = jest.fn();
+    redis = {
+      claimOnce: jest.fn().mockResolvedValue(true),
+      getCounter: jest.fn().mockResolvedValue(0),
+      incrementCounter: jest.fn().mockResolvedValue(1),
+      deleteKeys: jest.fn(),
+    };
+    configGet = jest.fn().mockReturnValue('test-secret');
     jwtService = {
       sign: jest.fn().mockReturnValue('signed.jwt.token'),
       verify: jest.fn().mockReturnValue({ sub: 'user-1', purpose: '2fa-pending' }),
@@ -57,9 +77,10 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: prisma },
         { provide: JwtService, useValue: jwtService },
-        { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('test-secret') } },
+        { provide: ConfigService, useValue: { get: configGet } },
         { provide: MailService, useValue: mailService },
-        { provide: PlanAccessService, useValue: { assignFreePlan: jest.fn() } },
+        { provide: RedisService, useValue: redis },
+        { provide: PlanAccessService, useValue: { assignFreePlan } },
         {
           provide: TwoFactorService,
           useValue: {
@@ -97,6 +118,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
       });
@@ -113,6 +135,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
         twoFactorSecret: 'encrypted-secret-ciphertext',
@@ -140,6 +163,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
         twoFactorEnabled: true,
@@ -160,6 +184,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
       });
@@ -185,6 +210,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
       });
@@ -207,6 +233,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: credentials.email,
         password: await hashPassword(credentials.password),
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
         twoFactorEnabled: false,
@@ -241,6 +268,35 @@ describe('AuthService', () => {
       const hashes = storedSessionHashes();
       expect(hashes).toHaveLength(2);
       expect(hashes[0]).not.toBe(hashes[1]);
+    });
+
+    it('sem JWT_EXPIRATION o JWT e a sessao duram 7 dias', async () => {
+      jest.useFakeTimers({
+        now: new Date('2026-10-26T12:00:00.000Z'),
+        doNotFake: ['setImmediate', 'nextTick'],
+      });
+      await loginToken();
+
+      expect(jwtService.sign.mock.calls[0][1]).toMatchObject({ expiresIn: '7d' });
+      expect(prisma.session.create.mock.calls[0][0].data.expiresAt).toEqual(
+        new Date('2026-11-02T12:00:00.000Z'),
+      );
+    });
+
+    it('JWT_EXPIRATION customizada vale para o JWT e para a sessao', async () => {
+      configGet.mockImplementation((key: string) =>
+        key === 'JWT_EXPIRATION' ? '1h' : 'test-secret',
+      );
+      jest.useFakeTimers({
+        now: new Date('2026-10-26T12:00:00.000Z'),
+        doNotFake: ['setImmediate', 'nextTick'],
+      });
+      await loginToken();
+
+      expect(jwtService.sign.mock.calls[0][1]).toMatchObject({ expiresIn: '1h' });
+      expect(prisma.session.create.mock.calls[0][0].data.expiresAt).toEqual(
+        new Date('2026-10-26T13:00:00.000Z'),
+      );
     });
 
     it('com o JwtService real, dois logins no mesmo segundo geram tokens diferentes', async () => {
@@ -280,6 +336,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: await hashPassword('senha-correta'),
+        emailVerifiedAt: new Date(),
         role: 'USER',
         name: 'User',
       });
@@ -295,12 +352,67 @@ describe('AuthService', () => {
   });
 
   describe('register', () => {
-    it('rejeita cadastro com e-mail já existente', async () => {
+    it('e-mail já cadastrado responde igual ao novo, avisa a conta e não cria usuário nem sessão', async () => {
       prisma.user.findUnique.mockResolvedValue({ id: 'existing-user' });
+      mailService.sendAccountExistsEmail.mockResolvedValue(undefined);
+
+      const result = await service.register({
+        email: 'dup@example.com',
+        password: 'secret1',
+        name: 'Dup',
+      });
+
+      expect(result).toEqual({ message: expect.any(String) });
+      expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(prisma.session.create).not.toHaveBeenCalled();
+      expect(mailService.sendAccountExistsEmail).toHaveBeenCalledWith(
+        'dup@example.com',
+        expect.stringContaining('/forgot-password'),
+      );
+    });
+
+    it('e-mail novo: mesma resposta, sem sessão e com o link de verificação enviado', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.create.mockResolvedValue({
+        id: 'new-user',
+        email: 'n@example.com',
+        profile: null,
+      });
+      prisma.auditLog.create.mockResolvedValue({});
+      mailService.sendEmailVerificationEmail.mockResolvedValue(undefined);
+
+      const novo = await service.register({
+        email: 'n@example.com',
+        password: 'secret1',
+        name: 'N',
+      });
+      prisma.user.findUnique.mockResolvedValue({ id: 'x' });
+      const existente = await service.register({
+        email: 'e@example.com',
+        password: 'secret1',
+        name: 'E',
+      });
+
+      expect(novo).toEqual(existente);
+      expect(novo).not.toHaveProperty('access_token');
+      expect(prisma.session.create).not.toHaveBeenCalled();
+      expect(prisma.user.create.mock.calls[0][0].data).not.toHaveProperty('emailVerifiedAt');
+      expect(mailService.sendEmailVerificationEmail).toHaveBeenCalledWith(
+        'n@example.com',
+        expect.stringContaining('/verify-email?token='),
+      );
+    });
+
+    it('corrida no mesmo e-mail (P2002) responde como já existente, nunca 500', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }),
+      );
+      mailService.sendAccountExistsEmail.mockResolvedValue(undefined);
 
       await expect(
-        service.register({ email: 'dup@example.com', password: 'x', name: 'Dup' }),
-      ).rejects.toThrow(ConflictException);
+        service.register({ email: 'r@example.com', password: 'secret1', name: 'R' }),
+      ).resolves.toEqual({ message: expect.any(String) });
     });
 
     describe('indicação (ref)', () => {
@@ -309,9 +421,14 @@ describe('AuthService', () => {
 
       beforeEach(() => {
         prisma.user.findUnique.mockResolvedValue(null);
-        prisma.user.create.mockResolvedValue({ id: 'new-user', profile: null });
+        prisma.user.create.mockResolvedValue({
+          id: 'new-user',
+          email: 'new@example.com',
+          profile: null,
+        });
         prisma.session.create.mockResolvedValue({});
         prisma.auditLog.create.mockResolvedValue({});
+        mailService.sendEmailVerificationEmail.mockResolvedValue(undefined);
       });
 
       it('grava ReferralSignup com ref de código ativo de outro usuário', async () => {
@@ -340,14 +457,14 @@ describe('AuthService', () => {
         'ref inexistente ou inativo (%j) conclui o cadastro sem signup',
         async (found) => {
           prisma.referralCode.findUnique.mockResolvedValue(found);
-          await expect(register('ABCDEFGH')).resolves.toHaveProperty('access_token');
+          await expect(register('ABCDEFGH')).resolves.toHaveProperty('message');
           expect(prisma.referralSignup.create).not.toHaveBeenCalled();
         },
       );
 
       it('falha ao gravar a indicação não quebra o cadastro', async () => {
         prisma.referralCode.findUnique.mockRejectedValue(new Error('db'));
-        await expect(register('ABCDEFGH')).resolves.toHaveProperty('access_token');
+        await expect(register('ABCDEFGH')).resolves.toHaveProperty('message');
       });
 
       it('sem ref não consulta indicação', async () => {
@@ -374,11 +491,132 @@ describe('AuthService', () => {
           email: 'o@example.com',
           name: 'O',
         } as never),
-      ).resolves.toHaveProperty('access_token');
+      ).resolves.toEqual({ requiresEmailVerification: true });
 
       expect(prisma.user.create).toHaveBeenCalled();
       expect(prisma.referralCode.findUnique).not.toHaveBeenCalled();
       expect(prisma.referralSignup.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('verificação de e-mail (#76)', () => {
+    const unverified = async () => ({
+      id: 'user-1',
+      email: 'user@example.com',
+      password: await hashPassword('senha-correta'),
+      emailVerifiedAt: null,
+      twoFactorEnabled: false,
+      profile: null,
+    });
+
+    it('senha correta com e-mail não verificado não abre sessão e reenvia o link', async () => {
+      prisma.user.findUnique.mockResolvedValue(await unverified());
+      mailService.sendEmailVerificationEmail.mockResolvedValue(undefined);
+
+      const result = await service.login({ email: 'user@example.com', password: 'senha-correta' });
+
+      expect(result).toEqual({ requiresEmailVerification: true });
+      expect(prisma.session.create).not.toHaveBeenCalled();
+      expect(redis.claimOnce).toHaveBeenCalledWith('auth:verify-resend:user-1', 300);
+      expect(mailService.sendEmailVerificationEmail).toHaveBeenCalledWith(
+        'user@example.com',
+        expect.stringContaining('/verify-email?token='),
+      );
+    });
+
+    it('dentro da janela de 5 min não reenvia o e-mail, mas continua barrando', async () => {
+      prisma.user.findUnique.mockResolvedValue(await unverified());
+      redis.claimOnce.mockResolvedValue(false);
+
+      const result = await service.login({ email: 'user@example.com', password: 'senha-correta' });
+
+      expect(result).toEqual({ requiresEmailVerification: true });
+      expect(mailService.sendEmailVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it('senha errada não revela se a conta está verificada', async () => {
+      prisma.user.findUnique.mockResolvedValue(await unverified());
+
+      await expect(
+        service.login({ email: 'user@example.com', password: 'errada' }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mailService.sendEmailVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    describe('verifyEmail', () => {
+      const claims = { sub: 'user-1', email: 'user@example.com', purpose: 'email-verify' };
+
+      it('preenche emailVerifiedAt, atribui o plano FREE e não abre sessão', async () => {
+        jwtService.verify.mockReturnValue(claims);
+        prisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          email: 'user@example.com',
+          emailVerifiedAt: null,
+          subscription: null,
+        });
+
+        await service.verifyEmail('tok');
+
+        expect(prisma.user.update).toHaveBeenCalledWith({
+          where: { id: 'user-1' },
+          data: { emailVerifiedAt: expect.any(Date) },
+        });
+        expect(assignFreePlan).toHaveBeenCalledWith('user-1');
+        expect(prisma.session.create).not.toHaveBeenCalled();
+      });
+
+      it('é idempotente: link repetido não regrava nem reatribui plano', async () => {
+        jwtService.verify.mockReturnValue(claims);
+        prisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          email: 'user@example.com',
+          emailVerifiedAt: new Date(),
+          subscription: { id: 'sub-1' },
+        });
+
+        await expect(service.verifyEmail('tok')).resolves.toHaveProperty('message');
+        expect(prisma.user.update).not.toHaveBeenCalled();
+        expect(assignFreePlan).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        [
+          'token inválido ou expirado',
+          () =>
+            jwtService.verify.mockImplementation(() => {
+              throw new Error('exp');
+            }),
+        ],
+        [
+          'token de outro propósito (2FA)',
+          () => jwtService.verify.mockReturnValue({ ...claims, purpose: '2fa-pending' }),
+        ],
+        [
+          'usuário inexistente',
+          () => {
+            jwtService.verify.mockReturnValue(claims);
+            prisma.user.findUnique.mockResolvedValue(null);
+          },
+        ],
+        [
+          'e-mail do token diferente do atual da conta',
+          () => {
+            jwtService.verify.mockReturnValue(claims);
+            prisma.user.findUnique.mockResolvedValue({
+              id: 'user-1',
+              email: 'outro@example.com',
+              emailVerifiedAt: null,
+              subscription: null,
+            });
+          },
+        ],
+      ])('recusa com a mesma mensagem: %s', async (_nome, arrange) => {
+        arrange();
+
+        await expect(service.verifyEmail('tok')).rejects.toThrow('Link inválido ou expirado');
+        expect(prisma.user.update).not.toHaveBeenCalled();
+        expect(assignFreePlan).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -401,6 +639,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
       });
 
       await expect(
@@ -433,6 +672,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
       });
       prisma.user.update.mockResolvedValue({});
       prisma.session.deleteMany.mockResolvedValue({ count: 2 });
@@ -456,6 +696,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         password: passwordHash,
+        emailVerifiedAt: new Date(),
       });
       prisma.user.update.mockResolvedValue({});
       prisma.session.deleteMany.mockResolvedValue({ count: 1 });

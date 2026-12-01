@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
+import { promoteCampaignPrimary } from '../shared/prisma/connection-usage';
 import { deleteOwned, updateOwned } from '../shared/prisma/owned-write';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -9,6 +10,7 @@ import {
   CreateSocialConnectionDto,
   UpdateSocialConnectionDto,
 } from './dto/create-social-connection.dto';
+import { SocialPlatform } from '../../../generated/prisma/client';
 
 // Credencial gravada (cifrada) na conexão de WhatsApp em envio assistido: nada a guardar (#176).
 const ASSISTED_CREDENTIAL = '{}';
@@ -90,9 +92,9 @@ export class SocialConnectionsService {
     });
   }
 
-  findAll(userId: string) {
+  findAll(userId: string, platform?: SocialPlatform) {
     return this.prisma.socialConnection.findMany({
-      where: { userId },
+      where: { userId, ...(platform ? { platform } : {}) },
       select: CONNECTION_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
     });
@@ -138,6 +140,18 @@ export class SocialConnectionsService {
     await assertConnectionNotInUse(this.prisma, userId, id);
 
     await this.prisma.$transaction(async (tx) => {
+      // O histórico sobrevive (#70): a FK vira NULL, então o canal fica gravado no próprio alvo antes de apagar.
+      const connection = await tx.socialConnection.findFirst({
+        where: { id, userId },
+        select: { platform: true },
+      });
+      if (connection) {
+        await tx.salesPostTarget.updateMany({
+          where: { connectionId: id },
+          data: { platform: connection.platform },
+        });
+      }
+      await promoteCampaignPrimary(tx, userId, id);
       await deleteOwned(tx.socialConnection, {
         id,
         userId,

@@ -1,3 +1,4 @@
+import { GroupMessage } from './group-message';
 import { BreakerResult } from './monitor-health';
 import { MonitorPolicy, ScanPolicy, SendCadencePolicy } from './monitor-policy';
 import {
@@ -13,7 +14,7 @@ import {
 
 /**
  * Portas do domínio do monitor. Classes abstratas servem de token de injeção do Nest e cada uma tem UMA implementação
- * em `infrastructure/`. Trocar Omni por outro provedor, o scanner por busca oficial de ofertas, ou o Prisma por outro
+ * em `infrastructure/`. Trocar a fonte de mensagens de grupo, o scanner por busca oficial de ofertas, ou o Prisma por outro
  * banco é escrever outro adaptador (docs/MIGRACAO_MONITOR.md), sem tocar em política nem em casos de uso.
  */
 
@@ -32,8 +33,15 @@ export abstract class MonitorRepository {
   /** Trava otimista: só uma instância ganha o ciclo. `true` = este processo ficou com ele. */
   abstract claimTick(id: string, expectedLastTickAt: Date | null, now: Date): Promise<boolean>;
   abstract recordOutcome(id: string, result: BreakerResult): Promise<void>;
-  /** Monitores ATIVOS do usuário que têm este grupo como fonte (a mesma conta pode ter vários). */
+  /**
+   * Monitores ATIVOS do usuário que têm este grupo como fonte (a mesma conta pode ter vários). O grupo é comparado
+   * por `isSameGroup`, então monitores salvos com o id antigo (`…-group`) continuam valendo.
+   */
   abstract findByGroupSource(userId: string, groupId: string): Promise<Monitor[]>;
+  /** Ids dos grupos-fonte de monitores ATIVOS do usuário (vazio = não há o que escutar). */
+  abstract listActiveGroupIds(userId: string): Promise<string[]>;
+  /** Usuários com ao menos um monitor ATIVO com fonte de grupo, para retomar a escuta ao subir. */
+  abstract listUsersWithActiveGroups(limit: number): Promise<string[]>;
   /** Fontes de página ativas e vencidas (`lastRunAt` anterior a `before`), com o monitor dono. */
   abstract listDueScanSources(
     before: Date,
@@ -61,20 +69,6 @@ export abstract class OfferRepository {
   abstract deleteOlderThan(cutoff: Date): Promise<number>;
 }
 
-/** Endpoint de webhook do Omni por usuário: o id vai na URL, o segredo assina cada entrega. */
-export interface WebhookEndpoint {
-  id: string;
-  userId: string;
-  signingSecret: string;
-}
-
-export abstract class WebhookEndpointRepository {
-  abstract findById(endpointId: string): Promise<WebhookEndpoint | null>;
-  abstract findByUser(userId: string): Promise<{ id: string; createdAt: Date } | null>;
-  /** Cria ou troca o segredo (rotação). O segredo em claro só existe no objeto devolvido. */
-  abstract upsert(userId: string, signingSecret: string): Promise<{ id: string }>;
-}
-
 /** Dados oficiais do produto, pelo provider da loja. Nunca raspa a página da loja. */
 export type FactsLookup =
   /** `productUrl` é a URL FINAL do produto (link encurtado já resolvido): é ela que vira link de afiliado. */
@@ -85,7 +79,8 @@ export type FactsLookup =
     };
 
 export abstract class OfferFactsGateway {
-  abstract lookup(url: string): Promise<FactsLookup>;
+  /** `userId`: dono do monitor; a credencial da loja é a dele (BR-MKT-002). */
+  abstract lookup(url: string, userId: string): Promise<FactsLookup>;
 }
 
 export type AffiliateLinkResult =
@@ -108,7 +103,7 @@ export class PublishHeldError extends Error {
   }
 }
 
-/** Publica pelo fluxo normal de posts (cota, fila, retry, silêncio e teto da Z-API valem como sempre). */
+/** Publica pelo fluxo normal de posts (cota, fila, retry, silêncio e teto do WhatsApp valem como sempre). */
 export abstract class OfferPublisher {
   abstract publish(
     userId: string,
@@ -138,12 +133,20 @@ export abstract class ShortLinkResolver {
   abstract resolve(url: string): Promise<string | null>;
 }
 
-/** Quem já foi entregue? Deduplica reenvios do Omni pela chave de idempotência assinada (por endpoint). */
-export abstract class DeliveryLedger {
-  /** `true` na primeira vez; `false` se já foi visto. Falha fechado (lança) quando o armazenamento cai. */
-  abstract claim(deliveryId: string): Promise<boolean>;
-  /** Devolve a entrega: se o processamento falhou, a nova tentativa do Omni não pode ser descartada como repetida. */
-  abstract release(deliveryId: string): Promise<void>;
+/** Recebe a mensagem de grupo já reduzida (nada do remetente). */
+export type GroupMessageHandler = (message: GroupMessage) => Promise<void>;
+
+/**
+ * Fonte das mensagens de grupo (hoje a sessão Baileys do usuário). O adaptador só repassa `GroupMessage` dos grupos
+ * pedidos em `listen`; ambos os métodos são idempotentes e `stop` libera tudo o que `listen` guardou.
+ */
+export abstract class GroupMessageSource {
+  abstract subscribe(handler: GroupMessageHandler): void;
+  /** Avisa quando a sessão de um usuário passa a estar conectada (inclusive depois de o monitor já existir). */
+  abstract onReady(handler: (userId: string) => void): void;
+  /** Começa (ou atualiza) a escuta dos grupos do usuário. `false` se a sessão não está conectada. */
+  abstract listen(userId: string, groupIds: readonly string[]): Promise<boolean>;
+  abstract stop(userId: string): void;
 }
 
 /** Contador de violações e bloqueio temporário por usuário (estado derivado, sem coluna no banco). */
@@ -169,7 +172,7 @@ export abstract class ScanHostGate {
   abstract acquire(host: string, gapSeconds: number): Promise<boolean>;
 }
 
-/** Termo de risco da Z-API aceito? Obrigatório antes de ler grupo de WhatsApp. */
+/** Termo de risco do WhatsApp aceito? Obrigatório antes de ler grupo de WhatsApp. */
 export abstract class RiskConsent {
   abstract hasAccepted(userId: string): Promise<boolean>;
 }
@@ -177,7 +180,7 @@ export abstract class RiskConsent {
 export interface OwnedConnection {
   id: string;
   platform: string;
-  /** Id do grupo quando o destino é Z-API; usado para recusar origem igual ao destino (laço). */
+  /** Id do grupo quando o destino é um grupo de WhatsApp; usado para recusar origem igual ao destino (laço). */
   groupId: string | null;
 }
 
@@ -192,8 +195,7 @@ export type MonitorAuditAction =
   | 'MONITOR_PAUSED'
   | 'MONITOR_RESUMED'
   | 'MONITOR_PAUSED_BY_GUARD'
-  | 'MONITOR_LOCKED_OUT'
-  | 'MONITOR_WEBHOOK_ROTATED';
+  | 'MONITOR_LOCKED_OUT';
 
 /** Trilha de auditoria. Nunca recebe URL, segredo nem texto de terceiros: só ação, entidade e quem. */
 export abstract class MonitorAudit {

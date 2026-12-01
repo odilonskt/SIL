@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisService } from '../shared/redis/redis.service';
 import { AvatarStorageService } from './avatar-storage.service';
 import { TwoFactorService } from './two-factor.service';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
@@ -36,10 +37,10 @@ function googleProfile(overrides: Partial<OAuthProfile> = {}): OAuthProfile {
   };
 }
 
-function microsoftProfile(overrides: Partial<OAuthProfile> = {}): OAuthProfile {
+function unverifiedProfile(overrides: Partial<OAuthProfile> = {}): OAuthProfile {
   return {
-    provider: 'MICROSOFT',
-    providerAccountId: 'ms-account-1',
+    provider: 'GOOGLE',
+    providerAccountId: 'google-account-2',
     email: 'vitima@example.com',
     name: 'Vítima',
     emailVerified: false,
@@ -54,6 +55,7 @@ const FULL_USER = {
   role: 'USER',
   profile: null,
   twoFactorEnabled: false,
+  emailVerifiedAt: new Date(),
 };
 
 describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha', () => {
@@ -61,6 +63,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
   let prisma: PrismaMock;
   let jwtService: { sign: MockFn; verify: MockFn };
   let planAccess: { assignFreePlan: MockFn };
+  let redis: { claimOnce: MockFn; getCounter: MockFn; incrementCounter: MockFn; deleteKeys: MockFn };
 
   beforeEach(async () => {
     prisma = {
@@ -76,6 +79,12 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
       verify: jest.fn(),
     };
     planAccess = { assignFreePlan: jest.fn() };
+    redis = {
+      claimOnce: jest.fn().mockResolvedValue(true),
+      getCounter: jest.fn().mockResolvedValue(0),
+      incrementCounter: jest.fn().mockResolvedValue(1),
+      deleteKeys: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -87,6 +96,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
           provide: MailService,
           useValue: { sendPasswordChangedEmail: jest.fn(), sendNewDeviceLoginEmail: jest.fn() },
         },
+        { provide: RedisService, useValue: redis },
         { provide: PlanAccessService, useValue: planAccess },
         {
           provide: TwoFactorService,
@@ -118,11 +128,11 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
-    it('provedor não verificado (Microsoft/Meta) nunca vincula, mesmo com a conta local verificada', async () => {
+    it('provedor não verificado nunca vincula, mesmo com a conta local verificada', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: new Date() });
 
-      await expect(service.oauthLogin(microsoftProfile())).rejects.toThrow(UnauthorizedException);
+      await expect(service.oauthLogin(unverifiedProfile())).rejects.toThrow(UnauthorizedException);
 
       expect(prisma.oAuthAccount.create).not.toHaveBeenCalled();
       expect(prisma.session.create).not.toHaveBeenCalled();
@@ -201,7 +211,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
         .mockResolvedValueOnce({ ...FULL_USER, id: 'new-user' });
       prisma.user.create.mockResolvedValue({ id: 'new-user' });
 
-      await service.oauthLogin(microsoftProfile({ email: 'novo@example.com' }));
+      await service.oauthLogin(unverifiedProfile({ email: 'novo@example.com' }));
 
       expect(prisma.user.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ emailVerifiedAt: null }) }),

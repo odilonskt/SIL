@@ -18,6 +18,8 @@ import {
   type SalesPost,
 } from "@/lib/api";
 
+import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
+
 const MAX_POSTS = 5;
 
 type PostsState = "loading" | "error" | "plan" | "ready";
@@ -132,11 +134,11 @@ export function AutomationSummary() {
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className={CARD}>
+      <CardHeader className={CARD_HEADER}>
         <CardTitle>{t("automationTitle")}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className={`${CARD_CONTENT} space-y-4`}>
         <LiveRegion>{live}</LiveRegion>
         {pipelineError ? (
           <LoadError
@@ -157,7 +159,7 @@ export function AutomationSummary() {
           </dl>
         )}
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold">{t("recentPosts")}</h4>
+          <h3 className="text-sm font-semibold">{t("recentPosts")}</h3>
           {list}
         </div>
       </CardContent>

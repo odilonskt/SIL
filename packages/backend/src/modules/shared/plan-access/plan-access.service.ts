@@ -1,6 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Marketplace, SocialPlatform } from '../../../../generated/prisma/client';
+import { Marketplace, PlanTier, SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { consumePublicationPack, getPublicationPackBalance } from './publication-pack';
 
@@ -26,14 +26,17 @@ export type ConnectionQuotaClient = Pick<
   PrismaService,
   'subscription' | 'socialConnection' | '$executeRaw'
 >;
+/** Transação que `assertCanActivateBot` precisa: assinatura, contagem de campanhas de bot e a trava por usuário. */
+export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '$executeRaw'>;
 /** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
 /**
- * Status que NÃO consomem a cota de publicações (#63): rascunho nunca saiu, e CANCELED só vem de rascunho
- * rejeitado. Por exclusão, de propósito: um status novo (ex.: envio assistido) conta por padrão.
+ * Status que NÃO consomem a cota de publicações: rascunho nunca saiu (#63), CANCELED só vem de rascunho rejeitado
+ * e FAILED não chegou ao canal (#69: campanha com canal quebrado não pode esgotar o mês). Por exclusão, de
+ * propósito: um status novo (ex.: envio assistido) conta por padrão.
  */
-export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED'] as const;
+export const QUOTA_FREE_SALES_POST_STATUSES = ['DRAFT', 'CANCELED', 'FAILED'] as const;
 
 /**
  * Plataformas que o plano libera por acompanharem outra (#176): `WHATSAPP_ASSISTED` (envio assistido, sem API) vale
@@ -122,6 +125,22 @@ export class PlanAccessService {
       where: { userId },
       data: { planId: freePlan.id, status: 'ACTIVE', startedAt: new Date(), expiresAt: null },
     });
+  }
+
+  /**
+   * Assinatura paga vencida volta ao plano FREE (#93), pelo mesmo caminho do estorno (`revokePaidPlan`).
+   * Idempotente: depois de rebaixada, a assinatura é FREE sem `expiresAt` e some do filtro.
+   * shortcut: um usuário por vez (sem transação em lote); se o volume crescer, agrupar em lotes.
+   */
+  async expireOverdueSubscriptions(now: Date = new Date()): Promise<{ expired: number }> {
+    const overdue = await this.prisma.subscription.findMany({
+      where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
+      select: { userId: true },
+    });
+    for (const { userId } of overdue) {
+      await this.revokePaidPlan(userId);
+    }
+    return { expired: overdue.length };
   }
 
   /**
@@ -219,6 +238,30 @@ export class PlanAccessService {
       select: { status: true, expiresAt: true, plan: { select: { maxZapiSendsPerDay: true } } },
     });
     return isSubscriptionValid(subscription) ? (subscription?.plan.maxZapiSendsPerDay ?? 0) : 0;
+  }
+
+  /**
+   * Ritmo por canal do plano (#478): posts por canal em 24h (`null` = sem teto) e intervalo mínimo entre posts no
+   * mesmo canal (`null` = vale o padrão do ambiente). Sem assinatura válida: 0 posts/dia, ou seja, recusa.
+   */
+  async getChannelPacing(
+    userId: string,
+  ): Promise<{ maxPostsPerDay: number | null; minIntervalMinutes: number | null }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPostsPerChannelPerDay: true, minChannelIntervalMinutes: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription) {
+      return { maxPostsPerDay: 0, minIntervalMinutes: null };
+    }
+    return {
+      maxPostsPerDay: subscription.plan.maxPostsPerChannelPerDay,
+      minIntervalMinutes: subscription.plan.minChannelIntervalMinutes,
+    };
   }
 
   /**
@@ -500,6 +543,60 @@ export class PlanAccessService {
         'Seu plano não tem limite mensal de publicações: o pacote de posts extras não é necessário',
       );
     }
+  }
+
+  /** Tier do plano da assinatura válida, ou `null` sem assinatura válida (quem chama não mostra bot nenhum). */
+  async getPlanTier(userId: string): Promise<PlanTier | null> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { tier: true } } },
+    });
+    return isSubscriptionValid(subscription) ? (subscription?.plan.tier ?? null) : null;
+  }
+
+  /**
+   * Teto de bots prontos ativos (`Plan.maxActiveBots`, 0 = nenhum; #578, design D5). Conta campanhas com
+   * `botTemplateId` em ACTIVE ou DRAFT; PAUSED e COMPLETED liberam a vaga. Chamado DENTRO da transação da ativação,
+   * com a trava por usuário, para duas ativações simultâneas com uma vaga só não passarem as duas.
+   */
+  async assertCanActivateBot(userId: string, db: BotQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`bot-activation:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para ativar bots prontos');
+    }
+
+    const limit = subscription?.plan.maxActiveBots ?? 0;
+    if (limit <= 0) {
+      throw new ForbiddenException('Seu plano não inclui bots prontos');
+    }
+    const used = await db.campaign.count({
+      where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+    });
+    if (used >= limit) {
+      throw new ForbiddenException(`Limite de ${limit} bots ativos do seu plano atingido`);
+    }
+  }
+
+  /** Bots prontos ativos do usuário e o teto do plano, só leitura, para a galeria. Mesma contagem de `assertCanActivateBot`. */
+  async getBotUsage(userId: string): Promise<{ used: number; limit: number }> {
+    const [subscription, used] = await Promise.all([
+      this.prisma.subscription.findUnique({
+        where: { userId },
+        select: { status: true, expiresAt: true, plan: { select: { maxActiveBots: true } } },
+      }),
+      this.prisma.campaign.count({
+        where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+      }),
+    ]);
+    return {
+      used,
+      limit: isSubscriptionValid(subscription) ? (subscription?.plan.maxActiveBots ?? 0) : 0,
+    };
   }
 
   /**

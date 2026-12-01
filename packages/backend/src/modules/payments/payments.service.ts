@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
+import { MailService } from '../shared/mail/mail.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import {
   grantPublicationPack,
@@ -22,33 +23,13 @@ import {
   PaymentProviderName,
 } from './interfaces/payment-provider.interface';
 import { PaymentProviderRegistry } from './payment-provider.registry';
-import { MercadoPagoPayment, MercadoPagoProvider } from './providers/mercadopago.provider';
 import { minorToMajor } from './utils/currency';
 import { getPublicationPackOffer, PublicationPackOfferId } from './utils/publication-pack-offer';
 import { stripePriceLookupKey } from './utils/stripe-catalog';
 
-interface MercadoPagoWebhookParams {
-  dataId: string;
-  xSignature: string;
-  xRequestId: string;
-}
-
-const MERCADOPAGO: PaymentProviderName = 'mercadopago';
 const STRIPE: PaymentProviderName = 'stripe';
-// Compatibilidade com o nome usado antes da extração (ver seção 2 de tasks.md).
-const PROVIDER = MERCADOPAGO;
-
-// Só estes status do Mercado Pago têm efeito a registrar. `pending`, `in_process`,
-// `authorized`, `rejected`, `cancelled`... respondem 200 sem gravar evento, para o
-// `approved` seguinte do mesmo pagamento nunca ser descartado como duplicado.
-const TERMINAL_STATUSES = ['approved', 'refunded', 'charged_back'] as const;
-type TerminalStatus = (typeof TERMINAL_STATUSES)[number];
-const isTerminalStatus = (status: string): status is TerminalStatus =>
-  (TERMINAL_STATUSES as readonly string[]).includes(status);
-
-// A preferência é criada com `currency_id: 'BRL'` (ver MercadoPagoProvider.createCheckout).
-const EXPECTED_CURRENCY = 'BRL';
-const MERCADOPAGO_CURRENCY = 'brl';
+// Moeda de checkout quando o cliente não informa (catálogo base e público do produto: BRL).
+const DEFAULT_CHECKOUT_CURRENCY = 'brl';
 const DEFAULT_STRIPE_CURRENCIES = ['brl', 'usd', 'eur'];
 const DEFAULT_CHECKOUT_TTL_MINUTES = 30;
 const MINUTE_MS = 60_000;
@@ -77,20 +58,59 @@ interface ReferralConversionInput {
   paidCents: number;
 }
 
-interface TerminalOutcome {
+interface PaymentConfirmedNotice {
+  userId: string;
+  paymentId: string;
+  amount: number;
+  /** Moeda ISO do valor (a Stripe cobra em várias). */
+  currency: string;
+  plan: { id: string; name: string; billingCycle: 'MONTHLY' | 'YEARLY' };
+  previousPlanId: string | undefined;
+  paymentDate: Date;
+  provider: PaymentProviderName;
+}
+
+interface WebhookOutcome {
+  /** E-mail de cobrança a disparar DEPOIS do commit (só na primeira ativação, nunca na reentrega). */
+  confirmation?: PaymentConfirmedNotice;
+  /** Conversão de indicação a registrar DEPOIS do commit; idempotente, e refeita na reentrega. */
   conversion?: ReferralConversionInput;
 }
 
-/**
- * Entrada neutra de `applyReversedPayment` (independente de provedor): o Mercado Pago a monta com o id do
- * pagamento e o plano da referência; a Stripe, com o `externalReference` já resolvido do `Payment` local.
- */
+/** Entrada de `applyReversedPayment`: o `externalReference` já resolvido do `Payment` local. */
 interface ReversalInput {
   /** `Payment.externalReference` do pagamento confirmado. */
   externalReference: string;
   /** Plano vendido; ausente cai em `Payment.planId`. Se a assinatura estiver em outro plano, não revoga. */
   planId?: string | null;
   kind: 'refunded' | 'charged_back';
+}
+
+/**
+ * Período que um pagamento aprovado compra (#93, #101). Renovar o MESMO plano com assinatura ainda vigente soma o
+ * ciclo ao vencimento atual (o período novo começa onde o anterior termina), então pagar antes do fim não perde
+ * dias. Troca de plano e assinatura vencida contam a partir de agora (pró-rata de troca é a #102).
+ */
+export function renewalPeriod(
+  previous: { planId: string; expiresAt: Date | null } | null,
+  plan: { id: string; billingCycle: string },
+  now: Date,
+): { periodStart: Date; expiresAt: Date } {
+  const stillValid =
+    previous?.planId === plan.id && !!previous.expiresAt && previous.expiresAt > now;
+  const periodStart = new Date(stillValid ? previous.expiresAt! : now);
+  const expiresAt = new Date(periodStart);
+  expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+  return { periodStart, expiresAt };
+}
+
+/** Fim do novo período (#93). */
+export function renewalExpiry(
+  previous: { planId: string; expiresAt: Date | null } | null,
+  plan: { id: string; billingCycle: string },
+  now: Date,
+): Date {
+  return renewalPeriod(previous, plan, now).expiresAt;
 }
 
 const PLAN_SELECT = {
@@ -134,163 +154,11 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly referrals: ReferralsService,
-    private readonly mercadoPagoProvider: MercadoPagoProvider,
     private readonly providerRegistry: PaymentProviderRegistry,
     private readonly cache: CacheService,
     private readonly planAccess: PlanAccessService,
+    private readonly mailService: MailService,
   ) {}
-
-  async handleMercadoPagoWebhook(params: MercadoPagoWebhookParams) {
-    // Lança 503/401 conforme o caso (comportamento preservado byte a byte: ver
-    // `MercadoPagoProvider.verifySignature`, extraído sem mudar nada aqui).
-    this.mercadoPagoProvider.verifySignature({
-      xSignature: params.xSignature,
-      xRequestId: params.xRequestId,
-      dataId: params.dataId,
-    });
-
-    // Nunca confiamos no corpo do webhook para saber o status: ele só diz QUAL
-    // pagamento consultar. A verdade vem da API do Mercado Pago. A consulta é
-    // sempre feita (mesmo para reentrega): a idempotência é por id + status
-    // REAL, que só se conhece depois dela.
-    const payment = await this.mercadoPagoProvider.fetchRealPayment(params.dataId);
-
-    return this.processMercadoPagoPayment(payment);
-  }
-
-  /**
-   * Admin reprocessa um evento FAILED: reconsulta o estado real do pagamento e
-   * roda o mesmo pipeline do webhook. Os efeitos são idempotentes (Payment já
-   * CONFIRMED vira no-op; o claim do evento é atômico), então reprocessar nunca
-   * duplica ativação, revogação nem auditoria de pagamento.
-   */
-  async reprocessWebhookEvent(eventId: string, adminUserId: string) {
-    const event = await this.prisma.webhookEvent.findUnique({ where: { id: eventId } });
-    if (!event) {
-      throw new NotFoundException('Evento de webhook não encontrado');
-    }
-    if (event.provider !== PROVIDER) {
-      throw new BadRequestException('Só eventos do Mercado Pago podem ser reprocessados aqui');
-    }
-    if (event.status !== 'FAILED') {
-      throw new BadRequestException('Só eventos com status FAILED podem ser reprocessados');
-    }
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'WEBHOOK_EVENT_REPROCESSED',
-        entity: 'WebhookEvent',
-        entityId: event.id,
-        userId: adminUserId,
-      },
-    });
-
-    const providerPaymentId = event.externalEventId.split(':')[0];
-    const payment = await this.mercadoPagoProvider.fetchRealPayment(providerPaymentId);
-    await this.processMercadoPagoPayment(payment);
-
-    // Se o estado real mudou desde a falha, o evento antigo não tem mais o que
-    // reprocessar: o novo estado já foi tratado sob a chave nova.
-    const stillSameKey = `${payment.id}:${payment.status}` === event.externalEventId;
-    if (!stillSameKey) {
-      await this.prisma.webhookEvent.update({
-        where: { id: event.id },
-        data: { status: 'IGNORED', lastError: `Estado real mudou para ${payment.status}` },
-      });
-    }
-
-    const after = await this.prisma.webhookEvent.findUnique({ where: { id: event.id } });
-    return { reprocessed: true, status: after?.status ?? 'FAILED' };
-  }
-
-  private async processMercadoPagoPayment(payment: MercadoPagoPayment) {
-    if (!isTerminalStatus(payment.status)) {
-      return { received: true, duplicate: false };
-    }
-
-    // Registro ANTES dos efeitos (upsert atômico): uma falha no meio deixa rastro
-    // (RECEIVED/FAILED) em vez de sumir. A chave é "<id>:<status real>".
-    const externalEventId = `${payment.id}:${payment.status}`;
-    const event = await this.prisma.webhookEvent.upsert({
-      where: { provider_externalEventId: { provider: PROVIDER, externalEventId } },
-      create: { provider: PROVIDER, externalEventId, status: 'RECEIVED', attempts: 1 },
-      update: { attempts: { increment: 1 } },
-    });
-    if (event.status === 'PROCESSED' || event.status === 'IGNORED') {
-      return { received: true, duplicate: true };
-    }
-
-    let outcome: TerminalOutcome | null;
-    try {
-      outcome = await this.prisma.$transaction(async (tx) => {
-        // Claim atômico: entregas simultâneas bloqueiam na mesma linha e só uma
-        // vence. Se os efeitos abaixo lançarem, a transação inteira desfaz,
-        // inclusive este claim, e o evento fica elegível para nova tentativa.
-        const claim = await tx.webhookEvent.updateMany({
-          where: { id: event.id, status: { not: 'PROCESSED' } },
-          data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
-        });
-        if (claim.count === 0) {
-          return null;
-        }
-        // Serializa approved x refunded/charged_back do MESMO pagamento (eventos com chaves
-        // diferentes, transações concorrentes): sem isto, um `refunded` que roda antes de
-        // o `approved` commitar vê o Payment ainda inexistente, fica PROCESSED sem efeito e
-        // o plano acaba ativo num pagamento reembolsado. O lock cai no commit/rollback.
-        await this.lockProviderPayment(tx, String(payment.id));
-        return payment.status === 'approved'
-          ? this.applyApprovedPayment(tx, payment)
-          : this.applyReversedPayment(tx, {
-              externalReference: String(payment.id),
-              planId: this.parseExternalReference(payment.external_reference)?.planId,
-              kind: payment.status as 'refunded' | 'charged_back',
-            });
-      });
-    } catch (error) {
-      await this.markWebhookEventFailed(event.id, error);
-      throw error;
-    }
-
-    if (!outcome) {
-      return { received: true, duplicate: true };
-    }
-
-    if (outcome.conversion) {
-      // Depois do commit e fora dele de propósito: o dinheiro já está tratado, e a
-      // conversão de indicação é idempotente (unique em paymentId/referredUserId).
-      try {
-        await this.referrals.recordConversion(outcome.conversion);
-      } catch (error) {
-        this.logger.error(
-          `Falha ao registrar conversão de indicação do pagamento ${payment.id}: ${this.errorMessage(error)}`,
-        );
-        // O evento já está PROCESSED e o Payment CONFIRMED: sem isto a reentrega não refaria a conversão e a
-        // comissão sumiria. O evento volta a FAILED e o erro sobe, então o provedor reentrega (ou o admin
-        // reprocessa) e `conversionOf` devolve a mesma conversão. O plano já ativo não é desfeito.
-        await this.markWebhookEventFailed(event.id, error);
-        // Teto: passado dele, o erro é tratado como permanente. Para de devolver 500 (o provedor deixa de
-        // reentregar) e o evento fica FAILED com lastError para o admin reprocessar após corrigir a causa.
-        if (event.attempts >= MAX_CONVERSION_ATTEMPTS) {
-          this.logger.error(
-            `Conversão do pagamento ${payment.id} falhou em ${event.attempts} tentativas; evento ${event.id} ` +
-              'fica FAILED e exige reprocesso manual',
-          );
-          return { received: true, duplicate: false };
-        }
-        throw error;
-      }
-    }
-
-    return { received: true, duplicate: false };
-  }
-
-  // `hashtext` reduz a chave a 32 bits: uma colisão só serializa dois pagamentos sem relação
-  // (nunca deixa de proteger o mesmo pagamento). `$executeRaw` (e não `$queryRaw`) porque
-  // `pg_advisory_xact_lock` devolve `void`, que o desserializador de linhas não aceita.
-  private async lockProviderPayment(tx: Prisma.TransactionClient, providerPaymentId: string) {
-    const key = `${PROVIDER}:${providerPaymentId}`;
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
-  }
 
   private async markWebhookEventFailed(eventId: string, error: unknown) {
     try {
@@ -342,7 +210,9 @@ export class PaymentsService {
       }),
     ]);
 
-    return { subscription, payments };
+    // Vigente ou vencida (ainda não rebaixada pelo job diário): a tela não deve mostrar ACTIVE de assinatura morta.
+    const expired = !!subscription?.expiresAt && subscription.expiresAt.getTime() < Date.now();
+    return { subscription: subscription && { ...subscription, expired }, payments };
   }
 
   /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */
@@ -355,27 +225,13 @@ export class PaymentsService {
     });
   }
 
-  async createCheckout(
-    userId: string,
-    planId: string,
-    providerName: PaymentProviderName = MERCADOPAGO,
-    currency?: string,
-    ipAddress?: string,
-  ) {
-    // Stripe cobra na moeda pedida; Mercado Pago só em BRL (a moeda do DTO é ignorada de propósito).
-    const isStripe = providerName === STRIPE;
-    if (isStripe && !currency) {
-      throw new BadRequestException('currency é obrigatório para checkout com provider "stripe"');
-    }
-    const chargeCurrency = isStripe ? (currency as string).toLowerCase() : MERCADOPAGO_CURRENCY;
-    if (isStripe) {
-      const enabled =
-        this.configService.get<string[]>('STRIPE_ENABLED_CURRENCIES') ?? DEFAULT_STRIPE_CURRENCIES;
-      if (!enabled.includes(chargeCurrency)) {
-        throw new BadRequestException(
-          `Moeda "${chargeCurrency}" não está habilitada para pagamento`,
-        );
-      }
+  async createCheckout(userId: string, planId: string, currency?: string, ipAddress?: string) {
+    const providerName = STRIPE;
+    const chargeCurrency = (currency ?? DEFAULT_CHECKOUT_CURRENCY).toLowerCase();
+    const enabled =
+      this.configService.get<string[]>('STRIPE_ENABLED_CURRENCIES') ?? DEFAULT_STRIPE_CURRENCIES;
+    if (!enabled.includes(chargeCurrency)) {
+      throw new BadRequestException(`Moeda "${chargeCurrency}" não está habilitada para pagamento`);
     }
 
     const plan = await this.prisma.plan.findUnique({
@@ -393,18 +249,15 @@ export class PaymentsService {
       throw new NotFoundException('Plano não encontrado');
     }
 
-    // Preço por moeda: PlanPrice (sem conversão cambial). Mercado Pago segue em Plan.priceInCents (BRL).
-    let baseMinor = plan.priceInCents;
-    if (isStripe) {
-      const price = await this.prisma.planPrice.findUnique({
-        where: { planId_currency: { planId: plan.id, currency: chargeCurrency } },
-        select: { amountMinor: true },
-      });
-      if (!price || price.amountMinor <= 0) {
-        throw new BadRequestException(`O plano não tem preço cadastrado em "${chargeCurrency}"`);
-      }
-      baseMinor = price.amountMinor;
+    // Preço por moeda: PlanPrice (sem conversão cambial).
+    const price = await this.prisma.planPrice.findUnique({
+      where: { planId_currency: { planId: plan.id, currency: chargeCurrency } },
+      select: { amountMinor: true },
+    });
+    if (!price || price.amountMinor <= 0) {
+      throw new BadRequestException(`O plano não tem preço cadastrado em "${chargeCurrency}"`);
     }
+    const baseMinor = price.amountMinor;
 
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
 
@@ -413,7 +266,7 @@ export class PaymentsService {
       priceInCents: baseMinor,
     });
 
-    const expiresAt = isStripe ? this.checkoutExpiry() : null;
+    const expiresAt = this.checkoutExpiry();
 
     // O Payment nasce aqui (PENDING, com o IP de origem do checkout). `Payment.id` é o
     // número da transação: estável do checkout ao recibo, vai no external_reference
@@ -429,7 +282,6 @@ export class PaymentsService {
         amount: minorToMajor(finalMinor, chargeCurrency),
         amountInMinor: finalMinor,
         currency: chargeCurrency,
-        // O webhook do Mercado Pago só ativa se este plano bater com o do external_reference.
         planId: plan.id,
         expiresAt,
         status: 'PENDING',
@@ -449,14 +301,14 @@ export class PaymentsService {
         paymentId,
         userId,
         planId: plan.id,
-        ...(expiresAt && { expiresAt }),
-        ...(isStripe && lookupKey && { priceLookupKey: lookupKey }),
+        expiresAt,
+        ...(lookupKey && { priceLookupKey: lookupKey }),
         successUrl: `${frontendUrl}/settings/billing?status=success`,
         failureUrl: `${frontendUrl}/settings/billing?status=failure`,
         pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
       });
 
-      return { ...result, transactionId: paymentId };
+      return { ...result, transactionId: paymentId, expiresAt };
     } catch (error) {
       // Checkout que o provedor recusou não fica como PENDING eterno.
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
@@ -526,7 +378,7 @@ export class PaymentsService {
         successUrl: `${frontendUrl}/bots?pack=success`,
         failureUrl: `${frontendUrl}/bots?pack=cancel`,
       });
-      return { ...result, transactionId: paymentId };
+      return { ...result, transactionId: paymentId, expiresAt };
     } catch (error) {
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
       throw error;
@@ -546,7 +398,7 @@ export class PaymentsService {
 
   /**
    * Webhook da Stripe: `parseWebhookEvent` verifica a assinatura (e a tolerância de timestamp) e normaliza o
-   * evento ANTES de qualquer leitura de banco. Depois, mesmo desenho do Mercado Pago: `WebhookEvent` RECEBIDO
+   * evento ANTES de qualquer leitura de banco. Depois: `WebhookEvent` RECEBIDO
    * antes dos efeitos (chave `(provider, event.id)`), claim atômico e efeitos na mesma transação; falha deixa
    * o evento FAILED (só `event.id`/`type` e a mensagem truncada, nunca o payload) e devolve erro para a Stripe
    * reentregar. Nada vindo do payload é confiado: valor e moeda são conferidos contra o `Payment` gravado.
@@ -579,19 +431,18 @@ export class PaymentsService {
       return { received: true, duplicate: true };
     }
 
+    let applied: WebhookOutcome | null;
     try {
-      const applied = await this.prisma.$transaction(async (tx) => {
+      applied = await this.prisma.$transaction(async (tx) => {
         const claim = await tx.webhookEvent.updateMany({
           where: { id: record.id, status: { not: 'PROCESSED' } },
           data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
         });
         if (claim.count === 0) {
-          return false;
+          return null;
         }
-        await this.applyStripeEvent(tx, event);
-        return true;
+        return (await this.applyStripeEvent(tx, event)) ?? {};
       });
-      return { received: true, duplicate: !applied };
     } catch (error) {
       await this.markWebhookEventFailed(record.id, error);
       // Só id e tipo no log: o payload e dados pessoais nunca entram.
@@ -600,6 +451,41 @@ export class PaymentsService {
       );
       throw error;
     }
+    if (!applied) {
+      return { received: true, duplicate: true };
+    }
+
+    if (applied.confirmation) {
+      // Depois do commit, para nunca avisar de um pagamento que a transação desfez.
+      await this.notifyPaymentConfirmed(applied.confirmation);
+    }
+
+    if (applied.conversion) {
+      // Depois do commit e fora dele de propósito: o dinheiro já está tratado, e a conversão de indicação é
+      // idempotente (unique em paymentId/referredUserId).
+      try {
+        await this.referrals.recordConversion(applied.conversion);
+      } catch (error) {
+        this.logger.error(
+          `Falha ao registrar conversão de indicação do pagamento ${applied.conversion.paymentId}: ${this.errorMessage(error)}`,
+        );
+        // O evento já está PROCESSED e o Payment CONFIRMED: sem isto a reentrega não refaria a conversão e a
+        // comissão sumiria. O evento volta a FAILED e o erro sobe, então a Stripe reentrega e a confirmação
+        // devolve a mesma conversão. O plano já ativo não é desfeito.
+        await this.markWebhookEventFailed(record.id, error);
+        // Teto: passado dele o erro é tratado como permanente (para de devolver 500) e o evento fica FAILED
+        // com lastError para revisão manual.
+        if (record.attempts >= MAX_CONVERSION_ATTEMPTS) {
+          this.logger.error(
+            `Conversão do pagamento ${applied.conversion.paymentId} falhou em ${record.attempts} tentativas; evento ${record.id} fica FAILED e exige revisão manual`,
+          );
+          return { received: true, duplicate: false };
+        }
+        throw error;
+      }
+    }
+
+    return { received: true, duplicate: false };
   }
 
   private isAuditedIgnore(event: NormalizedPaymentEvent): boolean {
@@ -609,20 +495,28 @@ export class PaymentsService {
     );
   }
 
-  private async applyStripeEvent(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+  private async applyStripeEvent(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+  ): Promise<WebhookOutcome | undefined> {
     switch (event.status) {
       case 'CONFIRMED':
         return this.applyStripeConfirmed(tx, event);
       case 'FAILED':
-        return this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+        await this.markStripePayment(tx, event, 'PENDING', 'FAILED');
+        return undefined;
       case 'EXPIRED':
-        return this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+        await this.markStripePayment(tx, event, 'PENDING', 'EXPIRED');
+        return undefined;
       case 'REVERSED':
-        return this.applyStripeReversed(tx, event);
+        await this.applyStripeReversed(tx, event);
+        return undefined;
       case 'RESTORED':
-        return this.applyStripeRestored(tx, event);
+        await this.applyStripeRestored(tx, event);
+        return undefined;
       case 'IGNORED':
-        return this.auditStripeIgnored(tx, event);
+        await this.auditStripeIgnored(tx, event);
+        return undefined;
     }
   }
 
@@ -651,7 +545,7 @@ export class PaymentsService {
     event: NormalizedPaymentEvent,
     userId?: string,
   ) {
-    // Sem userId vindo do payload: a referência não é confiável (mesmo cuidado do Mercado Pago).
+    // Sem userId vindo do payload: a referência não é confiável.
     await tx.auditLog.create({
       data: {
         action: 'PAYMENT_UNMATCHED_REFERENCE',
@@ -662,15 +556,21 @@ export class PaymentsService {
     });
   }
 
-  private async applyStripeConfirmed(tx: Prisma.TransactionClient, event: NormalizedPaymentEvent) {
+  private async applyStripeConfirmed(
+    tx: Prisma.TransactionClient,
+    event: NormalizedPaymentEvent,
+  ): Promise<WebhookOutcome | undefined> {
     const local = await this.findStripePayment(tx, event);
     if (!local || !local.userId) {
       await this.auditUnmatched(tx, event);
       return;
     }
     if (local.status === 'CONFIRMED' || local.status === 'REFUNDED') {
-      // Já confirmado (ex.: `completed` e depois `async_payment_succeeded`) ou já revertido: sem reativar.
-      return;
+      // Já confirmado (ex.: `completed` e depois `async_payment_succeeded`) ou já revertido: sem reativar. Mas a
+      // conversão de indicação pode ter falhado depois do commit da 1ª entrega: refazê-la é idempotente.
+      return local.status === 'CONFIRMED'
+        ? { conversion: await this.conversionOf(tx, local) }
+        : undefined;
     }
 
     // Valor e moeda do evento contra o que foi gravado no checkout; nada do payload é confiado.
@@ -703,15 +603,33 @@ export class PaymentsService {
       return;
     }
 
+    // Consultado ANTES do upsert para distinguir troca de plano de primeira assinatura/renovação
+    // (spec.md, "Mudança de plano é distinguida..."); nunca lido do evento.
+    const previousSubscription = await tx.subscription.findUnique({
+      where: { userId: local.userId },
+      select: { planId: true, expiresAt: true },
+    });
+
     const startedAt = new Date();
-    const expiresAt = new Date(startedAt);
-    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
+    const { periodStart, expiresAt } = renewalPeriod(previousSubscription, plan, startedAt);
+    const period = {
+      currentPeriodStart: periodStart,
+      currentPeriodEnd: expiresAt,
+      provider: STRIPE,
+    };
 
     // Trava a assinatura antes do pagamento (mesma ordem dos demais fluxos: sem deadlock).
     await tx.subscription.upsert({
       where: { userId: local.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
-      create: { userId: local.userId, planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
+      create: {
+        userId: local.userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+        ...period,
+      },
     });
 
     // CONFIRMED vence EXPIRED/FAILED (corrida com a expiração, nova tentativa de cartão).
@@ -723,6 +641,8 @@ export class PaymentsService {
         externalReference: event.paymentExternalReference,
         providerPaymentIntentId: event.providerPaymentIntentId,
         planId: plan.id,
+        periodStart,
+        periodEnd: expiresAt,
       },
     });
 
@@ -734,6 +654,55 @@ export class PaymentsService {
         userId: local.userId,
       },
     });
+
+    // O e-mail sai DEPOIS do commit (quem chama), nunca de dentro da transação.
+    return {
+      confirmation: {
+        userId: local.userId,
+        paymentId: local.id,
+        amount: minorToMajor(event.amountInMinor, local.currency),
+        currency: local.currency,
+        plan,
+        previousPlanId: previousSubscription?.planId,
+        paymentDate: startedAt,
+        provider: STRIPE,
+      },
+      conversion: await this.conversionOf(tx, { ...local, planId: plan.id }),
+    };
+  }
+
+  /**
+   * Conversão de indicação de um pagamento de plano confirmado. Só em BRL: o desconto e o preço da
+   * indicação são em centavos de real (`PlanPrice.amountMinor` em BRL); em outra moeda não há o que comparar.
+   */
+  private async conversionOf(
+    tx: Prisma.TransactionClient,
+    local: {
+      id: string;
+      userId: string | null;
+      kind: string;
+      currency: string | null;
+      planId: string | null;
+      amountInMinor: number;
+    },
+  ): Promise<ReferralConversionInput | undefined> {
+    if (local.kind !== 'PLAN' || local.currency !== 'brl' || !local.planId || !local.userId) {
+      return undefined;
+    }
+    // Mesma fonte do checkout (PlanPrice em BRL), não `Plan.priceInCents`: senão pagar sem desconto vira "abaixo do preço".
+    const price = await tx.planPrice.findUnique({
+      where: { planId_currency: { planId: local.planId, currency: 'brl' } },
+      select: { amountMinor: true },
+    });
+    return price
+      ? {
+          userId: local.userId,
+          paymentId: local.id,
+          planId: local.planId,
+          planPriceInCents: price.amountMinor,
+          paidCents: local.amountInMinor,
+        }
+      : undefined;
   }
 
   /**
@@ -964,10 +933,18 @@ export class PaymentsService {
     if (expiresAt.getTime() <= Date.now()) {
       return; // O período pago já acabou: nada a devolver (o pagamento volta a CONFIRMED só no histórico).
     }
+    const period = { currentPeriodStart: startedAt, currentPeriodEnd: expiresAt };
     await tx.subscription.upsert({
       where: { userId: local.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
-      create: { userId: local.userId, planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
+      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
+      create: {
+        userId: local.userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+        ...period,
+      },
     });
   }
 
@@ -988,141 +965,61 @@ export class PaymentsService {
     });
   }
 
-  private async applyApprovedPayment(
-    tx: Prisma.TransactionClient,
-    payment: MercadoPagoPayment,
-  ): Promise<TerminalOutcome> {
-    const externalReference = String(payment.id);
-
-    // Ativação idempotente pelo registro do pagamento: reentrega de um approved
-    // já confirmado (inclusive linha anterior à chave "<id>:<status>") não
-    // recalcula startedAt/expiresAt.
-    const existing = await tx.payment.findUnique({ where: { externalReference } });
-    if (existing?.status === 'CONFIRMED') {
-      // Sem reativar. Mas a conversão de indicação pode ter falhado depois do commit da primeira entrega:
-      // devolvê-la aqui deixa a reentrega refazê-la (`recordConversion` é idempotente).
-      return this.conversionOf(tx, payment, existing.id);
+  /**
+   * Único ponto que decide entre `billing.payment-approved` e `billing.plan-changed`
+   * (planId anterior vs. novo, já consultado antes do upsert pelos dois caminhos de
+   * ativação) e dispara o e-mail.
+   * Fire-and-forget: `MailService` nunca lança (ver mail.service.ts).
+   */
+  private async notifyPaymentConfirmed(params: PaymentConfirmedNotice) {
+    try {
+      await this.sendPaymentConfirmedEmail(params);
+    } catch (error) {
+      // O dinheiro já está tratado: falha de e-mail nunca derruba nem reabre o pagamento.
+      this.logger.error(`Falha ao avisar pagamento confirmado: ${this.errorMessage(error)}`);
     }
-
-    // Estado terminal de reversão (o enum só tem REFUNDED; charged_back também cai nele):
-    // um `approved` que chega depois NUNCA reativa o plano nem sobrescreve o estado.
-    if (existing?.status === 'REFUNDED' || (await this.hasProcessedReversal(tx, payment.id))) {
-      await this.auditApprovedAfterReversal(tx, externalReference, existing?.userId);
-      return {};
-    }
-
-    const reference = this.parseExternalReference(payment.external_reference);
-    const plan = reference ? await tx.plan.findUnique({ where: { id: reference.planId } }) : null;
-
-    // O Payment PENDING criado no checkout é obrigatório: precisa existir, ser deste usuário
-    // e deste plano (3º e 2º segmentos do external_reference). Sem ele (referência antiga de
-    // 2 segmentos, id de outro usuário, plano trocado, pagamento extra sobre a mesma
-    // preferência ou linha local inesperada com este id do provedor) não ativa nada.
-    const pending =
-      reference?.checkoutPaymentId && !existing
-        ? await tx.payment.findFirst({
-            where: {
-              id: reference.checkoutPaymentId,
-              userId: reference.userId,
-              provider: PROVIDER,
-              status: 'PENDING',
-              planId: reference.planId,
-            },
-            select: { id: true },
-          })
-        : null;
-    if (!reference || !plan || !pending) {
-      // Nunca descarta em silêncio: auditável, e responde 200 para o provedor não
-      // reentregar para sempre. Sem userId no log (a referência não é confiável).
-      await tx.auditLog.create({
-        data: {
-          action: 'PAYMENT_UNMATCHED_REFERENCE',
-          entity: 'Payment',
-          entityId: externalReference,
-        },
-      });
-      return {};
-    }
-
-    // Valor e moeda contra o plano. Aceita o preço do plano ou, para indicado, o
-    // preço com desconto de indicação que o checkout pode ter cobrado. Divergência
-    // (inclusive preço alterado entre checkout e pagamento) não ativa nada e fica
-    // para tratamento manual. A leitura usa `tx`: pelo `this.prisma` tomaria uma 2ª
-    // conexão do pool enquanto a transação segura a 1ª.
-    const paidCents = Math.round(payment.transaction_amount * 100);
-    const acceptedCents = await this.referrals.acceptedPaidCents(reference.userId, plan, tx);
-    const amountMatches = acceptedCents.includes(paidCents);
-    if (!amountMatches || payment.currency_id !== EXPECTED_CURRENCY) {
-      await tx.auditLog.create({
-        data: { action: 'PAYMENT_AMOUNT_MISMATCH', entity: 'Payment', entityId: externalReference },
-      });
-      return {};
-    }
-
-    const startedAt = new Date();
-    const expiresAt = new Date(startedAt);
-    expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === 'YEARLY' ? 365 : 30));
-
-    await tx.subscription.upsert({
-      where: { userId: reference.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt },
-      create: {
-        userId: reference.userId,
-        planId: plan.id,
-        status: 'ACTIVE',
-        startedAt,
-        expiresAt,
-      },
-    });
-
-    const savedPayment = await this.promotePendingPayment(tx, {
-      pendingId: pending.id,
-      externalReference,
-      amount: payment.transaction_amount,
-      amountInMinor: paidCents,
-    });
-
-    await tx.auditLog.create({
-      data: {
-        action: 'PAYMENT_CONFIRMED',
-        entity: 'Subscription',
-        entityId: reference.userId,
-        userId: reference.userId,
-      },
-    });
-
-    return {
-      conversion: {
-        userId: reference.userId,
-        paymentId: savedPayment.id,
-        planId: plan.id,
-        planPriceInCents: plan.priceInCents,
-        paidCents,
-      },
-    };
   }
 
-  // Só a conversão de indicação de um approved já aplicado; sem referência ou plano não há o que refazer
-  // (e nada é auditado: o approved original já passou pelas checagens).
-  private async conversionOf(
-    tx: Prisma.TransactionClient,
-    payment: MercadoPagoPayment,
-    paymentId: string,
-  ): Promise<TerminalOutcome> {
-    const reference = this.parseExternalReference(payment.external_reference);
-    const plan = reference ? await tx.plan.findUnique({ where: { id: reference.planId } }) : null;
-    if (!reference || !plan) {
-      return {};
+  private async sendPaymentConfirmedEmail(params: PaymentConfirmedNotice) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: params.userId },
+      select: { email: true },
+    });
+    if (!user) {
+      return;
     }
-    return {
-      conversion: {
-        userId: reference.userId,
-        paymentId,
-        planId: plan.id,
-        planPriceInCents: plan.priceInCents,
-        paidCents: Math.round(payment.transaction_amount * 100),
-      },
-    };
+
+    const isPlanChange =
+      params.previousPlanId !== undefined && params.previousPlanId !== params.plan.id;
+
+    if (isPlanChange) {
+      const oldPlan = await this.prisma.plan.findUnique({
+        where: { id: params.previousPlanId as string },
+        select: { name: true },
+      });
+      await this.mailService.sendPlanChangedEmail({
+        to: user.email,
+        userId: params.userId,
+        paymentId: params.paymentId,
+        oldPlanId: params.previousPlanId as string,
+        oldPlanName: oldPlan?.name ?? 'anterior',
+        newPlanId: params.plan.id,
+        newPlanName: params.plan.name,
+      });
+      return;
+    }
+
+    await this.mailService.sendPaymentApprovedEmail({
+      to: user.email,
+      userId: params.userId,
+      paymentId: params.paymentId,
+      amount: params.amount,
+      currency: params.currency,
+      planName: params.plan.name,
+      billingCycle: params.plan.billingCycle,
+      provider: 'stripe',
+      paymentDate: params.paymentDate,
+    });
   }
 
   /**
@@ -1134,10 +1031,10 @@ export class PaymentsService {
   private async applyReversedPayment(
     tx: Prisma.TransactionClient,
     { externalReference, planId, kind }: ReversalInput,
-  ): Promise<TerminalOutcome> {
+  ): Promise<void> {
     const local = await tx.payment.findUnique({ where: { externalReference } });
     if (!local || local.status !== 'CONFIRMED' || local.kind === 'PUBLICATION_PACK') {
-      return {};
+      return;
     }
 
     // Trava a assinatura ANTES de decidir pela revogação (mesma ordem do approved: assinatura, depois
@@ -1154,7 +1051,7 @@ export class PaymentsService {
       data: { status: 'REFUNDED' },
     });
     if (reverted.count === 0) {
-      return {};
+      return;
     }
     await tx.auditLog.create({
       data: {
@@ -1166,11 +1063,11 @@ export class PaymentsService {
     });
 
     if (!local.userId) {
-      return {};
+      return;
     }
 
     if (await this.hasNewerConfirmedPayment(tx, local)) {
-      return {};
+      return;
     }
 
     const soldPlanId = planId ?? local.planId;
@@ -1179,11 +1076,11 @@ export class PaymentsService {
       select: { planId: true },
     });
     if (soldPlanId && subscription && subscription.planId !== soldPlanId) {
-      return {};
+      return;
     }
 
     await this.planAccess.revokePaidPlan(local.userId, tx);
-    return {};
+    return;
   }
 
   // A ordem é a da CONFIRMAÇÃO, não a do checkout: a linha PENDING nasce ao abrir o checkout. Com os
@@ -1211,108 +1108,9 @@ export class PaymentsService {
     return !!newerConfirmed;
   }
 
-  // Reversão já processada (refunded/charged_back) para este pagamento do provedor, mesmo
-  // que sem efeito local (o `refunded` rodou antes de o Payment existir).
-  private async hasProcessedReversal(tx: Prisma.TransactionClient, providerPaymentId: number) {
-    const reversal = await tx.webhookEvent.findFirst({
-      where: {
-        provider: PROVIDER,
-        externalEventId: {
-          in: [`${providerPaymentId}:refunded`, `${providerPaymentId}:charged_back`],
-        },
-        status: 'PROCESSED',
-      },
-      select: { id: true },
-    });
-    return Boolean(reversal);
-  }
-
-  private async auditApprovedAfterReversal(
-    tx: Prisma.TransactionClient,
-    externalReference: string,
-    userId?: string | null,
-  ) {
-    await tx.auditLog.create({
-      data: {
-        action: 'PAYMENT_APPROVED_AFTER_REVERSAL',
-        entity: 'Payment',
-        entityId: externalReference,
-        userId: userId ?? undefined,
-      },
-    });
-  }
-
-  // PENDING do checkout -> CONFIRMED, com o id do pagamento no provedor (mesmo
-  // `Payment.id`, IP e planId preservados).
-  private promotePendingPayment(
-    db: Pick<PrismaService, 'payment'>,
-    input: { pendingId: string; externalReference: string; amount: number; amountInMinor: number },
-  ) {
-    return db.payment.update({
-      where: { id: input.pendingId },
-      data: {
-        externalReference: input.externalReference,
-        amount: input.amount,
-        amountInMinor: input.amountInMinor,
-        currency: MERCADOPAGO_CURRENCY,
-        status: 'CONFIRMED',
-        confirmedAt: new Date(),
-      },
-    });
-  }
-
-  /**
-   * Caminho da Stripe (o Mercado Pago NÃO passa por aqui: exige o PENDING do checkout em
-   * `applyApprovedPayment`). Se o checkout deixou uma linha PENDING deste usuário (3º
-   * segmento do external_reference), ela é promovida; senão, upsert pelo id do provedor.
-   * O upsert nunca sobrescreve um Payment já existente (CONFIRMED/REFUNDED): estado
-   * terminal não é reaberto. Conferência de valor/moeda da Stripe: issue de follow-up.
-   */
-  private async settleConfirmedPayment(
-    db: Pick<PrismaService, 'payment'>,
-    input: {
-      userId: string;
-      provider: string;
-      externalReference: string;
-      amount: number;
-      amountInMinor: number;
-      checkoutPaymentId?: string;
-    },
-  ) {
-    if (input.checkoutPaymentId) {
-      const pending = await db.payment.findFirst({
-        where: { id: input.checkoutPaymentId, userId: input.userId, status: 'PENDING' },
-        select: { id: true },
-      });
-      if (pending) {
-        return this.promotePendingPayment(db, {
-          pendingId: pending.id,
-          externalReference: input.externalReference,
-          amount: input.amount,
-          amountInMinor: input.amountInMinor,
-        });
-      }
-    }
-
-    return db.payment.upsert({
-      where: { externalReference: input.externalReference },
-      update: {},
-      create: {
-        userId: input.userId,
-        provider: input.provider,
-        externalReference: input.externalReference,
-        amount: input.amount,
-        amountInMinor: input.amountInMinor,
-        currency: MERCADOPAGO_CURRENCY,
-        status: 'CONFIRMED',
-        confirmedAt: new Date(),
-      },
-    });
-  }
-
   // Convenção própria: external_reference = "<userId>:<planId>:<paymentId>". O parse aceita
-  // 2 segmentos (referências antigas; Stripe), mas a ativação do Mercado Pago exige o 3º
-  // (Payment.id do PENDING do checkout) em `applyApprovedPayment`.
+  // 2 segmentos (referências antigas; Stripe), mas o 3º segmento é opcional
+  // (Payment.id do PENDING do checkout).
   private parseExternalReference(
     reference?: string | null,
   ): { userId: string; planId: string; checkoutPaymentId?: string } | null {

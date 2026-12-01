@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+
+import { CARD, CARD_CONTENT, CARD_HEADER, STAT_GRID } from "@/components/dashboard/card-styles";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Skeleton,
@@ -44,37 +47,64 @@ export function ReportBodySkeleton() {
   );
 }
 
+/** Cartão de título + corpo, com a densidade da visão geral (mesmas classes dos cartões reais). */
+function OverviewCard({ children, header }: Readonly<{ children: ReactNode; header?: ReactNode }>) {
+  return (
+    <Card aria-hidden="true" className={CARD}>
+      <CardHeader className={CARD_HEADER}>{header ?? <Skeleton className="h-4 w-32" />}</CardHeader>
+      <CardContent className={CARD_CONTENT}>{children}</CardContent>
+    </Card>
+  );
+}
+
 export function DashboardSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label}>
-      <div aria-hidden="true" className="mb-8">
+      <div aria-hidden="true" className="mb-6">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="mt-1 h-8 w-64 max-w-full" />
-        <Skeleton className="mt-2 h-6 w-80 max-w-full" />
+        <Skeleton className="mt-1 h-6 w-80 max-w-full" />
       </div>
-      <div className="space-y-6">
-        <SkeletonStatGrid count={4} />
-        <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <SkeletonCard bodyClassName="h-80 w-full" />
-          </div>
-          <Card>
-            <CardHeader>
-              <Skeleton className="h-5 w-40 max-w-full" />
-              <Skeleton className="h-5 w-56 max-w-full" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </CardContent>
-          </Card>
+      <div className="space-y-4">
+        <div aria-hidden="true" className={STAT_GRID}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <OverviewCard key={i} header={<Skeleton className="h-5 w-24" />}>
+              <Skeleton className="h-8 w-16" />
+            </OverviewCard>
+          ))}
         </div>
-        <Card aria-hidden="true">
-          <CardHeader>
-            <Skeleton className="h-5 w-48 max-w-full" />
-          </CardHeader>
-          <CardContent className="space-y-6">
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <OverviewCard>
+            <div className="space-y-4">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
+            </div>
+          </OverviewCard>
+          <OverviewCard>
+            <div className="space-y-4">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-10 w-32 pointer-coarse:h-11" />
+            </div>
+          </OverviewCard>
+        </div>
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <OverviewCard header={<Skeleton className="h-[42px] w-56 max-w-full" />}>
+              <Skeleton className="h-48 w-full" />
+            </OverviewCard>
+          </div>
+          <OverviewCard header={<Skeleton className="h-[42px] w-40 max-w-full" />}>
+            <div className="space-y-2">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
+            </div>
+          </OverviewCard>
+        </div>
+        <OverviewCard>
+          <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i}>
@@ -87,9 +117,8 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
               <Skeleton className="h-5 w-32" />
               <Skeleton className="h-24 w-full" />
             </div>
-          </CardContent>
-        </Card>
-        <SkeletonCard lines={3} />
+          </div>
+        </OverviewCard>
       </div>
     </SkeletonRegion>
   );
@@ -124,9 +153,34 @@ export function AffiliateLinksSkeleton({ label }: PageSkeletonProps) {
       <SkeletonPageHeader action />
       <Skeleton className="mt-6 h-40 w-full" />
       <SkeletonStatGrid count={2} className="mt-6" />
-      <SkeletonCard className="mt-6" lines={3} />
+      <ServiceCardsSkeleton className="mt-6" />
       <SkeletonList className="mt-6" count={3} action />
     </SkeletonRegion>
+  );
+}
+
+/** Grade de cartões de serviço (um por marketplace): nome + selo, linha de status e botão de largura cheia. */
+function ServiceCardsSkeleton({ className }: Readonly<{ className?: string }>) {
+  return (
+    <Card aria-hidden="true" className={className}>
+      <CardHeader>
+        <Skeleton className="h-5 w-56 max-w-full" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-4">
+              <div className="flex items-start justify-between gap-2">
+                <Skeleton className="h-5 w-32 max-w-full" />
+                <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+              </div>
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="mt-auto h-11 w-full" />
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -232,6 +286,27 @@ export function SettingsSkeleton({ label }: PageSkeletonProps) {
   );
 }
 
+/** Cartão de formulário: título, rótulos + campos de altura de `Input` e o botão de salvar. */
+function FormCardSkeleton({ fields = 2 }: Readonly<{ fields?: number }>) {
+  return (
+    <Card aria-hidden="true">
+      <CardHeader>
+        <Skeleton className="h-[18px] w-40 max-w-full" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <SkeletonText lines={2} />
+        {Array.from({ length: fields }, (_, i) => (
+          <div key={i} className="space-y-2">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-9 w-full pointer-coarse:h-11" />
+          </div>
+        ))}
+        <Skeleton className="h-9 w-full sm:w-28 pointer-coarse:h-11" />
+      </CardContent>
+    </Card>
+  );
+}
+
 export function CredentialsSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label} className="mx-auto max-w-2xl">
@@ -240,9 +315,21 @@ export function CredentialsSkeleton({ label }: PageSkeletonProps) {
       </div>
       <SkeletonPageHeader className="mt-4" />
       <div className="mt-6 space-y-6">
-        <SkeletonCard lines={4} />
-        <SkeletonCard lines={4} />
+        <FormCardSkeleton fields={1} />
+        <FormCardSkeleton fields={3} />
       </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Telas em passos (WhatsApp em grupos, bots prontos): cartões empilhados de `max-w-3xl`. */
+export function StepCardsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl space-y-6">
+      <Skeleton aria-hidden="true" className="h-5 w-72 max-w-full" />
+      <SkeletonCard lines={3} />
+      <FormCardSkeleton fields={1} />
+      <SkeletonCard lines={2} />
     </SkeletonRegion>
   );
 }
@@ -262,9 +349,34 @@ export function BillingSkeleton({ label }: PageSkeletonProps) {
   );
 }
 
+/** Grade de canais da hub de /bots: ícone, título, frase curta e situação (mesmo esquema do `BotsHub`). */
+function ChannelHubSkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-4">
+      <div className="space-y-2">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="flex items-start gap-4 rounded-lg border border-border p-4">
+            <Skeleton className="size-10 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-5 w-40 max-w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function BotsSkeleton({ label }: PageSkeletonProps) {
   return (
-    <SkeletonRegion label={label} className="mx-auto max-w-5xl">
+    <SkeletonRegion label={label} className="mx-auto max-w-5xl space-y-10">
+      <ChannelHubSkeleton />
       <SkeletonPageHeader />
       <Card aria-hidden="true" className="mt-6">
         <CardHeader>
@@ -282,6 +394,69 @@ export function BotsSkeleton({ label }: PageSkeletonProps) {
           <SkeletonText lines={3} />
         </CardContent>
       </Card>
+    </SkeletonRegion>
+  );
+}
+
+/** Página de um canal (/bots/telegram, /bots/discord): voltar, cabeçalho com ícone e botão, lista de bots. */
+export function ChannelBotsSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-3xl space-y-6">
+      <Skeleton aria-hidden="true" className="h-11 w-40" />
+      <div
+        aria-hidden="true"
+        className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+      >
+        <div className="flex items-start gap-4">
+          <Skeleton className="size-12 shrink-0" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-72 max-w-full" />
+          </div>
+        </div>
+        <Skeleton className="h-11 w-44 shrink-0" />
+      </div>
+      <div aria-hidden="true" className="space-y-3">
+        <Skeleton className="h-6 w-56" />
+        {Array.from({ length: 2 }, (_, i) => (
+          <Card key={i}>
+            <CardHeader className="pb-2">
+              <Skeleton className="h-5 w-48" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <Skeleton className="h-11 w-20" />
+                <Skeleton className="h-11 w-20" />
+                <Skeleton className="h-11 w-20" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+/** Página de um grupo de WhatsApp (/bots/whatsapp/[id]): voltar, título com selo e dois cartões de ação. */
+export function GroupBotSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-2xl space-y-6">
+      <Skeleton aria-hidden="true" className="h-11 w-48" />
+      <div aria-hidden="true" className="space-y-2">
+        <Skeleton className="h-8 w-64 max-w-full" />
+        <Skeleton className="h-5 w-16" />
+      </div>
+      {Array.from({ length: 2 }, (_, i) => (
+        <Card key={i} aria-hidden="true">
+          <CardHeader>
+            <Skeleton className="h-5 w-40" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-11 w-44" />
+          </CardContent>
+        </Card>
+      ))}
     </SkeletonRegion>
   );
 }

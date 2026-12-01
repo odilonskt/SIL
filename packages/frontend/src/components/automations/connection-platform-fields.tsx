@@ -1,7 +1,10 @@
+import { useTranslations } from "next-intl";
 import type { UseFormRegister } from "react-hook-form";
 
+import { ExternalLink } from "@/components/ui/external-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SecretInput } from "@/components/ui/secret-input";
 
 import type { ConnectionFormData } from "./connection-schema";
 
@@ -16,27 +19,28 @@ export function ConnectionPlatformFields({
   register,
   isSaving,
 }: Readonly<ConnectionPlatformFieldsProps>): React.JSX.Element {
+  const t = useTranslations("AssistedPosts");
   switch (platform) {
     case "TELEGRAM":
       return (
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Crie um bot com{" "}
-            <a
-              href="https://core.telegram.org/bots#how-do-i-create-a-bot"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://core.telegram.org/bots#how-do-i-create-a-bot">
               @BotFather
-            </a>
+            </ExternalLink>
             , copie o token, adicione o bot ao canal/grupo como admin e pegue o chat ID.
           </p>
           <div>
             <Label htmlFor="botToken" className="mb-2 block text-sm font-medium">
               Token do bot
             </Label>
-            <Input id="botToken" {...register("botToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Token do bot"
+              id="botToken"
+              {...register("botToken")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="chatId" className="mb-2 block text-sm font-medium">
@@ -44,6 +48,7 @@ export function ConnectionPlatformFields({
             </Label>
             <Input
               id="chatId"
+              maxLength={64}
               placeholder="-100123456789"
               {...register("chatId")}
               disabled={isSaving}
@@ -51,38 +56,57 @@ export function ConnectionPlatformFields({
           </div>
         </div>
       );
+    case "WHATSAPP_ASSISTED":
+      return (
+        <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
+          {t("connectionNote")}
+        </p>
+      );
     case "WHATSAPP":
       return (
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Use a{" "}
-            <a
-              href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started">
               WhatsApp Cloud API oficial
-            </a>{" "}
+            </ExternalLink>{" "}
             (Meta Business). Não há suporte a automação via WhatsApp Web.
           </p>
           <div>
             <Label htmlFor="phoneNumberId" className="mb-2 block text-sm font-medium">
               Phone Number ID
             </Label>
-            <Input id="phoneNumberId" {...register("phoneNumberId")} disabled={isSaving} />
+            <Input
+              id="phoneNumberId"
+              maxLength={32}
+              inputMode="numeric"
+              {...register("phoneNumberId")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="accessToken" className="mb-2 block text-sm font-medium">
               Access Token
             </Label>
-            <Input id="accessToken" {...register("accessToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Access Token"
+              id="accessToken"
+              {...register("accessToken")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="to" className="mb-2 block text-sm font-medium">
               Número de destino (com DDI)
             </Label>
-            <Input id="to" placeholder="5511999999999" {...register("to")} disabled={isSaving} />
+            <Input
+              id="to"
+              maxLength={20}
+              inputMode="numeric"
+              placeholder="5511999999999"
+              {...register("to")}
+              disabled={isSaving}
+            />
           </div>
         </div>
       );
@@ -97,7 +121,8 @@ export function ConnectionPlatformFields({
             <Label htmlFor="webhookUrl" className="mb-2 block text-sm font-medium">
               URL do webhook
             </Label>
-            <Input
+            <SecretInput
+              fieldLabel="URL do webhook"
               id="webhookUrl"
               placeholder="https://discord.com/api/webhooks/..."
               {...register("webhookUrl")}
@@ -112,27 +137,33 @@ export function ConnectionPlatformFields({
           <p className="text-xs text-muted-foreground">
             Requer uma conta Instagram Business/Creator conectada a uma Página do Facebook. Gere um
             Access Token de longa duração no{" "}
-            <a
-              href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api">
               Meta for Developers
-            </a>{" "}
+            </ExternalLink>{" "}
             com as permissões de publicação de conteúdo.
           </p>
           <div>
             <Label htmlFor="igUserId" className="mb-2 block text-sm font-medium">
               ID da conta do Instagram
             </Label>
-            <Input id="igUserId" {...register("igUserId")} disabled={isSaving} />
+            <Input
+              id="igUserId"
+              maxLength={32}
+              inputMode="numeric"
+              {...register("igUserId")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="igAccessToken" className="mb-2 block text-sm font-medium">
               Access Token
             </Label>
-            <Input id="igAccessToken" {...register("igAccessToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Access Token"
+              id="igAccessToken"
+              {...register("igAccessToken")}
+              disabled={isSaving}
+            />
           </div>
         </div>
       );
@@ -141,14 +172,9 @@ export function ConnectionPlatformFields({
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Crie um app no{" "}
-            <a
-              href="https://developer.twitter.com/en/portal/dashboard"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://developer.twitter.com/en/portal/dashboard">
               X Developer Portal
-            </a>{" "}
+            </ExternalLink>{" "}
             com permissão de leitura e escrita, gere as chaves de consumidor e o access token do
             usuário que vai postar.
           </p>
@@ -162,19 +188,30 @@ export function ConnectionPlatformFields({
             <Label htmlFor="xConsumerSecret" className="mb-2 block text-sm font-medium">
               Consumer Secret (API Key Secret)
             </Label>
-            <Input id="xConsumerSecret" {...register("xConsumerSecret")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Consumer Secret (API Key Secret)"
+              id="xConsumerSecret"
+              {...register("xConsumerSecret")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="xAccessToken" className="mb-2 block text-sm font-medium">
               Access Token
             </Label>
-            <Input id="xAccessToken" {...register("xAccessToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Access Token"
+              id="xAccessToken"
+              {...register("xAccessToken")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="xAccessTokenSecret" className="mb-2 block text-sm font-medium">
               Access Token Secret
             </Label>
-            <Input
+            <SecretInput
+              fieldLabel="Access Token Secret"
               id="xAccessTokenSecret"
               {...register("xAccessTokenSecret")}
               disabled={isSaving}
@@ -187,25 +224,15 @@ export function ConnectionPlatformFields({
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Conecte suas redes no{" "}
-            <a
-              href="https://docs.postiz.com/general/settings/developers"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://docs.postiz.com/general/settings/developers">
               Postiz
-            </a>{" "}
+            </ExternalLink>{" "}
             (Cloud ou self-hosted), gere uma API Key em Configurações e copie o Integration ID do
             canal desejado em <code>GET /integrations</code>. O tipo (<code>__type</code>) e as
             configurações extras seguem o schema de cada rede na{" "}
-            <a
-              href="https://docs.postiz.com/public-api/posts/create"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://docs.postiz.com/public-api/posts/create">
               documentação do Postiz
-            </a>
+            </ExternalLink>
             .
           </p>
           <div>
@@ -223,7 +250,12 @@ export function ConnectionPlatformFields({
             <Label htmlFor="postizApiKey" className="mb-2 block text-sm font-medium">
               API Key
             </Label>
-            <Input id="postizApiKey" {...register("postizApiKey")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="API Key"
+              id="postizApiKey"
+              {...register("postizApiKey")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="postizIntegrationId" className="mb-2 block text-sm font-medium">
@@ -264,14 +296,7 @@ export function ConnectionPlatformFields({
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Requer uma{" "}
-            <a
-              href="https://mp.weixin.qq.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
-              WeChat Official Account
-            </a>{" "}
+            <ExternalLink href="https://mp.weixin.qq.com/">WeChat Official Account</ExternalLink>{" "}
             verificada (服务号) com permissão de publicação. Toda publicação vira um artigo com capa
             — envie a imagem pela Biblioteca de Materiais do WeChat antes e cole o media_id
             permanente retornado.
@@ -286,7 +311,12 @@ export function ConnectionPlatformFields({
             <Label htmlFor="wechatAppSecret" className="mb-2 block text-sm font-medium">
               AppSecret
             </Label>
-            <Input id="wechatAppSecret" {...register("wechatAppSecret")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="AppSecret"
+              id="wechatAppSecret"
+              {...register("wechatAppSecret")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="wechatThumbMediaId" className="mb-2 block text-sm font-medium">
@@ -311,22 +341,20 @@ export function ConnectionPlatformFields({
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Crie um app no{" "}
-            <a
-              href="https://open.weibo.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
-              Weibo Open Platform
-            </a>{" "}
-            e gere um Access Token com permissão de compartilhamento (statuses/share). A mensagem
-            precisa incluir um link do domínio autorizado no seu app.
+            <ExternalLink href="https://open.weibo.com/">Weibo Open Platform</ExternalLink> e gere
+            um Access Token com permissão de compartilhamento (statuses/share). A mensagem precisa
+            incluir um link do domínio autorizado no seu app.
           </p>
           <div>
             <Label htmlFor="weiboAccessToken" className="mb-2 block text-sm font-medium">
               Access Token
             </Label>
-            <Input id="weiboAccessToken" {...register("weiboAccessToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Access Token"
+              id="weiboAccessToken"
+              {...register("weiboAccessToken")}
+              disabled={isSaving}
+            />
           </div>
         </div>
       );
@@ -334,22 +362,19 @@ export function ConnectionPlatformFields({
       return (
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
-            Crie um app no{" "}
-            <a
-              href="https://dev.vk.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
-              VK Apps
-            </a>{" "}
-            e gere um Access Token com o escopo <code>wall</code>.
+            Crie um app no <ExternalLink href="https://dev.vk.com/">VK Apps</ExternalLink> e gere um
+            Access Token com o escopo <code>wall</code>.
           </p>
           <div>
             <Label htmlFor="vkAccessToken" className="mb-2 block text-sm font-medium">
               Access Token
             </Label>
-            <Input id="vkAccessToken" {...register("vkAccessToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Access Token"
+              id="vkAccessToken"
+              {...register("vkAccessToken")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="vkOwnerId" className="mb-2 block text-sm font-medium">
@@ -364,14 +389,9 @@ export function ConnectionPlatformFields({
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Crie um{" "}
-            <a
-              href="https://developers.line.biz/console/"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://developers.line.biz/console/">
               LINE Official Account
-            </a>{" "}
+            </ExternalLink>{" "}
             e gere o Channel Access Token de longa duração na Messaging API. A mensagem é enviada
             como broadcast pra todos os seguidores do canal.
           </p>
@@ -379,7 +399,8 @@ export function ConnectionPlatformFields({
             <Label htmlFor="lineChannelAccessToken" className="mb-2 block text-sm font-medium">
               Channel Access Token
             </Label>
-            <Input
+            <SecretInput
+              fieldLabel="Channel Access Token"
               id="lineChannelAccessToken"
               {...register("lineChannelAccessToken")}
               disabled={isSaving}
@@ -392,14 +413,9 @@ export function ConnectionPlatformFields({
         <div className="space-y-4 rounded-lg border border-border p-3">
           <p className="text-xs text-muted-foreground">
             Crie uma integração interna em{" "}
-            <a
-              href="https://www.notion.so/my-integrations"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground underline underline-offset-4 hover:no-underline"
-            >
+            <ExternalLink href="https://www.notion.so/my-integrations">
               notion.so/my-integrations
-            </a>
+            </ExternalLink>
             , copie o token secreto, e compartilhe (botão &quot;Share&quot;) uma página do seu
             workspace com essa integração — cada publicação cria uma página nova dentro dela.
           </p>
@@ -407,7 +423,12 @@ export function ConnectionPlatformFields({
             <Label htmlFor="notionToken" className="mb-2 block text-sm font-medium">
               Token de integração interna
             </Label>
-            <Input id="notionToken" {...register("notionToken")} disabled={isSaving} />
+            <SecretInput
+              fieldLabel="Token de integração interna"
+              id="notionToken"
+              {...register("notionToken")}
+              disabled={isSaving}
+            />
           </div>
           <div>
             <Label htmlFor="notionParentPageId" className="mb-2 block text-sm font-medium">

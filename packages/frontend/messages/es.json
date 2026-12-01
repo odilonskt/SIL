@@ -41,7 +41,11 @@
     "mobileNav": "Principal móvil",
     "pricing": "Precios",
     "faq": "Preguntas",
-    "brandTagline": "Afiliados en piloto automático"
+    "brandTagline": "Afiliados en piloto automático",
+    "themeLabel": "Tema",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "Distribución de clics entre los marketplaces",
     "marketplaceEmptyTitle": "Aún no hay clics registrados",
     "marketplaceEmptyHint": "Crea campañas y genera clics para ver el análisis",
-    "categoryTitle": "Clics por categoría",
-    "categorySubtitle": "Distribución de clics entre las categorías de productos",
-    "categoryEmptyTitle": "Aún no hay clics por categoría",
-    "categoryEmptyHint": "Genera clics en enlaces de productos para ver qué categorías rinden más",
     "marketplaceUnknown": "Desconocido",
     "marketplaceSummary": "Resumen",
     "clicksLabel": "Clics",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "Productos con más clics",
     "topProductsEmptyTitle": "Aún no hay productos con clics",
     "topProductsEmptyHint": "Los productos con más clics aparecerán aquí",
-    "topProductsDistribution": "Distribución",
     "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo.",
     "retry": "Reintentar",
     "planUnavailable": "Disponible en los planes con automatización.",
@@ -626,6 +625,7 @@
     "form": {
       "newTitle": "Nuevo cupón",
       "editTitle": "Editar cupón",
+      "dialogDescription": "Completa los datos del cupón y guarda.",
       "marketplace": "Marketplace",
       "code": "Código",
       "title": "Título",
@@ -825,7 +825,32 @@
   "DashboardHome": {
     "greeting": "Hola, {name}",
     "overview": "Resumen",
-    "subtitle": "Analítica de afiliados en tiempo real"
+    "subtitle": "Analítica de afiliados en tiempo real",
+    "planTitle": "Tu plan",
+    "planNone": "Sin plan activo",
+    "planStatus": {
+      "ACTIVE": "Activa",
+      "CANCELED": "Cancelada",
+      "EXPIRED": "Vencida",
+      "INACTIVE": "Inactiva"
+    },
+    "planSeePlans": "Ver planes",
+    "planStartingAt": "Desde {price} al mes",
+    "planPrice": "{cycle, select, YEARLY {{price} al año} other {{price} al mes}}",
+    "planOnRequest": "A consultar",
+    "planExpires": "vence el {date}",
+    "planManage": "Gestionar plan",
+    "planError": "No pudimos cargar tu plan. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "botsTitle": "Bots de WhatsApp",
+    "botsConnected": "Conectado",
+    "botsDisconnected": "Desconectado",
+    "botsConnectedHint": "Tu número está listo para publicar en los grupos.",
+    "botsDisconnectedHint": "Conecta tu número para publicar en los grupos.",
+    "botsOpen": "Abrir bots",
+    "botsSafety": "Los límites de envío protegen tu número; reducen el riesgo, pero no lo garantizan.",
+    "botsError": "No pudimos comprobar la conexión de WhatsApp. Inténtalo de nuevo.",
+    "firstLink": "Generar el primer enlace"
   },
   "Auth": {
     "common": {
@@ -835,7 +860,8 @@
       "showPassword": "Mostrar contraseña",
       "hidePassword": "Ocultar contraseña",
       "orContinue": "O continúa con",
-      "emailInvalid": "Correo electrónico no válido"
+      "emailInvalid": "Correo electrónico no válido",
+      "continueWith": "Continuar con {provider}"
     },
     "login": {
       "title": "Te damos la bienvenida de nuevo",
@@ -849,7 +875,10 @@
       "passwordRequired": "La contraseña es obligatoria",
       "invalidCredentials": "Credenciales no válidas",
       "failed": "No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en unos instantes.",
-      "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña."
+      "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
+      "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
+      "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada.",
+      "orEmail": "o continúa con el correo"
     },
     "twoFactor": {
       "title": "Verificación en dos pasos",
@@ -931,6 +960,13 @@
       "submitting": "Restableciendo...",
       "submit": "Restablecer contraseña",
       "failed": "No se pudo restablecer la contraseña"
+    },
+    "verifyEmail": {
+      "title": "Confirmar correo",
+      "verifying": "Confirmando tu correo...",
+      "success": "Correo confirmado. Ya puedes iniciar sesión.",
+      "invalid": "Enlace inválido o vencido. Inicia sesión con tu correo y contraseña para recibir uno nuevo.",
+      "goLogin": "Ir al inicio de sesión"
     }
   },
   "Activity": {
@@ -951,6 +987,215 @@
       "TELEGRAM_UNLINKED": "Telegram desconectado",
       "SUPPORT_TICKET_CREATED": "Ticket abierto",
       "SUPPORT_TICKET_UPDATED": "Ticket actualizado"
+    }
+  },
+  "Common": {
+    "cancel": "Cancelar"
+  },
+  "Platforms": {
+    "TELEGRAM": "Telegram",
+    "DISCORD": "Discord",
+    "WHATSAPP": "WhatsApp",
+    "WHATSAPP_ZAPI": "WhatsApp (grupos)",
+    "WHATSAPP_ASSISTED": "WhatsApp (envío asistido)",
+    "INSTAGRAM": "Instagram (Meta)",
+    "X": "X (Twitter)",
+    "TIKTOK_SHOP": "TikTok Shop",
+    "POSTIZ": "Postiz",
+    "WECHAT": "WeChat (China)",
+    "WEIBO": "Weibo (China)",
+    "VK": "VK (Rusia/Europa del Este)",
+    "LINE": "LINE (Japón/Asia)",
+    "NOTION": "Notion"
+  },
+  "PlanTiers": {
+    "FREE": "Gratis",
+    "STARTER": "Inicial",
+    "PRO": "Profesional",
+    "BUSINESS": "Agencia",
+    "ENTERPRISE": "Enterprise"
+  },
+  "AssistedPosts": {
+    "title": "Esperando a que lo envíes",
+    "intro": "El sistema no publica en estos grupos. Ábrelo en WhatsApp, elige el grupo, envíalo y después confirma aquí.",
+    "imageNote": "La imagen no va en el enlace: descárgala y adjúntala a la conversación.",
+    "downloadImage": "Descargar imagen",
+    "openWhatsapp": "Abrir en WhatsApp",
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "sent": "Ya lo envié",
+    "loadError": "Error al cargar los envíos asistidos",
+    "copyError": "No se pudo copiar. Selecciona el texto y cópialo manualmente.",
+    "confirmError": "Error al confirmar el envío",
+    "targetNotFound": "Destino no encontrado. Actualiza la página.",
+    "alreadyConfirmed": "Este envío ya fue confirmado.",
+    "connectionNote": "Sin credenciales: el sistema arma el mensaje y tú lo envías desde tu propio WhatsApp, en el grupo que elijas. El envío solo cuenta como hecho después de que lo confirmes."
+  },
+  "BotTemplates": {
+    "gallery": {
+      "loadError": "Error al cargar los bots",
+      "planNone": "Tu plan no incluye bots listos.",
+      "planUsage": "Usas {used} de {limit} bots de tu plan. Al llegar a los límites de envío, el bot se pausa y se reanuda solo; no falla.",
+      "empty": "No hay bots disponibles para tu plan por ahora.",
+      "every": "cada {minutes} min",
+      "minDiscount": "descuento desde {percent}%",
+      "use": "Usar este bot"
+    },
+    "wizard": {
+      "notFound": "Bot o grupo no encontrado. Actualiza la página e inténtalo de nuevo.",
+      "loadError": "Error al cargar tus grupos",
+      "createError": "Error al crear el bot",
+      "createdTitle": "Bot creado como borrador",
+      "createdBody": "La campaña <strong>{name}</strong> todavía no publicó nada. Revísala y actívala en <link>Automatizaciones</link>.",
+      "back": "Volver a los bots",
+      "title": "Usar el bot: {name}",
+      "interval": "Publica cada {minutes} minutos, dentro de los límites de tu plan.",
+      "step1": "1. Elige el grupo",
+      "chosen": "Elegido",
+      "useGroup": "Usar este grupo",
+      "newGroup": "Conectar un grupo nuevo",
+      "creating": "Creando...",
+      "create": "Crear el bot",
+      "cancel": "Cancelar"
+    },
+    "analytics": {
+      "weekly": "Últimos 7 días",
+      "monthly": "Últimos 30 días",
+      "loadError": "Error al cargar el análisis de los bots",
+      "title": "Rendimiento de tus bots",
+      "loading": "Cargando análisis",
+      "none": "Aún no has activado ningún bot.",
+      "sent": "Envíos",
+      "clicks": "Clics",
+      "perSent": "Clics por envío",
+      "topProducts": "Productos más clicados",
+      "clickCount": "{count, plural, =1 {# clic} other {# clics}}"
+    },
+    "admin": {
+      "clientFallback": "Cliente {id}",
+      "loadError": "Error al cargar los bots listos",
+      "updateError": "Error al actualizar el bot",
+      "deleteError": "Error al eliminar el bot",
+      "loading": "Cargando",
+      "emptyFiltered": "Ningún bot con estos filtros",
+      "clearFilters": "Borrar filtros",
+      "empty": "Aún no hay ningún bot listo creado. Usa \"Nuevo bot\" para empezar.",
+      "custom": "Personalizado ({owner})",
+      "generic": "Genérico de SIL",
+      "plan": "Plan {tier}",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "actionsOf": "Acciones de {name}",
+      "edit": "Editar",
+      "activate": "Activar",
+      "deactivate": "Desactivar",
+      "delete": "Eliminar",
+      "title": "Bots listos",
+      "newBot": "Nuevo bot",
+      "filterKind": "Tipo",
+      "filterStatus": "Estado",
+      "filterTier": "Plan mínimo",
+      "all": "Todos",
+      "kindGeneric": "Genéricos de SIL",
+      "kindCustom": "Personalizados",
+      "statusActive": "Activos",
+      "statusInactive": "Inactivos",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteTitleFallback": "¿Eliminar el bot?",
+      "deleteDescription": "Las campañas ya creadas con este bot continúan; el bot desaparece de la galería."
+    },
+    "form": {
+      "noUsers": "Ningún usuario encontrado",
+      "searchError": "Error al buscar usuarios",
+      "ownerGeneric": "Genérico de SIL (vale para todos)",
+      "clientFallback": "Cliente {id}",
+      "owner": "Dueño del bot",
+      "ownerSearch": "Buscar cliente por nombre o correo",
+      "search": "Buscar",
+      "makeGeneric": "Hacer genérico",
+      "categoriesError": "Error al cargar las categorías",
+      "saveError": "Error al guardar el bot",
+      "titleEdit": "Editar bot listo",
+      "titleNew": "Nuevo bot listo",
+      "description": "Modelo que el cliente activa en la galería de bots listos. Sin dueño, el bot vale para todos los clientes del plan.",
+      "name": "Nombre",
+      "descriptionLabel": "Descripción",
+      "body": "Texto (variables: {variables})",
+      "example": "Ejemplo (producto ficticio)",
+      "exampleName": "Auriculares Bluetooth de ejemplo",
+      "exampleMarketplace": "Marketplace",
+      "categories": "Categorías",
+      "platforms": "Plataformas",
+      "minTier": "Plan mínimo",
+      "approval": "Aprobación",
+      "approvalModes": {
+        "AUTOMATIC": "Automático",
+        "SEMI_AUTOMATIC": "Semiautomático (requiere aprobación)",
+        "MANUAL": "Manual"
+      },
+      "fieldInterval": "Intervalo (minutos, mínimo 5)",
+      "fieldCooldown": "No repetir el producto durante (horas)",
+      "fieldMinPrice": "Precio mínimo (opcional)",
+      "fieldMaxPrice": "Precio máximo (opcional)",
+      "fieldMinDiscount": "Descuento mínimo % (opcional)",
+      "fieldMinRating": "Nota mínima de 0 a 5 (opcional)",
+      "activeLabel": "Activo (aparece en la galería de los clientes)",
+      "cancel": "Cancelar",
+      "saving": "Guardando...",
+      "save": "Guardar",
+      "validation": {
+        "nameRequired": "Ponle un nombre al bot",
+        "nameMax": "Nombre de hasta {max} caracteres",
+        "descriptionMax": "Descripción de hasta {max} caracteres",
+        "bodyRequired": "Escribe el texto",
+        "bodyMax": "Texto de hasta {max} caracteres",
+        "categoryRequired": "Elige al menos una categoría",
+        "platformRequired": "Elige al menos una plataforma",
+        "intervalMin": "El intervalo mínimo es de {min} minutos",
+        "cooldownRange": "Repetición: {min} a {max} horas",
+        "labelMinPrice": "Precio mínimo",
+        "labelMaxPrice": "Precio máximo",
+        "labelMinDiscount": "Descuento mínimo",
+        "labelMinRating": "Nota mínima",
+        "outOfRange": "{label}: valor fuera del límite",
+        "outOfRangeWithLimits": "{label}: valor fuera del límite ({min} a {max})"
+      }
+    }
+  },
+  "Credentials": {
+    "show": "Mostrar {field}",
+    "opensNewTab": "(se abre en una pestaña nueva)",
+    "marketplaces": "Marketplaces",
+    "channels": "Canales",
+    "channelsTitle": "Canales de difusión",
+    "channelsHint": "Las claves de cada canal se piden al conectarlo, con la guía paso a paso del propio canal.",
+    "connectChannel": "Conectar canal",
+    "needName": "Ponle un nombre a esta conexión",
+    "helpWhere": "Obtén la clave en el panel de afiliados de {store}.",
+    "helpLink": "Dónde encontrarla",
+    "fillRequired": "Completa todos los campos obligatorios para guardar.",
+    "saved": "{store}: datos guardados.",
+    "savedMasked": "{store}: clave guardada ({mask}). Por seguridad, no se vuelve a mostrar."
+  },
+  "Zapi": {
+    "loadError": "No se pudo cargar la conexión con WhatsApp.",
+    "retry": "Intentar de nuevo",
+    "planTitle": "WhatsApp en grupos no está en tu plan",
+    "planBody": "Esta función forma parte de los planes con envío a grupos de WhatsApp. Los demás canales siguen funcionando con normalidad.",
+    "seePlans": "Ver planes",
+    "qrNeedsConsent": "Acepta el aviso de riesgo (paso 1) para habilitar el código QR.",
+    "groupNeedsPairing": "Conecta el número (paso 2) para habilitar este paso.",
+    "groupNeedsId": "Indica el identificador del grupo.",
+    "groupIdInvalid": "El identificador del grupo debe tener de 5 a 100 caracteres: letras, números, @, punto, guion o guion bajo.",
+    "groupNeedsLabel": "Ponle un nombre a esta conexión.",
+    "protection": {
+      "title": "Protección del número",
+      "intro": "Estas reglas reducen el riesgo de bloqueo del número, pero no garantizan que no se bloquee.",
+      "daily": "Hasta {count} envíos por día en tu plan (hora de Brasilia).",
+      "hourly": "Hasta {count} envíos por hora en cada canal.",
+      "gap": "Al menos {seconds} segundos entre envíos, más una variación aleatoria de hasta {jitter} segundos.",
+      "quiet": "Sin envíos entre {start} y {end} (silencio nocturno).",
+      "warmup": "Número nuevo: hasta {count} envíos por día en los primeros {days} días (calentamiento)."
     }
   }
 }

@@ -3,7 +3,10 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
-import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
+import {
+  MarketplaceTagsService,
+  missingAffiliateTagMessage,
+} from '../marketplace/marketplace-tags.service';
 import { isBotUserAgent } from '../shared/http/is-bot-user-agent';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -45,9 +48,7 @@ export class AffiliateLinksService {
     const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, dto.marketplace);
 
     if (!affiliateTag) {
-      throw new BadRequestException(
-        `Configure seu ID de afiliado para ${dto.marketplace} antes de gerar links (PUT /marketplace-tags)`,
-      );
+      throw new BadRequestException(missingAffiliateTagMessage(dto.marketplace));
     }
 
     const provider = this.providerRegistry.resolve(dto.marketplace);
@@ -144,6 +145,7 @@ export class AffiliateLinksService {
       select: {
         id: true,
         salesPost: { select: { affiliateLinkId: true } },
+        platform: true,
         connection: { select: { platform: true } },
       },
     });
@@ -152,7 +154,10 @@ export class AffiliateLinksService {
       return null;
     }
 
-    return { salesPostTargetId: target.id, platform: target.connection.platform };
+    return {
+      salesPostTargetId: target.id,
+      platform: target.connection?.platform ?? target.platform,
+    };
   }
 
   // Sem IP não há chave de dedupe confiável (um hash fixo colapsaria todos

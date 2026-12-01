@@ -37,13 +37,13 @@ import {
   VerifyTwoFactorLoginDto,
 } from './dto/two-factor.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { FacebookAuthGuard } from './guards/facebook-auth.guard';
+import { VerifyEmailDto } from './dto/verify-email.dto';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
-import { MicrosoftAuthGuard } from './guards/microsoft-auth.guard';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { TwoFactorService } from './two-factor.service';
 import { detectImageType } from './utils/image-signature.util';
+import { resolveJwtExpiration } from './utils/jwt-expiration';
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -64,25 +64,25 @@ export class AuthController {
     private readonly twoFactorService: TwoFactorService,
   ) {}
 
+  // 202 e a mesma mensagem para e-mail novo e já cadastrado, sem cookie: a conta só abre sessão depois do link
+  // enviado ao e-mail (#76).
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('register')
+  @HttpCode(HttpStatus.ACCEPTED)
   async register(
     @Body() registerDto: RegisterDto,
-    @Res() res: Response,
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
-    const result = await this.authService.register(registerDto, {
-      ip,
-      userAgent,
-    });
-    this.setAuthCookie(res, result.access_token);
+    return this.authService.register(registerDto, { ip, userAgent });
+  }
 
-    return res.status(HttpStatus.CREATED).json({
-      message: 'Usuário registrado com sucesso',
-      user: result.user,
-    });
+  @Public()
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
   }
 
   @Public()
@@ -97,7 +97,7 @@ export class AuthController {
   ) {
     const result = await this.authService.login(loginDto, { ip, userAgent });
 
-    if ('requires2FA' in result) {
+    if ('requires2FA' in result || 'requiresEmailVerification' in result) {
       return res.json(result);
     }
 
@@ -130,6 +130,9 @@ export class AuthController {
       userAgent,
     });
     res.clearCookie(TWO_FACTOR_PENDING_COOKIE, { path: TWO_FACTOR_PENDING_COOKIE_PATH });
+    if ('requiresEmailVerification' in result) {
+      return res.json(result);
+    }
     this.setAuthCookie(res, result.access_token);
 
     return res.json({
@@ -213,34 +216,6 @@ export class AuthController {
     return this.handleOAuthCallback(req, res);
   }
 
-  @Public()
-  @UseGuards(MicrosoftAuthGuard)
-  @Get('microsoft')
-  async microsoftAuth() {
-    // Redireciona para o consentimento da Microsoft via MicrosoftAuthGuard
-  }
-
-  @Public()
-  @UseGuards(MicrosoftAuthGuard)
-  @Get('microsoft/callback')
-  async microsoftAuthCallback(@Req() req: Request, @Res() res: Response) {
-    return this.handleOAuthCallback(req, res);
-  }
-
-  @Public()
-  @UseGuards(FacebookAuthGuard)
-  @Get('meta')
-  async metaAuth() {
-    // Redireciona para o consentimento da Meta via FacebookAuthGuard
-  }
-
-  @Public()
-  @UseGuards(FacebookAuthGuard)
-  @Get('meta/callback')
-  async metaAuthCallback(@Req() req: Request, @Res() res: Response) {
-    return this.handleOAuthCallback(req, res);
-  }
-
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Req() req: Request, @Res() res: Response) {
@@ -296,7 +271,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.configService.get('NODE_ENV') === 'production',
       sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: resolveJwtExpiration(this.configService.get('JWT_EXPIRATION')).ms,
     });
   }
 
@@ -329,6 +304,10 @@ export class AuthController {
         maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
       });
       return res.redirect(`${frontendUrl}/login?requires2fa=1`);
+    }
+
+    if ('requiresEmailVerification' in result) {
+      return res.redirect(`${frontendUrl}/login?verify=1`);
     }
 
     this.setAuthCookie(res, result.access_token);

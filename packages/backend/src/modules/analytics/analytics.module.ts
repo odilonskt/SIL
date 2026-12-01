@@ -13,6 +13,7 @@ import {
   DEFAULT_ROLLUP_DAYS,
 } from './analytics-rollup.service';
 import { AnalyticsService } from './analytics.service';
+import { BotAnalyticsService } from './bot-analytics.service';
 import { ChannelAnalyticsService } from './channel-analytics.service';
 import { ChannelPerformanceService } from './channel-performance.service';
 import { PublicAnalyticsController } from './public-analytics.controller';
@@ -31,6 +32,7 @@ import { PublicAnalyticsController } from './public-analytics.controller';
   providers: [
     AnalyticsService,
     ChannelAnalyticsService,
+    BotAnalyticsService,
     ChannelPerformanceService,
     AnalyticsRollupService,
     AnalyticsRollupProcessor,

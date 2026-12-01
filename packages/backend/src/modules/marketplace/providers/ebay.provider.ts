@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { createHash } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
@@ -8,6 +8,7 @@ import {
   MarketplaceProvider,
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
+import { parseStoreCredential } from './store-credential';
 
 interface EbayTokenResponse {
   access_token: string;
@@ -35,14 +36,12 @@ export class EbayProvider implements MarketplaceProvider {
     return this.hostPattern.test(url.hostname);
   }
 
-  // Cache simples em memória do token de app (client_credentials) — evita
+  // Cache simples em memória do token de app (client_credentials), por credencial (hash; cada usuário tem a sua) — evita
   // pedir um token novo a cada chamada; um novo é buscado só quando o
   // anterior expira. Suficiente pra uma instância só; num deploy com
   // múltiplas instâncias cada uma teria seu próprio cache, o que é só uma
   // pequena ineficiência, não um problema de corretude.
-  private cachedToken: { value: string; expiresAt: number } | null = null;
-
-  constructor(private readonly config: ConfigService) {}
+  private readonly tokenCache = new Map<string, { value: string; expiresAt: number }>();
 
   async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     // O Programa de Parceiros da eBay (EPN) gera links via a Partner
@@ -54,13 +53,13 @@ export class EbayProvider implements MarketplaceProvider {
     );
   }
 
-  async validateProductUrl(productUrl: string): Promise<ProductData> {
+  async validateProductUrl(productUrl: string, credential?: string): Promise<ProductData> {
     const legacyItemId = this.extractLegacyItemId(this.parseUrl(productUrl));
     if (!legacyItemId) {
       throw new BadRequestException('Não foi possível identificar o ID do produto na URL da eBay');
     }
 
-    const token = await this.getAccessToken();
+    const token = await this.getAccessToken(credential);
     const response = await fetchWithTimeout(
       `https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=${legacyItemId}`,
       {
@@ -88,17 +87,15 @@ export class EbayProvider implements MarketplaceProvider {
     };
   }
 
-  private async getAccessToken(): Promise<string> {
-    if (this.cachedToken && this.cachedToken.expiresAt > Date.now()) {
-      return this.cachedToken.value;
-    }
-
-    const clientId = this.config.get<string>('EBAY_CLIENT_ID');
-    const clientSecret = this.config.get<string>('EBAY_CLIENT_SECRET');
-    if (!clientId || !clientSecret) {
-      throw new InternalServerErrorException(
-        'EBAY_CLIENT_ID/EBAY_CLIENT_SECRET não configuradas — necessárias para buscar dados de produtos da eBay',
-      );
+  private async getAccessToken(credential: string | undefined): Promise<string> {
+    const { clientId, clientSecret } = parseStoreCredential('eBay', credential, [
+      'clientId',
+      'clientSecret',
+    ]);
+    const cacheKey = createHash('sha256').update(`${clientId}:${clientSecret}`).digest('hex');
+    const cached = this.tokenCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
     }
 
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
@@ -120,11 +117,12 @@ export class EbayProvider implements MarketplaceProvider {
     const data = (await response.json()) as EbayTokenResponse;
     // Renova 60s antes de expirar de verdade, pra não correr risco de usar
     // um token que expirou entre a leitura do cache e a chamada real.
-    this.cachedToken = {
+    if (this.tokenCache.size >= 200) this.tokenCache.clear(); // limite simples; recria sob demanda
+    this.tokenCache.set(cacheKey, {
       value: data.access_token,
       expiresAt: Date.now() + (data.expires_in - 60) * 1000,
-    };
-    return this.cachedToken.value;
+    });
+    return data.access_token;
   }
 
   private parseUrl(rawUrl: string): URL {

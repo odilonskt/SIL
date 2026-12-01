@@ -41,7 +41,11 @@
     "mobileNav": "モバイルメイン",
     "pricing": "料金",
     "faq": "よくある質問",
-    "brandTagline": "アフィリエイトを自動運転に"
+    "brandTagline": "アフィリエイトを自動運転に",
+    "themeLabel": "テーマ",
+    "themeSystem": "システム",
+    "themeLight": "ライト",
+    "themeDark": "ダーク"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "マーケットプレイス間のクリック分布",
     "marketplaceEmptyTitle": "まだクリックが記録されていません",
     "marketplaceEmptyHint": "キャンペーンを作成してクリックを集めると分析が表示されます",
-    "categoryTitle": "カテゴリ別クリック数",
-    "categorySubtitle": "商品カテゴリ間のクリック分布",
-    "categoryEmptyTitle": "カテゴリ別のクリックはまだありません",
-    "categoryEmptyHint": "商品リンクのクリックを集めると、どのカテゴリが成果を出しているか表示されます",
     "marketplaceUnknown": "不明",
     "marketplaceSummary": "概要",
     "clicksLabel": "クリック",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "クリック数の多い商品",
     "topProductsEmptyTitle": "まだクリックされた商品はありません",
     "topProductsEmptyHint": "クリック数の多い商品がここに表示されます",
-    "topProductsDistribution": "分布",
     "loadError": "データを読み込めませんでした。もう一度お試しください。",
     "retry": "再試行",
     "planUnavailable": "自動化対応プランで利用できます。",
@@ -626,6 +625,7 @@
     "form": {
       "newTitle": "新規クーポン",
       "editTitle": "クーポンを編集",
+      "dialogDescription": "クーポンの情報を入力して保存します。",
       "marketplace": "マーケットプレイス",
       "code": "コード",
       "title": "タイトル",
@@ -825,7 +825,32 @@
   "DashboardHome": {
     "greeting": "こんにちは、{name}さん",
     "overview": "概要",
-    "subtitle": "アフィリエイト分析をリアルタイムで"
+    "subtitle": "アフィリエイト分析をリアルタイムで",
+    "planTitle": "ご利用中のプラン",
+    "planNone": "有効なプランはありません",
+    "planStatus": {
+      "ACTIVE": "有効",
+      "CANCELED": "キャンセル済み",
+      "EXPIRED": "期限切れ",
+      "INACTIVE": "無効"
+    },
+    "planSeePlans": "プランを見る",
+    "planStartingAt": "月額{price}から",
+    "planPrice": "{cycle, select, YEARLY {年額{price}} other {月額{price}}}",
+    "planOnRequest": "お問い合わせください",
+    "planExpires": "期限: {date}",
+    "planManage": "プランを管理",
+    "planError": "プランを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "retry": "もう一度試す",
+    "botsTitle": "WhatsApp ボット",
+    "botsConnected": "接続済み",
+    "botsDisconnected": "未接続",
+    "botsConnectedHint": "番号はグループへの投稿の準備ができています。",
+    "botsDisconnectedHint": "グループに投稿するには番号を接続してください。",
+    "botsOpen": "ボットを開く",
+    "botsSafety": "送信制限は番号を守りますが、リスクを減らすだけで安全を保証するものではありません。",
+    "botsError": "WhatsApp の接続を確認できませんでした。もう一度お試しください。",
+    "firstLink": "最初のリンクを作成"
   },
   "Auth": {
     "common": {
@@ -835,7 +860,8 @@
       "showPassword": "パスワードを表示",
       "hidePassword": "パスワードを非表示",
       "orContinue": "または次で続行",
-      "emailInvalid": "メールアドレスが正しくありません"
+      "emailInvalid": "メールアドレスが正しくありません",
+      "continueWith": "{provider}で続ける"
     },
     "login": {
       "title": "おかえりなさい",
@@ -849,7 +875,10 @@
       "passwordRequired": "パスワードは必須です",
       "invalidCredentials": "認証情報が正しくありません",
       "failed": "現在ログインできません。しばらくしてからもう一度お試しください。",
-      "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。"
+      "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。",
+      "registeredNotice": "アカウントを作成しました。メール確認用のリンクを送信しました。開いてからここでログインしてください。",
+      "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。",
+      "orEmail": "またはメールで続ける"
     },
     "twoFactor": {
       "title": "2段階認証",
@@ -931,6 +960,13 @@
       "submitting": "再設定中...",
       "submit": "パスワードを再設定",
       "failed": "パスワードを再設定できませんでした"
+    },
+    "verifyEmail": {
+      "title": "メールの確認",
+      "verifying": "メールを確認しています...",
+      "success": "メールを確認しました。ログインできます。",
+      "invalid": "リンクが無効または期限切れです。メールとパスワードでログインすると新しいリンクが届きます。",
+      "goLogin": "ログインへ"
     }
   },
   "Activity": {
@@ -951,6 +987,215 @@
       "TELEGRAM_UNLINKED": "Telegramの接続を解除",
       "SUPPORT_TICKET_CREATED": "チケットを作成",
       "SUPPORT_TICKET_UPDATED": "チケットを更新"
+    }
+  },
+  "Common": {
+    "cancel": "キャンセル"
+  },
+  "Platforms": {
+    "TELEGRAM": "Telegram",
+    "DISCORD": "Discord",
+    "WHATSAPP": "WhatsApp",
+    "WHATSAPP_ZAPI": "WhatsApp(グループ)",
+    "WHATSAPP_ASSISTED": "WhatsApp(手動送信サポート)",
+    "INSTAGRAM": "Instagram (Meta)",
+    "X": "X (Twitter)",
+    "TIKTOK_SHOP": "TikTok Shop",
+    "POSTIZ": "Postiz",
+    "WECHAT": "WeChat(中国)",
+    "WEIBO": "Weibo(中国)",
+    "VK": "VK(ロシア・東欧)",
+    "LINE": "LINE(日本・アジア)",
+    "NOTION": "Notion"
+  },
+  "PlanTiers": {
+    "FREE": "無料",
+    "STARTER": "スターター",
+    "PRO": "プロ",
+    "BUSINESS": "エージェンシー",
+    "ENTERPRISE": "エンタープライズ"
+  },
+  "AssistedPosts": {
+    "title": "送信待ち",
+    "intro": "システムはこれらのグループには投稿しません。WhatsAppで開き、グループを選んで送信し、そのあとここで確認してください。",
+    "imageNote": "画像はリンクに含まれません。ダウンロードして会話に添付してください。",
+    "downloadImage": "画像をダウンロード",
+    "openWhatsapp": "WhatsAppで開く",
+    "copied": "コピーしました",
+    "copy": "コピー",
+    "sent": "送信済み",
+    "loadError": "手動送信の読み込みに失敗しました",
+    "copyError": "コピーできませんでした。テキストを選択して手動でコピーしてください。",
+    "confirmError": "送信の確認に失敗しました",
+    "targetNotFound": "送信先が見つかりません。ページを更新してください。",
+    "alreadyConfirmed": "この送信はすでに確認済みです。",
+    "connectionNote": "認証情報は不要です。システムがメッセージを作成し、あなた自身のWhatsAppで選んだグループに送信します。送信は、あなたが確認した後に完了として扱われます。"
+  },
+  "BotTemplates": {
+    "gallery": {
+      "loadError": "ボットの読み込みに失敗しました",
+      "planNone": "お使いのプランには既製ボットは含まれていません。",
+      "planUsage": "プランのボット {limit} 個のうち {used} 個を使用中です。送信上限に達するとボットは一時停止し、自動で再開します。失敗することはありません。",
+      "empty": "現在、お使いのプランで利用できるボットはありません。",
+      "every": "{minutes}分ごと",
+      "minDiscount": "{percent}%以上の割引",
+      "use": "このボットを使う"
+    },
+    "wizard": {
+      "notFound": "ボットまたはグループが見つかりません。ページを更新してもう一度お試しください。",
+      "loadError": "グループの読み込みに失敗しました",
+      "createError": "ボットの作成に失敗しました",
+      "createdTitle": "ボットを下書きとして作成しました",
+      "createdBody": "キャンペーン <strong>{name}</strong> はまだ何も投稿していません。内容を確認し、<link>自動化</link>で有効にしてください。",
+      "back": "ボット一覧に戻る",
+      "title": "ボットを使う:{name}",
+      "interval": "お使いのプランの上限内で、{minutes}分ごとに投稿します。",
+      "step1": "1. グループを選ぶ",
+      "chosen": "選択済み",
+      "useGroup": "このグループを使う",
+      "newGroup": "新しいグループを接続",
+      "creating": "作成中...",
+      "create": "ボットを作成",
+      "cancel": "キャンセル"
+    },
+    "analytics": {
+      "weekly": "過去7日間",
+      "monthly": "過去30日間",
+      "loadError": "ボットの分析の読み込みに失敗しました",
+      "title": "ボットのパフォーマンス",
+      "loading": "分析を読み込み中",
+      "none": "まだボットを有効にしていません。",
+      "sent": "送信数",
+      "clicks": "クリック数",
+      "perSent": "送信あたりのクリック数",
+      "topProducts": "クリックの多い商品",
+      "clickCount": "{count}クリック"
+    },
+    "admin": {
+      "clientFallback": "顧客 {id}",
+      "loadError": "既製ボットの読み込みに失敗しました",
+      "updateError": "ボットの更新に失敗しました",
+      "deleteError": "ボットの削除に失敗しました",
+      "loading": "読み込み中",
+      "emptyFiltered": "この条件に一致するボットはありません",
+      "clearFilters": "フィルターをクリア",
+      "empty": "既製ボットはまだ作成されていません。「新しいボット」から始めてください。",
+      "custom": "カスタム({owner})",
+      "generic": "SIL標準",
+      "plan": "{tier}プラン",
+      "active": "有効",
+      "inactive": "無効",
+      "actionsOf": "{name}の操作",
+      "edit": "編集",
+      "activate": "有効にする",
+      "deactivate": "無効にする",
+      "delete": "削除",
+      "title": "既製ボット",
+      "newBot": "新しいボット",
+      "filterKind": "種類",
+      "filterStatus": "ステータス",
+      "filterTier": "最低プラン",
+      "all": "すべて",
+      "kindGeneric": "SIL標準",
+      "kindCustom": "カスタム",
+      "statusActive": "有効",
+      "statusInactive": "無効",
+      "deleteTitle": "{name}を削除しますか?",
+      "deleteTitleFallback": "ボットを削除しますか?",
+      "deleteDescription": "このボットで作成済みのキャンペーンは継続されますが、ギャラリーからは表示されなくなります。"
+    },
+    "form": {
+      "noUsers": "ユーザーが見つかりません",
+      "searchError": "ユーザーの検索に失敗しました",
+      "ownerGeneric": "SIL標準(全員に適用)",
+      "clientFallback": "顧客 {id}",
+      "owner": "ボットの所有者",
+      "ownerSearch": "名前またはメールで顧客を検索",
+      "search": "検索",
+      "makeGeneric": "標準にする",
+      "categoriesError": "カテゴリの読み込みに失敗しました",
+      "saveError": "ボットの保存に失敗しました",
+      "titleEdit": "既製ボットを編集",
+      "titleNew": "新しい既製ボット",
+      "description": "お客様が既製ボットのギャラリーで有効にするテンプレートです。所有者がいない場合、ボットはそのプランのすべてのお客様に適用されます。",
+      "name": "名前",
+      "descriptionLabel": "説明",
+      "body": "テキスト(変数:{variables})",
+      "example": "例(架空の商品)",
+      "exampleName": "サンプルBluetoothイヤホン",
+      "exampleMarketplace": "マーケットプレイス",
+      "categories": "カテゴリ",
+      "platforms": "プラットフォーム",
+      "minTier": "最低プラン",
+      "approval": "承認",
+      "approvalModes": {
+        "AUTOMATIC": "自動",
+        "SEMI_AUTOMATIC": "半自動(承認が必要)",
+        "MANUAL": "手動"
+      },
+      "fieldInterval": "間隔(分、最小5)",
+      "fieldCooldown": "同じ商品を繰り返さない期間(時間)",
+      "fieldMinPrice": "最低価格(任意)",
+      "fieldMaxPrice": "最高価格(任意)",
+      "fieldMinDiscount": "最低割引率 %(任意)",
+      "fieldMinRating": "最低評価 0〜5(任意)",
+      "activeLabel": "有効(お客様のギャラリーに表示)",
+      "cancel": "キャンセル",
+      "saving": "保存中...",
+      "save": "保存",
+      "validation": {
+        "nameRequired": "ボットの名前を入力してください",
+        "nameMax": "名前は{max}文字以内",
+        "descriptionMax": "説明は{max}文字以内",
+        "bodyRequired": "テキストを入力してください",
+        "bodyMax": "テキストは{max}文字以内",
+        "categoryRequired": "カテゴリを1つ以上選択してください",
+        "platformRequired": "プラットフォームを1つ以上選択してください",
+        "intervalMin": "最小間隔は{min}分です",
+        "cooldownRange": "繰り返し:{min}〜{max}時間",
+        "labelMinPrice": "最低価格",
+        "labelMaxPrice": "最高価格",
+        "labelMinDiscount": "最低割引率",
+        "labelMinRating": "最低評価",
+        "outOfRange": "{label}:値が範囲外です",
+        "outOfRangeWithLimits": "{label}:値が範囲外です({min}〜{max})"
+      }
+    }
+  },
+  "Credentials": {
+    "show": "{field}を表示",
+    "opensNewTab": "(新しいタブで開きます)",
+    "marketplaces": "マーケットプレイス",
+    "channels": "チャンネル",
+    "channelsTitle": "配信チャンネル",
+    "channelsHint": "各チャンネルのキーは、接続するときにそのチャンネルの手順とともに入力します。",
+    "connectChannel": "チャンネルを接続",
+    "needName": "この接続に名前を付けてください",
+    "helpWhere": "キーは{store}のアフィリエイト管理画面で取得できます。",
+    "helpLink": "確認場所",
+    "fillRequired": "保存するには、必須項目をすべて入力してください。",
+    "saved": "{store}:保存しました。",
+    "savedMasked": "{store}:キーを保存しました({mask})。安全のため、再表示はされません。"
+  },
+  "Zapi": {
+    "loadError": "WhatsAppの接続を読み込めませんでした。",
+    "retry": "もう一度試す",
+    "planTitle": "WhatsAppグループ配信はご利用のプランに含まれていません",
+    "planBody": "この機能はWhatsAppグループへの送信を含むプランで利用できます。ほかのチャンネルはこれまでどおり使えます。",
+    "seePlans": "プランを見る",
+    "qrNeedsConsent": "QRコードを使うには、リスクへの同意(手順1)が必要です。",
+    "groupNeedsPairing": "この手順を使うには、番号を接続(手順2)してください。",
+    "groupNeedsId": "グループの識別子を入力してください。",
+    "groupIdInvalid": "グループの識別子は5〜100文字で、英数字、@、ピリオド、ハイフン、アンダースコアが使えます。",
+    "groupNeedsLabel": "この接続に名前を付けてください。",
+    "protection": {
+      "title": "番号の保護",
+      "intro": "これらのルールは番号がブロックされるリスクを減らしますが、ブロックされないことを保証するものではありません。",
+      "daily": "ご利用のプランでは1日あたり最大{count}件まで送信できます(ブラジリア時間)。",
+      "hourly": "各チャンネルで1時間あたり最大{count}件まで送信できます。",
+      "gap": "送信の間隔は最低{seconds}秒で、最大{jitter}秒のランダムな変動が加わります。",
+      "quiet": "{start}から{end}までは送信しません(夜間の静音時間)。",
+      "warmup": "新しい番号:最初の{days}日間は1日あたり最大{count}件まで(ウォームアップ)。"
     }
   }
 }

@@ -1,5 +1,6 @@
 import { Body, Controller, Headers, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -15,8 +16,10 @@ export class ComposerController {
    * `mode: draft` (padrão) cria o rascunho e devolve a prévia por canal, sem publicar. `publish` e `schedule`
    * exigem `Idempotency-Key`: a mesma chave com o mesmo corpo devolve o mesmo post (200, `replayed: true`).
    * Erros: 409 `DUPLICATE_POST` (reenvie com `confirmDuplicate`), 429 `CADENCE_TOO_SOON` (`nextAvailableAt`),
-   * 403 cota do plano, 422 chave reutilizada com outro corpo.
+   * 403 cota do plano, 422 chave reutilizada com outro corpo. Cada compose pode consultar a API oficial da loja:
+   * teto próprio nos DOIS throttlers (default e api-key).
    */
+  @Throttle({ default: { limit: 10, ttl: 60_000 }, 'api-key': { limit: 10, ttl: 60_000 } })
   @Post('compose')
   @HttpCode(HttpStatus.CREATED)
   @ApiHeader({

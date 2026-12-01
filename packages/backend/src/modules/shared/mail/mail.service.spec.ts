@@ -17,6 +17,12 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
   const cases: [string, string, (s: Svc) => Promise<boolean>][] = [
     ['auth.password-reset', 'Redefinição de senha', (s) => s.sendPasswordResetEmail('a@b.c', URL)],
     [
+      'auth.email-verification',
+      'Confirme seu e-mail',
+      (s) => s.sendEmailVerificationEmail('a@b.c', URL),
+    ],
+    ['auth.account-exists', 'Você já tem uma conta', (s) => s.sendAccountExistsEmail('a@b.c', URL)],
+    [
       'auth.new-device-login',
       'Novo login detectado na sua conta',
       (s) => s.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' }),
@@ -150,6 +156,28 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
     expect(enqueue.mock.calls[0][0].dedupeKey).toBe(enqueue.mock.calls[1][0].dedupeKey);
   });
 
+  it('WHEN o mesmo link de verificação é reenviado THEN usa o mesmo dedupeKey; token novo, dedupeKey novo', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendEmailVerificationEmail('a@b.c', `${URL}1`);
+    await service.sendEmailVerificationEmail('a@b.c', `${URL}1`);
+    await service.sendEmailVerificationEmail('a@b.c', `${URL}2`);
+
+    const keys = enqueue.mock.calls.map(([job]) => job.dedupeKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it('WHEN o aviso "você já tem conta" é enviado duas vezes THEN cada um tem dedupeKey próprio (o job retido não descarta o seguinte)', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendAccountExistsEmail('a@b.c', URL);
+    await service.sendAccountExistsEmail('a@b.c', URL);
+
+    const [first, second] = enqueue.mock.calls.map(([job]) => job.dedupeKey);
+    expect(first).not.toBe(second);
+  });
+
   it('WHEN dois pedidos de reset têm resetUrl diferente (tokens diferentes) THEN usam dedupeKey diferente', async () => {
     const { service, enqueue } = build();
 
@@ -264,5 +292,112 @@ describe('MailService — layout e conteúdo do HTML (compatibilidade com os tem
     const html: string = enqueue.mock.calls[0][0].html;
     expect(html).not.toContain('<table');
     expect(html).toContain('Confirmar inscrição');
+  });
+});
+
+describe('MailService — e-mails de cobrança (billing-emails)', () => {
+  it('sendPaymentApprovedEmail: type/flow/userId/dedupeKey e conteúdo do recibo', async () => {
+    const { service, enqueue } = build();
+    const paymentDate = new Date('2026-06-15T10:00:00.000Z');
+
+    await service.sendPaymentApprovedEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      paymentId: 'pay-1',
+      amount: 49.9,
+      planName: 'Pro',
+      billingCycle: 'MONTHLY',
+      provider: 'stripe',
+      paymentDate,
+    });
+
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.payment-approved',
+        flow: 'transactional',
+        to: 'a@b.c',
+        userId: 'user-1',
+        dedupeKey: 'pay-1',
+      }),
+    );
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('Pro');
+    expect(html).toMatch(/R\$\s*49,90/);
+  });
+
+  it('sendPlanChangedEmail: dedupeKey = <paymentId>:<planId antigo>:<planId novo>', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendPlanChangedEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      paymentId: 'pay-1',
+      oldPlanId: 'plan-a',
+      oldPlanName: 'Básico',
+      newPlanId: 'plan-b',
+      newPlanName: 'Premium',
+    });
+
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.plan-changed',
+        userId: 'user-1',
+        dedupeKey: 'pay-1:plan-a:plan-b',
+      }),
+    );
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('Básico');
+    expect(html).toContain('Premium');
+  });
+
+  it('sendSubscriptionExpiringEmail: dedupeKey = data ISO de expiresAt', async () => {
+    const { service, enqueue } = build();
+    await service.sendSubscriptionExpiringEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-06-20T23:59:59.000Z'),
+    });
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.subscription-expiring',
+        userId: 'user-1',
+        dedupeKey: '2026-06-20',
+      }),
+    );
+  });
+
+  it('sendSubscriptionExpiredEmail: dedupeKey = data ISO de expiresAt (vencimento, não a de aviso)', async () => {
+    const { service, enqueue } = build();
+    await service.sendSubscriptionExpiredEmail({
+      to: 'a@b.c',
+      userId: 'user-1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-06-18T00:00:00.000Z'),
+    });
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'billing.subscription-expired',
+        userId: 'user-1',
+        dedupeKey: '2026-06-18',
+      }),
+    );
+  });
+
+  it('e-mails de cobrança nunca lançam quando enqueue rejeita (Redis indisponível)', async () => {
+    const { service, enqueue } = build();
+    enqueue.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    await expect(
+      service.sendPaymentApprovedEmail({
+        to: 'a@b.c',
+        userId: 'user-1',
+        paymentId: 'pay-1',
+        amount: 10,
+        planName: 'Pro',
+        billingCycle: 'MONTHLY',
+        provider: 'stripe',
+        paymentDate: new Date(),
+      }),
+    ).resolves.toBeUndefined();
   });
 });

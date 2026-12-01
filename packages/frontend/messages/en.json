@@ -41,7 +41,11 @@
     "mobileNav": "Mobile main",
     "pricing": "Pricing",
     "faq": "FAQ",
-    "brandTagline": "Affiliates on autopilot"
+    "brandTagline": "Affiliates on autopilot",
+    "themeLabel": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "Click distribution across marketplaces",
     "marketplaceEmptyTitle": "No clicks recorded yet",
     "marketplaceEmptyHint": "Create campaigns and generate clicks to see the analysis",
-    "categoryTitle": "Clicks by category",
-    "categorySubtitle": "Click distribution across product categories",
-    "categoryEmptyTitle": "No category clicks yet",
-    "categoryEmptyHint": "Generate clicks on product links to see which categories perform best",
     "marketplaceUnknown": "Unknown",
     "marketplaceSummary": "Summary",
     "clicksLabel": "Clicks",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "Most clicked products",
     "topProductsEmptyTitle": "No clicked products yet",
     "topProductsEmptyHint": "Your most clicked products will appear here",
-    "topProductsDistribution": "Distribution",
     "loadError": "Could not load the data. Please try again.",
     "retry": "Try again",
     "planUnavailable": "Available on plans with automation.",
@@ -626,6 +625,7 @@
     "form": {
       "newTitle": "New coupon",
       "editTitle": "Edit coupon",
+      "dialogDescription": "Fill in the coupon details and save.",
       "marketplace": "Marketplace",
       "code": "Code",
       "title": "Title",
@@ -825,7 +825,32 @@
   "DashboardHome": {
     "greeting": "Hello, {name}",
     "overview": "Overview",
-    "subtitle": "Real-time affiliate analytics"
+    "subtitle": "Real-time affiliate analytics",
+    "planTitle": "Your plan",
+    "planNone": "No active plan",
+    "planStatus": {
+      "ACTIVE": "Active",
+      "CANCELED": "Canceled",
+      "EXPIRED": "Expired",
+      "INACTIVE": "Inactive"
+    },
+    "planSeePlans": "See plans",
+    "planStartingAt": "From {price} per month",
+    "planPrice": "{cycle, select, YEARLY {{price} per year} other {{price} per month}}",
+    "planOnRequest": "On request",
+    "planExpires": "due {date}",
+    "planManage": "Manage plan",
+    "planError": "We could not load your plan. Check your connection and try again.",
+    "retry": "Try again",
+    "botsTitle": "WhatsApp bots",
+    "botsConnected": "Connected",
+    "botsDisconnected": "Disconnected",
+    "botsConnectedHint": "Your number is ready to post to groups.",
+    "botsDisconnectedHint": "Connect your number to post to groups.",
+    "botsOpen": "Open bots",
+    "botsSafety": "Sending limits protect your number; they reduce the risk but do not guarantee safety.",
+    "botsError": "We could not check the WhatsApp connection. Try again.",
+    "firstLink": "Generate your first link"
   },
   "Auth": {
     "common": {
@@ -835,7 +860,8 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "orContinue": "Or continue with",
-      "emailInvalid": "Invalid email"
+      "emailInvalid": "Invalid email",
+      "continueWith": "Continue with {provider}"
     },
     "login": {
       "title": "Welcome back",
@@ -849,7 +875,10 @@
       "passwordRequired": "Password is required",
       "invalidCredentials": "Invalid credentials",
       "failed": "We couldn't sign you in right now. Please try again shortly.",
-      "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password."
+      "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
+      "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
+      "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox.",
+      "orEmail": "or continue with email"
     },
     "twoFactor": {
       "title": "Two-step verification",
@@ -931,6 +960,13 @@
       "submitting": "Resetting...",
       "submit": "Reset password",
       "failed": "Couldn't reset the password"
+    },
+    "verifyEmail": {
+      "title": "Confirm email",
+      "verifying": "Confirming your email...",
+      "success": "Email confirmed. You can sign in now.",
+      "invalid": "Invalid or expired link. Sign in with your email and password to get a new link.",
+      "goLogin": "Go to sign in"
     }
   },
   "Activity": {
@@ -951,6 +987,215 @@
       "TELEGRAM_UNLINKED": "Telegram disconnected",
       "SUPPORT_TICKET_CREATED": "Ticket opened",
       "SUPPORT_TICKET_UPDATED": "Ticket updated"
+    }
+  },
+  "Common": {
+    "cancel": "Cancel"
+  },
+  "Platforms": {
+    "TELEGRAM": "Telegram",
+    "DISCORD": "Discord",
+    "WHATSAPP": "WhatsApp",
+    "WHATSAPP_ZAPI": "WhatsApp (groups)",
+    "WHATSAPP_ASSISTED": "WhatsApp (assisted sending)",
+    "INSTAGRAM": "Instagram (Meta)",
+    "X": "X (Twitter)",
+    "TIKTOK_SHOP": "TikTok Shop",
+    "POSTIZ": "Postiz",
+    "WECHAT": "WeChat (China)",
+    "WEIBO": "Weibo (China)",
+    "VK": "VK (Russia/Eastern Europe)",
+    "LINE": "LINE (Japan/Asia)",
+    "NOTION": "Notion"
+  },
+  "PlanTiers": {
+    "FREE": "Free",
+    "STARTER": "Starter",
+    "PRO": "Professional",
+    "BUSINESS": "Agency",
+    "ENTERPRISE": "Enterprise"
+  },
+  "AssistedPosts": {
+    "title": "Waiting for you to send",
+    "intro": "The system does not post in these groups. Open it in WhatsApp, choose the group, send it and then confirm here.",
+    "imageNote": "The image is not included in the link: download it and attach it to the chat.",
+    "downloadImage": "Download image",
+    "openWhatsapp": "Open in WhatsApp",
+    "copied": "Copied",
+    "copy": "Copy",
+    "sent": "I sent it",
+    "loadError": "Error loading assisted sends",
+    "copyError": "Could not copy. Select the text and copy it manually.",
+    "confirmError": "Error confirming the send",
+    "targetNotFound": "Destination not found. Refresh the page.",
+    "alreadyConfirmed": "This send has already been confirmed.",
+    "connectionNote": "No credentials: the system builds the message and you send it from your own WhatsApp, in the group you choose. The send only counts as done after you confirm it."
+  },
+  "BotTemplates": {
+    "gallery": {
+      "loadError": "Error loading the bots",
+      "planNone": "Your plan does not include ready-made bots.",
+      "planUsage": "You are using {used} of {limit} bots in your plan. When it reaches the sending limits, the bot pauses and resumes on its own; it does not fail.",
+      "empty": "No bots available for your plan right now.",
+      "every": "every {minutes} min",
+      "minDiscount": "discount from {percent}%",
+      "use": "Use this bot"
+    },
+    "wizard": {
+      "notFound": "Bot or group not found. Refresh the page and try again.",
+      "loadError": "Error loading your groups",
+      "createError": "Error creating the bot",
+      "createdTitle": "Bot created as a draft",
+      "createdBody": "The campaign <strong>{name}</strong> has not published anything yet. Review it and activate it in <link>Automations</link>.",
+      "back": "Back to bots",
+      "title": "Use the bot: {name}",
+      "interval": "Posts every {minutes} minutes, within your plan limits.",
+      "step1": "1. Choose the group",
+      "chosen": "Chosen",
+      "useGroup": "Use this group",
+      "newGroup": "Connect a new group",
+      "creating": "Creating...",
+      "create": "Create the bot",
+      "cancel": "Cancel"
+    },
+    "analytics": {
+      "weekly": "Last 7 days",
+      "monthly": "Last 30 days",
+      "loadError": "Error loading the bot analytics",
+      "title": "Your bots' performance",
+      "loading": "Loading analytics",
+      "none": "You have not activated any bot yet.",
+      "sent": "Sends",
+      "clicks": "Clicks",
+      "perSent": "Clicks per send",
+      "topProducts": "Most clicked products",
+      "clickCount": "{count, plural, =1 {# click} other {# clicks}}"
+    },
+    "admin": {
+      "clientFallback": "Customer {id}",
+      "loadError": "Error loading the ready-made bots",
+      "updateError": "Error updating the bot",
+      "deleteError": "Error deleting the bot",
+      "loading": "Loading",
+      "emptyFiltered": "No bots match these filters",
+      "clearFilters": "Clear filters",
+      "empty": "No ready-made bot created yet. Use \"New bot\" to get started.",
+      "custom": "Custom ({owner})",
+      "generic": "SIL generic",
+      "plan": "{tier} plan",
+      "active": "Active",
+      "inactive": "Inactive",
+      "actionsOf": "Actions for {name}",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "delete": "Delete",
+      "title": "Ready-made bots",
+      "newBot": "New bot",
+      "filterKind": "Type",
+      "filterStatus": "Status",
+      "filterTier": "Minimum plan",
+      "all": "All",
+      "kindGeneric": "SIL generic",
+      "kindCustom": "Custom",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "deleteTitle": "Delete {name}?",
+      "deleteTitleFallback": "Delete the bot?",
+      "deleteDescription": "Campaigns already created with this bot continue; it disappears from the gallery."
+    },
+    "form": {
+      "noUsers": "No users found",
+      "searchError": "Error searching users",
+      "ownerGeneric": "SIL generic (applies to everyone)",
+      "clientFallback": "Customer {id}",
+      "owner": "Bot owner",
+      "ownerSearch": "Search customer by name or email",
+      "search": "Search",
+      "makeGeneric": "Make generic",
+      "categoriesError": "Error loading the categories",
+      "saveError": "Error saving the bot",
+      "titleEdit": "Edit ready-made bot",
+      "titleNew": "New ready-made bot",
+      "description": "Template that the customer activates in the ready-made bots gallery. With no owner, the bot applies to all customers on the plan.",
+      "name": "Name",
+      "descriptionLabel": "Description",
+      "body": "Text (variables: {variables})",
+      "example": "Example (fictional product)",
+      "exampleName": "Example Bluetooth Headphones",
+      "exampleMarketplace": "Marketplace",
+      "categories": "Categories",
+      "platforms": "Platforms",
+      "minTier": "Minimum plan",
+      "approval": "Approval",
+      "approvalModes": {
+        "AUTOMATIC": "Automatic",
+        "SEMI_AUTOMATIC": "Semi-automatic (requires approval)",
+        "MANUAL": "Manual"
+      },
+      "fieldInterval": "Interval (minutes, minimum 5)",
+      "fieldCooldown": "Do not repeat a product for (hours)",
+      "fieldMinPrice": "Minimum price (optional)",
+      "fieldMaxPrice": "Maximum price (optional)",
+      "fieldMinDiscount": "Minimum discount % (optional)",
+      "fieldMinRating": "Minimum rating 0 to 5 (optional)",
+      "activeLabel": "Active (appears in the customers' gallery)",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save",
+      "validation": {
+        "nameRequired": "Give the bot a name",
+        "nameMax": "Name up to {max} characters",
+        "descriptionMax": "Description up to {max} characters",
+        "bodyRequired": "Write the text",
+        "bodyMax": "Text up to {max} characters",
+        "categoryRequired": "Choose at least one category",
+        "platformRequired": "Choose at least one platform",
+        "intervalMin": "The minimum interval is {min} minutes",
+        "cooldownRange": "Repetition: {min} to {max} hours",
+        "labelMinPrice": "Minimum price",
+        "labelMaxPrice": "Maximum price",
+        "labelMinDiscount": "Minimum discount",
+        "labelMinRating": "Minimum rating",
+        "outOfRange": "{label}: value out of range",
+        "outOfRangeWithLimits": "{label}: value out of range ({min} to {max})"
+      }
+    }
+  },
+  "Credentials": {
+    "show": "Show {field}",
+    "opensNewTab": "(opens in a new tab)",
+    "marketplaces": "Marketplaces",
+    "channels": "Channels",
+    "channelsTitle": "Posting channels",
+    "channelsHint": "Each channel's keys are asked for when you connect it, with that channel's own step-by-step guide.",
+    "connectChannel": "Connect channel",
+    "needName": "Give this connection a name",
+    "helpWhere": "Get the key in the {store} affiliate dashboard.",
+    "helpLink": "Where to find it",
+    "fillRequired": "Fill in all required fields to save.",
+    "saved": "{store}: details saved.",
+    "savedMasked": "{store}: key saved ({mask}). For your safety, it is not shown again."
+  },
+  "Zapi": {
+    "loadError": "Could not load the WhatsApp connection.",
+    "retry": "Try again",
+    "planTitle": "WhatsApp groups are not in your plan",
+    "planBody": "This feature is part of the plans that include sending to WhatsApp groups. Your other channels keep working as usual.",
+    "seePlans": "See plans",
+    "qrNeedsConsent": "Accept the risk notice (step 1) to unlock the QR Code.",
+    "groupNeedsPairing": "Connect the number (step 2) to unlock this step.",
+    "groupNeedsId": "Enter the group identifier.",
+    "groupIdInvalid": "The group identifier must have 5 to 100 characters: letters, numbers, @, dot, hyphen or underscore.",
+    "groupNeedsLabel": "Give this connection a name.",
+    "protection": {
+      "title": "Number protection",
+      "intro": "These rules reduce the risk of the number being blocked, but do not guarantee it will not be.",
+      "daily": "Up to {count} messages per day on your plan (Brasilia time).",
+      "hourly": "Up to {count} messages per hour on each channel.",
+      "gap": "At least {seconds} seconds between messages, plus a random variation of up to {jitter} seconds.",
+      "quiet": "No messages between {start} and {end} (night quiet hours).",
+      "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up)."
     }
   }
 }

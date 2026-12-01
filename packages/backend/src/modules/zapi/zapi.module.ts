@@ -13,24 +13,26 @@ import {
   ZapiConsentRepository,
   ZapiGateway,
 } from './domain/zapi.ports';
+import { BaileysGateway } from './infrastructure/baileys.gateway';
+import { BaileysSessionManager } from './infrastructure/baileys-session.manager';
 import { PrismaZapiConnectionRepository } from './infrastructure/prisma-zapi-connection.repository';
 import { PrismaZapiConsentRepository } from './infrastructure/prisma-zapi-consent.repository';
 import { RedisSendThrottle } from './infrastructure/redis-send-throttle';
-import { ZapiHttpGateway } from './infrastructure/zapi-http.gateway';
 import { ZapiPolicyProvider } from './infrastructure/zapi-policy.provider';
 import { ZapiController } from './presentation/zapi.controller';
 import { ZapiPublisher } from './zapi.publisher';
 
 /**
- * WhatsApp em grupos pelo Omni Z-API (WhatsApp por QR Code, não oficial, opt-in). Camadas
+ * WhatsApp em grupos por QR Code (Baileys, não oficial, opt-in). Camadas
  * (docs/ZAPI_WHATSAPP_GRUPOS.md): `domain/` regras puras e portas, `application/` casos de uso, `infrastructure/`
- * adaptadores das portas (HTTP, Redis, Prisma), `presentation/` rotas. Para trocar um adaptador, mude só o `useClass`.
+ * adaptadores das portas (Baileys, Redis, Prisma), `presentation/` rotas. Para trocar um adaptador, mude só o `useClass`.
  */
 @Module({
   imports: [PrismaModule, PlanAccessModule, CryptoModule, RedisModule],
   controllers: [ZapiController],
   providers: [
-    { provide: ZapiGateway, useClass: ZapiHttpGateway },
+    { provide: ZapiGateway, useClass: BaileysGateway },
+    BaileysSessionManager,
     { provide: SendThrottle, useClass: RedisSendThrottle },
     { provide: ZapiConnectionRepository, useClass: PrismaZapiConnectionRepository },
     { provide: ZapiConsentRepository, useClass: PrismaZapiConsentRepository },
@@ -41,7 +43,7 @@ import { ZapiPublisher } from './zapi.publisher';
     ZapiPublisher,
     PlanFeatureGuard,
   ],
-  // O monitor de ofertas reutiliza o termo de risco e a política de envio (piso do intervalo), sem duplicá-los.
-  exports: [ZapiPublisher, ZapiAccessService, ZapiPolicyProvider],
+  // O monitor de ofertas reutiliza o termo de risco e a política de envio (piso do intervalo) e a escuta de mensagens de grupo, sem duplicá-los.
+  exports: [ZapiPublisher, ZapiAccessService, ZapiPolicyProvider, BaileysSessionManager],
 })
 export class ZapiModule {}

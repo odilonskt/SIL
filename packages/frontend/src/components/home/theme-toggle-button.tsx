@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Laptop, Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 
 import {
@@ -15,10 +16,15 @@ import { runThemeTransition } from "@/lib/theme-transition";
 
 type ThemeOption = "system" | "light" | "dark";
 
-const THEME_OPTIONS: { value: ThemeOption; label: string; icon: typeof Sun }[] = [
-  { value: "system", label: "Sistema", icon: Laptop },
-  { value: "light", label: "Claro", icon: Sun },
-  { value: "dark", label: "Escuro", icon: Moon },
+// As chaves são de `Nav` (messages/*.json): o rótulo acompanha o idioma da página.
+const THEME_OPTIONS: {
+  value: ThemeOption;
+  labelKey: "themeSystem" | "themeLight" | "themeDark";
+  icon: typeof Sun;
+}[] = [
+  { value: "system", labelKey: "themeSystem", icon: Laptop },
+  { value: "light", labelKey: "themeLight", icon: Sun },
+  { value: "dark", labelKey: "themeDark", icon: Moon },
 ];
 
 /**
@@ -28,6 +34,7 @@ const THEME_OPTIONS: { value: ThemeOption; label: string; icon: typeof Sun }[] =
  */
 export function ThemeToggleButton() {
   const { theme, setTheme } = useTheme();
+  const t = useTranslations("Nav");
   const [mounted, setMounted] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -40,12 +47,14 @@ export function ThemeToggleButton() {
 
   const current = THEME_OPTIONS.find((option) => option.value === theme) ?? THEME_OPTIONS[0];
   const CurrentIcon = current.icon;
+  // Diz o tema atual no próprio nome do botão: sem o texto visível, o leitor de tela só diria "Tema".
+  const triggerLabel = `${t("themeLabel")}: ${t(current.labelKey)}`;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={triggerRef}
-        aria-label="Tema"
+        aria-label={triggerLabel}
         className="inline-flex h-9 w-9 items-center justify-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <CurrentIcon className="h-4 w-4" aria-hidden="true" />
@@ -61,7 +70,7 @@ export function ThemeToggleButton() {
               className="gap-2"
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              {option.label}
+              {t(option.labelKey)}
             </DropdownMenuItem>
           );
         })}

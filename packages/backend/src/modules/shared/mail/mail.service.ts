@@ -10,6 +10,41 @@ interface EnqueueParams {
   subject: string;
   html: string;
   dedupeKey: string;
+  /** Usado para compor o `jobId` (ver `EmailOutboundQueueService.buildJobId`); nenhum dos
+   * métodos de cobrança abaixo deixa de ter um `userId` disponível no momento do disparo. */
+  userId?: string;
+}
+
+export interface PaymentApprovedEmailData {
+  to: string;
+  userId: string;
+  /** `Payment.id` (nunca `data.id`/evento de webhook) — chave de idempotência do recibo. */
+  paymentId: string;
+  /** Valor "de face", já gravado em `Payment.amount` (nunca o corpo do webhook). */
+  amount: number;
+  /** Moeda ISO (padrão BRL). */
+  currency?: string;
+  planName: string;
+  billingCycle: 'MONTHLY' | 'YEARLY';
+  provider: 'stripe';
+  paymentDate: Date;
+}
+
+export interface PlanChangedEmailData {
+  to: string;
+  userId: string;
+  paymentId: string;
+  oldPlanId: string;
+  oldPlanName: string;
+  newPlanId: string;
+  newPlanName: string;
+}
+
+export interface SubscriptionExpiryEmailData {
+  to: string;
+  userId: string;
+  planName: string;
+  expiresAt: Date;
 }
 
 /**
@@ -26,7 +61,14 @@ export class MailService {
 
   constructor(private readonly queueService: EmailOutboundQueueService) {}
 
-  private async enqueue({ type, to, subject, html, dedupeKey }: EnqueueParams): Promise<boolean> {
+  private async enqueue({
+    type,
+    to,
+    subject,
+    html,
+    dedupeKey,
+    userId,
+  }: EnqueueParams): Promise<boolean> {
     try {
       await this.queueService.enqueue({
         type,
@@ -36,6 +78,7 @@ export class MailService {
         html,
         text: textFromHtml(html),
         dedupeKey,
+        userId,
       });
       return true;
     } catch (err) {
@@ -66,6 +109,42 @@ export class MailService {
       // resetUrl carrega o token gerado em auth.service.ts: único por pedido, então pedidos
       // diferentes não colidem; reexecutar o mesmo pedido (mesmo token) usa o mesmo jobId.
       dedupeKey: hashRecipient(resetUrl),
+    });
+  }
+
+  /** Link de confirmação do cadastro (#76). `verifyUrl` carrega um JWT novo a cada envio, então o dedupe por URL não descarta reenvios. */
+  async sendEmailVerificationEmail(to: string, verifyUrl: string): Promise<boolean> {
+    const html = `
+      <p>Confirme seu e-mail para ativar sua conta.</p>
+      <p><a href="${this.escape(verifyUrl)}" style="word-break:break-all;color:#0b1f10;">Clique aqui para confirmar seu e-mail</a></p>
+      <p>${this.escape(verifyUrl)}</p>
+      <p>Esse link expira em 24 horas. Se você não criou uma conta, ignore este e-mail.</p>
+    `;
+    return this.enqueue({
+      type: 'auth.email-verification',
+      to,
+      subject: 'Confirme seu e-mail',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(verifyUrl),
+    });
+  }
+
+  /**
+   * Aviso para quem tenta cadastrar um e-mail que já tem conta: o cadastro responde igual nos dois casos, então é este
+   * e-mail (na caixa do dono) que conta a verdade. `nonce` aleatório: dois avisos em dias diferentes não se descartam.
+   */
+  async sendAccountExistsEmail(to: string, forgotUrl: string): Promise<boolean> {
+    const html = `
+      <p>Alguém tentou criar uma conta com este e-mail, mas você já tem uma.</p>
+      <p>Para entrar, use o login normal. Se esqueceu a senha, <a href="${this.escape(forgotUrl)}" style="word-break:break-all;color:#0b1f10;">redefina por aqui</a>.</p>
+      <p>Se não foi você, pode ignorar este e-mail: nada foi alterado.</p>
+    `;
+    return this.enqueue({
+      type: 'auth.account-exists',
+      to,
+      subject: 'Você já tem uma conta',
+      html: this.layout(html),
+      dedupeKey: hashRecipient(randomUUID()),
     });
   }
 
@@ -226,6 +305,106 @@ export class MailService {
       html: this.layout(html),
       dedupeKey: hashRecipient(code),
     });
+  }
+
+  /**
+   * Pagamento aprovado, com recibo. `dedupeKey` = `Payment.id` (design.md, tabela de
+   * `dedupeKey`): reprocessar a mesma notificação de webhook para o mesmo `Payment` nunca
+   * produz um `jobId` novo, então a fila de #164 recusa o segundo enfileiramento.
+   */
+  async sendPaymentApprovedEmail(data: PaymentApprovedEmailData): Promise<void> {
+    const providerLabel = 'cartão de crédito via Stripe';
+    const cycleLabel = data.billingCycle === 'YEARLY' ? 'anual' : 'mensal';
+    const html = `
+      <p>Recebemos seu pagamento. Obrigado!</p>
+      <p><strong>Recibo</strong></p>
+      <p>Plano: ${this.escape(data.planName)} (${cycleLabel})</p>
+      <p>Valor: ${this.formatCurrency(data.amount, data.currency)}</p>
+      <p>Data: ${this.formatDate(data.paymentDate)}</p>
+      <p>Forma de pagamento: ${this.escape(providerLabel)}</p>
+    `;
+    await this.enqueue({
+      type: 'billing.payment-approved',
+      to: data.to,
+      userId: data.userId,
+      subject: 'Pagamento aprovado — recibo',
+      html: this.layout(html),
+      dedupeKey: data.paymentId,
+    });
+  }
+
+  /**
+   * Mudança de plano (upgrade/downgrade), distinta de primeira assinatura/renovação —
+   * decidido em `PaymentsService` antes do `upsert`, nunca aqui. `dedupeKey` =
+   * `<Payment.id>:<planId antigo>:<planId novo>` (design.md).
+   */
+  async sendPlanChangedEmail(data: PlanChangedEmailData): Promise<void> {
+    const html = `
+      <p>Seu plano foi alterado.</p>
+      <p>Plano anterior: ${this.escape(data.oldPlanName)}</p>
+      <p>Novo plano: ${this.escape(data.newPlanName)}</p>
+    `;
+    await this.enqueue({
+      type: 'billing.plan-changed',
+      to: data.to,
+      userId: data.userId,
+      subject: 'Mudança de plano confirmada',
+      html: this.layout(html),
+      dedupeKey: `${data.paymentId}:${data.oldPlanId}:${data.newPlanId}`,
+    });
+  }
+
+  /**
+   * Avisos de vencimento (job diário de `billing-email-scheduler`), nunca escreve em
+   * `Subscription`. `dedupeKey` = data ISO (`YYYY-MM-DD`) de `expiresAt` (design.md):
+   * estável durante toda a janela de aviso, muda numa renovação (novo `expiresAt`).
+   */
+  async sendSubscriptionExpiringEmail(data: SubscriptionExpiryEmailData): Promise<void> {
+    const html = `
+      <p>Sua assinatura do plano ${this.escape(data.planName)} vence em
+      ${this.formatDate(data.expiresAt)}.</p>
+      <p>Renove antes do vencimento para não perder o acesso.</p>
+    `;
+    await this.enqueue({
+      type: 'billing.subscription-expiring',
+      to: data.to,
+      userId: data.userId,
+      subject: 'Sua assinatura está prestes a vencer',
+      html: this.layout(html),
+      dedupeKey: this.isoDate(data.expiresAt),
+    });
+  }
+
+  /** Mesma lógica de `sendSubscriptionExpiringEmail`, para quando `expiresAt` já passou. */
+  async sendSubscriptionExpiredEmail(data: SubscriptionExpiryEmailData): Promise<void> {
+    const html = `
+      <p>Sua assinatura do plano ${this.escape(data.planName)} venceu em
+      ${this.formatDate(data.expiresAt)}.</p>
+      <p>Renove para recuperar o acesso aos recursos do seu plano.</p>
+    `;
+    await this.enqueue({
+      type: 'billing.subscription-expired',
+      to: data.to,
+      userId: data.userId,
+      subject: 'Sua assinatura venceu',
+      html: this.layout(html),
+      dedupeKey: this.isoDate(data.expiresAt),
+    });
+  }
+
+  private formatCurrency(amount: number, currency = 'BRL'): string {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: currency.toUpperCase(),
+    }).format(amount);
+  }
+
+  private formatDate(date: Date): string {
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(date);
+  }
+
+  private isoDate(date: Date): string {
+    return date.toISOString().slice(0, 10);
   }
 
   // Tabela + estilos inline: e-mail não suporta SVG/<style>. Neon ~ oklch(0.87 0.27 145) fora do gamut sRGB, aproximado em hex.

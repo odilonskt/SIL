@@ -143,8 +143,8 @@ export function MyBotsPage(): React.JSX.Element {
             .
           </p>
           <p>
-            <Link href="/bots/whatsapp" className="underline">
-              Conectar WhatsApp em grupos (QR Code, Z-API)
+            <Link href="/bots/whatsapp" className="inline-flex min-h-11 items-center underline">
+              Conectar WhatsApp em grupos (QR Code)
             </Link>
           </p>
         </div>

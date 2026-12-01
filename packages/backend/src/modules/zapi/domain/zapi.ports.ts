@@ -1,18 +1,26 @@
 import { Reservation, ZapiSendPolicy } from './send-policy';
-import { ZapiChannelAuth, ZapiChannelStatus, ZapiCredential, ZapiResult } from './zapi.types';
+import {
+  ZapiChannelAuth,
+  ZapiChannelStatus,
+  ZapiCredential,
+  ZapiGroup,
+  ZapiResult,
+} from './zapi.types';
 
 /**
  * Portas do domínio: o que a aplicação precisa do mundo de fora. São classes abstratas (e não interfaces) para
- * servirem de token de injeção do Nest. Cada uma tem UMA implementação em `infrastructure/`; trocar Redis, a API da
- * Z-API ou o banco é escrever outra implementação, sem tocar na aplicação.
+ * servirem de token de injeção do Nest. Cada uma tem UMA implementação em `infrastructure/`; trocar Redis, o WhatsApp
+ * ou o banco é escrever outra implementação, sem tocar na aplicação.
  */
 
-/** Fala com o Omni Z-API. */
+/** Fala com o WhatsApp (Baileys). */
 export abstract class ZapiGateway {
   /** Estado do canal (conectado? número? é WhatsApp por QR Code?). */
   abstract channelStatus(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiChannelStatus>>;
   /** QR Code (imagem em data URL) para escanear em WhatsApp > Aparelhos conectados; `null` se já conectado. */
   abstract pairingQr(auth: ZapiChannelAuth): Promise<ZapiResult<{ imageDataUrl: string | null }>>;
+  /** Grupos que o número conectado enxerga, com o papel dele em cada um (admin, só-admin-fala). */
+  abstract listGroups(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiGroup[]>>;
   abstract sendToGroup(
     credential: ZapiCredential,
     message: { text: string; imageUrl?: string },

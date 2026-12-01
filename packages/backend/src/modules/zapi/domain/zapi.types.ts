@@ -1,15 +1,13 @@
-/** Linguagem do domínio da Z-API Omni: tipos puros, sem Nest, Prisma nem HTTP. */
+/** Linguagem do domínio do WhatsApp em grupos (QR Code): tipos puros, sem Nest, Prisma nem HTTP. */
 
-/** Dados para falar com UM canal (um número de WhatsApp conectado por QR Code) no Omni Z-API. */
+/** Identifica UM canal: a sessão de WhatsApp (QR Code) de um usuário. `channelId` é o id do usuário, vindo do servidor. */
 export interface ZapiChannelAuth {
   channelId: string;
-  /** Secret Key do workspace (header `Authorization: Bearer`). Nunca vai para o navegador nem para log. */
-  secretKey: string;
 }
 
 /** Conexão = um canal + um grupo. É o que fica guardado (cifrado) na `SocialConnection`. */
 export interface ZapiCredential extends ZapiChannelAuth {
-  /** Identificador do grupo, informado pelo cliente (o Omni não lista grupos). */
+  /** Identificador do grupo, informado pelo cliente. */
   groupId: string;
   /** Quando o cliente declarou que o número é admin do grupo e que só admins falam (ISO 8601). */
   adminDeclaredAt: string;
@@ -17,17 +15,29 @@ export interface ZapiCredential extends ZapiChannelAuth {
   botPhone?: string;
 }
 
-/** Estado do canal no Omni. */
+/** Estado da sessão do canal. */
 export interface ZapiChannelStatus {
   /** `true` quando o WhatsApp do canal está conectado (QR escaneado e celular online). */
   connected: boolean;
   /** Número conectado (só dígitos); vazio se ainda não conectado. */
   phone: string;
-  /** Só canais `Z_API_WHATSAPP` (WhatsApp por QR Code) servem a este recurso. */
+  /** Sempre `true` com o Baileys (todo canal é WhatsApp por QR Code); mantido pela porta. */
   isQrWhatsapp: boolean;
 }
 
-/** Por que uma chamada ao Omni falhou. Nunca carrega corpo de resposta de terceiro. */
+/** Um grupo que o número conectado enxerga, com o que o WhatsApp informa sobre o papel do número nele. */
+export interface ZapiGroup {
+  /** JID do grupo (`1203...@g.us`). */
+  id: string;
+  name: string;
+  size: number;
+  /** O número conectado é administrador do grupo. */
+  botIsAdmin: boolean;
+  /** Só administradores enviam mensagens (grupo "somente admins" no WhatsApp). */
+  adminOnlyMessages: boolean;
+}
+
+/** Por que uma chamada ao WhatsApp falhou. Nunca carrega detalhe de terceiro. */
 export type ZapiFailureReason =
   'network' | 'unauthorized' | 'not_found' | 'not_connected' | 'http' | 'unexpected';
 

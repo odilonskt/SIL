@@ -11,7 +11,7 @@ import {
 import { Monitor, QueuedOfferRecord } from '../domain/monitor.types';
 
 /**
- * - PUBLISHED: virou post (a publicação em si segue o fluxo normal: fila, cota, silêncio e teto da Z-API).
+ * - PUBLISHED: virou post (a publicação em si segue o fluxo normal: fila, cota, silêncio e teto do WhatsApp).
  * - DISCARDED: não serve (filtro, loja sem dados oficiais...): o motivo fica gravado e o ciclo tenta a próxima.
  * - HELD: o ritmo do canal pediu para esperar; a oferta fica na fila e nada conta como falha.
  * - FAILED: erro de infraestrutura ao publicar; conta para o disjuntor.
@@ -53,7 +53,7 @@ export class OfferPublishingService {
     offer: QueuedOfferRecord,
     now: Date,
   ): Promise<ProcessOutcome> {
-    const lookup = await this.facts.lookup(offer.url);
+    const lookup = await this.facts.lookup(offer.url, monitor.userId);
     if (lookup.ok === false) {
       return this.discard(offer, lookup.reason);
     }

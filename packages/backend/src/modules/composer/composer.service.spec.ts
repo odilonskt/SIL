@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  NotImplementedException,
   UnprocessableEntityException,
   ValidationPipe,
 } from '@nestjs/common';
@@ -13,7 +14,9 @@ import { ContentTemplatesService } from '../content/content-templates.service';
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { AmazonProvider } from '../marketplace/providers/amazon.provider';
+import { MercadoLivreProvider } from '../marketplace/providers/mercado-livre.provider';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposerController } from './composer.controller';
@@ -43,10 +46,13 @@ interface FakePost {
 
 function build(
   product: ProductData = { title: 'Fone X', price: 99.9, currency: 'BRL' },
-  opts: { templateBody?: string } = {},
+  opts: { templateBody?: string; realProvider?: MercadoLivreProvider | AmazonProvider } = {},
 ) {
-  const amazon = new AmazonProvider();
-  const validateProductUrl = jest.spyOn(amazon, 'validateProductUrl').mockResolvedValue(product);
+  const { realProvider } = opts;
+  const amazon = realProvider ?? new AmazonProvider();
+  const validateProductUrl = realProvider
+    ? jest.spyOn(realProvider, 'validateProductUrl')
+    : jest.spyOn(amazon, 'validateProductUrl').mockResolvedValue(product);
   const registry = new MarketplaceProviderRegistry([amazon]);
   registry.onModuleInit();
 
@@ -59,6 +65,7 @@ function build(
   const prisma = {
     socialConnection: { findMany: jest.fn() },
     channelList: { findFirst: jest.fn() },
+    auditLog: { create: jest.fn().mockResolvedValue({}) },
     affiliateLink: { findFirst: jest.fn().mockResolvedValue(null) },
     coupon: { findFirst: jest.fn().mockResolvedValue(null) },
     salesPostTarget: {
@@ -123,6 +130,9 @@ function build(
     assertUserActive: jest.fn().mockResolvedValue(undefined),
     assertCanGenerateAffiliateLink: jest.fn().mockResolvedValue(undefined),
     assertCanPublish: jest.fn().mockResolvedValue(undefined),
+    getChannelPacing: jest
+      .fn()
+      .mockResolvedValue({ maxPostsPerDay: null, minIntervalMinutes: null }),
   };
   const affiliateLinks = {
     create: jest.fn().mockResolvedValue({ id: 'link-1', marketplace: 'AMAZON' }),
@@ -140,6 +150,10 @@ function build(
   const guard = new PublishGuardService({
     get: (_key: string, def: number) => def,
   } as unknown as ConfigService);
+  const marketplaceTags = {
+    hasTag: jest.fn().mockResolvedValue(true),
+    getDecryptedTag: jest.fn().mockResolvedValue(null),
+  };
 
   const service = new ComposerService(
     prisma as unknown as PrismaService,
@@ -150,6 +164,7 @@ function build(
     new PublicationMessageService(signatures as unknown as ChannelSignatureService),
     guard,
     dispatchQueue as unknown as SalesPostDispatchQueueService,
+    marketplaceTags as unknown as MarketplaceTagsService,
   );
   const connections = (...ids: string[]) =>
     prisma.socialConnection.findMany.mockResolvedValue(
@@ -162,6 +177,7 @@ function build(
     affiliateLinks,
     templates,
     signatures,
+    marketplaceTags,
     validateProductUrl,
     connections,
     dispatchQueue,
@@ -304,6 +320,57 @@ describe('ComposerService.compose (#207)', () => {
     );
   });
 
+  it('null vale como ausente: null/null, lista vazia e null+null -> 400 sem provider, link ou post', async () => {
+    const cases: Partial<ComposeSalesPostDto>[] = [
+      { targetIds: null as unknown as undefined, channelListId: null as unknown as undefined },
+      { targetIds: null as unknown as undefined },
+      { targetIds: [] },
+      { targetIds: [], channelListId: null as unknown as undefined },
+    ];
+    for (const over of cases) {
+      const ctx = build();
+      await expect(ctx.service.compose(U1, dto(over))).rejects.toThrow(BadRequestException);
+      expect(ctx.validateProductUrl).not.toHaveBeenCalled();
+      expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();
+      expect(ctx.prisma.salesPost.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it('targetIds null + channelListId válido usa a lista; channelListId null + targetIds válido usa as conexões', async () => {
+    const ctx = build();
+    ctx.prisma.channelList.findFirst.mockResolvedValue({
+      items: [{ socialConnectionId: CONN_A }],
+    });
+    ctx.connections(CONN_A);
+    const viaList = await composed(
+      ctx,
+      dto({ targetIds: null as unknown as undefined, channelListId: LIST_ID }),
+    );
+    expect(viaList.previews).toHaveLength(1);
+
+    const viaIds = await composed(
+      ctx,
+      dto({ channelListId: null as unknown as undefined, targetIds: [CONN_A] }),
+    );
+    expect(viaIds.previews).toHaveLength(1);
+  });
+
+  it('o ValidationPipe recusa null em targetIds e channelListId (400)', async () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    for (const extra of [{ targetIds: null }, { channelListId: null }, { targetIds: [] }]) {
+      await expect(
+        pipe.transform(
+          { productUrl: URL_OK, templateId: TEMPLATE_ID, ...extra },
+          { type: 'body', metatype: ComposeSalesPostDto },
+        ),
+      ).rejects.toThrow(BadRequestException);
+    }
+  });
+
   it('preço enviado no corpo é ignorado: o texto usa só o preço oficial', async () => {
     const ctx = build({ title: 'Fone X', price: 99.9, currency: 'BRL' });
     ctx.connections(CONN_A);
@@ -361,19 +428,134 @@ describe('ComposerService.compose (#207)', () => {
     const result = await composed(ctx, dto());
 
     expect(ctx.prisma.affiliateLink.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: U1, marketplace: 'AMAZON', input: URL_OK } }),
+      expect.objectContaining({
+        where: { userId: U1, marketplace: 'AMAZON', input: URL_OK },
+      }),
     );
     expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();
     expect(result.affiliateLink.id).toBe('link-existente');
   });
 
-  it('o teto de links do plano limita o compose antes de chamar o provider', async () => {
+  it('sem tag de afiliado do marketplace -> 400 e o provider NÃO é chamado (nem link nem post)', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+    ctx.marketplaceTags.hasTag.mockResolvedValue(false);
+
+    await expect(ctx.service.compose(U1, dto())).rejects.toThrow(/Configure seu ID de afiliado/);
+    expect(ctx.marketplaceTags.hasTag).toHaveBeenCalledWith(U1, 'AMAZON');
+    expect(ctx.validateProductUrl).not.toHaveBeenCalled();
+    expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();
+    expect(ctx.prisma.salesPost.create).not.toHaveBeenCalled();
+  });
+
+  it('o teto de links do plano limita um link NOVO antes de chamar o provider', async () => {
     const ctx = build();
     ctx.connections(CONN_A);
     ctx.planAccess.assertCanGenerateAffiliateLink.mockRejectedValue(new Error('limite'));
 
     await expect(ctx.service.compose(U1, dto())).rejects.toThrow('limite');
     expect(ctx.validateProductUrl).not.toHaveBeenCalled();
+  });
+
+  it('mesma URL duas vezes -> o provider é chamado uma vez só (cache curto)', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+
+    await ctx.service.compose(U1, dto());
+    await ctx.service.compose(U1, dto({ productUrl: `${URL_OK}#frag` }));
+
+    expect(ctx.validateProductUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha do provider não fica em cache', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+    ctx.validateProductUrl.mockRejectedValueOnce(new BadRequestException('fora do ar'));
+
+    await expect(ctx.service.compose(U1, dto())).rejects.toThrow('fora do ar');
+    await expect(ctx.service.compose(U1, dto())).resolves.toBeDefined();
+    expect(ctx.validateProductUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it('registra AuditLog COMPOSE_DRAFT_CREATED no rascunho', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+
+    await ctx.service.compose(U1, dto());
+
+    expect(ctx.prisma.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        action: 'COMPOSE_DRAFT_CREATED',
+        entity: 'SalesPost',
+        entityId: 'post-1',
+        userId: U1,
+      },
+    });
+  });
+
+  it.each([
+    ['sem currency', { title: 'X', price: 10 }],
+    ['preço NaN', { title: 'X', price: Number.NaN, currency: 'BRL' }],
+    ['preço Infinity', { title: 'X', price: Infinity, currency: 'BRL' }],
+  ])('%s: o texto sai sem preço', async (_name, product) => {
+    const ctx = build(product as ProductData);
+    ctx.connections(CONN_A);
+
+    const result = await composed(ctx, dto());
+
+    expect(result.product.price).toBeNull();
+    expect(result.salesPost.message).not.toMatch(/NaN|Infinity|Por /);
+  });
+
+  describe('com o provider REAL do Mercado Livre', () => {
+    const ML_URL = 'https://produto.mercadolivre.com.br/MLB-1234567890-fone-_JM';
+    const jsonResponse = (body: unknown) =>
+      ({ ok: true, json: () => Promise.resolve(body) }) as unknown as Response;
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('lê preço pela API oficial (fetch mockado), cria o link e o rascunho', async () => {
+      const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation((input) => {
+        const target = String(input);
+        return Promise.resolve(
+          target.endsWith('/description')
+            ? jsonResponse({ plain_text: 'Bom fone' })
+            : jsonResponse({
+                title: 'Fone ML',
+                price: 149.9,
+                original_price: null,
+                currency_id: 'BRL',
+                thumbnail: 'https://http2.mlstatic.com/a.jpg',
+                status: 'active',
+              }),
+        );
+      });
+      const ctx = build(undefined, { realProvider: new MercadoLivreProvider() });
+      ctx.affiliateLinks.create.mockResolvedValue({ id: 'link-ml' });
+      ctx.connections(CONN_A);
+
+      const result = await composed(ctx, dto({ productUrl: ML_URL }));
+
+      expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toContain(
+        'https://api.mercadolibre.com/items/MLB1234567890',
+      );
+      expect(ctx.affiliateLinks.create).toHaveBeenCalledWith(U1, {
+        marketplace: 'MERCADO_LIVRE',
+        productUrl: ML_URL,
+      });
+      expect(result.product).toMatchObject({ title: 'Fone ML', price: 149.9 });
+      expect(result.salesPost.message).toMatch(/149,90/);
+    });
+
+    it('provider que não consulta produto (501) -> repassa o 501, sem link nem post', async () => {
+      const ctx = build(undefined, { realProvider: new AmazonProvider() });
+      ctx.connections(CONN_A);
+
+      await expect(ctx.service.compose(U1, dto())).rejects.toBeInstanceOf(NotImplementedException);
+      expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();
+      expect(ctx.prisma.salesPost.create).not.toHaveBeenCalled();
+      expect(ctx.prisma.auditLog.create).not.toHaveBeenCalled();
+    });
   });
 
   it('a prévia por canal acrescenta a assinatura do canal e avisa se passar do limite; a mensagem base fica sem assinatura', async () => {

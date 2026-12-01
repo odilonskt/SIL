@@ -4,15 +4,15 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
-import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
+import { BotsCard } from "@/components/dashboard/bots-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
+import { PlanCard } from "@/components/dashboard/plan-card";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { ActivityFeed } from "@/components/profile/activity-feed";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
 
-/** Visão geral: no máximo 6 blocos, um Card cada, sem animação de entrada em dados. */
+/** Visão geral: no máximo 6 blocos (métricas, plano, bots, marketplace, top produtos, automação), um Card cada. */
 export default function DashboardPage() {
   const t = useTranslations("PageTitles");
   const tHome = useTranslations("DashboardHome");
@@ -27,31 +27,34 @@ export default function DashboardPage() {
 
   return (
     <DashboardShell title={t("dashboard")}>
-      <div className="mb-8">
-        <p className="text-sm font-medium capitalize text-muted-foreground">{today}</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+      <div className="mb-6">
+        <p className="text-sm font-medium text-muted-foreground">
+          {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
+        </p>
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
           {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
-        </h2>
-        <p className="mt-2 text-muted-foreground">{tHome("subtitle")}</p>
+        </p>
+        <p className="mt-1 text-muted-foreground">{tHome("subtitle")}</p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         <AnalyticsProvider>
           <RealTimeStats />
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <PlanCard />
+            <BotsCard />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <MarketplaceBreakdown />
             </div>
             <TopProducts />
           </div>
-
-          <CategoryBreakdown />
         </AnalyticsProvider>
 
         <AutomationSummary />
-
-        <ActivityFeed />
       </div>
     </DashboardShell>
   );

@@ -7,8 +7,8 @@ import { RegisterDto } from './register.dto';
 const pipe = new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true });
 
 const cases = [
-  ['RegisterDto', RegisterDto, { name: 'Ana', password: 'secret1' }],
-  ['LoginDto', LoginDto, { password: 'secret1' }],
+  ['RegisterDto', RegisterDto, { name: 'Ana', password: 'secret1234' }],
+  ['LoginDto', LoginDto, { password: 'secret1234' }],
   ['ForgotPasswordDto', ForgotPasswordDto, {}],
 ] as const;
 

@@ -4,7 +4,7 @@ import { RegisterDto } from './register.dto';
 // Mesmas opções do ValidationPipe global em main.ts.
 const pipe = new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true });
 const meta = { type: 'body', metatype: RegisterDto } as const;
-const base = { name: 'Ana', email: 'ana@example.com', password: 'secret1' };
+const base = { name: 'Ana', email: 'ana@example.com', password: 'secret1234' };
 
 describe('RegisterDto.ref', () => {
   it('ausente é aceito', async () => {

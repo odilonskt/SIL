@@ -1,6 +1,7 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { PublishGuardService } from '../automation/publish-guard.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -14,10 +15,19 @@ import { CampaignQueueService } from './queue/campaign-queue.service';
 interface PrismaMock {
   product: { findMany: jest.Mock };
   campaign: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
+  notification: { create: jest.Mock };
   contentTemplate: { findFirst: jest.Mock };
-  socialConnection: { findFirst: jest.Mock };
-  salesPost: { create: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock; update: jest.Mock; count: jest.Mock };
-  salesPostTarget: { updateMany: jest.Mock };
+  socialConnection: { findFirst: jest.Mock; findMany: jest.Mock };
+  channelList: { findFirst: jest.Mock };
+  campaignChannel: { deleteMany: jest.Mock; createMany: jest.Mock };
+  salesPost: {
+    create: jest.Mock;
+    findFirst: jest.Mock;
+    findMany: jest.Mock;
+    update: jest.Mock;
+    count: jest.Mock;
+  };
+  salesPostTarget: { updateMany: jest.Mock; findMany: jest.Mock; update: jest.Mock };
   auditLog: { create: jest.Mock };
   feedback: { groupBy: jest.Mock };
   coupon: { findMany: jest.Mock };
@@ -39,6 +49,9 @@ const BASE_CAMPAIGN = {
   connectionId: 'conn-1',
   // Forma segura do detalhe: a credencial nunca vem junto (runOnce a busca por consulta própria).
   connection: { id: 'conn-1', platform: 'TELEGRAM', label: 'Canal', isActive: true },
+  channels: [] as {
+    connection: { id: string; platform: string; label: string; isActive: boolean };
+  }[],
   template: { body: '{nome} {link}' },
   products: [
     {
@@ -71,7 +84,9 @@ describe('CampaignsService', () => {
     hasAutomationAccess: jest.Mock;
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
+    getChannelPacing: jest.Mock;
   };
+  let publishGuard: { blockedChannels: jest.Mock };
   let campaignQueue: {
     upsertRepeatable: jest.Mock;
     removeRepeatable: jest.Mock;
@@ -93,16 +108,42 @@ describe('CampaignsService', () => {
         updateMany: jest.fn(),
       },
       contentTemplate: { findFirst: jest.fn() },
-      socialConnection: { findFirst: jest.fn() },
+      socialConnection: {
+        findFirst: jest.fn(),
+        // Dono das conexões pedidas e, no envio, a credencial cifrada de cada uma.
+        findMany: jest.fn((args: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(
+            args.where.id.in.map((id) => ({ id, platform: 'TELEGRAM', credential: 'enc' })),
+          ),
+        ),
+      },
+      channelList: { findFirst: jest.fn() },
+      campaignChannel: { deleteMany: jest.fn(), createMany: jest.fn() },
       salesPost: {
         create: jest.fn(),
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
-        update: jest.fn(),
+        update: jest.fn((args: { where: { id: string }; data: { status: string } }) =>
+          Promise.resolve({ id: args.where.id, message: 'Produto', status: args.data.status }),
+        ),
         count: jest.fn().mockResolvedValue(0),
       },
-      salesPostTarget: { updateMany: jest.fn() },
+      salesPostTarget: {
+        updateMany: jest.fn(),
+        // Alvos ainda SCHEDULED para enviar; sem esse filtro, o status que cada alvo recebeu nos `update`.
+        findMany: jest.fn((args: { where: { status?: string } }) =>
+          Promise.resolve(
+            args.where.status === 'SCHEDULED'
+              ? [{ id: 'target-1', connectionId: 'conn-1', message: 'Produto' }]
+              : prisma.salesPostTarget.update.mock.calls.map(
+                  ([arg]: [{ data: { status: string } }]) => ({ status: arg.data.status }),
+                ),
+          ),
+        ),
+        update: jest.fn(),
+      },
       auditLog: { create: jest.fn() },
+      notification: { create: jest.fn() },
       feedback: { groupBy: jest.fn() },
       coupon: { findMany: jest.fn().mockResolvedValue([]) },
       $executeRaw: jest.fn().mockResolvedValue(1),
@@ -113,7 +154,11 @@ describe('CampaignsService', () => {
       hasAutomationAccess: jest.fn(),
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
+      getChannelPacing: jest
+        .fn()
+        .mockResolvedValue({ maxPostsPerDay: null, minIntervalMinutes: null }),
     };
+    publishGuard = { blockedChannels: jest.fn().mockResolvedValue(new Map()) };
     campaignQueue = {
       upsertRepeatable: jest.fn(),
       removeRepeatable: jest.fn(),
@@ -129,6 +174,7 @@ describe('CampaignsService', () => {
         CampaignsService,
         { provide: PrismaService, useValue: prisma },
         { provide: PlanAccessService, useValue: planAccess },
+        { provide: PublishGuardService, useValue: publishGuard },
         { provide: PublisherRegistryService, useValue: publisherRegistry },
         { provide: CampaignQueueService, useValue: campaignQueue },
         {
@@ -164,6 +210,7 @@ describe('CampaignsService', () => {
     it('lança NotFoundException quando a conexão não pertence ao usuário', async () => {
       prisma.contentTemplate.findFirst.mockResolvedValue({ id: 'template-1' });
       prisma.socialConnection.findFirst.mockResolvedValue(null);
+      prisma.socialConnection.findMany.mockResolvedValue([]);
 
       await expect(
         service.create('user-1', {
@@ -468,6 +515,7 @@ describe('CampaignsService', () => {
       prisma.feedback.groupBy.mockResolvedValue([]);
       // Credencial buscada no ponto de publicar, escopada por dono: o detalhe da campanha não a traz.
       prisma.socialConnection.findFirst.mockResolvedValue({
+        id: 'conn-1',
         platform: 'TELEGRAM',
         credential: 'enc',
       });
@@ -503,6 +551,150 @@ describe('CampaignsService', () => {
 
       expect(result).toMatchObject({ deduped: true, salesPost: { id: 'existing-post' } });
       expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+    });
+
+    describe('pausa automática (#69)', () => {
+      const runWorker = () => service.runOnce('user-1', 'camp-1', 'job-1');
+
+      it('bloqueio permanente num tick agendado pausa, remove o scheduler, audita e avisa o dono', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+        prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+
+        const result = await runWorker();
+
+        expect(result).toEqual({ outcome: 'PAUSED', reason: 'BLOCKED' });
+        expect(prisma.campaign.updateMany).toHaveBeenCalledWith({
+          where: { id: 'camp-1', userId: 'user-1', status: 'ACTIVE' },
+          data: { status: 'PAUSED' },
+        });
+        expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+        expect(prisma.auditLog.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ action: 'CAMPAIGN_AUTO_PAUSED', entityId: 'camp-1' }),
+        });
+        expect(prisma.notification.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ userId: 'user-1', type: 'CAMPAIGN_AUTO_PAUSED' }),
+        });
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+      });
+
+      it('assinatura caída (plano sem automação) também pausa', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(BASE_CAMPAIGN);
+        planAccess.hasAutomationAccess.mockResolvedValue(false);
+        prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+
+        await expect(runWorker()).resolves.toMatchObject({ outcome: 'PAUSED' });
+        expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+      });
+
+      it('pausa concorrente já feita: remove o scheduler mas não duplica auditoria nem aviso', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+        prisma.campaign.updateMany.mockResolvedValue({ count: 0 });
+
+        await runWorker();
+
+        expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+        expect(prisma.notification.create).not.toHaveBeenCalled();
+      });
+
+      it('execução manual (sem jobId) continua recusando com 403 e não pausa', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...BASE_CAMPAIGN,
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('tick de campanha já PAUSED termina como SKIPPED, sem falhar nem retentar', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+
+        await expect(runWorker()).resolves.toEqual({
+          outcome: 'SKIPPED',
+          reason: 'CAMPAIGN_NOT_ACTIVE',
+        });
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+
+      describe('falhas seguidas de publicação', () => {
+        beforeEach(() => {
+          prisma.campaign.findFirst.mockResolvedValue({
+            ...BASE_CAMPAIGN,
+            approvalMode: 'AUTOMATIC',
+          });
+          prisma.salesPost.create.mockResolvedValue({
+            id: 'post-1',
+            message: 'Produto',
+            status: 'SCHEDULED',
+          });
+          publisherRegistry.resolve.mockReturnValue({
+            publish: jest.fn().mockResolvedValue({ success: false, errorMessage: 'x' }),
+          });
+          prisma.$transaction
+            .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+            .mockResolvedValue([{ id: 'post-1', status: 'FAILED' }]);
+          prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+        });
+
+        it('a 3ª falha seguida pausa a campanha', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+          ]);
+
+          await runWorker();
+
+          expect(prisma.campaign.updateMany).toHaveBeenCalled();
+          expect(campaignQueue.removeRepeatable).toHaveBeenCalledWith('camp-1');
+          expect(prisma.auditLog.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({ action: 'CAMPAIGN_AUTO_PAUSED' }),
+          });
+        });
+
+        it('com um envio bem-sucedido entre as falhas, não pausa', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+            { status: 'SENT', targets: [{ status: 'SENT' }] },
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+          ]);
+
+          await runWorker();
+
+          expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+          expect(campaignQueue.removeRepeatable).not.toHaveBeenCalled();
+        });
+
+        it('menos de 3 posts no histórico não pausa', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+          ]);
+
+          await runWorker();
+
+          expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+        });
+
+        it('falha numa execução manual (sem jobId) não pausa', async () => {
+          prisma.salesPost.findMany.mockResolvedValue([
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+            { status: 'FAILED', targets: [{ status: 'FAILED' }] },
+          ]);
+
+          await service.runOnce('user-1', 'camp-1');
+
+          expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+        });
+      });
     });
 
     describe('cota atômica (#63)', () => {
@@ -583,7 +775,12 @@ describe('CampaignsService', () => {
     });
 
     describe('seleção elegível (#125)', () => {
-      const ownLink = (id: string) => ({ id, userId: 'user-1', marketplace: 'AMAZON', couponId: null });
+      const ownLink = (id: string) => ({
+        id,
+        userId: 'user-1',
+        marketplace: 'AMAZON',
+        couponId: null,
+      });
       // O desconto decide o score: p1 (50%) > p2 (30%) > p3 (10%).
       const offer = (id: string, price: number, links = [ownLink(`l-${id}`)]) => ({
         product: {
@@ -722,7 +919,11 @@ describe('CampaignsService', () => {
 
         const result = await service.runOnce('user-1', 'camp-1', 'job-7');
 
-        expect(result).toMatchObject({ outcome: 'POSTED', deduped: true, salesPost: { id: 'old' } });
+        expect(result).toMatchObject({
+          outcome: 'POSTED',
+          deduped: true,
+          salesPost: { id: 'old' },
+        });
       });
     });
 
@@ -810,9 +1011,9 @@ describe('CampaignsService', () => {
           prisma.coupon.findMany.mockResolvedValue([]);
 
           await expect(service.runOnce('user-1', 'camp-1')).resolves.toEqual({
-          outcome: 'SKIPPED',
-          reason: 'NO_VALID_COUPON',
-        });
+            outcome: 'SKIPPED',
+            reason: 'NO_VALID_COUPON',
+          });
           expect(prisma.salesPost.create).not.toHaveBeenCalled();
         },
       );
@@ -931,10 +1132,6 @@ describe('CampaignsService', () => {
         publish: jest.fn().mockResolvedValue({ success: true, assisted: true }),
       };
       publisherRegistry.resolve.mockReturnValue(publisher);
-      const updatePost = { op: 'salesPost.update' };
-      const updateTargets = { op: 'salesPostTarget.updateMany' };
-      prisma.salesPost.update.mockReturnValue(updatePost);
-      prisma.salesPostTarget.updateMany.mockReturnValue(updateTargets);
       prisma.$transaction
         .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
         .mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'ASSISTED' }]);
@@ -944,12 +1141,12 @@ describe('CampaignsService', () => {
       expect(prisma.salesPost.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'ASSISTED' } }),
       );
-      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith(
+      expect(prisma.salesPostTarget.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ status: 'ASSISTED', sentAt: null }),
         }),
       );
-      expect(result.salesPost.status).toBe('ASSISTED');
+      expect(posted(result).salesPost.status).toBe('ASSISTED');
     });
 
     it('modo AUTOMATIC marca o post como FAILED quando o disparo falha, sem reenviar automaticamente', async () => {
@@ -966,13 +1163,6 @@ describe('CampaignsService', () => {
         publish: jest.fn().mockResolvedValue({ success: false, errorMessage: 'timeout' }),
       };
       publisherRegistry.resolve.mockReturnValue(publisher);
-      // As operações do $transaction são as promessas devolvidas por update/updateMany: sem retorno
-      // elas seriam `undefined` e o `toHaveBeenCalledWith` abaixo não provaria nada (Jest 30 recusa
-      // `objectContaining({})` contra undefined).
-      const updatePost = { op: 'salesPost.update' };
-      const updateTargets = { op: 'salesPostTarget.updateMany' };
-      prisma.salesPost.update.mockReturnValue(updatePost);
-      prisma.salesPostTarget.updateMany.mockReturnValue(updateTargets);
       prisma.$transaction
         .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
         .mockResolvedValue([{ id: 'post-1', message: 'Produto', status: 'FAILED' }]);
@@ -980,11 +1170,52 @@ describe('CampaignsService', () => {
       const result = await service.runOnce('user-1', 'camp-1');
 
       expect(publisher.publish).toHaveBeenCalledTimes(1);
-      expect(prisma.$transaction).toHaveBeenCalledWith([updatePost, updateTargets]);
       expect(prisma.salesPost.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'FAILED' } }),
       );
       expect(posted(result).salesPost.status).toBe('FAILED');
+    });
+
+    // D6 da change add-bot-templates (#578): limite de plano e anti-banimento adiam o envio, nunca derrubam a campanha.
+    // Nenhum caminho do runOnce grava `Campaign.status`; só o post do envio recusado fica FAILED com o motivo.
+    describe('limites não derrubam a campanha (D6, #578)', () => {
+      const automatic = { ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC', botTemplateId: 'bot-1' };
+
+      it('teto mensal: o job falha com 403, nada é publicado e a campanha não muda de status', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        planAccess.assertCanPublish.mockRejectedValue(new ForbiddenException('limite'));
+
+        await expect(service.runOnce('user-1', 'camp-1', 'job-1')).rejects.toThrow(
+          ForbiddenException,
+        );
+
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('silêncio noturno ou teto diário da Z-API (publisher recusa): só o post fica FAILED com o motivo', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(automatic);
+        prisma.salesPost.create.mockResolvedValue({
+          id: 'post-1',
+          message: 'm',
+          status: 'SCHEDULED',
+        });
+        const reason = 'Envio adiado: silêncio noturno';
+        publisherRegistry.resolve.mockReturnValue({
+          publish: jest.fn().mockResolvedValue({ success: false, errorMessage: reason }),
+        });
+        prisma.salesPostTarget.updateMany.mockReturnValue({ op: 'targets' });
+        prisma.$transaction
+          .mockImplementationOnce((cb: (tx: unknown) => unknown) => cb(prisma))
+          .mockResolvedValue([{ id: 'post-1', message: 'm', status: 'FAILED' }]);
+
+        await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(prisma.salesPostTarget.update).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ errorMessage: reason }) }),
+        );
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
+      });
     });
 
     describe('retry do job (P2002)', () => {
@@ -1003,6 +1234,9 @@ describe('CampaignsService', () => {
       it('post SCHEDULED: busca por userId/campaignId/jobId e publica com a mensagem existente', async () => {
         prisma.campaign.findFirst.mockResolvedValue(AUTO);
         prisma.salesPost.findFirst.mockResolvedValue(existing('SCHEDULED'));
+        prisma.salesPostTarget.findMany.mockResolvedValueOnce([
+          { id: 'target-1', connectionId: 'conn-1', message: 'mensagem gravada' },
+        ]);
         const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
         publisherRegistry.resolve.mockReturnValue(publisher);
         prisma.$transaction
@@ -1019,9 +1253,11 @@ describe('CampaignsService', () => {
           }),
         );
         expect(publisher.publish).toHaveBeenCalledTimes(1);
-        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
-          message: 'mensagem gravada',
-        });
+        expect(publisher.publish).toHaveBeenCalledWith(
+          'decrypted',
+          { message: 'mensagem gravada' },
+          expect.objectContaining({ userId: 'user-1' }),
+        );
         expect(prisma.salesPost.update).toHaveBeenCalledWith(
           expect.objectContaining({ where: { id: 'existing-post' }, data: { status: 'SENT' } }),
         );
@@ -1099,15 +1335,18 @@ describe('CampaignsService', () => {
 
         await service.runOnce('user-1', 'camp-1');
 
-        expect(prisma.socialConnection.findFirst).toHaveBeenCalledWith({
-          where: { id: 'conn-1', userId: 'user-1' },
-          select: { platform: true, credential: true },
+        expect(prisma.socialConnection.findMany).toHaveBeenCalledWith({
+          where: { id: { in: ['conn-1'] }, userId: 'user-1' },
+          select: { id: true, platform: true, credential: true },
         });
         expect(credentialCrypto.decrypt).toHaveBeenCalledWith('enc');
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('TELEGRAM');
-        expect(publisher.publish).toHaveBeenCalledWith('decrypted', {
-          message: expect.any(String),
-        });
+        // A Z-API recusa a publicação sem o contexto { userId, connectionId } (zapi.publisher.ts).
+        expect(publisher.publish).toHaveBeenCalledWith(
+          'decrypted',
+          { message: expect.any(String) },
+          { userId: 'user-1', connectionId: 'conn-1' },
+        );
       });
 
       it('conexão que não é do usuário (a consulta não acha): 404 e o publisher não é chamado', async () => {
@@ -1175,7 +1414,7 @@ describe('CampaignsService', () => {
       expect(prisma.salesPost.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'FAILED' } }),
       );
-      expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith(
+      expect(prisma.salesPostTarget.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
       );
       expect(prisma.auditLog.create).toHaveBeenCalledWith({
@@ -1264,6 +1503,237 @@ describe('CampaignsService', () => {
       const result = await service.runOnce('user-1', 'camp-1');
 
       expect(posted(result).salesPost.status).toBe('FAILED');
+    });
+  });
+
+  // #478: campanha em vários canais, com ritmo por canal.
+  describe('vários canais (#478)', () => {
+    const channel = (id: string, isActive = true) => ({
+      connection: { id, platform: 'TELEGRAM', label: id, isActive },
+    });
+    const MULTI = {
+      ...BASE_CAMPAIGN,
+      approvalMode: 'AUTOMATIC',
+      channels: [channel('conn-1'), channel('conn-2'), channel('conn-3')],
+    };
+    const createdPost = { id: 'post-1', message: 'Produto', status: 'SCHEDULED' };
+
+    beforeEach(() => {
+      prisma.socialConnection.findFirst.mockResolvedValue({ platform: 'TELEGRAM' });
+      prisma.salesPost.create.mockResolvedValue(createdPost);
+      planAccess.hasAutomationAccess.mockResolvedValue(true);
+      prisma.feedback.groupBy.mockResolvedValue([]);
+    });
+
+    describe('create', () => {
+      beforeEach(() => {
+        prisma.contentTemplate.findFirst.mockResolvedValue({ id: 'tpl-1' });
+        prisma.product.findMany.mockResolvedValue([{ id: 'prod-1' }]);
+        prisma.campaign.create.mockResolvedValue(BASE_CAMPAIGN);
+      });
+      const base = { name: 'x', templateId: 'tpl-1', intervalMinutes: 60, productIds: ['prod-1'] };
+
+      it('aceita N conexões e grava uma linha por canal, com o primeiro como principal', async () => {
+        await service.create('user-1', { ...base, connectionIds: ['c-1', 'c-2', 'c-3'] });
+
+        const data = prisma.campaign.create.mock.calls[0][0].data;
+        expect(data.connectionId).toBe('c-1');
+        expect(data.channels.create).toEqual([
+          { connectionId: 'c-1' },
+          { connectionId: 'c-2' },
+          { connectionId: 'c-3' },
+        ]);
+        expect(prisma.socialConnection.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: { in: ['c-1', 'c-2', 'c-3'] }, userId: 'user-1' },
+          }),
+        );
+      });
+
+      it('aceita uma lista de canais do próprio usuário (escopo por userId)', async () => {
+        prisma.channelList.findFirst.mockResolvedValue({
+          items: [{ socialConnectionId: 'c-1' }, { socialConnectionId: 'c-2' }],
+        });
+
+        await service.create('user-1', { ...base, channelListId: 'list-1' });
+
+        expect(prisma.channelList.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'list-1', userId: 'user-1' } }),
+        );
+        expect(prisma.campaign.create.mock.calls[0][0].data.channels.create).toHaveLength(2);
+      });
+
+      it('lista de outro usuário: 404', async () => {
+        prisma.channelList.findFirst.mockResolvedValue(null);
+
+        await expect(
+          service.create('user-1', { ...base, channelListId: 'list-x' }),
+        ).rejects.toThrow(NotFoundException);
+        expect(prisma.campaign.create).not.toHaveBeenCalled();
+      });
+
+      it('conexão de outro usuário na lista: 404 e nada é criado', async () => {
+        prisma.socialConnection.findMany.mockResolvedValue([{ id: 'c-1' }]);
+
+        await expect(
+          service.create('user-1', { ...base, connectionIds: ['c-1', 'c-alheio'] }),
+        ).rejects.toThrow(NotFoundException);
+        expect(prisma.campaign.create).not.toHaveBeenCalled();
+      });
+
+      it('sem nenhum canal: 400', async () => {
+        await expect(service.create('user-1', base)).rejects.toThrow(BadRequestException);
+      });
+    });
+
+    describe('runOnce', () => {
+      const targetsCreated = () =>
+        prisma.salesPost.create.mock.calls[0][0].data.targets.create as {
+          id?: string;
+          connectionId: string;
+          status: string;
+          message?: string;
+          errorMessage?: string;
+        }[];
+
+      it('3 canais geram 1 post com 3 alvos, cada um com o próprio link rastreado', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...MULTI, approvalMode: 'SEMI_AUTOMATIC' });
+        prisma.salesPost.create.mockResolvedValue({ ...createdPost, status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(prisma.salesPost.create).toHaveBeenCalledTimes(1);
+        const targets = targetsCreated();
+        expect(targets.map((t) => t.connectionId)).toEqual(['conn-1', 'conn-2', 'conn-3']);
+        expect(new Set(targets.map((t) => t.id)).size).toBe(3);
+      });
+
+      it('falha em um canal não derruba os outros (BR-PUB-006)', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(MULTI);
+        prisma.salesPostTarget.findMany.mockImplementation((args: { where: { status?: string } }) =>
+          Promise.resolve(
+            args.where.status === 'SCHEDULED'
+              ? ['conn-1', 'conn-2', 'conn-3'].map((id) => ({
+                  id: `t-${id}`,
+                  connectionId: id,
+                  message: 'm',
+                }))
+              : prisma.salesPostTarget.update.mock.calls.map(
+                  ([arg]: [{ data: { status: string } }]) => ({ status: arg.data.status }),
+                ),
+          ),
+        );
+        const publish = jest
+          .fn()
+          .mockResolvedValueOnce({ success: true })
+          .mockResolvedValueOnce({ success: false, errorMessage: 'fora do ar' })
+          .mockResolvedValueOnce({ success: true });
+        publisherRegistry.resolve.mockReturnValue({ publish });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(publish).toHaveBeenCalledTimes(3);
+        const statuses = prisma.salesPostTarget.update.mock.calls.map(
+          ([arg]: [{ where: { id: string }; data: { status: string } }]) => [
+            arg.where.id,
+            arg.data.status,
+          ],
+        );
+        expect(statuses).toEqual([
+          ['t-conn-1', 'SENT'],
+          ['t-conn-2', 'FAILED'],
+          ['t-conn-3', 'SENT'],
+        ]);
+      });
+
+      it('canal que bateu o teto do dia vira alvo CANCELED com o motivo; os outros publicam', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(MULTI);
+        planAccess.getChannelPacing.mockResolvedValue({
+          maxPostsPerDay: 5,
+          minIntervalMinutes: 30,
+        });
+        publishGuard.blockedChannels.mockResolvedValue(new Map([['conn-2', 'DAILY_CAP_REACHED']]));
+        publisherRegistry.resolve.mockReturnValue({
+          publish: jest.fn().mockResolvedValue({ success: true }),
+        });
+
+        const result = await service.runOnce('user-1', 'camp-1');
+
+        expect(publishGuard.blockedChannels).toHaveBeenCalledWith(
+          prisma,
+          expect.objectContaining({ userId: 'user-1', maxPostsPerDay: 5, minIntervalMinutes: 30 }),
+        );
+        const targets = targetsCreated();
+        expect(targets.filter((t) => t.status === 'SCHEDULED').map((t) => t.connectionId)).toEqual([
+          'conn-1',
+          'conn-3',
+        ]);
+        expect(targets.find((t) => t.status === 'CANCELED')).toMatchObject({
+          connectionId: 'conn-2',
+          errorMessage: expect.stringContaining('Teto de posts por dia'),
+        });
+        expect(result).toMatchObject({
+          outcome: 'POSTED',
+          skippedChannels: [{ connectionId: 'conn-2', reason: 'DAILY_CAP_REACHED' }],
+        });
+      });
+
+      it('todos os canais no limite: pula a execução, sem criar post nem publicar', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(MULTI);
+        publishGuard.blockedChannels.mockResolvedValue(
+          new Map([
+            ['conn-1', 'CADENCE_TOO_SOON'],
+            ['conn-2', 'DAILY_CAP_REACHED'],
+            ['conn-3', 'CADENCE_TOO_SOON'],
+          ]),
+        );
+
+        const result = await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(result).toMatchObject({ outcome: 'SKIPPED', reason: 'CHANNELS_AT_CAPACITY' });
+        expect(prisma.salesPost.create).not.toHaveBeenCalled();
+        expect(publisherRegistry.resolve).not.toHaveBeenCalled();
+      });
+
+      it('retry do mesmo job não reaplica o ritmo (o post existente ocuparia o próprio canal)', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(MULTI);
+        prisma.salesPost.count.mockResolvedValue(1);
+        publishGuard.blockedChannels.mockResolvedValue(new Map([['conn-1', 'CADENCE_TOO_SOON']]));
+        prisma.salesPost.create.mockRejectedValue(Object.assign(new Error('c'), { code: 'P2002' }));
+        prisma.salesPost.findFirst.mockResolvedValue({ ...createdPost, status: 'SENT' });
+
+        await service.runOnce('user-1', 'camp-1', 'job-1');
+
+        expect(publishGuard.blockedChannels).not.toHaveBeenCalled();
+      });
+
+      it('rascunho (SEMI_AUTOMATIC) não consulta o ritmo: não ocupa canal', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...MULTI, approvalMode: 'SEMI_AUTOMATIC' });
+        prisma.salesPost.create.mockResolvedValue({ ...createdPost, status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+
+        expect(publishGuard.blockedChannels).not.toHaveBeenCalled();
+      });
+
+      it('canal desativado fica de fora; com todos desativados a execução é bloqueada', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...MULTI,
+          approvalMode: 'SEMI_AUTOMATIC',
+          channels: [channel('conn-1', false), channel('conn-2')],
+        });
+        prisma.salesPost.create.mockResolvedValue({ ...createdPost, status: 'DRAFT' });
+
+        await service.runOnce('user-1', 'camp-1');
+        expect(targetsCreated().map((t) => t.connectionId)).toEqual(['conn-2']);
+
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...MULTI,
+          channels: [channel('conn-1', false)],
+          connection: { ...BASE_CAMPAIGN.connection, isActive: false },
+        });
+        await expect(service.runOnce('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+      });
     });
   });
 });

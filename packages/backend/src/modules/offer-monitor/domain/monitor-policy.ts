@@ -24,8 +24,6 @@ export interface MonitorPolicy {
   ingestPerMinute: number;
   maxSourceGroups: number;
   maxScanUrls: number;
-  /** Mensagens do webhook com relógio mais distante que isto são recusadas (anti-replay). */
-  webhookToleranceSeconds: number;
   /** Ofertas (só URL e hash) mais velhas que isto são apagadas. */
   offerRetentionDays: number;
 }
@@ -42,7 +40,6 @@ export const DEFAULT_MONITOR_POLICY: MonitorPolicy = {
   ingestPerMinute: 30,
   maxSourceGroups: 3,
   maxScanUrls: 5,
-  webhookToleranceSeconds: 300,
   offerRetentionDays: 30,
 };
 
@@ -65,7 +62,7 @@ export const DEFAULT_SCAN_POLICY: ScanPolicy = {
 
 /**
  * Cadência de envio do canal de destino, no formato que o monitor precisa (silêncio noturno, intervalo mínimo com
- * variação, teto por hora). Hoje vem da política da Z-API (`ZapiSendPolicy` é compatível por estrutura); numa extração,
+ * variação, teto por hora). Hoje vem da política do WhatsApp (`ZapiSendPolicy` é compatível por estrutura); numa extração,
  * vem da API do serviço de envio. O monitor nunca decide esses números: só deriva o piso do intervalo deles.
  */
 export interface SendCadencePolicy {
@@ -79,7 +76,7 @@ export interface SendCadencePolicy {
 
 export type DestinationKind = 'WHATSAPP' | 'OTHER';
 
-/** Plataforma de destino que passa pela política de envio da Z-API. */
+/** Plataforma de destino que passa pela política de envio do WhatsApp. */
 export const WHATSAPP_ZAPI_PLATFORM = 'WHATSAPP_ZAPI';
 
 export const destinationKindOf = (platform: string): DestinationKind =>
@@ -136,7 +133,7 @@ export type PublishHold = 'OUTSIDE_WINDOW' | 'QUIET_HOURS';
 
 /**
  * Pode publicar nesta hora? A janela escolhida pelo usuário é cortada pelo silêncio noturno quando o destino é
- * WhatsApp (o envio da Z-API recusaria de qualquer forma; decidir aqui poupa trabalho e evita fila inútil).
+ * WhatsApp (o envio do WhatsApp recusaria de qualquer forma; decidir aqui poupa trabalho e evita fila inútil).
  */
 export function publishHold(
   now: Date,

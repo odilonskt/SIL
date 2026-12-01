@@ -41,7 +41,11 @@
     "mobileNav": "모바일 메인",
     "pricing": "요금",
     "faq": "자주 묻는 질문",
-    "brandTagline": "제휴 마케팅 자동 운영"
+    "brandTagline": "제휴 마케팅 자동 운영",
+    "themeLabel": "테마",
+    "themeSystem": "시스템",
+    "themeLight": "라이트",
+    "themeDark": "다크"
   },
   "Hero": {
     "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "마켓플레이스 간 클릭 분포",
     "marketplaceEmptyTitle": "아직 기록된 클릭이 없습니다",
     "marketplaceEmptyHint": "캠페인을 만들고 클릭을 발생시키면 분석이 표시됩니다",
-    "categoryTitle": "카테고리별 클릭",
-    "categorySubtitle": "상품 카테고리 간 클릭 분포",
-    "categoryEmptyTitle": "아직 카테고리별 클릭이 없습니다",
-    "categoryEmptyHint": "상품 링크에서 클릭이 발생하면 어떤 카테고리가 성과가 좋은지 표시됩니다",
     "marketplaceUnknown": "알 수 없음",
     "marketplaceSummary": "요약",
     "clicksLabel": "클릭",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "클릭이 많은 상품",
     "topProductsEmptyTitle": "아직 클릭된 상품이 없습니다",
     "topProductsEmptyHint": "클릭이 많은 상품이 여기에 표시됩니다",
-    "topProductsDistribution": "분포",
     "loadError": "데이터를 불러오지 못했습니다. 다시 시도해 주세요.",
     "retry": "다시 시도",
     "planUnavailable": "자동화를 지원하는 요금제에서 사용할 수 있습니다.",
@@ -626,6 +625,7 @@
     "form": {
       "newTitle": "새 쿠폰",
       "editTitle": "쿠폰 편집",
+      "dialogDescription": "쿠폰 정보를 입력하고 저장합니다.",
       "marketplace": "마켓플레이스",
       "code": "코드",
       "title": "제목",
@@ -825,7 +825,32 @@
   "DashboardHome": {
     "greeting": "안녕하세요, {name}님",
     "overview": "개요",
-    "subtitle": "실시간 제휴 분석"
+    "subtitle": "실시간 제휴 분석",
+    "planTitle": "내 플랜",
+    "planNone": "활성 플랜 없음",
+    "planStatus": {
+      "ACTIVE": "활성",
+      "CANCELED": "취소됨",
+      "EXPIRED": "만료됨",
+      "INACTIVE": "비활성"
+    },
+    "planSeePlans": "플랜 보기",
+    "planStartingAt": "월 {price}부터",
+    "planPrice": "{cycle, select, YEARLY {연 {price}} other {월 {price}}}",
+    "planOnRequest": "문의 필요",
+    "planExpires": "만료일: {date}",
+    "planManage": "플랜 관리",
+    "planError": "플랜을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    "retry": "다시 시도",
+    "botsTitle": "WhatsApp 봇",
+    "botsConnected": "연결됨",
+    "botsDisconnected": "연결 안 됨",
+    "botsConnectedHint": "번호로 그룹에 게시할 준비가 되었습니다.",
+    "botsDisconnectedHint": "그룹에 게시하려면 번호를 연결하세요.",
+    "botsOpen": "봇 열기",
+    "botsSafety": "전송 한도는 번호를 보호하지만 위험을 줄일 뿐 안전을 보장하지는 않습니다.",
+    "botsError": "WhatsApp 연결을 확인하지 못했습니다. 다시 시도하세요.",
+    "firstLink": "첫 링크 만들기"
   },
   "Auth": {
     "common": {
@@ -835,7 +860,8 @@
       "showPassword": "비밀번호 표시",
       "hidePassword": "비밀번호 숨기기",
       "orContinue": "또는 다음으로 계속",
-      "emailInvalid": "이메일 형식이 올바르지 않습니다"
+      "emailInvalid": "이메일 형식이 올바르지 않습니다",
+      "continueWith": "{provider}(으)로 계속하기"
     },
     "login": {
       "title": "다시 오신 것을 환영합니다",
@@ -849,7 +875,10 @@
       "passwordRequired": "비밀번호를 입력하세요",
       "invalidCredentials": "자격 증명이 올바르지 않습니다",
       "failed": "지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-      "oauthUnavailable": "해당 제공자로 계속할 수 없습니다. 이메일과 비밀번호로 로그인해 보세요."
+      "oauthUnavailable": "해당 제공자로 계속할 수 없습니다. 이메일과 비밀번호로 로그인해 보세요.",
+      "registeredNotice": "계정이 만들어졌습니다. 이메일 확인 링크를 보냈습니다. 링크를 연 다음 여기서 로그인하세요.",
+      "verifyNotice": "로그인하기 전에 이메일을 확인하세요. 필요하면 확인 링크를 받은편지함으로 다시 보냈습니다.",
+      "orEmail": "또는 이메일로 계속"
     },
     "twoFactor": {
       "title": "2단계 인증",
@@ -931,6 +960,13 @@
       "submitting": "재설정 중...",
       "submit": "비밀번호 재설정",
       "failed": "비밀번호를 재설정할 수 없습니다"
+    },
+    "verifyEmail": {
+      "title": "이메일 확인",
+      "verifying": "이메일을 확인하는 중...",
+      "success": "이메일이 확인되었습니다. 이제 로그인할 수 있습니다.",
+      "invalid": "링크가 유효하지 않거나 만료되었습니다. 이메일과 비밀번호로 로그인하면 새 링크를 받습니다.",
+      "goLogin": "로그인으로 이동"
     }
   },
   "Activity": {
@@ -951,6 +987,215 @@
       "TELEGRAM_UNLINKED": "Telegram 연결 해제됨",
       "SUPPORT_TICKET_CREATED": "문의 접수됨",
       "SUPPORT_TICKET_UPDATED": "문의 업데이트됨"
+    }
+  },
+  "Common": {
+    "cancel": "취소"
+  },
+  "Platforms": {
+    "TELEGRAM": "Telegram",
+    "DISCORD": "Discord",
+    "WHATSAPP": "WhatsApp",
+    "WHATSAPP_ZAPI": "WhatsApp(그룹)",
+    "WHATSAPP_ASSISTED": "WhatsApp(보조 발송)",
+    "INSTAGRAM": "Instagram (Meta)",
+    "X": "X (Twitter)",
+    "TIKTOK_SHOP": "TikTok Shop",
+    "POSTIZ": "Postiz",
+    "WECHAT": "WeChat(중국)",
+    "WEIBO": "Weibo(중국)",
+    "VK": "VK(러시아/동유럽)",
+    "LINE": "LINE(일본/아시아)",
+    "NOTION": "Notion"
+  },
+  "PlanTiers": {
+    "FREE": "무료",
+    "STARTER": "스타터",
+    "PRO": "프로페셔널",
+    "BUSINESS": "에이전시",
+    "ENTERPRISE": "엔터프라이즈"
+  },
+  "AssistedPosts": {
+    "title": "직접 발송 대기 중",
+    "intro": "시스템은 이 그룹에 직접 게시하지 않습니다. WhatsApp에서 열고 그룹을 선택해 발송한 뒤 여기에서 확인하세요.",
+    "imageNote": "이미지는 링크에 포함되지 않습니다. 다운로드해서 대화에 첨부하세요.",
+    "downloadImage": "이미지 다운로드",
+    "openWhatsapp": "WhatsApp에서 열기",
+    "copied": "복사됨",
+    "copy": "복사",
+    "sent": "발송했어요",
+    "loadError": "보조 발송을 불러오는 중 오류가 발생했습니다",
+    "copyError": "복사할 수 없습니다. 텍스트를 선택해 직접 복사하세요.",
+    "confirmError": "발송을 확인하는 중 오류가 발생했습니다",
+    "targetNotFound": "대상을 찾을 수 없습니다. 페이지를 새로고침하세요.",
+    "alreadyConfirmed": "이 발송은 이미 확인되었습니다.",
+    "connectionNote": "인증 정보가 필요 없습니다. 시스템이 메시지를 만들고, 직접 선택한 그룹에 본인의 WhatsApp으로 발송합니다. 발송은 직접 확인한 뒤에야 완료로 처리됩니다."
+  },
+  "BotTemplates": {
+    "gallery": {
+      "loadError": "봇을 불러오는 중 오류가 발생했습니다",
+      "planNone": "현재 플랜에는 준비된 봇이 포함되어 있지 않습니다.",
+      "planUsage": "플랜의 봇 {limit}개 중 {used}개를 사용 중입니다. 발송 한도에 도달하면 봇이 일시 중지되었다가 자동으로 재개되며, 실패하지 않습니다.",
+      "empty": "현재 플랜에서 사용할 수 있는 봇이 없습니다.",
+      "every": "{minutes}분마다",
+      "minDiscount": "{percent}% 이상 할인",
+      "use": "이 봇 사용하기"
+    },
+    "wizard": {
+      "notFound": "봇 또는 그룹을 찾을 수 없습니다. 페이지를 새로고침한 뒤 다시 시도하세요.",
+      "loadError": "그룹을 불러오는 중 오류가 발생했습니다",
+      "createError": "봇을 만드는 중 오류가 발생했습니다",
+      "createdTitle": "봇이 초안으로 생성되었습니다",
+      "createdBody": "캠페인 <strong>{name}</strong>은(는) 아직 아무것도 게시하지 않았습니다. 검토한 뒤 <link>자동화</link>에서 활성화하세요.",
+      "back": "봇 목록으로 돌아가기",
+      "title": "봇 사용하기: {name}",
+      "interval": "플랜 한도 내에서 {minutes}분마다 게시합니다.",
+      "step1": "1. 그룹 선택",
+      "chosen": "선택됨",
+      "useGroup": "이 그룹 사용하기",
+      "newGroup": "새 그룹 연결하기",
+      "creating": "생성 중...",
+      "create": "봇 만들기",
+      "cancel": "취소"
+    },
+    "analytics": {
+      "weekly": "최근 7일",
+      "monthly": "최근 30일",
+      "loadError": "봇 분석을 불러오는 중 오류가 발생했습니다",
+      "title": "봇 성과",
+      "loading": "분석 불러오는 중",
+      "none": "아직 활성화한 봇이 없습니다.",
+      "sent": "발송",
+      "clicks": "클릭",
+      "perSent": "발송당 클릭",
+      "topProducts": "가장 많이 클릭된 상품",
+      "clickCount": "{count}회 클릭"
+    },
+    "admin": {
+      "clientFallback": "고객 {id}",
+      "loadError": "준비된 봇을 불러오는 중 오류가 발생했습니다",
+      "updateError": "봇을 업데이트하는 중 오류가 발생했습니다",
+      "deleteError": "봇을 삭제하는 중 오류가 발생했습니다",
+      "loading": "불러오는 중",
+      "emptyFiltered": "이 필터에 해당하는 봇이 없습니다",
+      "clearFilters": "필터 지우기",
+      "empty": "아직 만들어진 준비된 봇이 없습니다. \"새 봇\"으로 시작하세요.",
+      "custom": "맞춤형({owner})",
+      "generic": "SIL 기본",
+      "plan": "{tier} 플랜",
+      "active": "활성",
+      "inactive": "비활성",
+      "actionsOf": "{name} 작업",
+      "edit": "편집",
+      "activate": "활성화",
+      "deactivate": "비활성화",
+      "delete": "삭제",
+      "title": "준비된 봇",
+      "newBot": "새 봇",
+      "filterKind": "유형",
+      "filterStatus": "상태",
+      "filterTier": "최소 플랜",
+      "all": "전체",
+      "kindGeneric": "SIL 기본",
+      "kindCustom": "맞춤형",
+      "statusActive": "활성",
+      "statusInactive": "비활성",
+      "deleteTitle": "{name}을(를) 삭제할까요?",
+      "deleteTitleFallback": "봇을 삭제할까요?",
+      "deleteDescription": "이 봇으로 이미 만든 캠페인은 유지되며, 봇은 갤러리에서 사라집니다."
+    },
+    "form": {
+      "noUsers": "사용자를 찾을 수 없습니다",
+      "searchError": "사용자를 검색하는 중 오류가 발생했습니다",
+      "ownerGeneric": "SIL 기본(모든 고객에게 적용)",
+      "clientFallback": "고객 {id}",
+      "owner": "봇 소유자",
+      "ownerSearch": "이름 또는 이메일로 고객 검색",
+      "search": "검색",
+      "makeGeneric": "기본 봇으로 전환",
+      "categoriesError": "카테고리를 불러오는 중 오류가 발생했습니다",
+      "saveError": "봇을 저장하는 중 오류가 발생했습니다",
+      "titleEdit": "준비된 봇 편집",
+      "titleNew": "새 준비된 봇",
+      "description": "고객이 준비된 봇 갤러리에서 활성화하는 템플릿입니다. 소유자가 없으면 해당 플랜의 모든 고객에게 적용됩니다.",
+      "name": "이름",
+      "descriptionLabel": "설명",
+      "body": "텍스트(변수: {variables})",
+      "example": "예시(가상의 상품)",
+      "exampleName": "예시 블루투스 이어폰",
+      "exampleMarketplace": "마켓플레이스",
+      "categories": "카테고리",
+      "platforms": "플랫폼",
+      "minTier": "최소 플랜",
+      "approval": "승인",
+      "approvalModes": {
+        "AUTOMATIC": "자동",
+        "SEMI_AUTOMATIC": "반자동(승인 필요)",
+        "MANUAL": "수동"
+      },
+      "fieldInterval": "간격(분, 최소 5)",
+      "fieldCooldown": "상품 반복 제외 기간(시간)",
+      "fieldMinPrice": "최소 가격(선택)",
+      "fieldMaxPrice": "최대 가격(선택)",
+      "fieldMinDiscount": "최소 할인율 %(선택)",
+      "fieldMinRating": "최소 평점 0~5(선택)",
+      "activeLabel": "활성(고객 갤러리에 표시)",
+      "cancel": "취소",
+      "saving": "저장 중...",
+      "save": "저장",
+      "validation": {
+        "nameRequired": "봇 이름을 입력하세요",
+        "nameMax": "이름은 {max}자 이내",
+        "descriptionMax": "설명은 {max}자 이내",
+        "bodyRequired": "텍스트를 입력하세요",
+        "bodyMax": "텍스트는 {max}자 이내",
+        "categoryRequired": "카테고리를 하나 이상 선택하세요",
+        "platformRequired": "플랫폼을 하나 이상 선택하세요",
+        "intervalMin": "최소 간격은 {min}분입니다",
+        "cooldownRange": "반복: {min}~{max}시간",
+        "labelMinPrice": "최소 가격",
+        "labelMaxPrice": "최대 가격",
+        "labelMinDiscount": "최소 할인율",
+        "labelMinRating": "최소 평점",
+        "outOfRange": "{label}: 값이 허용 범위를 벗어났습니다",
+        "outOfRangeWithLimits": "{label}: 값이 허용 범위를 벗어났습니다({min}~{max})"
+      }
+    }
+  },
+  "Credentials": {
+    "show": "{field} 표시",
+    "opensNewTab": "(새 탭에서 열림)",
+    "marketplaces": "마켓플레이스",
+    "channels": "채널",
+    "channelsTitle": "게시 채널",
+    "channelsHint": "각 채널의 키는 채널을 연결할 때 해당 채널의 안내와 함께 입력합니다.",
+    "connectChannel": "채널 연결",
+    "needName": "이 연결의 이름을 입력하세요",
+    "helpWhere": "키는 {store} 제휴 대시보드에서 확인할 수 있습니다.",
+    "helpLink": "확인할 위치",
+    "fillRequired": "저장하려면 필수 항목을 모두 입력하세요.",
+    "saved": "{store}: 저장되었습니다.",
+    "savedMasked": "{store}: 키가 저장되었습니다({mask}). 보안을 위해 다시 표시되지 않습니다."
+  },
+  "Zapi": {
+    "loadError": "WhatsApp 연결을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "planTitle": "WhatsApp 그룹 게시는 현재 요금제에 포함되어 있지 않습니다",
+    "planBody": "이 기능은 WhatsApp 그룹 전송이 포함된 요금제에서 사용할 수 있습니다. 다른 채널은 그대로 사용할 수 있습니다.",
+    "seePlans": "요금제 보기",
+    "qrNeedsConsent": "QR 코드를 사용하려면 위험 안내에 동의(1단계)해야 합니다.",
+    "groupNeedsPairing": "이 단계를 사용하려면 번호를 연결(2단계)하세요.",
+    "groupNeedsId": "그룹 식별자를 입력하세요.",
+    "groupIdInvalid": "그룹 식별자는 5~100자여야 하며 영문, 숫자, @, 마침표, 하이픈, 밑줄을 사용할 수 있습니다.",
+    "groupNeedsLabel": "이 연결의 이름을 입력하세요.",
+    "protection": {
+      "title": "번호 보호",
+      "intro": "이 규칙은 번호가 차단될 위험을 줄여 주지만, 차단되지 않는다고 보장하지는 않습니다.",
+      "daily": "현재 요금제에서 하루 최대 {count}건까지 전송할 수 있습니다(브라질리아 시간).",
+      "hourly": "각 채널에서 시간당 최대 {count}건까지 전송할 수 있습니다.",
+      "gap": "전송 간격은 최소 {seconds}초이며, 최대 {jitter}초의 무작위 변동이 더해집니다.",
+      "quiet": "{start}부터 {end}까지는 전송하지 않습니다(야간 조용 시간).",
+      "warmup": "새 번호: 처음 {days}일 동안 하루 최대 {count}건(워밍업)."
     }
   }
 }

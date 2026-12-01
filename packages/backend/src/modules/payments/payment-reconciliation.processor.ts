@@ -4,7 +4,6 @@ import type { Job } from 'bullmq';
 import { PaymentReconciliationService } from './payment-reconciliation.service';
 
 export const PAYMENT_RECONCILIATION_QUEUE = 'payment-reconciliation';
-export const RECONCILE_JOB = 'reconcile';
 export const EXPIRE_PENDING_JOB = 'expire-pending';
 
 @Processor(PAYMENT_RECONCILIATION_QUEUE)
@@ -22,12 +21,15 @@ export class PaymentReconciliationProcessor extends WorkerHost {
       if (result.expired > 0) {
         this.logger.log(`Checkouts vencidos: ${result.expired} pagamento(s) PENDING -> EXPIRED`);
       }
+      if (result.expiredSubscriptions > 0) {
+        this.logger.log(
+          `Assinaturas vencidas: ${result.expiredSubscriptions} voltaram ao plano FREE`,
+        );
+      }
       return result;
     }
-    const summary = await this.service.reconcile();
-    this.logger.log(
-      `Reconciliação: ${summary.checked} verificados, ${summary.newFindings} divergência(s) nova(s)${summary.truncated ? ' (TRUNCADA pelo teto de páginas)' : ''}`,
-    );
-    return summary;
+    // Job desconhecido (ex.: o agendador `reconcile` do Mercado Pago, removido no boot): nada a fazer.
+    this.logger.warn(`Job de pagamentos ignorado: ${job.name}`);
+    return { ignored: true };
   }
 }

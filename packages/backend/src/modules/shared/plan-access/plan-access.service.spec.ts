@@ -10,7 +10,7 @@ import { PLATFORMS_THAT_FOLLOW, PlanAccessService } from './plan-access.service'
 describe('PlanAccessService', () => {
   let service: PlanAccessService;
   let prisma: {
-    subscription: { findUnique: jest.Mock; update: jest.Mock };
+    subscription: { findUnique: jest.Mock; update: jest.Mock; findMany: jest.Mock };
     plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
     socialConnection: { count: jest.Mock };
@@ -25,7 +25,7 @@ describe('PlanAccessService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription: { findUnique: jest.fn(), update: jest.fn() },
+      subscription: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
       plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
       socialConnection: { count: jest.fn() },
@@ -252,7 +252,7 @@ describe('PlanAccessService', () => {
       });
       expect(prisma.salesPost.count.mock.calls[0][0].where).toMatchObject({
         userId: 'user-1',
-        status: { notIn: ['DRAFT', 'CANCELED'] },
+        status: { notIn: ['DRAFT', 'CANCELED', 'FAILED'] },
       });
     });
 
@@ -354,26 +354,26 @@ describe('PlanAccessService', () => {
         where: {
           userId: 'user-1',
           // #63: rascunho rejeitado (CANCELED) nunca saiu; status novo conta por padrão (regra por exclusão).
-          status: { notIn: ['DRAFT', 'CANCELED'] },
+          status: { notIn: ['DRAFT', 'CANCELED', 'FAILED'] },
           createdAt: { gte: expect.any(Date) },
         },
       });
     });
 
-    it('envio assistido (#176): ASSISTED consome a cota (a exclusão é só DRAFT e CANCELED)', async () => {
-      // Contagem real sobre linhas, não só o formato do where: ASSISTED, SENT, SCHEDULED e FAILED contam.
+    it('envio assistido (#176): ASSISTED consome a cota (a exclusão é só DRAFT, CANCELED e FAILED)', async () => {
+      // Contagem real sobre linhas, não só o formato do where: ASSISTED, SENT e SCHEDULED contam; FAILED não (#69).
       const rows = ['DRAFT', 'CANCELED', 'ASSISTED', 'SENT', 'SCHEDULED', 'FAILED'];
       prisma.subscription.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         expiresAt: null,
-        plan: { maxPublicationsPerMonth: 4, automaticModeEnabled: true },
+        plan: { maxPublicationsPerMonth: 3, automaticModeEnabled: true },
       });
       prisma.salesPost.count.mockImplementation(
         ({ where }: { where: { status: { notIn: string[] } } }) =>
           Promise.resolve(rows.filter((status) => !where.status.notIn.includes(status)).length),
       );
 
-      // 4 posts contam (ASSISTED, SENT, SCHEDULED, FAILED): limite 4 já atingido
+      // 3 posts contam (ASSISTED, SENT, SCHEDULED): limite 3 já atingido
       await expect(service.assertCanPublish('user-1')).rejects.toThrow(ForbiddenException);
 
       // sem o ASSISTED seriam 3 e passaria: prova que ele entra na conta
@@ -845,6 +845,35 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('expireOverdueSubscriptions (#93)', () => {
+    it('rebaixa só assinaturas pagas ACTIVE vencidas, via revokePaidPlan', async () => {
+      const now = new Date('2026-11-24T00:00:00Z');
+      prisma.subscription.findMany.mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]);
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub' });
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await expect(service.expireOverdueSubscriptions(now)).resolves.toEqual({ expired: 2 });
+
+      expect(prisma.subscription.findMany).toHaveBeenCalledWith({
+        where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
+        select: { userId: true },
+      });
+      expect(prisma.subscription.update).toHaveBeenCalledTimes(2);
+      expect(prisma.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'u1' },
+          data: expect.objectContaining({ planId: 'free-plan', expiresAt: null }),
+        }),
+      );
+    });
+
+    it('sem vencidas não altera nada', async () => {
+      prisma.subscription.findMany.mockResolvedValue([]);
+      await expect(service.expireOverdueSubscriptions()).resolves.toEqual({ expired: 0 });
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('plataformas por plano (#307, Fase 2)', () => {
     const subWith = (enabledPlatforms: string[], extra: object = {}) => ({
       status: 'ACTIVE',
@@ -917,6 +946,43 @@ describe('PlanAccessService', () => {
       });
     });
 
+    describe('getChannelPacing (#478)', () => {
+      const withPacing = (plan: object, extra: object = {}) => ({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan,
+        ...extra,
+      });
+
+      it('devolve os limites do plano da assinatura válida', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(
+          withPacing({ maxPostsPerChannelPerDay: 6, minChannelIntervalMinutes: 30 }),
+        );
+        await expect(service.getChannelPacing('u1')).resolves.toEqual({
+          maxPostsPerDay: 6,
+          minIntervalMinutes: 30,
+        });
+      });
+
+      it('plano sem valor: sem teto diário e intervalo do ambiente (null)', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(
+          withPacing({ maxPostsPerChannelPerDay: null, minChannelIntervalMinutes: null }),
+        );
+        await expect(service.getChannelPacing('u1')).resolves.toEqual({
+          maxPostsPerDay: null,
+          minIntervalMinutes: null,
+        });
+      });
+
+      it('sem assinatura válida: 0 posts por dia (recusar, nunca "sem limite")', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(null);
+        await expect(service.getChannelPacing('u1')).resolves.toEqual({
+          maxPostsPerDay: 0,
+          minIntervalMinutes: null,
+        });
+      });
+    });
+
     describe('getZapiDailyLimit', () => {
       const withLimit = (limit: number, extra: object = {}) => ({
         status: 'ACTIVE',
@@ -959,7 +1025,10 @@ describe('PlanAccessService', () => {
 
       it('devolve os tetos do plano da assinatura válida', async () => {
         prisma.subscription.findUnique.mockResolvedValue(withLimits(3, 4));
-        await expect(service.getMonitorLimits('u1')).resolves.toEqual({ maxMonitors: 3, maxSources: 4 });
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual({
+          maxMonitors: 3,
+          maxSources: 4,
+        });
       });
 
       it('sem assinatura, cancelada ou vencida: 0 e 0 (recusar, nunca "sem limite")', async () => {
@@ -978,7 +1047,10 @@ describe('PlanAccessService', () => {
 
       it('plano sem monitor (padrão da migration) tem teto 0', async () => {
         prisma.subscription.findUnique.mockResolvedValue(withLimits(0, 0));
-        await expect(service.getMonitorLimits('u1')).resolves.toEqual({ maxMonitors: 0, maxSources: 0 });
+        await expect(service.getMonitorLimits('u1')).resolves.toEqual({
+          maxMonitors: 0,
+          maxSources: 0,
+        });
       });
     });
 
@@ -1050,6 +1122,70 @@ describe('PlanAccessService', () => {
           .filter((platform) => !followers.includes(platform))
           .sort(),
       );
+    });
+  });
+
+  describe('assertCanActivateBot (bots prontos ativos, #578)', () => {
+    const txWith = (maxActiveBots: number, used = 0, status = 'ACTIVE') => ({
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      subscription: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status, expiresAt: null, plan: { maxActiveBots } }),
+      },
+      campaign: { count: jest.fn().mockResolvedValue(used) },
+    });
+    const run = (tx: ReturnType<typeof txWith>) =>
+      service.assertCanActivateBot('user-1', tx as unknown as PrismaService);
+
+    it('plano com 0 bots: 403 sem contar', async () => {
+      const tx = txWith(0);
+      await expect(run(tx)).rejects.toThrow('Seu plano não inclui bots prontos');
+      expect(tx.campaign.count).not.toHaveBeenCalled();
+    });
+
+    it('assinatura inválida: 403', async () => {
+      await expect(run(txWith(3, 0, 'CANCELED'))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('teto atingido: 403; conta só campanhas de bot em ACTIVE ou DRAFT, sob a trava', async () => {
+      const tx = txWith(2, 2);
+      await expect(run(tx)).rejects.toThrow('Limite de 2 bots ativos do seu plano atingido');
+      expect(tx.$executeRaw).toHaveBeenCalled();
+      expect(tx.campaign.count).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-1',
+          botTemplateId: { not: null },
+          status: { in: ['ACTIVE', 'DRAFT'] },
+        },
+      });
+    });
+
+    it('abaixo do teto: passa', async () => {
+      await expect(run(txWith(2, 1))).resolves.toBeUndefined();
+    });
+  });
+
+  describe('getBotUsage (galeria de bots, #580)', () => {
+    const usageWith = (sub: unknown, used: number) => {
+      const db = {
+        subscription: { findUnique: jest.fn().mockResolvedValue(sub) },
+        campaign: { count: jest.fn().mockResolvedValue(used) },
+      };
+      return new PlanAccessService(
+        db as unknown as PrismaService,
+        config as unknown as ConfigService,
+      );
+    };
+
+    it('assinatura válida: devolve usados e o teto do plano', async () => {
+      const svc = usageWith({ status: 'ACTIVE', expiresAt: null, plan: { maxActiveBots: 3 } }, 2);
+      await expect(svc.getBotUsage('user-1')).resolves.toEqual({ used: 2, limit: 3 });
+    });
+
+    it('sem assinatura válida: teto 0, nunca o do plano', async () => {
+      const svc = usageWith({ status: 'CANCELED', expiresAt: null, plan: { maxActiveBots: 3 } }, 1);
+      await expect(svc.getBotUsage('user-1')).resolves.toEqual({ used: 1, limit: 0 });
     });
   });
 });

@@ -61,6 +61,18 @@ Convenções de caminho, status e prioridade: [README.md](README.md).
 - **Cenários de teste (faltam todos):** produto sem link do usuário → oferta pulada; todas sem link → nenhum post e
   motivo registrado; com link → texto contém `?t=<targetId>`.
 
+### BR-CAMP-028 — Campanha que não pode rodar é pausada pelo sistema (#69)
+
+- **Regra:** num tick agendado, bloqueio que não passa sozinho (conta desativada, plano sem automação, canal
+  desativado, nenhum produto aprovado) ou `MAX_CONSECUTIVE_FAILED_RUNS` (3) publicações seguidas `FAILED` mudam a
+  campanha de `ACTIVE` para `PAUSED`, removem o agendamento do BullMQ, gravam `AuditLog` `CAMPAIGN_AUTO_PAUSED` e criam
+  uma `Notification` ao dono. A pausa é idempotente (`updateMany` com `status: 'ACTIVE'`): duas execuções concorrentes
+  geram um só aviso. Tick que sobra na fila de campanha já pausada termina como `SKIPPED` (`CAMPAIGN_NOT_ACTIVE`), sem
+  retry. `FAILED` não consome a cota mensal (`QUOTA_FREE_SALES_POST_STATUSES`).
+- **Fora desta regra:** execução manual (`run-once`) continua respondendo 403 e nunca pausa; o reconcile no boot recria
+  o agendamento só de campanha `ACTIVE`.
+- **Código:** `campaigns.service.ts` (`autoPause`, `pauseOnRepeatedFailure`); specs em `campaigns.service.spec.ts`.
+
 ### BR-CAMP-020 — Uma execução de campanha gera no máximo um post
 
 - **Domínio:** Campanhas · **Tipo:** técnica (idempotência) · **Status:** parcial · **Prioridade:** P0 ·
@@ -108,6 +120,10 @@ Convenções de caminho, status e prioridade: [README.md](README.md).
 | BR-CAMP-021 | Excluir template ou conexão preserva campanhas e histórico | contraditória | P1 | Hoje `onDelete: Cascade` em template, conexão e usuário; alvos de post caem junto com a conexão (#70) | `prisma/schema.prisma:571-573,668`; `automation/social-connections.service.ts:76-84` | sem teste |
 | BR-CAMP-022 | TikTok Shop não é alvo de campanha | ausente | P2 | Doc anterior proíbe; `create` não checa a plataforma da conexão | `campaigns.service.ts:57-87` | sem teste |
 | BR-CAMP-023 | Plano na criação | ausente | P3 | Nenhuma checagem de plano ao criar; só ao ativar/rodar. Limite de campanhas ativas por plano não existe (#131) | `campaigns.service.ts:57-87` | sem teste |
+| BR-CAMP-024 | Bot pronto visível só a quem o plano e a conta liberam | implementada | P1 | Ativo, do catálogo ou do próprio usuário, `minTier` <= tier do plano; fora disso 404 (#578) | `modules/bot-templates/application/bot-templates.service.ts`, `bot-templates/domain/bot-template-policy.ts` | sim |
+| BR-CAMP-025 | Teto de bots prontos ativos por plano | implementada | P1 | `Plan.maxActiveBots` (default 0 = nenhum); conta campanhas de bot em ACTIVE ou DRAFT, sob trava por usuário (#578). Valores por plano: decisão do dono | `plan-access.service.ts` (`assertCanActivateBot`) | sim |
+| BR-CAMP-026 | Ativar bot só aperta o modelo | implementada | P1 | Intervalo, preço mínimo, desconto e nota só sobem; preço máximo só desce; frouxo = 400 (#578) | `bot-templates/domain/bot-template-policy.ts` | sim |
+| BR-CAMP-027 | Ativar bot cria campanha normal | implementada | P1 | Transação: ContentTemplate (fora de `maxContentTemplates`) + Campaign DRAFT com até 200 produtos APPROVED das categorias; sem produto = 422; conexão alheia = 404 (#578) | `modules/bot-templates/application/bot-templates.service.ts` | sim |
 
 Regras que pedem mudança de comportamento (Candidatas a OpenSpec): ver a lista no
 [BUSINESS_RULES_CATALOG.md](BUSINESS_RULES_CATALOG.md#candidatas-a-openspec).

@@ -42,6 +42,7 @@ describe('SalesPostsService', () => {
   let planAccess: {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
+    getChannelPacing: jest.Mock;
     hasAutomationAccess: jest.Mock;
     assertCanUsePlatforms: jest.Mock;
     getEnabledPlatforms: jest.Mock;
@@ -49,7 +50,7 @@ describe('SalesPostsService', () => {
   let dispatchQueue: { enqueue: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
-  let publishGuard: { assertCadence: jest.Mock };
+  let publishGuard: { assertCadence: jest.Mock; assertDailyCap: jest.Mock };
   let productCheck: { blockReason: jest.Mock };
   let signatures: { resolveForTarget: jest.Mock };
 
@@ -79,6 +80,9 @@ describe('SalesPostsService', () => {
     planAccess = {
       assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
+      getChannelPacing: jest
+        .fn()
+        .mockResolvedValue({ maxPostsPerDay: null, minIntervalMinutes: null }),
       hasAutomationAccess: jest.fn().mockResolvedValue(true),
       assertCanUsePlatforms: jest.fn().mockResolvedValue(undefined),
       // null = sem restrição de plataforma decidida (padrão dos testes antigos).
@@ -87,7 +91,10 @@ describe('SalesPostsService', () => {
     dispatchQueue = { enqueue: jest.fn().mockResolvedValue(undefined) };
     publisherRegistry = { resolve: jest.fn() };
     credentialCrypto = { decrypt: jest.fn().mockReturnValue('decrypted') };
-    publishGuard = { assertCadence: jest.fn().mockResolvedValue(undefined) };
+    publishGuard = {
+      assertCadence: jest.fn().mockResolvedValue(undefined),
+      assertDailyCap: jest.fn().mockResolvedValue(undefined),
+    };
     signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
 
     productCheck = { blockReason: jest.fn().mockResolvedValue(null) };
@@ -220,6 +227,24 @@ describe('SalesPostsService', () => {
       });
       expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
         publishGuard.assertCadence.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('teto de posts por dia e intervalo do plano (#478) chegam ao guard', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1', targets: [] });
+      planAccess.getChannelPacing.mockResolvedValue({ maxPostsPerDay: 3, minIntervalMinutes: 45 });
+
+      await service.create('user-1', { message: 'oferta', connectionIds: ['conn-1'] });
+
+      expect(publishGuard.assertCadence).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ minIntervalMinutes: 45 }),
+      );
+      expect(publishGuard.assertDailyCap).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ userId: 'user-1', maxPostsPerDay: 3 }),
       );
     });
 

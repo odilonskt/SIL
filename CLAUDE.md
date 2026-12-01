@@ -2,18 +2,21 @@
 
 ## What this is
 
-SaaS for **affiliate marketing automation** (not a feedback app: the repo name and some old docs are stale). Users
-register products from marketplaces, generate affiliate links through official integrations, run campaigns and
-content, schedule automated posts to channels, and track clicks and metrics.
+**SIL**: SaaS for **affiliate marketing automation** (not a feedback app: the repo name and some old docs are stale).
+Users register products from marketplaces, generate affiliate links through official integrations, run campaigns and
+content, schedule automated posts to channels, and track clicks and metrics. It never promises sales or commissions.
+Business rules, channel limits and what is out of v1: `docs/BUSINESS_RULES.md` (read it before specifying a flow).
+Issues carry a version label (`v1` = launch, with `mvp`; `v1.1`, `v2`, `v3`): `docs/MVP_BACKLOG.md`. Work `mvp` first.
 
 Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit bypass, click fraud or fake reviews.
 
-Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Omni Z-API (unofficial QR-code
-channel; opt-in with a risk term, own instance only, bot must be group admin and the group admins-only, declared by the
-client because Omni cannot verify; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
+Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Baileys (unofficial QR-code
+channel, one session per user held by the backend; opt-in with a risk term, own number only, bot must be group admin and the group admins-only, both read from WhatsApp
+before connecting a group; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
 and **page scanning/scraping for offers**. Each needs, in its spec and in the product, the declared risk (number ban,
 store/WhatsApp terms, LGPD for third-party messages), a per-user opt-in, and rate limits that keep the user's number and
-our infra safe (change `add-offer-monitor`). Prefer an official API where one exists.
+our infra safe (change `add-offer-monitor`). Prefer an official API where one exists. The offer monitor reads listings only;
+a store product page is read only in the preview of a link the user pasted, on allowed store domains (BR-MON-006).
 
 Competitor references (e.g. DivulgaNinja) inspire features and UX only: never copy their text, brand, images,
 pricing, metrics claims or testimonials. Every claim on our pages must be true for our product or labeled "Exemplo".

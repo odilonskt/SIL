@@ -28,7 +28,7 @@ export class MonitorSourceDto {
   @IsIn(['WHATSAPP_GROUP', 'PAGE_SCAN'])
   kind: 'WHATSAPP_GROUP' | 'PAGE_SCAN';
 
-  /** Id do grupo no Omni. Só para `WHATSAPP_GROUP`. */
+  /** Id do grupo (`…@g.us`). Só para `WHATSAPP_GROUP`. */
   @ValidateIf((o: MonitorSourceDto) => o.kind === 'WHATSAPP_GROUP')
   @IsString()
   @Matches(GROUP_ID_PATTERN, { message: 'groupId: formato inválido' })

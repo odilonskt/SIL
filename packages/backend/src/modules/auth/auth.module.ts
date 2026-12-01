@@ -6,15 +6,15 @@ import { CryptoModule } from '../shared/crypto/crypto.module';
 import { MailModule } from '../shared/mail/mail.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
+import { RedisModule } from '../shared/redis/redis.module';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AvatarStorageService } from './avatar-storage.service';
-import { FacebookStrategy } from './strategies/facebook.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { MicrosoftStrategy } from './strategies/microsoft.strategy';
 import { TwoFactorService } from './two-factor.service';
+import { resolveJwtExpiration } from './utils/jwt-expiration';
 
 @Module({
   imports: [
@@ -23,11 +23,12 @@ import { TwoFactorService } from './two-factor.service';
     MailModule,
     PlanAccessModule,
     CryptoModule,
+    RedisModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get('JWT_SECRET'),
-        signOptions: { expiresIn: '7d' },
+        signOptions: { expiresIn: resolveJwtExpiration(configService.get('JWT_EXPIRATION')).value },
       }),
       inject: [ConfigService],
     }),
@@ -39,8 +40,6 @@ import { TwoFactorService } from './two-factor.service';
     AvatarStorageService,
     JwtStrategy,
     GoogleStrategy,
-    MicrosoftStrategy,
-    FacebookStrategy,
   ],
   exports: [AuthService],
 })

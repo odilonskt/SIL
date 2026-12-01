@@ -2,6 +2,8 @@ export type SocialPlatform =
   | "TELEGRAM"
   | "DISCORD"
   | "WHATSAPP"
+  | "WHATSAPP_ZAPI"
+  | "WHATSAPP_ASSISTED"
   | "INSTAGRAM"
   | "X"
   | "TIKTOK_SHOP"
@@ -16,6 +18,8 @@ export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   TELEGRAM: "Telegram",
   DISCORD: "Discord",
   WHATSAPP: "WhatsApp",
+  WHATSAPP_ZAPI: "WhatsApp (grupos)",
+  WHATSAPP_ASSISTED: "WhatsApp (envio assistido)",
   INSTAGRAM: "Instagram (Meta)",
   X: "X (Twitter)",
   TIKTOK_SHOP: "TikTok Shop",
@@ -85,9 +89,10 @@ export interface ProductOption {
   description: string;
 }
 
-export type SalesPostStatus = "DRAFT" | "SCHEDULED" | "SENT" | "FAILED" | "CANCELED";
+export type SalesPostStatus = "DRAFT" | "SCHEDULED" | "ASSISTED" | "SENT" | "FAILED" | "CANCELED";
 
 export interface SalesPostTargetSummary {
+  id?: string;
   status: SalesPostStatus;
   sentAt: string | null;
   errorMessage: string | null;

@@ -97,7 +97,7 @@ export class WeiboPublisher implements SocialPublisher {
       return null;
     }
     // Lê em fluxo e para no limite: sem content-length, `blob()` leria tudo para a memória antes de medir.
-    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    const chunks: BlobPart[] = [];
     let total = 0;
     const reader = image.body.getReader();
     try {

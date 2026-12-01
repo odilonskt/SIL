@@ -8,6 +8,8 @@ import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
+import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
+
 /** Produtos mais clicados (nome vem do backend; a API não filtra por período). */
 export function TopProducts() {
   const t = useTranslations("Dashboard");
@@ -34,75 +36,51 @@ export function TopProducts() {
     body = (
       <div className="space-y-2">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+          <Skeleton key={i} className="h-14 w-full" />
         ))}
       </div>
     );
   } else if (isEmpty) {
-    body = (
-      <div className="flex h-40 items-center justify-center">
-        <p className="text-muted-foreground text-center">{t("topProductsEmptyHint")}</p>
-      </div>
-    );
+    body = <p className="text-sm text-muted-foreground">{t("topProductsEmptyHint")}</p>;
   } else {
     body = (
-      <>
-        <div className="space-y-4">
-          {(topProducts ?? []).map((product, idx) => (
-            <div
-              key={product.productId}
-              className="flex items-center justify-between rounded-lg bg-muted p-3"
-            >
-              <div className="flex items-center gap-3 flex-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
-                  {idx + 1}
-                </div>
-                <p className="min-w-0 flex-1 truncate text-sm font-medium" title={product.name}>
-                  {product.name}
-                </p>
-              </div>
-              <div className="text-end">
-                <span className="text-sm font-semibold">
-                  {product.clickCount.toLocaleString(locale)}
-                </span>
-                <p className="text-xs text-muted-foreground">
-                  {((product.clickCount / total) * 100).toFixed(1)}%
-                </p>
-              </div>
+      <ul className="space-y-2">
+        {(topProducts ?? []).map((product, idx) => (
+          <li
+            key={product.productId}
+            className="flex items-center justify-between rounded-lg bg-muted p-3"
+          >
+            <div className="flex flex-1 items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
+                {idx + 1}
+              </span>
+              <p className="min-w-0 flex-1 truncate text-sm font-medium" title={product.name}>
+                {product.name}
+              </p>
             </div>
-          ))}
-        </div>
-
-        <div className="mt-6 space-y-3">
-          <h4 className="text-sm font-semibold">{t("topProductsDistribution")}</h4>
-          {(topProducts ?? []).slice(0, 5).map((product) => {
-            const percentage = ((product.clickCount / total) * 100).toFixed(0);
-            return (
-              <div key={product.productId}>
-                <div className="flex justify-between mb-1">
-                  <span className="text-xs text-muted-foreground">{product.name}</span>
-                  <span className="text-xs font-medium">{percentage}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div className="h-full bg-primary" style={{ width: `${percentage}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </>
+            <div className="text-end">
+              <span className="text-sm font-semibold">
+                {product.clickCount.toLocaleString(locale)}
+              </span>
+              <p className="text-xs text-muted-foreground">
+                {((product.clickCount / total) * 100).toFixed(1)}%
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className={CARD}>
+      <CardHeader className={CARD_HEADER}>
         <CardTitle>{t("topProductsTitle")}</CardTitle>
         <CardDescription>
           {isEmpty ? t("topProductsEmptyTitle") : t("topProductsSubtitle")}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className={CARD_CONTENT}>
         <LiveRegion>{live}</LiveRegion>
         {body}
       </CardContent>

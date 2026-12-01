@@ -1,5 +1,6 @@
 ---
 name: whatsapp-disparo
+disable-model-invocation: true
 description: Disparo de links e imagens por WhatsApp (Cloud API da Meta), Telegram e Discord no SIL — 1:1, template e grupo, com limites e políticas de cada plataforma. Use ao mexer em whatsapp/telegram/discord.publisher.ts, envio de imagem/link, templates, grupos ou webhooks de status.
 when_to_use: whatsapp, disparo, envio-imagem, envio-link, template, grupos, webhook-status
 version: 1.1
@@ -92,7 +93,7 @@ e Discord podem ser anunciados como publicação automática; não venda WhatsAp
     { "type": "body", "parameters": [{ "type": "text", "text": "..." }] } ] } }
 ```
 - Opt-in do destinatário é obrigatório (política Meta / LGPD). Sem opt-in registrado, não envia: o CLAUDE.md proíbe
-  disparo em massa não solicitado e qualquer API não oficial (Baileys, whatsapp-web.js etc.).
+  disparo em massa não solicitado. Este fluxo usa só a Cloud API; grupos por QR Code (Baileys) são o módulo `zapi`.
 - Plano: o `/divulgar` do bot confere `hasAutomationAccess` na abertura **e** logo antes de criar o post (BR-PUB-003; o
   `PlanFeatureGuard` só roda em rota HTTP). Cota e limites passam por `PlanAccessService`. Regra de negócio: skill
   `regras-de-negocio` (cite o `BR-`).

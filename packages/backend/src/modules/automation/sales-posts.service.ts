@@ -20,7 +20,26 @@ import { ProductCheckService } from './product-check.service';
 import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
-import { assertValidSalesPostTransition } from './sales-post-transitions';
+import { aggregatePostStatus, assertValidSalesPostTransition } from './sales-post-transitions';
+
+// Alvo cuja conexão foi removida (#70): `connection` vem nula, mas a API segue devolvendo o objeto (as telas leem
+// `connection.label` e `connection.platform` sem checar nulo). A plataforma vem da cópia gravada na remoção.
+const REMOVED_CONNECTION_LABEL = 'Conexão removida';
+function keepConnection<T extends { connection?: object | null; platform?: SocialPlatform | null }>(
+  target: T,
+) {
+  return target.connection
+    ? target
+    : {
+        ...target,
+        connection: {
+          id: null,
+          platform: target.platform ?? null,
+          label: REMOVED_CONNECTION_LABEL,
+          user: null,
+        },
+      };
+}
 
 const POST_SUMMARY_SELECT = {
   id: true,
@@ -33,6 +52,7 @@ const POST_SUMMARY_SELECT = {
       status: true,
       sentAt: true,
       errorMessage: true,
+      platform: true,
       connection: { select: { platform: true, label: true } },
     },
   },
@@ -80,6 +100,7 @@ const ANALYST_LOG_SELECT = {
   status: true,
   sentAt: true,
   errorMessage: true,
+  platform: true,
   salesPost: { select: { id: true, message: true, createdAt: true } },
   connection: {
     select: {
@@ -162,7 +183,20 @@ export class SalesPostsService {
     const salesPost = await this.prisma.$transaction(async (tx) => {
       await lockUserPublishing(tx, userId);
       await this.planAccess.assertCanPublish(userId, tx);
-      await this.publishGuard.assertCadence(tx, { userId, targets: connections, when: new Date() });
+      const when = new Date();
+      const pacing = await this.planAccess.getChannelPacing(userId);
+      await this.publishGuard.assertCadence(tx, {
+        userId,
+        targets: connections,
+        when,
+        minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+      });
+      await this.publishGuard.assertDailyCap(tx, {
+        userId,
+        targets: connections,
+        when,
+        maxPostsPerDay: pacing.maxPostsPerDay,
+      });
       return tx.salesPost.create({
         data: {
           userId,
@@ -220,13 +254,14 @@ export class SalesPostsService {
     }
   }
 
-  findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
-    return this.prisma.salesPost.findMany({
+  async findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
+    const posts = await this.prisma.salesPost.findMany({
       where: { userId, ...(status ? { status } : {}) },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
       take: Math.min(Math.max(1, limit), DEFAULT_POSTS_LIMIT),
     });
+    return posts.map((post) => ({ ...post, targets: post.targets.map(keepConnection) }));
   }
 
   /**
@@ -244,17 +279,17 @@ export class SalesPostsService {
   ) {
     const query = {
       where: {
-        ...(platform ? { connection: { platform } } : {}),
+        ...(platform ? { OR: [{ connection: { platform } }, { platform }] } : {}),
         ...(status ? { status } : {}),
       },
       orderBy: { id: 'desc' as const },
       take: 200,
     };
 
-    if (await this.isAdmin(viewerId)) {
-      return this.prisma.salesPostTarget.findMany({ ...query, select: ADMIN_LOG_SELECT });
-    }
-    return this.prisma.salesPostTarget.findMany({ ...query, select: ANALYST_LOG_SELECT });
+    const rows = (await this.isAdmin(viewerId))
+      ? await this.prisma.salesPostTarget.findMany({ ...query, select: ADMIN_LOG_SELECT })
+      : await this.prisma.salesPostTarget.findMany({ ...query, select: ANALYST_LOG_SELECT });
+    return rows.map(keepConnection);
   }
 
   private async isAdmin(userId?: string): Promise<boolean> {
@@ -282,7 +317,8 @@ export class SalesPostsService {
     return {
       ...post,
       targets: await Promise.all(
-        targets.map(async ({ message, connectionId, ...target }) => {
+        targets.map(async ({ message, connectionId, ...rawTarget }) => {
+          const target = keepConnection(rawTarget);
           if (target.status !== 'ASSISTED') {
             return withAssisted(target);
           }
@@ -290,7 +326,7 @@ export class SalesPostsService {
           // BR-PUB-011): o que o dono copia para o grupo não pode ser mais pobre do que o que sairia por API.
           const composed = await this.publicationMessage.forTarget(
             userId,
-            { connectionId, platform: target.connection.platform },
+            { connectionId, platform: target.connection?.platform ?? target.platform },
             {
               text: message ?? post.message,
               affiliate: Boolean(affiliateLinkId),
@@ -344,7 +380,7 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
+    const nextStatus = aggregatePostStatus(allTargets.map((target) => target.status));
 
     if (salesPost && nextStatus !== null && nextStatus !== salesPost.status) {
       assertValidSalesPostTransition(salesPost.status, nextStatus);
@@ -358,23 +394,6 @@ export class SalesPostsService {
     return this.findOne(userId, salesPostId);
   }
 
-  /**
-   * Estado agregado do post a partir dos destinos (D3 da change whatsapp-modo-assistido): `null` enquanto algum
-   * destino segue SCHEDULED (o post ainda não terminou); com destino ASSISTED, o post aguarda (ASSISTED); senão, todos
-   * SENT fecha SENT e qualquer outra coisa fecha FAILED. Sem nenhum destino nada foi enviado: FAILED, nunca SENT (#70).
-   */
-  private aggregatePostStatus(targetStatuses: SalesPostStatus[]): SalesPostStatus | null {
-    if (targetStatuses.some((status) => status === 'SCHEDULED')) {
-      return null;
-    }
-    if (targetStatuses.some((status) => status === 'ASSISTED')) {
-      return 'ASSISTED';
-    }
-    const allSent =
-      targetStatuses.length > 0 && targetStatuses.every((status) => status === 'SENT');
-    return allSent ? 'SENT' : 'FAILED';
-  }
-
   async approve(userId: string, id: string) {
     await this.planAccess.assertUserActive(userId);
     const salesPost = await this.getOwnedDraft(userId, id);
@@ -383,7 +402,7 @@ export class SalesPostsService {
     // um canal pode ter sido desconectado/desativado nesse meio-tempo.
     const usableConnections = await this.prisma.socialConnection.findMany({
       where: {
-        id: { in: salesPost.targets.map((target) => target.connectionId) },
+        id: { in: salesPost.targets.map((target) => target.connectionId).filter(Boolean) },
         userId,
         isActive: true,
       },
@@ -738,7 +757,7 @@ export class SalesPostsService {
     // Uma linha por alvo (#74): plataforma, conexão, resultado e se vai retentar. Nada do texto de erro, que pode
     // trazer detalhe do canal; o motivo por alvo continua só no banco.
     const platformByConnection = new Map(
-      salesPost.targets.map(({ connectionId, connection }) => [connectionId, connection.platform]),
+      salesPost.targets.map(({ connectionId, connection }) => [connectionId, connection?.platform]),
     );
     for (const { connectionId, result } of results) {
       const line = `[${correlationId}] alvo ${connectionId} (${platformByConnection.get(connectionId)}): success=${result.success} retryable=${Boolean(result.retryable)} willRetry=${willRetry(result)}`;
@@ -779,7 +798,7 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
+    const nextStatus = aggregatePostStatus(allTargets.map((target) => target.status));
 
     if (nextStatus !== null) {
       // `every` sobre lista vazia é `true`: sem nenhum alvo (ex.: canal removido entre agendar e despachar) nada foi

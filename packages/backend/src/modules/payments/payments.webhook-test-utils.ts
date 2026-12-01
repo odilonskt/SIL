@@ -1,4 +1,3 @@
-import { createHmac } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -7,8 +6,8 @@ import { CacheService } from '../shared/redis/cache.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PaymentProviderRegistry } from './payment-provider.registry';
 import { PaymentProvider } from './interfaces/payment-provider.interface';
+import { MailService } from '../shared/mail/mail.service';
 import { PaymentsService } from './payments.service';
-import { MercadoPagoProvider } from './providers/mercadopago.provider';
 import { StripeProvider } from './providers/stripe.provider';
 
 // Utilitários só de teste (não importados por código de produção): um Prisma
@@ -16,20 +15,8 @@ import { StripeProvider } from './providers/stripe.provider';
 // updateMany e rollback de $transaction), para provar sequências reais como
 // `pending` -> `approved` em vez de só contar chamadas de mock.
 
-export const SECRET = 'webhook-secret';
-export const ACCESS_TOKEN = 'mp-access-token';
 export const STRIPE_SECRET_KEY = 'sk_test_synthetic';
 export const STRIPE_WEBHOOK_SECRET = 'whsec_synthetic';
-
-export function buildSignature(
-  dataId: string,
-  xRequestId: string,
-  ts = String(Math.floor(Date.now() / 1000)),
-) {
-  const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
-  const hash = createHmac('sha256', SECRET).update(manifest).digest('hex');
-  return `ts=${ts},v1=${hash}`;
-}
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -154,7 +141,9 @@ export function createFakePrisma() {
       ),
     },
     plan: { findUnique: jest.fn(), findMany: jest.fn() },
+    planPrice: { findUnique: jest.fn().mockResolvedValue(null) },
     subscription: { upsert: jest.fn(), findUnique: jest.fn() },
+    user: { findUnique: jest.fn().mockResolvedValue({ email: 'user@example.com' }) },
     payment: {
       findUnique: jest.fn(async ({ where }: { where: { externalReference: string } }) => {
         const row = payments.get(where.externalReference);
@@ -290,7 +279,7 @@ export function createFakePrisma() {
       payments.set(`pending:${id}`, {
         id,
         userId: 'user-1',
-        provider: 'mercadopago',
+        provider: 'stripe',
         planId: 'plan-1',
         status: 'PENDING',
         amount: 99,
@@ -329,23 +318,17 @@ export async function buildWebhookService(
 ) {
   const fake = createFakePrisma();
   const config: Record<string, unknown> = {
-    MERCADOPAGO_WEBHOOK_SECRET: SECRET,
-    MERCADOPAGO_ACCESS_TOKEN: ACCESS_TOKEN,
     ...(overrides.realStripe && {
       STRIPE_SECRET_KEY: STRIPE_SECRET_KEY,
       STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET,
     }),
   };
   const configService = { get: jest.fn((key: string) => config[key]) } as unknown as ConfigService;
-  const mercadoPagoProvider = new MercadoPagoProvider(configService);
   // `realStripe`: o StripeProvider verdadeiro (assinatura e tolerância do SDK), em vez do dublê.
   const stripeProvider = overrides.realStripe
     ? new StripeProvider(configService)
     : { name: 'stripe', createCheckout: jest.fn(), parseWebhookEvent: jest.fn() };
-  const registry = new PaymentProviderRegistry([
-    mercadoPagoProvider,
-    stripeProvider as unknown as PaymentProvider,
-  ]);
+  const registry = new PaymentProviderRegistry([stripeProvider as unknown as PaymentProvider]);
   registry.onModuleInit();
 
   const referrals = {
@@ -359,6 +342,10 @@ export async function buildWebhookService(
     recordConversion: jest.fn(),
   };
   const planAccess = { revokePaidPlan: jest.fn() };
+  const mailService = {
+    sendPaymentApprovedEmail: jest.fn(),
+    sendPlanChangedEmail: jest.fn(),
+  };
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -366,8 +353,8 @@ export async function buildWebhookService(
       { provide: PrismaService, useValue: fake.prisma },
       { provide: ReferralsService, useValue: referrals },
       { provide: PlanAccessService, useValue: planAccess },
+      { provide: MailService, useValue: mailService },
       { provide: ConfigService, useValue: configService },
-      { provide: MercadoPagoProvider, useValue: mercadoPagoProvider },
       { provide: PaymentProviderRegistry, useValue: registry },
       {
         provide: CacheService,
@@ -379,17 +366,6 @@ export async function buildWebhookService(
     ],
   }).compile();
 
-  const fetchMock = jest.fn();
-  global.fetch = fetchMock as unknown as typeof fetch;
-
-  /** Faz a API do Mercado Pago responder o estado real "atual" do pagamento. */
-  const setProviderPayment = (payment: Record<string, unknown> | null) => {
-    fetchMock.mockImplementation(async () => ({
-      ok: payment !== null,
-      json: async () => payment,
-    }));
-  };
-
   return {
     ...fake,
     service: moduleRef.get(PaymentsService),
@@ -400,24 +376,8 @@ export async function buildWebhookService(
     config,
     referrals,
     planAccess,
-    fetchMock,
-    setProviderPayment,
-    deliver: (dataId = '999', requestId = 'req-1') =>
-      moduleRef.get(PaymentsService).handleMercadoPagoWebhook({
-        dataId,
-        xRequestId: requestId,
-        xSignature: buildSignature(dataId, requestId),
-      }),
+    mailService,
   };
 }
-
-export const mpPayment = (overrides: Record<string, unknown> = {}) => ({
-  id: 999,
-  status: 'approved',
-  transaction_amount: 99,
-  currency_id: 'BRL',
-  external_reference: 'user-1:plan-1:chk-1',
-  ...overrides,
-});
 
 export const PLAN = { id: 'plan-1', billingCycle: 'MONTHLY', priceInCents: 9900 };
