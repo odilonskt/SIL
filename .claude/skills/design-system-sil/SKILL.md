@@ -9,6 +9,10 @@ Fonte única: `packages/frontend/src/design-system/tokens.json`, aplicada em `pa
 Brand book completo: `docs/DESIGN_SYSTEM.md` (leia só a seção da tarefa). Artifact de origem:
 https://claude.ai/artifact/BE6RjJVF3sxw3fXqKrpFLL. Montar tela no Figma: `figma-prompt.md` nesta pasta.
 
+## Conceito Apple (o porquê das regras)
+
+Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela, texto curto, estado sempre dito em palavra. **Deferência:** o conteúdo é o protagonista; a interface some atrás dele (sem sombra em repouso, sem moldura extra, neon só onde se age). **Profundidade:** camadas nítidas (página, card, diálogo) e movimento que mostra causa e efeito, nunca enfeite. Em dúvida entre mais um elemento e menos um, tire. Nunca copiar arte, texto ou marca da Apple.
+
 ## Cor (só token semântico, nunca `bg-gray-500` nem hex solto)
 
 | Uso | Classe |
@@ -35,13 +39,13 @@ https://claude.ai/artifact/BE6RjJVF3sxw3fXqKrpFLL. Montar tela no Figma: `figma-
 
 ## Tipografia
 
-Pilha do sistema, SF Pro primeiro. Estilos: `display` 48 (uma por página pública), `title-lg` 32 (título da página), `title` 24, `headline` 20 (título de card), `body` 16, `body-sm` 14, `label` 14/500 (rótulo e botão), `caption` 12, `stat` 40. Mais espaço acima do título que abaixo.
+Pilha do sistema, SF Pro primeiro. **No código, o teto do projeto vale mais que o token** (`src/app/minimal-ui-source.test.ts`, do briefing do dono): pesos 400, 500 e 600 apenas, nada de valor arbitrário (`text-[..]`), no máximo 6 tamanhos na Landing. Então `title-lg` vira `text-3xl font-semibold tracking-tight` e `stat` vira `text-3xl sm:text-4xl font-semibold`. Estilos: `display` 48 (uma por página pública), `title-lg` 32 (título da página), `title` 24, `headline` 20 (título de card), `body` 16, `body-sm` 14, `label` 14/500 (rótulo e botão), `caption` 12, `stat` 40. Mais espaço acima do título que abaixo.
 
 ## Movimento e interação
 
 150 ms (hover, foco, aba), 200 ms (fade, diálogo, entrada de página), 400 ms (painel lateral e sheet ao abrir; fechar em 200 ms), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceções: pulso do skeleton e spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea (`motion-reduce:`).
 
-Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 200 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
+Skeleton: `animate-pulse` mais um brilho que varre o bloco (`animate-shimmer`, 1,6 s), parado com movimento reduzido; vale para todo skeleton de página e de componente. Card clicável usa `interactiveCard` (borda firma e sobe 2 px em 200 ms). Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 200 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
 
 ## Tela, formulário, modal
 

@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
 import { HowItWorksIcon } from "@/components/home/how-it-works-icon";
+import { interactiveCard } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const STEPS = ["generate", "schedule", "track"] as const;
 
@@ -23,16 +25,18 @@ export async function HowItWorks() {
           {STEPS.map((key, index) => (
             <li
               key={key}
-              className="rounded-xl border border-border bg-card p-card transition-colors duration-300 ease-out hover:border-primary"
+              className={cn("rounded-card border border-border bg-card p-card", interactiveCard)}
             >
-              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <HowItWorksIcon step={key} />
-              </span>
-              <h3 className="mt-4 font-semibold tracking-tight">
-                <span className="text-muted-foreground">{index + 1}. </span>
-                {t(`${key}.title`)}
-              </h3>
-              <p className="mt-2 text-sm text-muted-foreground">{t(`${key}.description`)}</p>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex size-11 items-center justify-center rounded-md bg-muted text-foreground">
+                  <HowItWorksIcon step={key} />
+                </span>
+                <span className="text-sm font-medium tabular-nums text-muted-foreground">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+              </div>
+              <h3 className="mt-6 text-lg font-semibold">{t(`${key}.title`)}</h3>
+              <p className="mt-2 text-muted-foreground">{t(`${key}.description`)}</p>
             </li>
           ))}
         </ol>

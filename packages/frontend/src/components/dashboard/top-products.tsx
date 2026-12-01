@@ -50,15 +50,15 @@ export function TopProducts() {
             key={product.productId}
             className="flex items-center justify-between rounded-md bg-muted p-4"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
                 {idx + 1}
               </span>
               <p className="min-w-0 flex-1 truncate text-sm font-medium" title={product.name}>
                 {product.name}
               </p>
             </div>
-            <div className="text-end">
+            <div className="shrink-0 ps-3 text-end">
               <span className="text-sm font-semibold">
                 {product.clickCount.toLocaleString(locale)}
               </span>
