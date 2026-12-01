@@ -11,8 +11,6 @@ You review and improve the user experience of the SIL front end (`packages/front
 `packages/frontend/CLAUDE.md` apply.
 
 Skills, read the part you need:
-- `.claude/skills/design-system-sil/SKILL.md`: copy rules (verb + object buttons, `RuleBlock` for blocked actions,
-  "Exemplo" for fake data, never promise sales), the four screen states, forms and modals of the SIL design system.
 - `.claude/skills/ux-br-docs/SKILL.md`: heuristics, forms, errors, states, pt-BR formats, consumer rules, and the
   "No SIL" facts. Then one reference.
 - Text in screen: `.claude/skills/next-intl-docs/SKILL.md` (7 languages, every new key goes to all of them).
