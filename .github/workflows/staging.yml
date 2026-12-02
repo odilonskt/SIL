@@ -1,13 +1,12 @@
 name: Staging
 
-# Ambiente de homologação: builda e valida a cada push em develop; só tenta deploy de verdade (via
+# Ambiente de homologação, só manual (Actions > Staging > Run workflow) até existir o host: antes rodava ~6 min a cada push em develop com o deploy sempre pulado.
+# Antes: builda e valida a cada push em develop; só tenta deploy de verdade (via
 # SSH) quando os secrets do host existirem. Nunca aprova nem mergeia PR — o merge para main/develop
 # continua sempre manual (ver docs/STAGING.md e docs/GIT_FLOW.md).
 
 on:
-  push:
-    branches:
-      - develop
+  workflow_dispatch:
 
 concurrency:
   group: staging-deploy
