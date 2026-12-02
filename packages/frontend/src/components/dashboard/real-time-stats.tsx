@@ -1,6 +1,6 @@
 "use client";
 
-import { TrendingUp, Link2, Mouse, Zap } from "lucide-react";
+import { TrendingUp, Link2, Mouse, Zap, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
 import { CARD, CARD_CONTENT, CARD_HEADER, STAT_GRID } from "./card-styles";
+
+// Cores vivas dos tokens de gráfico: o ícone leva cor, o número segue em foreground.
+const TONE = {
+  "chart-1": "bg-chart-1/15 text-chart-1",
+  "chart-2": "bg-chart-2/15 text-chart-2",
+  "chart-3": "bg-chart-3/15 text-chart-3",
+  "chart-4": "bg-chart-4/15 text-chart-4",
+} as const;
 
 /** Métricas principais, lidas do AnalyticsProvider. */
 export function RealTimeStats() {
@@ -49,15 +57,40 @@ export function RealTimeStats() {
       </div>
     );
   } else {
-    const metrics = [
-      { key: "links", label: t("linksGenerated"), value: stats.totalLinks, icon: Link2 },
-      { key: "clicks", label: t("totalClicks"), value: stats.totalClicks, icon: Mouse },
-      { key: "campaigns", label: t("campaigns"), value: stats.totalCampaigns, icon: Zap },
+    const metrics: {
+      key: string;
+      label: string;
+      value: number;
+      icon: LucideIcon;
+      tone: keyof typeof TONE;
+    }[] = [
+      {
+        key: "links",
+        label: t("linksGenerated"),
+        value: stats.totalLinks,
+        icon: Link2,
+        tone: "chart-1",
+      },
+      {
+        key: "clicks",
+        label: t("totalClicks"),
+        value: stats.totalClicks,
+        icon: Mouse,
+        tone: "chart-2",
+      },
+      {
+        key: "campaigns",
+        label: t("campaigns"),
+        value: stats.totalCampaigns,
+        icon: Zap,
+        tone: "chart-4",
+      },
       {
         key: "active",
         label: t("activeCampaigns"),
         value: stats.activeCampaigns,
         icon: TrendingUp,
+        tone: "chart-3",
       },
     ];
     body = (

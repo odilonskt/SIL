@@ -70,6 +70,10 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
   { key: "help", items: [{ key: "help", href: "/help", icon: LifeBuoy }] },
 ];
 
+/** Ícone reage ao item inteiro (hover/foco do menu); sem movimento quando o usuário pede menos animação. */
+const ICON_MOTION =
+  "transition-transform duration-150 ease-out group-hover/menu-item:scale-110 group-hover/menu-item:-rotate-6 group-focus-within/menu-item:scale-110 motion-reduce:transform-none motion-reduce:transition-none";
+
 export const navigation: readonly NavItem[] = navGroups.flatMap((g) => g.items);
 
 export function AppSidebar() {
@@ -108,8 +112,11 @@ export function AppSidebar() {
                   return (
                     <SidebarMenuItem key={item.key}>
                       <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={label}>
-                        <Link href={item.href}>
-                          <item.icon />
+                        <Link
+                          href={item.href}
+                          aria-current={pathname === item.href ? "page" : undefined}
+                        >
+                          <item.icon className={ICON_MOTION} />
                           <span>{label}</span>
                         </Link>
                       </SidebarMenuButton>

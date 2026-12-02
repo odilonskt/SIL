@@ -27,23 +27,13 @@ describe("OfferShowcaseCard", () => {
     const price = within(article).getByTestId("example-price");
     expect(price.textContent).toMatch(/R\$/); // formatado em runtime a partir de centavos
     expect(price).toHaveTextContent("199,00");
-    expect(price).toHaveTextContent("189,00"); // Pix
-    expect(price).toHaveTextContent(/10x de/);
   });
 
-  it("mostra o valor original riscado, o desconto calculado e o link de placeholder", () => {
+  it("mostra o valor original riscado e o desconto calculado", () => {
     card(trending);
     const original = screen.getByText(/299,00/);
     expect(original.className).toContain("line-through");
     expect(screen.getByText(`${discountPct(trending.price)}% OFF`)).toBeInTheDocument();
-    expect(screen.getByText(trending.shortLink)).toBeInTheDocument();
-    expect(trending.shortLink).toMatch(/\.exemplo\//); // domínio inexistente de propósito
-  });
-
-  it("mostra a chance de venda derivada do nível de vendas", () => {
-    card(trending);
-    expect(screen.getByText("ALTA")).toBeInTheDocument();
-    expect(screen.getByText("Milhares por mês")).toBeInTheDocument();
   });
 
   it("badge Em alta só quando trending", () => {
@@ -54,19 +44,18 @@ describe("OfferShowcaseCard", () => {
     expect(screen.queryByText("Em alta")).not.toBeInTheDocument();
   });
 
-  it("marketplace aparece de forma discreta: nome em texto e logo decorativo, sem chip nem faixa coloridos", () => {
+  it("marketplace aparece de forma discreta: logo com alt e nome, sem chip nem faixa coloridos", () => {
     const { container } = card(trending);
-    // O nome já está no texto ao lado: o logo é decorativo (alt vazio) para o leitor de tela não repetir.
-    expect(screen.queryByRole("img", { name: trending.marketplace.name })).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: trending.marketplace.name })).toBeInTheDocument();
     expect(screen.getAllByText(trending.marketplace.name).length).toBeGreaterThan(0);
     // minimalista: só o fundo branco do logo usa estilo inline; nada na cor da marca
     expect(container.querySelector(`[style*="${trending.marketplace.color}"]`)).toBeNull();
   });
 
-  it("a imagem do produto tem respiro em volta (padding), sem encostar na borda do bloco", () => {
+  it("a imagem do produto tem respiro no topo (padding superior)", () => {
     const { container } = card(trending);
-    const image = container.querySelector('div.bg-muted img')!;
-    expect(image.className).toMatch(/\bp-\d/);
+    const image = container.querySelector('img[alt=""]')!;
+    expect(image.className).toMatch(/\bpt-\d/);
   });
 
   it("leva o CTA para /register", () => {

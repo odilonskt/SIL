@@ -44,11 +44,11 @@ export function TopProducts() {
     body = <p className="text-sm text-muted-foreground">{t("topProductsEmptyHint")}</p>;
   } else {
     body = (
-      <ul className="space-y-2">
+      <ol className="space-y-2">
         {(topProducts ?? []).map((product, idx) => (
           <li
             key={product.productId}
-            className="flex items-center justify-between rounded-lg bg-muted p-3"
+            className="flex items-center justify-between rounded-md bg-muted p-4"
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-sm font-medium text-foreground">
@@ -63,12 +63,12 @@ export function TopProducts() {
                 {product.clickCount.toLocaleString(locale)}
               </span>
               <p className="text-xs text-muted-foreground">
-                {((product.clickCount / total) * 100).toFixed(1)}%
+                {total > 0 ? ((product.clickCount / total) * 100).toFixed(1) : "0.0"}%
               </p>
             </div>
           </li>
         ))}
-      </ul>
+      </ol>
     );
   }
 
