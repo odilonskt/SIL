@@ -224,7 +224,6 @@ Padrões do design system aplicados no frontend (valores em `docs/DESIGN_SYSTEM.
 | Entrada suave | utilitário `reveal` em `globals.css` | Fade e 12 px guiados pela rolagem, só em CSS e só onde o navegador suporta; sem movimento reduzido a página já aparece pronta |
 | Rolagem suave | `html` em `globals.css` | `scroll-behavior: smooth` com `scroll-padding-top` do cabeçalho; `auto` com movimento reduzido |
 | Selos de estado | `components/ui/badge.tsx` | `success`, `warning` e `destructive` em fundo suave com ponto e palavra; o neon fica para a ação principal |
-| Chaves de loja | `components/affiliate-links/marketplace-key-cards.tsx` | Um card por tipo de link de afiliado; o card abre um modal só com o formulário daquela loja; a chave nunca volta preenchida |
 | Comprovante | `/settings/billing/comprovante/[id]` | Aberto pelo histórico de pagamentos; mostra só o que o registro tem, imprime ou salva em PDF, e diz que não é nota fiscal |
 
 Tetos de minimalismo que valem mais que o token de tipografia: pesos 400, 500 e 600, sem valor arbitrário (`text-[..]`) e no máximo 6 tamanhos na Landing (`src/app/minimal-ui-source.test.ts`).
