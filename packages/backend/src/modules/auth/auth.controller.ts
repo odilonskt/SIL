@@ -42,6 +42,7 @@ import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { TwoFactorService } from './two-factor.service';
+import { openToken, sealToken } from './utils/cookie-token-crypto';
 import { detectImageType } from './utils/image-signature.util';
 import { resolveJwtExpiration } from './utils/jwt-expiration';
 
@@ -198,7 +199,7 @@ export class AuthController {
       user.userId,
       changePasswordDto,
       { ip, userAgent },
-      req.cookies?.access_token,
+      this.openCookie(req),
     );
   }
 
@@ -219,7 +220,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Req() req: Request, @Res() res: Response) {
-    const result = await this.authService.logout(res, req.cookies?.access_token);
+    const result = await this.authService.logout(res, this.openCookie(req));
     return res.json(result);
   }
 
@@ -266,13 +267,24 @@ export class AuthController {
     return this.authService.removeAvatar(user.userId);
   }
 
+  private openCookie(req: Request) {
+    return openToken(
+      req.cookies?.access_token,
+      this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY'),
+    );
+  }
+
   private setAuthCookie(res: Response, accessToken: string) {
-    res.cookie('access_token', accessToken, {
-      httpOnly: true,
-      secure: this.configService.get('NODE_ENV') === 'production',
-      sameSite: 'strict',
-      maxAge: resolveJwtExpiration(this.configService.get('JWT_EXPIRATION')).ms,
-    });
+    res.cookie(
+      'access_token',
+      sealToken(accessToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
+      {
+        httpOnly: true,
+        secure: this.configService.get('NODE_ENV') === 'production',
+        sameSite: 'strict',
+        maxAge: resolveJwtExpiration(this.configService.get('JWT_EXPIRATION')).ms,
+      },
+    );
   }
 
   private async handleOAuthCallback(req: Request, res: Response) {

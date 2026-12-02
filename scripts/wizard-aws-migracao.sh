@@ -278,8 +278,8 @@ if aws secretsmanager describe-secret --secret-id "$SEGREDO_ID" --region "$AWS_R
 else
   SEGREDO_EXISTE=0
 fi
-note "Enter em branco: gera um valor aleatório (os 3 primeiros) ou deixa de fora (os demais, que são opcionais)."
-for k in JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET; do
+note "Enter em branco: gera um valor aleatório (os 4 primeiros) ou deixa de fora (os demais, que são opcionais)."
+for k in JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET; do
   ask_secret "$k" "$k (Enter = gerar):"
   [[ -n "${!k}" ]] || { printf -v "$k" '%s' "$(openssl rand -hex 32)"; note "$k gerado (64 hex)"; }
 done
@@ -312,9 +312,9 @@ ask_secret STRIPE_WEBHOOK_SECRET "STRIPE_WEBHOOK_SECRET:"
 if [[ -n "$STRIPE_SECRET_KEY" && -z "$STRIPE_WEBHOOK_SECRET" ]]; then warn "Sem o webhook secret o boot em produção falha."; exit 1; fi
 confirm "Gravar o segredo $SEGREDO_ID em $AWS_REGION?" || { SKIPPED+=("segredos no Secrets Manager"); finish; exit 0; }
 _tmp=$(umask 077; mktemp); trap 'rm -f "$_tmp"' EXIT
-export JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD
+export JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD
 python3 -I -c 'import json,os
-k="JWT_SECRET CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD".split()
+k="JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD".split()
 print(json.dumps({x:os.environ[x] for x in k if os.environ.get(x)}))' > "$_tmp"
 # Sem o valor na linha de comando (não aparece em `ps`): o JSON vai por arquivo temporário 0600, apagado ao sair.
 if (( SEGREDO_EXISTE )); then

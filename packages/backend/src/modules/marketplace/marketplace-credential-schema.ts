@@ -87,18 +87,28 @@ const OWN_API_FIELDS: Partial<Record<Marketplace, CredentialField[]>> = {
     idField('affiliateId', 'ID de afiliado', false, 100),
     idField('applicationId', 'Application ID', true, 100),
   ],
+  // App próprio do usuário no TikTok Shop Partner Center; o token OAuth vem do fluxo /automation/tiktok.
+  [Marketplace.TIKTOK_SHOP]: [
+    idField('appKey', 'App Key', false, 64),
+    idField('appSecret', 'App Secret', true, 128),
+  ],
+  [Marketplace.ETSY]: [idField('apiKey', 'API Key (keystring)', true, 128)],
+  [Marketplace.JD_COM]: [
+    idField('appKey', 'App Key', false, 64),
+    idField('appSecret', 'App Secret', true, 128),
+    idField('accessToken', 'Access Token', true, 128),
+    idField('unionId', 'Union ID', false, 64),
+  ],
 };
 
-const COMING_SOON = new Set<Marketplace>([Marketplace.TIKTOK_SHOP, Marketplace.LAZADA]);
+const COMING_SOON = new Set<Marketplace>([Marketplace.LAZADA]);
 
 const PLAIN = new Set<Marketplace>([
   Marketplace.MERCADO_LIVRE,
   Marketplace.AMAZON,
-  Marketplace.ETSY,
-  Marketplace.JD_COM,
 ]);
 
-/** Só a Awin tem verificação remota; as chaves próprias (Shopee, AliExpress, eBay, Rakuten) não chamam API ao salvar. */
+/** Só a Awin tem verificação remota; as chaves próprias (Shopee, AliExpress, eBay, Rakuten, Etsy, JD) não chamam API ao salvar. */
 export function hasRemoteVerification(marketplace: Marketplace): boolean {
   const schema = getCredentialSchema(marketplace);
   return (
