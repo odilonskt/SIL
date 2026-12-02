@@ -7,55 +7,50 @@ import { MarketplaceTagsCard } from "./marketplace-tags-card";
 
 jest.mock("@/lib/api", () => ({ __esModule: true, default: { put: jest.fn() } }));
 
-// jsdom não tem estes recursos, usados pelo Select do Radix.
-global.ResizeObserver ??= class {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-};
-const elementProto = Element.prototype as unknown as Record<string, unknown>;
-elementProto.hasPointerCapture ??= () => false;
-elementProto.releasePointerCapture ??= () => undefined;
-elementProto.scrollIntoView ??= () => undefined;
-
 const put = (api as unknown as { put: jest.Mock }).put;
 
 describe("MarketplaceTagsCard", () => {
   afterEach(() => jest.resetAllMocks());
 
-  it("o botão só habilita com o ID preenchido e o motivo fica ligado a ele", () => {
+  it("mostra um card por serviço, com o estado de cada um", () => {
+    renderWithIntl(
+      <MarketplaceTagsCard
+        tags={[{ id: "t1", marketplace: "SHOPEE", updatedAt: "2026-11-20T00:00:00Z" }]}
+        onSaved={jest.fn()}
+      />
+    );
+    expect(screen.getByRole("heading", { name: /Shopee/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Alterar chaves de Shopee" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Configurar chaves de Amazon" })).toBeTruthy();
+  });
+
+  it("o modal de um serviço só habilita salvar com o campo obrigatório preenchido", () => {
     renderWithIntl(<MarketplaceTagsCard tags={[]} onSaved={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Configurar chaves de Mercado Livre" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Chaves de Mercado Livre" });
     const save = screen.getByRole("button", { name: "Salvar" });
     expect(save).toBeDisabled();
     expect(save).toHaveAccessibleDescription("Preencha todos os campos obrigatórios para salvar.");
     fireEvent.change(screen.getByLabelText("Seu ID de afiliado"), { target: { value: "meu-id" } });
     expect(save).toBeEnabled();
+    expect(dialog).toBeTruthy();
   });
 
-  it("mostra a ajuda com link seguro para a documentação da loja", () => {
-    renderWithIntl(<MarketplaceTagsCard tags={[]} onSaved={jest.fn()} />);
-    const link = screen.getByRole("link", { name: /Onde encontrar/ });
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link).toHaveTextContent("(abre em nova aba)");
-  });
-
-  it("depois de salvar mostra só a máscara e esvazia o campo", async () => {
+  it("salvar não mostra o segredo e abre o resultado de sucesso", async () => {
     put.mockResolvedValue({});
     const onSaved = jest.fn();
     renderWithIntl(<MarketplaceTagsCard tags={[]} onSaved={onSaved} />);
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
-    fireEvent.keyDown(await screen.findByRole("option", { name: /Shopee/ }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Configurar chaves de Shopee" }));
 
     const secret = "SECRET-ABCDEFGH-9z9z";
-    fireEvent.change(await screen.findByLabelText("App ID"), { target: { value: "123" } });
+    fireEvent.change(screen.getByLabelText("App ID"), { target: { value: "123" } });
     fireEvent.change(screen.getByLabelText("Secret"), { target: { value: secret } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent("••••9z9z");
-    expect(status).not.toHaveTextContent(secret);
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(screen.getByLabelText("Secret")).toHaveValue("");
+    const result = await screen.findByText("Chaves de Shopee salvas");
+    expect(document.body.textContent ?? "").not.toContain(secret);
+    expect(result).toBeTruthy();
   });
 });
