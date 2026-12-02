@@ -4,14 +4,6 @@ name: Backend CI/CD - Testes e Build
 # Aqui fica só o extra que depende do caminho: testes e2e com Postgres.
 
 on:
-  push:
-    branches:
-      - main
-      - develop
-    paths:
-      - 'packages/backend/**'
-      - 'nx.json'
-      - '.github/workflows/backend.yml'
   pull_request:
     branches:
       - main
