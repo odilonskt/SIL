@@ -29,3 +29,4 @@ tasks/evidence/
 .claude/checkpoint.md
 .claude/tmp/
 .wizard-aws.state
+pentest-out/
