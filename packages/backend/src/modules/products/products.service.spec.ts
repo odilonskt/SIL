@@ -113,6 +113,32 @@ describe('ProductsService', () => {
   });
 
   describe('create/update/remove (admin-only)', () => {
+    describe('priceCheckedAt (#479)', () => {
+      beforeEach(() => {
+        prisma.user.findUnique.mockResolvedValue({ role: 'ADMIN' });
+        prisma.product.create.mockResolvedValue({ id: 'prod-1' });
+        prisma.product.update.mockResolvedValue({ id: 'prod-1' });
+      });
+
+      it('create com preço grava priceCheckedAt; sem preço não', async () => {
+        const base = { name: 'x', description: 'x', categoryId: 'cat-1' };
+
+        await service.create('admin-1', { ...base, price: 10 });
+        expect(prisma.product.create.mock.calls[0][0].data.priceCheckedAt).toBeInstanceOf(Date);
+
+        await service.create('admin-1', base);
+        expect(prisma.product.create.mock.calls[1][0].data).not.toHaveProperty('priceCheckedAt');
+      });
+
+      it('update que muda o preço regrava priceCheckedAt; outro campo não', async () => {
+        await service.update('p1', 'admin-1', { price: 12 });
+        expect(prisma.product.update.mock.calls[0][0].data.priceCheckedAt).toBeInstanceOf(Date);
+
+        await service.update('p1', 'admin-1', { name: 'novo' });
+        expect(prisma.product.update.mock.calls[1][0].data).not.toHaveProperty('priceCheckedAt');
+      });
+    });
+
     it('rejeita create quando o usuário não é admin', async () => {
       prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
 

@@ -8,7 +8,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { ChannelSignatureService } from '../content/channel-signature.service';
 import { RedisService } from '../shared/redis/redis.service';
-import { CampaignsService } from './campaigns.service';
+import { CampaignsService, MAX_PRICE_AGE_HOURS } from './campaigns.service';
 import { CampaignQueueService } from './queue/campaign-queue.service';
 
 interface PrismaMock {
@@ -1470,6 +1470,46 @@ describe('CampaignsService', () => {
       const result = await service.runOnce('user-1', 'camp-1');
 
       expect(posted(result).salesPost.status).toBe('FAILED');
+    });
+  });
+
+  // #479: preço conferido há muito tempo não é publicado sozinho.
+  describe('preço velho (#479)', () => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+    const withPriceChecked = (priceCheckedAt: Date | null) => ({
+      ...BASE_CAMPAIGN,
+      products: [{ product: { ...BASE_CAMPAIGN.products[0].product, priceCheckedAt } }],
+    });
+
+    beforeEach(() => {
+      prisma.feedback.groupBy.mockResolvedValue([]);
+      prisma.socialConnection.findFirst.mockResolvedValue({ platform: 'TELEGRAM' });
+      prisma.salesPost.create.mockResolvedValue({ id: 'p', message: 'm', status: 'DRAFT' });
+    });
+
+    it('priceCheckedAt acima do limite: pula a execução com STALE_PRICE, sem criar post', async () => {
+      prisma.campaign.findFirst.mockResolvedValue(withPriceChecked(hoursAgo(MAX_PRICE_AGE_HOURS + 1)));
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(result).toEqual({ outcome: 'SKIPPED', reason: 'STALE_PRICE' });
+      expect(prisma.salesPost.create).not.toHaveBeenCalled();
+    });
+
+    it('preço recente publica', async () => {
+      prisma.campaign.findFirst.mockResolvedValue(withPriceChecked(hoursAgo(1)));
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(result.outcome).toBe('POSTED');
+    });
+
+    it('priceCheckedAt nulo (produto anterior à coluna) é desconhecido, não velho', async () => {
+      prisma.campaign.findFirst.mockResolvedValue(withPriceChecked(null));
+
+      const result = await service.runOnce('user-1', 'camp-1');
+
+      expect(result.outcome).toBe('POSTED');
     });
   });
 });

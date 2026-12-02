@@ -52,6 +52,7 @@ function campaignInclude<L extends Prisma.AffiliateLinkSelect>(userId: string, l
             description: true,
             price: true,
             originalPrice: true,
+            priceCheckedAt: true,
             imageUrl: true,
             status: true,
             categoryId: true,
@@ -85,7 +86,11 @@ export type CampaignSkipReason =
   | 'NO_VALID_COUPON'
   | 'NO_LINK'
   | 'ALL_RECENTLY_POSTED'
-  | 'CAMPAIGN_NOT_ACTIVE';
+  | 'CAMPAIGN_NOT_ACTIVE'
+  | 'STALE_PRICE';
+
+// shortcut: idade máxima do preço fixa em 72h; vira env ou coluna da campanha quando o dono quiser ajustar (#479).
+export const MAX_PRICE_AGE_HOURS = 72;
 
 /** Execuções agendadas seguidas que terminam em FAILED até a campanha ser pausada sozinha (#69). */
 export const MAX_CONSECUTIVE_FAILED_RUNS = 3;
@@ -367,14 +372,22 @@ export class CampaignsService {
     });
     if (withLink.length === 0) return skip('NO_LINK');
 
+    // Preço conferido há mais de MAX_PRICE_AGE_HOURS não é publicado sozinho (#479); `priceCheckedAt` nulo é
+    // "desconhecido" e passa.
+    const oldestOk = Date.now() - MAX_PRICE_AGE_HOURS * 3_600_000;
+    const fresh = withLink.filter(
+      ({ product }) => !product.priceCheckedAt || product.priceCheckedAt.getTime() >= oldestOk,
+    );
+    if (fresh.length === 0) return skip('STALE_PRICE');
+
     const recentlyPosted = await this.recentlyPostedProductIds(
       userId,
       id,
       campaign.repeatCooldownHours,
-      withLink.map(({ product }) => product.id),
+      fresh.map(({ product }) => product.id),
       jobId,
     );
-    const choice = withLink.find(({ product }) => !recentlyPosted.has(product.id));
+    const choice = fresh.find(({ product }) => !recentlyPosted.has(product.id));
     if (!choice) return skip('ALL_RECENTLY_POSTED');
     const { product, link: existingLink } = choice;
 

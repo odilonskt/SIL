@@ -70,6 +70,11 @@ const VIEW_DEDUPE_SECONDS = 30 * 60;
  * BR-MKT-012: preço original abaixo do preço atual geraria um "de/por" falso nos textos (BR-CONT-001). Só confere
  * quando os dois vêm na mesma requisição; no PATCH com um só campo o outro valor está no banco.
  */
+/** Gravar um preço novo é conferi-lo agora (#479): a campanha só publica preço recente. */
+function priceChecked(dto: { price?: number }): { priceCheckedAt?: Date } {
+  return dto.price !== undefined ? { priceCheckedAt: new Date() } : {};
+}
+
 function assertOriginalPriceNotBelowPrice(dto: { price?: number; originalPrice?: number }): void {
   if (dto.price !== undefined && dto.originalPrice !== undefined && dto.originalPrice < dto.price) {
     throw new BadRequestException('O preço original não pode ser menor que o preço atual');
@@ -91,6 +96,7 @@ export class ProductsService {
     return this.prisma.product.create({
       data: {
         ...createProductDto,
+        ...priceChecked(createProductDto),
         // Cadastro direto por admin já entra aprovado (RN04); o fluxo de
         // sugestão por usuário comum (suggest(), ex.: via bot do Telegram)
         // entra como PENDING — ver suggestedByUserId.
@@ -260,7 +266,7 @@ export class ProductsService {
 
     return this.prisma.product.update({
       where: { id },
-      data: updateProductDto,
+      data: { ...updateProductDto, ...priceChecked(updateProductDto) },
       include: {
         category: true,
         feedbacks: {

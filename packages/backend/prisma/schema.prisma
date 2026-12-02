@@ -133,6 +133,9 @@ model Product {
   status            ProductStatus     @default(PENDING)
   price             Float?
   originalPrice     Float?
+  // Quando o preço foi gravado a partir de uma fonte (admin ou API oficial, #479). Nulo = desconhecido (produto
+  // anterior): a campanha não o trata como velho. Passou de MAX_PRICE_AGE_HOURS, não é publicado sozinho.
+  priceCheckedAt    DateTime?
   imageUrl          String?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
