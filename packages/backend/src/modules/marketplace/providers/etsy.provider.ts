@@ -1,5 +1,4 @@
-import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
@@ -8,6 +7,7 @@ import {
   MarketplaceProvider,
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
+import { parseStoreCredential } from './store-credential';
 
 interface EtsyImage {
   url_570xN?: string;
@@ -32,8 +32,6 @@ export class EtsyProvider implements MarketplaceProvider {
     return this.hostPattern.test(url.hostname);
   }
 
-  constructor(private readonly config: ConfigService) {}
-
   async generateAffiliateLink({ productUrl }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
     // O programa de afiliados da Etsy (via Awin/CJ) usa um link de rede de
     // afiliados gerado fora da Etsy, não um parâmetro simples na própria
@@ -45,13 +43,8 @@ export class EtsyProvider implements MarketplaceProvider {
     );
   }
 
-  async validateProductUrl(productUrl: string): Promise<ProductData> {
-    const apiKey = this.config.get<string>('ETSY_API_KEY');
-    if (!apiKey) {
-      throw new InternalServerErrorException(
-        'ETSY_API_KEY não configurada — necessária para buscar dados de produtos da Etsy',
-      );
-    }
+  async validateProductUrl(productUrl: string, credential?: string): Promise<ProductData> {
+    const { apiKey } = parseStoreCredential('Etsy', credential, ['apiKey']);
 
     const listingId = this.extractListingId(this.parseUrl(productUrl));
     if (!listingId) {

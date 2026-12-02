@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
@@ -9,8 +8,10 @@ import {
   MarketplaceProvider,
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
+import { parseStoreCredential } from './store-credential';
 
 const GATEWAY_URL = 'https://api.jd.com/routerjson';
+const JD_KEYS = ['appKey', 'appSecret', 'accessToken', 'unionId'] as const;
 
 interface JdPromotionLinkResponse {
   jd_union_open_promotion_byunionid_get_responce?: {
@@ -52,8 +53,6 @@ export class JdUnionProvider implements MarketplaceProvider {
     return this.hostPattern.test(url.hostname);
   }
 
-  constructor(private readonly config: ConfigService) {}
-
   async generateAffiliateLink({
     productUrl,
     affiliateTag,
@@ -62,13 +61,13 @@ export class JdUnionProvider implements MarketplaceProvider {
     if (!skuId) {
       throw new BadRequestException('Não foi possível identificar o SKU na URL da JD.com');
     }
+    const { unionId } = parseStoreCredential('JD.com', affiliateTag, JD_KEYS);
 
-    const data = await this.call<JdPromotionLinkResponse>('jd.union.open.promotion.byunionid.get', {
-      promotionCodeReq: JSON.stringify({
-        materialId: productUrl,
-        unionId: affiliateTag,
-      }),
-    });
+    const data = await this.call<JdPromotionLinkResponse>(
+      'jd.union.open.promotion.byunionid.get',
+      { promotionCodeReq: JSON.stringify({ materialId: productUrl, unionId }) },
+      affiliateTag,
+    );
 
     const raw = data.jd_union_open_promotion_byunionid_get_responce?.getResult;
     const result = raw ? (JSON.parse(raw) as JdPromotionCodeResult) : undefined;
@@ -85,7 +84,7 @@ export class JdUnionProvider implements MarketplaceProvider {
     return { generatedUrl: link };
   }
 
-  async validateProductUrl(productUrl: string): Promise<ProductData> {
+  async validateProductUrl(productUrl: string, credential?: string): Promise<ProductData> {
     const skuId = this.extractSkuId(this.parseUrl(productUrl));
     if (!skuId) {
       throw new BadRequestException('Não foi possível identificar o SKU na URL da JD.com');
@@ -94,6 +93,7 @@ export class JdUnionProvider implements MarketplaceProvider {
     const data = await this.call<JdGoodsQueryResponse>(
       'jd.union.open.goods.promotiongoodsinfo.query',
       { skuIds: skuId },
+      credential,
     );
 
     const raw = data.jd_union_open_goods_promotiongoodsinfo_query_responce?.queryResult;
@@ -122,15 +122,12 @@ export class JdUnionProvider implements MarketplaceProvider {
   // método e o formato de retorno (string JSON aninhada em getResult/
   // queryResult) seguem a documentação pública da JD Union — validar contra
   // o console de desenvolvedor da conta antes de produção.
-  private async call<T>(method: string, businessParams: Record<string, string>): Promise<T> {
-    const appKey = this.config.get<string>('JD_UNION_APP_KEY');
-    const appSecret = this.config.get<string>('JD_UNION_APP_SECRET');
-    const accessToken = this.config.get<string>('JD_UNION_ACCESS_TOKEN');
-    if (!appKey || !appSecret || !accessToken) {
-      throw new InternalServerErrorException(
-        'JD_UNION_APP_KEY/JD_UNION_APP_SECRET/JD_UNION_ACCESS_TOKEN não configuradas — necessárias para integrar com a JD Union',
-      );
-    }
+  private async call<T>(
+    method: string,
+    businessParams: Record<string, string>,
+    credential: string | undefined,
+  ): Promise<T> {
+    const { appKey, appSecret, accessToken } = parseStoreCredential('JD.com', credential, JD_KEYS);
 
     const params: Record<string, string> = {
       method,
