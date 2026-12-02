@@ -57,3 +57,11 @@ jobs:
             Ignore estilo que o lint já cobre. Leia o código ao redor do diff, não só o diff.
             Publique UM comentário com `gh pr comment`: no máximo 8 achados, cada um com arquivo:linha, o problema
             e a correção sugerida. Se não achar nada relevante, diga isso em uma linha. Não aprove nem peça merge.
+            Antes dos achados, confira o CORPO do PR contra o critério abaixo; cada item ausente ou vago vira
+            uma PERGUNTA ao autor (não bloqueie, pergunte):
+            1) O que mudou  2) Por que mudou  3) Onde (arquivos/módulos)  4) Para que serve
+            5) Antes/Depois (PR de UI: capturas)  6) Resultado: verificado vs. não verificado  7) Riscos/rollback.
+            Se o diff toca packages/frontend, avalie também: espaçamento, responsividade, acessibilidade,
+            validação, segurança, UX, motion/animação, sombreamento e tratamento de erro (veja
+            .claude/agents/ui-auditor.md) e liste só o que falhar. Comece o comentário com "Critério do PR: OK"
+            ou "Critério do PR: faltam N itens".

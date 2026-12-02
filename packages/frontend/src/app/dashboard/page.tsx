@@ -55,8 +55,8 @@ export default function DashboardPage() {
           </div>
 
           <AutomationSummary />
-        </div>
-      </AnalyticsProvider>
+        </AnalyticsProvider>
+      </div>
     </DashboardShell>
   );
 }
