@@ -178,6 +178,10 @@ describe("ConnectionFormDialog", () => {
     expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
   });
 
+  it("o seletor de plataforma tem nome acessível (não é só um combobox sem rótulo)", () => {
+    expect(screen.getByRole("combobox", { name: "Plataforma" })).toHaveTextContent("Telegram");
+  });
+
   it("exige o nome da conexão: botão desabilitado com o motivo escrito", () => {
     fillFields(CASES[0].required);
     submit();
