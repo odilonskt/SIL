@@ -38,10 +38,6 @@ export class EnvMonitorPolicySource extends MonitorPolicySource {
       ingestPerMinute: this.read('MONITOR_INGEST_PER_MINUTE', d.ingestPerMinute),
       maxSourceGroups: this.read('MONITOR_MAX_SOURCE_GROUPS', d.maxSourceGroups),
       maxScanUrls: this.read('MONITOR_MAX_SCAN_URLS', d.maxScanUrls),
-      webhookToleranceSeconds: this.read(
-        'MONITOR_WEBHOOK_TOLERANCE_SECONDS',
-        d.webhookToleranceSeconds,
-      ),
       offerRetentionDays: this.read('MONITOR_OFFER_RETENTION_DAYS', d.offerRetentionDays),
     };
   }
@@ -56,7 +52,7 @@ export class EnvMonitorPolicySource extends MonitorPolicySource {
     };
   }
 
-  /** A política de envio da Z-API tem os campos da cadência (e mais alguns): é compatível por estrutura. */
+  /** A política de envio do WhatsApp tem os campos da cadência (e mais alguns): é compatível por estrutura. */
   send(): SendCadencePolicy {
     return this.zapiPolicy.get();
   }

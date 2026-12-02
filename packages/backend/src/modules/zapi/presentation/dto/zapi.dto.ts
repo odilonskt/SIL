@@ -6,7 +6,7 @@ const INVALID = 'formato inválido';
 export class AcceptZapiConsentDto {
   /** Confirmação explícita ("li e aceito os riscos"): qualquer valor diferente de `true` é recusado. */
   @IsBoolean()
-  @Equals(true, { message: 'É preciso aceitar o termo de risco para usar a Z-API' })
+  @Equals(true, { message: 'É preciso aceitar o termo de risco para usar o WhatsApp em grupos' })
   acceptRisks: boolean;
 }
 
@@ -19,11 +19,4 @@ export class CreateZapiConnectionDto {
   @IsString()
   @Matches(GROUP_ID_PATTERN, { message: `groupId: ${INVALID}` })
   groupId: string;
-
-  // O Omni não deixa conferir: sem `true` nas duas, o service responde 422 com os motivos (não 400 genérico).
-  @IsBoolean()
-  botIsAdmin: boolean;
-
-  @IsBoolean()
-  adminOnlyMessages: boolean;
 }

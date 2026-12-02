@@ -2,29 +2,32 @@ import { ZapiChannelAuth, ZapiCredential } from './zapi.types';
 
 /** Formatos aceitos. O id do canal é o id (UUID) do usuário dono da sessão; o servidor o define, nunca o cliente. */
 export const CHANNEL_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
-/** Id de grupo do WhatsApp (`1203...@g.us`): aceita só o conjunto seguro de caracteres de um id. */
-export const GROUP_ID_PATTERN = /^[A-Za-z0-9@._-]{5,100}$/;
+/**
+ * Grupo do WhatsApp com ou sem `@g.us`: `120363...` (atual) ou `<telefone>-<timestamp>` (grupos antigos, com hífen).
+ * Pessoa, LID, canal e lista ficam de fora.
+ */
+export const GROUP_ID_PATTERN = /^\d{5,40}(-\d{5,20})?(@g\.us)?$/;
+const GROUP_SERVER = '@g.us';
 
 export function isValidChannelAuth(auth: ZapiChannelAuth): boolean {
   return CHANNEL_ID_PATTERN.test(String(auth.channelId));
 }
 
-export function isValidGroupId(groupId: unknown): groupId is string {
-  return typeof groupId === 'string' && GROUP_ID_PATTERN.test(groupId);
-}
-
-/** Só dígitos: telefones chegam com máscara ou `+` conforme a origem. */
-export function digitsOnly(value: unknown): string {
-  return typeof value === 'string' ? value.replace(/\D/g, '') : '';
+/** Forma canônica `<dígitos>@g.us` do id do grupo; `null` se não for um grupo. Única porta de entrada do id. */
+export function canonicalGroupId(input: unknown): string | null {
+  if (typeof input !== 'string' || !GROUP_ID_PATTERN.test(input)) {
+    return null;
+  }
+  return input.endsWith(GROUP_SERVER) ? input : `${input}${GROUP_SERVER}`;
 }
 
 export function isValidCredential(value: Partial<ZapiCredential> | null): value is ZapiCredential {
   return (
     value !== null &&
     isValidChannelAuth(value as ZapiChannelAuth) &&
-    isValidGroupId(value.groupId) &&
-    typeof value.adminDeclaredAt === 'string' &&
-    value.adminDeclaredAt !== ''
+    canonicalGroupId(value.groupId) === value.groupId &&
+    typeof value.verifiedAt === 'string' &&
+    value.verifiedAt !== ''
   );
 }
 

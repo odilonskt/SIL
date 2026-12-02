@@ -22,7 +22,7 @@ import { AcceptZapiConsentDto, CreateZapiConnectionDto } from './dto/zapi.dto';
 const STRICT = { default: { limit: 10, ttl: 60000 } };
 
 /**
- * Todas as rotas da Z-API ficam aqui, separadas de `/automation/connections` de propósito: é um canal não oficial,
+ * Todas as rotas do WhatsApp ficam aqui, separadas de `/automation/connections` de propósito: é um canal não oficial,
  * com termo de risco próprio, limites próprios e verificação de grupo. A camada só traduz HTTP; as regras estão em
  * `application/` e `domain/`. Documentação: docs/ZAPI_WHATSAPP_GRUPOS.md.
  */
@@ -40,13 +40,13 @@ export class ZapiController {
     return { channelId: user.userId };
   }
 
-  @ApiOperation({ summary: 'Estado do aceite do termo de risco da Z-API' })
+  @ApiOperation({ summary: 'Estado do aceite do termo de risco do WhatsApp' })
   @Get('consent')
   getConsent(@CurrentUser() user: AuthenticatedUser) {
     return this.access.getConsent(user.userId);
   }
 
-  @ApiOperation({ summary: 'Aceita o termo de risco da Z-API (opt-in obrigatório)' })
+  @ApiOperation({ summary: 'Aceita o termo de risco do WhatsApp (opt-in obrigatório)' })
   @Post('consent')
   acceptConsent(@CurrentUser() user: AuthenticatedUser, @Body() _dto: AcceptZapiConsentDto) {
     return this.access.acceptConsent(user.userId);
@@ -74,7 +74,7 @@ export class ZapiController {
 
   @ApiOperation({
     summary:
-      'Conecta um grupo (o cliente declara bot admin e só-admin-fala; credencial gravada cifrada)',
+      'Conecta um grupo verificado no WhatsApp (número admin e grupo só-admin-fala); 422 com os motivos se faltar algo',
   })
   @Throttle(STRICT)
   @Post('connections')
@@ -82,7 +82,17 @@ export class ZapiController {
     return this.connections.connect(user.userId, { ...this.channelOf(user), ...dto });
   }
 
-  @ApiOperation({ summary: 'Grupos de WhatsApp conectados pela Z-API' })
+  @ApiOperation({
+    summary:
+      'Lista os grupos do número conectado com a verificação de admin e de só-admin-fala (até 200)',
+  })
+  @Throttle(STRICT)
+  @Get('groups')
+  listGroups(@CurrentUser() user: AuthenticatedUser) {
+    return this.connections.listGroups(user.userId, this.channelOf(user).channelId);
+  }
+
+  @ApiOperation({ summary: 'Grupos de WhatsApp conectados por QR Code' })
   @Get('connections')
   list(@CurrentUser() user: AuthenticatedUser) {
     return this.connections.list(user.userId);

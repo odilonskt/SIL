@@ -229,7 +229,7 @@ export class PlanAccessService {
   }
 
   /**
-   * Teto diário de envios pela Z-API do plano do usuário. 0 sem assinatura válida ou quando o plano não usa Z-API:
+   * Teto diário de envios por QR Code do plano do usuário. 0 sem assinatura válida ou quando o plano não uso WhatsApp em grupos:
    * quem chama trata 0 como "recusar", nunca como "sem limite".
    */
   async getZapiDailyLimit(userId: string): Promise<number> {

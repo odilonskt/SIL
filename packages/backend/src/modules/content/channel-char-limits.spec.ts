@@ -32,7 +32,7 @@ describe('getChannelCharLimit com imagem', () => {
     expect(getChannelCharLimit('TELEGRAM')).toBe(4096);
   });
 
-  it('WhatsApp pela Z-API com imagem: a legenda vai até 1024, não os 4096 do texto', () => {
+  it('WhatsApp por QR Code com imagem: a legenda vai até 1024, não os 4096 do texto', () => {
     expect(getChannelCharLimit('WHATSAPP_ZAPI', { hasImage: true })).toBe(1024);
     expect(getChannelCharLimit('WHATSAPP_ZAPI', { hasImage: false })).toBe(4096);
   });

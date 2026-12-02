@@ -25,7 +25,7 @@ interface BotActivationWizardProps {
 }
 
 /**
- * Assistente do cliente: bot escolhido, grupo (QR Code e declaração, pelos cartões da Z-API) e criação da campanha.
+ * Assistente do cliente: bot escolhido, grupo (QR Code e escolha na lista, pelos cartões do WhatsApp) e criação da campanha.
  * Não decide regra de plano nem de limite: o backend recusa e a tela só mostra a mensagem.
  */
 export function BotActivationWizard({

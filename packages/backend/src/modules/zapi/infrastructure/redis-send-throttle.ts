@@ -88,7 +88,7 @@ export class RedisSendThrottle extends SendThrottle {
         : { allowed: false, reason: REASON_BY_CODE[code] ?? 'GUARD_UNAVAILABLE' };
     } catch (error) {
       this.logger.warn(
-        `Guarda da Z-API indisponível: ${error instanceof Error ? error.name : 'erro'}`,
+        `Guarda do WhatsApp indisponível: ${error instanceof Error ? error.name : 'erro'}`,
       );
       return { allowed: false, reason: 'GUARD_UNAVAILABLE' };
     }

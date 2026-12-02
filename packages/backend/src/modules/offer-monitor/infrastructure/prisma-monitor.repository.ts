@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../../generated/prisma/client';
 import { MAX_LIST_ITEMS } from '../../shared/pagination/max-list-items';
 import { PrismaService } from '../../shared/prisma/prisma.service';
+import { groupCore, isSameGroup } from '../domain/group-id';
 import { BreakerResult } from '../domain/monitor-health';
 import { MonitorRepository } from '../domain/monitor.ports';
 import {
@@ -158,15 +159,59 @@ export class PrismaMonitorRepository extends MonitorRepository {
     if (!userId || !groupId) {
       return [];
     }
+    // `startsWith` pega as duas grafias do id (`…@g.us` e o antigo `…-group`); `isSameGroup` confirma.
     const rows = await this.prisma.offerMonitor.findMany({
       where: {
         userId,
         status: 'ACTIVE',
-        sources: { some: { kind: 'WHATSAPP_GROUP', groupId, status: 'ACTIVE' } },
+        sources: {
+          some: {
+            kind: 'WHATSAPP_GROUP',
+            groupId: { startsWith: groupCore(groupId) },
+            status: 'ACTIVE',
+          },
+        },
       },
       select: MONITOR_SELECT,
     });
-    return rows.map(toMonitor);
+    return rows
+      .map(toMonitor)
+      .filter((m) =>
+        m.sources.some(
+          (s) =>
+            s.kind === 'WHATSAPP_GROUP' &&
+            s.status === 'ACTIVE' &&
+            s.groupId !== null &&
+            isSameGroup(s.groupId, groupId),
+        ),
+      );
+  }
+
+  async listActiveGroupIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.offerMonitorSource.findMany({
+      where: {
+        kind: 'WHATSAPP_GROUP',
+        status: 'ACTIVE',
+        groupId: { not: null },
+        monitor: { userId, status: 'ACTIVE' },
+      },
+      select: { groupId: true },
+      take: MAX_LIST_ITEMS,
+    });
+    return rows.flatMap((row) => (row.groupId === null ? [] : [row.groupId]));
+  }
+
+  async listUsersWithActiveGroups(limit: number): Promise<string[]> {
+    const rows = await this.prisma.offerMonitor.findMany({
+      where: {
+        status: 'ACTIVE',
+        sources: { some: { kind: 'WHATSAPP_GROUP', status: 'ACTIVE' } },
+      },
+      distinct: ['userId'],
+      select: { userId: true },
+      take: limit,
+    });
+    return rows.map((row) => row.userId);
   }
 
   async listDueScanSources(before: Date, limit: number) {

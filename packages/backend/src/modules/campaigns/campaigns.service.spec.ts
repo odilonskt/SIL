@@ -1193,7 +1193,7 @@ describe('CampaignsService', () => {
         expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
       });
 
-      it('silêncio noturno ou teto diário da Z-API (publisher recusa): só o post fica FAILED com o motivo', async () => {
+      it('silêncio noturno ou teto diário do WhatsApp (publisher recusa): só o post fica FAILED com o motivo', async () => {
         prisma.campaign.findFirst.mockResolvedValue(automatic);
         prisma.salesPost.create.mockResolvedValue({
           id: 'post-1',

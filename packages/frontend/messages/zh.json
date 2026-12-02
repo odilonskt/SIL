@@ -1191,7 +1191,8 @@
       "hourly": "每个渠道每小时最多发送 {count} 条。",
       "gap": "两次发送之间至少间隔 {seconds} 秒,另加最多 {jitter} 秒的随机波动。",
       "quiet": "{start} 至 {end} 不发送(夜间静默)。",
-      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。"
+      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。",
+      "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
     }
   }
 }

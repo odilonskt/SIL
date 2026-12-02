@@ -56,7 +56,7 @@ export class SocialConnectionsService {
     // limites anti-banimento. Criar por aqui pularia tudo isso.
     if (dto.platform === 'WHATSAPP_ZAPI') {
       throw new BadRequestException(
-        'WhatsApp pela Z-API é conectado em POST /zapi/connections, não em /automation/connections',
+        'WhatsApp por QR Code é conectado em POST /zapi/connections, não em /automation/connections',
       );
     }
     // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.

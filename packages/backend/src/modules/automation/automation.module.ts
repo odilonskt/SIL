@@ -47,7 +47,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     // Conferência de preço e estoque antes de publicar: MarketplaceProviderRegistry.
     MarketplaceModule,
     CryptoModule,
-    // Publisher da Z-API (WhatsApp em grupos, não oficial).
+    // Publisher do WhatsApp (WhatsApp em grupos, não oficial).
     ZapiModule,
     // Texto final por alvo (aviso, assinatura e limite) montado no envio: PublicationMessageService.
     ContentModule,

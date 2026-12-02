@@ -7,12 +7,20 @@ export interface ZapiChannelAuth {
 
 /** Conexão = um canal + um grupo. É o que fica guardado (cifrado) na `SocialConnection`. */
 export interface ZapiCredential extends ZapiChannelAuth {
-  /** Identificador do grupo, informado pelo cliente. */
+  /** Id canônico do grupo (`<dígitos>@g.us`). */
   groupId: string;
-  /** Quando o cliente declarou que o número é admin do grupo e que só admins falam (ISO 8601). */
-  adminDeclaredAt: string;
+  /** Quando o sistema confirmou no WhatsApp que o número é admin e que só admins falam (ISO 8601). */
+  verifiedAt: string;
   /** Número do canal (só dígitos) no momento da conexão; informativo. */
   botPhone?: string;
+}
+
+/** Um grupo como o WhatsApp o mostra agora. O nome (`subject`) só volta na leitura; nunca vai para a credencial. */
+export interface ZapiGroupInfo {
+  groupId: string;
+  subject: string;
+  botIsAdmin: boolean;
+  adminOnlyMessages: boolean;
 }
 
 /** Estado da sessão do canal. */

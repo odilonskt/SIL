@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { toDataURL } from 'qrcode';
 import { safeFetch } from '../../automation/publishers/publisher-errors';
+import { canonicalGroupId } from '../domain/zapi-credential';
 import { ZapiGateway } from '../domain/zapi.ports';
 import {
   ZapiChannelAuth,
   ZapiChannelStatus,
   ZapiCredential,
+  ZapiFailureReason,
+  ZapiGroupInfo,
   ZapiResult,
 } from '../domain/zapi.types';
 import { BaileysSessionManager, NotConnectedError } from './baileys-session.manager';
@@ -16,8 +19,9 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const FORBIDDEN_HOST =
   /^(localhost|\[.*\]|\d{1,3}(\.\d{1,3}){3})$|\.(local|internal|localdomain)$/i;
 
-/** Id de grupo do WhatsApp: `1203...@g.us`; o cliente pode informar só a parte numérica. */
-const toGroupJid = (groupId: string) => (groupId.includes('@') ? groupId : `${groupId}@g.us`);
+/** Falha de sessão vira `not_connected`; qualquer outra vira `unexpected`, sem detalhe de terceiro. */
+const failureReason = (error: unknown): ZapiFailureReason =>
+  error instanceof NotConnectedError ? 'not_connected' : 'unexpected';
 
 async function downloadImage(url: string): Promise<Buffer | null> {
   let parsed: URL;
@@ -62,24 +66,29 @@ export class BaileysGateway extends ZapiGateway {
     }
   }
 
+  async groups(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiGroupInfo[]>> {
+    try {
+      return { ok: true, data: await this.sessions.groups(auth.channelId) };
+    } catch (error) {
+      return { ok: false, reason: failureReason(error) };
+    }
+  }
+
   async sendToGroup(
     credential: ZapiCredential,
     message: { text: string; imageUrl?: string },
   ): Promise<ZapiResult<{ messageId: string }>> {
+    const groupJid = canonicalGroupId(credential.groupId);
+    if (!groupJid) {
+      return { ok: false, reason: 'unexpected' };
+    }
     try {
       const image = message.imageUrl ? await downloadImage(message.imageUrl) : null;
       const content = image ? { image, caption: message.text } : { text: message.text };
-      const messageId = await this.sessions.send(
-        credential.channelId,
-        toGroupJid(credential.groupId),
-        content,
-      );
+      const messageId = await this.sessions.send(credential.channelId, groupJid, content);
       return { ok: true, data: { messageId } };
     } catch (error) {
-      return {
-        ok: false,
-        reason: error instanceof NotConnectedError ? 'not_connected' : 'unexpected',
-      };
+      return { ok: false, reason: failureReason(error) };
     }
   }
 }

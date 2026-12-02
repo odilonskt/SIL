@@ -682,7 +682,7 @@ export class CampaignsService {
     try {
       const publisher = this.publisherRegistry.resolve(connection.platform);
       const credential = this.credentialCrypto.decrypt(connection.credential);
-      // O contexto é exigido pela Z-API (limites por usuário e por conexão); os demais publishers o ignoram.
+      // O contexto é exigido pelo WhatsApp em grupos (limites por usuário e por conexão); os demais publishers o ignoram.
       return await publisher.publish(
         credential,
         { message },

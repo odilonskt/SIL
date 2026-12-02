@@ -68,7 +68,6 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
-  offerMonitorWebhook       OfferMonitorWebhook?
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -1373,14 +1372,4 @@ model MonitorOffer {
   @@index([monitorId, status, createdAt])
   @@index([monitorId, dedupeHash, createdAt])
   @@index([createdAt])
-}
-
-// Endpoint de webhook do Omni por usuário: o id vai na URL (não adivinhável) e o segredo assina cada entrega (HMAC).
-model OfferMonitorWebhook {
-  id            String   @id @default(uuid())
-  userId        String   @unique
-  // Segredo de assinatura, cifrado como as demais credenciais; nunca volta em resposta.
-  signingSecret String
-  createdAt     DateTime @default(now())
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

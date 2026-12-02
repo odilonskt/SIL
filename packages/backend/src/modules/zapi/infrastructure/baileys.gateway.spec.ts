@@ -3,8 +3,8 @@ import { BaileysSessionManager, NotConnectedError } from './baileys-session.mana
 
 const credential = {
   channelId: 'user-0001-abcd',
-  groupId: '120363019502650977',
-  adminDeclaredAt: '2026-11-18T12:00:00Z',
+  groupId: '120363019502650977@g.us',
+  verifiedAt: '2026-11-18T12:00:00Z',
 };
 
 function gateway(sessions: Partial<jest.Mocked<BaileysSessionManager>>) {
@@ -40,7 +40,31 @@ describe('BaileysGateway', () => {
     expect(result).toEqual({ ok: false, reason: 'unexpected' });
   });
 
-  it('envia texto ao grupo com o sufixo @g.us', async () => {
+  it('grupos: devolve os grupos da sessão; sessão fechada vira not_connected', async () => {
+    const info = {
+      groupId: '120363019502650977@g.us',
+      subject: 'Ofertas',
+      botIsAdmin: true,
+      adminOnlyMessages: true,
+    };
+    const groups = jest
+      .fn()
+      .mockResolvedValueOnce([info])
+      .mockRejectedValueOnce(new NotConnectedError());
+    const gw = gateway({ groups });
+    expect(await gw.groups({ channelId: 'u' })).toEqual({ ok: true, data: [info] });
+    expect(await gw.groups({ channelId: 'u' })).toEqual({ ok: false, reason: 'not_connected' });
+  });
+
+  it('grupos: outra falha vira unexpected, sem repassar a mensagem', async () => {
+    const groups = jest.fn().mockRejectedValue(new Error('detalhe do WhatsApp'));
+    expect(await gateway({ groups }).groups({ channelId: 'u' })).toEqual({
+      ok: false,
+      reason: 'unexpected',
+    });
+  });
+
+  it('envia texto ao grupo pelo id canônico', async () => {
     const send = jest.fn().mockResolvedValue('MSG1');
     const result = await gateway({ send }).sendToGroup(credential, { text: 'oi' });
     expect(send).toHaveBeenCalledWith('user-0001-abcd', '120363019502650977@g.us', { text: 'oi' });

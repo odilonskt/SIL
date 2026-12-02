@@ -21,7 +21,7 @@ interface PlanSeed {
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
   maxSocialConnections: number | null;
-  // Envios por dia pela Z-API (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
+  // Envios por dia por QR Code (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
   maxZapiSendsPerDay: number;
   maxMarketplacePreviewsPerMonth: number;
 }

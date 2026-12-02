@@ -1,5 +1,12 @@
+import { ContentDecision, ContentPolicy } from './content-policy';
 import { Reservation, ZapiSendPolicy } from './send-policy';
-import { ZapiChannelAuth, ZapiChannelStatus, ZapiCredential, ZapiResult } from './zapi.types';
+import {
+  ZapiChannelAuth,
+  ZapiChannelStatus,
+  ZapiCredential,
+  ZapiGroupInfo,
+  ZapiResult,
+} from './zapi.types';
 
 /**
  * Portas do domínio: o que a aplicação precisa do mundo de fora. São classes abstratas (e não interfaces) para
@@ -13,6 +20,8 @@ export abstract class ZapiGateway {
   abstract channelStatus(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiChannelStatus>>;
   /** QR Code (imagem em data URL) para escanear em WhatsApp > Aparelhos conectados; `null` se já conectado. */
   abstract pairingQr(auth: ZapiChannelAuth): Promise<ZapiResult<{ imageDataUrl: string | null }>>;
+  /** Grupos em que o número conectado participa, com admin e "só admin fala" lidos do WhatsApp agora. */
+  abstract groups(auth: ZapiChannelAuth): Promise<ZapiResult<ZapiGroupInfo[]>>;
   abstract sendToGroup(
     credential: ZapiCredential,
     message: { text: string; imageUrl?: string },
@@ -33,6 +42,25 @@ export abstract class SendThrottle {
     policy: ZapiSendPolicy,
     now: Date,
   ): Promise<Reservation>;
+}
+
+/** Guarda de conteúdo: guarda só a impressão digital do texto. Erro propaga: quem chama falha fechado. */
+export abstract class ContentGuard {
+  abstract check(
+    channelId: string,
+    groupId: string,
+    fingerprint: string,
+    policy: ContentPolicy,
+    now: Date,
+  ): Promise<ContentDecision>;
+  /** Chamar só depois de um envio bem-sucedido. */
+  abstract record(
+    channelId: string,
+    groupId: string,
+    fingerprint: string,
+    policy: ContentPolicy,
+    now: Date,
+  ): Promise<void>;
 }
 
 /** Conexões de grupo do usuário. A credencial só existe decifrada dentro da implementação e no objeto devolvido. */

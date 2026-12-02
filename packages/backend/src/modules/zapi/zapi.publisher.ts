@@ -10,7 +10,7 @@ import { ZapiSendService } from './application/zapi-send.service';
 import { parseZapiCredential } from './domain/zapi-credential';
 
 /**
- * Adaptador entre o contrato de publishers do automation (`SocialPublisher`) e o caso de uso da Z-API. Não decide
+ * Adaptador entre o contrato de publishers do automation (`SocialPublisher`) e o caso de uso do WhatsApp. Não decide
  * nada: valida a credencial e delega para `ZapiSendService`.
  */
 @Injectable()

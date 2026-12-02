@@ -8,15 +8,14 @@ import type {
   VerifyResult,
   ZapiConnection,
   ZapiConsent,
+  ZapiGroupList,
   ZapiLimits,
 } from "./zapi-types";
 
-/** Grupo a conectar e as duas confirmações do cliente (o sistema não consegue conferir). */
+/** Grupo a conectar: o backend confere no WhatsApp se o número é admin e se só admin fala. */
 export interface GroupInput {
   label: string;
   groupId: string;
-  botIsAdmin: boolean;
-  adminOnlyMessages: boolean;
 }
 
 /** Chamadas de `/zapi/*`. Um só lugar: a tela não monta URL nem corpo por conta própria. */
@@ -26,6 +25,7 @@ export const zapiApi = {
     api.post<ZapiConsent>("/zapi/consent", { acceptRisks: true }).then((r) => r.data),
   getLimits: () => api.get<ZapiLimits>("/zapi/limits").then((r) => r.data),
   pairing: () => api.post<PairingResult>("/zapi/instance/pairing").then((r) => r.data),
+  listGroups: () => api.get<ZapiGroupList>("/zapi/groups").then((r) => r.data),
   connectGroup: (input: GroupInput) =>
     api.post<ZapiConnection>("/zapi/connections", input).then((r) => r.data),
   listConnections: () => api.get<ZapiConnection[]>("/zapi/connections").then((r) => r.data),
@@ -34,7 +34,7 @@ export const zapiApi = {
   removeConnection: (id: string) => api.delete(`/zapi/connections/${id}`).then(() => undefined),
 };
 
-/** Confirmações que faltaram (bot admin, só-admin-fala) que o backend manda no 422 da conexão. */
+/** Condições que o grupo não cumpre (não achado, número não admin, não só-admin), no 422 da conexão. */
 export function getGroupProblems(error: unknown): GroupProblem[] {
   if (!axios.isAxiosError<{ problems?: GroupProblem[] }>(error) || error.response?.status !== 422) {
     return [];

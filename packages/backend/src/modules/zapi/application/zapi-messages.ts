@@ -1,4 +1,5 @@
 import { SocialPublishResult } from '../../automation/publishers/social-publisher.interface';
+import { ContentPolicy } from '../domain/content-policy';
 import { RETRYABLE_THROTTLE_REASONS, ThrottleReason } from '../domain/send-policy';
 import { ZapiFailureReason } from '../domain/zapi.types';
 
@@ -15,6 +16,12 @@ export const CONNECT_FAILURE_MESSAGES: Readonly<Record<ZapiFailureReason, string
   unexpected: 'O WhatsApp respondeu de forma inesperada. Tente novamente em instantes',
 };
 
+/** Problema mostrado em `verify` quando o canal caiu: não é uma regra do grupo, por isso fica aqui. */
+export const CHANNEL_DISCONNECTED_PROBLEM = {
+  code: 'CHANNEL_DISCONNECTED',
+  message: 'O canal está desconectado do WhatsApp. Escaneie o QR Code de novo',
+} as const;
+
 const THROTTLE_MESSAGES: Readonly<Record<ThrottleReason, string>> = {
   QUIET_HOURS: 'envio fora do horário permitido (22h às 7h, horário de Brasília)',
   PLAN_DAILY_LIMIT: 'limite diário de envios do seu plano atingido',
@@ -30,6 +37,21 @@ export function throttledResult(reason: ThrottleReason): SocialPublishResult {
     success: false,
     errorMessage: `${LABEL}: ${THROTTLE_MESSAGES[reason]}`,
     ...(RETRYABLE_THROTTLE_REASONS.has(reason) && { retryable: true }),
+  };
+}
+
+export function duplicateGroupResult(policy: ContentPolicy): SocialPublishResult {
+  return blockedResult(
+    `a mesma mensagem já foi enviada a este grupo nas últimas ${policy.duplicateWindowHours} horas; varie o texto`,
+  );
+}
+
+export function spreadLimitResult(policy: ContentPolicy): SocialPublishResult {
+  return {
+    ...blockedResult(
+      `o mesmo texto já foi a ${policy.spreadMaxGroups} grupos na última hora; varie o texto ou aguarde`,
+    ),
+    retryable: true,
   };
 }
 
@@ -52,7 +74,10 @@ export function publishFailureResult(
     case 'unauthorized':
       return { success: false, errorMessage: `${LABEL}: sessão recusada; reconecte o número` };
     case 'not_found':
-      return { success: false, errorMessage: `${LABEL}: sessão não encontrada; reconecte o número` };
+      return {
+        success: false,
+        errorMessage: `${LABEL}: sessão não encontrada; reconecte o número`,
+      };
     case 'not_connected':
       return {
         success: false,

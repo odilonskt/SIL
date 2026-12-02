@@ -3,7 +3,7 @@ import { PlanAccessService } from '../../shared/plan-access/plan-access.service'
 import { ZapiConsentRepository } from '../domain/zapi.ports';
 import { ZapiPolicyProvider } from '../infrastructure/zapi-policy.provider';
 
-/** Quem pode usar a Z-API: termo de risco aceito, plataforma liberada no plano e teto diário maior que zero. */
+/** Quem pode usar o WhatsApp em grupos: termo de risco aceito, plataforma liberada no plano e teto diário maior que zero. */
 @Injectable()
 export class ZapiAccessService {
   constructor(
@@ -37,12 +37,12 @@ export class ZapiAccessService {
   /** 403 se faltar qualquer um dos três requisitos. */
   async assertCanUse(userId: string): Promise<void> {
     if (!(await this.hasAcceptedRisks(userId))) {
-      throw new ForbiddenException('Aceite o termo de risco da Z-API antes de conectar grupos');
+      throw new ForbiddenException('Aceite o termo de risco do WhatsApp antes de conectar grupos');
     }
     await this.planAccess.assertCanUsePlatform(userId, 'WHATSAPP_ZAPI');
     if ((await this.planAccess.getZapiDailyLimit(userId)) <= 0) {
       throw new ForbiddenException(
-        'Seu plano não inclui o envio para grupos de WhatsApp pela Z-API',
+        'Seu plano não inclui o envio para grupos de WhatsApp por QR Code',
       );
     }
   }
@@ -61,6 +61,11 @@ export class ZapiAccessService {
         timeZone: 'America/Sao_Paulo',
       },
       warmup: { days: policy.warmupDays, dailyLimit: policy.warmupDailyLimit },
+      contentRules: {
+        duplicateWindowHours: policy.duplicateWindowHours,
+        spreadMaxGroups: policy.spreadMaxGroups,
+        spreadWindowMinutes: policy.spreadWindowMinutes,
+      },
     };
   }
 }

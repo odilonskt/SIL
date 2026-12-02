@@ -1009,7 +1009,7 @@ describe('PlanAccessService', () => {
         await expect(service.getZapiDailyLimit('u1')).resolves.toBe(0);
       });
 
-      it('plano que não usa Z-API tem teto 0', async () => {
+      it('plano que não uso WhatsApp em grupos tem teto 0', async () => {
         prisma.subscription.findUnique.mockResolvedValue(withLimit(0));
         await expect(service.getZapiDailyLimit('u1')).resolves.toBe(0);
       });

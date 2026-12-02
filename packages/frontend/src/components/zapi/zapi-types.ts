@@ -12,6 +12,8 @@ export interface ZapiLimits {
   gapJitterSeconds: number;
   quietHours: { startHour: number; endHour: number; timeZone: string };
   warmup: { days: number; dailyLimit: number };
+  /** Regra de texto repetido (anti-banimento); ausente em servidor antigo. */
+  contentRules?: { duplicateWindowHours: number; spreadMaxGroups: number; spreadWindowMinutes: number };
 }
 
 export type PairingResult =
@@ -31,6 +33,18 @@ export interface GroupProblem {
 
 export interface VerifyResult {
   approved: boolean;
-  adminDeclaredAt: string;
+  checkedAt: string;
   problems: GroupProblem[];
+}
+
+/** Grupo do número conectado; `problems` vazio = pode ser conectado (GET /zapi/groups). */
+export interface ZapiGroup {
+  groupId: string;
+  subject: string;
+  problems: GroupProblem[];
+}
+
+export interface ZapiGroupList {
+  groups: ZapiGroup[];
+  truncated: boolean;
 }

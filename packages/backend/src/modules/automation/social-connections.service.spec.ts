@@ -126,7 +126,7 @@ describe('SocialConnectionsService', () => {
     });
   });
 
-  describe('create: WhatsApp pela Z-API só nasce em /zapi/connections', () => {
+  describe('create: WhatsApp por QR Code só nasce em /zapi/connections', () => {
     it('recusa com 400, sem checar plano nem gravar nada', async () => {
       await expect(
         service.create('user-1', { platform: 'WHATSAPP_ZAPI', label: 'Grupo', credential: '{}' }),
@@ -280,7 +280,9 @@ describe('SocialConnectionsService', () => {
 
     it('promove outro canal a principal antes de apagar a conexão (#478)', async () => {
       prisma.socialConnection.deleteMany.mockResolvedValue({ count: 1 });
-      prisma.campaign.findMany.mockResolvedValue([{ id: 'camp-1', channels: [{ connectionId: 'b' }] }]);
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', channels: [{ connectionId: 'b' }] },
+      ]);
 
       await service.remove('user-1', 'c1');
 

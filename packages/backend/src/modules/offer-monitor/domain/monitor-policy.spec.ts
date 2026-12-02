@@ -78,7 +78,7 @@ describe('publishHold (janela do usuário cortada pelo silêncio noturno)', () =
     expect(publishHold(at(22), window, 'WHATSAPP', send)).toBe('QUIET_HOURS');
   });
 
-  it('o mesmo horário em Telegram/Discord publica (o silêncio é da Z-API)', () => {
+  it('o mesmo horário em Telegram/Discord publica (o silêncio é do WhatsApp)', () => {
     expect(publishHold(at(22), window, 'OTHER', send)).toBeNull();
   });
 

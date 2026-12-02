@@ -11,7 +11,6 @@ const ROOT = __dirname;
 
 /** Núcleo compartilhado permitido: código puro e sem estado, que numa extração vira biblioteca ou é copiado. */
 const SHARED_KERNEL = [
-  'shared/crypto/timing-safe-equal', // comparação em tempo constante (função pura)
   'shared/http/egress-guard', // barreira de SSRF (biblioteca)
 ];
 
@@ -71,7 +70,7 @@ describe('fronteira do módulo offer-monitor (extraível como microsserviço)', 
   });
 
   it('o núcleo compartilhado é só o declarado (não cresce sem querer)', () => {
-    expect(SHARED_KERNEL).toHaveLength(2);
+    expect(SHARED_KERNEL).toHaveLength(1);
   });
 
   it('nenhuma camada interna importa infrastructure/ ou presentation/', () => {

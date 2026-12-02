@@ -25,7 +25,7 @@ export type DiscardReason =
 export interface MonitorSource {
   id: string;
   kind: SourceKind;
-  /** WHATSAPP_GROUP: id do grupo no Omni. */
+  /** WHATSAPP_GROUP: id do grupo (`…@g.us`). */
   groupId: string | null;
   /** PAGE_SCAN: URL da página de listagem. */
   url: string | null;

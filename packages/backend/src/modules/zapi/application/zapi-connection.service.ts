@@ -5,21 +5,26 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import {
-  GroupDeclaration,
-  describeProblems,
-  findDeclarationProblems,
-} from '../domain/group-eligibility';
+import { describeProblems, findGroupProblems } from '../domain/group-policy';
+import { canonicalGroupId } from '../domain/zapi-credential';
 import { ZapiConnectionRepository, ZapiGateway } from '../domain/zapi.ports';
-import { ZapiChannelAuth, ZapiCredential, ZapiFailureReason } from '../domain/zapi.types';
+import {
+  ZapiChannelAuth,
+  ZapiCredential,
+  ZapiFailureReason,
+  ZapiGroupInfo,
+} from '../domain/zapi.types';
 import { ZapiAccessService } from './zapi-access.service';
-import { CONNECT_FAILURE_MESSAGES } from './zapi-messages';
+import { CHANNEL_DISCONNECTED_PROBLEM, CONNECT_FAILURE_MESSAGES } from './zapi-messages';
+
+/** Teto da listagem: o cliente escolhe um grupo, não navega pelo catálogo inteiro. */
+const MAX_LISTED_GROUPS = 200;
 
 function failed(reason: ZapiFailureReason): never {
   throw new BadRequestException(CONNECT_FAILURE_MESSAGES[reason]);
 }
 
-export interface ConnectGroupInput extends ZapiChannelAuth, GroupDeclaration {
+export interface ConnectGroupInput extends ZapiChannelAuth {
   label: string;
   groupId: string;
 }
@@ -54,58 +59,71 @@ export class ZapiConnectionService {
   }
 
   /**
-   * Conecta um grupo. Não conferimos admin nem "só admin fala": o cliente DECLARA os dois (regra em
-   * `group-eligibility.ts`) e a data da declaração fica na credencial.
+   * Conecta um grupo verificado no WhatsApp: o número precisa ser admin e o grupo só-admin-fala. Qualquer
+   * condição que falte responde 422 com os motivos; a verificação é gravada com a data.
    */
   async connect(userId: string, input: ConnectGroupInput) {
     await this.access.assertCanUse(userId);
-    const problems = findDeclarationProblems(input);
+    const groupId = canonicalGroupId(input.groupId);
+    if (!groupId) {
+      throw new BadRequestException('groupId: formato inválido');
+    }
+    const group = (await this.groupsOf(input)).find((g) => g.groupId === groupId);
+    const problems = findGroupProblems(group);
     if (problems.length > 0) {
       throw new UnprocessableEntityException({
-        message: 'Confirme as duas condições do grupo para divulgar',
+        message: 'O grupo não atende às condições para divulgar',
         problems: describeProblems(problems),
       });
     }
+    await this.assertNotAlreadyConnected(userId, input.channelId, groupId);
     const status = await this.qrChannelStatus(input);
-    if (!status.connected) {
-      return failed('not_connected');
-    }
-    await this.assertNotAlreadyConnected(userId, input.channelId, input.groupId);
     const credential: ZapiCredential = {
       channelId: input.channelId,
-      groupId: input.groupId,
-      adminDeclaredAt: new Date().toISOString(),
+      groupId,
+      verifiedAt: new Date().toISOString(),
       botPhone: status.phone || undefined,
     };
     return this.connections.create(userId, input.label, credential);
+  }
+
+  /** Grupos do número para o cliente escolher. Só o nome do grupo sai aqui: nada de participantes ou telefones. */
+  async listGroups(userId: string, channelId: string) {
+    await this.access.assertCanUse(userId);
+    const groups = await this.groupsOf({ channelId });
+    return {
+      groups: groups.slice(0, MAX_LISTED_GROUPS).map((group) => ({
+        groupId: group.groupId,
+        subject: group.subject,
+        problems: describeProblems(findGroupProblems(group)),
+      })),
+      truncated: groups.length > MAX_LISTED_GROUPS,
+    };
   }
 
   list(userId: string) {
     return this.connections.list(userId);
   }
 
-  /** Reconfere agora se o canal continua conectado, sem enviar nada. */
+  /** Reconfere agora se o grupo ainda atende à regra, sem enviar nada. */
   async verify(userId: string, connectionId: string) {
     const credential = await this.connections.findCredential(userId, connectionId);
     if (!credential) {
       throw new NotFoundException('Conexão não encontrada');
     }
-    const status = await this.gateway.channelStatus(credential);
-    if (status.ok === false) {
-      return failed(status.reason);
+    const result = await this.gateway.groups(credential);
+    if (result.ok === false && result.reason !== 'not_connected') {
+      return failed(result.reason);
     }
-    const connected = status.data.connected;
+    const problems = result.ok
+      ? describeProblems(
+          findGroupProblems(result.data.find((group) => group.groupId === credential.groupId)),
+        )
+      : [CHANNEL_DISCONNECTED_PROBLEM];
     return {
-      approved: connected,
-      adminDeclaredAt: credential.adminDeclaredAt,
-      problems: connected
-        ? []
-        : [
-            {
-              code: 'CHANNEL_DISCONNECTED',
-              message: 'O canal está desconectado do WhatsApp. Escaneie o QR Code de novo',
-            },
-          ],
+      approved: problems.length === 0,
+      checkedAt: new Date().toISOString(),
+      problems,
     };
   }
 
@@ -123,6 +141,14 @@ export class ZapiConnectionService {
       return failed(status.reason);
     }
     return status.data;
+  }
+
+  private async groupsOf(auth: ZapiChannelAuth): Promise<ZapiGroupInfo[]> {
+    const result = await this.gateway.groups(auth);
+    if (result.ok === false) {
+      return failed(result.reason);
+    }
+    return result.data;
   }
 
   private async assertNotAlreadyConnected(userId: string, channelId: string, groupId: string) {

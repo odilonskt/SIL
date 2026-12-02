@@ -1,4 +1,4 @@
-import { describeProblems, findDeclarationProblems } from './group-eligibility';
+import { describeProblems, findGroupProblems } from './group-policy';
 import {
   DEFAULT_SEND_POLICY,
   brazilClock,
@@ -6,28 +6,88 @@ import {
   isQuietHour,
   randomJitterMs,
 } from './send-policy';
-import { isValidChannelAuth, isValidGroupId, parseZapiCredential } from './zapi-credential';
+import {
+  canonicalGroupId,
+  isValidChannelAuth,
+  isValidCredential,
+  parseZapiCredential,
+} from './zapi-credential';
+import { ZapiGroupInfo } from './zapi.types';
 
-describe('findDeclarationProblems (bot admin + só admin fala, por declaração)', () => {
-  it('aprova quando o cliente declara as duas condições', () => {
-    expect(findDeclarationProblems({ botIsAdmin: true, adminOnlyMessages: true })).toEqual([]);
+const group: ZapiGroupInfo = {
+  groupId: '120363019502650977@g.us',
+  subject: 'Ofertas',
+  botIsAdmin: true,
+  adminOnlyMessages: true,
+};
+
+describe('canonicalGroupId (só grupos, forma única)', () => {
+  it.each([
+    ['120363019502650977', '120363019502650977@g.us'],
+    ['120363019502650977@g.us', '120363019502650977@g.us'],
+    ['5531999990000-1587000000', '5531999990000-1587000000@g.us'],
+    ['5531999990000-1587000000@g.us', '5531999990000-1587000000@g.us'],
+  ])('aceita %s e devolve a forma canônica', (input, expected) => {
+    expect(canonicalGroupId(input)).toBe(expected);
   });
 
-  it('recusa cada condição não declarada e acumula', () => {
-    expect(findDeclarationProblems({ botIsAdmin: false, adminOnlyMessages: true })).toEqual([
-      'BOT_NOT_ADMIN_DECLARED',
+  it.each([
+    '5531999990000@s.whatsapp.net',
+    '5531999990000@lid',
+    '120363019502650977@newsletter',
+    '120363019502650977@broadcast',
+    '120363019502650977@g.us@s.whatsapp.net',
+    '5531999990000-abc@g.us',
+    '5531999990000-1587000000-1@g.us',
+    '../x',
+    'abc',
+    '1234',
+    '',
+  ])('recusa %s', (input) => {
+    expect(canonicalGroupId(input)).toBeNull();
+  });
+
+  it('recusa valores que não são texto', () => {
+    expect(canonicalGroupId(12345678)).toBeNull();
+    expect(canonicalGroupId(undefined)).toBeNull();
+  });
+});
+
+describe('findGroupProblems (regra verificada no WhatsApp)', () => {
+  it('aprova grupo com número admin e só-admin-fala', () => {
+    expect(findGroupProblems(group)).toEqual([]);
+  });
+
+  it('grupo ausente é GROUP_NOT_FOUND', () => {
+    expect(findGroupProblems(undefined)).toEqual(['GROUP_NOT_FOUND']);
+  });
+
+  it('número sem admin é BOT_NOT_ADMIN', () => {
+    expect(findGroupProblems({ ...group, botIsAdmin: false })).toEqual(['BOT_NOT_ADMIN']);
+  });
+
+  it('grupo em que todos falam é GROUP_NOT_ADMIN_ONLY', () => {
+    expect(findGroupProblems({ ...group, adminOnlyMessages: false })).toEqual([
+      'GROUP_NOT_ADMIN_ONLY',
     ]);
-    expect(findDeclarationProblems({ botIsAdmin: true, adminOnlyMessages: false })).toEqual([
-      'GROUP_NOT_ADMIN_ONLY_DECLARED',
+  });
+
+  it('acumula os dois problemas e descreve cada um', () => {
+    const problems = findGroupProblems({ ...group, botIsAdmin: false, adminOnlyMessages: false });
+    expect(problems).toEqual(['BOT_NOT_ADMIN', 'GROUP_NOT_ADMIN_ONLY']);
+    expect(describeProblems(problems)).toEqual([
+      { code: 'BOT_NOT_ADMIN', message: expect.stringContaining('administrador') },
+      { code: 'GROUP_NOT_ADMIN_ONLY', message: expect.stringContaining('apenas administradores') },
     ]);
-    const both = findDeclarationProblems({ botIsAdmin: false, adminOnlyMessages: false });
-    expect(both).toHaveLength(2);
-    expect(describeProblems(both)).toHaveLength(2);
   });
 
   it('só `true` de verdade vale (nada de valor truthy)', () => {
-    const loose = { botIsAdmin: 'true', adminOnlyMessages: 1 } as never;
-    expect(findDeclarationProblems(loose)).toHaveLength(2);
+    const loose = {
+      ...group,
+      botIsAdmin: 'true',
+      adminOnlyMessages: 1,
+    } as unknown as ZapiGroupInfo;
+    expect(findGroupProblems(loose)).toHaveLength(2);
   });
 });
 
@@ -86,18 +146,15 @@ describe('randomJitterMs', () => {
 });
 
 describe('credencial do canal', () => {
-  const auth = {
-    channelId: '01A1F010D9C572D689572F5FED92B031',
-  };
+  const auth = { channelId: '01A1F010D9C572D689572F5FED92B031' };
   const full = {
     ...auth,
-    groupId: '120363019502650977-group',
-    adminDeclaredAt: '2026-11-18T12:00:00Z',
+    groupId: '120363019502650977@g.us',
+    verifiedAt: '2026-11-18T12:00:00Z',
   };
 
-  it('aceita formatos válidos', () => {
+  it('aceita id de canal válido', () => {
     expect(isValidChannelAuth(auth)).toBe(true);
-    expect(isValidGroupId('120363019502650977-group')).toBe(true);
   });
 
   it.each(['../x', 'abc/def', 'a b c d e f g h', 'abc?x=1abcdefgh'])(
@@ -107,16 +164,23 @@ describe('credencial do canal', () => {
     },
   );
 
-  it('recusa id de grupo com caracteres perigosos', () => {
-    expect(isValidGroupId('../x')).toBe(false);
-    expect(isValidGroupId('a b')).toBe(false);
+  it('recusa credencial cujo grupo não está na forma canônica', () => {
+    expect(isValidCredential({ ...full, groupId: '120363019502650977' })).toBe(false);
+    expect(isValidCredential({ ...full, groupId: '../x' })).toBe(false);
   });
 
-  it('parseZapiCredential: JSON ruim, incompleto ou sem a declaração vira null', () => {
+  it('exige verifiedAt, não a antiga declaração', () => {
+    const { verifiedAt: _omit, ...withoutVerification } = full;
+    expect(isValidCredential(withoutVerification)).toBe(false);
+    expect(isValidCredential({ ...full, verifiedAt: '' })).toBe(false);
+  });
+
+  it('parseZapiCredential: JSON ruim, incompleto ou sem verifiedAt vira null', () => {
     expect(parseZapiCredential('nao-json')).toBeNull();
     expect(parseZapiCredential('{}')).toBeNull();
-    const { adminDeclaredAt: _omit, ...withoutDeclaration } = full;
-    expect(parseZapiCredential(JSON.stringify(withoutDeclaration))).toBeNull();
+    expect(
+      parseZapiCredential(JSON.stringify({ ...full, verifiedAt: undefined, adminDeclaredAt: 'x' })),
+    ).toBeNull();
   });
 
   it('parseZapiCredential aceita a credencial completa', () => {
