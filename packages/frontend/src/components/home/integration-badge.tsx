@@ -62,7 +62,7 @@ export function IntegrationBadge({
       // Elevação (-translate-y-1 = 4px) tira o card de baixo do ponteiro parado na borda inferior e o hover pisca.
       // O after (h-1, só no hover) devolve esses 4px à área do card enquanto ele está elevado.
       className={cn(
-        "group/badge relative flex w-40 flex-col items-center gap-3 rounded-card border border-transparent bg-card p-card text-center text-muted-foreground [--brand:var(--muted-foreground)] transition-[translate,border-color,color] ease-out-soft duration-(--duration-ui) hover:border-(--brand) hover:text-foreground motion-safe:hover:-translate-y-1 motion-safe:hover:after:absolute motion-safe:hover:after:inset-x-0 motion-safe:hover:after:top-full motion-safe:hover:after:h-1 motion-safe:active:translate-y-0.5",
+        "group/badge relative flex w-40 flex-col items-center gap-3 rounded-card border border-border/70 bg-card p-card text-center text-muted-foreground [--brand:var(--muted-foreground)] transition-[translate,border-color,color] ease-out-soft duration-(--duration-ui) hover:border-(--brand) hover:text-foreground motion-safe:hover:-translate-y-1 motion-safe:hover:after:absolute motion-safe:hover:after:inset-x-0 motion-safe:hover:after:top-full motion-safe:hover:after:h-1 motion-safe:active:translate-y-0.5",
         className
       )}
     >
