@@ -100,6 +100,8 @@ process.stdin.on('data', (c) => (raw += c)).on('end', () => {
       else ok('nginx publica só 80 e 443');
     } else if (ps.length === 0) {
       ok(name + ' sem ports');
+    } else if ((name === 'backend' || name === 'frontend') && ps.every((p) => p.host_ip === '127.0.0.1')) {
+      ok(name + ' só em 127.0.0.1 (o nginx fala pela rede interna)');
     } else if (name === 'backend' || name === 'frontend') {
       const lista = ps.map(label).join(', ');
       if (strict === '1') bad(name + ' publica ' + lista + ' (STRICT_PROD=1: só o nginx pode publicar)');
