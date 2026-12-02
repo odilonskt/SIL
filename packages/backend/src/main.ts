@@ -66,7 +66,8 @@ async function bootstrap() {
 
   // CORS
   app.enableCors({
-    origin: configService.get('FRONTEND_URL') || 'http://localhost:3000',
+    // Em produção o schema exige CORS_ORIGINS; o padrão vale só para desenvolvimento e teste.
+    origin: configService.get<string[]>('CORS_ORIGINS') ?? ['http://localhost:3000'],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],

@@ -100,7 +100,11 @@ services:
       REDIS_URL: 'redis://:${REDIS_PASSWORD}@redis:6379'
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      # Obrigatórias: o backend em produção não sobe sem elas (#34).
+      FRONTEND_URL: ${FRONTEND_URL:?defina FRONTEND_URL (URL pública do frontend)}
+      API_BASE_URL: ${API_BASE_URL:?defina API_BASE_URL (URL pública da API)}
+      CORS_ORIGINS: ${CORS_ORIGINS:?defina CORS_ORIGINS (origens do frontend separadas por vírgula)}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:?defina CREDENTIAL_ENCRYPTION_KEY (openssl rand -hex 32)}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}

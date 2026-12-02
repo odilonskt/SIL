@@ -177,7 +177,10 @@ REDIS_PASSWORD="<DEFINA_REDIS_PASSWORD>"
 JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}000000000000"
 
 # URLs
-CORS_ORIGIN="https://app.example.com"
+FRONTEND_URL="https://app.example.com"
+API_BASE_URL="https://api.example.com"
+CORS_ORIGINS="https://app.example.com"
+CREDENTIAL_ENCRYPTION_KEY="<openssl rand -hex 32>"
 NEXT_PUBLIC_API_URL="https://api.example.com/api"
 
 # Mode

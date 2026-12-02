@@ -84,7 +84,11 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em .env.staging (nunca o secret de produção)}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3100}
+      # Obrigatórias: o backend com NODE_ENV=production não sobe sem elas (#34). Valores só de staging.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3100}
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:3101}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3100}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:?defina CREDENTIAL_ENCRYPTION_KEY em .env.staging (openssl rand -hex 32, nunca a de produção)}
       LOG_LEVEL: ${LOG_LEVEL:-debug}
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}

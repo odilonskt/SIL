@@ -149,7 +149,10 @@ DATABASE_URL="postgresql://postgres:senha-fraca@localhost:5432/db"
 # ✅ Valores de produção
 JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}ABC123XYZ789..."
 DATABASE_URL="postgresql://prod_user:<DEFINA_POSTGRES_PASSWORD>@db.example.com:5432/feedback_prod"
-CORS_ORIGIN="https://app.example.com"
+FRONTEND_URL="https://app.example.com"
+API_BASE_URL="https://api.example.com"
+CORS_ORIGINS="https://app.example.com"
+CREDENTIAL_ENCRYPTION_KEY="<openssl rand -hex 32>"
 NEXT_PUBLIC_API_URL="https://api.example.com"
 ```
 
@@ -357,7 +360,10 @@ JWT_SECRET="gVkYp2s5v8x!@#$%^&*()_+-=[]{}0000000000000"
 JWT_EXPIRATION="7d"
 
 # URLs
-CORS_ORIGIN="https://app.example.com"
+FRONTEND_URL="https://app.example.com"
+API_BASE_URL="https://api.example.com"
+CORS_ORIGINS="https://app.example.com"
+CREDENTIAL_ENCRYPTION_KEY="<openssl rand -hex 32>"
 NEXT_PUBLIC_API_URL="https://api.example.com"
 
 # Environment
@@ -694,7 +700,7 @@ ligar o envio real: veja [EMAIL_DNS.md](EMAIL_DNS.md).
 - [ ] Variáveis de ambiente configuradas
 - [ ] JWT_SECRET é forte (32+ chars)
 - [ ] DATABASE_URL correto e testado
-- [ ] CORS_ORIGIN configurado corretamente
+- [ ] `FRONTEND_URL`, `API_BASE_URL`, `CORS_ORIGINS`, `REDIS_URL` e `CREDENTIAL_ENCRYPTION_KEY` (32+ bytes) definidas: sem elas o backend não sobe
 - [ ] SSL/TLS certificado válido
 - [ ] Backup configurado (comando manual `make backup` disponível; agendamento automático ainda é item futuro) e restauração testada em banco descartável
 - [ ] Logs centralizados

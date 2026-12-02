@@ -46,7 +46,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | Variável         | Descrição                         | Valor Padrão            |
 | ---------------- | --------------------------------- | ----------------------- |
 | `JWT_EXPIRATION` | Duração do token JWT              | `7d`                    |
-| `CORS_ORIGIN`    | URL permitida para CORS           | `http://localhost:3000` |
+| `CORS_ORIGINS`   | Origens do CORS, separadas por vírgula (sem `*`); obrigatória em produção | `http://localhost:3000` |
 | `API_VERSION`    | Prefixo de versão da API          | `v1`                    |
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
@@ -63,7 +63,9 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `TELEGRAM_WEBHOOK_SECRET` | Segredo do webhook `POST /telegram-bot/webhook` (cabeçalho `x-telegram-bot-api-secret-token`, mesmo valor do `secret_token` do `setWebhook`). Com `TELEGRAM_BOT_TOKEN` definido exige **32+ caracteres** (`openssl rand -hex 32`) e é obrigatório em produção: o boot falha se faltar ou for curto. IP com 10 ou mais segredos inválidos em 15 min recebe `429` (contador no Redis) | — (opcional sem o bot) |
 | `STRIPE_SECRET_KEY` | Chave secreta da Stripe, **modo de teste** (`sk_test_*`); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
 | `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503` | — (opcional) |
-| `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
+| `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status e dos e-mails; sem ela os links apontam para `localhost`. Obrigatória em produção (não é mais usada como origem de CORS) | `http://localhost:3000` |
+| `API_BASE_URL`   | URL pública da API (links de clique e webhooks). Obrigatória em produção | `http://localhost:3001` |
+| `CREDENTIAL_ENCRYPTION_KEY` | Chave que cifra as credenciais de canais e marketplaces no banco. Obrigatória em produção, 32+ bytes (`openssl rand -hex 32`); sem ela o boot falha | — (opcional fora de produção) |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
 | `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |
 | `EMAIL_PROVIDER` | Nome do `EmailProvider` resolvido pelo `EmailProviderRegistry` para a fila `email-outbound`; único valor aceito hoje é `smtp` (ponto de extensão para o provedor com API oficial da issue #161, ainda não decidido) | `smtp` |
@@ -87,8 +89,8 @@ JWT_EXPIRATION="7d"
 NODE_ENV="development"
 APP_PORT=3001
 
-# CORS
-CORS_ORIGIN="http://localhost:3000"
+# CORS (origens separadas por vírgula)
+CORS_ORIGINS="http://localhost:3000"
 
 # API
 API_VERSION="v1"
@@ -287,12 +289,12 @@ NEXT_PUBLIC_API_URL="http://localhost:3001"
 
 ### Problema: "CORS error"
 
-**Solução**: O backend libera CORS para `FRONTEND_URL` (padrão `http://localhost:3000`). Ela precisa
-corresponder à URL do frontend:
+**Solução**: O backend libera CORS para as origens de `CORS_ORIGINS` (lista separada por vírgula, sem barra
+no fim e sem `*`; padrão `http://localhost:3000` fora de produção). Ela precisa conter a URL do frontend:
 
 ```bash
 # packages/backend/.env (ou .env.docker)
-FRONTEND_URL="http://localhost:3000"
+CORS_ORIGINS="http://localhost:3000"
 
 # Frontend acessando a API (só a base)
 NEXT_PUBLIC_API_URL="http://localhost:3001"

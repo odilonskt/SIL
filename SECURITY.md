@@ -183,7 +183,7 @@ export class AppModule {}
 // app.module.ts
 app.use(helmet());
 app.enableCors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  origin: configService.get<string[]>('CORS_ORIGINS') ?? ['http://localhost:3000'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],

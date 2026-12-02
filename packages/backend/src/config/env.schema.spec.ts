@@ -7,6 +7,17 @@ const base = {
   NODE_ENV: 'test',
 };
 
+// Tudo o que produção exige (#34), com valores sintéticos.
+const prod = {
+  ...base,
+  NODE_ENV: 'production',
+  REDIS_URL: 'redis://localhost:6379',
+  FRONTEND_URL: 'https://app.example.com',
+  API_BASE_URL: 'https://api.example.com',
+  CORS_ORIGINS: 'https://app.example.com',
+  CREDENTIAL_ENCRYPTION_KEY: 'k'.repeat(64),
+};
+
 describe('validateEnv', () => {
   describe('NODE_ENV', () => {
     it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
@@ -15,7 +26,7 @@ describe('validateEnv', () => {
       expect(() => validateEnv(withoutNodeEnv)).toThrow(/NODE_ENV/);
     });
     it.each(['development', 'production', 'test'])('aceita %s', (value) => {
-      expect(validateEnv({ ...base, NODE_ENV: value }).NODE_ENV).toBe(value);
+      expect(validateEnv({ ...prod, NODE_ENV: value }).NODE_ENV).toBe(value);
     });
     it.each(['staging', ''])('rejeita %j citando a variavel', (value) => {
       expect(() => validateEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
@@ -63,10 +74,10 @@ describe('validateEnv', () => {
     it('ausente vira 0', () => {
       expect(validateEnv({ ...base }).TRUST_PROXY_HOPS).toBe(0);
     });
-    it('"1" vira o n�mero 1', () => {
+    it('"1" vira o número 1', () => {
       expect(validateEnv({ ...base, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
     });
-    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a vari�vel', (raw) => {
+    it.each(['abc', '-1', '1.5', '11'])('rejeita %j citando a variável', (raw) => {
       expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: raw })).toThrow(/TRUST_PROXY_HOPS/);
     });
   });
@@ -159,7 +170,7 @@ describe('validateEnv', () => {
   });
 
   it('não exige e-mail em produção', () => {
-    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).not.toThrow();
+    expect(() => validateEnv({ ...prod })).not.toThrow();
   });
 
   describe('REFERRAL_DISCOUNT_PERCENT', () => {
@@ -206,7 +217,7 @@ describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
   const strong = 'a'.repeat(32);
 
   it('sem bot configurado, não exige o segredo (mesmo em produção)', () => {
-    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).not.toThrow();
+    expect(() => validateEnv({ ...prod })).not.toThrow();
   });
 
   it('com bot, rejeita segredo de 31 caracteres citando a variável', () => {
@@ -222,7 +233,7 @@ describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
   });
 
   it('em produção com bot, falha sem segredo', () => {
-    expect(() => validateEnv({ ...base, ...token, NODE_ENV: 'production' })).toThrow(
+    expect(() => validateEnv({ ...prod, ...token })).toThrow(
       /TELEGRAM_WEBHOOK_SECRET/,
     );
   });
@@ -230,9 +241,8 @@ describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
   it('em produção com bot e segredo curto, o boot falha', () => {
     expect(() =>
       validateEnv({
-        ...base,
+        ...prod,
         ...token,
-        NODE_ENV: 'production',
         TELEGRAM_WEBHOOK_SECRET: 'curto',
       }),
     ).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
@@ -240,5 +250,74 @@ describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
 
   it('em desenvolvimento com bot, permite ficar sem segredo', () => {
     expect(() => validateEnv({ ...base, ...token })).not.toThrow();
+  });
+});
+
+describe('produção exige a configuração de que o backend depende (#34)', () => {
+  const required = [
+    'REDIS_URL',
+    'FRONTEND_URL',
+    'API_BASE_URL',
+    'CORS_ORIGINS',
+    'CREDENTIAL_ENCRYPTION_KEY',
+  ];
+
+  function errorOf(config: Record<string, unknown>): string {
+    try {
+      validateEnv(config);
+    } catch (e) {
+      return (e as Error).message;
+    }
+    return '';
+  }
+
+  it('conjunto completo passa e CORS_ORIGINS vira a lista de origens', () => {
+    const env = validateEnv({
+      ...prod,
+      CORS_ORIGINS: 'https://app.example.com, https://admin.example.com',
+    });
+    expect(env.CORS_ORIGINS).toEqual(['https://app.example.com', 'https://admin.example.com']);
+  });
+
+  it('só com DATABASE_URL e JWT_SECRET, lista todas as ausentes de uma vez', () => {
+    const message = errorOf({ ...base, NODE_ENV: 'production' });
+    for (const name of required) expect(message).toContain(name);
+  });
+
+  it.each(['development', 'test'])('%s continua sem exigir nenhuma', (nodeEnv) => {
+    expect(() => validateEnv({ ...base, NODE_ENV: nodeEnv })).not.toThrow();
+  });
+
+  it('fora de produção, sem CORS_ORIGINS a lista fica indefinida (main.ts cai em localhost:3000)', () => {
+    expect(validateEnv({ ...base }).CORS_ORIGINS).toBeUndefined();
+    expect(validateEnv({ ...base, CORS_ORIGINS: ' ' }).CORS_ORIGINS).toBeUndefined();
+  });
+
+  it('chave de cifra com 31 bytes falha citando o nome e não o valor', () => {
+    const key = 'synthetic-key-'.padEnd(31, 'x');
+    const message = errorOf({ ...prod, CREDENTIAL_ENCRYPTION_KEY: key });
+    expect(message).toContain('CREDENTIAL_ENCRYPTION_KEY');
+    expect(message).not.toContain(key);
+  });
+
+  it('chave de cifra conta bytes em UTF-8 (16 "é" = 32 bytes)', () => {
+    expect(() => validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: 'é'.repeat(16) })).not.toThrow();
+  });
+
+  it('CORS_ORIGIN antigo sem CORS_ORIGINS pede a renomeação', () => {
+    const legacy: Record<string, unknown> = { ...prod, CORS_ORIGIN: 'https://app.example.com' };
+    delete legacy.CORS_ORIGINS;
+    expect(errorOf(legacy)).toMatch(/renomeie CORS_ORIGIN para CORS_ORIGINS/);
+  });
+
+  it.each([
+    '*',
+    'https://app.example.com,*',
+    'https://app.example.com/',
+    'https://app.example.com/painel',
+    'ftp://app.example.com',
+    'app.example.com',
+  ])('CORS_ORIGINS %j é recusada em qualquer ambiente', (raw) => {
+    expect(() => validateEnv({ ...base, CORS_ORIGINS: raw })).toThrow(/CORS_ORIGINS/);
   });
 });

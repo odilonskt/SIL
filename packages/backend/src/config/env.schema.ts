@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+function isOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
 const envObjectSchema = z.object({
   // Obrigatorio (sem default): um deploy sem a variavel nao pode subir com configuracao de desenvolvimento
   // (Swagger ligado, CSP desligada, cookie sem `secure`).
@@ -13,6 +22,17 @@ const envObjectSchema = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
   FRONTEND_URL: z.string().url().optional(),
   API_BASE_URL: z.string().url().optional(),
+  // Origens do CORS, separadas por vírgula. O CORS usa credentials, então nunca `*` (#34).
+  CORS_ORIGINS: z.preprocess((v) => {
+    if (typeof v !== 'string') return v;
+    const list = v
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+    return list.length ? list : undefined;
+  }, z.array(z.string().refine(isOrigin, 'cada origem deve ser http(s)://host[:porta], sem caminho e sem *')).optional()),
+  // Nome antigo, lido só para pedir a renomeação em produção.
+  CORS_ORIGIN: z.string().optional(),
 
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -50,7 +70,7 @@ const envObjectSchema = z.object({
       .default(10),
   ),
 
-  // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
+  // Nº de proxies de confiança à frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
   REDIS_URL: z.string().url().optional(),
@@ -81,6 +101,8 @@ const envObjectSchema = z.object({
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  // Chave anterior, só durante a rotação: `decrypt` a tenta depois da atual (ver CredentialCryptoService).
+  CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
 
   EBAY_CLIENT_ID: z.string().optional(),
   EBAY_CLIENT_SECRET: z.string().optional(),
@@ -135,7 +157,40 @@ const envObjectSchema = z.object({
 // (ex.: `openssl rand -hex 32`); em produção com o bot ligado ele é obrigatório. Ver #80.
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
+// Sem elas produção sobe quebrada: CORS só libera localhost, credenciais não cifram, Redis e links apontam
+// para localhost (#34).
+const PRODUCTION_REQUIRED = [
+  'REDIS_URL',
+  'FRONTEND_URL',
+  'API_BASE_URL',
+  'CORS_ORIGINS',
+  'CREDENTIAL_ENCRYPTION_KEY',
+] as const;
+export const CREDENTIAL_ENCRYPTION_KEY_MIN_BYTES = 32;
+
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  if (env.NODE_ENV === 'production') {
+    for (const name of PRODUCTION_REQUIRED) {
+      if (env[name]) continue;
+      ctx.addIssue({
+        code: 'custom',
+        path: [name],
+        message:
+          name === 'CORS_ORIGINS' && env.CORS_ORIGIN
+            ? 'renomeie CORS_ORIGIN para CORS_ORIGINS (lista separada por vírgula)'
+            : 'obrigatória em produção',
+      });
+    }
+    const key = env.CREDENTIAL_ENCRYPTION_KEY;
+    if (key && Buffer.byteLength(key, 'utf8') < CREDENTIAL_ENCRYPTION_KEY_MIN_BYTES) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CREDENTIAL_ENCRYPTION_KEY'],
+        message: `deve ter pelo menos ${CREDENTIAL_ENCRYPTION_KEY_MIN_BYTES} bytes em produção (ex.: openssl rand -hex 32)`,
+      });
+    }
+  }
+
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const secret = env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret) {
