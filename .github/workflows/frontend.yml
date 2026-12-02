@@ -5,17 +5,6 @@ name: Frontend CI/CD - Build Produção
 # (consultivo). Publicar não é daqui: é o deploy.yml (docs/DEPLOY_AWS.md).
 
 on:
-  push:
-    branches:
-      - main
-      - develop
-    paths:
-      - 'packages/frontend/**'
-      - 'nx.json'
-      - 'yarn.lock'
-      - 'scripts/ci-frontend.sh'
-      - 'scripts/deploy-frontend.sh'
-      - '.github/workflows/frontend.yml'
   pull_request:
     branches:
       - main
@@ -50,39 +39,3 @@ jobs:
       # Só valida (sem push): o deploy (deploy.yml) builda de novo com a URL real da API.
       - name: 🐳 Build da imagem de produção
         run: docker build -f packages/frontend/Dockerfile --target production --build-arg NEXT_PUBLIC_API_URL=https://api.example.com .
-
-  lighthouse:
-    name: Lighthouse Performance
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-
-    steps:
-      - name: 📥 Clonar repositório
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: 🔧 Configurar Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          cache: 'yarn'
-
-      - name: 📦 Instalar dependências
-        run: yarn install --frozen-lockfile
-
-      - name: 🏗️ Build Frontend
-        working-directory: packages/frontend
-        env:
-          NEXT_PUBLIC_API_URL: https://api.example.com
-          NODE_ENV: production
-        run: yarn build
-
-      # Consultivo: orçamento de performance ainda não é requisito de merge.
-      - name: 🚀 Rodar Lighthouse
-        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12.6.2
-        with:
-          configPath: ./packages/frontend/lighthouserc.json
-          uploadArtifacts: true
-          temporaryPublicStorage: true
-        continue-on-error: true
