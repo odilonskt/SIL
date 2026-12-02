@@ -4,6 +4,7 @@ import { validateEnv } from './env.schema';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+  JWT_COOKIE_ENCRYPTION_KEY: 'synthetic-cookie-key-0123456789abcdef',
   NODE_ENV: 'test',
 };
 

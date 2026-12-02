@@ -20,6 +20,8 @@ const envObjectSchema = z.object({
   DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
   DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
+  // Cifra o JWT no cookie (camada extra). Obrigatória em produção; gere com: openssl rand -hex 32
+  JWT_COOKIE_ENCRYPTION_KEY: z.string().min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -152,15 +154,6 @@ const envObjectSchema = z.object({
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
 
-  ETSY_API_KEY: z.string().optional(),
-
-  TIKTOK_SHOP_APP_KEY: z.string().optional(),
-  TIKTOK_SHOP_APP_SECRET: z.string().optional(),
-
-  JD_UNION_APP_KEY: z.string().optional(),
-  JD_UNION_APP_SECRET: z.string().optional(),
-  JD_UNION_ACCESS_TOKEN: z.string().optional(),
-
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
   TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
@@ -238,6 +231,9 @@ const envObjectSchema = z.object({
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  if (env.NODE_ENV === 'production' && !env.JWT_COOKIE_ENCRYPTION_KEY) {
+    ctx.addIssue({ code: 'custom', path: ['JWT_COOKIE_ENCRYPTION_KEY'], message: 'obrigatório em produção' });
+  }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {
     ctx.addIssue({

@@ -14,8 +14,8 @@ export class TikTokShopController {
 
   @UseGuards(PlanFeatureGuard)
   @Get('connect')
-  connect(@CurrentUser() user: AuthenticatedUser) {
-    return { authorizeUrl: this.service.getAuthorizeUrl(user.userId) };
+  async connect(@CurrentUser() user: AuthenticatedUser) {
+    return { authorizeUrl: await this.service.getAuthorizeUrl(user.userId) };
   }
 
   // Chamado pelo próprio TikTok Shop redirecionando o navegador de volta —
