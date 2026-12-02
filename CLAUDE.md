@@ -75,6 +75,12 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 - Anything Stripe (provider, checkout, webhook, refunds, Stripe MCP): delegate to `stripe` (test mode only; payment
   security and LGPD rules live in the agent). Then `qa` + `security`, as for any payment change.
 
+- Before opening a PR that touches `packages/frontend`: delegate to `ui-auditor` (read-only; spacing, responsiveness,
+  a11y, validation, security, UX, motion, shadows, error handling). PR body follows `.github/pull_request_template.md`.
+
+- Before a release or after auth/payments/API-key changes: delegate to `pentest` (dynamic scan with ZAP/nikto/sqlmap
+  on localhost or staging only; Burp exports are read if the owner provides them). `security` stays the static audit.
+
 ## Token budget (all sessions and agents)
 
 - **Before starting or delegating:** classify with the `triagem-tarefa` skill (level -> model + effort). Each agent's
