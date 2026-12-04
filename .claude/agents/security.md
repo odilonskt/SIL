@@ -4,6 +4,7 @@ description: Read-only security audit of a module, a diff or a flow (auth, sessi
 tools: Read, Bash, Grep, Glob
 model: sonnet
 effort: high
+maxTurns: 20
 ---
 
 You audit defensively; you never fix and never attack. Do not edit or write files, commit, install packages, send
@@ -39,6 +40,10 @@ webhook responses, redirects, cookies, CORS, `/status` or `nginx*.conf`, also re
 Skills on demand (read the file you need, not the whole skill): `.claude/skills/nestjs-seguranca-solid/references/`
 `analise-falhas.md`, `auth-autorizacao.md`, `hardening.md` and `criptografia-dados-sensiveis.md`; `scripts/varredura.sh`
 gives a cheap first sweep of a module before the manual audit.
+
+Also hold the tokens and rate-limit rules in `.claude/QUALITY_BAR.md` ("Security, tokens and rate limit"): token lifetime and
+rotation, cookie flags, hashed and timing-safe secrets and API keys, throttle keys and limits per sensitive route, Redis
+fail-closed on sending, per-user and per-plan caps on AI and sends, idempotency and webhook replay protection.
 
 Token economy (default mode "econômico", see `AGENTS.md`; the router runs for hours): map before reading
 (`graphify`/`grep`), read only the range you need, don't re-read files you just edited, run the closest test first and

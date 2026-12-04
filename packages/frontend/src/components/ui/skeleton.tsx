@@ -9,7 +9,12 @@ function Skeleton({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDiv
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse motion-reduce:animate-none rounded-md bg-muted", className)}
+      className={cn(
+        "relative isolate overflow-hidden animate-pulse motion-reduce:animate-none rounded-md bg-muted",
+        // Brilho que varre o bloco da esquerda para a direita (RTL espelha); parado com movimento reduzido.
+        "after:absolute after:inset-0 after:-translate-x-full after:animate-shimmer after:bg-gradient-to-r after:from-transparent after:via-foreground/[0.06] after:to-transparent rtl:after:translate-x-full rtl:after:bg-gradient-to-l motion-reduce:after:hidden",
+        className
+      )}
       {...props}
     />
   );

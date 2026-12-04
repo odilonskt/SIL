@@ -21,6 +21,7 @@ import {
   SettingsSkeleton,
   StaffAnalyticsSkeleton,
   StaffSupportSkeleton,
+  StepCardsSkeleton,
   TicketsSkeleton,
   UsersSkeleton,
 } from "./page-skeletons";
@@ -37,6 +38,7 @@ const PAGES = {
   CredentialsSkeleton,
   BillingSkeleton,
   BotsSkeleton,
+  StepCardsSkeleton,
   AdminHomeSkeleton,
   UsersSkeleton,
   AdminProductsSkeleton,
@@ -75,13 +77,13 @@ describe("esqueletos de página", () => {
   it("produtos: três métricas em sm:grid-cols-3, filtros e lista", () => {
     const { container } = render(<ProductsSkeleton />);
     expect(container.querySelector(".sm\\:grid-cols-3")).not.toBeNull();
-    expect(container.querySelectorAll(".space-y-3 > .rounded-xl")).toHaveLength(3);
+    expect(container.querySelectorAll(".space-y-3 > .rounded-card")).toHaveLength(3);
   });
 
   it("links de afiliado: duas métricas em sm:grid-cols-2 e cartões com ação", () => {
     const { container } = render(<AffiliateLinksSkeleton />);
     expect(container.querySelector(".sm\\:grid-cols-2")).not.toBeNull();
-    expect(container.querySelectorAll(".space-y-3 > .rounded-xl")).toHaveLength(3);
+    expect(container.querySelectorAll(".space-y-3 > .rounded-card")).toHaveLength(3);
   });
 
   it("dashboard: quatro métricas e o par gráfico + ranking em lg:grid-cols-3", () => {

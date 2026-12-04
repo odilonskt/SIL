@@ -1,5 +1,6 @@
 ---
 name: revisao-regras-backend
+disable-model-invocation: true
 description: Revisa um diff do backend em 3 pontos que o lint não pega - fronteira entre módulos e limite de plano, escopo por dono do recurso e throttle, e teste que não confere o resultado. Use ao revisar PR ou diff que toca packages/backend.
 ---
 

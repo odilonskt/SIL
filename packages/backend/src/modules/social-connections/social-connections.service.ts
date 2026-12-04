@@ -1,6 +1,9 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from 'generated/prisma/client';
-import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
+import {
+  assertConnectionNotInUse,
+  promoteCampaignPrimary,
+} from '../shared/prisma/connection-usage';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -149,6 +152,8 @@ export class SocialConnectionsService {
         userId,
       },
     });
+
+    await promoteCampaignPrimary(this.prisma, userId, connectionId);
 
     return this.prisma.socialConnection.delete({
       where: { id: connectionId },

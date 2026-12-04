@@ -241,6 +241,30 @@ export class PlanAccessService {
   }
 
   /**
+   * Ritmo por canal do plano (#478): posts por canal em 24h (`null` = sem teto) e intervalo mínimo entre posts no
+   * mesmo canal (`null` = vale o padrão do ambiente). Sem assinatura válida: 0 posts/dia, ou seja, recusa.
+   */
+  async getChannelPacing(
+    userId: string,
+  ): Promise<{ maxPostsPerDay: number | null; minIntervalMinutes: number | null }> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        expiresAt: true,
+        plan: { select: { maxPostsPerChannelPerDay: true, minChannelIntervalMinutes: true } },
+      },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription) {
+      return { maxPostsPerDay: 0, minIntervalMinutes: null };
+    }
+    return {
+      maxPostsPerDay: subscription.plan.maxPostsPerChannelPerDay,
+      minIntervalMinutes: subscription.plan.minChannelIntervalMinutes,
+    };
+  }
+
+  /**
    * Tetos do monitor de ofertas no plano do usuário (change add-offer-monitor): quantos monitores e quantas fontes por
    * monitor. Sem assinatura válida é 0, e 0 significa "o plano não inclui": quem chama trata como recusa, nunca como
    * "sem limite".

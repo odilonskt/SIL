@@ -20,6 +20,11 @@ const envObjectSchema = z.object({
   DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(30000),
   DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
+  // Cifra o JWT no cookie (camada extra). Obrigatória em produção; gere com: openssl rand -hex 32
+  JWT_COOKIE_ENCRYPTION_KEY: z
+    .string()
+    .min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres')
+    .optional(),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -47,24 +52,6 @@ const envObjectSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_CALLBACK_URL: z.string().url().optional(),
-
-  MICROSOFT_CLIENT_ID: z.string().optional(),
-  MICROSOFT_CLIENT_SECRET: z.string().optional(),
-  MICROSOFT_CALLBACK_URL: z.string().url().optional(),
-
-  META_APP_ID: z.string().optional(),
-  META_APP_SECRET: z.string().optional(),
-  META_CALLBACK_URL: z.string().url().optional(),
-
-  MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
-  MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
-
-  // Janela (dias) da reconciliação diária de pagamentos com a API do Mercado Pago.
-  // Só lista e registra divergências; nunca corrige valores sozinha.
-  RECONCILE_DAYS: z.preprocess(
-    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
-    z.coerce.number().int().min(1).max(30).default(3),
-  ),
 
   // Idade minima (minutos) de um post SCHEDULED vencido para o sweeper reenfileira-lo (#60).
   SALES_POST_SWEEP_AFTER_MINUTES: z.preprocess(
@@ -138,7 +125,7 @@ const envObjectSchema = z.object({
       .default(10),
   ),
 
-  // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
+  // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
   REDIS_URL: z.string().url().optional(),
@@ -166,30 +153,12 @@ const envObjectSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  // Remetente por fluxo; sem eles vale o MAIL_FROM. Permite subdomínios separados (transacional x marketing).
+  MAIL_FROM_TRANSACTIONAL: z.string().optional(),
+  MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
-
-  EBAY_CLIENT_ID: z.string().optional(),
-  EBAY_CLIENT_SECRET: z.string().optional(),
-
-  ETSY_API_KEY: z.string().optional(),
-
-  ALIEXPRESS_APP_KEY: z.string().optional(),
-  ALIEXPRESS_APP_SECRET: z.string().optional(),
-
-  SHOPEE_AFFILIATE_APP_ID: z.string().optional(),
-  SHOPEE_AFFILIATE_SECRET: z.string().optional(),
-
-  TIKTOK_SHOP_APP_KEY: z.string().optional(),
-  TIKTOK_SHOP_APP_SECRET: z.string().optional(),
-
-  JD_UNION_APP_KEY: z.string().optional(),
-  JD_UNION_APP_SECRET: z.string().optional(),
-  JD_UNION_ACCESS_TOKEN: z.string().optional(),
-
-  RAKUTEN_AFFILIATE_ID: z.string().optional(),
-  RAKUTEN_APPLICATION_ID: z.string().optional(),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -200,9 +169,12 @@ const envObjectSchema = z.object({
   DISCORD_PUBLIC_KEY: z.string().optional(),
   DISCORD_INVITE_URL: z.string().url().optional(),
 
-  ANTHROPIC_API_KEY: z.string().optional(),
+  // Geração de copy por IA: Gemini (Google), único provedor.
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_CONTENT_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
-  AI_CONTENT_MODEL: z.string().min(1).default('claude-opus-5'),
+  // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).
+  AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
@@ -221,7 +193,7 @@ const envObjectSchema = z.object({
   // Timeout (ms) para toda chamada fetch de saida do backend (fetchWithTimeout). Entre 1s e 60s.
   HTTP_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
-  // Omni Z-API (WhatsApp em grupos, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
+  // WhatsApp em grupos por QR Code (Baileys, nao oficial): limites anti-banimento aplicados pelo nosso lado em todo envio.
   // Silencio noturno (horario de Brasilia, inicio inclusivo e fim exclusivo), intervalo minimo entre envios do mesmo
   // canal (+ variacao aleatoria), espera maxima dentro do job antes de adiar e teto por hora por instancia.
   // O teto diario vem do plano (Plan.maxZapiSendsPerDay). Detalhes em docs/ZAPI_WHATSAPP_GRUPOS.md.
@@ -231,6 +203,10 @@ const envObjectSchema = z.object({
   ZAPI_GAP_JITTER_SECONDS: z.coerce.number().int().min(0).max(1800).default(60),
   ZAPI_MAX_WAIT_SECONDS: z.coerce.number().int().min(0).max(120).default(30),
   ZAPI_HOURLY_CAP: z.coerce.number().int().min(1).max(60).default(10),
+  // Regra de conteudo (BR-CHAN-018): o mesmo texto nao repete no mesmo grupo na janela, nem vai a mais de N grupos na janela curta.
+  ZAPI_DUPLICATE_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  ZAPI_SPREAD_MAX_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
+  ZAPI_SPREAD_WINDOW_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
 
   // Monitor de ofertas (change add-offer-monitor). O piso do intervalo para destino WhatsApp NAO tem variavel propria:
   // sai da politica de envio (ZAPI_*). Detalhes e o porque de cada numero: docs/MIGRACAO_MONITOR.md.
@@ -245,7 +221,6 @@ const envObjectSchema = z.object({
   MONITOR_INGEST_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
   MONITOR_MAX_SOURCE_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
   MONITOR_MAX_SCAN_URLS: z.coerce.number().int().min(1).max(50).default(5),
-  MONITOR_WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   MONITOR_OFFER_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   // Scanner de paginas de listagem: nunca baixa pagina de produto de loja (dados vem dos providers oficiais).
   SCAN_MIN_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(15),
@@ -263,6 +238,13 @@ const envObjectSchema = z.object({
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  if (env.NODE_ENV === 'production' && !env.JWT_COOKIE_ENCRYPTION_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['JWT_COOKIE_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {
     ctx.addIssue({

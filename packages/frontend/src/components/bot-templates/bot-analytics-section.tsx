@@ -79,7 +79,7 @@ export function BotAnalyticsSection(): React.JSX.Element {
                 <CardTitle className="text-base">{bot.name}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
-                <dl className="grid grid-cols-3 gap-2">
+                <dl className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
                   <div>
                     <dt className="text-muted-foreground">{t("sent")}</dt>
                     <dd className="text-lg font-semibold">{bot.sent}</dd>

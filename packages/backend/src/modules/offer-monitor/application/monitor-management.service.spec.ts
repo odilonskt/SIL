@@ -2,6 +2,7 @@ import { egressDns } from '../../shared/http/egress-guard';
 import { CreateMonitorInput, MonitorManagementService } from './monitor-management.service';
 import { MonitorLimitsService } from './monitor-limits.service';
 import { AbuseGuardService } from './abuse-guard.service';
+import { GroupListeningService } from './group-listening.service';
 import { NOON } from '../testing/fixtures';
 import {
   FakeAbuseLedger,
@@ -22,6 +23,7 @@ describe('MonitorManagementService (casos de uso do dono)', () => {
   let plans: FakePlans;
   let audit: FakeAudit;
   let service: MonitorManagementService;
+  const listening = { refresh: jest.fn() } as unknown as GroupListeningService;
 
   const input = (over: Partial<CreateMonitorInput> = {}): CreateMonitorInput => ({
     name: 'Ofertas Tech',
@@ -63,6 +65,7 @@ describe('MonitorManagementService (casos de uso do dono)', () => {
       abuse,
       audit,
       policy,
+      listening,
     );
   });
 
@@ -153,7 +156,7 @@ describe('MonitorManagementService (casos de uso do dono)', () => {
         });
       });
 
-      it('grupo de WhatsApp exige o termo de risco da Z-API', async () => {
+      it('grupo de WhatsApp exige o termo de risco do WhatsApp', async () => {
         consent.accepted = false;
         const sources = [{ kind: 'WHATSAPP_GROUP' as const, groupId: '120363111111111111-group' }];
         await expect(service.create('u1', input({ sources }))).rejects.toMatchObject({

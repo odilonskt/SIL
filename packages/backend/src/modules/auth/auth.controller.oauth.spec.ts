@@ -34,7 +34,11 @@ describe('AuthController — callback OAuth e 2FA do login social', () => {
         { provide: AuthService, useValue: authService },
         {
           provide: ConfigService,
-          useValue: { get: jest.fn().mockReturnValue('http://localhost:3000') },
+          useValue: {
+            get: jest.fn((k: string) =>
+              k === 'JWT_COOKIE_ENCRYPTION_KEY' ? undefined : 'http://localhost:3000',
+            ),
+          },
         },
         { provide: TwoFactorService, useValue: { setup: jest.fn(), enable: jest.fn() } },
       ],

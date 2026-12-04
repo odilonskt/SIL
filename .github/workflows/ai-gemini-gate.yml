@@ -1,0 +1,88 @@
+name: Portão Gemini
+
+# O Gemini (Google) revisa o PR antes do CI; se achar problema, corrige e dá push na branch do PR. Quando o CI
+# termina, com tudo verde e o diff sem problemas, ele aprova o PR; CI vermelho volta para a correção (até 2 vezes).
+# NUNCA faz merge. Só PR de branch do próprio repositório (fork não recebe secrets). Código: .github/scripts/gemini-gate.mjs
+#
+# Secrets: GEMINI_API_KEY (sem ela o job pula). GATE_PUSH_TOKEN, opcional: token fine-grained com "Contents: write"
+# neste repositório; sem ele o push da correção usa o GITHUB_TOKEN, que NÃO dispara o CI de novo.
+# Para aprovar, ligue Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# Var opcional: GEMINI_REVIEW_MODEL (padrão gemini-3.5-flash-lite).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: ['Validação de PR', 'Backend CI/CD - Testes e Build']
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+  actions: read
+
+concurrency:
+  group: gemini-gate-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Portão Gemini
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        join(github.event.workflow_run.pull_requests.*.number, '') != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+      MODE: ${{ github.event_name == 'pull_request' && 'antes' || 'depois' }}
+      PR: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch }}
+    steps:
+      - name: ⏭️ Sem GEMINI_API_KEY
+        if: env.HAS_KEY != 'true'
+        run: echo 'GEMINI_API_KEY ausente, portão Gemini pulado.'
+
+      - name: 📥 Clonar a branch do PR
+        if: env.HAS_KEY == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_REF }}
+          fetch-depth: 0
+          token: ${{ secrets.GATE_PUSH_TOKEN || github.token }}
+
+      - name: 🔧 Configurar Node.js
+        if: env.HAS_KEY == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: 🧪 Testes do script
+        if: env.HAS_KEY == 'true'
+        run: node --test .github/scripts/gemini-gate.test.mjs
+
+      - name: 🤖 Gemini revisa, corrige e aprova
+        if: env.HAS_KEY == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_REVIEW_MODEL: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-3.5-flash-lite' }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node .github/scripts/gemini-gate.mjs
+
+      # O run do portão nasce de um workflow_run, então o GitHub não preenche `pull_requests` nele e o gatilho
+      # workflow_run do automerge pula. Por isso, depois de aprovar, o próprio portão pede a decisão do automerge
+      # (que continua recusando se faltar label, CI verde ou aprovação do commit atual).
+      - name: 🔀 Pedir decisão do automerge
+        if: env.HAS_KEY == 'true' && env.MODE == 'depois' && hashFiles('.github/scripts/automerge.mjs') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GATE_PUSH_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: node .github/scripts/automerge.mjs

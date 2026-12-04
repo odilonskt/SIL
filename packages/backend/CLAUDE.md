@@ -8,8 +8,8 @@ Loaded when working in `packages/backend`. Repo-wide rules are in the root `CLAU
 yarn dev                                   # nest start --watch (:3001)
 yarn type-check                            # tsc --noEmit
 yarn test                                  # unit tests (Jest, rootDir = src)
-yarn test --testPathPattern=<name>         # one spec file (Jest 29: singular flag; the plural one is ignored and runs everything)
-yarn test --testPathPattern=<name> -t "<title>"  # one describe/it by title (no match = exit 0, all skipped)
+yarn test --testPathPatterns=<name>        # one spec file (Jest 30: plural flag; the singular one errors out)
+yarn test --testPathPatterns=<name> -t "<title>"  # one describe/it by title (no match = exit 0, all skipped)
 yarn test:e2e                              # jest --config ./test/jest-e2e.json (test/ is E2E only)
 yarn prisma:generate                       # re-run after every schema.prisma change
 ```
@@ -43,7 +43,7 @@ extend an existing service instead of reimplementing its rules.
 
 ## Domain notes
 
-- **Auth**: JWT, Google/Microsoft/Facebook OAuth strategies, local email/password, TOTP 2FA (`two-factor.service.ts`).
+- **Auth**: JWT, Google-only OAuth strategy, local email/password, TOTP 2FA (`two-factor.service.ts`).
   RBAC via `RolesGuard` + `@Roles()`; roles are always checked server-side.
 - **Marketplace**: `MarketplaceProvider` interface (`generateAffiliateLink`, `validateProductUrl`), one adapter per
   marketplace in `providers/`, resolved by `marketplace-provider.registry.ts`; many Awin retailers go through
@@ -52,13 +52,16 @@ extend an existing service instead of reimplementing its rules.
 - **Automation**: `automation-pipeline.service.ts` orchestrates; one publisher per channel in `publishers/` behind
   `social-publisher.interface.ts` and `publisher-registry.service.ts`; BullMQ dispatch in `queue/`. Jobs must be
   idempotent (BullMQ retries). `guards/plan-feature.guard.ts` gates by plan.
-- **WhatsApp**: no unofficial automation (whatsapp-web.js, Baileys, venom, WPPConnect, WAHA, Whapi): official Cloud API
-  or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **One
-  owner-approved exception:** groups via Omni Z-API (`WHATSAPP_ZAPI`), module `modules/zapi/` (DDD layers: `domain`,
-  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, declared bot admin + admins-only
-  group, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Owner-approved since 2026-11-18: monitoring WhatsApp groups
+- **WhatsApp**: no unofficial automation (whatsapp-web.js, venom, WPPConnect, WAHA, Whapi): official Cloud API
+  or the assisted mode only (`WHATSAPP_ASSISTED`, `wa.me` deep link); limits in `docs/WHATSAPP_LIMITES.md`. **The only
+  owner-approved exception is module `modules/zapi/`:** Baileys (QR Code) for groups (`WHATSAPP_ZAPI`), one session per
+  user, encrypted in Redis (DDD layers: `domain`,
+  `application`, `infrastructure`, `presentation`), routes only under `/zapi`, opt-in risk term, bot admin + admins-only group
+  verified from WhatsApp, anti-ban limits; see `docs/ZAPI_WHATSAPP_GRUPOS.md`. Owner-approved since 2026-11-18: monitoring WhatsApp groups
   and page scanning for offers (`modules/offer-monitor/`, change `add-offer-monitor`), always behind the same anti-ban limits; the
-  scanner never fetches store product pages (data comes from the official provider APIs) and stops at the first CAPTCHA or block.
+  monitor never fetches store product pages (BR-MON-006; its data comes from the official provider APIs) and stops at the first CAPTCHA or block.
+  Only the preview of a link the user pasted reads the product page (`marketplace/product-page-scanner.service.ts`): allowed store domains only,
+  after the official API, via the shared polite fetch `shared/http/polite-fetch.ts`.
 - **Shared**: `shared/prisma/prisma.service.ts` is the only Prisma client. `shared/plan-access/plan-access.service.ts`
   centralizes plan limits (`assertUserActive`, `hasApiAccess`): route plan-gated logic through it.
   `shared/crypto/credential-crypto.service.ts` encrypts stored third-party credentials;

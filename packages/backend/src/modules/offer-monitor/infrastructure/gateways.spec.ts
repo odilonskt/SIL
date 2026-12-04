@@ -44,11 +44,12 @@ describe('ProviderStoreLinkFilter', () => {
 
 describe('ProviderOfferFactsGateway (dados só da API oficial do provider)', () => {
   const shortLinks = { resolve: jest.fn() };
+  const tags = { getDecryptedTag: jest.fn().mockResolvedValue(null) };
   const build = (reg = registry()) =>
-    new ProviderOfferFactsGateway(reg as never, shortLinks as never);
+    new ProviderOfferFactsGateway(reg as never, shortLinks as never, tags as never);
 
   it('loja reconhecida: devolve os dados oficiais e a URL do produto', async () => {
-    expect(await build().lookup('https://shopee.com.br/p-i.1.2')).toEqual({
+    expect(await build().lookup('https://shopee.com.br/p-i.1.2', 'u1')).toEqual({
       ok: true,
       productUrl: 'https://shopee.com.br/p-i.1.2',
       facts: {
@@ -64,24 +65,24 @@ describe('ProviderOfferFactsGateway (dados só da API oficial do provider)', () 
 
   it('link encurtado: resolve, detecta a loja e usa a URL FINAL', async () => {
     shortLinks.resolve.mockResolvedValue('https://shopee.com.br/p-i.1.2');
-    const result = await build().lookup('https://shope.ee/abc');
+    const result = await build().lookup('https://shope.ee/abc', 'u1');
     expect(result).toMatchObject({ ok: true, productUrl: 'https://shopee.com.br/p-i.1.2' });
   });
 
   it('encurtador que não leva a uma loja, ou domínio desconhecido: UNSUPPORTED_STORE', async () => {
     shortLinks.resolve.mockResolvedValue(null);
-    expect(await build().lookup('https://shope.ee/x')).toEqual({
+    expect(await build().lookup('https://shope.ee/x', 'u1')).toEqual({
       ok: false,
       reason: 'UNSUPPORTED_STORE',
     });
-    expect(await build().lookup('https://site-qualquer.com/p')).toEqual({
+    expect(await build().lookup('https://site-qualquer.com/p', 'u1')).toEqual({
       ok: false,
       reason: 'UNSUPPORTED_STORE',
     });
   });
 
   it('URL inválida: INVALID_URL', async () => {
-    expect(await build().lookup('lixo')).toEqual({ ok: false, reason: 'INVALID_URL' });
+    expect(await build().lookup('lixo', 'u1')).toEqual({ ok: false, reason: 'INVALID_URL' });
   });
 
   it('loja reconhecida mas sem consulta oficial (Amazon sem credencial, Awin): PRODUCT_UNAVAILABLE, nunca raspa', async () => {
@@ -92,7 +93,7 @@ describe('ProviderOfferFactsGateway (dados só da API oficial do provider)', () 
         },
       }),
     });
-    expect(await build(reg).lookup('https://www.amazon.com.br/dp/B0X')).toEqual({
+    expect(await build(reg).lookup('https://www.amazon.com.br/dp/B0X', 'u1')).toEqual({
       ok: false,
       reason: 'PRODUCT_UNAVAILABLE',
     });
@@ -106,7 +107,7 @@ describe('ProviderOfferFactsGateway (dados só da API oficial do provider)', () 
         },
       }),
     });
-    expect(await build(reg).lookup('https://shopee.com.br/p-i.1.2')).toEqual({
+    expect(await build(reg).lookup('https://shopee.com.br/p-i.1.2', 'u1')).toEqual({
       ok: false,
       reason: 'PRODUCT_UNAVAILABLE',
     });

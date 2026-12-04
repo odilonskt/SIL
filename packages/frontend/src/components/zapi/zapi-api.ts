@@ -8,16 +8,14 @@ import type {
   VerifyResult,
   ZapiConnection,
   ZapiConsent,
-  ZapiChannelAuth,
+  ZapiGroupItem,
   ZapiLimits,
 } from "./zapi-types";
 
-/** Grupo a conectar e as duas confirmações do cliente (o Omni não deixa o sistema conferir). */
+/** Grupo a conectar: o backend confere no WhatsApp se o número é admin e se só admins enviam. */
 export interface GroupInput {
   label: string;
   groupId: string;
-  botIsAdmin: boolean;
-  adminOnlyMessages: boolean;
 }
 
 /** Chamadas de `/zapi/*`. Um só lugar: a tela não monta URL nem corpo por conta própria. */
@@ -26,17 +24,17 @@ export const zapiApi = {
   acceptConsent: () =>
     api.post<ZapiConsent>("/zapi/consent", { acceptRisks: true }).then((r) => r.data),
   getLimits: () => api.get<ZapiLimits>("/zapi/limits").then((r) => r.data),
-  pairing: (auth: ZapiChannelAuth) =>
-    api.post<PairingResult>("/zapi/instance/pairing", auth).then((r) => r.data),
-  connectGroup: (auth: ZapiChannelAuth, input: GroupInput) =>
-    api.post<ZapiConnection>("/zapi/connections", { ...auth, ...input }).then((r) => r.data),
+  pairing: () => api.post<PairingResult>("/zapi/instance/pairing").then((r) => r.data),
+  connectGroup: (input: GroupInput) =>
+    api.post<ZapiConnection>("/zapi/connections", input).then((r) => r.data),
+  listGroups: () => api.get<ZapiGroupItem[]>("/zapi/groups").then((r) => r.data),
   listConnections: () => api.get<ZapiConnection[]>("/zapi/connections").then((r) => r.data),
   verifyConnection: (id: string) =>
     api.post<VerifyResult>(`/zapi/connections/${id}/verify`).then((r) => r.data),
   removeConnection: (id: string) => api.delete(`/zapi/connections/${id}`).then(() => undefined),
 };
 
-/** Confirmações que faltaram (bot admin, só-admin-fala) que o backend manda no 422 da conexão. */
+/** Condições que o grupo não cumpre (não é admin, qualquer um fala, não achado): o 422 da conexão. */
 export function getGroupProblems(error: unknown): GroupProblem[] {
   if (!axios.isAxiosError<{ problems?: GroupProblem[] }>(error) || error.response?.status !== 422) {
     return [];

@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { assertConnectionNotInUse } from './connection-usage';
+import { assertConnectionNotInUse, promoteCampaignPrimary } from './connection-usage';
 
 describe('assertConnectionNotInUse (#70)', () => {
   const build = (scheduledTargets = 0, activeCampaigns = 0, activeMonitors = 0) => ({
@@ -40,5 +40,53 @@ describe('assertConnectionNotInUse (#70)', () => {
     expect(prisma.offerMonitor.count).toHaveBeenCalledWith({
       where: { destinationConnectionId: 'c1', userId: 'user-1', status: 'ACTIVE' },
     });
+  });
+});
+
+describe('promoteCampaignPrimary (#478)', () => {
+  it('promove outro canal a principal das campanhas do usuário que têm mais canais', async () => {
+    const tx = {
+      campaign: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'camp-1', channels: [{ connectionId: 'b' }] },
+          { id: 'camp-2', channels: [{ connectionId: 'c' }] },
+        ]),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+
+    await promoteCampaignPrimary(tx as never, 'user-1', 'a');
+
+    expect(tx.campaign.findMany).toHaveBeenCalledWith({
+      where: {
+        userId: 'user-1',
+        connectionId: 'a',
+        channels: { some: { connectionId: { not: 'a' } } },
+      },
+      select: {
+        id: true,
+        channels: {
+          where: { connectionId: { not: 'a' } },
+          select: { connectionId: true },
+          take: 1,
+        },
+      },
+    });
+    expect(tx.campaign.update).toHaveBeenCalledWith({
+      where: { id: 'camp-1' },
+      data: { connectionId: 'b' },
+    });
+    expect(tx.campaign.update).toHaveBeenCalledWith({
+      where: { id: 'camp-2' },
+      data: { connectionId: 'c' },
+    });
+  });
+
+  it('não mexe em nada quando a conexão é o único canal (a campanha segue sendo apagada)', async () => {
+    const tx = { campaign: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() } };
+
+    await promoteCampaignPrimary(tx as never, 'user-1', 'a');
+
+    expect(tx.campaign.update).not.toHaveBeenCalled();
   });
 });

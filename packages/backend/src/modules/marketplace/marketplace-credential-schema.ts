@@ -57,29 +57,72 @@ const AWIN_FIELDS: CredentialField[] = [
   },
 ];
 
-const COMING_SOON = new Set<Marketplace>([Marketplace.TIKTOK_SHOP, Marketplace.LAZADA]);
+const ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 
-const PLAIN = new Set<Marketplace>([
-  Marketplace.MERCADO_LIVRE,
-  Marketplace.AMAZON,
-  Marketplace.ALIEXPRESS,
-  Marketplace.SHOPEE,
-  Marketplace.EBAY,
-  Marketplace.ETSY,
-  Marketplace.JD_COM,
-  Marketplace.RAKUTEN,
-]);
+// Chave por usuário (BR-MKT-002): cada um cadastra as suas; nada vem do env da plataforma.
+const idField = (
+  key: string,
+  label: string,
+  secret: boolean,
+  maxLength: number,
+  required = true,
+): CredentialField => ({ key, label, required, secret, pattern: ID_PATTERN, maxLength });
 
-/** Só o formato JSON (Awin) tem verificação remota; os demais apenas montam a URL, sem API para checar a tag. */
+const OWN_API_FIELDS: Partial<Record<Marketplace, CredentialField[]>> = {
+  [Marketplace.SHOPEE]: [
+    idField('appId', 'App ID', false, 64),
+    idField('secret', 'Secret', true, 128),
+  ],
+  [Marketplace.ALIEXPRESS]: [
+    idField('appKey', 'App Key', false, 64),
+    idField('appSecret', 'App Secret', true, 128),
+    // Opcional: sem ele o link usa o rastreio 'default' do portal.
+    idField('trackingId', 'Tracking ID', false, 64, false),
+  ],
+  [Marketplace.EBAY]: [
+    idField('clientId', 'Client ID', false, 128),
+    idField('clientSecret', 'Client Secret', true, 128),
+  ],
+  [Marketplace.RAKUTEN]: [
+    idField('affiliateId', 'ID de afiliado', false, 100),
+    idField('applicationId', 'Application ID', true, 100),
+  ],
+  // App próprio do usuário no TikTok Shop Partner Center; o token OAuth vem do fluxo /automation/tiktok.
+  [Marketplace.TIKTOK_SHOP]: [
+    idField('appKey', 'App Key', false, 64),
+    idField('appSecret', 'App Secret', true, 128),
+  ],
+  [Marketplace.ETSY]: [idField('apiKey', 'API Key (keystring)', true, 128)],
+  [Marketplace.JD_COM]: [
+    idField('appKey', 'App Key', false, 64),
+    idField('appSecret', 'App Secret', true, 128),
+    idField('accessToken', 'Access Token', true, 128),
+    idField('unionId', 'Union ID', false, 64),
+  ],
+};
+
+const COMING_SOON = new Set<Marketplace>([Marketplace.LAZADA]);
+
+const PLAIN = new Set<Marketplace>([Marketplace.MERCADO_LIVRE, Marketplace.AMAZON]);
+
+/** Só a Awin tem verificação remota; as chaves próprias (Shopee, AliExpress, eBay, Rakuten, Etsy, JD) não chamam API ao salvar. */
 export function hasRemoteVerification(marketplace: Marketplace): boolean {
   const schema = getCredentialSchema(marketplace);
-  return schema.availability === 'available' && schema.format === 'json';
+  return (
+    schema.availability === 'available' &&
+    schema.format === 'json' &&
+    !(marketplace in OWN_API_FIELDS)
+  );
 }
 
 /** Esquema de credenciais do usuário por marketplace (a credencial da plataforma fica em env). */
 export function getCredentialSchema(marketplace: Marketplace): CredentialSchema {
   if (COMING_SOON.has(marketplace)) {
     return { availability: 'coming_soon', format: 'plain', fields: [] };
+  }
+  const own = OWN_API_FIELDS[marketplace];
+  if (own) {
+    return { availability: 'available', format: 'json', fields: own };
   }
   if (PLAIN.has(marketplace)) {
     return { availability: 'available', format: 'plain', fields: [TAG_FIELD] };

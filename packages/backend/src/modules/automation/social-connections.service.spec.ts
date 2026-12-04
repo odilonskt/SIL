@@ -17,8 +17,8 @@ interface PrismaMock {
     updateMany: jest.Mock;
     deleteMany: jest.Mock;
   };
-  salesPostTarget: { count: jest.Mock };
-  campaign: { count: jest.Mock };
+  salesPostTarget: { count: jest.Mock; updateMany: jest.Mock };
+  campaign: { count: jest.Mock; findMany: jest.Mock; update: jest.Mock };
   offerMonitor: { count: jest.Mock };
   auditLog: { create: jest.Mock };
   $transaction: jest.Mock;
@@ -43,7 +43,11 @@ describe('SocialConnectionsService', () => {
         count: jest.fn().mockResolvedValue(0),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      campaign: { count: jest.fn().mockResolvedValue(0) },
+      campaign: {
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn(),
+      },
       offerMonitor: { count: jest.fn().mockResolvedValue(0) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
@@ -274,6 +278,23 @@ describe('SocialConnectionsService', () => {
       expect(prisma.salesPostTarget.updateMany).not.toHaveBeenCalled();
     });
 
+    it('promove outro canal a principal antes de apagar a conexão (#478)', async () => {
+      prisma.socialConnection.deleteMany.mockResolvedValue({ count: 1 });
+      prisma.campaign.findMany.mockResolvedValue([
+        { id: 'camp-1', channels: [{ connectionId: 'b' }] },
+      ]);
+
+      await service.remove('user-1', 'c1');
+
+      expect(prisma.campaign.update).toHaveBeenCalledWith({
+        where: { id: 'camp-1' },
+        data: { connectionId: 'b' },
+      });
+      expect(prisma.campaign.update.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.socialConnection.deleteMany.mock.invocationCallOrder[0],
+      );
+    });
+
     it('lança 404 ao tentar remover conexão de outro usuário', async () => {
       prisma.socialConnection.deleteMany.mockResolvedValue({ count: 0 });
 
@@ -309,6 +330,24 @@ describe('SocialConnectionsService', () => {
           where: { connectionId: 'c1', userId: 'user-1', status: 'ACTIVE' },
         });
       });
+    });
+  });
+
+  describe('findAll: filtro por plataforma no servidor', () => {
+    it('sem plataforma, lista todos os canais do dono', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([]);
+      await service.findAll('user-1');
+      expect(prisma.socialConnection.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-1' } }),
+      );
+    });
+
+    it('com plataforma, o filtro vai para o banco (nunca filtrado no cliente)', async () => {
+      prisma.socialConnection.findMany.mockResolvedValue([]);
+      await service.findAll('user-1', 'DISCORD');
+      expect(prisma.socialConnection.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-1', platform: 'DISCORD' } }),
+      );
     });
   });
 

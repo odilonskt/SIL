@@ -4,6 +4,7 @@ import { validateEnv } from './env.schema';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
+  JWT_COOKIE_ENCRYPTION_KEY: 'synthetic-cookie-key-0123456789abcdef',
   NODE_ENV: 'test',
 };
 
@@ -59,17 +60,19 @@ describe('validateEnv', () => {
     });
   });
 
-  describe('AI_CONTENT_MODEL', () => {
-    it('ausente vira claude-opus-5', () => {
-      expect(validateEnv({ ...base }).AI_CONTENT_MODEL).toBe('claude-opus-5');
+  describe('GEMINI_CONTENT_MODEL', () => {
+    it('ausente vira gemini-3.5-flash-lite', () => {
+      expect(validateEnv({ ...base }).GEMINI_CONTENT_MODEL).toBe('gemini-3.5-flash-lite');
     });
     it('aceita valor customizado', () => {
-      expect(validateEnv({ ...base, AI_CONTENT_MODEL: 'claude-sonnet-5' }).AI_CONTENT_MODEL).toBe(
-        'claude-sonnet-5',
-      );
+      expect(
+        validateEnv({ ...base, GEMINI_CONTENT_MODEL: 'gemini-3.5-pro' }).GEMINI_CONTENT_MODEL,
+      ).toBe('gemini-3.5-pro');
     });
     it('rejeita string vazia citando a variavel', () => {
-      expect(() => validateEnv({ ...base, AI_CONTENT_MODEL: '' })).toThrow(/AI_CONTENT_MODEL/);
+      expect(() => validateEnv({ ...base, GEMINI_CONTENT_MODEL: '' })).toThrow(
+        /GEMINI_CONTENT_MODEL/,
+      );
     });
   });
 

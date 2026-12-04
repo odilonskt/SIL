@@ -1,18 +1,18 @@
-import {
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { SocialPlatform } from '../../../../generated/prisma/client';
 import { SUPPORTED_AI_LOCALES, SupportedAiLocale } from '../utils/ai-locales';
 
 const SOCIAL_PLATFORMS = Object.values(SocialPlatform);
+
+// Lista fechada: o tom vai no system prompt, então nunca texto livre do usuário.
+export const AI_TONES = [
+  'descontraído',
+  'profissional',
+  'urgente',
+  'entusiasmado',
+  'informativo',
+] as const;
+export type AiTone = (typeof AI_TONES)[number];
 
 export class GenerateAiCopyDto {
   @IsUUID()
@@ -26,9 +26,8 @@ export class GenerateAiCopyDto {
   locale: SupportedAiLocale;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  tone?: string;
+  @IsIn(AI_TONES)
+  tone?: AiTone;
 
   @IsInt()
   @Min(1)

@@ -42,25 +42,23 @@ Limites do modo assistido:
 - Não há "descartar": um destino assistido sem confirmação fica `ASSISTED`.
 - Conta na cota de publicações do plano como qualquer outro destino (BR-CHAN-014).
 
-## Omni Z-API: grupos que o afiliado já tem (exceção opt-in, 2026-11-18)
+## Baileys (QR Code): grupos que o afiliado já tem (exceção opt-in, 2026-11-18; provedor trocado em 2026-11-27)
 
 O modo assistido não publica sozinho. Para quem quer automação em **grupos existentes**, o dono decidiu abrir **uma
-exceção**: o canal de WhatsApp por QR Code do Omni Z-API (não oficial), só por opt-in com termo de risco, só com o canal
-e a Secret Key do próprio cliente, só em grupo onde o número é administrador e **só administradores falam**
-(**declarado pelo cliente**: o Omni não permite ao sistema conferir), e com limites anti-banimento. Tudo em
+exceção**: WhatsApp por QR Code com a biblioteca Baileys (não oficial), rodando no backend, uma sessão por usuário. Só
+por opt-in com termo de risco, só em grupo onde o número é administrador e **só administradores falam**
+(**declarado pelo cliente**: o sistema não consegue conferir), e com limites anti-banimento. Tudo em
 [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md). O risco de banimento do número é do cliente e está nos termos
 (`/terms`, seção 13).
 
-## Continua fora do projeto, por regra
+## Outras bibliotecas
 
-Nenhuma biblioteca ou serviço de automação não oficial do WhatsApp entra **por conta própria** no projeto:
-whatsapp-web.js, Baileys, venom-bot, WPPConnect, WAHA, Whapi e afins. A **única** integração não oficial permitida é o
-Omni Z-API, pelo módulo `modules/zapi`, atrás do aceite do termo de risco. **Ler ou monitorar conversas de grupos**
-(o "monitor de grupos" de concorrentes) segue proibido, com ou sem o Omni Z-API. Verificação (o Omni Z-API é HTTP, não aparece no
-`package.json`):
+O Baileys é o cliente não oficial do projeto, dentro do módulo `modules/zapi`, atrás do aceite do termo de risco e dos
+limites anti-banimento (seção acima). Outras bibliotecas ou serviços não oficiais (whatsapp-web.js, venom-bot,
+WPPConnect, WAHA, Whapi) não entram: trocar de cliente é uma decisão do dono, feita no `ZapiGateway`. O monitor de
+grupos tem módulo, opt-in e limites próprios (`add-offer-monitor`). Verificação (as duas saídas têm de ser vazias):
 
 ```bash
-grep -rniE "whatsapp-web|baileys|venom-bot|wppconnect|waha|whapi" packages/*/package.json
+grep -rniE "whatsapp-web|venom-bot|wppconnect|waha|whapi" packages/*/package.json
+grep -rln "from 'baileys'" packages/backend/src | grep -v modules/zapi/
 ```
-
-A saída tem de ser vazia.

@@ -26,6 +26,7 @@ projeto-feedback-prod/
 | -------------- | ---------------------------- | --------------------------------------------------- |
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
+| `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco
@@ -53,7 +54,9 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
-| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-opus-5` |
+| `GEMINI_API_KEY` | Chave do Gemini (Google), só no servidor. Sem ela a geração de copy por IA responde "indisponível" | vazio |
+| `GEMINI_CONTENT_MODEL` | Modelo do Gemini usado na geração de copy por IA. Confira o id vigente no console do Google | `gemini-3.5-flash-lite` |
+| `AI_CACHE_TTL_SECONDS` | Tempo em segundos que o texto de IA gerado fica em cache por usuário, produto e parâmetros (60 a 86400) | `3600` |
 | `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
 | `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |
@@ -61,11 +64,14 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
-| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno do WhatsApp em grupos (Omni Z-API) em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite) | `22` / `7` |
-| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesmo canal do Omni Z-API (30 a 3600 s) | `90` |
+| `ZAPI_QUIET_START_HOUR` / `ZAPI_QUIET_END_HOUR` | Silêncio noturno do WhatsApp em grupos (Baileys, QR Code) em horário de Brasília (0 a 23; início inclusive, fim exclusive; 22 e 7 atravessam a meia-noite). `0` e `0` desligam o silêncio, **só para teste local**; nunca em produção (proteção contra banimento do número) | `22` / `7` |
+| `ZAPI_MIN_GAP_SECONDS` | Intervalo mínimo entre dois envios da mesma conexão de WhatsApp em grupos (30 a 3600 s) | `90` |
 | `ZAPI_GAP_JITTER_SECONDS` | Variação aleatória somada ao intervalo (0 a 1800 s) | `60` |
 | `ZAPI_MAX_WAIT_SECONDS` | Espera máxima dentro do job pelo intervalo; acima disso o envio é adiado com retry (0 a 120 s) | `30` |
-| `ZAPI_HOURLY_CAP` | Teto de envios por hora por canal do Omni Z-API (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
+| `ZAPI_HOURLY_CAP` | Teto de envios por hora por conexão de WhatsApp em grupos (1 a 60). O teto diário vem do plano (`Plan.maxZapiSendsPerDay`). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `10` |
+| `ZAPI_DUPLICATE_WINDOW_HOURS` | Janela em que o mesmo texto não vai duas vezes ao mesmo grupo (1 a 168 h). Ver `docs/ZAPI_WHATSAPP_GRUPOS.md` | `24` |
+| `ZAPI_SPREAD_MAX_GROUPS` | Quantos grupos diferentes do mesmo número podem receber o mesmo texto na janela abaixo (1 a 20) | `3` |
+| `ZAPI_SPREAD_WINDOW_MINUTES` | Janela do limite acima (5 a 1440 min) | `60` |
 | `MONITOR_MIN_INTERVAL_SECONDS` | Piso do intervalo do monitor quando o destino NÃO é WhatsApp (60 a 86400 s). Para WhatsApp o piso sai das variáveis `ZAPI_*`: `max(MIN_GAP + JITTER, ceil(3600 / HOURLY_CAP))`. Ver `docs/MIGRACAO_MONITOR.md` | `300` |
 | `MONITOR_QUEUE_MAX` | Ofertas esperando vez por monitor (1 a 200); ao encher, a mais antiga é descartada. Ver `docs/MIGRACAO_MONITOR.md` | `20` |
 | `MONITOR_OFFER_TTL_MINUTES` | Validade de uma oferta na fila (5 a 1440 min); vencida não é publicada. Ver `docs/MIGRACAO_MONITOR.md` | `120` |
@@ -77,7 +83,6 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MONITOR_INGEST_PER_MINUTE` | Mensagens de grupo processadas por minuto e por grupo; o excesso é ignorado (1 a 600). Ver `docs/MIGRACAO_MONITOR.md` | `30` |
 | `MONITOR_MAX_SOURCE_GROUPS` | Grupos de origem por monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
 | `MONITOR_MAX_SCAN_URLS` | Páginas de listagem por monitor (1 a 50). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
-| `MONITOR_WEBHOOK_TOLERANCE_SECONDS` | Diferença máxima de relógio aceita na assinatura do webhook do Omni, contra replay (30 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `300` |
 | `MONITOR_OFFER_RETENTION_DAYS` | Retenção das ofertas do monitor (1 a 365 dias); só URL e hash, nunca texto de terceiros. Ver `docs/MIGRACAO_MONITOR.md` | `30` |
 | `SCAN_MIN_INTERVAL_MINUTES` | Intervalo mínimo entre duas leituras da mesma página de listagem (5 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `15` |
 | `SCAN_HOST_MIN_GAP_SECONDS` | Intervalo mínimo entre duas leituras do mesmo site, de qualquer usuário (10 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
@@ -88,8 +93,6 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `PRODUCT_CHECK_ENABLED` | Liga a conferência de preço e estoque antes de publicar (#555); `false` desliga | `true` |
 | `PRODUCT_PRICE_TOLERANCE_PERCENT` | Alta de preço (%) acima do preço de referência do produto que impede o envio (0 a 100) | `5` |
 | `PRODUCT_CHECK_TIMEOUT_MS` | Tempo máximo (ms) da consulta ao marketplace; estourou, publica como sempre (500 a 15000) | `4000` |
-| `MERCADOPAGO_ACCESS_TOKEN` | Token de acesso do Mercado Pago; sem ele, checkout/webhook `mercadopago` respondem `503` | — (opcional) |
-| `MERCADOPAGO_WEBHOOK_SECRET` | Segredo do painel de Webhooks do Mercado Pago (verificação `x-signature`) | — (opcional) |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |
 | `TELEGRAM_WEBHOOK_SECRET` | Segredo do webhook `POST /telegram-bot/webhook` (cabeçalho `x-telegram-bot-api-secret-token`, mesmo valor do `secret_token` do `setWebhook`). Com `TELEGRAM_BOT_TOKEN` definido exige **32+ caracteres** (`openssl rand -hex 32`) e é obrigatório em produção: o boot falha se faltar ou for curto. IP com 10 ou mais segredos inválidos em 15 min recebe `429` (contador no Redis) | — (opcional sem o bot) |
 | `STRIPE_SECRET_KEY` | Chave secreta da Stripe (`sk_test_*` ou `sk_live_*`, sem diferença de comportamento; validada no boot); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
@@ -105,7 +108,6 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que
 > o virada de mês não dependa do fuso do host/container.
-| `RECONCILE_DAYS` | Janela (dias) da reconciliação diária de pagamentos com a API do Mercado Pago (job BullMQ às 06:00 UTC; só agenda com `MERCADOPAGO_ACCESS_TOKEN`); inteiro de 1 a 30; só registra divergências, nunca corrige | `3` |
 | `REFERRAL_DISCOUNT_PERCENT` | Desconto (%) na primeira compra de quem se cadastrou com código de indicação; inteiro de 1 a 50, calculado só no servidor | `10` |
 | `BILLING_SUBSCRIPTION_EXPIRY_WARNING_DAYS` | Dias de antecedência do aviso de assinatura prestes a vencer (job diário `billing-email-scheduler`); inteiro positivo | `3` |
 

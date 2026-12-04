@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getApiErrorMessage } from "@/lib/errors";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
+import { useFocusOnError } from "@/lib/use-focus-on-error";
 
 import { zapiApi } from "./zapi-api";
 import { ZapiConnectionsCard } from "./zapi-connections-card";
@@ -13,18 +17,24 @@ import { ZapiConsentCard } from "./zapi-consent-card";
 import { ZapiGroupsCard } from "./zapi-groups-card";
 import { ZapiLimitsCard } from "./zapi-limits-card";
 import { ZapiPairingCard } from "./zapi-pairing-card";
-import type { ZapiConnection, ZapiConsent, ZapiChannelAuth, ZapiLimits } from "./zapi-types";
+import type { ZapiConnection, ZapiConsent, ZapiLimits } from "./zapi-types";
 
 /**
- * Tela "WhatsApp em grupos (Z-API)": termo de risco, QR Code, grupo e conexões. Só orquestra os cartões; as regras
+ * Tela "WhatsApp em grupos (QR Code)": termo de risco, QR Code, grupo e conexões. Só orquestra os cartões; as regras
  * (bot admin, só-admin-fala, limites) ficam no backend. As credenciais da instância vivem só em memória.
  */
 export function ZapiWhatsappPage(): React.JSX.Element {
+  const t = useTranslations("Zapi");
+  const tStates = useTranslations("States");
   const [consent, setConsent] = useState<ZapiConsent | null>(null);
   const [limits, setLimits] = useState<ZapiLimits | null>(null);
   const [connections, setConnections] = useState<ZapiConnection[]>([]);
-  const [auth, setAuth] = useState<ZapiChannelAuth | null>(null);
+  const [paired, setPaired] = useState(false);
   const [error, setError] = useState("");
+  // 403 ao carregar = o plano não inclui o recurso: aviso calmo com caminho para assinar, não um erro.
+  const [planBlocked, setPlanBlocked] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const errorRef = useFocusOnError<HTMLDivElement>(error);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,20 +47,46 @@ export function ZapiWhatsappPage(): React.JSX.Element {
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, "Erro ao carregar a conexão com o WhatsApp"));
+        if (cancelled) {
+          return;
+        }
+        if (getApiErrorStatus(err) === 403) {
+          setPlanBlocked(true);
+        } else {
+          setError(getApiErrorMessage(err, t("loadError")));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt, t]);
+
+  const retry = () => {
+    setError("");
+    setAttempt((current) => current + 1);
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {planBlocked && (
+        <Alert variant="warning" role="status">
+          <AlertDescription className="space-y-3">
+            <p className="font-medium">{t("planTitle")}</p>
+            <p>{t("planBody")}</p>
+            <Link href="/settings/billing" className={buttonVariants({ size: "sm" })}>
+              {t("seePlans")}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
       {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+        <Alert ref={errorRef} tabIndex={-1} variant="destructive">
+          <AlertDescription className="space-y-3">
+            <p>{error}</p>
+            <Button type="button" variant="outline" size="sm" onClick={retry}>
+              {t("retry")}
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
       <p className="text-sm text-muted-foreground">
@@ -60,21 +96,24 @@ export function ZapiWhatsappPage(): React.JSX.Element {
         </Link>
         .
       </p>
-      {consent && <ZapiConsentCard consent={consent} onAccepted={setConsent} />}
-      <ZapiPairingCard
-        enabled={consent?.accepted === true}
-        onConnected={(connectedAuth) => setAuth(connectedAuth)}
-      />
-      {consent?.accepted && (
-        <ZapiGroupsCard
-          auth={auth}
-          onConnected={(connection) => setConnections((current) => [connection, ...current])}
-        />
+      {!consent && !error && !planBlocked && (
+        <SkeletonRegion label={tStates("loading")}>
+          <Skeleton className="h-52 w-full" />
+        </SkeletonRegion>
       )}
-      <ZapiConnectionsCard
-        connections={connections}
-        onRemoved={(id) => setConnections((current) => current.filter((c) => c.id !== id))}
-      />
+      {consent && (
+        <>
+          <ZapiConsentCard consent={consent} onAccepted={setConsent} />
+          <ZapiPairingCard enabled={consent.accepted} onConnected={() => setPaired(true)} />
+          {consent.accepted && (
+            <ZapiGroupsCard
+              paired={paired}
+              onConnected={(connection) => setConnections((current) => [connection, ...current])}
+            />
+          )}
+        </>
+      )}
+      {!planBlocked && <ZapiConnectionsCard connections={connections} />}
       {limits && <ZapiLimitsCard limits={limits} />}
     </div>
   );

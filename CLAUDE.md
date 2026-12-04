@@ -2,18 +2,21 @@
 
 ## What this is
 
-SaaS for **affiliate marketing automation** (not a feedback app: the repo name and some old docs are stale). Users
-register products from marketplaces, generate affiliate links through official integrations, run campaigns and
-content, schedule automated posts to channels, and track clicks and metrics.
+**SIL**: SaaS for **affiliate marketing automation** (not a feedback app: the repo name and some old docs are stale).
+Users register products from marketplaces, generate affiliate links through official integrations, run campaigns and
+content, schedule automated posts to channels, and track clicks and metrics. It never promises sales or commissions.
+Business rules, channel limits and what is out of v1: `docs/BUSINESS_RULES.md` (read it before specifying a flow).
+Issues carry a version label (`v1` = launch, with `mvp`; `v1.1`, `v2`, `v3`): `docs/MVP_BACKLOG.md`. Work `mvp` first.
 
 Never build spam or mass unsolicited sending, fake accounts, CAPTCHA/rate-limit bypass, click fraud or fake reviews.
 
-Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Omni Z-API (unofficial QR-code
-channel; opt-in with a risk term, own instance only, bot must be group admin and the group admins-only, declared by the
-client because Omni cannot verify; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
+Owner-approved unofficial paths (2026-11-18): publishing to WhatsApp **groups** through Baileys (unofficial QR-code
+channel, one session per user held by the backend; opt-in with a risk term, own number only, bot must be group admin and the group admins-only, both read from WhatsApp
+before connecting a group; anti-ban limits in `docs/ZAPI_WHATSAPP_GROUPS.md`), **monitoring WhatsApp groups**
 and **page scanning/scraping for offers**. Each needs, in its spec and in the product, the declared risk (number ban,
 store/WhatsApp terms, LGPD for third-party messages), a per-user opt-in, and rate limits that keep the user's number and
-our infra safe (change `add-offer-monitor`). Prefer an official API where one exists.
+our infra safe (change `add-offer-monitor`). Prefer an official API where one exists. The offer monitor reads listings only;
+a store product page is read only in the preview of a link the user pasted, on allowed store domains (BR-MON-006).
 
 Competitor references (e.g. DivulgaNinja) inspire features and UX only: never copy their text, brand, images,
 pricing, metrics claims or testimonials. Every claim on our pages must be true for our product or labeled "Exemplo".
@@ -36,15 +39,47 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
+- Anything that calls a language model (prompts, chatbot tools, AI quotas, cost, prompt-injection defense, evals):
+  delegate to `ai` (the chat screen itself stays with `frontend`). Then `qa` + `security`.
 - Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
   `spec-writer`; dev agents execute from the spec.
 - Acceptance testing of a finished change (opens `[qa]` issues, never fixes product code): delegate to `qa`. The
   dev -> qa -> devops routing is the `agent-flow` skill; agents cannot call each other, the main session routes.
-- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only).
+- Builds, test suites, Compose/health checks, API or browser E2E runs: delegate to `verifier` (read-only). Run heavy
+  steps one at a time (skill `teste-leve`: workers, free RAM, right Jest flag).
+- WhatsApp (Baileys), offer monitor, Telegram, Discord, publishers, anti-ban limits: delegate to `canais` instead of
+  `backend` (skill `canais-whatsapp`); then `security` + `qa`.
+- Queues, processors, schedulers and job options (BullMQ): delegate to `filas` (skill `bullmq-docs`); payment processors
+  go through `stripe` first.
+- Next.js 16 App Router work beyond a few lines (Server/Client, cache, proxy, Server Actions): delegate to `nextjs`
+  (skills `nextjs-docs`, and web search via `pesquisa-web` when the skills do not cover it).
+- Automations (composer, campaigns, scheduled publishing, channel APIs, sales-post): delegate to `automacoes`
+  (skills `whatsapp-disparo`, `canais-whatsapp`; web search for current platform policy and limits).
+- Visibility in Brazilian and global search and in AI answers (metadata, sitemap, robots, hreflang, JSON-LD, public
+  copy): delegate to `seo` (skill `seo-docs`). It does not promise rankings; owner steps in Search Console are listed in its reply.
+- Security hardening of front end and back end (headers and CSP, cookies, XSS, open redirect, validation, ownership,
+  SSRF, webhook signatures, crypto at rest): delegate fixes to `seguranca`; then `security` reads the result independently.
+  It never audits its own work.
+- LGPD in code (rights, export and deletion, consent records, retention): delegate to `privacidade` (skill `lgpd-docs`);
+  legal decisions stay with the owner and a lawyer. E-mail sending, unsubscribe, bounce: `email` (skill `email-docs`).
+- LLM features (prompts, sanitization, model calls, token limits): delegate to `ia` (skill `ia-docs`).
+- Visual layout and spacing: `ui` (skills `design-system-sil`, `frontend-apple`, `ui-responsivo-docs`); UX flow, forms, errors and pt-BR formats: `ux` (skill `ux-br-docs`).
+- Commit message and PR body drafted and checked with commitlint, without committing: `pr-writer` (skill `commit-pr`).
+- "It doesn't work locally" (e-mail, :3001, Redis, worktree, truncated cache): `ambiente` (skills `debug-ambiente`,
+  `worktree-leve`).
 - The main session plans, decides, and makes cross-package or small edits itself.
+- Before any non-trivial change (more than ~3 files, or auth, payments, plans, channels, AI, schema, deploy), or when
+  agents disagree: delegate to `tech-lead` (read-only). It questions the task against the MVP and `.claude/QUALITY_BAR.md`,
+  decides scope and order, and returns a `TECH LEAD PLAN` block that the main session routes to the other agents.
 - Full lifecycle (spec → implement → verify → review → PR → CI → deploy): `docs/WORKFLOW.md`.
 - Anything Stripe (provider, checkout, webhook, refunds, Stripe MCP): delegate to `stripe` (test mode only; payment
   security and LGPD rules live in the agent). Then `qa` + `security`, as for any payment change.
+
+- Before opening a PR that touches `packages/frontend`: delegate to `ui-auditor` (read-only; spacing, responsiveness,
+  a11y, validation, security, UX, motion, shadows, error handling). PR body follows `.github/pull_request_template.md`.
+
+- Before a release or after auth/payments/API-key changes: delegate to `pentest` (dynamic scan with ZAP/nikto/sqlmap
+  on localhost or staging only; Burp exports are read if the owner provides them). `security` stays the static audit.
 
 ## Token budget (all sessions and agents)
 
@@ -64,7 +99,7 @@ Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). Root scripts fan out with 
 - `packages/mcp`: local read-only MCP server (stdio) over the public API-key surface; see its `README.md`.
 
 Backend dependencies are **nohoisted** (`packages/backend/node_modules`); the rest are hoisted to the root. So the two
-apps run different tool majors: backend = Jest 29 + ESLint 8 (`.eslintrc.js`), frontend = Jest 30 + ESLint 9 flat
+apps run different tool majors: backend = Jest 30 + ESLint 8 (`.eslintrc.js`), frontend = Jest 30 + ESLint 9 flat
 config (`eslint.config.mjs`). The root ESLint 9 cannot read the backend config: lint from inside each package.
 
 ## Commands (repo root)
@@ -77,9 +112,9 @@ yarn lint:fix                                # see the lint warning below
 yarn db:migrate | db:push | db:studio | db:seed
 yarn --cwd packages/backend prisma:generate  # after every schema.prisma change
 
-# One spec / one case. The flag differs per package (Jest 29 backend, Jest 30 frontend); `-t` filters by test title
-yarn --cwd packages/backend test --testPathPattern=<regex>
-yarn --cwd packages/backend test --testPathPattern=<regex> -t "<describe or it title>"
+# One spec / one case. The flag differs per package (both packages are on Jest 30: plural flag); `-t` filters by test title
+yarn --cwd packages/backend test --testPathPatterns=<regex>
+yarn --cwd packages/backend test --testPathPatterns=<regex> -t "<describe or it title>"
 yarn --cwd packages/frontend test --testPathPatterns=<regex>
 
 # Local validation (GitHub Actions may be down)
@@ -87,8 +122,8 @@ yarn ci:agent <stage>     # conflicts|migrations|pr|backend|frontend|e2e|full|al
 yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONTEND.md
 ```
 
-- **Wrong Jest flag, wrong result.** Backend (Jest 29) silently ignores `--testPathPatterns` and runs the **whole**
-  suite; frontend (Jest 30) rejects `--testPathPattern` with an error. A `-t` title that matches nothing exits 0 with
+- **Wrong Jest flag, wrong result.** Both packages are on Jest 30, which rejects the old singular `--testPathPattern` with an error
+  (older docs claimed the backend silently ran the whole suite). A `-t` title that matches nothing exits 0 with
   every test skipped: check the `passed` count, not the exit code.
 - **Node must be 22.x.** The root `package.json` has `engines.node: ">=22 <23"` and Yarn 1 enforces it: on another
   major every root `yarn <script>` (`dev`, `build`, `test`, `ci:*`, ...) exits with "engine node is incompatible"
@@ -121,7 +156,9 @@ yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONT
   `scripts/check-branch-name.js`: feat, fix, chore, docs, ci, refactor, test, perf, build, style, ai, ...), **and the
   running Node major must equal `.nvmrc`** (`scripts/check-node-version.js`, which also compares every `node-version:`
   in the workflows). Run `nvm use` first; ask the user before bypassing with `--no-verify`.
-- There is no pre-commit hook: `.lintstagedrc.json` exists but nothing runs it.
+- `pre-commit` (`scripts/pre-commit.js`): eslint on the staged `.ts/.tsx` plus `tsc --noEmit` of the touched package
+  (backend, frontend). Skips with a warning when `node_modules` or the Prisma Client is missing; CI runs both anyway.
+  `.lintstagedrc.json` exists but nothing runs it.
 - PR descriptions: `Refs #N`, never `Closes`/`Fixes`/`Resolves` (they do not close the issue on `develop`, and
   `yarn ci:agent pr --pr N` fails on them), plus "Verificado" / "Não verificado" sections (a missing one only warns).
 

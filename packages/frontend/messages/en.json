@@ -41,7 +41,11 @@
     "mobileNav": "Mobile main",
     "pricing": "Pricing",
     "faq": "FAQ",
-    "brandTagline": "Affiliates on autopilot"
+    "brandTagline": "Affiliates on autopilot",
+    "themeLabel": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "Click distribution across marketplaces",
     "marketplaceEmptyTitle": "No clicks recorded yet",
     "marketplaceEmptyHint": "Create campaigns and generate clicks to see the analysis",
-    "categoryTitle": "Clicks by category",
-    "categorySubtitle": "Click distribution across product categories",
-    "categoryEmptyTitle": "No category clicks yet",
-    "categoryEmptyHint": "Generate clicks on product links to see which categories perform best",
     "marketplaceUnknown": "Unknown",
     "marketplaceSummary": "Summary",
     "clicksLabel": "Clicks",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "Most clicked products",
     "topProductsEmptyTitle": "No clicked products yet",
     "topProductsEmptyHint": "Your most clicked products will appear here",
-    "topProductsDistribution": "Distribution",
     "loadError": "Could not load the data. Please try again.",
     "retry": "Try again",
     "planUnavailable": "Available on plans with automation.",
@@ -826,7 +825,33 @@
   "DashboardHome": {
     "greeting": "Hello, {name}",
     "overview": "Overview",
-    "subtitle": "Real-time affiliate analytics"
+    "subtitle": "Real-time affiliate analytics",
+    "planTitle": "Your plan",
+    "planNone": "No active plan",
+    "planStatus": {
+      "ACTIVE": "Active",
+      "CANCELED": "Canceled",
+      "EXPIRED": "Expired",
+      "INACTIVE": "Inactive"
+    },
+    "planSeePlans": "See plans",
+    "planStartingAt": "From {price} per month",
+    "planPrice": "{cycle, select, YEARLY {{price} per year} other {{price} per month}}",
+    "planOnRequest": "On request",
+    "planExpires": "due {date}",
+    "planManage": "Manage plan",
+    "planError": "We could not load your plan. Check your connection and try again.",
+    "retry": "Try again",
+    "botsTitle": "WhatsApp bots",
+    "botsConnected": "Connected",
+    "botsDisconnected": "Disconnected",
+    "botsConnectedHint": "Your number is ready to post to groups.",
+    "botsDisconnectedHint": "Connect your number to post to groups.",
+    "botsOpen": "Open bots",
+    "botsSafety": "Sending limits protect your number; they reduce the risk but do not guarantee safety.",
+    "botsError": "We could not check the WhatsApp connection. Try again.",
+    "firstLink": "Generate your first link",
+    "refresh": "Refresh"
   },
   "Auth": {
     "common": {
@@ -836,7 +861,8 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "orContinue": "Or continue with",
-      "emailInvalid": "Invalid email"
+      "emailInvalid": "Invalid email",
+      "continueWith": "Continue with {provider}"
     },
     "login": {
       "title": "Welcome back",
@@ -852,7 +878,8 @@
       "failed": "We couldn't sign you in right now. Please try again shortly.",
       "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
       "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
-      "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox."
+      "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox.",
+      "orEmail": "or continue with email"
     },
     "twoFactor": {
       "title": "Two-step verification",
@@ -1134,6 +1161,43 @@
         "outOfRange": "{label}: value out of range",
         "outOfRangeWithLimits": "{label}: value out of range ({min} to {max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "Show {field}",
+    "opensNewTab": "(opens in a new tab)",
+    "marketplaces": "Marketplaces",
+    "channels": "Channels",
+    "channelsTitle": "Posting channels",
+    "channelsHint": "Each channel's keys are asked for when you connect it, with that channel's own step-by-step guide.",
+    "connectChannel": "Connect channel",
+    "needName": "Give this connection a name",
+    "helpWhere": "Get the key in the {store} affiliate dashboard.",
+    "helpLink": "Where to find it",
+    "fillRequired": "Fill in all required fields to save.",
+    "saved": "{store}: details saved.",
+    "savedMasked": "{store}: key saved ({mask}). For your safety, it is not shown again."
+  },
+  "Zapi": {
+    "loadError": "Could not load the WhatsApp connection.",
+    "retry": "Try again",
+    "planTitle": "WhatsApp groups are not in your plan",
+    "planBody": "This feature is part of the plans that include sending to WhatsApp groups. Your other channels keep working as usual.",
+    "seePlans": "See plans",
+    "qrNeedsConsent": "Accept the risk notice (step 1) to unlock the QR Code.",
+    "groupNeedsPairing": "Connect the number (step 2) to unlock this step.",
+    "groupNeedsId": "Enter the group identifier.",
+    "groupIdInvalid": "The group identifier must have 5 to 100 characters: letters, numbers, @, dot, hyphen or underscore.",
+    "groupNeedsLabel": "Give this connection a name.",
+    "protection": {
+      "title": "Number protection",
+      "intro": "These rules reduce the risk of the number being blocked, but do not guarantee it will not be.",
+      "daily": "Up to {count} messages per day on your plan (Brasilia time).",
+      "hourly": "Up to {count} messages per hour on each channel.",
+      "gap": "At least {seconds} seconds between messages, plus a random variation of up to {jitter} seconds.",
+      "quiet": "No messages between {start} and {end} (night quiet hours).",
+      "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up).",
+      "content": "The same text is not sent twice to the same group within {hours} hours, nor to more than {groups} groups within {minutes} minutes. Vary your message."
     }
   }
 }

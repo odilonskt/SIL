@@ -8,7 +8,9 @@ import { ConfigService } from '@nestjs/config';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { CredentialCryptoService } from '../../shared/crypto/credential-crypto.service';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
+import { MarketplaceTagsService } from '../../marketplace/marketplace-tags.service';
 import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
+import { parseStoreCredential } from '../../marketplace/providers/store-credential';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -44,15 +46,23 @@ export class TikTokShopService {
     private readonly config: ConfigService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly planAccess: PlanAccessService,
+    private readonly marketplaceTags: MarketplaceTagsService,
   ) {}
 
-  getAuthorizeUrl(userId: string): string {
-    const appKey = this.config.get<string>('TIKTOK_SHOP_APP_KEY');
-    if (!appKey) {
-      throw new InternalServerErrorException(
-        'TIKTOK_SHOP_APP_KEY não configurada — cadastre um app no TikTok Shop Partner Center primeiro',
+  // App do próprio usuário (cadastrado em Credenciais); nunca do env da plataforma.
+  private async getAppCredentials(userId: string): Promise<{ appKey: string; appSecret: string }> {
+    const raw = await this.marketplaceTags.getDecryptedTag(userId, 'TIKTOK_SHOP');
+    try {
+      return parseStoreCredential('TikTok Shop', raw ?? undefined, ['appKey', 'appSecret']);
+    } catch {
+      throw new BadRequestException(
+        'Cadastre o App Key e o App Secret do seu app do TikTok Shop em Credenciais antes de conectar',
       );
     }
+  }
+
+  async getAuthorizeUrl(userId: string): Promise<string> {
+    const { appKey } = await this.getAppCredentials(userId);
 
     const state = this.signState(userId);
     // Formato documentado pelo TikTok Shop pro OAuth de parceiro: app_key +
@@ -73,7 +83,7 @@ export class TikTokShopService {
     }
 
     try {
-      const tokens = await this.exchangeCode(code);
+      const tokens = await this.exchangeCode(userId, code);
 
       const existing = await this.prisma.socialConnection.findFirst({
         where: { userId, platform: 'TIKTOK_SHOP' },
@@ -203,14 +213,8 @@ export class TikTokShopService {
     return JSON.parse(this.credentialCrypto.decrypt(connection.credential)) as TikTokCredential;
   }
 
-  private async exchangeCode(code: string): Promise<TikTokCredential> {
-    const appKey = this.config.get<string>('TIKTOK_SHOP_APP_KEY');
-    const appSecret = this.config.get<string>('TIKTOK_SHOP_APP_SECRET');
-    if (!appKey || !appSecret) {
-      throw new InternalServerErrorException(
-        'TIKTOK_SHOP_APP_KEY/TIKTOK_SHOP_APP_SECRET não configuradas',
-      );
-    }
+  private async exchangeCode(userId: string, code: string): Promise<TikTokCredential> {
+    const { appKey, appSecret } = await this.getAppCredentials(userId);
 
     const url = `${TOKEN_URL}?app_key=${encodeURIComponent(appKey)}&app_secret=${encodeURIComponent(appSecret)}&auth_code=${encodeURIComponent(code)}&grant_type=authorized_code`;
     const response = await fetchWithTimeout(url);

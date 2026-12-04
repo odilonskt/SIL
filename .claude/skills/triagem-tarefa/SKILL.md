@@ -1,5 +1,6 @@
 ---
 name: triagem-tarefa
+disable-model-invocation: true
 description: Classify a task by level (econômico, padrão, profundo) and pick the model and effort before starting or delegating, to save tokens without lowering quality where it matters. Use at the start of any task, before spawning a subagent, when a task failed twice, or when the user says "nível da tarefa", "qual modelo", "qual effort", "triagem".
 ---
 
@@ -8,9 +9,9 @@ state it in one line, and go.
 
 | Nível | When | Model | Effort | Agents |
 | --- | --- | --- | --- | --- |
-| **econômico** | Typo, text, doc, 1-2 files, read-only runs, checks | `haiku` | `low` | `verifier`, `revisor` |
-| **padrão** | Feature or bug in one package, spec writing, QA, CI/compose | `sonnet` | `medium` | `backend`, `frontend`, `devops`, `qa`, `spec-writer`, `reviewer` |
-| **profundo** | Auth/session, payments, keys/secrets, personal data (LGPD), migrations, channels, multi-package | `sonnet` | `high` | `stripe`, `security`, `migrations`, `reviewer` + `security` |
+| **econômico** | Typo, text, doc, 1-2 files, read-only runs, checks | `haiku` | `low` | `verifier`, `revisor`, `ambiente` |
+| **padrão** | Feature or bug in one package, spec writing, QA, CI/compose | `sonnet` | `medium` | `backend`, `frontend`, `devops`, `qa`, `spec-writer`, `reviewer`, `pr-writer`, `filas`, `nextjs`, `automacoes`, `seo`, `seguranca`, `ia`, `email`, `ux`, `ui` |
+| **profundo** | Auth/session, payments, keys/secrets, personal data (LGPD), migrations, channels, multi-package | `sonnet` | `high` | `stripe`, `security`, `seguranca`, `privacidade`, `ia`, `migrations`, `canais`, `reviewer` + `security` |
 
 Output, one line before the work: `nível: padrão | modelo: sonnet | effort: medium | porque: <5 palavras>`.
 

@@ -34,6 +34,8 @@ never part of a normal change. Validate locally with `yarn ci:frontend` from the
 
 ## Rules
 
+- Every page has its own `loading.tsx` with a skeleton shaped like the real screen (skills `skeleton-por-pagina`,
+  `tipo-de-loading`); `src/app/loading-per-page.test.ts` fails when a route lacks it.
 - Lists and filters: the backend returns already-filtered data via query params. Never fetch an unfiltered list and
   filter on the client.
 - Styling: use the semantic tokens from `globals.css` (`bg-background`, `text-muted-foreground`, `bg-primary`,

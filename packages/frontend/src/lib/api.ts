@@ -1,6 +1,7 @@
 import axios, { type AxiosError } from "axios";
 
 import type { Marketplace } from "@/components/affiliate-links/types";
+import type { MySubscriptionResponse, Plan } from "@/components/settings/types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -16,6 +17,25 @@ export function getOAuthUrl(provider: OAuthProvider): string {
  * desde que o avatar passou a ser um upload de verdade — precisa da origem
  * da API na frente pra virar uma URL que o navegador consiga carregar.
  */
+/** Avatar de quem ainda não enviou foto (arquivo em public/). */
+export const DEFAULT_AVATAR = "/avatar-default.png";
+
+const ANIMAL_AVATARS = [
+  "/avatars/raposa.png",
+  "/avatars/coruja.png",
+  "/avatars/urso.png",
+  "/avatars/coelho.png",
+  "/avatars/gato.png",
+] as const;
+
+/** Um dos 5 animais do SIL, escolhido pelo id para o mesmo usuário ver sempre o mesmo; sem id, o avatar padrão. */
+export function getDefaultAvatar(userId?: string): string {
+  if (!userId) return DEFAULT_AVATAR;
+  let hash = 0;
+  for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return ANIMAL_AVATARS[hash % ANIMAL_AVATARS.length];
+}
+
 export function getAvatarUrl(imageUrl: string | null | undefined): string | undefined {
   if (!imageUrl) {
     return undefined;
@@ -201,6 +221,11 @@ export const getAutomationPipelineSummary = async () =>
   (await api.get<AutomationPipelineSummary>("/automation/pipeline-summary")).data;
 
 export const getSalesPosts = async () => (await api.get<SalesPost[]>("/automation/posts")).data;
+
+export const getMySubscription = async () =>
+  (await api.get<MySubscriptionResponse>("/payments/me")).data;
+
+export const getPlans = async () => (await api.get<Plan[]>("/payments/plans")).data;
 
 export const getMyActivity = async (page: number, limit: number) =>
   (await api.get<ActivityPage>("/activity/me", { params: { page, limit } })).data;

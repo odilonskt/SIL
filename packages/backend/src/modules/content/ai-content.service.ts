@@ -1,12 +1,13 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createHash } from 'node:crypto';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { getChannelCharLimit } from './channel-char-limits';
-import { GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
+import { AI_TONES, GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
 import { languageNameFor } from './utils/ai-locales';
 import {
   exceedsCharLimit,
@@ -30,6 +31,7 @@ const PRODUCT_SELECT = {
   description: true,
   price: true,
   originalPrice: true,
+  updatedAt: true,
   status: true,
   affiliateLinks: { select: { id: true, userId: true } },
 } as const;
@@ -48,6 +50,8 @@ interface LoadedProduct {
   price: number | null;
   originalPrice: number | null;
   affiliateLink: string;
+  /** Parte da chave de cache: produto editado gera texto novo. */
+  updatedAtMs: number;
 }
 
 interface AttemptUsage {
@@ -69,34 +73,57 @@ interface AttemptUsage {
 @Injectable()
 export class AiContentService {
   private readonly logger = new Logger(AiContentService.name);
-  private client: Anthropic | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly planAccess: PlanAccessService,
     private readonly affiliateLinks: AffiliateLinksService,
+    private readonly cache: CacheService,
   ) {}
-
-  private getClient(): Anthropic {
-    if (this.client) return this.client;
-
-    const apiKey = this.config.get<string>('ANTHROPIC_API_KEY');
-    if (!apiKey) {
-      this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
-      throw new BadRequestException('Serviço de geração indisponível no momento');
-    }
-    const timeout = this.config.get<number>('AI_TIMEOUT_MS', 20000);
-    // maxRetries 0: retentativa é cobrada e prolongaria a trava do usuário.
-    this.client = new Anthropic({ apiKey, timeout, maxRetries: 0 });
-    return this.client;
-  }
 
   async generateCopyVariations(
     userId: string,
     dto: GenerateAiCopyDto,
   ): Promise<GenerateAiCopyResult> {
     const product = await this.loadApprovedProductWithLink(userId, dto.productId);
+
+    // Mesma chamada de novo (mesmo usuário, produto não editado, mesmos parâmetros): devolve o texto guardado, sem
+    // chamar o provedor nem gastar cota mensal. O texto leva o link do próprio usuário, então a chave tem o userId.
+    const ttl = this.config.get<number>('AI_CACHE_TTL_SECONDS', 3600);
+    let generated = false;
+    const result = await this.cache.remember(this.cacheKey(userId, dto, product), ttl, async () => {
+      generated = true;
+      return this.generateFresh(userId, dto, product);
+    });
+    if (!generated) {
+      // O limite por minuto e a assinatura valem também no cache hit; só a cota mensal não conta (cached = true).
+      await this.planAccess.assertCanGenerateAi(userId);
+      await this.recordUsage(
+        userId,
+        product.id,
+        dto.channel,
+        { inputTokens: 0, outputTokens: 0 },
+        'success',
+        true,
+      );
+    }
+    return result;
+  }
+
+  private cacheKey(userId: string, dto: GenerateAiCopyDto, product: LoadedProduct): string {
+    const params = createHash('sha256')
+      .update(JSON.stringify([dto.channel, dto.locale, dto.tone ?? '', dto.variations]))
+      .digest('hex')
+      .slice(0, 16);
+    return `ai:copy:${userId}:${product.id}:${product.updatedAtMs}:${params}`;
+  }
+
+  private async generateFresh(
+    userId: string,
+    dto: GenerateAiCopyDto,
+    product: LoadedProduct,
+  ): Promise<GenerateAiCopyResult> {
     const charLimit = getChannelCharLimit(dto.channel);
     const facts: GeneratedTextFacts = {
       price: product.price,
@@ -151,6 +178,7 @@ export class AiContentService {
       lastText = response.text;
 
       valid =
+        response.complete &&
         !exceedsCharLimit(response.text, charLimit) &&
         validateGeneratedText(response.text, facts).valid;
     }
@@ -171,35 +199,59 @@ export class AiContentService {
     dto: GenerateAiCopyDto,
     product: LoadedProduct,
     charLimit: number,
-  ): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  ): Promise<{ text: string; complete: boolean; inputTokens: number; outputTokens: number }> {
     // Fora do try: "sem chave" já loga e lança sua própria mensagem genérica
     // (sem produto/custo associado) — não deve virar um segundo registro de
     // "provider_error" nem um segundo log.
-    const client = this.getClient();
+    const apiKey = this.config.get<string>('GEMINI_API_KEY');
+    if (!apiKey) {
+      this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
+      throw new BadRequestException('Serviço de geração indisponível no momento');
+    }
 
     try {
-      const response = await client.messages.create({
-        model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-opus-5'),
-        max_tokens: this.config.get<number>('AI_MAX_TOKENS', 512),
-        system: this.buildSystemPrompt(dto, charLimit),
-        messages: [{ role: 'user', content: this.buildUserPrompt(product, dto) }],
-      });
-
-      const text = response.content
-        .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-        .map((block) => block.text)
-        .join('\n')
+      // Gemini via REST (generateContent); fetch nativo evita dependência nova. A chave vai no cabeçalho, não na URL.
+      // Sem retentativa: retentativa é cobrada e prolongaria a trava do usuário.
+      const model = this.config.get<string>('GEMINI_CONTENT_MODEL', 'gemini-3.5-flash-lite');
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: this.buildSystemPrompt(dto, charLimit) }] },
+            contents: [{ role: 'user', parts: [{ text: this.buildUserPrompt(product, dto) }] }],
+            generationConfig: { maxOutputTokens: this.config.get<number>('AI_MAX_TOKENS', 512) },
+          }),
+        },
+      );
+      if (!res.ok) throw new Error(`gemini http ${res.status}`);
+      const data = (await res.json()) as {
+        candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+        usageMetadata?: {
+          promptTokenCount?: number;
+          candidatesTokenCount?: number;
+          thoughtsTokenCount?: number;
+        };
+      };
+      const text = (data.candidates?.[0]?.content?.parts ?? [])
+        .map((p) => p.text ?? '')
+        .join('')
         .trim();
+      const inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
+      // Thinking é cobrado como saída e vem fora de candidatesTokenCount.
+      const outputTokens =
+        (data.usageMetadata?.candidatesTokenCount ?? 0) +
+        (data.usageMetadata?.thoughtsTokenCount ?? 0);
+      // Só STOP é texto inteiro: MAX_TOKENS corta no meio e SAFETY/outros não entregam o texto pedido.
+      const complete = data.candidates?.[0]?.finishReason === 'STOP';
 
       if (!text) {
         throw new Error('resposta vazia do provedor');
       }
 
-      return {
-        text,
-        inputTokens: response.usage?.input_tokens ?? 0,
-        outputTokens: response.usage?.output_tokens ?? 0,
-      };
+      return { text, complete, inputTokens, outputTokens };
     } catch (err) {
       // Nunca repassa corpo/mensagem do provedor ao chamador — só loga
       // internamente (CampaignsService captura esta exceção e cai no
@@ -234,8 +286,10 @@ export class AiContentService {
       'Use APENAS os fatos fornecidos em <produto> — nunca invente preço, desconto, disponibilidade em estoque, nota, avaliação ou depoimento que não tenha sido informado.',
       'Se um link de afiliado for fornecido, use exatamente esse link, sem alterar, encurtar ou inventar outro; não inclua nenhuma outra URL.',
     ];
-    if (dto.tone) {
-      parts.push(`Tom pedido: ${sanitizeForPrompt(dto.tone)}.`);
+    // find devolve o item da lista fechada, nunca o texto do cliente.
+    const tone = AI_TONES.find((t) => t === dto.tone);
+    if (tone) {
+      parts.push(`Tom pedido: ${tone}.`);
     }
     return parts.join(' ');
   }
@@ -281,6 +335,7 @@ export class AiContentService {
       price: product.price,
       originalPrice: product.originalPrice,
       affiliateLink: this.affiliateLinks.shortUrlFor(ownLink.id),
+      updatedAtMs: product.updatedAt.getTime(),
     };
   }
 
@@ -291,13 +346,14 @@ export class AiContentService {
     channel: SocialPlatform,
     usage: AttemptUsage,
     result: 'success' | 'validation_failed' | 'provider_error',
+    cached = false,
   ): Promise<void> {
     try {
       await this.prisma.aiGeneration.create({
         data: {
           userId,
           productId,
-          cached: false,
+          cached,
           channel,
           inputTokens: usage.inputTokens,
           outputTokens: usage.outputTokens,

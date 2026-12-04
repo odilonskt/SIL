@@ -118,30 +118,32 @@ function ChannelsBody({
         <summary className="cursor-pointer text-sm text-muted-foreground">
           {t("dailyTable")}
         </summary>
-        <table className="mt-2 w-full text-sm">
-          <thead>
-            <tr className="text-start text-muted-foreground">
-              <th scope="col" className="py-1 text-start font-medium">
-                {t("colDate")}
-              </th>
-              <th scope="col" className="py-1 text-start font-medium">
-                {t("colChannel")}
-              </th>
-              <th scope="col" className="py-1 text-end font-medium">
-                {t("colClicks")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.series.map((point) => (
-              <tr key={`${point.bucket}-${point.platform ?? "none"}`}>
-                <td className="py-1">{point.bucket.slice(0, 10)}</td>
-                <td className="py-1">{platformLabel(point.platform, t)}</td>
-                <td className="py-1 text-end">{point.clicks.toLocaleString(locale)}</td>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-start text-muted-foreground">
+                <th scope="col" className="py-1 text-start font-medium">
+                  {t("colDate")}
+                </th>
+                <th scope="col" className="py-1 text-start font-medium">
+                  {t("colChannel")}
+                </th>
+                <th scope="col" className="py-1 text-end font-medium">
+                  {t("colClicks")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.series.map((point) => (
+                <tr key={`${point.bucket}-${point.platform ?? "none"}`}>
+                  <td className="py-1">{point.bucket.slice(0, 10)}</td>
+                  <td className="py-1">{platformLabel(point.platform, t)}</td>
+                  <td className="py-1 text-end">{point.clicks.toLocaleString(locale)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
       <TruncatedNote show={data.truncated} t={t} />
     </div>

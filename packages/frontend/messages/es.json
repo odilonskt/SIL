@@ -41,7 +41,11 @@
     "mobileNav": "Principal móvil",
     "pricing": "Precios",
     "faq": "Preguntas",
-    "brandTagline": "Afiliados en piloto automático"
+    "brandTagline": "Afiliados en piloto automático",
+    "themeLabel": "Tema",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "Distribución de clics entre los marketplaces",
     "marketplaceEmptyTitle": "Aún no hay clics registrados",
     "marketplaceEmptyHint": "Crea campañas y genera clics para ver el análisis",
-    "categoryTitle": "Clics por categoría",
-    "categorySubtitle": "Distribución de clics entre las categorías de productos",
-    "categoryEmptyTitle": "Aún no hay clics por categoría",
-    "categoryEmptyHint": "Genera clics en enlaces de productos para ver qué categorías rinden más",
     "marketplaceUnknown": "Desconocido",
     "marketplaceSummary": "Resumen",
     "clicksLabel": "Clics",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "Productos con más clics",
     "topProductsEmptyTitle": "Aún no hay productos con clics",
     "topProductsEmptyHint": "Los productos con más clics aparecerán aquí",
-    "topProductsDistribution": "Distribución",
     "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo.",
     "retry": "Reintentar",
     "planUnavailable": "Disponible en los planes con automatización.",
@@ -826,7 +825,33 @@
   "DashboardHome": {
     "greeting": "Hola, {name}",
     "overview": "Resumen",
-    "subtitle": "Analítica de afiliados en tiempo real"
+    "subtitle": "Analítica de afiliados en tiempo real",
+    "planTitle": "Tu plan",
+    "planNone": "Sin plan activo",
+    "planStatus": {
+      "ACTIVE": "Activa",
+      "CANCELED": "Cancelada",
+      "EXPIRED": "Vencida",
+      "INACTIVE": "Inactiva"
+    },
+    "planSeePlans": "Ver planes",
+    "planStartingAt": "Desde {price} al mes",
+    "planPrice": "{cycle, select, YEARLY {{price} al año} other {{price} al mes}}",
+    "planOnRequest": "A consultar",
+    "planExpires": "vence el {date}",
+    "planManage": "Gestionar plan",
+    "planError": "No pudimos cargar tu plan. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "botsTitle": "Bots de WhatsApp",
+    "botsConnected": "Conectado",
+    "botsDisconnected": "Desconectado",
+    "botsConnectedHint": "Tu número está listo para publicar en los grupos.",
+    "botsDisconnectedHint": "Conecta tu número para publicar en los grupos.",
+    "botsOpen": "Abrir bots",
+    "botsSafety": "Los límites de envío protegen tu número; reducen el riesgo, pero no lo garantizan.",
+    "botsError": "No pudimos comprobar la conexión de WhatsApp. Inténtalo de nuevo.",
+    "firstLink": "Generar el primer enlace",
+    "refresh": "Actualizar"
   },
   "Auth": {
     "common": {
@@ -836,7 +861,8 @@
       "showPassword": "Mostrar contraseña",
       "hidePassword": "Ocultar contraseña",
       "orContinue": "O continúa con",
-      "emailInvalid": "Correo electrónico no válido"
+      "emailInvalid": "Correo electrónico no válido",
+      "continueWith": "Continuar con {provider}"
     },
     "login": {
       "title": "Te damos la bienvenida de nuevo",
@@ -852,7 +878,8 @@
       "failed": "No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en unos instantes.",
       "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
       "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
-      "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada."
+      "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada.",
+      "orEmail": "o continúa con el correo"
     },
     "twoFactor": {
       "title": "Verificación en dos pasos",
@@ -1134,6 +1161,43 @@
         "outOfRange": "{label}: valor fuera del límite",
         "outOfRangeWithLimits": "{label}: valor fuera del límite ({min} a {max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "Mostrar {field}",
+    "opensNewTab": "(se abre en una pestaña nueva)",
+    "marketplaces": "Marketplaces",
+    "channels": "Canales",
+    "channelsTitle": "Canales de difusión",
+    "channelsHint": "Las claves de cada canal se piden al conectarlo, con la guía paso a paso del propio canal.",
+    "connectChannel": "Conectar canal",
+    "needName": "Ponle un nombre a esta conexión",
+    "helpWhere": "Obtén la clave en el panel de afiliados de {store}.",
+    "helpLink": "Dónde encontrarla",
+    "fillRequired": "Completa todos los campos obligatorios para guardar.",
+    "saved": "{store}: datos guardados.",
+    "savedMasked": "{store}: clave guardada ({mask}). Por seguridad, no se vuelve a mostrar."
+  },
+  "Zapi": {
+    "loadError": "No se pudo cargar la conexión con WhatsApp.",
+    "retry": "Intentar de nuevo",
+    "planTitle": "WhatsApp en grupos no está en tu plan",
+    "planBody": "Esta función forma parte de los planes con envío a grupos de WhatsApp. Los demás canales siguen funcionando con normalidad.",
+    "seePlans": "Ver planes",
+    "qrNeedsConsent": "Acepta el aviso de riesgo (paso 1) para habilitar el código QR.",
+    "groupNeedsPairing": "Conecta el número (paso 2) para habilitar este paso.",
+    "groupNeedsId": "Indica el identificador del grupo.",
+    "groupIdInvalid": "El identificador del grupo debe tener de 5 a 100 caracteres: letras, números, @, punto, guion o guion bajo.",
+    "groupNeedsLabel": "Ponle un nombre a esta conexión.",
+    "protection": {
+      "title": "Protección del número",
+      "intro": "Estas reglas reducen el riesgo de bloqueo del número, pero no garantizan que no se bloquee.",
+      "daily": "Hasta {count} envíos por día en tu plan (hora de Brasilia).",
+      "hourly": "Hasta {count} envíos por hora en cada canal.",
+      "gap": "Al menos {seconds} segundos entre envíos, más una variación aleatoria de hasta {jitter} segundos.",
+      "quiet": "Sin envíos entre {start} y {end} (silencio nocturno).",
+      "warmup": "Número nuevo: hasta {count} envíos por día en los primeros {days} días (calentamiento).",
+      "content": "El mismo texto no se envía dos veces al mismo grupo en {hours} horas, ni a más de {groups} grupos en {minutes} minutos. Varía el mensaje."
     }
   }
 }

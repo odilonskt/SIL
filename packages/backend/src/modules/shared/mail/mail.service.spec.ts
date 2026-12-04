@@ -307,7 +307,7 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
       amount: 49.9,
       planName: 'Pro',
       billingCycle: 'MONTHLY',
-      provider: 'mercadopago',
+      provider: 'stripe',
       paymentDate,
     });
 
@@ -348,38 +348,6 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
     const html: string = enqueue.mock.calls[0][0].html;
     expect(html).toContain('Básico');
     expect(html).toContain('Premium');
-  });
-
-  it('sendPaymentFailedEmail: dedupeKey = <id>:<status>, sem nenhum dado de cartão no corpo', async () => {
-    const { service, enqueue } = build();
-
-    await service.sendPaymentFailedEmail({
-      to: 'a@b.c',
-      userId: 'user-1',
-      mercadoPagoPaymentId: '999',
-      status: 'rejected',
-    });
-
-    expect(enqueue).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'billing.payment-failed',
-        userId: 'user-1',
-        dedupeKey: '999:rejected',
-      }),
-    );
-    const html: string = enqueue.mock.calls[0][0].html;
-    expect(html.toLowerCase()).not.toMatch(/cart[aã]o|cvv|bandeira|\d{4}\s*-\s*\d{4}/);
-  });
-
-  it('sendPaymentFailedEmail: status "cancelled" usa texto diferente de "rejected"', async () => {
-    const { service, enqueue } = build();
-    await service.sendPaymentFailedEmail({
-      to: 'a@b.c',
-      mercadoPagoPaymentId: '999',
-      status: 'cancelled',
-    });
-    const html: string = enqueue.mock.calls[0][0].html;
-    expect(html).toContain('cancelado');
   });
 
   it('sendSubscriptionExpiringEmail: dedupeKey = data ISO de expiresAt', async () => {
@@ -427,7 +395,7 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
         amount: 10,
         planName: 'Pro',
         billingCycle: 'MONTHLY',
-        provider: 'mercadopago',
+        provider: 'stripe',
         paymentDate: new Date(),
       }),
     ).resolves.toBeUndefined();

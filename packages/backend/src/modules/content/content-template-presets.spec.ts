@@ -146,3 +146,54 @@ describe('CONTENT_TEMPLATE_PRESETS', () => {
     });
   });
 });
+
+// #488: biblioteca por estilo, variante para o X e prévia com a oferta de exemplo.
+describe('biblioteca por estilo (#488)', () => {
+  it.each(PRESET_STYLES)('o estilo %s tem pelo menos 1 modelo', (style) => {
+    expect(CONTENT_TEMPLATE_PRESETS.filter((p) => p.style === style).length).toBeGreaterThan(0);
+  });
+
+  it('GET presets: estilo, corpo e prévia renderizada, sem variável nem linha vazia (BR-CONT-005)', () => {
+    const list = presetsWithPreview();
+    expect(list).toHaveLength(CONTENT_TEMPLATE_PRESETS.length);
+    for (const item of list) {
+      const texts = [item.preview, ...Object.values(item.variantPreviews ?? {})];
+      for (const text of texts) {
+        expect({ id: item.id, text }).toEqual({
+          id: item.id,
+          text: expect.not.stringMatching(/[{}]/),
+        });
+        expect(text).toContain('https://exemplo.com/l/abc123');
+        // "Cupom : em" e afins: rótulo sem valor.
+        expect(text).not.toMatch(/:\s*$|:\s{2,}|\bpor\s*$/m);
+      }
+    }
+  });
+
+  it('as variantes passam nas mesmas regras: variáveis fechadas, {link}, sem afirmação sem dado', () => {
+    for (const { id, variants } of CONTENT_TEMPLATE_PRESETS) {
+      if (!variants) continue;
+      for (const body of Object.values(variants)) {
+        expect(() => validateTemplateVariables(body)).not.toThrow();
+        expect(templateHasLink(body)).toBe(true);
+        expect({ id, match: body.match(FORBIDDEN)?.[0] }).toEqual({ id, match: undefined });
+      }
+    }
+  });
+
+  it('a variante do X cabe em 280 caracteres mesmo com nome longo, link e cupom', () => {
+    const longName = 'N'.repeat(100);
+    const facts = buildTemplateFacts(
+      { name: longName, description: '', price: 1234.56, originalPrice: 2345.67 },
+      { link: 'https://l.test/' + 'a'.repeat(30), marketplace: 'Mercado Livre', coupon: COUPON },
+    );
+    for (const { id, variants } of CONTENT_TEMPLATE_PRESETS) {
+      const out = renderTemplate(variants?.X ?? '', facts);
+      expect({ id, fits: out.length <= CHANNEL_CHAR_LIMITS.X }).toEqual({ id, fits: true });
+    }
+  });
+
+  it('todo preset tem variante para o X', () => {
+    expect(CONTENT_TEMPLATE_PRESETS.filter((p) => !p.variants?.X)).toEqual([]);
+  });
+});

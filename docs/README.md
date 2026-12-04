@@ -7,13 +7,20 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 > marketing de afiliados (ver `../README.md`). Os links já quebrados que existiam (`AUTH.md`,
 > `TROUBLESHOOTING.md`, `.github/BRANCH_PROTECTION.md`) não foram corrigidos nesta reorganização.
 
+## Produto e backlog
+
+| Doc | Para quê |
+|---|---|
+| [BUSINESS_RULES.md](BUSINESS_RULES.md) | SIL: público, dores, regras que nunca mudam, limites por canal, fora do v1 |
+| [MVP_BACKLOG.md](MVP_BACKLOG.md) | Todas as issues abertas por versão (v1 = MVP, v1.1, v2, v3) e tipo |
+
 ## Começar e rodar
 
 | Doc | Para quê |
 |---|---|
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar em desenvolvimento: host vs Docker, comandos, Nx, troubleshooting |
 | [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) | Todas as variáveis de ambiente |
-| [PAYMENTS.md](PAYMENTS.md) | Pagamentos: Mercado Pago e Stripe (id, moeda, prazo, eventos, webhook) |
+| [PAYMENTS.md](PAYMENTS.md) | Pagamentos: Stripe (id, moeda, prazo, eventos, webhook) |
 | [MARKETPLACE_CREDENTIALS.md](MARKETPLACE_CREDENTIALS.md) | Credenciais de afiliação: da plataforma x do usuário |
 
 ## Deploy e infraestrutura
@@ -32,7 +39,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [DEPENDENCIAS.md](DEPENDENCIAS.md) | Como as dependências npm são atualizadas (Dependabot), o relatório local de vulnerabilidades (`yarn deps:audit`) e como tratar versão major |
 | [DOCKER.md](DOCKER.md) | Docker para desenvolvimento |
 | [TELEGRAM_DISCORD_SETUP.md](TELEGRAM_DISCORD_SETUP.md) | Configurar os bots do Telegram e do Discord |
-| [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md) | WhatsApp em grupos pela Z-API (opt-in com termo de risco): rotas `/zapi`, regra de grupo (bot admin + só admin fala), limites anti-banimento, camadas DDD e como alterar |
+| [ZAPI_WHATSAPP_GRUPOS.md](ZAPI_WHATSAPP_GRUPOS.md) | WhatsApp em grupos por QR Code, Baileys, uma sessão por usuário (opt-in com termo de risco): rotas `/zapi`, regra de grupo (bot admin + só admin fala), limites anti-banimento, camadas DDD e como alterar |
 | [BOT_TEMPLATES.md](BOT_TEMPLATES.md) | Bots prontos por plano (#578): modelo do admin, rotas `/bots/templates` e `/admin/bot-templates`, ativação, teto `maxActiveBots` |
 | [MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md) | Monitor de ofertas (leitura de grupos e páginas): migration, ordem de deploy, verificação, rollback, tetos por plano, teste ao vivo, trocar de provedor, extração para microsserviço |
 | [LGPD_MONITOR.md](LGPD_MONITOR.md) | LGPD do monitor: papéis, dados tratados e não tratados, base legal, teste de balanceamento, retenção (rascunho para advogado) |
@@ -46,6 +53,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [ARQUITETURA_MODELO_DE_VENDA.md](ARQUITETURA_MODELO_DE_VENDA.md) | Proposta: o cliente modela a venda uma vez e o SIL executa (assistente, arte, policy, vendas, comissão e lucro) em 3 fases |
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Design system "Apple clean": cores, espaço, raios, movimento, estados e fluxo do WhatsApp (tokens em `packages/frontend/src/design-system/`) |
 | [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
 | [PERFORMANCE_CHECKLIST.md](PERFORMANCE_CHECKLIST.md) | 31 melhorias de performance, escopo MVP e validação `/perf-qa` |

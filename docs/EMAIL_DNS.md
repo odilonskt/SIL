@@ -46,10 +46,10 @@ um não contamine o outro nem o domínio principal. Exemplo de nomes (ajuste ao 
 - [ ] Registros publicados (`dig +short TXT <subdomínio>`, `dig +short TXT _dmarc.<subdomínio>`, DKIM pelo seletor).
 - [ ] Enviar um e-mail de teste para uma caixa que você controla e abrir os cabeçalhos originais.
 - [ ] `Authentication-Results` mostra `spf=pass`, `dkim=pass` e `dmarc=pass`, alinhados ao subdomínio de envio.
-- [ ] `MAIL_FROM` usa o subdomínio de envio (não o domínio principal nem `example.com`).
+- [ ] `MAIL_FROM` usa o subdomínio de envio (não o domínio principal nem `example.com`). Para separar os fluxos, defina `MAIL_FROM_TRANSACTIONAL` (ex.: `no-reply@mail.`) e `MAIL_FROM_MARKETING` (ex.: `ofertas@news.`); o que faltar cai no `MAIL_FROM`.
 - [ ] O e-mail não cai em spam nas caixas de teste (Gmail e Outlook).
 
 ## Fora deste documento
 
 Contratar o provedor, criar as caixas de relatório e editar o DNS real; o código de envio (camada única, fila,
-retry); a suíte E2E de e-mail no CI contra o Mailpit (ainda por fazer, ver #163).
+retry); o envio contra o Mailpit no CI já tem teste (job `E-mail (Mailpit)`, `test/email-mailpit.e2e-spec.ts`, cobre o provider SMTP); falta o fluxo completo com fila e Redis (ver #163).

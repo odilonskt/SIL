@@ -11,6 +11,11 @@ export interface ContentTemplatePreset {
   name: string;
   style: ContentTemplateStyle;
   body: string;
+  /**
+   * Corpo curto para o canal cujo limite o corpo padrão não respeita (#488). Só o X (280) pede: nos demais o
+   * limite é de 1.024 caracteres ou mais e o corpo padrão cabe.
+   */
+  variants?: { X: string };
 }
 
 // Templates prontos pra quem não quer escrever do zero — só texto com os
@@ -39,12 +44,14 @@ export const CONTENT_TEMPLATE_PRESETS: ContentTemplatePreset[] = [
     // Sem markdown (~~riscado~~, **negrito**): os publishers mandam texto
     // puro, sem parse_mode — formatação assim apareceria literal na mensagem.
     body: '🔥 {nome} em oferta!\n\nDe {preco_original} por apenas {preco}\n\n👉 {link}',
+    variants: { X: '⚡ {nome}\nDe {preco_original} por {preco}\n{link}' },
   },
   {
     id: 'achadinho-direto',
     name: 'Achadinho direto ao ponto',
     style: 'ACHADINHO',
     body: '{nome} — {preco}\n\nLink: {link}',
+    variants: { X: '{nome} — {preco}\n{link}' },
   },
   {
     id: 'prazo-do-cupom',
@@ -52,36 +59,42 @@ export const CONTENT_TEMPLATE_PRESETS: ContentTemplatePreset[] = [
     style: 'CUPOM',
     // A urgência é o prazo REAL do cupom: a linha cita {cupom} e {validade}, então some sozinha sem cupom válido.
     body: '⏳ Cupom {cupom}: vale até {validade}\n\n{nome} por {preco}\n\n👉 {link}\n\n(link de afiliado)',
+    variants: { X: '⏳ Cupom {cupom} até {validade}\n{nome} por {preco}\n{link}' },
   },
   {
     id: 'achado-em-destaque',
     name: 'Achado em destaque',
     style: 'ACHADINHO',
     body: '👀 Olha esse achado: {nome}\n\nPor {preco} em {marketplace}\n\n👉 {link}',
+    variants: { X: '👀 {nome}\n{preco} em {marketplace}\n{link}' },
   },
   {
     id: 'cupom',
     name: 'Cupom de desconto',
     style: 'CUPOM',
     body: '🎟️ Cupom {cupom} em {marketplace}\n\nVálido até {validade}\n\n👉 {link}\n\n(link de afiliado)',
+    variants: { X: '🎟️ Cupom {cupom} em {marketplace}\nVálido até {validade}\n{link}' },
   },
   {
     id: 'presente-afeto',
     name: 'Presente com carinho',
     style: 'EMOCIONAL',
     body: '🎁 Pensando em presentear alguém especial?\n\n{nome} por {preco}\n\n💌 {link}',
+    variants: { X: '🎁 {nome} por {preco}\n{link}' },
   },
   {
     id: 'autocuidado',
     name: 'Um mimo pra você',
     style: 'EMOCIONAL',
     body: 'Que tal se dar um mimo? 💛\n\n{nome} por {preco}\n\n👉 {link}',
+    variants: { X: '💛 {nome} por {preco}\n{link}' },
   },
   {
     id: 'curiosidade',
     name: 'Curiosidade',
     style: 'ACHADINHO',
     body: 'Já viu esse? 👀\n\n{nome}\n\nPor {preco} em {marketplace}\n\n🔗 {link}',
+    variants: { X: 'Já viu esse? 👀\n{nome} por {preco}\n{link}' },
   },
   {
     id: 'oferta-relampago',
@@ -109,6 +122,22 @@ export const CONTENT_TEMPLATE_PRESETS: ContentTemplatePreset[] = [
     style: 'OFERTA',
     // "Antes" cita {preco_original}: só aparece quando o preço anterior é maior que o atual (template-facts.ts).
     body: '📉 Antes: {preco_original}\nAgora: {preco}\n\n{nome}\n\n👉 {link}',
+    variants: { X: '📉 {nome}\nAntes: {preco_original}\nAgora: {preco}\n{link}' },
+  },
+  {
+    id: 'selecao-premium',
+    name: 'Seleção premium',
+    style: 'PREMIUM',
+    body: '✨ Da nossa seleção: {nome}\n\n{preco} em {marketplace}\n\n👉 {link}',
+    variants: { X: '✨ {nome}\n{preco} em {marketplace}\n{link}' },
+  },
+  {
+    id: 'novo-na-selecao',
+    name: 'Novo na seleção',
+    style: 'NOVIDADE',
+    // "Novo" é verdade para quem segue o canal (acabou de entrar na seleção), nunca "lançamento" do produto.
+    body: '🆕 Novo por aqui: {nome}\n\n{preco} em {marketplace}\n\n👉 {link}',
+    variants: { X: '🆕 {nome}\n{preco} em {marketplace}\n{link}' },
   },
 ];
 

@@ -1,9 +1,13 @@
-import { Equals, IsBoolean, IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 import {
-  CHANNEL_ID_PATTERN,
-  GROUP_ID_PATTERN,
-  SECRET_KEY_PATTERN,
-} from '../../domain/zapi-credential';
+  Equals,
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import { GROUP_ID_PATTERN } from '../../domain/zapi-credential';
 
 const INVALID = 'formato inválido';
 
@@ -14,17 +18,7 @@ export class AcceptZapiConsentDto {
   acceptRisks: boolean;
 }
 
-export class ZapiChannelDto {
-  @IsString()
-  @Matches(CHANNEL_ID_PATTERN, { message: `channelId: ${INVALID}` })
-  channelId: string;
-
-  @IsString()
-  @Matches(SECRET_KEY_PATTERN, { message: `secretKey: ${INVALID}` })
-  secretKey: string;
-}
-
-export class CreateZapiConnectionDto extends ZapiChannelDto {
+export class CreateZapiConnectionDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
@@ -34,10 +28,12 @@ export class CreateZapiConnectionDto extends ZapiChannelDto {
   @Matches(GROUP_ID_PATTERN, { message: `groupId: ${INVALID}` })
   groupId: string;
 
-  // O Omni não deixa conferir: sem `true` nas duas, o service responde 422 com os motivos (não 400 genérico).
+  /** Legado: o sistema agora confere admin e só-admin-fala no WhatsApp; estes campos são ignorados. */
+  @IsOptional()
   @IsBoolean()
-  botIsAdmin: boolean;
+  botIsAdmin?: boolean;
 
+  @IsOptional()
   @IsBoolean()
-  adminOnlyMessages: boolean;
+  adminOnlyMessages?: boolean;
 }

@@ -11,7 +11,6 @@ on:
   push:
     branches:
       - main
-      - develop
 
 permissions:
   contents: read
@@ -31,6 +30,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
+      # O merge e squash: o que vira historico e o titulo do PR, entao so ele e validado (sem yarn install).
+      - name: 🧾 Validar título do PR
+        if: github.base_ref == 'develop'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s' "$PR_TITLE" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|chore|ci|build|revert)(\([a-z0-9._/-]+\))?!?: .{3,}$' || { echo "::error::titulo do PR deve seguir tipo(escopo): descricao"; exit 1; }
+
       # head/base só entram por env: o nome do branch é controlado pelo autor do PR (injeção de script em run:).
       - name: 🔀 Validar par head/base
         env:
@@ -45,32 +52,29 @@ jobs:
             *) echo "Base fora de main/develop: ignorada" ;;
           esac
 
-  commitlint:
-    name: Commits semânticos
+  evidence:
+    name: Evidência visual
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 2
     steps:
       - name: 📥 Clonar repositório
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: 🔧 Configurar Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          cache: 'yarn'
+      - name: 🧪 Testes do script
+        run: node --test .github/scripts/pr-evidence.test.mjs
 
-      - name: 📦 Instalar dependências
-        run: yarn install --frozen-lockfile
-
-      - name: 🧾 Commitlint
+      # Corpo e labels só entram por env: são texto controlado pelo autor do PR.
+      - name: 🖼️ PR de interface precisa de imagem e resultado
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: yarn commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node .github/scripts/pr-evidence.mjs
 
   node-version:
     name: Versão do Node
@@ -253,7 +257,7 @@ jobs:
     name: Validação de PR
     # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
     if: always()
-    needs: [node-version, commitlint, lint, type-check, test, build]
+    needs: [branch-flow, node-version, lint, type-check, test, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

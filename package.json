@@ -19,7 +19,16 @@
     "ip-address": "^10.7.2",
     "typescript": "5.9.3",
     "**/nx/undici": "7.30.1",
-    "**/effect": "3.22.1"
+    "**/effect": "3.22.1",
+    "**/nx/minimatch": "11.0.9",
+    "**/test-exclude/minimatch": "11.0.9",
+    "**/test-exclude/glob": "14.0.7",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.9",
+    "**/@nestjs/cli/glob": "14.0.7",
+    "**/glob/minimatch": "11.0.9",
+    "**/@jest/reporters/glob": "14.0.7",
+    "**/jest-config/glob": "14.0.7",
+    "**/jest-runtime/glob": "14.0.7"
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
@@ -35,9 +44,9 @@
     "@commitlint/config-conventional": "^21.2.4",
     "husky": "^9.1.7",
     "globals": "^16.5.0",
-    "nx": "24.0.6",
-    "@nx/devkit": "23.3.2",
-    "@nx/eslint-plugin": "23.3.2"
+    "nx": "24.1.0",
+    "@nx/devkit": "23.3.3",
+    "@nx/eslint-plugin": "23.3.3"
   },
   "scripts": {
     "prepare": "husky || true",
@@ -55,9 +64,11 @@
     "test": "nx run-many -t test",
     "test:watch": "nx run-many -t test:watch",
     "test:cov": "nx run-many -t test:cov",
+    "eval": "yarn --cwd packages/backend eval",
     "lint": "nx run-many -t lint",
     "lint:fix": "nx run-many -t lint -- --fix",
     "deps:audit": "node scripts/deps-audit.js",
+    "scan:security": "bash scripts/security-scan.sh",
     "deps:audit:strict": "node scripts/deps-audit.js --strict",
     "type-check": "nx run-many -t type-check",
     "tsc:backend": "cd packages/backend && yarn tsc --noEmit",

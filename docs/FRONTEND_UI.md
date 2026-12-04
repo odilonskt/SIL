@@ -4,6 +4,8 @@ Regras que as telas públicas, de autenticação e o shell do dashboard seguem, 
 `openspec/changes/refine-frontend-layout-a11y/specs/` (`frontend-layout-rhythm` e `frontend-accessible-structure`);
 transições e movimento reduzido: `openspec/specs/frontend-accessible-motion/`.
 
+Cores, raios, sombra, tipografia e movimento vêm do design system: `docs/DESIGN_SYSTEM.md` (tokens em `packages/frontend/src/design-system/tokens.json`, aplicados em `globals.css`).
+
 ## Respiro (espaçamento)
 
 Três tokens nomeados em `packages/frontend/src/app/globals.css` (bloco `@theme static`), com degrau responsivo:
@@ -208,3 +210,20 @@ A logo (SIL) é renderizada só por `components/brand/brand-logo.tsx` (`variant=
 mais o nome em HTML, vindo de `Nav.brand`). O SVG é inline e monocromático: herda `currentColor`, sem `#hex` em
 `.tsx`, e a paleta da interface continua neutra. Fontes em `public/logos/sil/`; detalhes em
 `public/LOGO_ACCESSIBILITY_GUIDE.md`.
+
+## Fluidez e experiência de uso
+
+Padrões do design system aplicados no frontend (valores em `docs/DESIGN_SYSTEM.md`, raciocínio na skill `frontend-apple`).
+
+| Padrão | Onde está | Regra |
+|---|---|---|
+| Skeleton por página | `src/app/**/loading.tsx` e `components/skeletons/` | Toda rota com `page.tsx` tem `loading.tsx` com esqueleto no formato da tela. O teste `src/app/loading-per-page.test.ts` falha se faltar. Receita: skill `skeleton-por-pagina`; qual loader usar: `tipo-de-loading` |
+| Skeleton animado | `components/ui/skeleton.tsx` | Pulso e brilho que varre o bloco (`animate-shimmer`, 1,6 s); parado com movimento reduzido |
+| Card interativo | `interactiveCard` e `<Card interactive>` em `components/ui/card.tsx` | Borda firma e sobe 2 px em 200 ms no hover e quando um link de dentro recebe foco; sem sombra; parado com movimento reduzido |
+| Menu lateral | `components/ui/sidebar.tsx` | Item de 40 px, cor e fundo em 150 ms, item atual em tinta; abaixo de 768 px vira painel |
+| Entrada suave | utilitário `reveal` em `globals.css` | Fade e 12 px guiados pela rolagem, só em CSS e só onde o navegador suporta; sem movimento reduzido a página já aparece pronta |
+| Rolagem suave | `html` em `globals.css` | `scroll-behavior: smooth` com `scroll-padding-top` do cabeçalho; `auto` com movimento reduzido |
+| Selos de estado | `components/ui/badge.tsx` | `success`, `warning` e `destructive` em fundo suave com ponto e palavra; o neon fica para a ação principal |
+| Comprovante | `/settings/billing/comprovante/[id]` | Aberto pelo histórico de pagamentos; mostra só o que o registro tem, imprime ou salva em PDF, e diz que não é nota fiscal |
+
+Tetos de minimalismo que valem mais que o token de tipografia: pesos 400, 500 e 600, sem valor arbitrário (`text-[..]`) e no máximo 6 tamanhos na Landing (`src/app/minimal-ui-source.test.ts`).

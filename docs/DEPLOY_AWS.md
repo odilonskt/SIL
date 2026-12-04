@@ -1,7 +1,9 @@
 # Deploy na AWS (backend + frontend no ECS Fargate)
 
 Toda a produção roda na AWS: backend e frontend como serviços ECS Fargate atrás de um único ALB, imagens no ECR, DNS no
-Route 53. Publicar é o workflow manual **Deploy (AWS)** (`.github/workflows/deploy.yml`). Ordem geral do lançamento:
+Route 53. Publicar é o workflow **Deploy (AWS)** (`.github/workflows/deploy.yml`): roda sozinho a cada push na `main` (merge de
+`release/*` ou `hotfix/*`) quando a variável de repositório `DEPLOY_ENABLED` é `true` (interruptor; desligue para pausar), e
+sempre pode ser disparado à mão em Actions. O environment `production` ainda pede aprovação de um revisor. Ordem geral do lançamento:
 [GO_LIVE.md](GO_LIVE.md).
 
 ## O que o workflow faz
@@ -61,7 +63,7 @@ Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
 
 - **Variáveis no Secrets Manager ou SSM, nunca na imagem nem nas vars do GitHub**, referenciadas na task definition
   (`secrets`); a execution role só lê esses ARNs.
-- O boot falha sem: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (32+ caracteres) e, se houver
+- O boot falha sem: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (32+ caracteres), `JWT_COOKIE_ENCRYPTION_KEY` (32+) e, se houver
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (32+).
 - Sem erro no boot, mas quebram em produção se faltarem: `REDIS_URL` (cai em `localhost:6379`: filas e rate limit
   param), `CREDENTIAL_ENCRYPTION_KEY` (sem ela o cadastro de canais é recusado), `FRONTEND_URL` (CORS, links de e-mail),
@@ -79,7 +81,7 @@ Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
 | Onde | O que guarda |
 | --- | --- |
 | `.env` local | só desenvolvimento, com chaves de **teste** (Stripe `sk_test_`, bots de teste). Nunca commitado, nunca com chave live. |
-| AWS Secrets Manager (`sil/prod/app`) | produção: `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, tokens dos bots (Telegram, Discord), `TELEGRAM_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_USER`, `SMTP_PASSWORD`. Injetados na tarefa pela task definition (`secrets`). |
+| AWS Secrets Manager (`sil/prod/app`) | produção: `JWT_SECRET`, `JWT_COOKIE_ENCRYPTION_KEY`, `CREDENTIAL_ENCRYPTION_KEY`, tokens dos bots (Telegram, Discord), `TELEGRAM_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_USER`, `SMTP_PASSWORD`, `GEMINI_API_KEY`. Injetados na tarefa pela task definition (`secrets`). |
 | GitHub (vars) | só identificadores não secretos (ARNs, nomes, URLs). Nenhum segredo de aplicação. |
 
 Variáveis **não secretas** vão direto na task definition do backend: `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`,

@@ -1,5 +1,6 @@
 ---
 name: limpar-contexto
+disable-model-invocation: true
 description: Clear context to save tokens. Use when context reaches ~40% of the window, when output quality drops or answers get slower, when switching to an unrelated task, or when the user says "limpar contexto", "clear", "contexto cheio", "economizar tokens". Writes a short checkpoint, then the context is cleared and work resumes from the checkpoint.
 ---
 

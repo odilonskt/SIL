@@ -68,7 +68,6 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
-  offerMonitorWebhook       OfferMonitorWebhook?
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -401,11 +400,24 @@ model Subscription {
   status    SubscriptionStatus @default(INACTIVE)
   startedAt DateTime?
   expiresAt DateTime?
+  // Período corrente (#101). Hoje espelha o último pagamento aprovado: início = fim do período anterior quando o
+  // mesmo plano é renovado antes de vencer, senão o instante do pagamento; fim = `expiresAt`. `isSubscriptionValid`
+  // continua olhando só `status` e `expiresAt`.
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  // Provedor que cobrou por último ('mercadopago', 'stripe') e, quando a cobrança for recorrente no provedor, o id
+  // da assinatura lá. Nulo enquanto toda cobrança for um pagamento único.
+  provider               String?
+  externalSubscriptionId String?
+  // Reservados para cancelamento (#102): hoje nada os grava.
+  cancelAtPeriodEnd Boolean   @default(false)
+  canceledAt        DateTime?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
   user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan               @relation(fields: [planId], references: [id])
 
+  @@unique([provider, externalSubscriptionId])
   @@index([planId])
 }
 
@@ -443,6 +455,10 @@ model Plan {
   // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
   // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
   maxSocialConnections      Int?
+  // Ritmo por canal (#478): posts por canal em 24h e intervalo mínimo entre posts no mesmo canal. Nulo = sem teto
+  // diário / vale o padrão do ambiente (COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES). O dono define os valores por plano.
+  maxPostsPerChannelPerDay  Int?
+  minChannelIntervalMinutes Int?
   // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
   // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
   maxZapiSendsPerDay        Int            @default(0)
@@ -506,7 +522,7 @@ model Payment {
   // Valor exato na menor unidade da moeda (centavos; JPY = ienes). `amount` (Float) fica por compatibilidade
   // com telas antigas e deixa de ser a fonte de verdade.
   amountInMinor      Int
-  // Fim do prazo do checkout (Stripe). Nulo no Mercado Pago. PENDING vencido vira EXPIRED (job expire-pending).
+  // Fim do prazo do checkout (Stripe). Nulo só em linhas antigas (Mercado Pago, removido). PENDING vencido vira EXPIRED (job expire-pending).
   expiresAt          DateTime?
   // payment_intent da Stripe, guardado na confirmação para casar charge.refunded e charge.dispute.* (que não
   // trazem a Checkout Session).
@@ -515,6 +531,9 @@ model Payment {
   // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
   // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
   planId             String?
+  // Período de acesso que este pagamento comprou (#101). Nulo em pagamento de pacote e em linhas anteriores.
+  periodStart        DateTime?
+  periodEnd          DateTime?
   // Tipo da venda (#557). PLAN = assinatura (o que toda linha anterior é); PUBLICATION_PACK = pacote de posts extras,
   // que credita saldo em PublicationPackCredit e nunca mexe em assinatura, plano nem indicação.
   kind               PaymentKind         @default(PLAN)
@@ -779,6 +798,18 @@ model ChannelListItem {
   @@index([socialConnectionId])
 }
 
+model CampaignChannel {
+  id           String           @id @default(uuid())
+  campaignId   String
+  connectionId String
+  createdAt    DateTime         @default(now())
+  campaign     Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  connection   SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, connectionId])
+  @@index([connectionId])
+}
+
 model Campaign {
   id                 String               @id @default(uuid())
   userId             String
@@ -813,6 +844,8 @@ model Campaign {
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   template           ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
   connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// Canais de publicação (#478). `connectionId` segue como o canal principal (o primeiro).
+  channels           CampaignChannel[]
   products           CampaignProduct[]
   posts              SalesPost[]
   /// Bot pronto que gerou a campanha (#578); nulo em campanha criada à mão.
@@ -906,6 +939,7 @@ model SocialConnection {
   user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   targets    SalesPostTarget[]
   campaigns  Campaign[]
+  campaignChannels  CampaignChannel[]
   channelSignatures ChannelSignature[]
   channelListItems  ChannelListItem[]
   offerMonitors     OfferMonitor[]
@@ -1052,6 +1086,8 @@ enum SubscriptionStatus {
   CANCELED
   EXPIRED
   INACTIVE
+  // Reservado para inadimplência (#103): ainda não é gravado, e não conta como válido.
+  PAST_DUE
 }
 
 enum PlanTier {
@@ -1060,6 +1096,10 @@ enum PlanTier {
   PRO
   BUSINESS
   ENTERPRISE
+  GRUPOS_START
+  GRUPOS_PLUS
+  GRUPOS_PRO
+  GRUPOS_MASTER
 }
 
 enum BillingCycle {
@@ -1304,7 +1344,7 @@ model OfferMonitorSource {
   id        String            @id @default(uuid())
   monitorId String
   kind      OfferSourceKind
-  // WHATSAPP_GROUP: id do grupo no Omni (ex.: 120363430845284251-group). PAGE_SCAN: url da página.
+  // WHATSAPP_GROUP: id do grupo no WhatsApp (ex.: 120363430845284251-group). PAGE_SCAN: url da página.
   groupId   String?
   url       String?
   status    OfferSourceStatus @default(ACTIVE)
@@ -1338,12 +1378,3 @@ model MonitorOffer {
   @@index([createdAt])
 }
 
-// Endpoint de webhook do Omni por usuário: o id vai na URL (não adivinhável) e o segredo assina cada entrega (HMAC).
-model OfferMonitorWebhook {
-  id            String   @id @default(uuid())
-  userId        String   @unique
-  // Segredo de assinatura, cifrado como as demais credenciais; nunca volta em resposta.
-  signingSecret String
-  createdAt     DateTime @default(now())
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}

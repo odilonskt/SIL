@@ -20,7 +20,7 @@ import { ProductCheckService } from './product-check.service';
 import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
-import { assertValidSalesPostTransition } from './sales-post-transitions';
+import { aggregatePostStatus, assertValidSalesPostTransition } from './sales-post-transitions';
 
 // Alvo cuja conexão foi removida (#70): `connection` vem nula, mas a API segue devolvendo o objeto (as telas leem
 // `connection.label` e `connection.platform` sem checar nulo). A plataforma vem da cópia gravada na remoção.
@@ -183,7 +183,20 @@ export class SalesPostsService {
     const salesPost = await this.prisma.$transaction(async (tx) => {
       await lockUserPublishing(tx, userId);
       await this.planAccess.assertCanPublish(userId, tx);
-      await this.publishGuard.assertCadence(tx, { userId, targets: connections, when: new Date() });
+      const when = new Date();
+      const pacing = await this.planAccess.getChannelPacing(userId);
+      await this.publishGuard.assertCadence(tx, {
+        userId,
+        targets: connections,
+        when,
+        minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+      });
+      await this.publishGuard.assertDailyCap(tx, {
+        userId,
+        targets: connections,
+        when,
+        maxPostsPerDay: pacing.maxPostsPerDay,
+      });
       return tx.salesPost.create({
         data: {
           userId,
@@ -367,7 +380,7 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
+    const nextStatus = aggregatePostStatus(allTargets.map((target) => target.status));
 
     if (salesPost && nextStatus !== null && nextStatus !== salesPost.status) {
       assertValidSalesPostTransition(salesPost.status, nextStatus);
@@ -379,23 +392,6 @@ export class SalesPostsService {
     }
 
     return this.findOne(userId, salesPostId);
-  }
-
-  /**
-   * Estado agregado do post a partir dos destinos (D3 da change whatsapp-modo-assistido): `null` enquanto algum
-   * destino segue SCHEDULED (o post ainda não terminou); com destino ASSISTED, o post aguarda (ASSISTED); senão, todos
-   * SENT fecha SENT e qualquer outra coisa fecha FAILED. Sem nenhum destino nada foi enviado: FAILED, nunca SENT (#70).
-   */
-  private aggregatePostStatus(targetStatuses: SalesPostStatus[]): SalesPostStatus | null {
-    if (targetStatuses.some((status) => status === 'SCHEDULED')) {
-      return null;
-    }
-    if (targetStatuses.some((status) => status === 'ASSISTED')) {
-      return 'ASSISTED';
-    }
-    const allSent =
-      targetStatuses.length > 0 && targetStatuses.every((status) => status === 'SENT');
-    return allSent ? 'SENT' : 'FAILED';
   }
 
   async approve(userId: string, id: string) {
@@ -802,7 +798,7 @@ export class SalesPostsService {
       where: { salesPostId },
       select: { status: true },
     });
-    const nextStatus = this.aggregatePostStatus(allTargets.map((target) => target.status));
+    const nextStatus = aggregatePostStatus(allTargets.map((target) => target.status));
 
     if (nextStatus !== null) {
       // `every` sobre lista vazia é `true`: sem nenhum alvo (ex.: canal removido entre agendar e despachar) nada foi

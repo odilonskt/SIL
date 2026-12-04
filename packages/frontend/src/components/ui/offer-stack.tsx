@@ -78,7 +78,7 @@ export function OfferStack({ items, label, prevLabel, nextLabel, pauseLabel }: P
     >
       <ul
         aria-live={running ? "off" : "polite"}
-        className="relative mx-auto h-[560px] w-full max-w-[360px] sm:h-[590px]"
+        className="relative mx-auto h-[440px] w-full max-w-[360px]"
       >
         {items.map((item, i) => {
           const pos = (i - active + count) % count;
@@ -99,7 +99,7 @@ export function OfferStack({ items, label, prevLabel, nextLabel, pauseLabel }: P
               aria-hidden={front ? "false" : "true"}
               {...(front ? {} : { inert: true })}
               // De trás só a forma do card aparece (borda e fundo): o texto não vaza pelas bordas.
-              className="absolute inset-x-0 top-0 h-[518px] sm:h-[548px] [&[data-front=false]_article>*]:invisible"
+              className="absolute inset-x-0 top-0 h-[440px] [&[data-front=false]_article>*]:invisible"
               style={style}
             >
               {item.node}

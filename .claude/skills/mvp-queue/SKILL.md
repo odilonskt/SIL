@@ -1,5 +1,6 @@
 ---
 name: mvp-queue
+disable-model-invocation: true
 description: Roda a fila do MVP por versão (v1, v1.1, v1.2, v1.3, v2...): pega a próxima issue acionável, passa pelo agent-flow (spec -> dev -> QA -> devops -> review) e, ao terminar cada tarefa, chama a próxima. Use quando o usuário pedir para construir o MVP, "pegar todas as issues", "rodar a fila" ou "continuar trabalhando nas versões".
 ---
 

@@ -28,9 +28,35 @@ function parseOklch(oklch: string): number[] {
   return nums;
 }
 
-// OKLCH -> sRGB linear (clamped ao gamut) -> luminância relativa WCAG.
-function luminance(oklch: string): number {
-  const [L, C, deg] = parseOklch(oklch);
+// Cor em hex (#rrggbb, formato do design system) -> sRGB linear.
+function hexToLinear(hex: string): number[] {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) throw new Error(`cor inválida: ${hex}`);
+  return [0, 2, 4].map((i) => {
+    const v = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+}
+
+// Matiz OKLCH em graus, para cor em hex ou oklch().
+function hue(color: string): number {
+  if (!color.startsWith("#")) return parseOklch(color)[2];
+  const [r, g, b] = hexToLinear(color);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360;
+}
+
+// Cor (hex ou OKLCH) -> sRGB linear (clamped ao gamut) -> luminância relativa WCAG.
+function luminance(color: string): number {
+  if (color.startsWith("#")) {
+    const [r, g, b] = hexToLinear(color);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const [L, C, deg] = parseOklch(color);
   const h = (deg * Math.PI) / 180;
   const a = C * Math.cos(h);
   const b = C * Math.sin(h);
@@ -79,8 +105,34 @@ describe.each([":root", ".dark"])("contraste em %s", (selector) => {
   });
 
   it("--primary tem matiz verde (120-170)", () => {
-    const hue = parseOklch(t["primary"])[2];
-    expect(hue).toBeGreaterThanOrEqual(120);
-    expect(hue).toBeLessThanOrEqual(170);
+    expect(hue(t["primary"])).toBeGreaterThanOrEqual(120);
+    expect(hue(t["primary"])).toBeLessThanOrEqual(170);
+  });
+
+  // Design system SIL (docs/DESIGN_SYSTEM.md): verde como texto, controle e erro.
+  it.each(["background", "card", "muted"])("--primary-text vs --%s >= 4,5:1", (bg) => {
+    expect(ratio(t["primary-text"], t[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["background", "card", "muted"])("--input (borda de controle) vs --%s >= 3:1", (bg) => {
+    expect(ratio(t["input"], t[bg])).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["card", "destructive-soft"])("--destructive como texto vs --%s >= 4,5:1", (bg) => {
+    expect(ratio(t["destructive"], t[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Selos de estado (Badge): texto do estado sobre o fundo -soft, 4,5:1 nos dois temas.
+  it.each([
+    ["success", "success-soft"],
+    ["warning-text", "warning-soft"],
+    ["destructive", "destructive-soft"],
+  ])("selo --%s sobre --%s >= 4,5:1", (fg, bg) => {
+    expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--muted-foreground vs --background e --muted >= 4,5:1", () => {
+    expect(ratio(t["muted-foreground"], t["background"])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t["muted-foreground"], t["muted"])).toBeGreaterThanOrEqual(4.5);
   });
 });

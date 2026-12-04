@@ -41,7 +41,11 @@
     "mobileNav": "移动主导航",
     "pricing": "价格",
     "faq": "常见问题",
-    "brandTagline": "联盟推广，自动运行"
+    "brandTagline": "联盟推广，自动运行",
+    "themeLabel": "主题",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "各市场的点击分布",
     "marketplaceEmptyTitle": "尚无点击记录",
     "marketplaceEmptyHint": "创建活动并产生点击后即可查看分析",
-    "categoryTitle": "各品类点击数",
-    "categorySubtitle": "各商品品类的点击分布",
-    "categoryEmptyTitle": "尚无品类点击记录",
-    "categoryEmptyHint": "商品链接产生点击后，即可查看哪些品类表现最好",
     "marketplaceUnknown": "未知",
     "marketplaceSummary": "摘要",
     "clicksLabel": "点击",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "点击最多的商品",
     "topProductsEmptyTitle": "尚无被点击的商品",
     "topProductsEmptyHint": "点击最多的商品将显示在这里",
-    "topProductsDistribution": "分布",
     "loadError": "无法加载数据，请重试。",
     "retry": "重试",
     "planUnavailable": "包含自动化的套餐可用。",
@@ -826,7 +825,33 @@
   "DashboardHome": {
     "greeting": "你好，{name}",
     "overview": "概览",
-    "subtitle": "实时联盟数据分析"
+    "subtitle": "实时联盟数据分析",
+    "planTitle": "您的套餐",
+    "planNone": "没有有效套餐",
+    "planStatus": {
+      "ACTIVE": "有效",
+      "CANCELED": "已取消",
+      "EXPIRED": "已过期",
+      "INACTIVE": "未激活"
+    },
+    "planSeePlans": "查看套餐",
+    "planStartingAt": "每月 {price} 起",
+    "planPrice": "{cycle, select, YEARLY {每年 {price}} other {每月 {price}}}",
+    "planOnRequest": "按需报价",
+    "planExpires": "到期日：{date}",
+    "planManage": "管理套餐",
+    "planError": "无法加载您的套餐。请检查网络后重试。",
+    "retry": "重试",
+    "botsTitle": "WhatsApp 机器人",
+    "botsConnected": "已连接",
+    "botsDisconnected": "未连接",
+    "botsConnectedHint": "您的号码已可向群组发布。",
+    "botsDisconnectedHint": "连接您的号码以向群组发布。",
+    "botsOpen": "打开机器人",
+    "botsSafety": "发送限制可保护您的号码；它能降低风险，但不能保证安全。",
+    "botsError": "无法检查 WhatsApp 连接。请重试。",
+    "firstLink": "生成第一个链接",
+    "refresh": "刷新"
   },
   "Auth": {
     "common": {
@@ -836,7 +861,8 @@
       "showPassword": "显示密码",
       "hidePassword": "隐藏密码",
       "orContinue": "或使用以下方式继续",
-      "emailInvalid": "邮箱格式无效"
+      "emailInvalid": "邮箱格式无效",
+      "continueWith": "使用 {provider} 继续"
     },
     "login": {
       "title": "欢迎回来",
@@ -852,7 +878,8 @@
       "failed": "暂时无法登录，请稍后重试。",
       "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。",
       "registeredNotice": "账号已创建。我们已发送邮箱确认链接：请先打开链接，再在此登录。",
-      "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。"
+      "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。",
+      "orEmail": "或使用邮箱继续"
     },
     "twoFactor": {
       "title": "两步验证",
@@ -1134,6 +1161,43 @@
         "outOfRange": "{label}:数值超出限制",
         "outOfRangeWithLimits": "{label}:数值超出限制({min} 至 {max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "显示{field}",
+    "opensNewTab": "(在新标签页中打开)",
+    "marketplaces": "电商平台",
+    "channels": "渠道",
+    "channelsTitle": "发布渠道",
+    "channelsHint": "各渠道的密钥会在连接该渠道时填写,并附有该渠道自己的操作步骤。",
+    "connectChannel": "连接渠道",
+    "needName": "请为此连接起一个名称",
+    "helpWhere": "请在{store}的联盟后台获取密钥。",
+    "helpLink": "在哪里找",
+    "fillRequired": "请填写所有必填项后再保存。",
+    "saved": "{store}:已保存。",
+    "savedMasked": "{store}:密钥已保存({mask})。出于安全考虑,不会再次显示。"
+  },
+  "Zapi": {
+    "loadError": "无法加载 WhatsApp 连接。",
+    "retry": "重试",
+    "planTitle": "您的套餐不包含 WhatsApp 群组发布",
+    "planBody": "此功能属于包含 WhatsApp 群组发送的套餐。其他渠道仍可正常使用。",
+    "seePlans": "查看套餐",
+    "qrNeedsConsent": "请先接受风险提示(第 1 步)以启用二维码。",
+    "groupNeedsPairing": "请先连接号码(第 2 步)以启用此步骤。",
+    "groupNeedsId": "请填写群组标识。",
+    "groupIdInvalid": "群组标识为 5 到 100 个字符,可使用字母、数字、@、点、连字符或下划线。",
+    "groupNeedsLabel": "请为此连接起一个名称。",
+    "protection": {
+      "title": "号码保护",
+      "intro": "这些规则可以降低号码被封的风险,但不能保证号码不会被封。",
+      "daily": "您的套餐每天最多发送 {count} 条(巴西利亚时间)。",
+      "hourly": "每个渠道每小时最多发送 {count} 条。",
+      "gap": "两次发送之间至少间隔 {seconds} 秒,另加最多 {jitter} 秒的随机波动。",
+      "quiet": "{start} 至 {end} 不发送(夜间静默)。",
+      "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。",
+      "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
     }
   }
 }

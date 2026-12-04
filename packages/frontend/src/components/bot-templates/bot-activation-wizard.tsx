@@ -12,7 +12,7 @@ import { zapiApi } from "@/components/zapi/zapi-api";
 import { ZapiConsentCard } from "@/components/zapi/zapi-consent-card";
 import { ZapiGroupsCard } from "@/components/zapi/zapi-groups-card";
 import { ZapiPairingCard } from "@/components/zapi/zapi-pairing-card";
-import type { ZapiChannelAuth, ZapiConnection, ZapiConsent } from "@/components/zapi/zapi-types";
+import type { ZapiConnection, ZapiConsent } from "@/components/zapi/zapi-types";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
 import { botTemplatesApi, type ActivatedCampaign, type BotTemplate } from "./bot-templates-api";
@@ -25,7 +25,7 @@ interface BotActivationWizardProps {
 }
 
 /**
- * Assistente do cliente: bot escolhido, grupo (QR Code e declaração, pelos cartões da Z-API) e criação da campanha.
+ * Assistente do cliente: bot escolhido, grupo (QR Code e declaração, pelos cartões do WhatsApp) e criação da campanha.
  * Não decide regra de plano nem de limite: o backend recusa e a tela só mostra a mensagem.
  */
 export function BotActivationWizard({
@@ -37,7 +37,7 @@ export function BotActivationWizard({
   const activateErrors: Record<number, string> = { 404: t("notFound") };
   const [consent, setConsent] = useState<ZapiConsent | null>(null);
   const [connections, setConnections] = useState<ZapiConnection[]>([]);
-  const [auth, setAuth] = useState<ZapiChannelAuth | null>(null);
+  const [paired, setPaired] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -164,10 +164,13 @@ export function BotActivationWizard({
       {showNew && (
         <div className="space-y-4">
           {consent && <ZapiConsentCard consent={consent} onAccepted={setConsent} />}
-          <ZapiPairingCard enabled={consent?.accepted === true} onConnected={(a) => setAuth(a)} />
+          <ZapiPairingCard
+            enabled={consent?.accepted === true}
+            onConnected={() => setPaired(true)}
+          />
           {consent?.accepted && (
             <ZapiGroupsCard
-              auth={auth}
+              paired={paired}
               onConnected={(connection) => {
                 setConnections((current) => [connection, ...current]);
                 setChosenId(connection.id);

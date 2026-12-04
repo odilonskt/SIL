@@ -1,10 +1,10 @@
+import { isSameGroup } from '../domain/group-id';
 import { BreakerResult } from '../domain/monitor-health';
 import {
   AbuseLedger,
   AffiliateLinkGateway,
   AffiliateLinkResult,
   ConnectionGateway,
-  DeliveryLedger,
   FactsLookup,
   IngestLimiter,
   ListingFetch,
@@ -21,8 +21,6 @@ import {
   RiskConsent,
   ScanHostGate,
   StoreLinkFilter,
-  WebhookEndpoint,
-  WebhookEndpointRepository,
 } from '../domain/monitor.ports';
 import {
   DEFAULT_MONITOR_POLICY,
@@ -227,9 +225,29 @@ export class FakeMonitorRepo extends MonitorRepository {
         m.userId === userId &&
         m.status === 'ACTIVE' &&
         m.sources.some(
-          (s) => s.kind === 'WHATSAPP_GROUP' && s.groupId === groupId && s.status === 'ACTIVE',
+          (s) =>
+            s.kind === 'WHATSAPP_GROUP' &&
+            s.status === 'ACTIVE' &&
+            s.groupId !== null &&
+            isSameGroup(s.groupId, groupId),
         ),
     );
+  }
+  async listActiveGroupIds(userId: string) {
+    return [...this.monitors.values()]
+      .filter((m) => m.userId === userId && m.status === 'ACTIVE')
+      .flatMap((m) => m.sources)
+      .filter((s) => s.kind === 'WHATSAPP_GROUP' && s.status === 'ACTIVE' && s.groupId !== null)
+      .map((s) => s.groupId as string);
+  }
+  async listUsersWithActiveGroups(limit: number) {
+    const users = new Set<string>();
+    for (const m of this.monitors.values()) {
+      if (m.status === 'ACTIVE' && m.sources.some((s) => s.kind === 'WHATSAPP_GROUP')) {
+        users.add(m.userId);
+      }
+    }
+    return [...users].slice(0, limit);
   }
   async listDueScanSources(before: Date, limit: number) {
     const due: Array<{ monitor: Monitor; sourceId: string; url: string }> = [];
@@ -338,38 +356,6 @@ export class FakeOfferRepo extends OfferRepository {
   }
   byStatus(status: OfferStatus) {
     return this.offers.filter((o) => o.status === status);
-  }
-}
-
-export class FakeEndpoints extends WebhookEndpointRepository {
-  readonly rows = new Map<string, WebhookEndpoint & { createdAt: Date }>();
-  add(endpoint: WebhookEndpoint): void {
-    this.rows.set(endpoint.id, { ...endpoint, createdAt: new Date('2026-11-18T12:00:00Z') });
-  }
-  async findById(id: string) {
-    return this.rows.get(id) ?? null;
-  }
-  async findByUser(userId: string) {
-    const row = [...this.rows.values()].find((r) => r.userId === userId);
-    return row ? { id: row.id, createdAt: row.createdAt } : null;
-  }
-  async upsert(userId: string, signingSecret: string) {
-    const existing = [...this.rows.values()].find((r) => r.userId === userId);
-    const id = existing?.id ?? `ep-${userId}`;
-    this.add({ id, userId, signingSecret });
-    return { id };
-  }
-}
-
-export class FakeDeliveryLedger extends DeliveryLedger {
-  readonly seen = new Set<string>();
-  async claim(id: string) {
-    if (this.seen.has(id)) return false;
-    this.seen.add(id);
-    return true;
-  }
-  async release(id: string) {
-    this.seen.delete(id);
   }
 }
 

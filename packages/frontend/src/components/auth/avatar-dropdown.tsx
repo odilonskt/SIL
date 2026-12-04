@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { getAvatarUrl } from "@/lib/api";
+import { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
 
 import { useAuth } from "./auth-provider";
 
@@ -55,17 +55,15 @@ export function AvatarDropdown(): React.JSX.Element | null {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          aria-label={t("userMenu")}
+          aria-label={`${getInitials(user.name)} ${t("userMenu")}`}
           className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
-            {user.profile?.imageUrl ? (
-              <AvatarImage
-                src={getAvatarUrl(user.profile.imageUrl)}
-                alt={user.name}
-                className="object-cover"
-              />
-            ) : null}
+            <AvatarImage
+              src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)}
+              alt={user.name}
+              className="object-cover"
+            />
             <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
               {getInitials(user.name)}
             </AvatarFallback>

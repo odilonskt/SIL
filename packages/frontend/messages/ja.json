@@ -41,7 +41,11 @@
     "mobileNav": "モバイルメイン",
     "pricing": "料金",
     "faq": "よくある質問",
-    "brandTagline": "アフィリエイトを自動運転に"
+    "brandTagline": "アフィリエイトを自動運転に",
+    "themeLabel": "テーマ",
+    "themeSystem": "システム",
+    "themeLight": "ライト",
+    "themeDark": "ダーク"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",
@@ -413,10 +417,6 @@
     "marketplaceSubtitle": "マーケットプレイス間のクリック分布",
     "marketplaceEmptyTitle": "まだクリックが記録されていません",
     "marketplaceEmptyHint": "キャンペーンを作成してクリックを集めると分析が表示されます",
-    "categoryTitle": "カテゴリ別クリック数",
-    "categorySubtitle": "商品カテゴリ間のクリック分布",
-    "categoryEmptyTitle": "カテゴリ別のクリックはまだありません",
-    "categoryEmptyHint": "商品リンクのクリックを集めると、どのカテゴリが成果を出しているか表示されます",
     "marketplaceUnknown": "不明",
     "marketplaceSummary": "概要",
     "clicksLabel": "クリック",
@@ -424,7 +424,6 @@
     "topProductsSubtitle": "クリック数の多い商品",
     "topProductsEmptyTitle": "まだクリックされた商品はありません",
     "topProductsEmptyHint": "クリック数の多い商品がここに表示されます",
-    "topProductsDistribution": "分布",
     "loadError": "データを読み込めませんでした。もう一度お試しください。",
     "retry": "再試行",
     "planUnavailable": "自動化対応プランで利用できます。",
@@ -826,7 +825,33 @@
   "DashboardHome": {
     "greeting": "こんにちは、{name}さん",
     "overview": "概要",
-    "subtitle": "アフィリエイト分析をリアルタイムで"
+    "subtitle": "アフィリエイト分析をリアルタイムで",
+    "planTitle": "ご利用中のプラン",
+    "planNone": "有効なプランはありません",
+    "planStatus": {
+      "ACTIVE": "有効",
+      "CANCELED": "キャンセル済み",
+      "EXPIRED": "期限切れ",
+      "INACTIVE": "無効"
+    },
+    "planSeePlans": "プランを見る",
+    "planStartingAt": "月額{price}から",
+    "planPrice": "{cycle, select, YEARLY {年額{price}} other {月額{price}}}",
+    "planOnRequest": "お問い合わせください",
+    "planExpires": "期限: {date}",
+    "planManage": "プランを管理",
+    "planError": "プランを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "retry": "もう一度試す",
+    "botsTitle": "WhatsApp ボット",
+    "botsConnected": "接続済み",
+    "botsDisconnected": "未接続",
+    "botsConnectedHint": "番号はグループへの投稿の準備ができています。",
+    "botsDisconnectedHint": "グループに投稿するには番号を接続してください。",
+    "botsOpen": "ボットを開く",
+    "botsSafety": "送信制限は番号を守りますが、リスクを減らすだけで安全を保証するものではありません。",
+    "botsError": "WhatsApp の接続を確認できませんでした。もう一度お試しください。",
+    "firstLink": "最初のリンクを作成",
+    "refresh": "更新"
   },
   "Auth": {
     "common": {
@@ -836,7 +861,8 @@
       "showPassword": "パスワードを表示",
       "hidePassword": "パスワードを非表示",
       "orContinue": "または次で続行",
-      "emailInvalid": "メールアドレスが正しくありません"
+      "emailInvalid": "メールアドレスが正しくありません",
+      "continueWith": "{provider}で続ける"
     },
     "login": {
       "title": "おかえりなさい",
@@ -852,7 +878,8 @@
       "failed": "現在ログインできません。しばらくしてからもう一度お試しください。",
       "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。",
       "registeredNotice": "アカウントを作成しました。メール確認用のリンクを送信しました。開いてからここでログインしてください。",
-      "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。"
+      "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。",
+      "orEmail": "またはメールで続ける"
     },
     "twoFactor": {
       "title": "2段階認証",
@@ -1134,6 +1161,43 @@
         "outOfRange": "{label}:値が範囲外です",
         "outOfRangeWithLimits": "{label}:値が範囲外です({min}〜{max})"
       }
+    }
+  },
+  "Credentials": {
+    "show": "{field}を表示",
+    "opensNewTab": "(新しいタブで開きます)",
+    "marketplaces": "マーケットプレイス",
+    "channels": "チャンネル",
+    "channelsTitle": "配信チャンネル",
+    "channelsHint": "各チャンネルのキーは、接続するときにそのチャンネルの手順とともに入力します。",
+    "connectChannel": "チャンネルを接続",
+    "needName": "この接続に名前を付けてください",
+    "helpWhere": "キーは{store}のアフィリエイト管理画面で取得できます。",
+    "helpLink": "確認場所",
+    "fillRequired": "保存するには、必須項目をすべて入力してください。",
+    "saved": "{store}:保存しました。",
+    "savedMasked": "{store}:キーを保存しました({mask})。安全のため、再表示はされません。"
+  },
+  "Zapi": {
+    "loadError": "WhatsAppの接続を読み込めませんでした。",
+    "retry": "もう一度試す",
+    "planTitle": "WhatsAppグループ配信はご利用のプランに含まれていません",
+    "planBody": "この機能はWhatsAppグループへの送信を含むプランで利用できます。ほかのチャンネルはこれまでどおり使えます。",
+    "seePlans": "プランを見る",
+    "qrNeedsConsent": "QRコードを使うには、リスクへの同意(手順1)が必要です。",
+    "groupNeedsPairing": "この手順を使うには、番号を接続(手順2)してください。",
+    "groupNeedsId": "グループの識別子を入力してください。",
+    "groupIdInvalid": "グループの識別子は5〜100文字で、英数字、@、ピリオド、ハイフン、アンダースコアが使えます。",
+    "groupNeedsLabel": "この接続に名前を付けてください。",
+    "protection": {
+      "title": "番号の保護",
+      "intro": "これらのルールは番号がブロックされるリスクを減らしますが、ブロックされないことを保証するものではありません。",
+      "daily": "ご利用のプランでは1日あたり最大{count}件まで送信できます(ブラジリア時間)。",
+      "hourly": "各チャンネルで1時間あたり最大{count}件まで送信できます。",
+      "gap": "送信の間隔は最低{seconds}秒で、最大{jitter}秒のランダムな変動が加わります。",
+      "quiet": "{start}から{end}までは送信しません(夜間の静音時間)。",
+      "warmup": "新しい番号:最初の{days}日間は1日あたり最大{count}件まで(ウォームアップ)。",
+      "content": "同じ文面は、同じグループに{hours}時間以内に2回送られず、{minutes}分以内に{groups}グループを超えても送られません。メッセージに変化をつけてください。"
     }
   }
 }
