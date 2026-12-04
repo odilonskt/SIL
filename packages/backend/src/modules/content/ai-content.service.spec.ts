@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -9,11 +8,32 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { AiContentService } from './ai-content.service';
 import { GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
 
+// O provedor é o Gemini via fetch. O mock converte a chamada HTTP num objeto simples ({ model, system, messages })
+// para o `mockCreate` e a resposta de volta para o formato do Gemini, assim os casos abaixo seguem lendo o que foi enviado.
 const mockCreate = jest.fn();
-jest.mock('@anthropic-ai/sdk', () => ({
-  __esModule: true,
-  default: jest.fn().mockImplementation(() => ({ messages: { create: mockCreate } })),
-}));
+const fetchMock = jest.fn(async (url: string, init: RequestInit) => {
+  const body = JSON.parse(String(init.body));
+  const r = await mockCreate({
+    url,
+    model: /models\/([^:]+):/.exec(url)?.[1],
+    max_tokens: body.generationConfig.maxOutputTokens,
+    system: body.systemInstruction.parts[0].text,
+    messages: [{ role: 'user', content: body.contents[0].parts[0].text }],
+  });
+  return {
+    ok: true,
+    json: async () => ({
+      candidates: [
+        { content: { parts: r.content.map((c: { text: string }) => ({ text: c.text })) } },
+      ],
+      usageMetadata: {
+        promptTokenCount: r.usage?.input_tokens,
+        candidatesTokenCount: r.usage?.output_tokens,
+      },
+    }),
+  } as Response;
+});
+global.fetch = fetchMock as unknown as typeof fetch;
 
 const APPROVED_PRODUCT = {
   id: 'p1',
@@ -90,26 +110,13 @@ describe('AiContentService', () => {
   });
 
   describe('provedor Gemini (Google)', () => {
-    afterEach(() => jest.restoreAllMocks());
+    it('chama a API do Gemini com a chave no cabeçalho, nunca na URL', async () => {
+      await service.generateCopyVariations('u1', baseDto());
 
-    it('AI_PROVIDER=gemini chama a API do Gemini e não a Anthropic', async () => {
-      configOverrides = { AI_PROVIDER: 'gemini' };
-      const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          candidates: [{ content: { parts: [{ text: 'Oferta imperdível! Confira agora.' }] } }],
-          usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 7 },
-        }),
-      } as Response);
-
-      const result = await service.generateCopyVariations('u1', baseDto());
-
-      expect(result.variations).toEqual(['Oferta imperdível! Confira agora.']);
       const [url, init] = fetchMock.mock.calls[0];
-      expect(String(url)).toContain('generativelanguage.googleapis.com');
-      expect(String(url)).not.toContain('key');
+      expect(url).toContain('generativelanguage.googleapis.com');
+      expect(url).not.toContain('key');
       expect((init as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'key' });
-      expect(mockCreate).not.toHaveBeenCalled();
     });
   });
 
@@ -448,7 +455,7 @@ describe('AiContentService', () => {
   });
 
   describe('indisponibilidade do provedor', () => {
-    it('sem ANTHROPIC_API_KEY: erro genérico, sem citar a variável, sem gravar uso', async () => {
+    it('sem GEMINI_API_KEY: erro genérico, sem citar a variável, sem gravar uso', async () => {
       const module = await Test.createTestingModule({
         providers: [
           AiContentService,
@@ -457,7 +464,7 @@ describe('AiContentService', () => {
             provide: ConfigService,
             useValue: {
               get: (_k: string, def?: unknown) =>
-                _k === 'ANTHROPIC_API_KEY' ? undefined : (def ?? 'key'),
+                _k === 'GEMINI_API_KEY' ? undefined : (def ?? 'key'),
             },
           },
           { provide: PlanAccessService, useValue: planAccess },
@@ -474,7 +481,7 @@ describe('AiContentService', () => {
         .catch((e: Error) => e);
       expect(err).toBeInstanceOf(BadRequestException);
       expect((err as Error).message).toBe('Serviço de geração indisponível no momento');
-      expect((err as Error).message).not.toContain('ANTHROPIC');
+      expect((err as Error).message).not.toContain('GEMINI');
     });
 
     it('erro/timeout do provedor: erro genérico ao chamador, nunca o corpo do erro original', async () => {
@@ -483,10 +490,5 @@ describe('AiContentService', () => {
       expect(err).toBeInstanceOf(BadRequestException);
       expect((err as Error).message).not.toContain('timeout detalhado');
     });
-  });
-
-  it('cliente Anthropic criado com timeout configurado e sem retentativas', async () => {
-    await service.generateCopyVariations('u1', baseDto());
-    expect(Anthropic).toHaveBeenCalledWith({ apiKey: 'key', timeout: 20000, maxRetries: 0 });
   });
 });

@@ -166,13 +166,10 @@ const envObjectSchema = z.object({
   DISCORD_PUBLIC_KEY: z.string().optional(),
   DISCORD_INVITE_URL: z.string().url().optional(),
 
-  ANTHROPIC_API_KEY: z.string().optional(),
-  // Provedor da geração de copy: anthropic (padrão) ou gemini (Google).
-  AI_PROVIDER: z.enum(['anthropic', 'gemini']).default('anthropic'),
+  // Geração de copy por IA: Gemini (Google), único provedor.
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_CONTENT_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
-  AI_CONTENT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).
   AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),

@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
@@ -74,7 +73,6 @@ interface AttemptUsage {
 @Injectable()
 export class AiContentService {
   private readonly logger = new Logger(AiContentService.name);
-  private client: Anthropic | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -83,20 +81,6 @@ export class AiContentService {
     private readonly affiliateLinks: AffiliateLinksService,
     private readonly cache: CacheService,
   ) {}
-
-  private getClient(): Anthropic {
-    if (this.client) return this.client;
-
-    const apiKey = this.config.get<string>('ANTHROPIC_API_KEY');
-    if (!apiKey) {
-      this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
-      throw new BadRequestException('Serviço de geração indisponível no momento');
-    }
-    const timeout = this.config.get<number>('AI_TIMEOUT_MS', 20000);
-    // maxRetries 0: retentativa é cobrada e prolongaria a trava do usuário.
-    this.client = new Anthropic({ apiKey, timeout, maxRetries: 0 });
-    return this.client;
-  }
 
   async generateCopyVariations(
     userId: string,
@@ -218,65 +202,40 @@ export class AiContentService {
     // Fora do try: "sem chave" já loga e lança sua própria mensagem genérica
     // (sem produto/custo associado) — não deve virar um segundo registro de
     // "provider_error" nem um segundo log.
-    const gemini = this.config.get<string>('AI_PROVIDER', 'anthropic') === 'gemini';
-    const client = gemini ? null : this.getClient();
-    const geminiKey = gemini ? this.config.get<string>('GEMINI_API_KEY') : undefined;
-    if (gemini && !geminiKey) {
+    const apiKey = this.config.get<string>('GEMINI_API_KEY');
+    if (!apiKey) {
       this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
       throw new BadRequestException('Serviço de geração indisponível no momento');
     }
 
     try {
-      const system = this.buildSystemPrompt(dto, charLimit);
-      const prompt = this.buildUserPrompt(product, dto);
-      const maxTokens = this.config.get<number>('AI_MAX_TOKENS', 512);
-
-      let text: string;
-      let inputTokens: number;
-      let outputTokens: number;
-
-      if (gemini) {
-        // Gemini via REST (generateContent); fetch nativo evita dependência nova. A chave vai no cabeçalho, não na URL.
-        const model = this.config.get<string>('GEMINI_CONTENT_MODEL', 'gemini-3.5-flash-lite');
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey as string },
-            signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: system }] },
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { maxOutputTokens: maxTokens },
-            }),
-          },
-        );
-        if (!res.ok) throw new Error(`gemini http ${res.status}`);
-        const data = (await res.json()) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[];
-          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
-        };
-        text = (data.candidates?.[0]?.content?.parts ?? [])
-          .map((p) => p.text ?? '')
-          .join('')
-          .trim();
-        inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
-        outputTokens = data.usageMetadata?.candidatesTokenCount ?? 0;
-      } else {
-        const response = await client!.messages.create({
-          model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-haiku-5-5'),
-          max_tokens: maxTokens,
-          system,
-          messages: [{ role: 'user', content: prompt }],
-        });
-        text = response.content
-          .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-          .map((block) => block.text)
-          .join('\n')
-          .trim();
-        inputTokens = response.usage?.input_tokens ?? 0;
-        outputTokens = response.usage?.output_tokens ?? 0;
-      }
+      // Gemini via REST (generateContent); fetch nativo evita dependência nova. A chave vai no cabeçalho, não na URL.
+      // Sem retentativa: retentativa é cobrada e prolongaria a trava do usuário.
+      const model = this.config.get<string>('GEMINI_CONTENT_MODEL', 'gemini-3.5-flash-lite');
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: this.buildSystemPrompt(dto, charLimit) }] },
+            contents: [{ role: 'user', parts: [{ text: this.buildUserPrompt(product, dto) }] }],
+            generationConfig: { maxOutputTokens: this.config.get<number>('AI_MAX_TOKENS', 512) },
+          }),
+        },
+      );
+      if (!res.ok) throw new Error(`gemini http ${res.status}`);
+      const data = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+      };
+      const text = (data.candidates?.[0]?.content?.parts ?? [])
+        .map((p) => p.text ?? '')
+        .join('')
+        .trim();
+      const inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
+      const outputTokens = data.usageMetadata?.candidatesTokenCount ?? 0;
 
       if (!text) {
         throw new Error('resposta vazia do provedor');

@@ -54,10 +54,8 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
-| `AI_CONTENT_MODEL` | Modelo Anthropic usado na geração de copy por IA | `claude-haiku-5-5` |
-| `AI_PROVIDER` | Provedor da geração de copy por IA: `anthropic` ou `gemini` (Google). Com `gemini`, `GEMINI_API_KEY` é obrigatória; sem ela a geração responde indisponível | `anthropic` |
-| `GEMINI_API_KEY` | Chave do Gemini (só servidor), usada quando `AI_PROVIDER=gemini` | vazio |
-| `GEMINI_CONTENT_MODEL` | Modelo do Gemini na geração de copy (`AI_PROVIDER=gemini`). Confira o id vigente no console do Google | `gemini-3.5-flash-lite` |
+| `GEMINI_API_KEY` | Chave do Gemini (Google), só no servidor. Sem ela a geração de copy por IA responde "indisponível" | vazio |
+| `GEMINI_CONTENT_MODEL` | Modelo do Gemini usado na geração de copy por IA. Confira o id vigente no console do Google | `gemini-3.5-flash-lite` |
 | `AI_CACHE_TTL_SECONDS` | Tempo em segundos que o texto de IA gerado fica em cache por usuário, produto e parâmetros (60 a 86400) | `3600` |
 | `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
