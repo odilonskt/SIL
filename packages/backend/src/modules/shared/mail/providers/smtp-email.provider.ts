@@ -31,12 +31,17 @@ export class SmtpEmailProvider implements EmailProvider, OnModuleInit {
   private readonly logger = new Logger(SmtpEmailProvider.name);
   private transporter: nodemailer.Transporter | null = null;
   private from = 'no-reply@example.com';
+  // Remetente por fluxo (opcional): transacional e marketing podem sair de subdomínios diferentes (docs/EMAIL_DNS.md).
+  private fromTransactional?: string;
+  private fromMarketing?: string;
 
   constructor(private readonly config: ConfigService) {}
 
   onModuleInit() {
     const host = this.config.get<string>('SMTP_HOST');
     this.from = this.config.get<string>('MAIL_FROM') || 'no-reply@example.com';
+    this.fromTransactional = this.config.get<string>('MAIL_FROM_TRANSACTIONAL') || undefined;
+    this.fromMarketing = this.config.get<string>('MAIL_FROM_MARKETING') || undefined;
 
     // Opção B (design.md): em produção só registra erro alto, não impede a subida.
     // Para recusar o boot (opção A), troque os logger.error abaixo por throw.
@@ -54,6 +59,24 @@ export class SmtpEmailProvider implements EmailProvider, OnModuleInit {
         .toLowerCase();
       if (!fromDomain || fromDomain === 'example.com' || fromDomain.endsWith('.example.com')) {
         this.logger.error(`MAIL_FROM ausente ou com domínio de exemplo em produção — ${impact}`);
+      }
+    }
+
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      for (const [name, value] of [
+        ['MAIL_FROM_TRANSACTIONAL', this.fromTransactional],
+        ['MAIL_FROM_MARKETING', this.fromMarketing],
+      ] as const) {
+        const domain = value
+          ?.split('@')
+          .pop()
+          ?.replace(/[>\s]+$/, '')
+          .toLowerCase();
+        if (domain && (domain === 'example.com' || domain.endsWith('.example.com'))) {
+          this.logger.error(
+            `${name} com domínio de exemplo em produção — e-mails desse fluxo não serão entregues.`,
+          );
+        }
       }
     }
 
@@ -81,7 +104,8 @@ export class SmtpEmailProvider implements EmailProvider, OnModuleInit {
   async send(message: EmailMessage): Promise<EmailSendResult> {
     // Message-ID próprio por envio: não depende de #161, rastreável sem dado pessoal
     // (usa um UUID aleatório, nunca o destinatário/assunto).
-    const messageId = `<${randomUUID()}@${this.messageIdDomain()}>`;
+    const from = this.fromFor(message.flow);
+    const messageId = `<${randomUUID()}@${this.messageIdDomain(from)}>`;
 
     if (!this.transporter) {
       // "Só loga, não envia": quem loga é o worker (EmailOutboundProcessor), não este
@@ -90,7 +114,7 @@ export class SmtpEmailProvider implements EmailProvider, OnModuleInit {
     }
 
     const info = await this.transporter.sendMail({
-      from: this.from,
+      from,
       to: message.to,
       subject: message.subject,
       html: message.html,
@@ -102,8 +126,12 @@ export class SmtpEmailProvider implements EmailProvider, OnModuleInit {
     return { providerMessageId: (info as { messageId?: string })?.messageId ?? messageId };
   }
 
-  private messageIdDomain(): string {
-    const fromDomain = this.from
+  private fromFor(flow: EmailMessage['flow']): string {
+    return (flow === 'marketing' ? this.fromMarketing : this.fromTransactional) ?? this.from;
+  }
+
+  private messageIdDomain(from: string): string {
+    const fromDomain = from
       .split('@')
       .pop()
       ?.replace(/[>\s]+$/, '');

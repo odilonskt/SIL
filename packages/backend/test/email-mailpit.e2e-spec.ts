@@ -31,6 +31,7 @@ maybeDescribe('SmtpEmailProvider -> Mailpit (e2e)', () => {
         SMTP_HOST: process.env.SMTP_HOST ?? 'localhost',
         SMTP_PORT: Number(process.env.SMTP_PORT ?? 1025),
         MAIL_FROM: 'SIL <no-reply@sil.test>',
+        MAIL_FROM_MARKETING: 'Ofertas <ofertas@news.sil.test>',
       })[key],
   } as unknown as ConfigService);
 
@@ -75,5 +76,9 @@ maybeDescribe('SmtpEmailProvider -> Mailpit (e2e)', () => {
       await fetch(`${MAILPIT_URL}/api/v1/message/${summary.ID}/headers`)
     ).json()) as Record<string, string[]>;
     expect(headers['List-Unsubscribe']).toEqual(['<https://sil.test/u/abc>']);
+    const full = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${summary.ID}`)).json()) as {
+      From: { Address: string };
+    };
+    expect(full.From.Address).toBe('ofertas@news.sil.test');
   });
 });
