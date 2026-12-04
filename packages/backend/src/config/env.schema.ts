@@ -153,6 +153,9 @@ const envObjectSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  // Remetente por fluxo; sem eles vale o MAIL_FROM. Permite subdomínios separados (transacional x marketing).
+  MAIL_FROM_TRANSACTIONAL: z.string().optional(),
+  MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
   CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),

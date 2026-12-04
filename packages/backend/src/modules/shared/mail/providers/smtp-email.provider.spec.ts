@@ -227,6 +227,48 @@ describe('SmtpEmailProvider.send', () => {
     );
   });
 
+  describe('remetente por fluxo', () => {
+    function sendWith(env: Record<string, unknown>, flow: 'transactional' | 'marketing') {
+      const { provider } = build({ NODE_ENV: 'development', ...env });
+      const sendMail = jest.fn().mockResolvedValue({ messageId: '<x@y>' });
+      (provider as unknown as { transporter: unknown }).transporter = { sendMail };
+      provider.onModuleInit();
+      (provider as unknown as { transporter: unknown }).transporter = { sendMail };
+      return provider.send({ ...baseMessage, flow }).then(() => sendMail.mock.calls[0][0]);
+    }
+
+    const env = {
+      MAIL_FROM: 'geral@sil.test',
+      MAIL_FROM_TRANSACTIONAL: 'no-reply@mail.sil.test',
+      MAIL_FROM_MARKETING: 'ofertas@news.sil.test',
+    };
+
+    it('cada fluxo usa o seu remetente e o Message-ID leva o domínio dele', async () => {
+      const tx = await sendWith(env, 'transactional');
+      expect(tx.from).toBe('no-reply@mail.sil.test');
+      expect(tx.messageId).toMatch(/@mail\.sil\.test>$/);
+      const mk = await sendWith(env, 'marketing');
+      expect(mk.from).toBe('ofertas@news.sil.test');
+      expect(mk.messageId).toMatch(/@news\.sil\.test>$/);
+    });
+
+    it('sem remetente do fluxo cai no MAIL_FROM', async () => {
+      const mk = await sendWith({ MAIL_FROM: 'geral@sil.test' }, 'marketing');
+      expect(mk.from).toBe('geral@sil.test');
+    });
+
+    it('produção com remetente de fluxo de exemplo: error citando a variável', () => {
+      const { provider, error } = build({
+        NODE_ENV: 'production',
+        SMTP_HOST: 'smtp.seuservidor.com',
+        MAIL_FROM: 'geral@sil.com.br',
+        MAIL_FROM_MARKETING: 'Ofertas <o@news.example.com>',
+      });
+      provider.onModuleInit();
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('MAIL_FROM_MARKETING'));
+    });
+  });
+
   it('THEN retorna o providerMessageId do transporte quando houver', async () => {
     const { provider } = setupWithTransporter();
 
