@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pathAllowed, applyEdit } from './gemini-gate.mjs';
+import { pathAllowed, applyEdit, withRetry } from './gemini-gate.mjs';
 
 test('pathAllowed aceita código do produto e recusa o resto', () => {
   assert.equal(pathAllowed('packages/backend/src/app.ts'), true);
@@ -26,4 +26,26 @@ test('applyEdit troca um trecho único e recusa ausente ou ambíguo', () => {
   assert.throws(() => applyEdit('a b c', 'z', 'X'), /não encontrado/);
   assert.throws(() => applyEdit('b b', 'b', 'X'), /ambíguo/);
   assert.throws(() => applyEdit('abc', '', 'X'), /não encontrado/);
+});
+
+test('withRetry repete só erro temporário e desiste no limite', async () => {
+  const flaky = (failures) => {
+    let n = 0;
+    return async () => {
+      n++;
+      if (n <= failures) throw Object.assign(new Error('503'), { retryable: true });
+      return n;
+    };
+  };
+  assert.equal(await withRetry(flaky(2), { tries: 3, delayMs: 1 }), 3);
+  await assert.rejects(withRetry(flaky(3), { tries: 3, delayMs: 1 }), /503/);
+  let calls = 0;
+  await assert.rejects(
+    withRetry(async () => {
+      calls++;
+      throw new Error('400');
+    }, { tries: 3, delayMs: 1 }),
+    /400/,
+  );
+  assert.equal(calls, 1);
 });
