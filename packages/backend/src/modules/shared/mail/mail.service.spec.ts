@@ -277,6 +277,20 @@ describe('MailService — layout e conteúdo do HTML (compatibilidade com os tem
     expect(enqueue.mock.calls[1][0].html).toContain('&lt;img');
   });
 
+  it('links principais viram botão e a URL é escapada no atributo (aspas não fecham o href)', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail(
+      'a@b.c',
+      'https://app.exemplo/r?x="><script>1</script>&t=1',
+    );
+    await service.sendEmailVerificationEmail('a@b.c', URL);
+    const reset: string = enqueue.mock.calls[0][0].html;
+    expect(reset).not.toContain('"><script>');
+    expect(reset).toContain('&quot;&gt;&lt;script&gt;');
+    expect(reset).toContain('display:inline-block');
+    expect(enqueue.mock.calls[1][0].html).toContain('display:inline-block');
+  });
+
   it('quebra URLs longas (360px): estilo no corpo e nos links', async () => {
     const { service, enqueue } = build();
     await service.sendPasswordResetEmail('a@b.c', `https://app.exemplo/reset?t=${'a'.repeat(64)}`);

@@ -97,7 +97,7 @@ export class MailService {
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<boolean> {
     const html = `
       <p>Você solicitou a redefinição da sua senha.</p>
-      <p><a href="${resetUrl}" style="word-break:break-all;color:#0b1f10;">Clique aqui para definir uma nova senha</a></p>
+      <p style="margin:24px 0;"><a href="${this.escape(resetUrl)}" style="display:inline-block;background:#3df572;color:#0b1f10;padding:12px 24px;border-radius:6px;font-weight:bold;text-decoration:none;word-break:break-all;">Clique aqui para definir uma nova senha</a></p>
       <p>${this.escape(resetUrl)}</p>
       <p>Esse link expira em 30 minutos. Se você não fez essa solicitação, ignore este e-mail.</p>
     `;
@@ -116,7 +116,7 @@ export class MailService {
   async sendEmailVerificationEmail(to: string, verifyUrl: string): Promise<boolean> {
     const html = `
       <p>Confirme seu e-mail para ativar sua conta.</p>
-      <p><a href="${this.escape(verifyUrl)}" style="word-break:break-all;color:#0b1f10;">Clique aqui para confirmar seu e-mail</a></p>
+      <p style="margin:24px 0;"><a href="${this.escape(verifyUrl)}" style="display:inline-block;background:#3df572;color:#0b1f10;padding:12px 24px;border-radius:6px;font-weight:bold;text-decoration:none;word-break:break-all;">Clique aqui para confirmar seu e-mail</a></p>
       <p>${this.escape(verifyUrl)}</p>
       <p>Esse link expira em 24 horas. Se você não criou uma conta, ignore este e-mail.</p>
     `;
@@ -223,7 +223,7 @@ export class MailService {
   async sendTermsUpdatedEmail(to: string, termsUrl: string, version: number): Promise<boolean> {
     const html = `
       <p>Nossos Termos de Uso foram atualizados.</p>
-      <p><a href="${termsUrl}" style="word-break:break-all;color:#0b1f10;">Clique aqui para ler a versão atual</a></p>
+      <p style="margin:24px 0;"><a href="${this.escape(termsUrl)}" style="display:inline-block;background:#3df572;color:#0b1f10;padding:12px 24px;border-radius:6px;font-weight:bold;text-decoration:none;word-break:break-all;">Clique aqui para ler a versão atual</a></p>
       <p>${this.escape(termsUrl)}</p>
     `;
     return this.enqueue({
@@ -242,7 +242,7 @@ export class MailService {
   async sendStatusSubscriptionConfirmedEmail(to: string, unsubscribeUrl: string): Promise<boolean> {
     const html = `
       <p>Você vai receber um e-mail sempre que houver uma atualização no status do serviço.</p>
-      <p><a href="${unsubscribeUrl}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição</a></p>
+      <p><a href="${this.escape(unsubscribeUrl)}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição</a></p>
       <p>${this.escape(unsubscribeUrl)}</p>
     `;
     return this.enqueue({
@@ -278,7 +278,7 @@ export class MailService {
   ): Promise<boolean> {
     const html = `
       <p>${this.escape(message)}</p>
-      <p><a href="${unsubscribeUrl}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição desses avisos</a></p>
+      <p><a href="${this.escape(unsubscribeUrl)}" style="word-break:break-all;color:#0b1f10;">Cancelar inscrição desses avisos</a></p>
       <p>${this.escape(unsubscribeUrl)}</p>
     `;
     return this.enqueue({
@@ -414,13 +414,18 @@ export class MailService {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:8px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f10;">
 <tr><td style="background:#3df572;color:#0b1f10;padding:16px 24px;font-size:24px;font-weight:bold;letter-spacing:4px;">SIL</td></tr>
 <tr><td style="padding:24px;font-size:16px;line-height:1.5;color:#0b1f10;word-break:break-word;overflow-wrap:anywhere;">${body}</td></tr>
-<tr><td style="padding:16px 24px;font-size:12px;color:#4a5a4e;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.</td></tr>
+<tr><td style="padding:16px 24px;font-size:12px;color:#4a5a4e;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.<br>A SIL nunca pede sua senha por e-mail.</td></tr>
 </table>
 </td></tr>
 </table>`;
   }
 
   private escape(value: string): string {
-    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 }
