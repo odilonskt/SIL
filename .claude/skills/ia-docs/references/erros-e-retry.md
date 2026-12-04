@@ -1,60 +1,38 @@
-# Erros, retry e timeout (lido em 2026-11-30)
+# Erros, retry e timeout (lido em 2026-12-04)
 
-`D` = https://platform.claude.com/docs/en . Fontes: D/api/errors, D/api/handle-errors, D/cli-sdks-libraries/sdks/typescript,
-e o pacote instalado `packages/backend/node_modules/@anthropic-ai/sdk` 0.137.0 (`core/error.d.ts`, `client.d.ts`, `CHANGELOG.md`).
+`A` = https://aistudio.google.com . Fontes: `A/docs/api-errors.md?generate-content=true`, `A/docs/troubleshooting`.
 
-## Códigos HTTP (D/api/errors)
-| HTTP | `error.type` | Notas |
+## Corpo de erro
+JSON com `error`: `code` (HTTP numérico), `status` (texto gRPC em maiúsculas), `message` e `details` opcional. Leia `error.status`, não só o HTTP.
+
+## Códigos
+| HTTP | `error.status` | Causa e ação |
 |---|---|---|
-| 400 | invalid_request_error | formato ou conteúdo; também teto de gasto definido por você |
-| 401 | authentication_error | chave malformada, revogada ou expirada |
-| 402 | billing_error | pagamento |
-| 403 | permission_error | chave sem acesso |
-| 404 | not_found_error | |
-| 409 | conflict_error | conflito de estado; pode repetir após resolver |
-| 413 | request_too_large | limite de bytes por endpoint |
-| 429 | rate_limit_error | taxa, rampa ou teto mensal (ver custo-cache-limites.md) |
-| 500 | api_error | retentar só se `x-should-retry` não for `false` |
-| 504 | timeout_error | também pode vir com outro status se o tempo acabar antes da resposta |
-| 529 | overloaded_error | sobrecarga geral temporária |
-Um 503 com `overloaded_error` conta como 5xx, não como 529. Corpo: `{type:"error", error:{type,message}, request_id}`.
-Todo retorno traz o cabeçalho `request-id` (`req_...`): registre-o e passe ao suporte.
+| 400 | INVALID_ARGUMENT | corpo malformado, campo ausente, recurso de versão nova em endpoint antigo; corrija, não retente |
+| 400 | FAILED_PRECONDITION | nível gratuito indisponível no país e sem faturamento |
+| 402 | RESOURCE_EXHAUSTED | créditos pré-pagos zerados (barra todas as chaves); não retente até repor |
+| 403 | PERMISSION_DENIED | chave errada, bloqueada ou vazada; projeto sem verificação, restrito ou com cobrança pendente |
+| 404 | NOT_FOUND | arquivo referenciado ou parâmetro incompatível com a versão da API; confira também modelo e `/v1` x `/v1beta` |
+| 429 | RESOURCE_EXHAUSTED | RPM, TPM, RPD ou gasto por 10 min; espere e retente, reduza taxa ou tamanho |
+| 499 | CANCELLED | conexão fechada antes do fim (timeout do cliente) |
+| 500 | INTERNAL | erro do servidor, por exemplo entrada longa demais; reduza, troque de modelo ou retente |
+| 503 | UNAVAILABLE | sobrecarga temporária; retente ou troque de modelo |
+| 504 | DEADLINE_EXCEEDED | não terminou a tempo (prompt grande); aumente o timeout do cliente |
 
-## Retry
-- SDK retenta 2 vezes (3 tentativas) em erro de conexão, timeout e HTTP 408, 409, 429 e 5xx. Segue `x-should-retry` quando existe;
-  espera `retry-after` quando existe, senão recuo exponencial de 0,5 a 8 s. Mude com `maxRetries` (cliente ou por chamada);
-  `0` desliga. Confirmado no 0.137.0: `maxRetries ?? 2` em `client.js`.
-- Erro dentro de stream (depois do 200): o SDK não retenta. Chega como `APIError` com status 200 ou ausente; leia `err.type`
-  (por exemplo `overloaded_error`). Conexão cortada no meio não gera evento de erro.
-- Sem SDK: siga `x-should-retry` e `retry-after`, com recuo e limite de tentativas.
-- 429 do teto mensal não tem `retry-after`; retentar falha até o reset. Não faça laço.
-- Cada tentativa é cobrada se chegou a gerar tokens; por isso o SIL usa `maxRetries: 0`.
+O 404 de modelo descontinuado não está descrito nessas páginas; a de modelos diz que a API roteia `gemini-2.5-flash` para `gemini-3.5-flash-lite` (A/docs/deprecations).
 
-## Timeout (SDK TypeScript)
-- Padrão 10 minutos (`DEFAULT_TIMEOUT = 600000` no 0.137.0). Sem stream e com `max_tokens` grande, o padrão sobe até 60 min pela
-  fórmula `60*60*max_tokens/128000`. `timeout` em ms no cliente ou por chamada; estouro lança `APIConnectionTimeoutError`
-  (e é retentado, salvo `maxRetries: 0`).
-- Para chamadas curtas e síncronas como a do SIL, `timeout` de 20 s é escolha do projeto, não da doc.
+## Retry (A/docs/troubleshooting)
+- Retentar só transitórios: 429, 408, 5xx. Não retentar 400, 402, 403.
+- Backoff exponencial (1, 2, 4, 8 s), com jitter aleatório e limite de tentativas.
+- O SDK Python retenta até 4 vezes, a partir de ~1 s, máximo de 60 s, em timeout, rede, 429 e 5xx. Sem SDK, o código faz tudo isso.
+- A doc não dá `retry-after` nem tempo de espera para 429.
 
-## Classes no SDK 0.137.0 (conferido no `.d.ts`)
-- Existem como estáticas: `Anthropic.APIError`, `APIConnectionError`, `APIConnectionTimeoutError`, `APIUserAbortError`,
-  `BadRequestError`, `AuthenticationError`, `PermissionDeniedError`, `NotFoundError`, `ConflictError`,
-  `UnprocessableEntityError`, `RateLimitError`, `InternalServerError`.
-- `APIError` expõe `status`, `headers`, `error`, `requestID`, `workspaceID` e `type` (o `error.type`).
-- Não existem como classe estática: `OverloadedError` (só tipo), `GatewayTimeoutError`, `EnforcedSpendLimitReachedError`.
-  A doc atual (SDK 1.x) mostra `Anthropic.EnforcedSpendLimitReachedError` e `err.apiMessage`/`err.errorCode`: não copie
-  esses trechos para o 0.137. No 0.137 use `err instanceof Anthropic.RateLimitError` e compare `err.type` e `err.status`.
-- `APIUserAbortError` e `AnthropicError` (falha do próprio SDK) não são pegos por quem testa só 4xx/5xx.
-- Ordem do `catch`: classe estreita antes da larga (`RateLimitError` antes de `APIError`).
+## Timeout
+A doc não fixa valor: trata timeout como transitório e manda aumentar o do cliente no 504. Os 20 s do SIL são escolha do projeto.
 
-## Padrão para o SIL
-- Logar `err.name`, `err.status`, `err.type` e `err.requestID`, nunca `err.message` (pode ecoar parte do corpo) nem o prompt.
-- 429, 529 e 5xx: falha rápida e mensagem genérica ao usuário; sem retry dentro do pedido do usuário. Retry só em job de fila com
-  recuo e idempotência.
-- 401, 403 e 402 são problema de operação (chave, plano, cobrança): alertar a equipe, não o usuário.
+## Bloqueio de segurança
+Em generateContent o bloqueio vem como `promptFeedback.blockReason` ou `finishReason` (ver seguranca-privacidade.md). O erro HTTP 400 com código `safety`/`prohibited_content` é descrito para a Interactions API (`A/docs/safety-settings`). Mude a entrada, não repita igual.
 
 ## Não verificado
-- D/build-with-claude/streaming#error-recovery (continuar resposta interrompida) não lida.
-- Lista completa de `error_code` (D/api/$shared ErrorDetails).
-- Se o 0.137.0 já tem `workspaceID` preenchido em respostas reais (só o tipo foi visto).
-- Nomes exatos de erros novos que a doc cita para o SDK 1.x e que o 0.137 trataria como `APIError` genérico.
+- `Retry-After` no 429; limite de `maxOutputTokens` x 504.
+- Se 429 por RPM e por cota diária têm `error.details` distintos em generateContent (a página da Interactions API separa `rate_limit_exceeded` de `quota_exceeded`).

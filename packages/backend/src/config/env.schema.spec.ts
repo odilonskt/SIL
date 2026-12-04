@@ -60,17 +60,19 @@ describe('validateEnv', () => {
     });
   });
 
-  describe('AI_CONTENT_MODEL', () => {
-    it('ausente vira claude-haiku-5-5', () => {
-      expect(validateEnv({ ...base }).AI_CONTENT_MODEL).toBe('claude-haiku-5-5');
+  describe('GEMINI_CONTENT_MODEL', () => {
+    it('ausente vira gemini-3.5-flash-lite', () => {
+      expect(validateEnv({ ...base }).GEMINI_CONTENT_MODEL).toBe('gemini-3.5-flash-lite');
     });
     it('aceita valor customizado', () => {
-      expect(validateEnv({ ...base, AI_CONTENT_MODEL: 'claude-sonnet-5' }).AI_CONTENT_MODEL).toBe(
-        'claude-sonnet-5',
-      );
+      expect(
+        validateEnv({ ...base, GEMINI_CONTENT_MODEL: 'gemini-3.5-pro' }).GEMINI_CONTENT_MODEL,
+      ).toBe('gemini-3.5-pro');
     });
     it('rejeita string vazia citando a variavel', () => {
-      expect(() => validateEnv({ ...base, AI_CONTENT_MODEL: '' })).toThrow(/AI_CONTENT_MODEL/);
+      expect(() => validateEnv({ ...base, GEMINI_CONTENT_MODEL: '' })).toThrow(
+        /GEMINI_CONTENT_MODEL/,
+      );
     });
   });
 
