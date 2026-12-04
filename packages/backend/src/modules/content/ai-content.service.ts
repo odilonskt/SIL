@@ -8,7 +8,7 @@ import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { getChannelCharLimit } from './channel-char-limits';
-import { GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
+import { AI_TONES, GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
 import { languageNameFor } from './utils/ai-locales';
 import {
   exceedsCharLimit,
@@ -313,8 +313,10 @@ export class AiContentService {
       'Use APENAS os fatos fornecidos em <produto> — nunca invente preço, desconto, disponibilidade em estoque, nota, avaliação ou depoimento que não tenha sido informado.',
       'Se um link de afiliado for fornecido, use exatamente esse link, sem alterar, encurtar ou inventar outro; não inclua nenhuma outra URL.',
     ];
-    if (dto.tone) {
-      parts.push(`Tom pedido: ${sanitizeForPrompt(dto.tone)}.`);
+    // find devolve o item da lista fechada, nunca o texto do cliente.
+    const tone = AI_TONES.find((t) => t === dto.tone);
+    if (tone) {
+      parts.push(`Tom pedido: ${tone}.`);
     }
     return parts.join(' ');
   }
