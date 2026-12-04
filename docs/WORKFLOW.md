@@ -145,7 +145,7 @@ o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. R
 | `frontend.yml` | mudou `packages/frontend/**`, `nx.json` | só o extra: Lighthouse (consultivo) |
 | `codeql.yml` | PR, push em `main`, semanal | CodeQL `javascript-typescript` | Só roda com a variável de repositório `CODEQL_ENABLED=true` (exige Code scanning ativo; em repo privado é o GitHub Code Security, pago).
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
-| `ai-task.yml` | label `ai-task` numa issue | A IA lê a issue, escreve a spec, implementa e abre o PR (ver seção abaixo) |
+| `ai-review.yml` | PR para `main` ou `develop` | Revisão consultiva por Grok (xAI) e Gemini (Google), que comentam no PR; segredos `XAI_API_KEY` e `GEMINI_API_KEY` |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
 
 ### Lacunas conhecidas (pauta do `devops`)
@@ -159,6 +159,8 @@ o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. R
 Branch protection recomendada: [../.github/BRANCH_PROTECTION.md](../.github/BRANCH_PROTECTION.md).
 
 ## Tarefas por IA: issue = spec = PR
+
+> **Desativado:** o workflow `ai-task.yml` (e o `ai-comment.yml`, resposta a `@claude` no PR) foi removido do CI/CD, que passou a usar só Grok e Gemini, e nenhum dos dois faz tarefa por issue. O texto abaixo descreve o fluxo antigo; o histórico do git guarda os arquivos.
 
 `.github/ISSUE_TEMPLATE/ai-task.yml` + `.github/workflows/ai-task.yml` fecham o ciclo sem terminal:
 
