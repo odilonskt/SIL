@@ -11,9 +11,7 @@ sempre pode ser disparado à mão em Actions. O environment `production` ainda p
 1. Valida `NEXT_PUBLIC_API_URL` (`scripts/deploy-frontend.sh`: recusa vazia ou localhost).
 2. Builda as duas imagens (`packages/*/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
 3. Cria uma revisão da task definition atual de cada serviço trocando **só a imagem** (secrets, roles e logs ficam na
-   AWS). Exceção: com a variável `AI_PROVIDER=grok` no environment `production`, a revisão do backend também recebe
-   `AI_PROVIDER=grok` e o segredo `XAI_API_KEY` (mesmo segredo `sil/prod/app`, chave `XAI_API_KEY`, que você grava antes; a
-   execution role já cobre o ARN). Sem `AI_PROVIDER` ou com outro valor, nada muda.
+   AWS).
 4. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
    migração falhar, nada é publicado.
 5. Atualiza o backend, espera ficar estável, depois o frontend; por fim a fumaça (`scripts/smoke-frontend.sh`).
