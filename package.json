@@ -22,13 +22,13 @@
     "**/effect": "3.22.1",
     "**/nx/minimatch": "11.0.9",
     "**/test-exclude/minimatch": "11.0.9",
-    "**/test-exclude/glob": "13.0.7",
+    "**/test-exclude/glob": "14.0.7",
     "**/@typescript-eslint/typescript-estree/minimatch": "11.0.9",
-    "**/@nestjs/cli/glob": "13.0.7",
+    "**/@nestjs/cli/glob": "14.0.7",
     "**/glob/minimatch": "11.0.9",
-    "**/@jest/reporters/glob": "13.0.7",
-    "**/jest-config/glob": "13.0.7",
-    "**/jest-runtime/glob": "13.0.7"
+    "**/@jest/reporters/glob": "14.0.7",
+    "**/jest-config/glob": "14.0.7",
+    "**/jest-runtime/glob": "14.0.7"
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
