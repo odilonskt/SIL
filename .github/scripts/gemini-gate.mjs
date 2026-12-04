@@ -96,7 +96,25 @@ const FIX_SCHEMA = {
   required: ['resumo', 'edicoes'],
 };
 
-async function gemini(prompt, schema) {
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
+// Pico de demanda do Google (503/429) é passageiro: tenta de novo com espera crescente antes de falhar o check.
+export async function withRetry(fn, { tries = 3, delayMs = 3000 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt >= tries || !err.retryable) throw err;
+      await new Promise((r) => setTimeout(r, delayMs * attempt));
+    }
+  }
+}
+
+function gemini(prompt, schema) {
+  return withRetry(() => geminiOnce(prompt, schema));
+}
+
+async function geminiOnce(prompt, schema) {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
     {
@@ -116,7 +134,9 @@ async function gemini(prompt, schema) {
   );
   if (!res.ok) {
     const body = (await res.text()).slice(0, 300).replace(/AIza[\w-]+/g, '[chave]');
-    throw new Error(`Gemini HTTP ${res.status}: ${body}`);
+    throw Object.assign(new Error(`Gemini HTTP ${res.status}: ${body}`), {
+      retryable: RETRYABLE.has(res.status),
+    });
   }
   const data = await res.json();
   return JSON.parse(data.candidates[0].content.parts.map((p) => p.text ?? '').join(''));
