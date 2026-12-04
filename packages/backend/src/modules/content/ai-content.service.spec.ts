@@ -24,11 +24,15 @@ const fetchMock = jest.fn(async (url: string, init: RequestInit) => {
     ok: true,
     json: async () => ({
       candidates: [
-        { content: { parts: r.content.map((c: { text: string }) => ({ text: c.text })) } },
+        {
+          finishReason: r.finishReason ?? 'STOP',
+          content: { parts: r.content.map((c: { text: string }) => ({ text: c.text })) },
+        },
       ],
       usageMetadata: {
         promptTokenCount: r.usage?.input_tokens,
         candidatesTokenCount: r.usage?.output_tokens,
+        thoughtsTokenCount: r.usage?.thoughts_tokens,
       },
     }),
   } as Response;
@@ -117,6 +121,37 @@ describe('AiContentService', () => {
       expect(url).toContain('generativelanguage.googleapis.com');
       expect(url).not.toContain('key');
       expect((init as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'key' });
+    });
+  });
+
+  describe('finishReason e tokens de thinking', () => {
+    it('MAX_TOKENS não é texto inteiro: tenta de novo e, esgotadas as tentativas, descarta', async () => {
+      mockCreate.mockResolvedValue({
+        ...textResponse('Oferta cortada no mei'),
+        finishReason: 'MAX_TOKENS',
+      });
+
+      await expect(service.generateCopyVariations('u1', baseDto())).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockCreate).toHaveBeenCalledTimes(2);
+    });
+
+    it('soma os tokens de thinking à saída no registro de uso', async () => {
+      mockCreate.mockResolvedValue(
+        textResponse('Oferta imperdível! Confira agora.', {
+          input_tokens: 10,
+          output_tokens: 20,
+          thoughts_tokens: 30,
+        } as never),
+      );
+
+      await service.generateCopyVariations('u1', baseDto());
+
+      expect(prisma.aiGeneration.create.mock.calls[0][0].data).toMatchObject({
+        inputTokens: 10,
+        outputTokens: 50,
+      });
     });
   });
 

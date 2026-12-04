@@ -178,6 +178,7 @@ export class AiContentService {
       lastText = response.text;
 
       valid =
+        response.complete &&
         !exceedsCharLimit(response.text, charLimit) &&
         validateGeneratedText(response.text, facts).valid;
     }
@@ -198,7 +199,7 @@ export class AiContentService {
     dto: GenerateAiCopyDto,
     product: LoadedProduct,
     charLimit: number,
-  ): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  ): Promise<{ text: string; complete: boolean; inputTokens: number; outputTokens: number }> {
     // Fora do try: "sem chave" já loga e lança sua própria mensagem genérica
     // (sem produto/custo associado) — não deve virar um segundo registro de
     // "provider_error" nem um segundo log.
@@ -227,21 +228,30 @@ export class AiContentService {
       );
       if (!res.ok) throw new Error(`gemini http ${res.status}`);
       const data = (await res.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+        candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+        usageMetadata?: {
+          promptTokenCount?: number;
+          candidatesTokenCount?: number;
+          thoughtsTokenCount?: number;
+        };
       };
       const text = (data.candidates?.[0]?.content?.parts ?? [])
         .map((p) => p.text ?? '')
         .join('')
         .trim();
       const inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
-      const outputTokens = data.usageMetadata?.candidatesTokenCount ?? 0;
+      // Thinking é cobrado como saída e vem fora de candidatesTokenCount.
+      const outputTokens =
+        (data.usageMetadata?.candidatesTokenCount ?? 0) +
+        (data.usageMetadata?.thoughtsTokenCount ?? 0);
+      // Só STOP é texto inteiro: MAX_TOKENS corta no meio e SAFETY/outros não entregam o texto pedido.
+      const complete = data.candidates?.[0]?.finishReason === 'STOP';
 
       if (!text) {
         throw new Error('resposta vazia do provedor');
       }
 
-      return { text, inputTokens, outputTokens };
+      return { text, complete, inputTokens, outputTokens };
     } catch (err) {
       // Nunca repassa corpo/mensagem do provedor ao chamador — só loga
       // internamente (CampaignsService captura esta exceção e cai no
