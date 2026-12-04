@@ -51,8 +51,10 @@ describe('AiContentService', () => {
   let planAccess: { assertCanGenerateAi: jest.Mock };
   let affiliateLinks: { shortUrlFor: jest.Mock };
   let cacheStore: Map<string, unknown>;
+  let configOverrides: Record<string, unknown>;
 
   beforeEach(async () => {
+    configOverrides = {};
     mockCreate.mockReset().mockResolvedValue(textResponse('Oferta imperdível! Confira agora.'));
     prisma = {
       product: { findUnique: jest.fn().mockResolvedValue(APPROVED_PRODUCT) },
@@ -77,7 +79,7 @@ describe('AiContentService', () => {
         { provide: PrismaService, useValue: prisma },
         {
           provide: ConfigService,
-          useValue: { get: (_key: string, def?: unknown) => def ?? 'key' },
+          useValue: { get: (key: string, def?: unknown) => configOverrides[key] ?? def ?? 'key' },
         },
         { provide: PlanAccessService, useValue: planAccess },
         { provide: AffiliateLinksService, useValue: affiliateLinks },
@@ -85,6 +87,30 @@ describe('AiContentService', () => {
       ],
     }).compile();
     service = module.get(AiContentService);
+  });
+
+  describe('provedor Grok (xAI)', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('AI_PROVIDER=grok chama a xAI e não a Anthropic', async () => {
+      configOverrides = { AI_PROVIDER: 'grok' };
+      const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: 'Oferta imperdível! Confira agora.' } }],
+          usage: { prompt_tokens: 5, completion_tokens: 7 },
+        }),
+      } as Response);
+
+      const result = await service.generateCopyVariations('u1', baseDto());
+
+      expect(result.variations).toEqual(['Oferta imperdível! Confira agora.']);
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://api.x.ai/v1/chat/completions',
+        expect.anything(),
+      );
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe('cache (#275)', () => {

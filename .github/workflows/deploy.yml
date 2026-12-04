@@ -4,7 +4,8 @@ name: Deploy (AWS)
 # Sem chave fixa da AWS: o GitHub troca um token OIDC por uma role de curta duração (AWS_DEPLOY_ROLE_ARN).
 # Variáveis do environment `production` (vars, nada aqui é segredo):
 #   AWS_REGION, AWS_DEPLOY_ROLE_ARN, ECS_CLUSTER, ECS_BACKEND_SERVICE, ECS_FRONTEND_SERVICE,
-#   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL
+#   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL,
+#   AI_PROVIDER (opcional; `grok` injeta AI_PROVIDER e XAI_API_KEY na task do backend)
 # Ordem: imagens (tag = SHA, imutável no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
 
 # Automático: todo push na main (merge de release/hotfix com CI verde) dispara o deploy, mas só quando a variável
@@ -68,17 +69,27 @@ jobs:
         env:
           BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
           FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
         run: |
-          revise() { # $1 serviço, $2 imagem → imprime o ARN da revisão nova
+          # Só com a variável AI_PROVIDER=grok: liga a Grok no backend. A chave XAI_API_KEY vem da mesma entrada do
+          # Secrets Manager dos outros segredos (ARN copiado do JWT_SECRET), nunca do GitHub.
+          GROK_JQ='.'
+          if [ "$AI_PROVIDER" = "grok" ]; then
+            GROK_JQ='.containerDefinitions[0] |= ((.secrets // []) as $s
+              | ($s | map(select(.name=="JWT_SECRET"))[0].valueFrom) as $ref
+              | .environment = ((.environment // []) | map(select(.name!="AI_PROVIDER")) + [{name:"AI_PROVIDER",value:"grok"}])
+              | .secrets = ($s | map(select(.name!="XAI_API_KEY")) + [{name:"XAI_API_KEY",valueFrom:($ref | sub(":JWT_SECRET::$"; ":XAI_API_KEY::"))}]))'
+          fi
+          revise() { # $1 serviço, $2 imagem, $3 filtro jq extra (opcional) → imprime o ARN da revisão nova
             local cur
             cur="$(aws ecs describe-services --cluster "$CLUSTER" --services "$1" --query 'services[0].taskDefinition' --output text)"
             aws ecs describe-task-definition --task-definition "$cur" --query taskDefinition \
               | jq --arg img "$2" '.containerDefinitions[0].image = $img
                   | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
-              > td.json
+              | jq "${3:-.}" > td.json
             aws ecs register-task-definition --cli-input-json file://td.json --query taskDefinition.taskDefinitionArn --output text
           }
-          echo "BACKEND_TD=$(revise "$BACKEND_SERVICE" "$REGISTRY/sil-backend:$TAG")" >> "$GITHUB_ENV"
+          echo "BACKEND_TD=$(revise "$BACKEND_SERVICE" "$REGISTRY/sil-backend:$TAG" "$GROK_JQ")" >> "$GITHUB_ENV"
           echo "FRONTEND_TD=$(revise "$FRONTEND_SERVICE" "$REGISTRY/sil-frontend:$TAG")" >> "$GITHUB_ENV"
           rm -f td.json
 

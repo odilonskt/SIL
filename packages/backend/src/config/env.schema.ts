@@ -21,7 +21,10 @@ const envObjectSchema = z.object({
   DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET deve ter pelo menos 16 caracteres'),
   // Cifra o JWT no cookie (camada extra). Obrigatória em produção; gere com: openssl rand -hex 32
-  JWT_COOKIE_ENCRYPTION_KEY: z.string().min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  JWT_COOKIE_ENCRYPTION_KEY: z
+    .string()
+    .min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres')
+    .optional(),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -164,6 +167,10 @@ const envObjectSchema = z.object({
   DISCORD_INVITE_URL: z.string().url().optional(),
 
   ANTHROPIC_API_KEY: z.string().optional(),
+  // Provedor da geração de copy: anthropic (padrão) ou grok (xAI).
+  AI_PROVIDER: z.enum(['anthropic', 'grok']).default('anthropic'),
+  XAI_API_KEY: z.string().optional(),
+  XAI_CONTENT_MODEL: z.string().min(1).default('grok-4'),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
   AI_CONTENT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).
@@ -232,7 +239,11 @@ export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
   if (env.NODE_ENV === 'production' && !env.JWT_COOKIE_ENCRYPTION_KEY) {
-    ctx.addIssue({ code: 'custom', path: ['JWT_COOKIE_ENCRYPTION_KEY'], message: 'obrigatório em produção' });
+    ctx.addIssue({
+      code: 'custom',
+      path: ['JWT_COOKIE_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
   }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {

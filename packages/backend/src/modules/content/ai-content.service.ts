@@ -218,31 +218,67 @@ export class AiContentService {
     // Fora do try: "sem chave" já loga e lança sua própria mensagem genérica
     // (sem produto/custo associado) — não deve virar um segundo registro de
     // "provider_error" nem um segundo log.
-    const client = this.getClient();
+    const grok = this.config.get<string>('AI_PROVIDER', 'anthropic') === 'grok';
+    const client = grok ? null : this.getClient();
+    const xaiKey = grok ? this.config.get<string>('XAI_API_KEY') : undefined;
+    if (grok && !xaiKey) {
+      this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
+      throw new BadRequestException('Serviço de geração indisponível no momento');
+    }
 
     try {
-      const response = await client.messages.create({
-        model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-haiku-5-5'),
-        max_tokens: this.config.get<number>('AI_MAX_TOKENS', 512),
-        system: this.buildSystemPrompt(dto, charLimit),
-        messages: [{ role: 'user', content: this.buildUserPrompt(product, dto) }],
-      });
+      const system = this.buildSystemPrompt(dto, charLimit);
+      const prompt = this.buildUserPrompt(product, dto);
+      const maxTokens = this.config.get<number>('AI_MAX_TOKENS', 512);
 
-      const text = response.content
-        .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-        .map((block) => block.text)
-        .join('\n')
-        .trim();
+      let text: string;
+      let inputTokens: number;
+      let outputTokens: number;
+
+      if (grok) {
+        // xAI usa o formato chat/completions da OpenAI; fetch nativo evita dependência nova.
+        const res = await fetch('https://api.x.ai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${xaiKey}` },
+          signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
+          body: JSON.stringify({
+            model: this.config.get<string>('XAI_CONTENT_MODEL', 'grok-4'),
+            max_tokens: maxTokens,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: prompt },
+            ],
+          }),
+        });
+        if (!res.ok) throw new Error(`xai http ${res.status}`);
+        const data = (await res.json()) as {
+          choices?: { message?: { content?: string } }[];
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+        text = (data.choices?.[0]?.message?.content ?? '').trim();
+        inputTokens = data.usage?.prompt_tokens ?? 0;
+        outputTokens = data.usage?.completion_tokens ?? 0;
+      } else {
+        const response = await client!.messages.create({
+          model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-haiku-5-5'),
+          max_tokens: maxTokens,
+          system,
+          messages: [{ role: 'user', content: prompt }],
+        });
+        text = response.content
+          .filter((block): block is Anthropic.TextBlock => block.type === 'text')
+          .map((block) => block.text)
+          .join('\n')
+          .trim();
+        inputTokens = response.usage?.input_tokens ?? 0;
+        outputTokens = response.usage?.output_tokens ?? 0;
+      }
 
       if (!text) {
         throw new Error('resposta vazia do provedor');
       }
 
-      return {
-        text,
-        inputTokens: response.usage?.input_tokens ?? 0,
-        outputTokens: response.usage?.output_tokens ?? 0,
-      };
+      return { text, inputTokens, outputTokens };
     } catch (err) {
       // Nunca repassa corpo/mensagem do provedor ao chamador — só loga
       // internamente (CampaignsService captura esta exceção e cai no
