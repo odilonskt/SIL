@@ -41,6 +41,18 @@ jobs:
         ports:
           - 5432:5432
 
+      # O e2e sobe o AppModule inteiro (filas BullMQ, throttler, cache), que precisa de Redis; sem ele o
+      # GET /api/v1/status devolvia 503 ("Stream isn't writeable and enableOfflineQueue options is false").
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+        ports:
+          - 6379:6379
+
     steps:
       - name: 📥 Clonar repositório
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,6 +78,7 @@ jobs:
         working-directory: packages/backend
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379
           # JWT_SECRET é obrigatório no schema de env (min. 16 chars) — sem
           # ele, ConfigModule falha a validação e o AppModule inteiro nem
           # sobe, derrubando o teste e2e antes de qualquer asserção.

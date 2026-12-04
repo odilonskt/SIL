@@ -146,6 +146,7 @@ o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. R
 | `codeql.yml` | PR, push em `main`, semanal | CodeQL `javascript-typescript` | Só roda com a variável de repositório `CODEQL_ENABLED=true` (exige Code scanning ativo; em repo privado é o GitHub Code Security, pago).
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
 | `ai-gemini-gate.yml` | PR (antes do CI) e fim do CI (depois) | O Gemini (Google) revisa o diff, corrige com push na branch do PR (até 2 vezes) e aprova com o CI verde; nunca faz merge. Segredos `GEMINI_API_KEY` e, opcional, `GATE_PUSH_TOKEN`. Script em `.github/scripts/gemini-gate.mjs` |
+| `automerge.yml` | label `automerge` em PR para `develop`; fim do CI e do portão Gemini | Squash automático só quando todos os checks estão verdes e o portão Gemini aprovou o commit atual; nunca em `main`. Regras em `.github/scripts/automerge.mjs` |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
 
 ### Lacunas conhecidas (pauta do `devops`)

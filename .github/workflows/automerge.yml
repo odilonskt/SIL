@@ -1,0 +1,54 @@
+name: Merge automático
+
+# Faz squash de PR para `develop` quando: label `automerge`, todos os checks verdes e o portão Gemini aprovou o commit
+# atual. NUNCA mexe em `main` (a promoção develop -> main é manual). Regras e testes: .github/scripts/automerge.mjs.
+#
+# Limite do GitHub: gatilhos `workflow_run` só disparam com este arquivo na branch padrão (`main`). Antes disso o
+# único gatilho que vale é o label (pull_request labeled), que ainda não tem CI terminado para conferir.
+# Secret opcional GATE_PUSH_TOKEN: com ele o merge dispara o CI de `develop`; com o GITHUB_TOKEN o push do merge não
+# dispara workflows. Para desligar tudo, remova o label `automerge` ou apague este arquivo.
+
+on:
+  pull_request:
+    types: [labeled, synchronize, ready_for_review]
+  workflow_run:
+    workflows: ['Validação de PR', 'Backend CI/CD - Testes e Build', 'Portão Gemini']
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+  cancel-in-progress: false
+
+jobs:
+  automerge:
+    name: Automerge
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop') ||
+      (github.event_name == 'workflow_run' && join(github.event.workflow_run.pull_requests.*.number, '') != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      GH_TOKEN: ${{ secrets.GATE_PUSH_TOKEN || github.token }}
+    steps:
+      - name: 📥 Clonar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: 🧪 Testes das regras
+        run: node --test .github/scripts/automerge.test.mjs
+
+      - name: 🔀 Decidir e mesclar
+        run: node .github/scripts/automerge.mjs
