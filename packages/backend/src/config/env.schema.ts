@@ -167,10 +167,10 @@ const envObjectSchema = z.object({
   DISCORD_INVITE_URL: z.string().url().optional(),
 
   ANTHROPIC_API_KEY: z.string().optional(),
-  // Provedor da geração de copy: anthropic (padrão) ou grok (xAI).
-  AI_PROVIDER: z.enum(['anthropic', 'grok']).default('anthropic'),
-  XAI_API_KEY: z.string().optional(),
-  XAI_CONTENT_MODEL: z.string().min(1).default('grok-4'),
+  // Provedor da geração de copy: anthropic (padrão) ou gemini (Google).
+  AI_PROVIDER: z.enum(['anthropic', 'gemini']).default('anthropic'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_CONTENT_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
   AI_CONTENT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).

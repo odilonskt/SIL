@@ -218,10 +218,10 @@ export class AiContentService {
     // Fora do try: "sem chave" já loga e lança sua própria mensagem genérica
     // (sem produto/custo associado) — não deve virar um segundo registro de
     // "provider_error" nem um segundo log.
-    const grok = this.config.get<string>('AI_PROVIDER', 'anthropic') === 'grok';
-    const client = grok ? null : this.getClient();
-    const xaiKey = grok ? this.config.get<string>('XAI_API_KEY') : undefined;
-    if (grok && !xaiKey) {
+    const gemini = this.config.get<string>('AI_PROVIDER', 'anthropic') === 'gemini';
+    const client = gemini ? null : this.getClient();
+    const geminiKey = gemini ? this.config.get<string>('GEMINI_API_KEY') : undefined;
+    if (gemini && !geminiKey) {
       this.logger.error('Geração por IA indisponível: chave do provedor não configurada');
       throw new BadRequestException('Serviço de geração indisponível no momento');
     }
@@ -235,29 +235,33 @@ export class AiContentService {
       let inputTokens: number;
       let outputTokens: number;
 
-      if (grok) {
-        // xAI usa o formato chat/completions da OpenAI; fetch nativo evita dependência nova.
-        const res = await fetch('https://api.x.ai/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${xaiKey}` },
-          signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
-          body: JSON.stringify({
-            model: this.config.get<string>('XAI_CONTENT_MODEL', 'grok-4'),
-            max_tokens: maxTokens,
-            messages: [
-              { role: 'system', content: system },
-              { role: 'user', content: prompt },
-            ],
-          }),
-        });
-        if (!res.ok) throw new Error(`xai http ${res.status}`);
+      if (gemini) {
+        // Gemini via REST (generateContent); fetch nativo evita dependência nova. A chave vai no cabeçalho, não na URL.
+        const model = this.config.get<string>('GEMINI_CONTENT_MODEL', 'gemini-3.5-flash-lite');
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey as string },
+            signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: system }] },
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: maxTokens },
+            }),
+          },
+        );
+        if (!res.ok) throw new Error(`gemini http ${res.status}`);
         const data = (await res.json()) as {
-          choices?: { message?: { content?: string } }[];
-          usage?: { prompt_tokens?: number; completion_tokens?: number };
+          candidates?: { content?: { parts?: { text?: string }[] } }[];
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
         };
-        text = (data.choices?.[0]?.message?.content ?? '').trim();
-        inputTokens = data.usage?.prompt_tokens ?? 0;
-        outputTokens = data.usage?.completion_tokens ?? 0;
+        text = (data.candidates?.[0]?.content?.parts ?? [])
+          .map((p) => p.text ?? '')
+          .join('')
+          .trim();
+        inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
+        outputTokens = data.usageMetadata?.candidatesTokenCount ?? 0;
       } else {
         const response = await client!.messages.create({
           model: this.config.get<string>('AI_CONTENT_MODEL', 'claude-haiku-5-5'),

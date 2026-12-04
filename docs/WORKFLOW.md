@@ -160,7 +160,7 @@ Branch protection recomendada: [../.github/BRANCH_PROTECTION.md](../.github/BRAN
 
 ## Tarefas por IA: issue = spec = PR
 
-> **Desativado:** o workflow `ai-task.yml` (e o `ai-comment.yml`, resposta a `@claude` no PR) foi removido do CI/CD, que passou a usar só Grok e Gemini, e nenhum dos dois faz tarefa por issue. O texto abaixo descreve o fluxo antigo; o histórico do git guarda os arquivos.
+> **Desativado:** o workflow `ai-task.yml` (e o `ai-comment.yml`, resposta a `@claude` no PR) foi removido do CI/CD, que passou a usar só o Gemini, que não faz tarefa por issue. O texto abaixo descreve o fluxo antigo; o histórico do git guarda os arquivos.
 
 `.github/ISSUE_TEMPLATE/ai-task.yml` + `.github/workflows/ai-task.yml` fecham o ciclo sem terminal:
 

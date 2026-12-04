@@ -89,26 +89,26 @@ describe('AiContentService', () => {
     service = module.get(AiContentService);
   });
 
-  describe('provedor Grok (xAI)', () => {
+  describe('provedor Gemini (Google)', () => {
     afterEach(() => jest.restoreAllMocks());
 
-    it('AI_PROVIDER=grok chama a xAI e não a Anthropic', async () => {
-      configOverrides = { AI_PROVIDER: 'grok' };
+    it('AI_PROVIDER=gemini chama a API do Gemini e não a Anthropic', async () => {
+      configOverrides = { AI_PROVIDER: 'gemini' };
       const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: 'Oferta imperdível! Confira agora.' } }],
-          usage: { prompt_tokens: 5, completion_tokens: 7 },
+          candidates: [{ content: { parts: [{ text: 'Oferta imperdível! Confira agora.' }] } }],
+          usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 7 },
         }),
       } as Response);
 
       const result = await service.generateCopyVariations('u1', baseDto());
 
       expect(result.variations).toEqual(['Oferta imperdível! Confira agora.']);
-      expect(fetchMock).toHaveBeenCalledWith(
-        'https://api.x.ai/v1/chat/completions',
-        expect.anything(),
-      );
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(String(url)).toContain('generativelanguage.googleapis.com');
+      expect(String(url)).not.toContain('key');
+      expect((init as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'key' });
       expect(mockCreate).not.toHaveBeenCalled();
     });
   });
