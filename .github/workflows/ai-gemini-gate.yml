@@ -75,3 +75,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: node .github/scripts/gemini-gate.mjs
+
+      # O run do portão nasce de um workflow_run, então o GitHub não preenche `pull_requests` nele e o gatilho
+      # workflow_run do automerge pula. Por isso, depois de aprovar, o próprio portão pede a decisão do automerge
+      # (que continua recusando se faltar label, CI verde ou aprovação do commit atual).
+      - name: 🔀 Pedir decisão do automerge
+        if: env.HAS_KEY == 'true' && env.MODE == 'depois' && hashFiles('.github/scripts/automerge.mjs') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GATE_PUSH_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: node .github/scripts/automerge.mjs
