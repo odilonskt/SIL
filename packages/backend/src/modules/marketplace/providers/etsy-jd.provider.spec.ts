@@ -49,7 +49,10 @@ describe('chave por usuário: Etsy e JD Union', () => {
       }),
     });
     const cred = JSON.stringify({ appKey: 'K1', appSecret: 'S1', accessToken: 'AT', unionId: 'U' });
-    const out = await new JdUnionProvider().validateProductUrl('https://item.jd.com/100.html', cred);
+    const out = await new JdUnionProvider().validateProductUrl(
+      'https://item.jd.com/100.html',
+      cred,
+    );
     expect(out.title).toBe('P');
     const url = String(fetchMock.mock.calls[0][0]);
     expect(url).toContain('app_key=K1');

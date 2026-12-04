@@ -103,10 +103,7 @@ const OWN_API_FIELDS: Partial<Record<Marketplace, CredentialField[]>> = {
 
 const COMING_SOON = new Set<Marketplace>([Marketplace.LAZADA]);
 
-const PLAIN = new Set<Marketplace>([
-  Marketplace.MERCADO_LIVRE,
-  Marketplace.AMAZON,
-]);
+const PLAIN = new Set<Marketplace>([Marketplace.MERCADO_LIVRE, Marketplace.AMAZON]);
 
 /** Só a Awin tem verificação remota; as chaves próprias (Shopee, AliExpress, eBay, Rakuten, Etsy, JD) não chamam API ao salvar. */
 export function hasRemoteVerification(marketplace: Marketplace): boolean {
