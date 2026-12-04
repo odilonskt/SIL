@@ -52,6 +52,30 @@ jobs:
             *) echo "Base fora de main/develop: ignorada" ;;
           esac
 
+  evidence:
+    name: Evidência visual
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🧪 Testes do script
+        run: node --test .github/scripts/pr-evidence.test.mjs
+
+      # Corpo e labels só entram por env: são texto controlado pelo autor do PR.
+      - name: 🖼️ PR de interface precisa de imagem e resultado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node .github/scripts/pr-evidence.mjs
+
   node-version:
     name: Versão do Node
     runs-on: ubuntu-24.04
