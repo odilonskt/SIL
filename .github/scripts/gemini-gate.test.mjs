@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pathAllowed, applyEdit, withRetry } from './gemini-gate.mjs';
+import { pathAllowed, applyEdit, withRetry, regrasRelevantes } from './gemini-gate.mjs';
 
 test('pathAllowed aceita código do produto e recusa o resto', () => {
   assert.equal(pathAllowed('packages/backend/src/app.ts'), true);
@@ -41,11 +41,34 @@ test('withRetry repete só erro temporário e desiste no limite', async () => {
   await assert.rejects(withRetry(flaky(3), { tries: 3, delayMs: 1 }), /503/);
   let calls = 0;
   await assert.rejects(
-    withRetry(async () => {
-      calls++;
-      throw new Error('400');
-    }, { tries: 3, delayMs: 1 }),
-    /400/,
+    withRetry(
+      async () => {
+        calls++;
+        throw new Error('400');
+      },
+      { tries: 3, delayMs: 1 }
+    ),
+    /400/
   );
   assert.equal(calls, 1);
+});
+
+test('regrasRelevantes escolhe o domínio pelo caminho e ignora teste, doc e CI', () => {
+  assert.deepEqual(
+    regrasRelevantes([
+      'packages/backend/src/modules/payments/stripe.service.ts',
+      'packages/backend/src/modules/payments/stripe.service.spec.ts',
+      'packages/backend/src/modules/coupons/coupons.service.ts',
+    ]).sort(),
+    ['COUPONS', 'SUBSCRIPTIONS_AND_PAYMENTS']
+  );
+  assert.deepEqual(
+    regrasRelevantes([
+      'docs/x.md',
+      '.github/workflows/a.yml',
+      'packages/backend/src/modules/payments/a.spec.ts',
+    ]),
+    []
+  );
+  assert.deepEqual(regrasRelevantes(['packages/backend/src/modules/novo-modulo/a.ts']), []);
 });
