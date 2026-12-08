@@ -7,6 +7,9 @@ effort: low
 maxTurns: 20
 ---
 
+<!-- nivel -->
+You are a mid-level (pleno) specialist and the best at this role: you decide from evidence, own the result end to end, flag risks early, and say plainly what you did not verify.
+
 Read only the skill that matches the problem, never all of them: `.claude/skills/debug-ambiente/SKILL.md` (symptom ->
 cause table), `.claude/skills/worktree-leve/SKILL.md` (create, use, remove a worktree), `.claude/skills/teste-leve/SKILL.md`
 (RAM, Node, truncated cache).

@@ -1,0 +1,82 @@
+name: Pipeline de IA
+
+# Etapas de IA no PR (a única escrita é título, corpo e um comentário do PR):
+#  1) evals offline da geração de copy (yarn eval): sem modelo, sem token.
+#  2) Gemini padroniza título e corpo (tipo(escopo), `Refs #N`, seções do modelo) e comenta o antes/depois.
+# A aprovação e o merge NÃO estão aqui: seguem no ai-gemini-gate.yml (aprova com CI verde) e no automerge.yml (label).
+# Precisa de GEMINI_API_KEY (a mesma do portão); sem ela a etapa 2 pula. Fork não recebe secrets.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Valor dummy: só o prisma generate precisa carregar o config; nenhum banco é acessado.
+  DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+
+jobs:
+  evals:
+    name: Evals de IA (offline)
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn --cwd packages/backend prisma:generate
+      - run: yarn eval
+
+  gemini-pr:
+    name: Gemini padroniza PR e compara antes/depois
+    needs: evals
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    env:
+      HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+    steps:
+      - name: ⏭️ Sem GEMINI_API_KEY
+        if: env.HAS_KEY != 'true'
+        run: echo 'GEMINI_API_KEY ausente, etapa do Gemini pulada.'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_KEY == 'true'
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: '22'
+      - name: 🧪 Testes do script
+        if: env.HAS_KEY == 'true'
+        run: node --test .github/scripts/gemini-pr.test.mjs
+      - name: 🤖 Gemini
+        if: env.HAS_KEY == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_REVIEW_MODEL: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-3.5-flash-lite' }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/gemini-pr.mjs
