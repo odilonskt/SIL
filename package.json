@@ -36,15 +36,15 @@
     "@typescript-eslint/parser": "^8.50.0",
     "eslint": "^9.39.2",
     "eslint-plugin-prettier": "^5.5.4",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "5.9.3"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.4",
     "husky": "^9.1.7",
     "globals": "^16.5.0",
-    "nx": "24.1.0",
+    "nx": "24.1.1",
     "@nx/devkit": "23.3.3",
     "@nx/eslint-plugin": "23.3.3"
   },

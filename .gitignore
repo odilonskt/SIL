@@ -30,5 +30,6 @@ tasks/evidence/
 # Checkpoint do skill limpar-contexto (local, por sessão)
 .claude/checkpoint.md
 .claude/tmp/
+.claude/reports/
 .wizard-aws.state
 pentest-out/

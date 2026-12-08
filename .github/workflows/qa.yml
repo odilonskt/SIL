@@ -1,0 +1,102 @@
+name: Pipeline de QA
+
+# Regressão completa antes de release: unitários com cobertura, e2e (Postgres + Redis) e build.
+# Não roda em todo PR (pr-validation.yml já cobre); roda em PR para main, toda segunda e sob demanda.
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+
+jobs:
+  unit:
+    name: Unitários + cobertura
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn --cwd packages/backend prisma:generate
+      - run: yarn test:cov
+      - run: yarn --cwd packages/mcp test
+
+  e2e:
+    name: E2E (Postgres + Redis)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+        ports: ['5432:5432']
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn --cwd packages/backend prisma:generate
+      - name: ✅ Rodar e2e
+        working-directory: packages/backend
+        env:
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test-jwt-secret-not-a-real-one-32-chars
+        run: yarn test:e2e
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn --cwd packages/backend prisma:generate
+      - run: yarn build
+
+  qa-gate:
+    name: Portão de QA
+    if: always()
+    needs: [unit, e2e, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 🚦 Todos verdes?
+        run: |
+          echo "unit=${{ needs.unit.result }} e2e=${{ needs.e2e.result }} build=${{ needs.build.result }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${{ needs.unit.result }}${{ needs.e2e.result }}${{ needs.build.result }}" = "successsuccesssuccess" ]
