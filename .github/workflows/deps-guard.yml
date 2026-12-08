@@ -1,0 +1,42 @@
+name: Guarda de dependências
+
+# Barra o PR que acrescenta dependência suspeita (fora do registry, script de instalação, publicada há menos de 7
+# dias, depreciada) ou `resolved` estranho no yarn.lock. Regras e testes: .github/scripts/deps-guard.mjs.
+# Libera caso legítimo em .github/deps-allowlist.json, com o motivo no PR.
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'package.json'
+      - 'packages/*/package.json'
+      - 'yarn.lock'
+      - '.github/scripts/deps-guard*'
+      - '.github/deps-allowlist.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deps-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Guarda de dependências
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: node --test .github/scripts/deps-guard.test.mjs
+      - name: 🛡️ Conferir dependências acrescentadas
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/deps-guard.mjs
