@@ -1,4 +1,7 @@
 {
-  "scripts": [],
+  "scripts": [
+    "nx",
+    "baileys"
+  ],
   "recente": []
 }
