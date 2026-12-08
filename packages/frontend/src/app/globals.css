@@ -388,28 +388,6 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   }
 }
 
-/* Entrada suave ao rolar: fade e 12 px, guiada pela rolagem (CSS puro). Sem suporte ou com movimento
-   reduzido o conteúdo já aparece pronto, então nada depende da animação. */
-@utility reveal {
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
-  }
-}
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Impressão do comprovante: some o chrome do painel (barra lateral e cabeçalho) e a rolagem interna. */
 @media print {
   body:has(#conteudo-principal) header,
