@@ -19,6 +19,10 @@ concurrency:
   group: ai-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  # Valor dummy: só o prisma generate precisa carregar o config; nenhum banco é acessado.
+  DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+
 jobs:
   evals:
     name: Evals de IA (offline)
