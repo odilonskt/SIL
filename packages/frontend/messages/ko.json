@@ -191,6 +191,7 @@
   },
   "Status": {
     "heading": "플랫폼 상태",
+    "metaDescription": "SIL의 API, 데이터베이스, Redis가 지금 정상 작동하는지 확인하세요.",
     "checking": "확인 중...",
     "description": "30초마다 갱신됩니다. {endpoint} 에서 직접 확인할 수도 있습니다.",
     "errorTitle": "상태를 확인할 수 없습니다",

@@ -38,16 +38,30 @@ describe("HomeJsonLd", () => {
 
   it("tem Organization e FAQPage com as perguntas do idioma atual", async () => {
     const { parsed } = await renderJsonLd();
-    expect(parsed.map((d) => d["@type"])).toEqual(["Organization", "WebSite", "FAQPage"]);
+    expect(parsed.map((d) => d["@type"])).toEqual([
+      "Organization",
+      "WebSite",
+      "FAQPage",
+      "SoftwareApplication",
+    ]);
     const faq = parsed[2] as FaqPage;
     expect(faq.mainEntity).toHaveLength(FAQ_ITEMS.length);
     expect(faq.mainEntity[0].name).toBe(pt.FAQ.beginners.question);
     expect(faq.mainEntity[0].acceptedAnswer.text).toBe(pt.FAQ.beginners.answer);
   });
 
-  it("nunca tem AggregateRating nem Review (sem dado real)", async () => {
+  it("SoftwareApplication usa a marca e o texto visível do hero", async () => {
+    const { parsed } = await renderJsonLd();
+    const app = parsed[3];
+    expect(app.name).toBe(pt.Nav.brand);
+    expect(app.description).toBe(pt.Hero.description);
+    expect(app.operatingSystem).toBe("Web");
+  });
+
+  it("nunca tem AggregateRating, Review nem preço (sem dado real no HTML do servidor)", async () => {
     const { json } = await renderJsonLd();
     expect(json).not.toMatch(/AggregateRating|"Review"|ratingValue|reviewBody/);
+    expect(json).not.toMatch(/"offers"|"price"/);
   });
 
   it("um texto com </script> no FAQ não fecha a tag e o JSON volta íntegro", async () => {
