@@ -348,6 +348,7 @@
       "retry": "Tentar novamente",
       "plans": "Ver planos",
       "urlInvalid": "Informe um endereço completo, começando com http:// ou https://.",
+      "urlTooLong": "O endereço é longo demais (máximo de 2048 caracteres).",
       "unprocessable": "Não foi possível processar este pedido. Confira os dados e gere a prévia de novo.",
       "rateLimited": "Muitas tentativas em pouco tempo. Aguarde cerca de 1 minuto e tente de novo.",
       "network": "Sem conexão com o servidor. Verifique sua internet e tente de novo; o que você digitou continua aqui."
@@ -859,6 +860,30 @@
     "billing": "Gerencie seu plano e veja seu histórico de pagamentos",
     "credentials": "Gerencie suas chaves de API e IDs de afiliado",
     "users": "Gerencie contas, papéis e acesso à plataforma"
+  },
+  "GettingStarted": {
+    "title": "Primeiros passos",
+    "subtitle": "Três passos curtos para sua primeira promoção.",
+    "dismiss": "Dispensar",
+    "progress": "{done} de {total} passos feitos",
+    "done": "Feito",
+    "error": "Não deu para carregar seus passos.",
+    "retry": "Tentar de novo",
+    "affiliate": {
+      "title": "Configure seu ID de afiliado",
+      "hint": "Cadastre seu ID em pelo menos uma loja para seus links serem seus.",
+      "cta": "Configurar ID"
+    },
+    "channel": {
+      "title": "Conecte um canal",
+      "hint": "Ligue Telegram, Discord ou WhatsApp para publicar por lá.",
+      "cta": "Conectar canal"
+    },
+    "promotion": {
+      "title": "Cole um link e gere sua primeira promoção",
+      "hint": "Cole o link de um produto e veja a mensagem pronta.",
+      "cta": "Criar promoção"
+    }
   },
   "DashboardHome": {
     "greeting": "Olá, {name}",

@@ -287,6 +287,7 @@
       "retry": "다시 시도",
       "plans": "요금제 보기",
       "urlInvalid": "http:// 또는 https://로 시작하는 전체 주소를 입력하세요.",
+      "urlTooLong": "링크가 너무 깁니다(최대 2048자).",
       "unprocessable": "이 요청을 처리할 수 없습니다. 내용을 확인하고 미리보기를 다시 만드세요.",
       "rateLimited": "짧은 시간에 너무 많이 시도했습니다. 1분쯤 기다린 뒤 다시 시도하세요.",
       "network": "서버에 연결할 수 없습니다. 인터넷을 확인하고 다시 시도하세요. 입력한 내용은 그대로 있습니다."
@@ -859,6 +860,30 @@
     "billing": "요금제를 관리하고 결제 내역을 확인",
     "credentials": "API 키와 제휴 ID를 관리",
     "users": "계정, 역할, 플랫폼 접근 권한을 관리"
+  },
+  "GettingStarted": {
+    "title": "시작하기",
+    "subtitle": "첫 프로모션까지 짧은 3단계입니다.",
+    "dismiss": "닫기",
+    "progress": "{total}단계 중 {done}단계 완료",
+    "done": "완료",
+    "error": "단계를 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "affiliate": {
+      "title": "제휴 ID 설정",
+      "hint": "최소 한 곳의 스토어에 ID를 등록하면 링크가 내 것이 됩니다.",
+      "cta": "ID 설정"
+    },
+    "channel": {
+      "title": "채널 연결",
+      "hint": "Telegram, Discord, WhatsApp을 연결해 게시하세요.",
+      "cta": "채널 연결"
+    },
+    "promotion": {
+      "title": "링크를 붙여넣고 첫 프로모션 만들기",
+      "hint": "상품 링크를 붙여넣으면 메시지가 준비됩니다.",
+      "cta": "프로모션 만들기"
+    }
   },
   "DashboardHome": {
     "greeting": "안녕하세요, {name}님",
