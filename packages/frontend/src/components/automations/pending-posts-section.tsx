@@ -2,17 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { PLATFORM_LABEL, type SalesPost } from "./types";
 
+type PostAction = "approve" | "reject";
+
 export function PendingPostsSection(): React.JSX.Element {
+  const t = useTranslations("PendingPosts");
+  const [confirming, setConfirming] = useState<{ post: SalesPost; action: PostAction } | null>(
+    null
+  );
   const [posts, setPosts] = useState<SalesPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,7 +35,7 @@ export function PendingPostsSection(): React.JSX.Element {
       });
       setPosts(response.data);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao carregar posts pendentes"));
+      setError(getApiErrorMessage(err, t("loadFailed")));
     } finally {
       setIsLoading(false);
     }
@@ -36,14 +45,14 @@ export function PendingPostsSection(): React.JSX.Element {
     void load();
   }, [load]);
 
-  const handleAction = async (post: SalesPost, action: "approve" | "reject") => {
+  const handleAction = async (post: SalesPost, action: PostAction) => {
     setPendingId(post.id);
     setError("");
     try {
       await api.patch(`/automation/posts/${post.id}/${action}`);
       await load();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao processar o post"));
+      setError(getApiErrorMessage(err, t("actionFailed")));
     } finally {
       setPendingId(null);
     }
@@ -61,7 +70,7 @@ export function PendingPostsSection(): React.JSX.Element {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Posts aguardando aprovação</CardTitle>
+        <CardTitle className="text-lg">{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {error && (
@@ -71,9 +80,7 @@ export function PendingPostsSection(): React.JSX.Element {
         )}
 
         {posts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nenhum post aguardando aprovação no momento.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
         ) : (
           <ul className="space-y-3">
             {posts.map((post) => (
@@ -93,10 +100,10 @@ export function PendingPostsSection(): React.JSX.Element {
                     size="sm"
                     disabled={pendingId === post.id}
                     onClick={() => {
-                      void handleAction(post, "approve");
+                      setConfirming({ post, action: "approve" });
                     }}
                   >
-                    Aprovar e publicar
+                    {t("approve")}
                   </Button>
                   <Button
                     variant="outline"
@@ -104,10 +111,10 @@ export function PendingPostsSection(): React.JSX.Element {
                     className="text-destructive hover:text-destructive"
                     disabled={pendingId === post.id}
                     onClick={() => {
-                      void handleAction(post, "reject");
+                      setConfirming({ post, action: "reject" });
                     }}
                   >
-                    Rejeitar
+                    {t("reject")}
                   </Button>
                 </div>
               </li>
@@ -115,6 +122,30 @@ export function PendingPostsSection(): React.JSX.Element {
           </ul>
         )}
       </CardContent>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={t(confirming?.action === "reject" ? "rejectTitle" : "approveTitle")}
+        description={
+          confirming?.action === "reject"
+            ? t("rejectBody")
+            : t("approveBody", {
+                channels:
+                  confirming?.post.targets.map((target) => target.connection.label).join(", ") ??
+                  "",
+              })
+        }
+        confirmLabel={t(confirming?.action === "reject" ? "reject" : "approve")}
+        destructive={confirming?.action === "reject"}
+        isPending={pendingId !== null}
+        onConfirm={() => {
+          const current = confirming;
+          setConfirming(null);
+          if (current) {
+            void handleAction(current.post, current.action);
+          }
+        }}
+        onCancel={() => setConfirming(null)}
+      />
     </Card>
   );
 }

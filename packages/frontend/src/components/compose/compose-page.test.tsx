@@ -151,7 +151,7 @@ describe("ComposePage", () => {
     expect(await screen.findByText("Nenhum canal conectado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ir para Automações" })).toHaveAttribute(
       "href",
-      "/automations"
+      "/automations#connections"
     );
   });
 
@@ -176,7 +176,6 @@ describe("ComposePage", () => {
     expect(url).toHaveAttribute("aria-invalid", "true");
     expect(url).toHaveAttribute("aria-describedby", "compose-url-error");
     expect(screen.getByText("Informe o link do produto.")).toHaveAttribute("role", "alert");
-    expect(screen.getByText("Escolha um modelo de texto.")).toBeInTheDocument();
     expect(screen.getByText("Escolha uma lista de canais.")).toBeInTheDocument();
     expect(url).toHaveFocus();
     expect(mockedCompose).not.toHaveBeenCalled();
@@ -213,21 +212,127 @@ describe("ComposePage", () => {
     );
   });
 
-  it("mantém publicar e agendar desabilitados e rotulados 'em breve'", async () => {
+  async function renderPreview() {
     mockLoad();
-    mockedCompose.mockResolvedValue(RESULT);
+    mockedCompose.mockResolvedValueOnce(RESULT);
     await renderReady();
     fillValid();
     fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
     await screen.findByText("Prévia em Grupo Teste");
+  }
 
-    const publish = screen.getByRole("button", { name: /Publicar agora/ });
-    const schedule = screen.getByRole("button", { name: /Agendar/ });
-    for (const button of [publish, schedule]) {
-      expect(button).toBeDisabled();
-      expect(button).toHaveTextContent("em breve");
-    }
+  it("foca o título do resultado e copia o link de afiliado", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    await renderPreview();
+    expect(screen.getByRole("heading", { name: "Produto" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Copiar link" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://sil.test/r/a1"));
+  });
+
+  it("publica só depois de confirmar, listando os canais, com Idempotency-Key", async () => {
+    await renderPreview();
+    mockedCompose.mockResolvedValueOnce({
+      ...RESULT,
+      salesPost: { ...RESULT.salesPost, status: "SCHEDULED" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar agora" }));
+    expect(screen.getByText("Publicar em 2 grupos?")).toBeInTheDocument();
     expect(mockedCompose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    await screen.findByText(/enviado para publicação em 2 canais/);
+    const [body, key] = mockedCompose.mock.calls[1] as [Record<string, unknown>, string];
+    expect(body).toMatchObject({ mode: "publish", channelListId: "l1" });
+    expect(key.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("em 409 DUPLICATE_POST oferece publicar mesmo assim com confirmDuplicate e a mesma chave", async () => {
+    await renderPreview();
+    const duplicate = httpError(409);
+    (duplicate.response as { data: unknown }).data = { code: "DUPLICATE_POST" };
+    mockedCompose.mockRejectedValueOnce(duplicate).mockResolvedValueOnce(RESULT);
+    fireEvent.click(screen.getByRole("button", { name: "Publicar agora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Publicar mesmo assim" }));
+    await screen.findByText(/enviado para publicação/);
+    const [first, second] = mockedCompose.mock.calls.slice(1) as [
+      [unknown, string],
+      [Record<string, unknown>, string],
+    ];
+    expect(second[0]).toMatchObject({ mode: "publish", confirmDuplicate: true });
+    expect(second[1]).toBe(first[1]);
+  });
+
+  it("agenda com data dd/mm/aaaa válida e recusa formato ou janela inválidos", async () => {
+    await renderPreview();
+    fireEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    const field = screen.getByLabelText(/Data e hora/);
+    fireEvent.change(field, { target: { value: "2026-12-10" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Agendar", hidden: false, description: undefined })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("dd/mm/aaaa hh:mm");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(mockedCompose).toHaveBeenCalledTimes(1);
+
+    const at = new Date(Date.now() + 2 * 86_400_000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    fireEvent.change(field, {
+      target: {
+        value: `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()} ${pad(at.getHours())}:${pad(at.getMinutes())}`,
+      },
+    });
+    mockedCompose.mockResolvedValueOnce(RESULT);
+    fireEvent.click(screen.getAllByRole("button", { name: "Agendar" }).at(-1) as HTMLElement);
+    await screen.findByText(/Agendado para/);
+    const sent = (mockedCompose.mock.calls[1] as [{ scheduledAt: string }])[0];
+    expect(sent).toMatchObject({ mode: "schedule" });
+    expect(sent.scheduledAt).toMatch(/Z$/);
+  });
+
+  it("em 429 de cadência mostra o próximo horário livre", async () => {
+    await renderPreview();
+    const cadence = httpError(429);
+    (cadence.response as { data: unknown }).data = {
+      code: "CADENCE_TOO_SOON",
+      nextAvailableAt: "2026-12-20T15:30:00.000Z",
+    };
+    mockedCompose.mockRejectedValueOnce(cadence);
+    fireEvent.click(screen.getByRole("button", { name: "Publicar agora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(await screen.findByText(/próximo horário livre é/)).toBeInTheDocument();
+  });
+
+  it("recusa link que não é http(s) antes de chamar a API", async () => {
+    mockLoad();
+    await renderReady();
+    fillValid();
+    fireEvent.change(screen.getByLabelText("Link do produto"), {
+      target: { value: "ftp" + "://loja" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("http" + ":// ou https://");
+    expect(mockedCompose).not.toHaveBeenCalled();
+  });
+
+  it("pré-seleciona o único modelo e marca todos os canais ativos", async () => {
+    mockLoad();
+    await renderReady();
+    expect(screen.getByLabelText("Modelo de texto")).toHaveValue("t1");
+    fireEvent.click(screen.getByLabelText("Canais avulsos"));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar todos" }));
+    expect(screen.getByLabelText(/Grupo Teste/)).toBeChecked();
+    expect(screen.getByLabelText(/Servidor Teste/)).toBeChecked();
+    expect(screen.getByLabelText(/Conta Parada/)).not.toBeChecked();
+  });
+
+  it("mostra erro de rede com próximo passo", async () => {
+    mockLoad();
+    mockedCompose.mockRejectedValueOnce(new AxiosError("Network Error"));
+    await renderReady();
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
+    expect(await screen.findByText(/Sem conexão com o servidor/)).toBeInTheDocument();
   });
 
   it("não mostra preço quando a API não informa", async () => {
