@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 
 import { FAQ_ITEMS } from "./faq-section";
@@ -16,7 +17,12 @@ export async function HomeJsonLd() {
       name: nav("brand"),
       url: absoluteUrl("/"),
     },
-    { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/") },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+    },
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
@@ -28,11 +34,5 @@ export async function HomeJsonLd() {
     },
   ];
 
-  return (
-    <script
-      type="application/ld+json"
-      // "<" escapado para o texto das mensagens nunca fechar a tag <script>.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replaceAll("<", "\u003c") }}
-    />
-  );
+  return <JsonLdScript data={data} />;
 }
