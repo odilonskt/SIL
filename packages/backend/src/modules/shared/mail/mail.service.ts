@@ -144,7 +144,9 @@ export class MailService {
   async sendAccountExistsEmail(to: string, forgotUrl: string): Promise<boolean> {
     const html = `
       <p>Alguém tentou criar uma conta com este e-mail, mas você já tem uma.</p>
-      <p>Para entrar, use o login normal. Se esqueceu a senha, <a href="${this.escape(forgotUrl)}" style="word-break:break-all;color:#0b1f10;">redefina por aqui</a>.</p>
+      <p>Para entrar, use o login normal. Se esqueceu a senha, redefina por aqui:</p>
+      ${this.button(forgotUrl, 'Redefinir minha senha')}
+      ${this.fallbackLink(forgotUrl)}
       <p>Se não foi você, pode ignorar este e-mail: nada foi alterado.</p>
     `;
     return this.enqueue({
@@ -172,6 +174,7 @@ export class MailService {
         ['Dispositivo', meta.userAgent ?? 'desconhecido'],
       ])}
       <p>Se foi você, pode ignorar este e-mail. Se não reconhece esse acesso, troque sua senha imediatamente.</p>
+      ${this.appButton('/forgot-password', 'Trocar minha senha')}
     `;
     return this.enqueue({
       type: 'auth.new-device-login',
@@ -192,6 +195,7 @@ export class MailService {
       <p>A senha da sua conta foi alterada agora.</p>
       <p>Todas as outras sessões ativas foram desconectadas por segurança.</p>
       <p>Se não foi você, entre em contato com o suporte imediatamente e redefina sua senha.</p>
+      ${this.appButton('/forgot-password', 'Redefinir minha senha')}
     `;
     return this.enqueue({
       type: 'auth.password-changed',
@@ -368,6 +372,7 @@ export class MailService {
         ['Data', this.formatDate(data.paymentDate)],
         ['Forma de pagamento', providerLabel],
       ])}
+      ${this.appButton('/settings/billing', 'Ver minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.payment-approved',
@@ -391,6 +396,7 @@ export class MailService {
         ['Plano anterior', data.oldPlanName],
         ['Novo plano', data.newPlanName],
       ])}
+      ${this.appButton('/settings/billing', 'Ver minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.plan-changed',
@@ -417,6 +423,7 @@ export class MailService {
       <p>Sua assinatura do plano ${this.escape(data.planName)} vence em
       ${this.formatDate(data.expiresAt)}.</p>
       <p>Renove antes do vencimento para não perder o acesso.</p>
+      ${this.appButton('/settings/billing', 'Renovar minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.subscription-expiring',
@@ -439,6 +446,7 @@ export class MailService {
       <p>Sua assinatura do plano ${this.escape(data.planName)} venceu em
       ${this.formatDate(data.expiresAt)}.</p>
       <p>Renove para recuperar o acesso aos recursos do seu plano.</p>
+      ${this.appButton('/settings/billing', 'Renovar minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.subscription-expired',
@@ -484,7 +492,7 @@ export class MailService {
       ? `<span data-preheader style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${this.escape(preheader)}</span>`
       : '';
     const { accent, tint } = MailService.TONES[tone];
-    const base = (this.config?.get<string>('FRONTEND_URL') ?? '').replace(/\/+$/, '');
+    const base = this.frontendBase();
     const logo = base
       ? `<td width="48" style="padding:0 12px 0 0;vertical-align:middle;"><img src="${this.escape(base)}/logos/sil/sil-avatar-v2.png" width="40" height="40" alt="SIL" style="display:block;width:40px;height:40px;border-radius:50%;border:0;"></td>`
       : '';
@@ -512,6 +520,16 @@ export class MailService {
     danger: { accent: '#dc2626', tint: '#fdeeee' },
   } as const;
 
+  private frontendBase(): string {
+    return (this.config?.get<string>('FRONTEND_URL') ?? '').replace(/\/+$/, '');
+  }
+
+  /** Botão para uma página do app; some quando FRONTEND_URL não está configurada. */
+  private appButton(path: string, label: string): string {
+    const base = this.frontendBase();
+    return base ? this.button(`${base}${path}`, label) : '';
+  }
+
   /** Botão de ação principal; o rótulo diz o que acontece (não "clique aqui"). */
   private button(url: string, label: string): string {
     return `<p style="margin:24px 0;"><a href="${this.escape(url)}" style="display:inline-block;background:#3df572;color:#0b1f10;padding:14px 28px;border-radius:8px;font-weight:bold;font-size:16px;text-decoration:none;word-break:break-all;">${this.escape(label)}</a></p>`;
@@ -531,7 +549,7 @@ export class MailService {
     const tr = rows
       .map(
         ([k, v]) =>
-          `<tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#4a5a4e;vertical-align:top;white-space:nowrap;">${this.escape(k)}</td><td style="padding:8px 0;font-size:14px;font-weight:bold;word-break:break-word;">${this.escape(v)}</td></tr>`,
+          `<tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#4a5a4e;vertical-align:top;white-space:nowrap;">${this.escape(k)}</td><td style="padding:8px 0;font-size:14px;font-weight:bold;word-break:break-word;-webkit-user-select:all;user-select:all;">${this.escape(v)}</td></tr>`,
       )
       .join('');
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #e3e8e4;border-bottom:1px solid #e3e8e4;">${tr}</table>`;

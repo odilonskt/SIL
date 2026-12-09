@@ -528,4 +528,67 @@ describe('MailService — estrutura do e-mail (título, preheader, texto simples
       expect(enqueue.mock.calls[0][0].html).not.toContain('t.me/');
     });
   });
+
+  describe('botões que levam direto à página certa do app', () => {
+    const exp = {
+      to: 'a@b.c',
+      userId: 'u1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-12-16T12:00:00Z'),
+    };
+    const cases: [string, string, string, (s: MailService) => Promise<unknown>][] = [
+      [
+        'senha alterada',
+        '/forgot-password',
+        'Redefinir minha senha',
+        (s) => s.sendPasswordChangedEmail('a@b.c'),
+      ],
+      [
+        'novo login',
+        '/forgot-password',
+        'Trocar minha senha',
+        (s) => s.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' }),
+      ],
+      [
+        'assinatura perto de vencer',
+        '/settings/billing',
+        'Renovar minha assinatura',
+        (s) => s.sendSubscriptionExpiringEmail(exp),
+      ],
+      [
+        'assinatura vencida',
+        '/settings/billing',
+        'Renovar minha assinatura',
+        (s) => s.sendSubscriptionExpiredEmail(exp),
+      ],
+    ];
+
+    it.each(cases)('%s: botão aparece com FRONTEND_URL', async (_n, path, label, send) => {
+      const { service, enqueue } = build('https://app.sil.example/');
+      await send(service);
+      const html: string = enqueue.mock.calls[0][0].html;
+      expect(html).toContain(`href="https://app.sil.example${path}"`);
+      expect(html).toContain(label);
+    });
+
+    it.each(cases)('%s: sem FRONTEND_URL não há link quebrado', async (_n, _p, label, send) => {
+      const { service, enqueue } = build();
+      await send(service);
+      expect(enqueue.mock.calls[0][0].html).not.toContain(label);
+    });
+
+    it('e-mail de conta existente tem botão e o endereço por extenso', async () => {
+      const { service, enqueue } = build();
+      await service.sendAccountExistsEmail('a@b.c', 'https://app.sil.example/forgot-password');
+      const html: string = enqueue.mock.calls[0][0].html;
+      expect(html).toContain('Redefinir minha senha');
+      expect(html).toContain('Se o botão não funcionar');
+    });
+
+    it('os valores da tabela de detalhes selecionam com um toque', async () => {
+      const { service, enqueue } = build();
+      await service.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' });
+      expect(enqueue.mock.calls[0][0].html).toMatch(/user-select:all;"[^>]*>1\.1\.1\.1/);
+    });
+  });
 });
