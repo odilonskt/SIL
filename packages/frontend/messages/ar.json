@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "الميزات",
+    "howItWorks": "كيف يعمل",
     "integrations": "المتاجر والقنوات",
     "login": "تسجيل الدخول",
     "register": "إنشاء حساب",
@@ -241,7 +242,11 @@
     "errorTitle": "حدث خطأ ما",
     "errorDescription": "تعذّر تحميل هذه الصفحة. حاول مرة أخرى.",
     "retry": "إعادة المحاولة",
-    "loading": "جارٍ التحميل..."
+    "loading": "جارٍ التحميل...",
+    "loadingStep1": "جارٍ البحث عن أفضل العروض…",
+    "loadingStep2": "جارٍ إنشاء روابط التسويق بالعمولة…",
+    "loadingStep3": "جارٍ تجهيز البوتات…",
+    "loadingStep4": "اكتمل تقريبًا…"
   },
   "Forms": {
     "emailInvalid": "البريد الإلكتروني غير صالح",
@@ -861,7 +866,12 @@
     "navBots": "الروبوتات",
     "navMarketplaces": "الأسواق",
     "navTopProducts": "أفضل المنتجات",
-    "navAutomation": "الأتمتة"
+    "navAutomation": "الأتمتة",
+    "quickLabel": "اختصارات",
+    "quickConnectBot": "ربط بوت",
+    "quickNewLink": "إنشاء رابط تسويق بالعمولة",
+    "quickCompose": "إنشاء منشور",
+    "quickPlans": "الخطط والدفع"
   },
   "Auth": {
     "common": {

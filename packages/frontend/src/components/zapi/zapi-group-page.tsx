@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { HoverHint } from "@/components/ui/hover-hint";
@@ -132,6 +132,31 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Enviar mensagem</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            Escreva a mensagem na central de mensagens, com este grupo já marcado, e veja o
+            histórico do que foi enviado. O envio respeita os limites por hora e por dia e o horário
+            de silêncio, para proteger o seu número.
+          </p>
+          {connection.isActive ? (
+            <Link
+              href={`/bots/whatsapp/mensagens?grupo=${connection.id}`}
+              className={buttonVariants({ className: "min-h-11" })}
+            >
+              Escrever mensagem
+            </Link>
+          ) : (
+            <p className="text-muted-foreground">
+              Este grupo está pausado: ative-o para enviar mensagens.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "Recursos",
+    "howItWorks": "Cómo funciona",
     "integrations": "Marketplaces y canales",
     "login": "Iniciar sesión",
     "register": "Registrarse",
@@ -241,7 +242,11 @@
     "errorTitle": "Algo salió mal",
     "errorDescription": "No pudimos cargar esta página. Inténtalo de nuevo.",
     "retry": "Intentar de nuevo",
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "loadingStep1": "Buscando las mejores ofertas…",
+    "loadingStep2": "Generando tus enlaces de afiliado…",
+    "loadingStep3": "Preparando tus bots…",
+    "loadingStep4": "Casi listo…"
   },
   "Forms": {
     "emailInvalid": "Correo no válido",
@@ -861,7 +866,12 @@
     "navBots": "Bots",
     "navMarketplaces": "Marketplaces",
     "navTopProducts": "Top productos",
-    "navAutomation": "Automatización"
+    "navAutomation": "Automatización",
+    "quickLabel": "Atajos",
+    "quickConnectBot": "Conectar un bot",
+    "quickNewLink": "Crear enlace de afiliado",
+    "quickCompose": "Crear publicación",
+    "quickPlans": "Planes y pagos"
   },
   "Auth": {
     "common": {

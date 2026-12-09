@@ -17,6 +17,7 @@ import { ZapiConsentCard } from "./zapi-consent-card";
 import { ZapiGroupsCard } from "./zapi-groups-card";
 import { ZapiLimitsCard } from "./zapi-limits-card";
 import { ZapiPairingCard } from "./zapi-pairing-card";
+import { ZAPI_STEP_IDS, ZapiStepNav } from "./zapi-step-nav";
 import type { ZapiConnection, ZapiConsent, ZapiLimits } from "./zapi-types";
 
 /**
@@ -90,6 +91,10 @@ export function ZapiWhatsappPage(): React.JSX.Element {
         </Alert>
       )}
       <p className="text-sm text-muted-foreground">
+        <Link href="/bots/whatsapp/mensagens" className="font-medium underline underline-offset-4">
+          Enviar mensagem para os grupos
+        </Link>
+        {" · "}
         Prefere um bot pronto?{" "}
         <Link href="/bots/prontos" className="underline underline-offset-4">
           Veja os bots do seu plano
@@ -103,17 +108,32 @@ export function ZapiWhatsappPage(): React.JSX.Element {
       )}
       {consent && (
         <>
-          <ZapiConsentCard consent={consent} onAccepted={setConsent} />
-          <ZapiPairingCard enabled={consent.accepted} onConnected={() => setPaired(true)} />
+          <ZapiStepNav
+            consentAccepted={consent.accepted}
+            paired={paired}
+            hasConnections={connections.length > 0}
+          />
+          <div id={ZAPI_STEP_IDS.consent} className="scroll-mt-16">
+            <ZapiConsentCard consent={consent} onAccepted={setConsent} />
+          </div>
+          <div id={ZAPI_STEP_IDS.pairing} className="scroll-mt-16">
+            <ZapiPairingCard enabled={consent.accepted} onConnected={() => setPaired(true)} />
+          </div>
           {consent.accepted && (
-            <ZapiGroupsCard
-              paired={paired}
-              onConnected={(connection) => setConnections((current) => [connection, ...current])}
-            />
+            <div id={ZAPI_STEP_IDS.groups} className="scroll-mt-16">
+              <ZapiGroupsCard
+                paired={paired}
+                onConnected={(connection) => setConnections((current) => [connection, ...current])}
+              />
+            </div>
           )}
         </>
       )}
-      {!planBlocked && <ZapiConnectionsCard connections={connections} />}
+      {!planBlocked && (
+        <div id={ZAPI_STEP_IDS.connected} className="scroll-mt-16">
+          <ZapiConnectionsCard connections={connections} />
+        </div>
+      )}
       {limits && <ZapiLimitsCard limits={limits} />}
     </div>
   );

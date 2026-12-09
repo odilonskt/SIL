@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "機能",
+    "howItWorks": "使い方",
     "integrations": "マーケットプレイスとチャンネル",
     "login": "ログイン",
     "register": "新規登録",
@@ -241,7 +242,11 @@
     "errorTitle": "問題が発生しました",
     "errorDescription": "このページを読み込めませんでした。もう一度お試しください。",
     "retry": "もう一度試す",
-    "loading": "読み込み中..."
+    "loading": "読み込み中...",
+    "loadingStep1": "お得な情報を探しています…",
+    "loadingStep2": "アフィリエイトリンクを生成中…",
+    "loadingStep3": "ボットを準備中…",
+    "loadingStep4": "もうすぐ完了…"
   },
   "Forms": {
     "emailInvalid": "メールアドレスが無効です",
@@ -861,7 +866,12 @@
     "navBots": "ボット",
     "navMarketplaces": "マーケットプレイス",
     "navTopProducts": "トップ商品",
-    "navAutomation": "自動化"
+    "navAutomation": "自動化",
+    "quickLabel": "ショートカット",
+    "quickConnectBot": "ボットを接続",
+    "quickNewLink": "アフィリエイトリンクを作成",
+    "quickCompose": "投稿を作成",
+    "quickPlans": "プランとお支払い"
   },
   "Auth": {
     "common": {

@@ -11,6 +11,7 @@ import { BotsCard } from "@/components/dashboard/bots-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
 import { PeriodFilter, parseDays } from "@/components/dashboard/period-filter";
 import { PlanCard } from "@/components/dashboard/plan-card";
+import { QuickActions } from "@/components/dashboard/quick-actions";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
 import { RefreshButton } from "@/components/dashboard/refresh-button";
 import { SECTION_IDS, SectionNav } from "@/components/dashboard/section-nav";
@@ -74,6 +75,7 @@ function DashboardContent() {
         </div>
       </div>
 
+      <QuickActions />
       <SectionNav />
 
       <div className="space-y-6">

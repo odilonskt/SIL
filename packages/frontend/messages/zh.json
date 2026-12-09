@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "功能",
+    "howItWorks": "使用方法",
     "integrations": "电商平台与渠道",
     "login": "登录",
     "register": "注册",
@@ -241,7 +242,11 @@
     "errorTitle": "出了点问题",
     "errorDescription": "无法加载此页面。请重试。",
     "retry": "重试",
-    "loading": "加载中..."
+    "loading": "加载中...",
+    "loadingStep1": "正在寻找最优惠的商品…",
+    "loadingStep2": "正在生成联盟链接…",
+    "loadingStep3": "正在准备机器人…",
+    "loadingStep4": "马上就好…"
   },
   "Forms": {
     "emailInvalid": "电子邮件无效",
@@ -861,7 +866,12 @@
     "navBots": "机器人",
     "navMarketplaces": "市场平台",
     "navTopProducts": "热门商品",
-    "navAutomation": "自动化"
+    "navAutomation": "自动化",
+    "quickLabel": "快捷操作",
+    "quickConnectBot": "连接机器人",
+    "quickNewLink": "生成联盟链接",
+    "quickCompose": "创建发布内容",
+    "quickPlans": "套餐与支付"
   },
   "Auth": {
     "common": {
