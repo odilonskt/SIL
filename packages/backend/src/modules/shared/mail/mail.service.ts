@@ -1,5 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { EmailOutboundQueueService, EmailType } from './queue/email-outbound-queue.service';
 import { hashRecipient } from './pii/hash-recipient';
@@ -60,10 +59,7 @@ export interface SubscriptionExpiryEmailData {
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  constructor(
-    private readonly queueService: EmailOutboundQueueService,
-    @Optional() private readonly config?: ConfigService,
-  ) {}
+  constructor(private readonly queueService: EmailOutboundQueueService) {}
 
   private async enqueue({
     type,
@@ -155,7 +151,6 @@ export class MailService {
         html,
         'Você já tem uma conta',
         'Alguém tentou criar uma conta com este e-mail.',
-        'warning',
       ),
       dedupeKey: hashRecipient(randomUUID()),
     });
@@ -181,7 +176,6 @@ export class MailService {
         html,
         'Novo login na sua conta',
         'Se não foi você, troque sua senha agora.',
-        'warning',
       ),
       dedupeKey: hashRecipient(`${meta.ip ?? ''}:${meta.userAgent ?? ''}`),
     });
@@ -201,7 +195,6 @@ export class MailService {
         html,
         'Sua senha foi alterada',
         'Se não foi você, fale com o suporte agora.',
-        'warning',
       ),
       // Cada troca de senha é um evento novo: uma chave fixa fazia o BullMQ recusar o aviso da segunda
       // troca enquanto o job da primeira ainda estava retido (removeOnComplete guarda os últimos 200).
@@ -286,7 +279,6 @@ export class MailService {
         html,
         'Inscrição confirmada',
         'Você vai receber os avisos de status do serviço.',
-        'success',
       ),
       // unsubscribeUrl carrega um token único por assinante: já diferencia por destinatário.
       dedupeKey: hashRecipient(unsubscribeUrl),
@@ -367,7 +359,7 @@ export class MailService {
       to: data.to,
       userId: data.userId,
       subject: 'Pagamento aprovado — recibo',
-      html: this.layout(html, 'Pagamento aprovado', 'Seu recibo está neste e-mail.', 'success'),
+      html: this.layout(html, 'Pagamento aprovado', 'Seu recibo está neste e-mail.'),
       dedupeKey: data.paymentId,
     });
   }
@@ -390,12 +382,7 @@ export class MailService {
       to: data.to,
       userId: data.userId,
       subject: 'Mudança de plano confirmada',
-      html: this.layout(
-        html,
-        'Seu plano foi alterado',
-        'A mudança de plano foi confirmada.',
-        'success',
-      ),
+      html: this.layout(html, 'Seu plano foi alterado', 'A mudança de plano foi confirmada.'),
       dedupeKey: `${data.paymentId}:${data.oldPlanId}:${data.newPlanId}`,
     });
   }
@@ -420,7 +407,6 @@ export class MailService {
         html,
         'Sua assinatura vence em breve',
         'Renove antes do vencimento para não perder o acesso.',
-        'warning',
       ),
       dedupeKey: this.isoDate(data.expiresAt),
     });
@@ -442,7 +428,6 @@ export class MailService {
         html,
         'Sua assinatura venceu',
         'Renove para recuperar o acesso ao seu plano.',
-        'danger',
       ),
       dedupeKey: this.isoDate(data.expiresAt),
     });
@@ -465,45 +450,25 @@ export class MailService {
 
   // Tabela + estilos inline: e-mail não suporta SVG/<style>. Neon ~ oklch(0.87 0.27 145) fora do gamut sRGB, aproximado em hex.
   // `color-scheme: light` só pede aos clientes que não invertam as cores sozinhos; não há versão escura.
-  // A cor do tom (info, sucesso, atenção, alerta) dá o ritmo visual; o logo vem do front (FRONTEND_URL)
-  // e, com imagens bloqueadas, o texto "SIL" ao lado continua aparecendo.
-  private layout(
-    body: string,
-    title: string,
-    preheader?: string,
-    tone: 'info' | 'success' | 'warning' | 'danger' = 'info',
-  ): string {
+  private layout(body: string, title: string, preheader?: string): string {
     const pre = preheader
       ? `<span data-preheader style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${this.escape(preheader)}</span>`
-      : '';
-    const { accent, tint } = MailService.TONES[tone];
-    const base = (this.config?.get<string>('FRONTEND_URL') ?? '').replace(/\/+$/, '');
-    const logo = base
-      ? `<td width="48" style="padding:0 12px 0 0;vertical-align:middle;"><img src="${this.escape(base)}/logos/sil/sil-avatar-v2.png" width="40" height="40" alt="SIL" style="display:block;width:40px;height:40px;border-radius:50%;border:0;"></td>`
       : '';
     return `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${this.escape(title)}</title></head>
 <body style="margin:0;padding:0;">${pre}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9f0ee;margin:0;padding:24px 0;">
-<tr><td align="center" style="padding:0 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f10;">
-<tr><td height="6" style="height:6px;line-height:6px;font-size:0;background:${accent};">&nbsp;</td></tr>
-<tr><td style="background:#0f4c45;padding:18px 24px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${logo}<td style="vertical-align:middle;color:#ffffff;font-size:22px;font-weight:bold;letter-spacing:5px;">SIL</td></tr></table></td></tr>
-<tr><td style="background:${tint};padding:24px 24px 20px;border-left:6px solid ${accent};"><h1 style="margin:0;font-size:24px;line-height:1.3;color:#0b1f10;">${this.escape(title)}</h1></td></tr>
-<tr><td style="padding:24px 24px 28px;font-size:16px;line-height:1.6;color:#0b1f10;word-break:break-word;overflow-wrap:anywhere;">${body}</td></tr>
-<tr><td style="padding:16px 24px 20px;font-size:12px;line-height:1.6;color:#4a5a4e;background:#f7faf9;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.<br>A SIL nunca pede sua senha por e-mail.<br>Você recebeu esta mensagem porque este endereço está ligado a uma conta ou a uma solicitação na SIL.</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f4;margin:0;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:8px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f10;">
+<tr><td style="background:#3df572;color:#0b1f10;padding:16px 24px;font-size:24px;font-weight:bold;letter-spacing:4px;">SIL</td></tr>
+<tr><td style="padding:24px 24px 0;"><h1 style="margin:0;font-size:22px;line-height:1.3;color:#0b1f10;">${this.escape(title)}</h1></td></tr>
+<tr><td style="padding:16px 24px 24px;font-size:16px;line-height:1.5;color:#0b1f10;word-break:break-word;overflow-wrap:anywhere;">${body}</td></tr>
+<tr><td style="padding:16px 24px;font-size:12px;line-height:1.5;color:#4a5a4e;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.<br>A SIL nunca pede sua senha por e-mail.<br>Você recebeu esta mensagem porque este endereço está ligado a uma conta ou a uma solicitação na SIL.</td></tr>
 </table>
 </td></tr>
 </table>
 </body></html>`;
   }
-
-  private static readonly TONES = {
-    info: { accent: '#0f766e', tint: '#eaf6f4' },
-    success: { accent: '#16a34a', tint: '#ecf8f0' },
-    warning: { accent: '#d97706', tint: '#fff5e1' },
-    danger: { accent: '#dc2626', tint: '#fdeeee' },
-  } as const;
 
   /** Botão de ação principal; o rótulo diz o que acontece (não "clique aqui"). */
   private button(url: string, label: string): string {

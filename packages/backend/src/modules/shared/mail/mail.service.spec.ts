@@ -1,14 +1,11 @@
 import { textFromHtml } from './text-from-html';
 import { EmailOutboundQueueService } from './queue/email-outbound-queue.service';
-import { ConfigService } from '@nestjs/config';
 import { MailService } from './mail.service';
 
-function build(frontendUrl?: string) {
+function build() {
   const enqueue = jest.fn().mockResolvedValue(undefined);
   const queueService = { enqueue } as unknown as EmailOutboundQueueService;
-  const service = new MailService(queueService, {
-    get: () => frontendUrl,
-  } as unknown as ConfigService);
+  const service = new MailService(queueService);
   const logger = (service as unknown as { logger: { error: jest.Mock } }).logger;
   const error = jest.spyOn(logger, 'error').mockImplementation();
   return { service, enqueue, error };
@@ -462,36 +459,5 @@ describe('MailService — estrutura do e-mail (título, preheader, texto simples
     const html: string = enqueue.mock.calls[0][0].html;
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x');
-  });
-
-  it('com FRONTEND_URL, o logo da SIL vem do front e o texto SIL continua ao lado', async () => {
-    const { service, enqueue } = build('https://app.sil.example/');
-    await service.sendPasswordResetEmail('a@b.c', 'https://app.sil.example/r?t=1');
-    const html: string = enqueue.mock.calls[0][0].html;
-    expect(html).toContain('src="https://app.sil.example/logos/sil/sil-avatar-v2.png"');
-    expect(html).toContain('alt="SIL"');
-    expect(html).toMatch(/letter-spacing:5px;">SIL<\/td>/);
-  });
-
-  it('sem FRONTEND_URL não há imagem quebrada: só o texto SIL', async () => {
-    const { service, enqueue } = build();
-    await service.sendPasswordResetEmail('a@b.c', 'https://app.sil.example/r?t=1');
-    expect(enqueue.mock.calls[0][0].html).not.toContain('<img');
-  });
-
-  it('a cor do e-mail muda com o tom: sucesso, atenção e alerta', async () => {
-    const { service, enqueue } = build();
-    await service.sendPasswordResetEmail('a@b.c', 'https://x.y/z');
-    await service.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' });
-    await service.sendSubscriptionExpiredEmail({
-      to: 'a@b.c',
-      userId: 'u1',
-      planName: 'Pro',
-      expiresAt: new Date('2026-12-01T00:00:00Z'),
-    });
-    const html = enqueue.mock.calls.map((c) => c[0].html as string);
-    expect(html[0]).toContain('background:#0f766e');
-    expect(html[1]).toContain('background:#d97706');
-    expect(html[2]).toContain('background:#dc2626');
   });
 });
