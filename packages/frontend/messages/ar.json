@@ -851,7 +851,17 @@
     "botsSafety": "حدود الإرسال تحمي رقمك؛ فهي تقلل المخاطر لكنها لا تضمن السلامة.",
     "botsError": "تعذّر التحقق من اتصال واتساب. حاول مرة أخرى.",
     "firstLink": "أنشئ أول رابط",
-    "refresh": "تحديث"
+    "refresh": "تحديث",
+    "periodLabel": "الفترة",
+    "periodAll": "كل الفترة",
+    "periodDays": "{days} يومًا",
+    "navLabel": "انتقل إلى قسم",
+    "navMetrics": "المقاييس",
+    "navPlan": "الخطة",
+    "navBots": "الروبوتات",
+    "navMarketplaces": "الأسواق",
+    "navTopProducts": "أفضل المنتجات",
+    "navAutomation": "الأتمتة"
   },
   "Auth": {
     "common": {

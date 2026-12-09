@@ -4,10 +4,10 @@ import { AnalyticsService } from './analytics.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 interface PrismaMock {
-  campaign: { findFirst: jest.Mock; findMany: jest.Mock };
+  campaign: { findFirst: jest.Mock; findMany: jest.Mock; count: jest.Mock };
   salesPost: { findMany: jest.Mock; groupBy: jest.Mock };
   affiliateLinkClick: { count: jest.Mock; groupBy: jest.Mock };
-  affiliateLink: { findMany: jest.Mock };
+  affiliateLink: { findMany: jest.Mock; count: jest.Mock };
 }
 
 describe('AnalyticsService', () => {
@@ -16,10 +16,10 @@ describe('AnalyticsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      campaign: { findFirst: jest.fn(), findMany: jest.fn() },
+      campaign: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn() },
       salesPost: { findMany: jest.fn(), groupBy: jest.fn() },
       affiliateLinkClick: { count: jest.fn(), groupBy: jest.fn() },
-      affiliateLink: { findMany: jest.fn() },
+      affiliateLink: { findMany: jest.fn(), count: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -27,6 +27,47 @@ describe('AnalyticsService', () => {
     }).compile();
 
     service = module.get<AnalyticsService>(AnalyticsService);
+  });
+
+  describe('filtro days', () => {
+    const since = { createdAt: { gte: expect.any(Date) } };
+
+    it('stats sem days mantém o histórico completo', async () => {
+      await service.getUserStats('user-1');
+      expect(prisma.affiliateLink.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(prisma.affiliateLinkClick.count).toHaveBeenCalledWith({
+        where: { affiliateLink: { userId: 'user-1' }, isBot: false },
+      });
+    });
+
+    it('stats com days janela links, cliques e campanhas, mas não as ativas', async () => {
+      await service.getUserStats('user-1', 7);
+      expect(prisma.affiliateLink.count).toHaveBeenCalledWith({
+        where: { userId: 'user-1', ...since },
+      });
+      expect(prisma.affiliateLinkClick.count).toHaveBeenCalledWith({
+        where: { affiliateLink: { userId: 'user-1' }, isBot: false, ...since },
+      });
+      expect(prisma.campaign.count).toHaveBeenCalledWith({ where: { userId: 'user-1', ...since } });
+      expect(prisma.campaign.count).toHaveBeenCalledWith({
+        where: { userId: 'user-1', status: 'ACTIVE' },
+      });
+    });
+
+    it('clicks-by-marketplace e top-products janelam os cliques com days', async () => {
+      prisma.affiliateLinkClick.groupBy.mockResolvedValue([]);
+      prisma.affiliateLink.findMany.mockResolvedValue([]);
+      await service.getUserClicksByMarketplace('user-1', 30);
+      await service.getUserTopProducts('user-1', 10, 90);
+      for (const call of prisma.affiliateLinkClick.groupBy.mock.calls) {
+        expect(call[0].where).toEqual({
+          affiliateLink: { userId: 'user-1' },
+          isBot: false,
+          ...since,
+        });
+      }
+      expect(prisma.affiliateLinkClick.groupBy).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('getUserClicksByMarketplace', () => {

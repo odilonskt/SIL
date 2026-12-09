@@ -851,7 +851,17 @@
     "botsSafety": "Limites de envio protegem seu número; reduzem o risco, não garantem.",
     "botsError": "Não foi possível verificar a conexão do WhatsApp. Tente de novo.",
     "firstLink": "Gerar primeiro link",
-    "refresh": "Atualizar"
+    "refresh": "Atualizar",
+    "periodLabel": "Período",
+    "periodAll": "Tudo",
+    "periodDays": "{days} dias",
+    "navLabel": "Ir para um bloco",
+    "navMetrics": "Métricas",
+    "navPlan": "Plano",
+    "navBots": "Bots",
+    "navMarketplaces": "Marketplaces",
+    "navTopProducts": "Top produtos",
+    "navAutomation": "Automação"
   },
   "Auth": {
     "common": {

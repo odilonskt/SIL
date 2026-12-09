@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
+import { Check, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { getMarketplaceLogo } from "@/components/affiliations/affiliation-status";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { BrandLabel } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +26,7 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { maskSecret } from "@/lib/mask-secret";
 import { useFocusOnError } from "@/lib/use-focus-on-error";
+import { cn } from "@/lib/utils";
 
 import {
   AWIN_MARKETPLACES,
@@ -284,6 +287,14 @@ function MarketplaceKeyForm({ marketplace, onSaved }: Readonly<MarketplaceKeyFor
   );
 }
 
+type StoreFilter = "all" | "done" | "todo";
+
+const FILTERS: { value: StoreFilter; label: string }[] = [
+  { value: "all", label: "Todas" },
+  { value: "done", label: "Configuradas" },
+  { value: "todo", label: "Pendentes" },
+];
+
 interface MarketplaceTagsCardProps {
   tags: MarketplaceTag[];
   onSaved: () => void;
@@ -295,7 +306,20 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
   const [open, setOpen] = useState<Marketplace | null>(null);
   // Só a máscara (4 últimos) da chave recém-salva; o valor digitado nunca fica guardado depois do envio.
   const [saved, setSaved] = useState<{ store: string; mask: string | null } | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<StoreFilter>("all");
   const configured = new Set(tags.map((tag) => tag.marketplace));
+  const counts: Record<StoreFilter, number> = {
+    all: SUPPORTED_MARKETPLACES.length,
+    done: SUPPORTED_MARKETPLACES.filter((mp) => configured.has(mp)).length,
+    todo: SUPPORTED_MARKETPLACES.filter((mp) => !configured.has(mp)).length,
+  };
+  const needle = query.trim().toLowerCase();
+  const visible = SUPPORTED_MARKETPLACES.filter(
+    (mp) =>
+      MARKETPLACE_LABEL[mp].toLowerCase().includes(needle) &&
+      (filter === "all" || (filter === "done") === configured.has(mp))
+  ).toSorted((a, b) => Number(configured.has(b)) - Number(configured.has(a)));
 
   return (
     <Card>
@@ -304,7 +328,8 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Necessário configurar antes de gerar links para cada marketplace. Escolha a loja e informe
+          O ID de afiliado é o código da sua conta em cada loja: é ele que identifica você nos links
+          gerados. Configure antes de gerar links para cada marketplace: escolha a loja e informe
           suas chaves.
         </p>
 
@@ -318,31 +343,95 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
           </Alert>
         )}
 
-        <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
-          {SUPPORTED_MARKETPLACES.map((mp) => {
-            const isConfigured = configured.has(mp);
-            return (
-              <li key={mp}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSaved(null);
-                    setOpen(mp);
-                  }}
-                  aria-haspopup="dialog"
-                  className="flex min-h-14 w-full items-center justify-between gap-2 rounded-md border border-input bg-card p-4 text-start transition-colors duration-150 ease-out hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background motion-reduce:transition-none pointer-coarse:min-h-16"
-                >
-                  <span className="min-w-0 text-sm font-medium">
-                    <BrandLabel name={MARKETPLACE_LABEL[mp]} src={getMarketplaceLogo(mp)} />
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {isConfigured ? "Configurado" : "Configurar"}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="space-y-2">
+          <p className="text-sm" aria-live="polite">
+            {configured.size} de {SUPPORTED_MARKETPLACES.length} lojas configuradas
+          </p>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Lojas configuradas"
+            aria-valuemin={0}
+            aria-valuemax={SUPPORTED_MARKETPLACES.length}
+            aria-valuenow={configured.size}
+          >
+            <div
+              className="h-full bg-success"
+              style={{ width: `${(configured.size / SUPPORTED_MARKETPLACES.length) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              aria-label="Buscar loja"
+              placeholder="Buscar loja"
+              className="ps-9"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div role="group" aria-label="Filtrar lojas" className="flex flex-wrap gap-2">
+            {FILTERS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+                className={cn(
+                  "min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
+                  filter === value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-card text-muted-foreground hover:bg-muted"
+                )}
+              >
+                {label} ({counts[value]})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            Nenhuma loja encontrada. Tente outro nome ou mude o filtro.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
+            {visible.map((mp) => {
+              const isConfigured = configured.has(mp);
+              return (
+                <li key={mp}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSaved(null);
+                      setOpen(mp);
+                    }}
+                    aria-haspopup="dialog"
+                    className="flex min-h-14 w-full flex-col items-start gap-2 rounded-md border border-input bg-card p-4 text-start transition-colors duration-150 ease-out hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background motion-reduce:transition-none pointer-coarse:min-h-16"
+                  >
+                    <span className="min-w-0 whitespace-normal break-words text-sm font-medium">
+                      <BrandLabel name={MARKETPLACE_LABEL[mp]} src={getMarketplaceLogo(mp)} />
+                    </span>
+                    {isConfigured ? (
+                      <Badge variant="success">
+                        <Check className="size-3" aria-hidden="true" /> Configurado
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Pendente · Configurar</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
           <DialogContent>

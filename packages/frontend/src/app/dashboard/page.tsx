@@ -1,24 +1,54 @@
 "use client";
 
+import { Suspense, useCallback } from "react";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
 import { BotsCard } from "@/components/dashboard/bots-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
+import { PeriodFilter, parseDays } from "@/components/dashboard/period-filter";
 import { PlanCard } from "@/components/dashboard/plan-card";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
 import { RefreshButton } from "@/components/dashboard/refresh-button";
+import { SECTION_IDS, SectionNav } from "@/components/dashboard/section-nav";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
+import type { AnalyticsDays } from "@/lib/api";
 
-/** Visão geral: no máximo 6 blocos (métricas, plano, bots, marketplace, top produtos, automação), um Card cada. */
-export default function DashboardPage() {
-  const t = useTranslations("PageTitles");
+/** Cada bloco ancora um atalho da barra de seções; `scroll-mt-16` evita que pare atrás dela. */
+const SECTION = "scroll-mt-16";
+
+/**
+ * Visão geral: no máximo 6 blocos (métricas, plano, bots, marketplace, top produtos, automação), um Card cada.
+ * O período (?days=7|30|90) fica na URL, para sobreviver ao recarregar e poder ser compartilhado.
+ */
+function DashboardContent() {
   const tHome = useTranslations("DashboardHome");
   const locale = useLocale();
   const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const days = parseDays(searchParams.get("days"));
+
+  const changeDays = useCallback(
+    (next: AnalyticsDays | undefined) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next) {
+        params.set("days", String(next));
+      } else {
+        params.delete("days");
+      }
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
   const firstName = user?.name?.trim().split(" ")[0];
   const today = new Intl.DateTimeFormat(locale, {
     weekday: "long",
@@ -27,39 +57,64 @@ export default function DashboardPage() {
   }).format(new Date());
 
   return (
-    <DashboardShell title={t("dashboard")}>
-      <AnalyticsProvider>
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">
-              {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
-            </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-              {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
-            </h2>
-            <p className="mt-2 max-w-prose text-muted-foreground">{tHome("subtitle")}</p>
-          </div>
+    <AnalyticsProvider days={days}>
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">
+            {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+            {firstName ? tHome("greeting", { name: firstName }) : tHome("overview")}
+          </h2>
+          <p className="mt-2 max-w-prose text-muted-foreground">{tHome("subtitle")}</p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <PeriodFilter value={days} onChange={changeDays} />
           <RefreshButton />
         </div>
+      </div>
 
-        <div className="space-y-6">
+      <SectionNav />
+
+      <div className="space-y-6">
+        <section id={SECTION_IDS.metrics} className={SECTION}>
           <RealTimeStats />
+        </section>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <section id={SECTION_IDS.plan} className={SECTION}>
             <PlanCard />
+          </section>
+          <section id={SECTION_IDS.bots} className={SECTION}>
             <BotsCard />
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <MarketplaceBreakdown />
-            </div>
-            <TopProducts />
-          </div>
-
-          <AutomationSummary />
+          </section>
         </div>
-      </AnalyticsProvider>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <section id={SECTION_IDS.marketplaces} className={`${SECTION} lg:col-span-2`}>
+            <MarketplaceBreakdown />
+          </section>
+          <section id={SECTION_IDS.topProducts} className={SECTION}>
+            <TopProducts />
+          </section>
+        </div>
+
+        <section id={SECTION_IDS.automation} className={SECTION}>
+          <AutomationSummary />
+        </section>
+      </div>
+    </AnalyticsProvider>
+  );
+}
+
+export default function DashboardPage() {
+  const t = useTranslations("PageTitles");
+  return (
+    <DashboardShell title={t("dashboard")}>
+      {/* useSearchParams exige Suspense; sem ele a rota inteira deixa de ser pré-renderizada. */}
+      <Suspense>
+        <DashboardContent />
+      </Suspense>
     </DashboardShell>
   );
 }

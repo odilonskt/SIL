@@ -851,7 +851,17 @@
     "botsSafety": "Sending limits protect your number; they reduce the risk but do not guarantee safety.",
     "botsError": "We could not check the WhatsApp connection. Try again.",
     "firstLink": "Generate your first link",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "periodLabel": "Period",
+    "periodAll": "All time",
+    "periodDays": "{days} days",
+    "navLabel": "Jump to a section",
+    "navMetrics": "Metrics",
+    "navPlan": "Plan",
+    "navBots": "Bots",
+    "navMarketplaces": "Marketplaces",
+    "navTopProducts": "Top products",
+    "navAutomation": "Automation"
   },
   "Auth": {
     "common": {

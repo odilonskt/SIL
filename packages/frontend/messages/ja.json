@@ -851,7 +851,17 @@
     "botsSafety": "送信制限は番号を守りますが、リスクを減らすだけで安全を保証するものではありません。",
     "botsError": "WhatsApp の接続を確認できませんでした。もう一度お試しください。",
     "firstLink": "最初のリンクを作成",
-    "refresh": "更新"
+    "refresh": "更新",
+    "periodLabel": "期間",
+    "periodAll": "すべて",
+    "periodDays": "{days}日間",
+    "navLabel": "セクションへ移動",
+    "navMetrics": "指標",
+    "navPlan": "プラン",
+    "navBots": "ボット",
+    "navMarketplaces": "マーケットプレイス",
+    "navTopProducts": "トップ商品",
+    "navAutomation": "自動化"
   },
   "Auth": {
     "common": {
