@@ -1,4 +1,20 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { MercadoLivreProvider } from './mercado-livre.provider';
+
+jest.mock('../../shared/http/fetch-with-timeout');
+
+describe('MercadoLivreProvider.validateProductUrl', () => {
+  it('403 sem token: diz que a prévia exige token de aplicativo, em vez de "não encontrado"', async () => {
+    (fetchWithTimeout as jest.Mock).mockResolvedValue({ ok: false, status: 403 } as Response);
+
+    await expect(
+      new MercadoLivreProvider().validateProductUrl(
+        'https://produto.mercadolivre.com.br/MLB-123456789-x',
+      ),
+    ).rejects.toThrow(ServiceUnavailableException);
+  });
+});
 
 describe('MercadoLivreProvider.acceptsTargetUrl', () => {
   const provider = new MercadoLivreProvider();

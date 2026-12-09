@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { Marketplace } from '../../../../generated/prisma/client';
 import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import {
@@ -60,8 +60,15 @@ export class MercadoLivreProvider implements MarketplaceProvider {
       );
     }
 
-    // API pública do Mercado Livre; que dispense credenciais NÃO foi verificado na doc oficial.
+    // Conferido em 2026-12-09: a doc oficial (developers.mercadolivre.com.br, "Itens e buscas") usa
+    // `Authorization: Bearer ACCESSTOKEN` e, sem token, a API responde 403 (PA_UNAUTHORIZED_RESULT_FROM_POLICIES).
+    // Falta um token de aplicativo do SIL (decisão do dono); até lá a prévia diz isso em vez de "não encontrado".
     const response = await fetchWithTimeout(`https://api.mercadolibre.com/items/${itemId}`);
+    if (response.status === 401 || response.status === 403) {
+      throw new ServiceUnavailableException(
+        'A prévia de produtos do Mercado Livre ainda não está disponível: a API exige um token de aplicativo. O link de afiliado continua sendo gerado normalmente',
+      );
+    }
     if (!response.ok) {
       throw new BadRequestException('Produto não encontrado na API do Mercado Livre');
     }
