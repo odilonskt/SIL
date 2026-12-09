@@ -1,7 +1,9 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { parseHttpsUrl } from '../shared/http/parse-https-url';
 import { AffiliateLinksService } from './affiliate-links.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
 
@@ -10,8 +12,16 @@ import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
 export class AffiliateLinksController {
   constructor(private readonly service: AffiliateLinksService) {}
 
+  // Cada chamada vai à API da loja e gasta cota do plano; 30/min passa de qualquer uso humano. Os dois
+  // nomes do throttler, como no preview (pular só um deixaria o outro limite global valendo sozinho).
   @Post()
+  @Throttle({
+    default: { limit: 30, ttl: 60000 },
+    'api-key': { limit: 30, ttl: 60000 },
+  })
   create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateAffiliateLinkDto) {
+    // Só na borda HTTP: chamadas internas (cupons) seguem direto para o service.
+    parseHttpsUrl(dto.productUrl);
     return this.service.create(user.userId, dto);
   }
 

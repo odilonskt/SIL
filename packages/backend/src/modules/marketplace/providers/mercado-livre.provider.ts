@@ -42,8 +42,9 @@ export class MercadoLivreProvider implements MarketplaceProvider {
     const url = this.parseUrl(productUrl);
 
     // Programa de afiliados do Mercado Livre: o identificador do afiliado
-    // é acrescentado como parâmetro de rastreio na própria URL do produto
-    // — mecanismo oficial e documentado, sem precisar de chamada de API.
+    // é acrescentado como parâmetro de rastreio na própria URL do produto,
+    // sem chamada de API. NÃO VERIFICADO na documentação oficial (as páginas do
+    // programa exigem login): confirmar `matt_word` antes de prometer isso ao usuário.
     url.searchParams.set('matt_word', affiliateTag);
 
     return { generatedUrl: url.toString() };
@@ -59,7 +60,7 @@ export class MercadoLivreProvider implements MarketplaceProvider {
       );
     }
 
-    // API pública oficial do Mercado Livre — não exige credenciais.
+    // API pública do Mercado Livre; que dispense credenciais NÃO foi verificado na doc oficial.
     const response = await fetchWithTimeout(`https://api.mercadolibre.com/items/${itemId}`);
     if (!response.ok) {
       throw new BadRequestException('Produto não encontrado na API do Mercado Livre');

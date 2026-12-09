@@ -39,12 +39,12 @@ export class AmazonProvider implements MarketplaceProvider {
   async validateProductUrl(productUrl: string): Promise<ProductData> {
     this.parseUrl(productUrl);
 
-    // A Amazon não expõe dados de produto publicamente sem a Product
-    // Advertising API (PA-API), que exige credenciais de parceiro
-    // aprovado e assinatura AWS Signature V4. Não fazemos scraping como
-    // substituto — registramos a limitação em vez de contornar a proteção.
+    // A Amazon só permite exibir preço e disponibilidade obtidos pela API oficial de
+    // produtos (Requisitos do Programa, cl. 2(b)). A PA-API 5 está sendo substituída
+    // pela Creators API, que pede vendas qualificadas recentes e inscrição no programa.
+    // Não fazemos scraping como substituto — registramos a limitação em vez de contornar.
     throw new NotImplementedException(
-      'Validação de produtos da Amazon requer credenciais da Product Advertising API (PA-API), ainda não configuradas nesta conta',
+      'A prévia de produtos da Amazon ainda não está disponível: depende da API oficial de produtos da Amazon, que exige conta de afiliado aprovada. O link de afiliado continua sendo gerado normalmente',
     );
   }
 
