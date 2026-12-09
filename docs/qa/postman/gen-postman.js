@@ -38,11 +38,16 @@ function sample(name, seen = new Set()) {
   const body = classBody(name);
   if (!body) return {};
   const out = {};
-  const re = /((?:\s*@[\s\S]*?\n)+)\s*(?:readonly\s+)?(\w+)(\?)?!?\s*:\s*([^;=]+)[;=]/g;
-  let m;
-  while ((m = re.exec(body))) {
-    const [, decos, prop, , type] = m;
-    if (/@IsOptional\(/.test(decos)) continue;
+  // Lê linha a linha: decoradores se acumulam até a linha da propriedade (sem regex com backtracking).
+  const propRe = /^\s*(?:readonly\s+)?(\w+)(\?)?!?\s*:\s*([^;=]+)[;=]/;
+  let buf = '';
+  for (const line of body.split('\n')) {
+    const pm = propRe.exec(line);
+    if (!pm) { buf += line + '\n'; continue; }
+    const decos = buf;
+    buf = '';
+    const [, prop, optional, type] = pm;
+    if ((optional && !decos.trim()) || /@IsOptional\(/.test(decos)) continue;
     const t = type.trim();
     let v = 'string';
     if (/@IsEmail/.test(decos)) v = '{{qaEmail}}';

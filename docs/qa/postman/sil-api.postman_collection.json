@@ -607,7 +607,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"code\": \"string\",\n  \"title\": \"string\",\n  \"kind\": \"<CouponKind>\",\n  \"targetUrl\": \"string\",\n  \"startsAt\": \"2026-12-10T14:39:30.350Z\",\n  \"expiresAt\": \"2026-12-10T14:39:30.351Z\"\n}",
+              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"code\": \"string\",\n  \"title\": \"string\",\n  \"kind\": \"<CouponKind>\",\n  \"targetUrl\": \"string\",\n  \"startsAt\": \"2026-12-10T15:06:59.309Z\",\n  \"expiresAt\": \"2026-12-10T15:06:59.310Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
