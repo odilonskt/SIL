@@ -57,6 +57,11 @@ export async function expandShortLink(url: URL): Promise<URL> {
     } catch {
       throw new BadRequestException(CANT_OPEN);
     }
+    // Alguns encurtadores (amzn.to, a.co) respondem com http://; o destino não é acessado aqui,
+    // então subir para https é seguro e o provider da loja confere o host depois.
+    if (current.protocol === 'http:') {
+      current.protocol = 'https:';
+    }
     if (current.protocol !== 'https:' || current.username || current.password || current.port) {
       throw new BadRequestException(CANT_OPEN);
     }

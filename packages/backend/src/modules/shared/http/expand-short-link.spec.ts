@@ -25,6 +25,12 @@ describe('expandShortLink', () => {
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
   });
 
+  it('sobe destino http:// para https://', async () => {
+    fetchMock.mockResolvedValueOnce(redirect('http://www.amazon.com.br/dp/B0X'));
+    const out = await expandShortLink(new URL('https://amzn.to/abc'));
+    expect(out.toString()).toBe('https://www.amazon.com.br/dp/B0X');
+  });
+
   it('segue encurtador para encurtador', async () => {
     fetchMock
       .mockResolvedValueOnce(redirect('https://a.co/x'))
@@ -38,7 +44,7 @@ describe('expandShortLink', () => {
   it.each([
     ['sem Location', redirect(null)],
     ['resposta 200', new Response('ok', { status: 200 })],
-    ['destino http', redirect('http://www.amazon.com.br/dp/B0X')],
+    ['destino ftp', redirect('ftp://www.amazon.com.br/dp/B0X')],
     ['destino com credencial', redirect('https://u:p@www.amazon.com.br/x')],
     ['destino com porta', redirect('https://www.amazon.com.br:8443/x')],
   ])('recusa: %s', async (_n, res) => {
