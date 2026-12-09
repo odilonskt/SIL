@@ -29,9 +29,12 @@ type Mode = "list" | "targets";
 type FieldName = "url" | "template" | "list" | "targets";
 type SubmitProblem = { readonly message: string; readonly plans: boolean };
 
+/** Mesmo teto do backend (`PRODUCT_URL_MAX_LENGTH`): não aceita na tela o que a API recusa. */
+const URL_MAX_LENGTH = 2048;
+
 function isHttpUrl(value: string): boolean {
   try {
-    return ["http:", "https:"].includes(new URL(value).protocol);
+    return value.length <= URL_MAX_LENGTH && ["http:", "https:"].includes(new URL(value).protocol);
   } catch {
     return false;
   }
@@ -90,7 +93,7 @@ export function ComposePage() {
         <CardContent className="space-y-3 p-6">
           <h2 className="text-lg font-semibold text-foreground">{t("empty.channelsTitle")}</h2>
           <p className="text-sm text-muted-foreground">{t("empty.channelsBody")}</p>
-          <Link href="/automations#connections" className={LINK_CLASS}>
+          <Link href="/automations?tab=campaigns#connections" className={LINK_CLASS}>
             {t("empty.channelsCta")}
           </Link>
         </CardContent>
@@ -229,6 +232,13 @@ export function ComposePage() {
               placeholder="https://"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
+              onBlur={() => {
+                const value = url.trim();
+                setFieldErrors((current) => ({
+                  ...current,
+                  url: value && !isHttpUrl(value) ? t("errors.urlInvalid") : undefined,
+                }));
+              }}
               {...fieldProps("url")}
             />
             <p className="text-xs text-muted-foreground">{t("urlHint")}</p>

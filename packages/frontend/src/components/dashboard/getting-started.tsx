@@ -23,7 +23,7 @@ import { useLoad } from "./use-load";
 
 const STEPS = [
   { key: "affiliate", href: "/affiliate-links" },
-  { key: "channel", href: "/automations#connections" },
+  { key: "channel", href: "/automations?tab=campaigns#connections" },
   { key: "promotion", href: "/compose" },
 ] as const;
 
@@ -147,16 +147,31 @@ export function GettingStarted() {
                     aria-hidden="true"
                     className={cn(
                       "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
-                      isDone
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border text-muted-foreground"
+                      isDone && "border-primary bg-primary text-primary-foreground",
+                      !isDone && isCurrent && "border-accent-foreground text-accent-foreground",
+                      !isDone && !isCurrent && "border-border text-muted-foreground"
                     )}
                   >
                     {isDone ? <Check className="size-3.5" /> : index + 1}
                   </span>
                   <div className="space-y-1">
-                    <p className="font-medium text-foreground">{t(`${step.key}.title`)}</p>
-                    <p className="text-sm text-muted-foreground">{t(`${step.key}.hint`)}</p>
+                    {/* O destaque é neon nos dois temas: texto escuro sobre ele (o foreground do tema escuro é claro). */}
+                    <p
+                      className={cn(
+                        "font-medium",
+                        isCurrent ? "text-accent-foreground" : "text-foreground"
+                      )}
+                    >
+                      {t(`${step.key}.title`)}
+                    </p>
+                    <p
+                      className={cn(
+                        "text-sm",
+                        isCurrent ? "text-accent-foreground" : "text-muted-foreground"
+                      )}
+                    >
+                      {t(`${step.key}.hint`)}
+                    </p>
                     {isDone && <Badge variant="success">{t("done")}</Badge>}
                   </div>
                 </div>

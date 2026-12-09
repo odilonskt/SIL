@@ -47,7 +47,7 @@ describe("GettingStarted", () => {
     expect(current).toHaveAttribute("aria-current", "step");
     expect(screen.getByRole("link", { name: "Conectar canal" })).toHaveAttribute(
       "href",
-      "/automations#connections"
+      "/automations?tab=campaigns#connections"
     );
   });
 
