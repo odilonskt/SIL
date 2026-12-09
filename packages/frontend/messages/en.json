@@ -860,6 +860,30 @@
     "credentials": "Manage your API keys and affiliate IDs",
     "users": "Manage accounts, roles and platform access"
   },
+  "GettingStarted": {
+    "title": "Getting started",
+    "subtitle": "Three short steps to your first promotion.",
+    "dismiss": "Dismiss",
+    "progress": "{done} of {total} steps done",
+    "done": "Done",
+    "error": "We could not load your steps.",
+    "retry": "Try again",
+    "affiliate": {
+      "title": "Set up your affiliate ID",
+      "hint": "Add your ID for at least one store so your links are yours.",
+      "cta": "Set up ID"
+    },
+    "channel": {
+      "title": "Connect a channel",
+      "hint": "Link Telegram, Discord or WhatsApp to publish there.",
+      "cta": "Connect channel"
+    },
+    "promotion": {
+      "title": "Paste a link and create your first promotion",
+      "hint": "Paste a product link and see the message ready.",
+      "cta": "Create promotion"
+    }
+  },
   "DashboardHome": {
     "greeting": "Hello, {name}",
     "overview": "Overview",

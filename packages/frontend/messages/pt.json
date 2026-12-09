@@ -860,6 +860,30 @@
     "credentials": "Gerencie suas chaves de API e IDs de afiliado",
     "users": "Gerencie contas, papéis e acesso à plataforma"
   },
+  "GettingStarted": {
+    "title": "Primeiros passos",
+    "subtitle": "Três passos curtos para sua primeira promoção.",
+    "dismiss": "Dispensar",
+    "progress": "{done} de {total} passos feitos",
+    "done": "Feito",
+    "error": "Não deu para carregar seus passos.",
+    "retry": "Tentar de novo",
+    "affiliate": {
+      "title": "Configure seu ID de afiliado",
+      "hint": "Cadastre seu ID em pelo menos uma loja para seus links serem seus.",
+      "cta": "Configurar ID"
+    },
+    "channel": {
+      "title": "Conecte um canal",
+      "hint": "Ligue Telegram, Discord ou WhatsApp para publicar por lá.",
+      "cta": "Conectar canal"
+    },
+    "promotion": {
+      "title": "Cole um link e gere sua primeira promoção",
+      "hint": "Cole o link de um produto e veja a mensagem pronta.",
+      "cta": "Criar promoção"
+    }
+  },
   "DashboardHome": {
     "greeting": "Olá, {name}",
     "overview": "Visão geral",

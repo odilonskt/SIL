@@ -860,6 +860,30 @@
     "credentials": "APIキーとアフィリエイトIDを管理",
     "users": "アカウント、ロール、アクセス権を管理"
   },
+  "GettingStarted": {
+    "title": "はじめの一歩",
+    "subtitle": "最初のプロモーションまで、3つの短いステップです。",
+    "dismiss": "閉じる",
+    "progress": "{total}ステップ中{done}ステップ完了",
+    "done": "完了",
+    "error": "ステップを読み込めませんでした。",
+    "retry": "もう一度試す",
+    "affiliate": {
+      "title": "アフィリエイトIDを設定",
+      "hint": "少なくとも1つのストアにIDを登録すると、リンクがあなたのものになります。",
+      "cta": "IDを設定"
+    },
+    "channel": {
+      "title": "チャンネルを接続",
+      "hint": "Telegram、Discord、WhatsAppを接続して投稿します。",
+      "cta": "チャンネルを接続"
+    },
+    "promotion": {
+      "title": "リンクを貼って最初のプロモーションを作成",
+      "hint": "商品リンクを貼ると、メッセージが用意されます。",
+      "cta": "プロモーションを作成"
+    }
+  },
   "DashboardHome": {
     "greeting": "こんにちは、{name}さん",
     "overview": "概要",
