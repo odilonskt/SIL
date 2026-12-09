@@ -8,6 +8,7 @@ import { HelpForm } from "@/components/support/help-form";
 export const metadata: Metadata = {
   title: "Ajuda | SIL",
   description: "Central de ajuda: perguntas frequentes, documentação e chamados de suporte",
+  alternates: { canonical: "/help" },
 };
 
 export default function HelpPage() {
