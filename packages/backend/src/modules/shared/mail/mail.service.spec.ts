@@ -556,6 +556,18 @@ describe('MailService — estrutura do e-mail (título, preheader, texto simples
         (s) => s.sendSubscriptionExpiringEmail(exp),
       ],
       [
+        'chamado aberto',
+        '/help',
+        'Abrir a página de Ajuda',
+        (s) => s.sendSupportTicketCreatedEmail('a@b.c', 'Erro'),
+      ],
+      [
+        'chamado atualizado',
+        '/help',
+        'Ver meu chamado na Ajuda',
+        (s) => s.sendSupportTicketUpdatedEmail('a@b.c', 'Erro', 'Em andamento'),
+      ],
+      [
         'assinatura vencida',
         '/settings/billing',
         'Renovar minha assinatura',

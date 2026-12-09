@@ -217,6 +217,7 @@ export class MailService {
     const html = `
       <p>Recebemos seu chamado: <strong>${this.escape(subject)}</strong></p>
       <p>Nossa equipe vai analisar e responder em breve. Você pode acompanhar o status em qualquer momento na página de Ajuda.</p>
+      ${this.appButton('/help', 'Abrir a página de Ajuda')}
     `;
     return this.enqueue({
       type: 'support.ticket-created',
@@ -243,6 +244,7 @@ export class MailService {
       <p>Seu chamado <strong>${this.escape(subject)}</strong> foi atualizado.</p>
       <p>Status: <strong>${this.escape(status)}</strong></p>
       ${reply ? `<p style="margin:16px 0 4px;font-size:13px;color:#4a5a4e;">Resposta da equipe</p><p style="margin:0 0 16px;padding:12px 16px;background:#f4f6f4;border-left:4px solid #3df572;border-radius:4px;">${this.escape(reply)}</p>` : ''}
+      ${this.appButton('/help', 'Ver meu chamado na Ajuda')}
     `;
     return this.enqueue({
       type: 'support.ticket-updated',
