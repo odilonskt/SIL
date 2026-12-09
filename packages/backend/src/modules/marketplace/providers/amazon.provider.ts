@@ -31,6 +31,14 @@ export class AmazonProvider implements MarketplaceProvider {
     // Programa Amazon Associates: a tag de afiliado é acrescentada como
     // parâmetro de rastreio oficial da própria Amazon, sem precisar de
     // credenciais de API.
+    // Página de produto vira /dp/ASIN: some o rastreio da recomendação onde o link foi copiado
+    // (pd_rd_*, pf_rd_*, ref_, content-id), que não é do afiliado. Outras páginas (busca, lista) mantêm a URL.
+    const asin = /\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?]|$)/i.exec(url.pathname)?.[1];
+    if (asin) {
+      url.pathname = `/dp/${asin.toUpperCase()}`;
+      url.search = '';
+      url.hash = '';
+    }
     url.searchParams.set('tag', affiliateTag);
 
     return { generatedUrl: url.toString() };
