@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { EmailOutboundQueueService, EmailType } from './queue/email-outbound-queue.service';
 import { hashRecipient } from './pii/hash-recipient';
@@ -59,7 +60,10 @@ export interface SubscriptionExpiryEmailData {
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  constructor(private readonly queueService: EmailOutboundQueueService) {}
+  constructor(
+    private readonly queueService: EmailOutboundQueueService,
+    @Optional() private readonly config?: ConfigService,
+  ) {}
 
   private async enqueue({
     type,
@@ -140,7 +144,9 @@ export class MailService {
   async sendAccountExistsEmail(to: string, forgotUrl: string): Promise<boolean> {
     const html = `
       <p>Alguém tentou criar uma conta com este e-mail, mas você já tem uma.</p>
-      <p>Para entrar, use o login normal. Se esqueceu a senha, <a href="${this.escape(forgotUrl)}" style="word-break:break-all;color:#0b1f10;">redefina por aqui</a>.</p>
+      <p>Para entrar, use o login normal. Se esqueceu a senha, redefina por aqui:</p>
+      ${this.button(forgotUrl, 'Redefinir minha senha')}
+      ${this.fallbackLink(forgotUrl)}
       <p>Se não foi você, pode ignorar este e-mail: nada foi alterado.</p>
     `;
     return this.enqueue({
@@ -151,6 +157,7 @@ export class MailService {
         html,
         'Você já tem uma conta',
         'Alguém tentou criar uma conta com este e-mail.',
+        'warning',
       ),
       dedupeKey: hashRecipient(randomUUID()),
     });
@@ -167,6 +174,7 @@ export class MailService {
         ['Dispositivo', meta.userAgent ?? 'desconhecido'],
       ])}
       <p>Se foi você, pode ignorar este e-mail. Se não reconhece esse acesso, troque sua senha imediatamente.</p>
+      ${this.appButton('/forgot-password', 'Trocar minha senha')}
     `;
     return this.enqueue({
       type: 'auth.new-device-login',
@@ -176,6 +184,7 @@ export class MailService {
         html,
         'Novo login na sua conta',
         'Se não foi você, troque sua senha agora.',
+        'warning',
       ),
       dedupeKey: hashRecipient(`${meta.ip ?? ''}:${meta.userAgent ?? ''}`),
     });
@@ -186,6 +195,7 @@ export class MailService {
       <p>A senha da sua conta foi alterada agora.</p>
       <p>Todas as outras sessões ativas foram desconectadas por segurança.</p>
       <p>Se não foi você, entre em contato com o suporte imediatamente e redefina sua senha.</p>
+      ${this.appButton('/forgot-password', 'Redefinir minha senha')}
     `;
     return this.enqueue({
       type: 'auth.password-changed',
@@ -195,6 +205,7 @@ export class MailService {
         html,
         'Sua senha foi alterada',
         'Se não foi você, fale com o suporte agora.',
+        'warning',
       ),
       // Cada troca de senha é um evento novo: uma chave fixa fazia o BullMQ recusar o aviso da segunda
       // troca enquanto o job da primeira ainda estava retido (removeOnComplete guarda os últimos 200).
@@ -206,6 +217,7 @@ export class MailService {
     const html = `
       <p>Recebemos seu chamado: <strong>${this.escape(subject)}</strong></p>
       <p>Nossa equipe vai analisar e responder em breve. Você pode acompanhar o status em qualquer momento na página de Ajuda.</p>
+      ${this.appButton('/help', 'Abrir a página de Ajuda')}
     `;
     return this.enqueue({
       type: 'support.ticket-created',
@@ -232,6 +244,7 @@ export class MailService {
       <p>Seu chamado <strong>${this.escape(subject)}</strong> foi atualizado.</p>
       <p>Status: <strong>${this.escape(status)}</strong></p>
       ${reply ? `<p style="margin:16px 0 4px;font-size:13px;color:#4a5a4e;">Resposta da equipe</p><p style="margin:0 0 16px;padding:12px 16px;background:#f4f6f4;border-left:4px solid #3df572;border-radius:4px;">${this.escape(reply)}</p>` : ''}
+      ${this.appButton('/help', 'Ver meu chamado na Ajuda')}
     `;
     return this.enqueue({
       type: 'support.ticket-updated',
@@ -279,6 +292,7 @@ export class MailService {
         html,
         'Inscrição confirmada',
         'Você vai receber os avisos de status do serviço.',
+        'success',
       ),
       // unsubscribeUrl carrega um token único por assinante: já diferencia por destinatário.
       dedupeKey: hashRecipient(unsubscribeUrl),
@@ -323,9 +337,16 @@ export class MailService {
   }
 
   async sendTelegramLinkCodeEmail(to: string, code: string): Promise<boolean> {
+    // Facilita a cópia: o comando inteiro já vem pronto (um toque seleciona tudo) e, com o bot
+    // configurado, o botão abre o Telegram com o código preenchido (`/start` confirma igual).
+    const username = this.config?.get<string>('TELEGRAM_BOT_USERNAME') ?? '';
+    const botLink = /^[A-Za-z0-9_]{5,32}$/.test(username)
+      ? `https://t.me/${username}?start=${encodeURIComponent(code)}`
+      : '';
     const html = `
-      <p>Use este código no bot do Telegram pra vincular sua conta:</p>
-      <p style="margin:16px 0;padding:16px;background:#f4f6f4;border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:28px;font-weight:bold;letter-spacing:6px;text-align:center;">${this.escape(code)}</p>
+      ${botLink ? `<p>Use este código no bot do Telegram pra vincular sua conta. Toque no botão para abrir o bot com o código já preenchido:</p>${this.button(botLink, 'Abrir o bot e vincular')}<p style="margin:0 0 8px;">Ou envie este comando no bot:</p>` : '<p>Use este código no bot do Telegram pra vincular sua conta. Envie este comando:</p>'}
+      <p style="margin:8px 0 16px;padding:16px;background:#f4f6f4;border:1px dashed #9fb3a5;border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:22px;font-weight:bold;text-align:center;-webkit-user-select:all;user-select:all;">/confirmar ${this.escape(code)}</p>
+      <p style="margin:0 0 8px;font-size:13px;color:#4a5a4e;">Dica: toque no comando para selecioná-lo e depois em copiar.</p>
       <p>Esse código expira em 10 minutos. Se você não pediu isso, ignore este e-mail.</p>
     `;
     return this.enqueue({
@@ -353,13 +374,14 @@ export class MailService {
         ['Data', this.formatDate(data.paymentDate)],
         ['Forma de pagamento', providerLabel],
       ])}
+      ${this.appButton('/settings/billing', 'Ver minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.payment-approved',
       to: data.to,
       userId: data.userId,
       subject: 'Pagamento aprovado — recibo',
-      html: this.layout(html, 'Pagamento aprovado', 'Seu recibo está neste e-mail.'),
+      html: this.layout(html, 'Pagamento aprovado', 'Seu recibo está neste e-mail.', 'success'),
       dedupeKey: data.paymentId,
     });
   }
@@ -376,13 +398,19 @@ export class MailService {
         ['Plano anterior', data.oldPlanName],
         ['Novo plano', data.newPlanName],
       ])}
+      ${this.appButton('/settings/billing', 'Ver minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.plan-changed',
       to: data.to,
       userId: data.userId,
       subject: 'Mudança de plano confirmada',
-      html: this.layout(html, 'Seu plano foi alterado', 'A mudança de plano foi confirmada.'),
+      html: this.layout(
+        html,
+        'Seu plano foi alterado',
+        'A mudança de plano foi confirmada.',
+        'success',
+      ),
       dedupeKey: `${data.paymentId}:${data.oldPlanId}:${data.newPlanId}`,
     });
   }
@@ -397,6 +425,7 @@ export class MailService {
       <p>Sua assinatura do plano ${this.escape(data.planName)} vence em
       ${this.formatDate(data.expiresAt)}.</p>
       <p>Renove antes do vencimento para não perder o acesso.</p>
+      ${this.appButton('/settings/billing', 'Renovar minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.subscription-expiring',
@@ -407,6 +436,7 @@ export class MailService {
         html,
         'Sua assinatura vence em breve',
         'Renove antes do vencimento para não perder o acesso.',
+        'warning',
       ),
       dedupeKey: this.isoDate(data.expiresAt),
     });
@@ -418,6 +448,7 @@ export class MailService {
       <p>Sua assinatura do plano ${this.escape(data.planName)} venceu em
       ${this.formatDate(data.expiresAt)}.</p>
       <p>Renove para recuperar o acesso aos recursos do seu plano.</p>
+      ${this.appButton('/settings/billing', 'Renovar minha assinatura')}
     `;
     await this.enqueue({
       type: 'billing.subscription-expired',
@@ -428,6 +459,7 @@ export class MailService {
         html,
         'Sua assinatura venceu',
         'Renove para recuperar o acesso ao seu plano.',
+        'danger',
       ),
       dedupeKey: this.isoDate(data.expiresAt),
     });
@@ -450,24 +482,54 @@ export class MailService {
 
   // Tabela + estilos inline: e-mail não suporta SVG/<style>. Neon ~ oklch(0.87 0.27 145) fora do gamut sRGB, aproximado em hex.
   // `color-scheme: light` só pede aos clientes que não invertam as cores sozinhos; não há versão escura.
-  private layout(body: string, title: string, preheader?: string): string {
+  // A cor do tom (info, sucesso, atenção, alerta) dá o ritmo visual; o logo vem do front (FRONTEND_URL)
+  // e, com imagens bloqueadas, o texto "SIL" ao lado continua aparecendo.
+  private layout(
+    body: string,
+    title: string,
+    preheader?: string,
+    tone: 'info' | 'success' | 'warning' | 'danger' = 'info',
+  ): string {
     const pre = preheader
       ? `<span data-preheader style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${this.escape(preheader)}</span>`
+      : '';
+    const { accent, tint } = MailService.TONES[tone];
+    const base = this.frontendBase();
+    const logo = base
+      ? `<td width="48" style="padding:0 12px 0 0;vertical-align:middle;"><img src="${this.escape(base)}/logos/sil/sil-avatar-v2.png" width="40" height="40" alt="SIL" style="display:block;width:40px;height:40px;border-radius:50%;border:0;"></td>`
       : '';
     return `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${this.escape(title)}</title></head>
 <body style="margin:0;padding:0;">${pre}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f4;margin:0;padding:24px 0;">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:8px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f10;">
-<tr><td style="background:#3df572;color:#0b1f10;padding:16px 24px;font-size:24px;font-weight:bold;letter-spacing:4px;">SIL</td></tr>
-<tr><td style="padding:24px 24px 0;"><h1 style="margin:0;font-size:22px;line-height:1.3;color:#0b1f10;">${this.escape(title)}</h1></td></tr>
-<tr><td style="padding:16px 24px 24px;font-size:16px;line-height:1.5;color:#0b1f10;word-break:break-word;overflow-wrap:anywhere;">${body}</td></tr>
-<tr><td style="padding:16px 24px;font-size:12px;line-height:1.5;color:#4a5a4e;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.<br>A SIL nunca pede sua senha por e-mail.<br>Você recebeu esta mensagem porque este endereço está ligado a uma conta ou a uma solicitação na SIL.</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9f0ee;margin:0;padding:24px 0;">
+<tr><td align="center" style="padding:0 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f10;">
+<tr><td height="6" style="height:6px;line-height:6px;font-size:0;background:${accent};">&nbsp;</td></tr>
+<tr><td style="background:#0f4c45;padding:18px 24px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${logo}<td style="vertical-align:middle;color:#ffffff;font-size:22px;font-weight:bold;letter-spacing:5px;">SIL</td></tr></table></td></tr>
+<tr><td style="background:${tint};padding:24px 24px 20px;border-left:6px solid ${accent};"><h1 style="margin:0;font-size:24px;line-height:1.3;color:#0b1f10;">${this.escape(title)}</h1></td></tr>
+<tr><td style="padding:24px 24px 28px;font-size:16px;line-height:1.6;color:#0b1f10;word-break:break-word;overflow-wrap:anywhere;">${body}</td></tr>
+<tr><td style="padding:16px 24px 20px;font-size:12px;line-height:1.6;color:#4a5a4e;background:#f7faf9;border-top:1px solid #e3e8e4;">Este é um e-mail automático da SIL. Não responda a esta mensagem.<br>A SIL nunca pede sua senha por e-mail.<br>Você recebeu esta mensagem porque este endereço está ligado a uma conta ou a uma solicitação na SIL.</td></tr>
 </table>
 </td></tr>
 </table>
 </body></html>`;
+  }
+
+  private static readonly TONES = {
+    info: { accent: '#0f766e', tint: '#eaf6f4' },
+    success: { accent: '#16a34a', tint: '#ecf8f0' },
+    warning: { accent: '#d97706', tint: '#fff5e1' },
+    danger: { accent: '#dc2626', tint: '#fdeeee' },
+  } as const;
+
+  private frontendBase(): string {
+    return (this.config?.get<string>('FRONTEND_URL') ?? '').replace(/\/+$/, '');
+  }
+
+  /** Botão para uma página do app; some quando FRONTEND_URL não está configurada. */
+  private appButton(path: string, label: string): string {
+    const base = this.frontendBase();
+    return base ? this.button(`${base}${path}`, label) : '';
   }
 
   /** Botão de ação principal; o rótulo diz o que acontece (não "clique aqui"). */
@@ -477,7 +539,7 @@ export class MailService {
 
   /** O endereço por extenso, para quem não consegue tocar no botão. */
   private fallbackLink(url: string): string {
-    return `<p style="margin:0 0 4px;font-size:13px;color:#4a5a4e;">Se o botão não funcionar, copie e cole este endereço no navegador:</p><p style="margin:0 0 16px;font-size:13px;color:#4a5a4e;word-break:break-all;">${this.escape(url)}</p>`;
+    return `<p style="margin:0 0 4px;font-size:13px;color:#4a5a4e;">Se o botão não funcionar, copie e cole este endereço no navegador:</p><p style="margin:0 0 16px;font-size:13px;color:#4a5a4e;word-break:break-all;-webkit-user-select:all;user-select:all;">${this.escape(url)}</p>`;
   }
 
   private note(text: string): string {
@@ -489,7 +551,7 @@ export class MailService {
     const tr = rows
       .map(
         ([k, v]) =>
-          `<tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#4a5a4e;vertical-align:top;white-space:nowrap;">${this.escape(k)}</td><td style="padding:8px 0;font-size:14px;font-weight:bold;word-break:break-word;">${this.escape(v)}</td></tr>`,
+          `<tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#4a5a4e;vertical-align:top;white-space:nowrap;">${this.escape(k)}</td><td style="padding:8px 0;font-size:14px;font-weight:bold;word-break:break-word;-webkit-user-select:all;user-select:all;">${this.escape(v)}</td></tr>`,
       )
       .join('');
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #e3e8e4;border-bottom:1px solid #e3e8e4;">${tr}</table>`;
