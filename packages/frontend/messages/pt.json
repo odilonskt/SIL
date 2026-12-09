@@ -348,6 +348,7 @@
       "retry": "Tentar novamente",
       "plans": "Ver planos",
       "urlInvalid": "Informe um endereço completo, começando com http:// ou https://.",
+      "urlTooLong": "O endereço é longo demais (máximo de 2048 caracteres).",
       "unprocessable": "Não foi possível processar este pedido. Confira os dados e gere a prévia de novo.",
       "rateLimited": "Muitas tentativas em pouco tempo. Aguarde cerca de 1 minuto e tente de novo.",
       "network": "Sem conexão com o servidor. Verifique sua internet e tente de novo; o que você digitou continua aqui."

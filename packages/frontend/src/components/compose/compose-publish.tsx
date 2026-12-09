@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import axios from "axios";
 import Link from "next/link";
@@ -64,6 +64,19 @@ export function ComposePublish({ input, channelLabels, onReset }: ComposePublish
   const [lastAttempt, setLastAttempt] = useState<Attempt | null>(null);
   // Mesma chave para a mesma tentativa (reenvio após queda de rede não duplica); outro corpo, outra chave.
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
+  // Os diálogos não têm gatilho Radix: sem isto o foco cai no <body> ao fechar (WCAG 2.4.3).
+  const openerRef = useRef<HTMLElement | null>(null);
+  const openDialog = (kind: Exclude<Dialogs, "none">): void => {
+    openerRef.current = document.activeElement as HTMLElement | null;
+    setDialog(kind);
+  };
+  useEffect(() => {
+    if (dialog === "none" && openerRef.current) {
+      const opener = openerRef.current;
+      openerRef.current = null;
+      setTimeout(() => opener.focus(), 0);
+    }
+  }, [dialog]);
 
   const keyFor = (attempt: Attempt): string => {
     const signature = `${attempt.mode}|${attempt.scheduledAt ?? ""}`;
@@ -179,14 +192,14 @@ export function ComposePublish({ input, channelLabels, onReset }: ComposePublish
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" disabled={busy} onClick={() => setDialog("confirm")}>
+        <Button type="button" disabled={busy} onClick={() => openDialog("confirm")}>
           {t("publish.now")}
         </Button>
         <Button
           type="button"
           variant="outline"
           disabled={busy}
-          onClick={() => setDialog("schedule")}
+          onClick={() => openDialog("schedule")}
         >
           {t("publish.schedule")}
         </Button>

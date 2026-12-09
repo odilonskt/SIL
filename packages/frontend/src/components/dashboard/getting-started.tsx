@@ -110,9 +110,10 @@ export function GettingStarted() {
     body = (
       <>
         <Skeleton className="h-2 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
+        {/* Mesma altura dos passos reais (~110 px) para o painel não saltar quando os dados chegam. */}
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
       </>
     );
   } else if (state.status === "error") {

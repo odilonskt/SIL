@@ -348,6 +348,7 @@
       "retry": "Try again",
       "plans": "See plans",
       "urlInvalid": "Enter a full address starting with http:// or https://.",
+      "urlTooLong": "The link is too long (2048 characters at most).",
       "unprocessable": "This request could not be processed. Check the details and generate the preview again.",
       "rateLimited": "Too many attempts in a short time. Wait about 1 minute and try again.",
       "network": "Cannot reach the server. Check your internet and try again; what you typed is still here."

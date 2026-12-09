@@ -113,6 +113,8 @@ export function ComposePage() {
     const errors: Partial<Record<FieldName, string>> = {};
     if (!url.trim()) {
       errors.url = t("errors.urlRequired");
+    } else if (url.trim().length > URL_MAX_LENGTH) {
+      errors.url = t("errors.urlTooLong");
     } else if (!isHttpUrl(url.trim())) {
       errors.url = t("errors.urlInvalid");
     }
@@ -234,10 +236,13 @@ export function ComposePage() {
               onChange={(event) => setUrl(event.target.value)}
               onBlur={() => {
                 const value = url.trim();
-                setFieldErrors((current) => ({
-                  ...current,
-                  url: value && !isHttpUrl(value) ? t("errors.urlInvalid") : undefined,
-                }));
+                let urlProblem: string | undefined;
+                if (value.length > URL_MAX_LENGTH) {
+                  urlProblem = t("errors.urlTooLong");
+                } else if (value && !isHttpUrl(value)) {
+                  urlProblem = t("errors.urlInvalid");
+                }
+                setFieldErrors((current) => ({ ...current, url: urlProblem }));
               }}
               {...fieldProps("url")}
             />
