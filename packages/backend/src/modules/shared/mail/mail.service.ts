@@ -331,9 +331,16 @@ export class MailService {
   }
 
   async sendTelegramLinkCodeEmail(to: string, code: string): Promise<boolean> {
+    // Facilita a cópia: o comando inteiro já vem pronto (um toque seleciona tudo) e, com o bot
+    // configurado, o botão abre o Telegram com o código preenchido (`/start` confirma igual).
+    const username = this.config?.get<string>('TELEGRAM_BOT_USERNAME') ?? '';
+    const botLink = /^[A-Za-z0-9_]{5,32}$/.test(username)
+      ? `https://t.me/${username}?start=${encodeURIComponent(code)}`
+      : '';
     const html = `
-      <p>Use este código no bot do Telegram pra vincular sua conta:</p>
-      <p style="margin:16px 0;padding:16px;background:#f4f6f4;border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:28px;font-weight:bold;letter-spacing:6px;text-align:center;">${this.escape(code)}</p>
+      ${botLink ? `<p>Use este código no bot do Telegram pra vincular sua conta. Toque no botão para abrir o bot com o código já preenchido:</p>${this.button(botLink, 'Abrir o bot e vincular')}<p style="margin:0 0 8px;">Ou envie este comando no bot:</p>` : '<p>Use este código no bot do Telegram pra vincular sua conta. Envie este comando:</p>'}
+      <p style="margin:8px 0 16px;padding:16px;background:#f4f6f4;border:1px dashed #9fb3a5;border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:22px;font-weight:bold;text-align:center;-webkit-user-select:all;user-select:all;">/confirmar ${this.escape(code)}</p>
+      <p style="margin:0 0 8px;font-size:13px;color:#4a5a4e;">Dica: toque no comando para selecioná-lo e depois em copiar.</p>
       <p>Esse código expira em 10 minutos. Se você não pediu isso, ignore este e-mail.</p>
     `;
     return this.enqueue({
@@ -512,7 +519,7 @@ export class MailService {
 
   /** O endereço por extenso, para quem não consegue tocar no botão. */
   private fallbackLink(url: string): string {
-    return `<p style="margin:0 0 4px;font-size:13px;color:#4a5a4e;">Se o botão não funcionar, copie e cole este endereço no navegador:</p><p style="margin:0 0 16px;font-size:13px;color:#4a5a4e;word-break:break-all;">${this.escape(url)}</p>`;
+    return `<p style="margin:0 0 4px;font-size:13px;color:#4a5a4e;">Se o botão não funcionar, copie e cole este endereço no navegador:</p><p style="margin:0 0 16px;font-size:13px;color:#4a5a4e;word-break:break-all;-webkit-user-select:all;user-select:all;">${this.escape(url)}</p>`;
   }
 
   private note(text: string): string {

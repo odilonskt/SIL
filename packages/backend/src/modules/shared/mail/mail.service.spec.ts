@@ -494,4 +494,38 @@ describe('MailService — estrutura do e-mail (título, preheader, texto simples
     expect(html[1]).toContain('background:#d97706');
     expect(html[2]).toContain('background:#dc2626');
   });
+
+  describe('copiar o código do Telegram', () => {
+    function buildTelegram(username?: string) {
+      const enqueue = jest.fn().mockResolvedValue(undefined);
+      const config = { get: (k: string) => (k === 'TELEGRAM_BOT_USERNAME' ? username : undefined) };
+      const service = new MailService(
+        { enqueue } as unknown as EmailOutboundQueueService,
+        config as unknown as ConfigService,
+      );
+      return { service, enqueue };
+    }
+
+    it('traz o comando pronto, selecionável com um toque', async () => {
+      const { service, enqueue } = buildTelegram();
+      await service.sendTelegramLinkCodeEmail('a@b.c', '482913');
+      const { html, text } = enqueue.mock.calls[0][0];
+      expect(html).toContain('user-select:all');
+      expect(html).toContain('/confirmar 482913');
+      expect(text).toContain('/confirmar 482913');
+      expect(html).not.toContain('t.me/');
+    });
+
+    it('com o bot configurado, o botão abre o Telegram com o código preenchido', async () => {
+      const { service, enqueue } = buildTelegram('sil_bot');
+      await service.sendTelegramLinkCodeEmail('a@b.c', '482913');
+      expect(enqueue.mock.calls[0][0].html).toContain('href="https://t.me/sil_bot?start=482913"');
+    });
+
+    it('nome de bot inválido não vira link', async () => {
+      const { service, enqueue } = buildTelegram('x"><script>');
+      await service.sendTelegramLinkCodeEmail('a@b.c', '482913');
+      expect(enqueue.mock.calls[0][0].html).not.toContain('t.me/');
+    });
+  });
 });
