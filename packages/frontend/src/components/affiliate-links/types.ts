@@ -151,6 +151,22 @@ export const OWN_API_CREDENTIAL_FIELDS: Partial<
     { key: "appSecret", label: "App Secret", secret: true, required: true },
     { key: "trackingId", label: "Tracking ID (opcional)", secret: false, required: false },
   ],
+  // O App ID e a Secret Key são do aplicativo do próprio usuário no Mercado Livre e só ligam a prévia do produto.
+  MERCADO_LIVRE: [
+    { key: "tag", label: "ID de afiliado", secret: false, required: true },
+    {
+      key: "clientId",
+      label: "App ID do seu aplicativo (opcional)",
+      secret: false,
+      required: false,
+    },
+    {
+      key: "clientSecret",
+      label: "Secret Key do aplicativo (opcional)",
+      secret: true,
+      required: false,
+    },
+  ],
   RAKUTEN: [
     { key: "affiliateId", label: "ID de afiliado", secret: false, required: true },
     { key: "applicationId", label: "Application ID", secret: true, required: true },
