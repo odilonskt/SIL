@@ -203,7 +203,7 @@ export interface ActivityPage {
 
 /** Janela em dias aceita pelo backend; ausente = todo o período. */
 export type AnalyticsDays = 7 | 30 | 90;
-const daysParams = (days?: AnalyticsDays) => (days ? { params: { days } } : undefined);
+const daysParams = (days?: AnalyticsDays) => (days ? { params: { days } } : {});
 
 export const getUserStats = async (days?: AnalyticsDays) =>
   (await api.get<UserStats>("/analytics/stats", daysParams(days))).data;
