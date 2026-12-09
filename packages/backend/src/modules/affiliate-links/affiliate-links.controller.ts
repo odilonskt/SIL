@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { expandShortLink } from '../shared/http/expand-short-link';
 import { parseHttpsUrl } from '../shared/http/parse-https-url';
 import { AffiliateLinksService } from './affiliate-links.service';
 import { CreateAffiliateLinkDto } from './dto/create-affiliate-link.dto';
@@ -19,10 +20,11 @@ export class AffiliateLinksController {
     default: { limit: 30, ttl: 60000 },
     'api-key': { limit: 30, ttl: 60000 },
   })
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateAffiliateLinkDto) {
+  async create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateAffiliateLinkDto) {
     // Só na borda HTTP: chamadas internas (cupons) seguem direto para o service.
-    parseHttpsUrl(dto.productUrl);
-    return this.service.create(user.userId, dto);
+    // Link encurtado do app da loja (amzn.to, shope.ee...) vira a URL completa do produto.
+    const url = await expandShortLink(parseHttpsUrl(dto.productUrl));
+    return this.service.create(user.userId, { ...dto, productUrl: url.toString() });
   }
 
   @Get()

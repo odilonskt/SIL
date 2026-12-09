@@ -25,6 +25,7 @@ import {
   composePublicationMessage,
 } from '../content/utils/publication-message';
 import { buildTemplateFacts } from '../content/utils/template-facts';
+import { expandShortLink } from '../shared/http/expand-short-link';
 import { parseHttpsUrl } from '../shared/http/parse-https-url';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
@@ -129,7 +130,7 @@ export class ComposerService {
     const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
 
     // Tudo que é barato e do próprio usuário vem ANTES de qualquer chamada externa ou escrita.
-    const url = parseHttpsUrl(dto.productUrl);
+    const url = await expandShortLink(parseHttpsUrl(dto.productUrl));
     const marketplace = this.registry.detect(url);
     if (!marketplace) {
       throw new BadRequestException(URL_NOT_SUPPORTED);
