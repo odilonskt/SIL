@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -53,15 +54,19 @@ function formatCurrency(value: number, currency?: string): string {
   }
 }
 
-const linkSchema = z.object({
-  marketplace: z.enum(SUPPORTED_MARKETPLACES as [SupportedMarketplace, ...SupportedMarketplace[]], {
-    error: "Selecione um marketplace",
-  }),
-  productUrl: z.url("Informe uma URL válida"),
-  productId: z.string().optional(),
-});
+type Translate = ReturnType<typeof useTranslations<"AffiliateLinks">>;
 
-type LinkFormData = z.infer<typeof linkSchema>;
+const makeLinkSchema = (t: Translate) =>
+  z.object({
+    marketplace: z.enum(
+      SUPPORTED_MARKETPLACES as [SupportedMarketplace, ...SupportedMarketplace[]],
+      { error: t("dialog.marketplaceRequired") }
+    ),
+    productUrl: z.url(t("dialog.urlInvalid")),
+    productId: z.string().optional(),
+  });
+
+type LinkFormData = z.infer<ReturnType<typeof makeLinkSchema>>;
 
 interface AffiliateLinkFormDialogProps {
   open: boolean;
@@ -69,6 +74,8 @@ interface AffiliateLinkFormDialogProps {
   tags: MarketplaceTag[];
   products: ProductOption[];
   onCreated: () => void;
+  /** Leva o usuário até onde se cadastra o ID de afiliado (a página fecha este diálogo). */
+  onConfigureCredentials?: () => void;
 }
 
 export function AffiliateLinkFormDialog({
@@ -77,7 +84,9 @@ export function AffiliateLinkFormDialog({
   tags,
   products,
   onCreated,
-}: AffiliateLinkFormDialogProps) {
+  onConfigureCredentials,
+}: Readonly<AffiliateLinkFormDialogProps>) {
+  const t = useTranslations("AffiliateLinks");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<ProductPreview | null>(null);
@@ -96,7 +105,7 @@ export function AffiliateLinkFormDialog({
     watch,
     formState: { errors },
   } = useForm<LinkFormData>({
-    resolver: zodResolver(linkSchema),
+    resolver: zodResolver(makeLinkSchema(t)),
     defaultValues: {
       marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE",
       productUrl: "",
@@ -132,7 +141,7 @@ export function AffiliateLinkFormDialog({
       });
       setPreview(response.data);
     } catch (err) {
-      setPreviewError(getApiErrorMessage(err, "Não foi possível buscar os dados do produto"));
+      setPreviewError(getApiErrorMessage(err, t("dialog.previewFailed")));
     } finally {
       setIsFetchingPreview(false);
     }
@@ -151,7 +160,7 @@ export function AffiliateLinkFormDialog({
       onCreated();
       onOpenChange(false);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Erro ao gerar o link de afiliado"));
+      setError(getApiErrorMessage(err, t("dialog.createFailed")));
     } finally {
       setIsSaving(false);
     }
@@ -161,29 +170,42 @@ export function AffiliateLinkFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Gerar link de afiliado</DialogTitle>
-          <DialogDescription className="sr-only">
-            Escolha o marketplace e o produto para gerar um link de afiliado.
-          </DialogDescription>
+          <DialogTitle>{t("dialog.title")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("dialog.description")}</DialogDescription>
         </DialogHeader>
 
         {configuredMarketplaces.length === 0 ? (
           <Alert>
-            <AlertDescription>
-              Configure um ID de afiliado acima antes de gerar links.
+            <AlertDescription className="space-y-2">
+              <p>{t("dialog.noTag")}</p>
+              {onConfigureCredentials && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onConfigureCredentials();
+                  }}
+                >
+                  {t("dialog.noTagCta")}
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         ) : (
           <>
             {error && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" role="alert">
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
               <div>
-                <Label className="mb-2 block text-sm font-medium">Marketplace</Label>
+                <Label className="mb-2 block text-sm font-medium">
+                  {t("dialog.marketplaceLabel")}
+                </Label>
                 <Controller
                   name="marketplace"
                   control={control}
@@ -209,7 +231,7 @@ export function AffiliateLinkFormDialog({
 
               <div>
                 <Label htmlFor="productUrl" className="mb-2 block text-sm font-medium">
-                  URL do produto
+                  {t("dialog.urlLabel")}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -217,6 +239,12 @@ export function AffiliateLinkFormDialog({
                     placeholder="https://..."
                     className="flex-1"
                     {...register("productUrl")}
+                    aria-invalid={errors.productUrl || previewError ? true : undefined}
+                    aria-describedby={
+                      [errors.productUrl && "productUrl-error", previewError && "preview-error"]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
                     disabled={isSaving}
                   />
                   <Button
@@ -225,15 +253,21 @@ export function AffiliateLinkFormDialog({
                     disabled={isSaving || isFetchingPreview || !productUrl}
                     onClick={() => void handleFetchPreview()}
                   >
-                    <Search className="mr-2 h-4 w-4" />
-                    {isFetchingPreview ? "Buscando..." : "Buscar dados"}
+                    <Search className="me-2 h-4 w-4" />
+                    {isFetchingPreview ? t("dialog.fetching") : t("dialog.fetch")}
                   </Button>
                 </div>
                 {errors.productUrl && (
-                  <p className="mt-1 text-sm text-destructive">{errors.productUrl.message}</p>
+                  <p id="productUrl-error" role="alert" className="mt-1 text-sm text-destructive">
+                    {errors.productUrl.message}
+                  </p>
                 )}
 
-                {previewError && <p className="mt-2 text-sm text-destructive">{previewError}</p>}
+                {previewError && (
+                  <p id="preview-error" role="alert" className="mt-2 text-sm text-destructive">
+                    {previewError}
+                  </p>
+                )}
 
                 {preview && (
                   <div className="mt-3 flex gap-3 rounded-lg border border-border p-3">
@@ -255,7 +289,7 @@ export function AffiliateLinkFormDialog({
                           </span>
                           {preview.originalPrice !== undefined &&
                             preview.originalPrice > preview.price && (
-                              <span className="ml-2 text-xs text-muted-foreground line-through">
+                              <span className="ms-2 text-xs text-muted-foreground line-through">
                                 {formatCurrency(preview.originalPrice, preview.currency)}
                               </span>
                             )}
@@ -272,9 +306,7 @@ export function AffiliateLinkFormDialog({
               </div>
 
               <div>
-                <Label className="mb-2 block text-sm font-medium">
-                  Produto do catálogo (opcional)
-                </Label>
+                <Label className="mb-2 block text-sm font-medium">{t("dialog.catalogLabel")}</Label>
                 <Controller
                   name="productId"
                   control={control}
@@ -285,10 +317,10 @@ export function AffiliateLinkFormDialog({
                       disabled={isSaving}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Nenhum" />
+                        <SelectValue placeholder={t("dialog.none")} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Nenhum</SelectItem>
+                        <SelectItem value="none">{t("dialog.none")}</SelectItem>
                         {products.map((product) => (
                           <SelectItem key={product.id} value={product.id}>
                             {product.name}
@@ -302,7 +334,7 @@ export function AffiliateLinkFormDialog({
 
               <DialogFooter>
                 <Button type="submit" disabled={isSaving}>
-                  {isSaving ? "Gerando..." : "Gerar link"}
+                  {isSaving ? t("dialog.generating") : t("dialog.generate")}
                 </Button>
               </DialogFooter>
             </form>
