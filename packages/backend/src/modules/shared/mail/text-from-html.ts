@@ -6,9 +6,11 @@
  */
 export function textFromHtml(html: string): string {
   return html
+    .replace(/<head[\s\S]*?<\/head>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<span data-preheader[\s\S]*?<\/span>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|td|tr|table|div)>/gi, '\n')
+    .replace(/<\/(p|td|tr|table|div|h1)>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
