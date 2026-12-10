@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: pt-BR
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+      - develop
+  path_filters:
+    - "!yarn.lock"
+    - "!**/dist/**"
+    - "!**/.next/**"
+    - "!**/coverage/**"
+    - "!graphify-out/**"
+    - "!docs/archive/**"
+    - "!packages/backend/prisma/migrations/**"
+  path_instructions:
+    - path: "packages/backend/**"
+      instructions: >
+        Toda rota autenticada e com rate limit; recursos do usuário filtrados por userId no servidor;
+        env vars declaradas em config/env.schema.ts; limites de plano via PlanAccessService;
+        segredos com hash/criptografia e comparação com timing-safe-equal.
+    - path: "packages/frontend/**"
+      instructions: >
+        Next.js App Router; atenção a XSS, open redirect, acessibilidade e responsividade.
+        Não prometer vendas ou comissões em textos.
