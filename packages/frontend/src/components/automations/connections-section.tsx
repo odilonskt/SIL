@@ -104,7 +104,7 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
   };
 
   return (
-    <Card>
+    <Card id="connections">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-lg">Canais conectados</CardTitle>
         <div className="flex gap-2">

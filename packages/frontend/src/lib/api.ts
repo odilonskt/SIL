@@ -260,6 +260,9 @@ export interface ComposeInput {
   templateId: string;
   channelListId?: string;
   targetIds?: string[];
+  mode?: "draft" | "publish" | "schedule";
+  scheduledAt?: string;
+  confirmDuplicate?: boolean;
 }
 
 export interface ComposePreview {
@@ -272,7 +275,15 @@ export interface ComposePreview {
 }
 
 export interface ComposeResult {
-  salesPost: { id: string; status: string; message: string; imageUrl?: string | null };
+  salesPost: {
+    id: string;
+    status: string;
+    message: string;
+    imageUrl?: string | null;
+    scheduledAt?: string | null;
+  };
+  /** `true` quando a mesma Idempotency-Key devolveu o post já criado (sem prévia nem link). */
+  replayed?: boolean;
   affiliateLink: { id: string; marketplace: string; shortUrl: string };
   product: {
     title: string;
@@ -285,8 +296,15 @@ export interface ComposeResult {
   previews: ComposePreview[];
 }
 
-export const composeSalesPost = async (input: ComposeInput) =>
-  (await api.post<ComposeResult>("/sales-posts/compose", input)).data;
+/** `idempotencyKey` é obrigatório no backend para `publish` e `schedule`. */
+export const composeSalesPost = async (input: ComposeInput, idempotencyKey?: string) =>
+  (
+    await api.post<ComposeResult>(
+      "/sales-posts/compose",
+      input,
+      idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined
+    )
+  ).data;
 
 export const listChannelLists = async () => (await api.get<ChannelList[]>("/channel-lists")).data;
 

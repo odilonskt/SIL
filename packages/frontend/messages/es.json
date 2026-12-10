@@ -285,7 +285,11 @@
       "generic": "No se pudo generar la vista previa ahora. Inténtalo de nuevo.",
       "loadFailed": "No se pudieron cargar tus canales, listas y plantillas.",
       "retry": "Intentar de nuevo",
-      "plans": "Ver planes"
+      "plans": "Ver planes",
+      "urlInvalid": "Introduce una dirección completa que empiece por http:// o https://.",
+      "unprocessable": "No se pudo procesar esta solicitud. Revisa los datos y genera la vista previa de nuevo.",
+      "rateLimited": "Demasiados intentos en poco tiempo. Espera cerca de 1 minuto e inténtalo de nuevo.",
+      "network": "Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo; lo que escribiste sigue aquí."
     },
     "empty": {
       "channelsTitle": "Ningún canal conectado",
@@ -308,13 +312,36 @@
       "chars": "{count} caracteres",
       "imageAlt": "Imagen del producto",
       "another": "Nuevo anuncio",
-      "generated": "{count, plural, one {Vista previa generada para # canal.} other {Vista previa generada para # canales.}}"
+      "generated": "{count, plural, one {Vista previa generada para # canal.} other {Vista previa generada para # canales.}}",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado.",
+      "copyFailed": "No se pudo copiar. Selecciona el enlace y cópialo manualmente."
     },
     "publish": {
       "now": "Publicar ahora",
       "schedule": "Programar",
-      "soon": "próximamente",
-      "help": "Publicar y programar aún no están disponibles. El borrador queda guardado para que lo revises."
+      "help": "Publicar envía el anuncio ahora; programar permite elegir día y hora. El borrador queda guardado para revisarlo.",
+      "confirmTitle": "{count, plural, one {¿Publicar en # grupo?} other {¿Publicar en # grupos?}}",
+      "confirmBody": "El anuncio sale ahora en: {channels}. Una vez publicado no se puede deshacer desde aquí.",
+      "confirm": "Publicar",
+      "sending": "Enviando...",
+      "published": "{count, plural, one {Anuncio enviado a publicación en # canal.} other {Anuncio enviado a publicación en # canales.}}",
+      "scheduled": "Programado para {when}.",
+      "seeHistory": "Seguir en Automatizaciones",
+      "scheduleTitle": "{count, plural, one {Programar para # grupo} other {Programar para # grupos}}",
+      "scheduleHint": "Elige una hora entre 1 minuto y 30 días a partir de ahora.",
+      "scheduleLabel": "Fecha y hora (dd/mm/aaaa hh:mm)",
+      "schedulePlaceholder": "dd/mm/aaaa hh:mm",
+      "scheduleConfirm": "Programar",
+      "duplicateConfirm": "Publicar de todos modos",
+      "errors": {
+        "duplicate": "Este producto ya se publicó o programó en ese canal hace poco. Repetirlo puede molestar a quien sigue el grupo.",
+        "cadence": "Ya hay otra publicación muy cercana en este canal. Elige otra hora o inténtalo más tarde.",
+        "cadenceAt": "Ya hay otra publicación muy cercana en este canal. La próxima hora libre es {time}: programa para después.",
+        "generic": "No se pudo publicar ahora. Inténtalo de nuevo en un momento; el borrador sigue guardado.",
+        "scheduleFormat": "Usa el formato dd/mm/aaaa hh:mm, por ejemplo 25/12/2026 18:30.",
+        "scheduleRange": "Elige una hora entre 1 minuto y 30 días a partir de ahora."
+      }
     },
     "lists": {
       "title": "Listas de canales",
@@ -347,6 +374,12 @@
       "renameLabel": "Nuevo nombre de {name}",
       "noItems": "Ningún canal en esta lista.",
       "close": "Cerrar"
+    },
+    "selectAll": "Seleccionar todos",
+    "clearAll": "Borrar selección",
+    "help": {
+      "noTemplates": "Para generar la vista previa, crea una plantilla de texto en Automatizaciones.",
+      "noTargets": "Para generar la vista previa, elige una lista con canales o marca al menos un canal activo."
     }
   },
   "FAQ": {
@@ -1218,6 +1251,53 @@
       "quiet": "Sin envíos entre {start} y {end} (silencio nocturno).",
       "warmup": "Número nuevo: hasta {count} envíos por día en los primeros {days} días (calentamiento).",
       "content": "El mismo texto no se envía dos veces al mismo grupo en {hours} horas, ni a más de {groups} grupos en {minutes} minutos. Varía el mensaje."
+    }
+  },
+  "PendingPosts": {
+    "title": "Publicaciones pendientes de aprobación",
+    "empty": "No hay publicaciones pendientes de aprobación ahora.",
+    "loadFailed": "Error al cargar las publicaciones pendientes",
+    "actionFailed": "Error al procesar la publicación",
+    "approve": "Aprobar y publicar",
+    "reject": "Rechazar",
+    "approveTitle": "¿Aprobar y publicar esta publicación?",
+    "approveBody": "La publicación sale ahora en: {channels}. Una vez publicada no se puede deshacer desde aquí.",
+    "rejectTitle": "¿Rechazar esta publicación?",
+    "rejectBody": "Esta publicación no se publicará."
+  },
+  "AffiliateLinks": {
+    "heading": "Enlaces de afiliado",
+    "subtitle": "Genera y sigue tus enlaces de afiliado por marketplace",
+    "generate": "Generar enlace",
+    "sessionRequired": "Debes iniciar sesión para ver tus enlaces de afiliado.",
+    "loadFailed": "Error al cargar los enlaces de afiliado",
+    "emptyTitle": "Aún no has generado ningún enlace",
+    "emptyBody": "Pega la dirección de un producto y SIL crea tu enlace de afiliado, con tu cuenta de la tienda.",
+    "emptyCta": "Generar el primer enlace",
+    "clicks": "{count, plural, one {# clic} other {# clics}}",
+    "copy": "Copiar",
+    "copied": "¡Copiado!",
+    "copyFailed": "No se pudo copiar automáticamente: selecciona el enlace de arriba.",
+    "noTagWarning": "Aún no has configurado ningún ID de afiliado. Configúralo abajo antes de generar enlaces.",
+    "totalLinks": "Enlaces generados",
+    "totalClicks": "Clics totales",
+    "dialog": {
+      "title": "Generar enlace de afiliado",
+      "description": "Elige el marketplace y el producto para generar un enlace de afiliado.",
+      "marketplaceLabel": "Marketplace",
+      "marketplaceRequired": "Selecciona un marketplace",
+      "urlLabel": "URL del producto",
+      "urlInvalid": "Introduce una URL válida",
+      "fetch": "Buscar datos",
+      "fetching": "Buscando...",
+      "previewFailed": "No se pudieron obtener los datos del producto",
+      "catalogLabel": "Producto del catálogo (opcional)",
+      "none": "Ninguno",
+      "generate": "Generar enlace",
+      "generating": "Generando...",
+      "createFailed": "Error al generar el enlace de afiliado",
+      "noTag": "Configura un ID de afiliado antes de generar enlaces.",
+      "noTagCta": "Configurar ID de afiliado"
     }
   }
 }

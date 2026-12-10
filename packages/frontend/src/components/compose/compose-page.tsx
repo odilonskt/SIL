@@ -29,6 +29,14 @@ type Mode = "list" | "targets";
 type FieldName = "url" | "template" | "list" | "targets";
 type SubmitProblem = { readonly message: string; readonly plans: boolean };
 
+function isHttpUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
 /** Composer rápido (#175): URL, destino e prévia por canal. Cada envio cria um rascunho no backend (#381). */
 export function ComposePage() {
   const t = useTranslations("Composer");
@@ -36,15 +44,18 @@ export function ComposePage() {
   const { status, connections, templates, lists, setLists, reload } = data;
 
   const [url, setUrl] = useState("");
-  const [templateId, setTemplateId] = useState("");
+  const [pickedTemplateId, setTemplateId] = useState("");
   const [mode, setMode] = useState<Mode>("list");
   const [listId, setListId] = useState("");
   const [targetIds, setTargetIds] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [problem, setProblem] = useState<SubmitProblem | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<ComposeResult | null>(null);
+  const [result, setResult] = useState<{ data: ComposeResult; input: ComposeInput } | null>(null);
   const [managerOpen, setManagerOpen] = useState(false);
+
+  // Com um só modelo não há o que escolher: já vem selecionado.
+  const templateId = pickedTemplateId || (templates.length === 1 ? templates[0].id : "");
 
   const urlRef = useRef<HTMLInputElement>(null);
   const templateRef = useRef<HTMLSelectElement>(null);
@@ -79,7 +90,7 @@ export function ComposePage() {
         <CardContent className="space-y-3 p-6">
           <h2 className="text-lg font-semibold text-foreground">{t("empty.channelsTitle")}</h2>
           <p className="text-sm text-muted-foreground">{t("empty.channelsBody")}</p>
-          <Link href="/automations" className={LINK_CLASS}>
+          <Link href="/automations#connections" className={LINK_CLASS}>
             {t("empty.channelsCta")}
           </Link>
         </CardContent>
@@ -92,10 +103,15 @@ export function ComposePage() {
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
     );
 
+  const activeIds = activeConnections.map((connection) => connection.id);
+  const allSelected = activeIds.length > 0 && activeIds.every((id) => targetIds.includes(id));
+
   const validate = (): Partial<Record<FieldName, string>> => {
     const errors: Partial<Record<FieldName, string>> = {};
     if (!url.trim()) {
       errors.url = t("errors.urlRequired");
+    } else if (!isHttpUrl(url.trim())) {
+      errors.url = t("errors.urlInvalid");
     }
     if (!templateId) {
       errors.template = t("errors.templateRequired");
@@ -127,6 +143,15 @@ export function ComposePage() {
     if (code === 400 || code === 403) {
       return { message: getApiErrorMessage(error, t("errors.generic")), plans: code === 403 };
     }
+    if (code === 422) {
+      return { message: t("errors.unprocessable"), plans: false };
+    }
+    if (code === 429) {
+      return { message: t("errors.rateLimited"), plans: false };
+    }
+    if (code === undefined) {
+      return { message: t("errors.network"), plans: false };
+    }
     return { message: t("errors.generic"), plans: false };
   };
 
@@ -146,7 +171,7 @@ export function ComposePage() {
     setSubmitting(true);
     setProblem(null);
     try {
-      setResult(await composeSalesPost(input));
+      setResult({ data: await composeSalesPost(input), input });
     } catch (error) {
       setProblem(describeFailure(error));
     } finally {
@@ -175,6 +200,12 @@ export function ComposePage() {
 
   const noTemplates = templates.length === 0;
   const noTargets = mode === "list" ? lists.length === 0 : activeConnections.length === 0;
+  let disabledReason = "";
+  if (noTemplates) {
+    disabledReason = t("help.noTemplates");
+  } else if (noTargets) {
+    disabledReason = t("help.noTargets");
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -184,7 +215,7 @@ export function ComposePage() {
       </div>
 
       {result ? (
-        <ComposePreview result={result} onReset={reset} />
+        <ComposePreview result={result.data} input={result.input} onReset={reset} />
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
           <div className="space-y-2">
@@ -285,6 +316,15 @@ export function ComposePage() {
                 <p id="compose-targets-legend" className="text-sm text-muted-foreground">
                   {t("targetsLegend")}
                 </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={activeIds.length === 0}
+                  onClick={() => setTargetIds(allSelected ? [] : activeIds)}
+                >
+                  {allSelected ? t("clearAll") : t("selectAll")}
+                </Button>
                 <ul aria-labelledby="compose-targets-legend" className="space-y-2">
                   {connections.map((connection, index) => (
                     <li key={connection.id}>
@@ -328,9 +368,18 @@ export function ComposePage() {
           )}
 
           <LiveRegion>{submitting ? t("generating") : ""}</LiveRegion>
-          <Button type="submit" disabled={submitting || noTemplates || noTargets}>
+          <Button
+            type="submit"
+            disabled={submitting || noTemplates || noTargets}
+            aria-describedby={disabledReason ? "compose-submit-help" : undefined}
+          >
             {submitting ? t("generating") : t("generate")}
           </Button>
+          {disabledReason && (
+            <p id="compose-submit-help" className="text-sm text-muted-foreground">
+              {disabledReason}
+            </p>
+          )}
         </form>
       )}
 

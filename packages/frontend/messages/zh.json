@@ -285,7 +285,11 @@
       "generic": "暂时无法生成预览,请重试。",
       "loadFailed": "无法加载您的渠道、列表和模板。",
       "retry": "重试",
-      "plans": "查看套餐"
+      "plans": "查看套餐",
+      "urlInvalid": "请输入以 http:// 或 https:// 开头的完整地址。",
+      "unprocessable": "无法处理此请求。请检查内容后重新生成预览。",
+      "rateLimited": "短时间内尝试次数过多。请等待约 1 分钟后重试。",
+      "network": "无法连接服务器。请检查网络后重试，您输入的内容仍然保留。"
     },
     "empty": {
       "channelsTitle": "没有已连接的渠道",
@@ -308,13 +312,36 @@
       "chars": "{count} 个字符",
       "imageAlt": "商品图片",
       "another": "新帖子",
-      "generated": "已为 {count} 个渠道生成预览。"
+      "generated": "已为 {count} 个渠道生成预览。",
+      "copy": "复制链接",
+      "copied": "链接已复制。",
+      "copyFailed": "无法复制。请选中链接后手动复制。"
     },
     "publish": {
       "now": "立即发布",
       "schedule": "定时发布",
-      "soon": "即将推出",
-      "help": "发布和定时发布暂不可用。草稿已保存,可供您审阅。"
+      "help": "“发布”会立即发送；“定时”可选择日期和时间。草稿仍会保存，方便您查看。",
+      "confirmTitle": "发布到 {count} 个群组？",
+      "confirmBody": "将立即发布到：{channels}。发布后无法在此撤销。",
+      "confirm": "发布",
+      "sending": "发送中...",
+      "published": "已提交发布到 {count} 个渠道。",
+      "scheduled": "已定时：{when}。",
+      "seeHistory": "在“自动化”中查看",
+      "scheduleTitle": "为 {count} 个群组设置定时发布",
+      "scheduleHint": "请选择从现在起 1 分钟到 30 天之间的时间。",
+      "scheduleLabel": "日期和时间（日/月/年 时:分）",
+      "schedulePlaceholder": "dd/mm/yyyy hh:mm",
+      "scheduleConfirm": "设置定时",
+      "duplicateConfirm": "仍然发布",
+      "errors": {
+        "duplicate": "该商品最近已在此渠道发布或定时过。重复发布可能会打扰群成员。",
+        "cadence": "此渠道在该时间附近已有其他发布。请换个时间或稍后再试。",
+        "cadenceAt": "此渠道已有临近的发布。下一个空闲时间是 {time}，请定在这之后。",
+        "generic": "暂时无法发布。请稍后重试，草稿仍已保存。",
+        "scheduleFormat": "请使用 日/月/年 时:分 格式，例如 25/12/2026 18:30。",
+        "scheduleRange": "请选择从现在起 1 分钟到 30 天之间的时间。"
+      }
     },
     "lists": {
       "title": "渠道列表",
@@ -347,6 +374,12 @@
       "renameLabel": "{name} 的新名称",
       "noItems": "此列表中没有渠道。",
       "close": "关闭"
+    },
+    "selectAll": "全选",
+    "clearAll": "清除选择",
+    "help": {
+      "noTemplates": "要生成预览，请先在“自动化”中创建文本模板。",
+      "noTargets": "要生成预览，请选择包含渠道的列表，或至少勾选一个有效渠道。"
     }
   },
   "FAQ": {
@@ -1218,6 +1251,53 @@
       "quiet": "{start} 至 {end} 不发送(夜间静默)。",
       "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。",
       "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
+    }
+  },
+  "PendingPosts": {
+    "title": "待审批的帖子",
+    "empty": "目前没有待审批的帖子。",
+    "loadFailed": "加载待审批帖子时出错",
+    "actionFailed": "处理帖子时出错",
+    "approve": "批准并发布",
+    "reject": "拒绝",
+    "approveTitle": "批准并发布此帖子？",
+    "approveBody": "将立即发布到：{channels}。发布后无法在此撤销。",
+    "rejectTitle": "拒绝此帖子？",
+    "rejectBody": "此帖子不会被发布。"
+  },
+  "AffiliateLinks": {
+    "heading": "联盟链接",
+    "subtitle": "按电商平台生成并跟踪您的联盟链接",
+    "generate": "生成链接",
+    "sessionRequired": "请先登录后查看您的联盟链接。",
+    "loadFailed": "加载联盟链接时出错",
+    "emptyTitle": "您还没有生成任何链接",
+    "emptyBody": "粘贴商品地址，SIL 会用您的店铺账号为您创建联盟链接。",
+    "emptyCta": "生成第一个链接",
+    "clicks": "{count} 次点击",
+    "copy": "复制",
+    "copied": "已复制！",
+    "copyFailed": "无法自动复制：请选中上方链接。",
+    "noTagWarning": "您还没有配置任何联盟 ID。请先在下方配置再生成链接。",
+    "totalLinks": "已生成链接",
+    "totalClicks": "总点击数",
+    "dialog": {
+      "title": "生成联盟链接",
+      "description": "选择电商平台和商品以生成联盟链接。",
+      "marketplaceLabel": "电商平台",
+      "marketplaceRequired": "请选择电商平台",
+      "urlLabel": "商品网址",
+      "urlInvalid": "请输入有效的网址",
+      "fetch": "获取信息",
+      "fetching": "获取中...",
+      "previewFailed": "无法获取商品信息",
+      "catalogLabel": "目录商品（可选）",
+      "none": "无",
+      "generate": "生成链接",
+      "generating": "生成中...",
+      "createFailed": "生成联盟链接时出错",
+      "noTag": "生成链接前请先配置联盟 ID。",
+      "noTagCta": "配置联盟 ID"
     }
   }
 }

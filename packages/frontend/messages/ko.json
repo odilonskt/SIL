@@ -285,7 +285,11 @@
       "generic": "지금은 미리보기를 생성할 수 없습니다. 다시 시도하세요.",
       "loadFailed": "채널, 목록, 템플릿을 불러오지 못했습니다.",
       "retry": "다시 시도",
-      "plans": "요금제 보기"
+      "plans": "요금제 보기",
+      "urlInvalid": "http:// 또는 https://로 시작하는 전체 주소를 입력하세요.",
+      "unprocessable": "이 요청을 처리할 수 없습니다. 내용을 확인하고 미리보기를 다시 만드세요.",
+      "rateLimited": "짧은 시간에 너무 많이 시도했습니다. 1분쯤 기다린 뒤 다시 시도하세요.",
+      "network": "서버에 연결할 수 없습니다. 인터넷을 확인하고 다시 시도하세요. 입력한 내용은 그대로 있습니다."
     },
     "empty": {
       "channelsTitle": "연결된 채널이 없습니다",
@@ -308,13 +312,36 @@
       "chars": "{count}자",
       "imageAlt": "상품 이미지",
       "another": "새 게시물",
-      "generated": "{count}개 채널의 미리보기를 생성했습니다."
+      "generated": "{count}개 채널의 미리보기를 생성했습니다.",
+      "copy": "링크 복사",
+      "copied": "링크를 복사했습니다.",
+      "copyFailed": "복사하지 못했습니다. 링크를 선택해 직접 복사하세요."
     },
     "publish": {
       "now": "지금 게시",
       "schedule": "예약",
-      "soon": "곧 제공",
-      "help": "게시와 예약은 아직 사용할 수 없습니다. 초안은 저장되어 검토할 수 있습니다."
+      "help": "지금 게시는 바로 보내고, 예약은 날짜와 시간을 고릅니다. 초안은 저장된 채로 남아 있습니다.",
+      "confirmTitle": "{count}개 그룹에 게시할까요?",
+      "confirmBody": "지금 다음 채널에 게시됩니다: {channels}. 게시한 뒤에는 여기서 되돌릴 수 없습니다.",
+      "confirm": "게시",
+      "sending": "보내는 중...",
+      "published": "{count}개 채널에 게시를 요청했습니다.",
+      "scheduled": "{when}에 예약했습니다.",
+      "seeHistory": "자동화에서 확인하기",
+      "scheduleTitle": "{count}개 그룹에 예약",
+      "scheduleHint": "지금부터 1분 이후 30일 이내의 시간을 고르세요.",
+      "scheduleLabel": "날짜와 시간 (일/월/년 시:분)",
+      "schedulePlaceholder": "dd/mm/yyyy hh:mm",
+      "scheduleConfirm": "예약",
+      "duplicateConfirm": "그래도 게시",
+      "errors": {
+        "duplicate": "이 상품은 최근 이 채널에 이미 게시되었거나 예약되었습니다. 반복하면 그룹 구성원에게 불편할 수 있습니다.",
+        "cadence": "이 채널에 가까운 시간의 다른 게시물이 있습니다. 다른 시간을 고르거나 나중에 다시 시도하세요.",
+        "cadenceAt": "이 채널에 가까운 시간의 다른 게시물이 있습니다. 다음 가능한 시간은 {time}입니다. 그 이후로 예약하세요.",
+        "generic": "지금은 게시할 수 없습니다. 잠시 후 다시 시도하세요. 초안은 저장되어 있습니다.",
+        "scheduleFormat": "일/월/년 시:분 형식으로 입력하세요. 예: 25/12/2026 18:30",
+        "scheduleRange": "지금부터 1분 이후 30일 이내의 시간을 고르세요."
+      }
     },
     "lists": {
       "title": "채널 목록",
@@ -347,6 +374,12 @@
       "renameLabel": "{name}의 새 이름",
       "noItems": "이 목록에 채널이 없습니다.",
       "close": "닫기"
+    },
+    "selectAll": "모두 선택",
+    "clearAll": "선택 해제",
+    "help": {
+      "noTemplates": "미리보기를 만들려면 자동화에서 문구 템플릿을 먼저 만드세요.",
+      "noTargets": "미리보기를 만들려면 채널이 있는 목록을 고르거나 활성 채널을 하나 이상 선택하세요."
     }
   },
   "FAQ": {
@@ -1218,6 +1251,53 @@
       "quiet": "{start}부터 {end}까지는 전송하지 않습니다(야간 조용 시간).",
       "warmup": "새 번호: 처음 {days}일 동안 하루 최대 {count}건(워밍업).",
       "content": "같은 문구는 {hours}시간 안에 같은 그룹으로 두 번 보내지 않으며, {minutes}분 안에 {groups}개를 넘는 그룹으로도 보내지 않습니다. 메시지를 다양하게 바꿔 주세요."
+    }
+  },
+  "PendingPosts": {
+    "title": "승인 대기 중인 게시물",
+    "empty": "지금 승인 대기 중인 게시물이 없습니다.",
+    "loadFailed": "대기 중인 게시물을 불러오지 못했습니다",
+    "actionFailed": "게시물을 처리하지 못했습니다",
+    "approve": "승인하고 게시",
+    "reject": "거부",
+    "approveTitle": "이 게시물을 승인하고 게시할까요?",
+    "approveBody": "지금 다음 채널에 게시됩니다: {channels}. 게시한 뒤에는 여기서 되돌릴 수 없습니다.",
+    "rejectTitle": "이 게시물을 거부할까요?",
+    "rejectBody": "이 게시물은 게시되지 않습니다."
+  },
+  "AffiliateLinks": {
+    "heading": "제휴 링크",
+    "subtitle": "마켓플레이스별로 제휴 링크를 만들고 확인하세요",
+    "generate": "링크 만들기",
+    "sessionRequired": "제휴 링크를 보려면 로그인해야 합니다.",
+    "loadFailed": "제휴 링크를 불러오지 못했습니다",
+    "emptyTitle": "아직 만든 링크가 없습니다",
+    "emptyBody": "상품 주소를 붙여 넣으면 내 스토어 계정으로 제휴 링크를 만들어 줍니다.",
+    "emptyCta": "첫 링크 만들기",
+    "clicks": "클릭 {count}회",
+    "copy": "복사",
+    "copied": "복사됨!",
+    "copyFailed": "자동으로 복사하지 못했습니다. 위 링크를 선택하세요.",
+    "noTagWarning": "아직 제휴 ID를 설정하지 않았습니다. 링크를 만들기 전에 아래에서 설정하세요.",
+    "totalLinks": "만든 링크",
+    "totalClicks": "전체 클릭 수",
+    "dialog": {
+      "title": "제휴 링크 만들기",
+      "description": "마켓플레이스와 상품을 골라 제휴 링크를 만드세요.",
+      "marketplaceLabel": "마켓플레이스",
+      "marketplaceRequired": "마켓플레이스를 선택하세요",
+      "urlLabel": "상품 URL",
+      "urlInvalid": "올바른 URL을 입력하세요",
+      "fetch": "정보 가져오기",
+      "fetching": "가져오는 중...",
+      "previewFailed": "상품 정보를 가져오지 못했습니다",
+      "catalogLabel": "카탈로그 상품 (선택)",
+      "none": "없음",
+      "generate": "링크 만들기",
+      "generating": "만드는 중...",
+      "createFailed": "제휴 링크를 만들지 못했습니다",
+      "noTag": "링크를 만들기 전에 제휴 ID를 설정하세요.",
+      "noTagCta": "제휴 ID 설정"
     }
   }
 }

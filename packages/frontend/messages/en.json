@@ -346,7 +346,11 @@
       "generic": "We could not generate the preview right now. Try again.",
       "loadFailed": "We could not load your channels, lists and templates.",
       "retry": "Try again",
-      "plans": "See plans"
+      "plans": "See plans",
+      "urlInvalid": "Enter a full address starting with http:// or https://.",
+      "unprocessable": "This request could not be processed. Check the details and generate the preview again.",
+      "rateLimited": "Too many attempts in a short time. Wait about 1 minute and try again.",
+      "network": "Cannot reach the server. Check your internet and try again; what you typed is still here."
     },
     "empty": {
       "channelsTitle": "No connected channels",
@@ -369,13 +373,36 @@
       "chars": "{count} characters",
       "imageAlt": "Product image",
       "another": "New post",
-      "generated": "{count, plural, one {Preview generated for # channel.} other {Preview generated for # channels.}}"
+      "generated": "{count, plural, one {Preview generated for # channel.} other {Preview generated for # channels.}}",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Could not copy. Select the link and copy it manually."
     },
     "publish": {
       "now": "Publish now",
       "schedule": "Schedule",
-      "soon": "coming soon",
-      "help": "Publishing and scheduling are not available yet. The draft stays saved for you to review."
+      "help": "Publish sends the post now; schedule lets you pick the day and time. The draft stays saved for you to review.",
+      "confirmTitle": "{count, plural, one {Publish to # group?} other {Publish to # groups?}}",
+      "confirmBody": "The post goes out now to: {channels}. Once published it cannot be undone from here.",
+      "confirm": "Publish",
+      "sending": "Sending...",
+      "published": "{count, plural, one {Post sent for publishing to # channel.} other {Post sent for publishing to # channels.}}",
+      "scheduled": "Scheduled for {when}.",
+      "seeHistory": "Follow it in Automations",
+      "scheduleTitle": "{count, plural, one {Schedule for # group} other {Schedule for # groups}}",
+      "scheduleHint": "Pick a time between 1 minute and 30 days from now.",
+      "scheduleLabel": "Date and time (dd/mm/yyyy hh:mm)",
+      "schedulePlaceholder": "dd/mm/yyyy hh:mm",
+      "scheduleConfirm": "Schedule",
+      "duplicateConfirm": "Publish anyway",
+      "errors": {
+        "duplicate": "This product was already published or scheduled on this channel recently. Repeating it may bother the group members.",
+        "cadence": "Another post is too close to this time on this channel. Pick another time or try later.",
+        "cadenceAt": "Another post is too close on this channel. The next free time is {time}: schedule for after that.",
+        "generic": "Could not publish right now. Try again in a moment; the draft is still saved.",
+        "scheduleFormat": "Use the format dd/mm/yyyy hh:mm, for example 25/12/2026 18:30.",
+        "scheduleRange": "Pick a time between 1 minute and 30 days from now."
+      }
     },
     "lists": {
       "title": "Channel lists",
@@ -408,6 +435,12 @@
       "renameLabel": "New name for {name}",
       "noItems": "No channels in this list.",
       "close": "Close"
+    },
+    "selectAll": "Select all",
+    "clearAll": "Clear selection",
+    "help": {
+      "noTemplates": "To generate the preview, create a text template in Automations.",
+      "noTargets": "To generate the preview, pick a list with channels or tick at least one active channel."
     }
   },
   "Dashboard": {
@@ -1218,6 +1251,53 @@
       "quiet": "No messages between {start} and {end} (night quiet hours).",
       "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up).",
       "content": "The same text is not sent twice to the same group within {hours} hours, nor to more than {groups} groups within {minutes} minutes. Vary your message."
+    }
+  },
+  "PendingPosts": {
+    "title": "Posts awaiting approval",
+    "empty": "No posts awaiting approval right now.",
+    "loadFailed": "Error loading pending posts",
+    "actionFailed": "Error processing the post",
+    "approve": "Approve and publish",
+    "reject": "Reject",
+    "approveTitle": "Approve and publish this post?",
+    "approveBody": "The post goes out now to: {channels}. Once published it cannot be undone from here.",
+    "rejectTitle": "Reject this post?",
+    "rejectBody": "This post will not be published."
+  },
+  "AffiliateLinks": {
+    "heading": "Affiliate links",
+    "subtitle": "Generate and track your affiliate links by marketplace",
+    "generate": "Generate link",
+    "sessionRequired": "You need to be signed in to see your affiliate links.",
+    "loadFailed": "Error loading affiliate links",
+    "emptyTitle": "You have not generated any link yet",
+    "emptyBody": "Paste a product address and SIL creates your affiliate link, using your store account.",
+    "emptyCta": "Generate your first link",
+    "clicks": "{count, plural, one {# click} other {# clicks}}",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "copyFailed": "Could not copy automatically: select the link above.",
+    "noTagWarning": "You have not set up any affiliate ID yet. Set one up below before generating links.",
+    "totalLinks": "Links generated",
+    "totalClicks": "Total clicks",
+    "dialog": {
+      "title": "Generate affiliate link",
+      "description": "Choose the marketplace and the product to generate an affiliate link.",
+      "marketplaceLabel": "Marketplace",
+      "marketplaceRequired": "Select a marketplace",
+      "urlLabel": "Product URL",
+      "urlInvalid": "Enter a valid URL",
+      "fetch": "Fetch details",
+      "fetching": "Fetching...",
+      "previewFailed": "Could not fetch the product details",
+      "catalogLabel": "Catalog product (optional)",
+      "none": "None",
+      "generate": "Generate link",
+      "generating": "Generating...",
+      "createFailed": "Error generating the affiliate link",
+      "noTag": "Set up an affiliate ID before generating links.",
+      "noTagCta": "Set up affiliate ID"
     }
   }
 }
