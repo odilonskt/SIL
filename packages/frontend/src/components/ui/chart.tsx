@@ -91,6 +91,11 @@ const ChartStyle = ({
     return null;
   }
 
+  // Um dos dois arquivos com exceção à regra `react/no-danger` (o outro é
+  // `seo/json-ld-script.tsx`). O CSS injetado vem só do `config` (chaves e cores
+  // definidas no código do gráfico, tokens internos) e do `id` gerado por useId;
+  // nunca de texto do usuário, da API ou de i18n. Se um dia `config` vier de
+  // dado externo, valide as cores antes. Coberto por `chart.test.tsx`.
   return (
     <style
       dangerouslySetInnerHTML={{
