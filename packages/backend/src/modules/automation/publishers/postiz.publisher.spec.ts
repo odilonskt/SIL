@@ -16,22 +16,24 @@ describePublisherContract(
 );
 
 describe('PostizPublisher (baseUrl inválida)', () => {
-  it.each(['nao-e-url', 'localhost:3000', 'ftp://x.example'])(
-    'baseUrl %j: falha permanente sem chamar fetch',
-    async (baseUrl) => {
-      const fetchSpy = jest.spyOn(publicTransport, 'fetch');
+  it.each([
+    'nao-e-url',
+    'localhost:3000',
+    'ftp://x.example',
+    `https://x.example/${'a'.repeat(2048)}`,
+  ])('baseUrl %j: falha permanente sem chamar fetch', async (baseUrl) => {
+    const fetchSpy = jest.spyOn(publicTransport, 'fetch');
 
-      const result = await new PostizPublisher().publish(
-        JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x', baseUrl }),
-        { message: 'oferta' },
-      );
+    const result = await new PostizPublisher().publish(
+      JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x', baseUrl }),
+      { message: 'oferta' },
+    );
 
-      expect(result).toMatchObject({ success: false });
-      expect(result.retryable).not.toBe(true);
-      expect(fetchSpy).not.toHaveBeenCalled();
-      fetchSpy.mockRestore();
-    },
-  );
+    expect(result).toMatchObject({ success: false });
+    expect(result.retryable).not.toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
 });
 
 describe('PostizPublisher: baseUrl self-hosted (#28)', () => {

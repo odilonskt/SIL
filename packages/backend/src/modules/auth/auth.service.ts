@@ -50,6 +50,10 @@ const EMAIL_VERIFY_RESEND_SECONDS = 5 * 60;
 const LOGIN_FAILURE_LIMIT = 10;
 const LOGIN_FAILURE_LIMIT_PER_EMAIL = 50;
 const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+// Erros de código 2FA por conta (#809): mesmo teto e janela do login por senha, para o pendingToken não virar
+// bruteforce de TOTP (6 dígitos) dentro dos 5 min de vida.
+const TWO_FACTOR_FAILURE_LIMIT = LOGIN_FAILURE_LIMIT;
+const TWO_FACTOR_EXPIRED_MESSAGE = 'Sessão de verificação expirada, faça login novamente';
 
 // Resposta única do cadastro, para e-mail novo e já cadastrado (sem enumeração).
 const REGISTER_MESSAGE =
@@ -206,29 +210,54 @@ export class AuthService {
   private issueTwoFactorChallenge(userId: string): { requires2FA: true; pendingToken: string } {
     const pendingToken = this.jwtService.sign(
       { sub: userId, purpose: '2fa-pending' },
-      { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
+      {
+        expiresIn: TWO_FACTOR_PENDING_TTL,
+        secret: this.configService.get('JWT_SECRET'),
+        jwtid: randomUUID(),
+      },
     );
     return { requires2FA: true, pendingToken };
   }
 
+  // Uso único (#809): o `jti` só é marcado como consumido DEPOIS de o código validar. Marcar antes deixaria qualquer
+  // um que vazou o token queimá-lo (negação de serviço) e não impediria bruteforce; quem barra o bruteforce é o
+  // contador de erros por conta abaixo. Token antigo, sem `jti`, vale até expirar (5 min). Redis fora segue a política
+  // existente do RedisService (falha aberta, como o contador de login).
   async completeTwoFactorLogin(pendingToken: string, code: string, meta: RequestMeta = {}) {
-    let payload: { sub: string; purpose: string };
+    let payload: { sub: string; purpose: string; jti?: string; exp?: number };
     try {
       payload = this.jwtService.verify(pendingToken, {
         secret: this.configService.get('JWT_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
+      throw new UnauthorizedException(TWO_FACTOR_EXPIRED_MESSAGE);
     }
 
     if (payload.purpose !== '2fa-pending') {
       throw new UnauthorizedException('Token de verificação inválido');
     }
 
+    const failureKey = `auth:2fa-failures:${payload.sub}`;
+    if ((await this.redis.getCounter(failureKey)) >= TWO_FACTOR_FAILURE_LIMIT) {
+      throw new HttpException(
+        'Muitas tentativas de verificação. Tente novamente em alguns minutos.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
     if (!isValidCode) {
+      await this.redis.incrementCounter(failureKey, LOGIN_FAILURE_WINDOW_SECONDS);
       throw new UnauthorizedException('Código de verificação inválido');
     }
+
+    if (payload.jti) {
+      const remaining = Math.max(1, (payload.exp ?? 0) - Math.floor(Date.now() / 1000));
+      if (!(await this.redis.claimOnce(`auth:2fa-jti:${payload.jti}`, remaining))) {
+        throw new UnauthorizedException(TWO_FACTOR_EXPIRED_MESSAGE);
+      }
+    }
+    await this.redis.deleteKeys(failureKey);
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },

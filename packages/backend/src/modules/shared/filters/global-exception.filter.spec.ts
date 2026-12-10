@@ -12,7 +12,9 @@ import { APP_FILTER, HttpAdapterHost } from '@nestjs/core';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Prisma } from '../../../../generated/prisma/client';
+import { EgressBlockedError } from '../http/egress-guard';
 import {
+  EGRESS_BLOCKED_MESSAGE,
   GlobalExceptionFilter,
   globalExceptionFilterProviders,
   INTERNAL_ERROR_MESSAGE,
@@ -201,6 +203,24 @@ describe('GlobalExceptionFilter', () => {
 
       expect(errorSpy).not.toHaveBeenCalled();
       expect(warnSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('EgressBlockedError (SSRF, #808)', () => {
+    it('responde 400 genérico em pt-BR, sem host, IP nem motivo; o motivo vai só para o log', () => {
+      const { run, sent } = setup();
+
+      run(new EgressBlockedError('endereço privado ou reservado'));
+
+      expect(sent().status).toBe(400);
+      expect(sent().body).toEqual({ statusCode: 400, message: EGRESS_BLOCKED_MESSAGE });
+      expect(EGRESS_BLOCKED_MESSAGE).toBe('Endereço de destino não permitido');
+      expect(JSON.stringify(sent().body)).not.toMatch(/privado|reservado|10\.|127\./);
+      expect(warnSpy.mock.calls[0]?.[0]).toMatchObject({
+        statusCode: 400,
+        error: 'EgressBlockedError',
+        message: expect.stringContaining('endereço privado ou reservado'),
+      });
     });
   });
 
