@@ -1,4 +1,4 @@
-import { safeExternalRedirect, safeRedirect } from "./safe-redirect";
+import { safeExternalRedirect, safeHttpsUrl, safeRedirect } from "./safe-redirect";
 
 describe("safeRedirect", () => {
   it.each([
@@ -24,5 +24,29 @@ describe("safeExternalRedirect", () => {
     expect(safeExternalRedirect("http://pay.test/x")).toBe("/dashboard");
     expect(safeExternalRedirect("javascript:alert(1)")).toBe("/dashboard");
     expect(safeExternalRedirect("")).toBe("/dashboard");
+  });
+});
+
+describe("safeHttpsUrl", () => {
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "http://wa.me/1",
+    "/relativo",
+    "",
+    undefined,
+    null,
+  ])("recusa %s", (value) => {
+    expect(safeHttpsUrl(value)).toBeNull();
+  });
+
+  it("aceita https e respeita a lista de hosts", () => {
+    expect(safeHttpsUrl("https://cdn.test/a.png")).toBe("https://cdn.test/a.png");
+    expect(safeHttpsUrl("https://wa.me/55?text=oi", ["wa.me"])).toBe("https://wa.me/55?text=oi");
+    expect(safeHttpsUrl("https://evil.test/wa.me", ["wa.me"])).toBeNull();
+    expect(safeHttpsUrl("https://wa.me.evil.test/", ["wa.me"])).toBeNull();
+    expect(safeHttpsUrl("https://wa.me@evil.test/", ["wa.me"])).toBeNull();
+    expect(safeHttpsUrl("https://WA.ME/55", ["wa.me"])).toBe("https://WA.ME/55");
+    expect(safeHttpsUrl("https://wa.me./55", ["wa.me"])).toBeNull();
   });
 });

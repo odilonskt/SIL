@@ -52,6 +52,28 @@ describe("AssistedPostsSection", () => {
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
+  it("waMeUrl invalida e imageUrl http: sem links, com aviso e Copiar primario", async () => {
+    mocked.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data:
+          url === "/automation/posts"
+            ? [{ id: "p1" }]
+            : {
+                ...post,
+                imageUrl: "http://img/x.png",
+                targets: [
+                  { ...post.targets[0], assisted: { text: "t", waMeUrl: "javascript:alert(1)" } },
+                ],
+              },
+      })
+    );
+    renderWithIntl(<AssistedPostsSection />);
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText("Baixar imagem")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copiar" }).className).not.toMatch(/border-input/);
+  });
+
   it("confirma uma vez só com clique duplo", async () => {
     mocked.post.mockResolvedValue({ data: {} });
     renderWithIntl(<AssistedPostsSection />);

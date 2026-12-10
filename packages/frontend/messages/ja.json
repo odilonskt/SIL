@@ -1024,6 +1024,7 @@
     "openWhatsapp": "WhatsAppで開く",
     "copied": "コピーしました",
     "copy": "コピー",
+    "linkUnavailable": "WhatsAppのリンクを利用できません。テキストをコピーして手動で送信してください。",
     "sent": "送信済み",
     "loadError": "手動送信の読み込みに失敗しました",
     "copyError": "コピーできませんでした。テキストを選択して手動でコピーしてください。",

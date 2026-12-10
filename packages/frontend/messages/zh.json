@@ -1024,6 +1024,7 @@
     "openWhatsapp": "在 WhatsApp 中打开",
     "copied": "已复制",
     "copy": "复制",
+    "linkUnavailable": "WhatsApp 链接不可用。请复制文本后手动发送。",
     "sent": "我已发送",
     "loadError": "加载辅助发送时出错",
     "copyError": "无法复制。请选中文本后手动复制。",
