@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BrandLabel, getChannelLogo } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -146,7 +146,7 @@ export function ConnectionFormDialog({
                       <SelectLabel>{t("channels")}</SelectLabel>
                       {FORM_PLATFORMS.map((value) => (
                         <SelectItem key={value} value={value}>
-                          <BrandLabel name={PLATFORM_LABEL[value]} src={getChannelLogo(value)} />
+                          <ChannelLogo platform={value} label={PLATFORM_LABEL[value]} withName />
                         </SelectItem>
                       ))}
                     </SelectGroup>
