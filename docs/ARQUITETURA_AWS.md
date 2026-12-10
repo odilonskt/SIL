@@ -3,6 +3,10 @@
 Desenho da produção (backend e frontend no ECS Fargate). Os passos para montar estão em [DEPLOY_AWS.md](DEPLOY_AWS.md) e nas issues #894 a #902; as variáveis de ambiente, na tabela de `DEPLOY_AWS.md`.
 Este é o desenho proposto, não um ambiente já criado. Custos, tamanhos de instância e o `docker build` não foram verificados.
 
+![Arquitetura do SIL na AWS](img/arquitetura-aws.svg)
+
+Versão em texto, que o GitHub desenha sozinha (os ícones acima seguem as cores das categorias da AWS, mas são desenhos simples, não os ícones oficiais):
+
 ```mermaid
 flowchart LR
   U([Usuário]) -->|1. resolve| DNS[DNS<br/>Cloudflare → Route 53]
