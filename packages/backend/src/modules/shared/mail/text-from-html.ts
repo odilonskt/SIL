@@ -1,14 +1,14 @@
 /** Limite da entrada: os templates são pequenos; acima disso o excesso é descartado. */
 const MAX_HTML_LENGTH = 200_000;
 
-const ENTITIES: Record<string, string> = {
-  nbsp: ' ',
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  '#39': "'",
-};
+const ENTITIES: ReadonlyMap<string, string> = new Map([
+  ['nbsp', ' '],
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['#39', "'"],
+]);
 
 /** Tags que quebram linha ao abrir (`<br>`) ou ao fechar (`</p>`, `</li>`...). */
 const BREAK_ON_OPEN = new Set(['br']);
@@ -69,7 +69,7 @@ export function textFromHtml(html: string): string {
       // Janela curta: procurar o `;` na string toda seria quadrático com muitos `&`.
       const window = s.slice(i + 1, i + 6);
       const semi = window.indexOf(';');
-      const entity = semi !== -1 ? ENTITIES[window.slice(0, semi)] : undefined;
+      const entity = semi !== -1 ? ENTITIES.get(window.slice(0, semi)) : undefined;
       if (entity !== undefined) {
         out += entity;
         i += semi + 2;

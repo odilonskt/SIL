@@ -82,6 +82,62 @@ describe('fetchWithTimeout', () => {
     await assertion;
   });
 
+  describe('redirecionamento (nunca segue sozinho)', () => {
+    const redirect = (location: string, status = 302) =>
+      new Response(null, { status, headers: { location } });
+
+    it('3xx para host fora da lista é bloqueado, sem segunda chamada', async () => {
+      fetchSpy.mockResolvedValueOnce(redirect('http://169.254.169.254/latest'));
+      await expect(fetchWithTimeout('https://api.telegram.org/x')).rejects.toThrow(
+        /Destino de saída recusado/,
+      );
+      fetchSpy.mockResolvedValueOnce(redirect('https://evil.example/x'));
+      await expect(fetchWithTimeout('https://api.telegram.org/x')).rejects.toThrow(
+        /Destino de saída recusado/,
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('3xx para host da lista é seguido, e o fetch sempre recebe redirect manual', async () => {
+      const ok = new Response('ok', { status: 200 });
+      fetchSpy.mockResolvedValueOnce(redirect('/y')).mockResolvedValueOnce(ok);
+      const result = await fetchWithTimeout('https://api.telegram.org/x', { redirect: 'follow' });
+      expect(result).toBe(ok);
+      expect(String(fetchSpy.mock.calls[1][0])).toBe('https://api.telegram.org/y');
+      for (const [, init] of fetchSpy.mock.calls) expect(init.redirect).toBe('manual');
+    });
+
+    it('mais de 3 saltos falha', async () => {
+      fetchSpy.mockImplementation(() => Promise.resolve(redirect('/loop')));
+      await expect(fetchWithTimeout('https://api.telegram.org/x')).rejects.toThrow(
+        /redirecionamentos demais/,
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+    });
+
+    it('redirect manual explícito devolve o 3xx ao chamador', async () => {
+      const r = redirect('https://evil.example/x');
+      fetchSpy.mockResolvedValueOnce(r);
+      expect(await fetchWithTimeout('https://api.telegram.org/x', { redirect: 'manual' })).toBe(r);
+    });
+
+    it('303 vira GET sem corpo e Authorization não vai para outro host', async () => {
+      fetchSpy
+        .mockResolvedValueOnce(redirect('https://api.ebay.com/z', 303))
+        .mockResolvedValueOnce(new Response('ok'));
+      await fetchWithTimeout('https://api.telegram.org/x', {
+        method: 'POST',
+        body: 'segredo',
+        headers: { Authorization: 'Bearer t', 'X-A': '1' },
+      });
+      const second = fetchSpy.mock.calls[1][1];
+      expect(second.method).toBe('GET');
+      expect(second.body).toBeUndefined();
+      expect(new Headers(second.headers).has('authorization')).toBe(false);
+      expect(new Headers(second.headers).get('x-a')).toBe('1');
+    });
+  });
+
   it.each([
     ['host fora da lista de APIs oficiais', 'https://exemplo.invalido/x'],
     ['loopback', 'https://127.0.0.1/x'],

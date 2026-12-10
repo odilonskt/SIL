@@ -39,6 +39,51 @@ describe('CredentialCryptoService', () => {
     expect(build().service.decrypt(stored)).toBe('legado');
   });
 
+  it('cifra nova usa o formato v1:iv:tag:dados e abre no round trip', () => {
+    const { service } = build();
+    const stored = service.encrypt('token-v1');
+    expect(stored.split(':')).toHaveLength(4);
+    expect(stored.startsWith('v1:')).toBe(true);
+    expect(service.decrypt(stored)).toBe('token-v1');
+    expect(() => service.decrypt('v1:aa:bb')).toThrow(InternalServerErrorException);
+  });
+
+  describe('rotação (CREDENTIAL_ENCRYPTION_KEY_PREVIOUS)', () => {
+    const OLD = 'old-synthetic-credential-key-0123456789abcdef';
+    const NEW = 'new-synthetic-credential-key-0123456789abcdef';
+    const withKeys = (current: string, previous?: string) =>
+      new CredentialCryptoService({
+        get: (name: string) => (name === 'CREDENTIAL_ENCRYPTION_KEY' ? current : previous),
+      } as never);
+
+    it('a chave antiga abre dado cifrado antes da troca (v1 e legado)', () => {
+      const before = withKeys(OLD).encrypt('segredo');
+      const after = withKeys(NEW, OLD);
+      expect(after.decrypt(before)).toBe('segredo');
+      const [, iv, tag, data] = before.split(':');
+      expect(after.decrypt([iv, tag, data].join(':'))).toBe('segredo');
+    });
+
+    it('a cifra nova usa sempre a chave atual, nunca a anterior', () => {
+      const stored = withKeys(NEW, OLD).encrypt('x');
+      expect(withKeys(NEW).decrypt(stored)).toBe('x');
+      expect(() => withKeys(OLD).decrypt(stored)).toThrow();
+    });
+
+    it('sem a chave antiga configurada o dado antigo não abre, e o erro não cita a chave', () => {
+      const before = withKeys(OLD).encrypt('segredo');
+      let message = '';
+      try {
+        withKeys(NEW).decrypt(before);
+      } catch (e) {
+        message = (e as Error).message;
+      }
+      expect(message).not.toBe('');
+      expect(message).not.toContain(OLD);
+      expect(message).not.toContain(NEW);
+    });
+  });
+
   it('a chave nova (config mudou) deriva de novo e não abre dado da chave antiga', () => {
     const { service, config } = build();
     const stored = service.encrypt('segredo');
