@@ -8,14 +8,22 @@ sempre pode ser disparado à mão em Actions. O environment `production` ainda p
 
 ## O que o workflow faz
 
-1. Valida `NEXT_PUBLIC_API_URL` (`scripts/deploy-frontend.sh`: recusa vazia ou localhost).
-2. Builda as duas imagens (`packages/*/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
-3. Cria uma revisão da task definition atual de cada serviço trocando **só a imagem** (secrets, roles e logs ficam na
-   AWS).
-4. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
-   migração falhar, nada é publicado.
-5. Atualiza o backend, espera ficar estável, depois o frontend; por fim a fumaça (`scripts/smoke-frontend.sh`).
+<!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated-section:v1:b57aa2332dbf0a8fb0ecaadfc47549faee786f87b557865775076120040431ce -->
+
+1. Valida `NEXT_PUBLIC_API_URL` (`scripts/deploy-frontend.sh`: recusa vazia ou localhost).
+2. Publica no ECR as imagens de produção com a tag do SHA do commit. Se a tag já existir, reutiliza a imagem imutável.
+3. Cria uma revisão de cada tarefa com essas imagens. Na [stack enxuta](../infra/terraform/sil-aws/README.md), usa os
+   modelos do Terraform indicados por `ECS_BACKEND_TASK_TEMPLATE` e `ECS_FRONTEND_TASK_TEMPLATE`. Em stacks
+   provisionadas à mão, sem essas variáveis, usa a revisão de cada serviço.
+4. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
+   migração falhar, os serviços mantêm as revisões anteriores.
+5. Atualiza o backend, espera ficar estável, depois o frontend; por fim a fumaça (`scripts/smoke-frontend.sh`).
+   A opção manual **bootstrap** exige que ambos os serviços tenham zero tarefas desejadas e adia a fumaça até a ativação.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 Rollback: `aws ecs update-service --task-definition <revisão anterior>` (as revisões e as imagens antigas ficam).
 Migração que estragou dado: restaurar o snapshot do passo 4.
 
@@ -28,8 +36,15 @@ policy mantendo as últimas ~30 imagens.
 `sts.amazonaws.com`) e uma role `sil-github-deploy` cuja trust policy só aceita
 `repo:odilonskt/SIL:environment:production` na claim `sub`. Permissões mínimas:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:31112aa96d724f658312040640d29787f55fb3762b177b3e95e688ccafc5d066 -->
+
 - `ecr:GetAuthorizationToken` (`*`); push (`ecr:BatchCheckLayerAvailability`, `InitiateLayerUpload`, `UploadLayerPart`,
-  `CompleteLayerUpload`, `PutImage`, `BatchGetImage`) só nos dois repositórios.
+  `CompleteLayerUpload`, `PutImage`, `BatchGetImage`) só nos dois repositórios; para reutilizar tags existentes, conceda também
+  `ecr:DescribeImages` só nos dois repositórios.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `ecs:DescribeServices`, `DescribeTaskDefinition`, `RegisterTaskDefinition`, `RunTask`, `DescribeTasks`,
   `UpdateService` no cluster; `iam:PassRole` **só** para a execution role e a task role das tarefas.
 - `rds:CreateDBSnapshot`, `rds:DescribeDBSnapshots` na instância de produção.

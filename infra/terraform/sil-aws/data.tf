@@ -1,4 +1,4 @@
-# ---- Postgres (a senha do admin fica no Secrets Manager, gerida pela RDS: não passa pelo state) ----
+# ---- Postgres (a senha rotativa do admin só serve para administração; o SIL usa um login próprio) ----
 resource "aws_db_subnet_group" "sil" {
   name       = "sil"
   subnet_ids = data.aws_subnets.default.ids

@@ -64,9 +64,9 @@ resource "aws_iam_role_policy" "backend_efs" {
   })
 }
 
-# ---- Task definitions iniciais (o deploy só troca a imagem; "bootstrap" nunca é puxada com 0 tarefas) ----
+# ---- Modelos do Terraform; o deploy registra as revisões com imagem em famílias separadas. ----
 resource "aws_ecs_task_definition" "backend" {
-  family                   = "sil-backend"
+  family                   = "sil-backend-config"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = 512
@@ -119,7 +119,7 @@ resource "aws_ecs_task_definition" "backend" {
 }
 
 resource "aws_ecs_task_definition" "frontend" {
-  family                   = "sil-frontend"
+  family                   = "sil-frontend-config"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = 256
@@ -177,7 +177,7 @@ resource "aws_ecs_service" "backend" {
 
   depends_on = [aws_lb_listener_rule.api]
 
-  # O workflow de deploy registra revisões novas e atualiza o serviço.
+  # Mantém a revisão publicada até o deploy aplicar o modelo mais recente com uma imagem real.
   lifecycle {
     ignore_changes = [task_definition]
   }
