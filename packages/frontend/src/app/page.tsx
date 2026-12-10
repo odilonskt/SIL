@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { BackToTopButton } from "@/components/home/back-to-top-button";
 import { CtaSection } from "@/components/home/cta-section";
@@ -11,10 +12,12 @@ import { IntegrationsSection } from "@/components/home/integrations-section";
 import { PlansSection } from "@/components/home/plans-section";
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
+import { StickyCta } from "@/components/home/sticky-cta";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export default function Home() {
+export default async function Home() {
+  const nav = await getTranslations("Nav");
   return (
     <>
       <HomeJsonLd />
@@ -29,6 +32,7 @@ export default function Home() {
         <CtaSection />
       </main>
       <SiteFooter />
+      <StickyCta label={nav("ctaPrimary")} />
       <BackToTopButton />
     </>
   );

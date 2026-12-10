@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "기능",
+    "howItWorks": "이용 방법",
     "integrations": "마켓플레이스 및 채널",
     "login": "로그인",
     "register": "회원가입",
@@ -241,7 +242,11 @@
     "errorTitle": "문제가 발생했습니다",
     "errorDescription": "이 페이지를 불러오지 못했습니다. 다시 시도해 주세요.",
     "retry": "다시 시도",
-    "loading": "불러오는 중..."
+    "loading": "불러오는 중...",
+    "loadingStep1": "최고의 특가를 찾는 중…",
+    "loadingStep2": "제휴 링크를 만드는 중…",
+    "loadingStep3": "봇을 준비하는 중…",
+    "loadingStep4": "거의 다 됐어요…"
   },
   "Forms": {
     "emailInvalid": "유효하지 않은 이메일입니다",
@@ -861,7 +866,12 @@
     "navBots": "봇",
     "navMarketplaces": "마켓플레이스",
     "navTopProducts": "인기 상품",
-    "navAutomation": "자동화"
+    "navAutomation": "자동화",
+    "quickLabel": "바로가기",
+    "quickConnectBot": "봇 연결",
+    "quickNewLink": "제휴 링크 만들기",
+    "quickCompose": "게시물 만들기",
+    "quickPlans": "요금제 및 결제"
   },
   "Auth": {
     "common": {

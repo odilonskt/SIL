@@ -17,6 +17,7 @@ export async function SiteHeader() {
   const locale = (await getLocale()) as Locale;
 
   const navLinks = [
+    { href: "/#como-funciona", label: t("howItWorks") },
     { href: "/#recursos", label: t("features") },
     { href: "/#integracoes", label: t("integrations") },
     { href: "/precos", label: t("pricing") },
