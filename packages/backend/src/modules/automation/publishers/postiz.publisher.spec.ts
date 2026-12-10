@@ -16,22 +16,24 @@ describePublisherContract(
 );
 
 describe('PostizPublisher (baseUrl inválida)', () => {
-  it.each(['nao-e-url', 'localhost:3000', 'ftp://x.example'])(
-    'baseUrl %j: falha permanente sem chamar fetch',
-    async (baseUrl) => {
-      const fetchSpy = jest.spyOn(publicTransport, 'fetch');
+  it.each([
+    'nao-e-url',
+    'localhost:3000',
+    'ftp://x.example',
+    `https://x.example/${'a'.repeat(2048)}`,
+  ])('baseUrl %j: falha permanente sem chamar fetch', async (baseUrl) => {
+    const fetchSpy = jest.spyOn(publicTransport, 'fetch');
 
-      const result = await new PostizPublisher().publish(
-        JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x', baseUrl }),
-        { message: 'oferta' },
-      );
+    const result = await new PostizPublisher().publish(
+      JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x', baseUrl }),
+      { message: 'oferta' },
+    );
 
-      expect(result).toMatchObject({ success: false });
-      expect(result.retryable).not.toBe(true);
-      expect(fetchSpy).not.toHaveBeenCalled();
-      fetchSpy.mockRestore();
-    },
-  );
+    expect(result).toMatchObject({ success: false });
+    expect(result.retryable).not.toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
 });
 
 describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
@@ -63,6 +65,19 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     },
   );
+
+  it('baseUrl com exatamente 2048 caracteres passa da checagem de tamanho; 2049 não', async () => {
+    const pad = (n: number) =>
+      'https://postiz.example/' + 'a'.repeat(n - 'https://postiz.example/'.length);
+    fetchSpy.mockResolvedValue({ status: 200, text: async () => '[]', headers: new Headers() });
+
+    await publish(pad(2048));
+    expect(fetchSpy).toHaveBeenCalled();
+
+    fetchSpy.mockClear();
+    await expect(publish(pad(2049))).resolves.toMatchObject({ success: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
   it('host cujo DNS aponta para a rede interna é recusado', async () => {
     lookupSpy.mockResolvedValue([{ address: '192.168.0.10' }]);
