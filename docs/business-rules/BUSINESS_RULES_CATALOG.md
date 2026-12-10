@@ -354,3 +354,12 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-013 | Origem diferente do destino; termo de risco | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-014 | Comissão do link é do usuário (herda BR-MKT-002) | contraditória | `affiliate-links/affiliate-links.service.ts` | P0 | sim |
+
+## Painel admin ([ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md))
+
+Regras da change `add-admin-operations-panel` (2026-12-09), **fora da contagem do resumo acima**. Definições a confirmar pelo dono.
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-ADM-001 | Definição das métricas de clientes (cancelados e conversão indisponíveis) | ausente | `prisma/schema.prisma` (`User`, `Subscription`) | P1 | sim |
+| BR-ADM-002 | Métricas de clientes só ADMIN, auditadas, lista até 50 | ausente | `auth/guards/roles.guard.ts` | P0 | sim |

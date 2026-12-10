@@ -34,6 +34,7 @@ import { globalExceptionFilterProviders } from './modules/shared/filters/global-
 import { SupportModule } from './modules/support/support.module';
 import { TelegramBotModule } from './modules/telegram-bot/telegram-bot.module';
 import { UsersModule } from './modules/users/users.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { validateEnv } from './config/env.schema';
 
 @Module({
@@ -115,6 +116,7 @@ import { validateEnv } from './config/env.schema';
     SupportModule,
     NotificationsModule,
     UsersModule,
+    AdminModule,
     LegalModule,
     TelegramBotModule,
     DiscordBotModule,

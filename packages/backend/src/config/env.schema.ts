@@ -175,6 +175,8 @@ const envObjectSchema = z.object({
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
   // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).
   AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  // Cache dos agregados de métricas de clientes do admin (BR-ADM-002); a lista nunca é cacheada.
+  ADMIN_METRICS_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(600).default(60),
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),

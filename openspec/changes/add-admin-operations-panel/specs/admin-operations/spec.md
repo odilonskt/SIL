@@ -184,3 +184,65 @@ vazio, de carregamento e de erro reais, e ter todos os textos nos 7 idiomas (`ar
 #### Scenario: sem cor hexadecimal fixa
 - **WHEN** os componentes novos são verificados
 - **THEN** não há hex nem classe de cor fora dos tokens
+
+### Requirement: Métricas de clientes (fase "clientes", #813)
+O sistema SHALL expor somente ao `ADMIN` as métricas de clientes de `BR-ADM-001` (a confirmar pelo dono: total, novos,
+ativos, inativos, por plano) e uma lista paginada com busca e filtros. `period` SHALL ser 7, 30 ou 90 e `limit` no
+máximo 50, senão 400. As contagens SHALL ser agregadas no banco; só os agregados PODEM ser cacheados (TTL curto), nunca
+a lista. Toda consulta SHALL gerar `AuditLog` sem e-mail nem termo de busca, e a lista SHALL usar `select` explícito.
+
+#### Scenario: só ADMIN
+- **WHEN** `USER`, `SUPPORT` ou `ANALYST` chamam `GET admin/customers/metrics` ou `GET admin/customers`
+- **THEN** a resposta é 403 e nenhum dado é devolvido
+
+#### Scenario: período validado
+- **WHEN** o ADMIN pede `period=15`
+- **THEN** a resposta é 400; com `period=30` a resposta é 200
+
+#### Scenario: contagens corretas
+- **GIVEN** 5 `USER`, 1 com `isActive=false`, 2 criados nos últimos 7 dias
+- **WHEN** o ADMIN consulta com `period=7`
+- **THEN** total 5, ativos 4, inativos 1, novos 2
+
+#### Scenario: por plano
+- **GIVEN** 2 assinaturas ACTIVE no tier PRO e 1 cliente sem assinatura ativa
+- **WHEN** o ADMIN consulta
+- **THEN** PRO mostra 2 e "sem plano ativo" mostra 1
+
+#### Scenario: limite da lista
+- **WHEN** o ADMIN pede `limit=51`
+- **THEN** a resposta é 400; `limit=50` devolve no máximo 50 itens com total e página
+
+#### Scenario: busca sem vazar
+- **WHEN** o ADMIN busca por parte do e-mail
+- **THEN** a lista traz só os campos do `select` (sem `password`) e o `AuditLog` não contém o termo buscado
+
+#### Scenario: auditoria
+- **WHEN** o ADMIN consulta métricas ou lista
+- **THEN** existe um `AuditLog` com o `userId` do admin e `entity` de métricas de clientes
+
+#### Scenario: cache só de agregados
+- **GIVEN** duas consultas de métricas dentro do TTL
+- **WHEN** um cliente é desativado entre elas e a lista é consultada
+- **THEN** a lista reflete a mudança na hora e as métricas só após o TTL
+
+#### Scenario: estados do front
+- **WHEN** a tela carrega, falha ou não tem clientes
+- **THEN** mostra carregando, erro com nova tentativa e estado vazio real, com foco e teclado acessíveis
+
+### Requirement: Cancelados e conversão teste→pago indisponíveis até definição do dono
+O sistema SHALL NOT calcular "clientes cancelados" nem "conversão teste→pago" até o dono definir a regra
+(`Subscription.cancelAtPeriodEnd`/`canceledAt` não são gravados, #102; não há campo de teste no schema). A API SHALL
+devolver essas métricas com `available: false` e valor `null`, e a UI SHALL mostrar "indisponível", nunca 0.
+
+#### Scenario: métrica indisponível
+- **WHEN** o ADMIN consulta as métricas
+- **THEN** `cancelled` e `trialToPaidConversion` vêm `null` com `available: false` e a tela mostra "indisponível", não "0"
+
+### Requirement: Fases futuras do painel de clientes
+As fases "região" (#815) e "marketplaces/canais" (#817) SHALL ser tratadas como futuras: fora desta entrega, cada uma
+com delta próprio.
+
+#### Scenario: fora de escopo
+- **WHEN** a entrega da fase "clientes" é revisada
+- **THEN** não há rota, tela nem migration de região ou de marketplaces/canais
