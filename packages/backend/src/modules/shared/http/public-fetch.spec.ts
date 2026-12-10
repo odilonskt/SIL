@@ -83,7 +83,11 @@ describe('fetchPublic (SSRF, alerta #19)', () => {
 
   describe('transporte https', () => {
     const fakeRequest = (chunks: Buffer[], status = 200, headers = {}) =>
-      (https.request as unknown as jest.Mock).mockImplementationOnce(((_url: unknown, options: unknown, cb: unknown) => {
+      (https.request as unknown as jest.Mock).mockImplementationOnce(((
+        _url: unknown,
+        options: unknown,
+        cb: unknown,
+      ) => {
         const req = new EventEmitter() as EventEmitter & { end: () => void };
         req.end = () => {
           const res = Object.assign(Readable.from(chunks), {

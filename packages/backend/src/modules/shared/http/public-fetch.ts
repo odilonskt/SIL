@@ -1,7 +1,12 @@
 import { request } from 'node:https';
 import { LookupFunction, isIP } from 'node:net';
 import { Readable } from 'node:stream';
-import { EgressBlockedError, assertSafeEgressUrl, egressDns, isBlockedAddress } from './egress-guard';
+import {
+  EgressBlockedError,
+  assertSafeEgressUrl,
+  egressDns,
+  isBlockedAddress,
+} from './egress-guard';
 import { resolveFetchTimeoutMs } from './fetch-with-timeout';
 
 /**
@@ -25,7 +30,10 @@ export const guardedLookup: LookupFunction = (hostname, options, callback) => {
   egressDns.lookup(hostname).then(
     (addresses) => {
       if (addresses.length === 0 || addresses.some((a) => isBlockedAddress(a.address))) {
-        callback(new EgressBlockedError('endereço privado ou reservado') as NodeJS.ErrnoException, '');
+        callback(
+          new EgressBlockedError('endereço privado ou reservado') as NodeJS.ErrnoException,
+          '',
+        );
         return;
       }
       const list = addresses.map((a) => ({ address: a.address, family: isIP(a.address) }));
