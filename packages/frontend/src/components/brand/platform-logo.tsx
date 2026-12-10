@@ -12,6 +12,10 @@ interface PlatformLogoProps {
   readonly withName?: boolean;
   /** Versão monocromática e apagada (item desabilitado ou pausado). */
   readonly muted?: boolean;
+  /** Sem `withName`, mas com o nome já escrito em outro texto ao lado: o logo fica fora do leitor de tela. */
+  readonly decorative?: boolean;
+  /** Nome a mostrar, quando a tela usa um rótulo próprio (ex.: "Instagram" em vez de "Instagram (Meta)"). */
+  readonly label?: string;
 }
 
 function PlatformLogo({
@@ -20,11 +24,12 @@ function PlatformLogo({
   size = 24,
   withName = false,
   muted = false,
-}: Readonly<PlatformLogoProps & { name: string; src: string | null }>) {
+  decorative = false,
+}: Readonly<Omit<PlatformLogoProps, "label"> & { name: string; src: string | null }>) {
   return withName ? (
     <BrandLabel name={name} src={src} size={size} muted={muted} />
   ) : (
-    <BrandMark name={name} src={src} size={size} muted={muted} decorative={false} />
+    <BrandMark name={name} src={src} size={size} muted={muted} decorative={decorative} />
   );
 }
 
@@ -41,11 +46,12 @@ function labelOf(labels: Readonly<Record<string, string>>, value: string): strin
 /** Logo da loja, ponto único de uso nas telas. Aceita o valor cru da API (ex.: `"SHOPEE"`). */
 export function MarketplaceLogo({
   marketplace,
+  label,
   ...props
 }: Readonly<PlatformLogoProps & { marketplace: string }>) {
   return (
     <PlatformLogo
-      name={labelOf(MARKETPLACE_LABEL, marketplace)}
+      name={label ?? labelOf(MARKETPLACE_LABEL, marketplace)}
       src={marketplaceLogoSrc(marketplace)}
       {...props}
     />
@@ -55,11 +61,12 @@ export function MarketplaceLogo({
 /** Logo do canal (Telegram, Discord, WhatsApp...), ponto único de uso nas telas. */
 export function ChannelLogo({
   platform,
+  label,
   ...props
 }: Readonly<PlatformLogoProps & { platform: string }>) {
   return (
     <PlatformLogo
-      name={labelOf(CHANNEL_LABEL, platform)}
+      name={label ?? labelOf(CHANNEL_LABEL, platform)}
       src={channelLogoSrc(platform)}
       {...props}
     />

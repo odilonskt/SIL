@@ -8,6 +8,9 @@ ou endosso. A logo do SIL tem regras próprias em `../LOGO_ACCESSIBILITY_GUIDE.m
 - Um só ponto de uso: `MarketplaceLogo` e `ChannelLogo` (`src/components/brand/platform-logo.tsx`).
   O mapa de arquivos fica em `src/components/brand/brand-logos.ts`. Não aponte para estes arquivos em outro lugar.
 - Tamanhos fixos (16, 24, 32 e 48 px), para não haver salto de layout.
+- Em 16 e 24 px só funciona logo **quadrado** (ícone, como o do app da empresa). Logo com o nome escrito por
+  extenso (ex.: `amazon.svg`, `mercado-livre.svg`) vira um risco ilegível nesses tamanhos: por isso as telas ainda não
+  mostram logo de loja em etiqueta ou seletor. Ao buscar o arquivo novo, traga a versão quadrada.
 - Com o nome escrito ao lado (`withName`), o logo é decorativo. Sozinho, ele é anunciado com o nome da empresa.
 - `muted` dá a versão monocromática e apagada, para item desabilitado ou pausado.
 - Loja ou canal sem arquivo (valor `null` no mapa) mostra a inicial num quadrado neutro, nunca uma imagem quebrada.
