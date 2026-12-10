@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,9 @@ export function usePlanLabel() {
   const t = useTranslations("AdminCustomers");
   const names = useTranslations("AdminCustomers.planNames");
   return (tier: string | null): string => {
-    if (!tier || tier === "NONE") return t("noPlan");
+    if (!tier || tier === "NONE") {
+      return t("noPlan");
+    }
     // has() só aceita as chaves conhecidas; o tipo não cobre código vindo da API.
     return names.has(tier as never) ? names(tier as never) : tier;
   };
@@ -49,11 +51,11 @@ function MetricCard({
   label,
   definition,
   value,
-}: {
+}: Readonly<{
   label: string;
   definition: string;
   value: string;
-}) {
+}>) {
   return (
     <Card>
       <CardContent className="space-y-1 p-4">
@@ -120,7 +122,7 @@ export function CustomerMetricsSection() {
           </select>
         </label>
       </div>
-      {error ? (
+      {error && (
         <Alert variant="destructive" role="alert">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             {error}
@@ -129,7 +131,8 @@ export function CustomerMetricsSection() {
             </Button>
           </AlertDescription>
         </Alert>
-      ) : !data ? (
+      )}
+      {!error && !data && (
         <div
           className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           role="status"
@@ -139,7 +142,8 @@ export function CustomerMetricsSection() {
             <Skeleton key={i} className="h-28 w-full" />
           ))}
         </div>
-      ) : (
+      )}
+      {!error && data && (
         <div aria-busy={busy} className={busy ? "space-y-3 opacity-60" : "space-y-3"}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <MetricCard label={t("total")} definition={t("totalDef")} value={String(data.total)} />
@@ -148,7 +152,11 @@ export function CustomerMetricsSection() {
               definition={t("newSignupsDef", { days: data.period })}
               value={String(data.newSignups)}
             />
-            <MetricCard label={t("active")} definition={t("activeDef")} value={String(data.active)} />
+            <MetricCard
+              label={t("active")}
+              definition={t("activeDef")}
+              value={String(data.active)}
+            />
             <MetricCard
               label={t("inactive")}
               definition={t("inactiveDef")}

@@ -15,7 +15,10 @@ import {
 export const METRICS_PERIODS = [7, 30, 90] as const;
 export type MetricsPeriod = (typeof METRICS_PERIODS)[number];
 // Derivada do enum do Prisma para não divergir quando um tier novo for criado.
-export const CUSTOMER_PLAN_FILTERS: readonly CustomerPlanFilter[] = [...Object.values(PlanTier), 'NONE'];
+export const CUSTOMER_PLAN_FILTERS: readonly CustomerPlanFilter[] = [
+  ...Object.values(PlanTier),
+  'NONE',
+];
 export type CustomerPlanFilter = PlanTier | 'NONE';
 export const CUSTOMER_STATUS_FILTERS = ['active', 'inactive'] as const;
 export type CustomerStatusFilter = (typeof CUSTOMER_STATUS_FILTERS)[number];

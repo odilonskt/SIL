@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -19,7 +25,10 @@ class FakeAuth implements CanActivate {
 
 describe('admin/customers através do RolesGuard real', () => {
   let app: INestApplication;
-  const svc = { getMetrics: jest.fn().mockResolvedValue({}), list: jest.fn().mockResolvedValue({}) };
+  const svc = {
+    getMetrics: jest.fn().mockResolvedValue({}),
+    list: jest.fn().mockResolvedValue({}),
+  };
   const roles: Record<string, string> = { u: 'USER', s: 'SUPPORT', n: 'ANALYST', a: 'ADMIN' };
 
   beforeAll(async () => {
@@ -41,7 +50,9 @@ describe('admin/customers através do RolesGuard real', () => {
     }).compile();
     app = mod.createNestApplication();
     app.useGlobalGuards(new FakeAuth());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
+    );
     await app.init();
   });
   afterAll(() => app.close());
@@ -50,11 +61,14 @@ describe('admin/customers através do RolesGuard real', () => {
   it.each(paths)('%s sem token = 401', async (p) => {
     await request(app.getHttpServer()).get(p).expect(401);
   });
-  it.each(paths.flatMap((p) => ['u', 's', 'n'].map((r) => [p, r])))('%s com %s = 403', async (p, r) => {
-    await request(app.getHttpServer()).get(p).set('Authorization', `Bearer ${r}`).expect(403);
-    expect(svc.getMetrics).not.toHaveBeenCalled();
-    expect(svc.list).not.toHaveBeenCalled();
-  });
+  it.each(paths.flatMap((p) => ['u', 's', 'n'].map((r) => [p, r])))(
+    '%s com %s = 403',
+    async (p, r) => {
+      await request(app.getHttpServer()).get(p).set('Authorization', `Bearer ${r}`).expect(403);
+      expect(svc.getMetrics).not.toHaveBeenCalled();
+      expect(svc.list).not.toHaveBeenCalled();
+    },
+  );
   it.each(paths)('%s ADMIN = 200', async (p) => {
     await request(app.getHttpServer()).get(p).set('Authorization', 'Bearer a').expect(200);
   });

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { useFormatter, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -54,18 +54,30 @@ const selectClass =
 export function sanitizeFilters(sp: URLSearchParams): Record<string, string> {
   const out: Record<string, string> = {};
   const search = sp.get("search")?.trim();
-  if (search) out.search = search.slice(0, 100);
+  if (search) {
+    out.search = search.slice(0, 100);
+  }
   const plan = sp.get("plan");
-  if (plan && TIERS.includes(plan)) out.plan = plan;
+  if (plan && TIERS.includes(plan)) {
+    out.plan = plan;
+  }
   const status = sp.get("status");
-  if (status === "active" || status === "inactive") out.status = status;
+  if (status === "active" || status === "inactive") {
+    out.status = status;
+  }
   let from = sp.get("signupFrom");
   let to = sp.get("signupTo");
   from = from && DATE_RE.test(from) ? from : null;
   to = to && DATE_RE.test(to) ? to : null;
-  if (from && to && from > to) [from, to] = [to, from];
-  if (from) out.signupFrom = from;
-  if (to) out.signupTo = to;
+  if (from && to && from > to) {
+    [from, to] = [to, from];
+  }
+  if (from) {
+    out.signupFrom = from;
+  }
+  if (to) {
+    out.signupTo = to;
+  }
   return out;
 }
 
@@ -188,7 +200,7 @@ export function CustomerListSection() {
       </form>
 
       <div aria-live="polite" aria-busy={busy} className={busy && data ? "opacity-60" : undefined}>
-        {error ? (
+        {error && (
           <Alert variant="destructive" role="alert">
             <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
               {error}
@@ -197,13 +209,15 @@ export function CustomerListSection() {
               </Button>
             </AlertDescription>
           </Alert>
-        ) : !data ? (
+        )}
+        {!error && !data && (
           <div className="space-y-2" role="status" aria-label={t("loading")}>
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-14 w-full" />
             ))}
           </div>
-        ) : data.items.length === 0 ? (
+        )}
+        {!error && data?.items.length === 0 && (
           <Card>
             <CardContent className="space-y-3 p-6 text-center">
               <p className="text-sm text-muted-foreground">
@@ -224,7 +238,8 @@ export function CustomerListSection() {
               )}
             </CardContent>
           </Card>
-        ) : (
+        )}
+        {!error && data && data.items.length > 0 && (
           <ul className="space-y-2">
             {data.items.map((c) => (
               <li key={c.id}>

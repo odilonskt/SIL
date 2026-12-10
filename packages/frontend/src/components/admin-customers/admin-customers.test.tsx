@@ -11,7 +11,9 @@ let mockQuery = "";
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
-  default: { get: (url: string, config: { params: Record<string, unknown> }) => mockGet(url, config) },
+  default: {
+    get: (url: string, config: { params: Record<string, unknown> }) => mockGet(url, config),
+  },
 }));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -69,7 +71,9 @@ describe("CustomerListSection", () => {
         params: { page: 2, limit: 20, search: "ana", plan: "NONE", status: "active" },
       })
     );
-    expect(await screen.findByText("Nenhum cliente encontrado com esses filtros.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Nenhum cliente encontrado com esses filtros.")
+    ).toBeInTheDocument();
   });
 
   it("grava o filtro na URL e volta para a página 1", async () => {
@@ -103,7 +107,14 @@ describe("CustomerListSection", () => {
     mockGet.mockResolvedValue({
       data: {
         items: [
-          { id: "1", name: "<b>Ana</b>", email: "a@x.com", isActive: true, createdAt: "2026-01-01T00:00:00Z", plan: null },
+          {
+            id: "1",
+            name: "<b>Ana</b>",
+            email: "a@x.com",
+            isActive: true,
+            createdAt: "2026-01-01T00:00:00Z",
+            plan: null,
+          },
         ],
         total: 1,
         page: 1,

@@ -1,6 +1,15 @@
 "use client";
 
-import { Activity, BarChart3, Bot, LayoutDashboard, LifeBuoy, Package, Ticket, Users } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  Bot,
+  LayoutDashboard,
+  LifeBuoy,
+  Package,
+  Ticket,
+  Users,
+} from "lucide-react";
 
 import { SectionSidebar } from "./section-sidebar";
 
