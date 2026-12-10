@@ -66,6 +66,19 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
     },
   );
 
+  it('baseUrl com exatamente 2048 caracteres passa da checagem de tamanho; 2049 não', async () => {
+    const pad = (n: number) =>
+      'https://postiz.example/' + 'a'.repeat(n - 'https://postiz.example/'.length);
+    fetchSpy.mockResolvedValue({ status: 200, text: async () => '[]', headers: new Headers() });
+
+    await publish(pad(2048));
+    expect(fetchSpy).toHaveBeenCalled();
+
+    fetchSpy.mockClear();
+    await expect(publish(pad(2049))).resolves.toMatchObject({ success: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('host cujo DNS aponta para a rede interna é recusado', async () => {
     lookupSpy.mockResolvedValue([{ address: '192.168.0.10' }]);
 
