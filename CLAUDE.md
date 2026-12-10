@@ -63,6 +63,8 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 - LGPD in code (rights, export and deletion, consent records, retention): delegate to `privacidade` (skill `lgpd-docs`);
   legal decisions stay with the owner and a lawyer. E-mail sending, unsubscribe, bounce: `email` (skill `email-docs`).
 - LLM features (prompts, sanitization, model calls, token limits): delegate to `ia` (skill `ia-docs`).
+- The dashboard chatbot agent (tool-calling loop, tool registry, guided conversation scripts, chat evals and launch scripts,
+  epic #686): delegate to `chatbot`; then `seguranca`, `security` and `qa`.
 - Adding, upgrading or removing a lib, refreshing the technology docs, or a supply-chain check (install scripts, typosquats,
   non-registry sources): delegate to `dependencias` (skill `fluxo-dependencias`); `BLOCKED` stops the PR. CI repeats it (`deps-guard.yml`).
 - Area flows that route the agents in order: skills `fluxo-backend`, `fluxo-frontend`, `fluxo-canais`, `fluxo-ia`, `fluxo-infra`,
