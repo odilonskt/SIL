@@ -15,9 +15,9 @@ describe("cliente tipado do dashboard", () => {
   afterEach(() => get.mockRestore());
 
   it.each([
-    ["getUserStats", () => getUserStats(), "/analytics/stats"],
-    ["getClicksByMarketplace", () => getClicksByMarketplace(), "/analytics/clicks-by-marketplace"],
-    ["getTopProducts", () => getTopProducts(), "/analytics/top-products"],
+    ["getUserStats", () => getUserStats(), "/analytics/stats", { params: { days: undefined } }],
+    ["getClicksByMarketplace", () => getClicksByMarketplace(), "/analytics/clicks-by-marketplace", { params: { days: undefined } }],
+    ["getTopProducts", () => getTopProducts(), "/analytics/top-products", { params: { days: undefined } }],
     [
       "getAutomationPipelineSummary",
       () => getAutomationPipelineSummary(),
