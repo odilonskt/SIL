@@ -11,6 +11,18 @@ const base = {
 };
 
 describe('validateEnv', () => {
+  describe('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS', () => {
+    it('vazia vira undefined e curta é recusada', () => {
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBeUndefined();
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
+      );
+    });
+  });
+
   describe('CREDENTIAL_ENCRYPTION_KEY', () => {
     it.each([undefined, ''])('ausente (%j) em produção falha citando a variável', (value) => {
       const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };

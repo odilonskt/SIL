@@ -165,10 +165,19 @@ const envObjectSchema = z.object({
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
   // Cifra credenciais de canais, tag de afiliado e segredo TOTP em repouso. Obrigatória em produção;
-  // gere com: openssl rand -hex 32. Sem versão: trocar a chave invalida o que já foi gravado (BR-SEC-009).
+  // gere com: openssl rand -hex 32. Formato v1; para trocar a chave, ponha a antiga em CREDENTIAL_ENCRYPTION_KEY_PREVIOUS (BR-SEC-009).
   CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
     emptyToUndefined,
     z.string().min(32, 'CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
+  // Rotação: chave anterior, só para abrir dado cifrado antes da troca (a cifra nova usa sempre a atual).
+  // Remova depois de recifrar tudo ou de os dados antigos expirarem.
+  CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .min(32, 'CREDENTIAL_ENCRYPTION_KEY_PREVIOUS deve ter pelo menos 32 caracteres')
+      .optional(),
   ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),

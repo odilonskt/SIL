@@ -132,9 +132,52 @@ export async function fetchWithTimeout(
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
   });
 
+  // `redirect: 'manual'` explícito devolve o 3xx ao chamador; qualquer outro valor ('follow' incluso) é ignorado: o
+  // helper nunca deixa o `fetch` seguir sozinho, ele mesmo revalida cada `Location` contra a lista oficial.
+  const returnRedirects = init?.redirect === 'manual';
+
   try {
-    return await Promise.race([fetch(input, { ...init, signal }), abortRejection]);
+    let url = new URL(String(input));
+    let hopInit: RequestInit = { ...init, signal, redirect: 'manual' };
+    for (let hop = 0; ; hop++) {
+      const response = await Promise.race([fetch(url, hopInit), abortRejection]);
+      if (returnRedirects || !REDIRECT_STATUSES.has(response.status)) return response;
+      const location = response.headers.get('location');
+      if (!location) return response;
+      if (hop >= MAX_REDIRECT_HOPS) {
+        throw new EgressBlockedError('redirecionamentos demais');
+      }
+      await response.body?.cancel().catch(() => undefined);
+      const next = new URL(location, url);
+      assertOfficialApiUrl(next);
+      hopInit = nextHopInit(hopInit, response.status, url, next);
+      url = next;
+    }
   } finally {
     clearTimeout(timer);
   }
+}
+
+const MAX_REDIRECT_HOPS = 3;
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+
+/** Regras do fetch: 303 (e 301/302 de POST) viram GET sem corpo; credencial não atravessa para outro host. */
+function nextHopInit(init: RequestInit, status: number, from: URL, to: URL): RequestInit {
+  const next: RequestInit = { ...init };
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (status === 303 || ((status === 301 || status === 302) && method === 'POST')) {
+    next.method = method === 'HEAD' ? 'HEAD' : 'GET';
+    delete next.body;
+  }
+  if (from.host !== to.host && init.headers) {
+    // Só content-type e accept atravessam: x-api-key, x-tts-access-token, cookie e afins ficam no host de origem.
+    const original = new Headers(init.headers);
+    const headers = new Headers();
+    for (const name of ['content-type', 'accept']) {
+      const value = original.get(name);
+      if (value) headers.set(name, value);
+    }
+    next.headers = headers;
+  }
+  return next;
 }

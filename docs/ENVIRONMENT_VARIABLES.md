@@ -28,7 +28,8 @@ projeto-feedback-prod/
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
 | `LOG_PII_HMAC_KEY` | Chave (32+ caracteres) do HMAC que pseudonimiza o destinatário em log e jobId de e-mail; obrigatória em produção | `openssl rand -hex 32` |
-| `CREDENTIAL_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra em repouso credenciais de canais, tag de afiliado e segredo TOTP; obrigatória em produção. Sem versão: trocar a chave invalida o que já foi gravado | `openssl rand -hex 32` |
+| `CREDENTIAL_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra em repouso credenciais de canais, tag de afiliado e segredo TOTP; obrigatória em produção. Formato `v1:iv:tag:dados` (o legado `iv:tag:dados` ainda abre). Para trocar a chave, mova a antiga para `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` | `openssl rand -hex 32` |
+| `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` | Opcional, só durante a rotação: chave anterior (32+ caracteres), usada apenas para abrir dado cifrado antes da troca; a cifra nova usa sempre a atual. Remova depois que o dado antigo for recifrado ou expirar (não há script de recifra) | mesma chave que era a atual |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco
