@@ -174,6 +174,17 @@ export class BaileysSessionManager {
     };
   }
 
+  /** Entrega o evento ao ouvinte do usuário: ouvinte tipado do mapa (nunca método por nome); evento fora do formato é ignorado. */
+  dispatchMessages(userId: string, event: MessagesUpsert): void {
+    if (!Array.isArray(event?.messages)) {
+      return;
+    }
+    const listener = this.messageListeners.get(userId);
+    if (typeof listener === 'function') {
+      listener(event);
+    }
+  }
+
   private async open(userId: string, session: Session): Promise<void> {
     const baileys = await (this.lib ??= importEsm('baileys'));
     const store = this.store(userId);
@@ -186,7 +197,7 @@ export class BaileysSessionManager {
     });
     session.sock = sock;
     sock.ev.on('creds.update', () => void saveCreds());
-    sock.ev.on('messages.upsert', (event) => this.messageListeners.get(userId)?.(event));
+    sock.ev.on('messages.upsert', (event) => this.dispatchMessages(userId, event));
     sock.ev.on('connection.update', (update) => {
       if (update.qr) {
         session.qr = update.qr;

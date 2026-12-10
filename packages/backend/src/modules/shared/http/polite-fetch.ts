@@ -1,5 +1,5 @@
 import { EgressBlockedError, assertSafeEgressUrl } from './egress-guard';
-import { fetchWithTimeout } from './fetch-with-timeout';
+import { fetchPublic } from './public-fetch';
 import { isAllowedByRobots } from './robots';
 
 /**
@@ -114,11 +114,15 @@ async function readPage(url: URL, options: PoliteOptions, signal: AbortSignal): 
 async function get(first: URL, options: PoliteOptions, signal: AbortSignal): Promise<Response> {
   let url = first;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const response = await fetchWithTimeout(url, {
-      redirect: 'manual',
-      headers: { 'User-Agent': options.userAgent, Accept: options.accept },
-      signal,
-    });
+    const response = await fetchPublic(
+      url,
+      {
+        headers: { 'User-Agent': options.userAgent, Accept: options.accept },
+        signal,
+      },
+      // Teto duro acima do limite de leitura de `readText`, que é quem classifica TOO_LARGE.
+      { maxBytes: Math.max(options.maxBytes, ROBOTS_MAX_BYTES) * 2 },
+    );
     if (!REDIRECT_STATUS.has(response.status)) {
       return response;
     }

@@ -20,7 +20,7 @@ describe('fetchWithTimeout', () => {
   it('aborta a chamada quando o destino nunca responde', async () => {
     fetchSpy.mockImplementation(() => new Promise(() => {}));
 
-    const result = fetchWithTimeout('https://exemplo.invalido', undefined, 1000);
+    const result = fetchWithTimeout('https://api.telegram.org/x', undefined, 1000);
     const assertion = expect(result).rejects.toBeDefined();
 
     await jest.advanceTimersByTimeAsync(1000);
@@ -31,7 +31,7 @@ describe('fetchWithTimeout', () => {
     const response = new Response('ok', { status: 200 });
     fetchSpy.mockImplementation(() => Promise.resolve(response));
 
-    const result = await fetchWithTimeout('https://exemplo.invalido', undefined, 1000);
+    const result = await fetchWithTimeout('https://api.telegram.org/x', undefined, 1000);
 
     expect(result).toBe(response);
   });
@@ -41,7 +41,7 @@ describe('fetchWithTimeout', () => {
     configureFetchTimeout(2000);
 
     try {
-      const result = fetchWithTimeout('https://exemplo.invalido');
+      const result = fetchWithTimeout('https://api.telegram.org/x');
       const assertion = expect(result).rejects.toBeDefined();
 
       await jest.advanceTimersByTimeAsync(2000);
@@ -56,7 +56,7 @@ describe('fetchWithTimeout', () => {
     const controller = new AbortController();
 
     const result = fetchWithTimeout(
-      'https://exemplo.invalido',
+      'https://api.telegram.org/x',
       { signal: controller.signal },
       10_000,
     );
@@ -75,10 +75,25 @@ describe('fetchWithTimeout', () => {
   it('sem signal do chamador, o timeout interno do helper ainda aborta a chamada', async () => {
     fetchSpy.mockImplementation(() => new Promise(() => {}));
 
-    const result = fetchWithTimeout('https://exemplo.invalido', {}, 500);
+    const result = fetchWithTimeout('https://api.telegram.org/x', {}, 500);
     const assertion = expect(result).rejects.toBeDefined();
 
     await jest.advanceTimersByTimeAsync(500);
     await assertion;
+  });
+
+  it.each([
+    ['host fora da lista de APIs oficiais', 'https://exemplo.invalido/x'],
+    ['loopback', 'https://127.0.0.1/x'],
+    ['metadata da nuvem', 'https://169.254.169.254/latest/meta-data'],
+    ['IPv6 loopback', 'https://[::1]/x'],
+    ['http puro', 'http://api.telegram.org/x'],
+    ['credencial embutida', 'https://u:p@api.telegram.org/x'],
+    ['porta fora do padrão', 'https://api.telegram.org:8443/x'],
+    ['subdomínio parecido', 'https://api.telegram.org.evil.example/x'],
+    ['URL inválida', 'não é url'],
+  ])('recusa %s sem chamar fetch', async (_label, url) => {
+    await expect(fetchWithTimeout(url)).rejects.toThrow(/Destino de saída recusado/);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

@@ -7,9 +7,8 @@ import { BlockList, isIP } from 'node:net';
  * cair em rede privada, loopback, link-local (inclui o metadata da nuvem, 169.254.169.254) ou faixa reservada.
  * Quem chama usa `redirect: 'manual'`, senão um 3xx levaria a requisição para dentro da rede.
  *
- * shortcut: o DNS é checado antes do `fetch`, que resolve de novo; um host com DNS de TTL zero pode trocar o IP entre
- * as duas consultas (rebinding). Fechar isso exige validar no `lookup` da própria conexão (agente `node:https` ou
- * `undici` declarado como dependência). Faça isso antes de abrir hosts arbitrários a mais integrações.
+ * Esta checagem sozinha deixa a janela do DNS rebinding (o `fetch` resolve de novo); quem faz a requisição usa
+ * `fetchPublic` (`public-fetch.ts`), que repete a validação no `lookup` da conexão.
  */
 export class EgressBlockedError extends Error {
   constructor(reason: string) {

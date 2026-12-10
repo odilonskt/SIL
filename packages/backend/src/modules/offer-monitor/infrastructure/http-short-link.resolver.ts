@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { MarketplaceProviderRegistry } from '../../marketplace/marketplace-provider.registry';
 import { assertSafeEgressUrl } from '../../shared/http/egress-guard';
-import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
+import { fetchPublic } from '../../shared/http/public-fetch';
 import { ShortLinkResolver } from '../domain/monitor.ports';
 
 const MAX_REDIRECTS = 3;
@@ -22,10 +22,7 @@ export class HttpShortLinkResolver extends ShortLinkResolver {
     try {
       let url = await assertSafeEgressUrl(raw);
       for (let hop = 0; hop < MAX_REDIRECTS; hop += 1) {
-        const response = await fetchWithTimeout(url, {
-          redirect: 'manual',
-          headers: { 'User-Agent': 'SILBot/1.0' },
-        });
+        const response = await fetchPublic(url, { headers: { 'User-Agent': 'SILBot/1.0' } });
         void response.body?.cancel();
         const location = REDIRECT_STATUS.has(response.status)
           ? response.headers.get('location')

@@ -7,6 +7,7 @@ import { TelegramPublisher } from './telegram.publisher';
 import { VkPublisher } from './vk.publisher';
 import { WeChatPublisher } from './wechat.publisher';
 import { WeiboPublisher } from './weibo.publisher';
+import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
 import { WhatsAppPublisher } from './whatsapp.publisher';
 import { XPublisher } from './x.publisher';
@@ -45,6 +46,10 @@ const payload = { message: 'Oferta', imageUrl: 'https://img.test/a.png' };
 // Sem DNS real nos testes: o guard de saída (#28) consulta o host da imagem do Weibo.
 beforeEach(() => {
   jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+  // imagem pública do Weibo sai pelo transporte guardado: nos testes cai no mesmo fetch simulado
+  jest
+    .spyOn(publicTransport, 'fetch')
+    .mockImplementation(((u: string, i: object) => global.fetch(u, i)) as never);
 });
 
 describe.each(publishers)('QA publisher %s', (_name, publisher, cred) => {
@@ -315,7 +320,7 @@ describe('QA2 correções da rodada 2', () => {
       payload,
     );
     expect(r.success).toBe(true);
-    expect(spy.mock.calls[0][0]).toBe('https://postiz.example:5000/api/posts');
+    expect(String(spy.mock.calls[0][0])).toBe('https://postiz.example:5000/api/posts');
   });
 
   const goodX = { consumerKey: 'a', consumerSecret: 'b', accessToken: 'c', accessTokenSecret: 'd' };

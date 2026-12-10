@@ -27,6 +27,8 @@ projeto-feedback-prod/
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
+| `LOG_PII_HMAC_KEY` | Chave (32+ caracteres) do HMAC que pseudonimiza o destinatário em log e jobId de e-mail; obrigatória em produção | `openssl rand -hex 32` |
+| `CREDENTIAL_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra em repouso credenciais de canais, tag de afiliado e segredo TOTP; obrigatória em produção. Sem versão: trocar a chave invalida o que já foi gravado | `openssl rand -hex 32` |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco
@@ -103,7 +105,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Tolerância (segundos, 30 a 3600) entre o timestamp assinado do webhook e o relógio do servidor | `300` |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
-| `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |
+| `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`). No `docker-compose.prod.yml` o padrão é `1`; no staging continua `0` (porta publicada em todas as interfaces) | `0` |
 | `EMAIL_PROVIDER` | Nome do `EmailProvider` resolvido pelo `EmailProviderRegistry` para a fila `email-outbound`; único valor aceito hoje é `smtp` (ponto de extensão para o provedor com API oficial da issue #161, ainda não decidido) | `smtp` |
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que

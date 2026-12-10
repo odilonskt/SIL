@@ -5,6 +5,7 @@ import type { Request, Response } from 'express';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { TwoFactorService } from './two-factor.service';
+import { openToken, sealToken } from './utils/cookie-token-crypto';
 
 // fix-oauth-account-takeover: o callback OAuth é um redirect de navegador —
 // não pode devolver JSON nem pôr token na URL (vazaria em histórico/log).
@@ -136,6 +137,122 @@ describe('AuthController — callback OAuth e 2FA do login social', () => {
         expect.anything(),
       );
       expect(res.clearCookie).toHaveBeenCalledWith('oauth_2fa_pending', expect.anything());
+    });
+  });
+});
+
+// Alertas #16 e #21 (clear-text-storage): com a chave configurada (obrigatória em produção), o
+// valor de nenhum cookie de sessão/2FA é o JWT legível.
+describe('AuthController — cookies de sessão e 2FA selados (produção)', () => {
+  const KEY = 'synthetic-cookie-key-0123456789abcdef';
+  const PENDING_JWT = 'eyJhbGciOiJIUzI1NiJ9.pending.sig';
+  const ACCESS_JWT = 'eyJhbGciOiJIUzI1NiJ9.access.sig';
+  let controller: AuthController;
+  let authService: { oauthLogin: jest.Mock; completeTwoFactorLogin: jest.Mock };
+
+  beforeEach(async () => {
+    authService = { oauthLogin: jest.fn(), completeTwoFactorLogin: jest.fn() };
+    const config: Record<string, string> = {
+      JWT_COOKIE_ENCRYPTION_KEY: KEY,
+      NODE_ENV: 'production',
+      FRONTEND_URL: 'https://app.exemplo.com',
+      JWT_EXPIRATION: '7d',
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuthController],
+      providers: [
+        { provide: AuthService, useValue: authService },
+        { provide: ConfigService, useValue: { get: jest.fn((k: string) => config[k]) } },
+        { provide: TwoFactorService, useValue: { setup: jest.fn(), enable: jest.fn() } },
+      ],
+    }).compile();
+    controller = module.get<AuthController>(AuthController);
+  });
+
+  const oauthReq = {
+    user: { provider: 'GOOGLE' },
+    ip: '127.0.0.1',
+    headers: {},
+  } as unknown as Request;
+
+  it('cookie do 2FA pendente: valor selado (não é o JWT), httpOnly, secure, strict, path e maxAge curtos', async () => {
+    authService.oauthLogin.mockResolvedValue({ requires2FA: true, pendingToken: PENDING_JWT });
+    const res = createMockResponse();
+
+    await controller.googleAuthCallback(oauthReq, res as unknown as Response);
+
+    const [name, value, options] = res.cookie.mock.calls[0] as unknown as [
+      string,
+      string,
+      Record<string, unknown>,
+    ];
+    expect(name).toBe('oauth_2fa_pending');
+    expect(value).not.toContain(PENDING_JWT);
+    expect(openToken(value, KEY)).toBe(PENDING_JWT);
+    expect(options).toEqual(
+      expect.objectContaining({
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/api/v1/auth/2fa/login',
+        maxAge: 5 * 60 * 1000,
+      }),
+    );
+  });
+
+  it('cookie access_token do login social: valor selado, httpOnly, secure, strict', async () => {
+    authService.oauthLogin.mockResolvedValue({ user: { id: 'u1' }, access_token: ACCESS_JWT });
+    const res = createMockResponse();
+
+    await controller.googleAuthCallback(oauthReq, res as unknown as Response);
+
+    const [name, value, options] = res.cookie.mock.calls[0] as unknown as [
+      string,
+      string,
+      Record<string, unknown>,
+    ];
+    expect(name).toBe('access_token');
+    expect(value).not.toContain(ACCESS_JWT);
+    expect(openToken(value, KEY)).toBe(ACCESS_JWT);
+    expect(options).toEqual(
+      expect.objectContaining({ httpOnly: true, secure: true, sameSite: 'strict' }),
+    );
+  });
+
+  describe('2fa/login', () => {
+    const call = (cookie: string) => {
+      authService.completeTwoFactorLogin.mockResolvedValue({
+        user: { id: 'u1' },
+        access_token: ACCESS_JWT,
+      });
+      const req = { cookies: { oauth_2fa_pending: cookie } } as unknown as Request;
+      return controller.verifyTwoFactorLogin(
+        { code: '123456' } as never,
+        createMockResponse() as unknown as Response,
+        '127.0.0.1',
+        'jest-agent',
+        req,
+      );
+    };
+
+    it('abre o cookie selado antes de verificar o JWT', async () => {
+      await call(sealToken(PENDING_JWT, KEY));
+
+      expect(authService.completeTwoFactorLogin).toHaveBeenCalledWith(
+        PENDING_JWT,
+        '123456',
+        expect.anything(),
+      );
+    });
+
+    it('aceita o cookie em texto emitido antes do deploy (transição de 5 min)', async () => {
+      await call(PENDING_JWT);
+
+      expect(authService.completeTwoFactorLogin).toHaveBeenCalledWith(
+        PENDING_JWT,
+        '123456',
+        expect.anything(),
+      );
     });
   });
 });

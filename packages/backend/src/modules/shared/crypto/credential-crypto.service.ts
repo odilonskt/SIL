@@ -12,6 +12,9 @@ const KEY_DERIVATION_SALT = 'feedback-pro-social-connection-credential';
  */
 @Injectable()
 export class CredentialCryptoService {
+  // Chave derivada por scrypt uma vez por segredo (o resultado é idêntico; só evita refazer o KDF a cada chamada).
+  private derived?: { secret: string; key: Buffer };
+
   constructor(private readonly config: ConfigService) {}
 
   private getKey(): Buffer {
@@ -21,7 +24,10 @@ export class CredentialCryptoService {
         'CREDENTIAL_ENCRYPTION_KEY não configurada — necessária para armazenar credenciais de canais com segurança',
       );
     }
-    return scryptSync(secret, KEY_DERIVATION_SALT, 32);
+    if (this.derived?.secret !== secret) {
+      this.derived = { secret, key: scryptSync(secret, KEY_DERIVATION_SALT, 32) };
+    }
+    return this.derived.key;
   }
 
   encrypt(plaintext: string): string {

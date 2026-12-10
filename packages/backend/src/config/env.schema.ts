@@ -25,6 +25,12 @@ const envObjectSchema = z.object({
     .string()
     .min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres')
     .optional(),
+  // Chave do HMAC que pseudonimiza o destinatário em log/jobId de e-mail. Obrigatória em produção;
+  // gere com: openssl rand -hex 32. Girar a chave só muda os hashes (nada os persiste).
+  LOG_PII_HMAC_KEY: z.preprocess(
+    emptyToUndefined,
+    z.string().min(32, 'LOG_PII_HMAC_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -158,7 +164,12 @@ const envObjectSchema = z.object({
   MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
-  CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  // Cifra credenciais de canais, tag de afiliado e segredo TOTP em repouso. Obrigatória em produção;
+  // gere com: openssl rand -hex 32. Sem versão: trocar a chave invalida o que já foi gravado (BR-SEC-009).
+  CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
+    emptyToUndefined,
+    z.string().min(32, 'CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -242,6 +253,20 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['JWT_COOKIE_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
+  if (env.NODE_ENV === 'production' && !env.LOG_PII_HMAC_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['LOG_PII_HMAC_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
+  if (env.NODE_ENV === 'production' && !env.CREDENTIAL_ENCRYPTION_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CREDENTIAL_ENCRYPTION_KEY'],
       message: 'obrigatório em produção',
     });
   }

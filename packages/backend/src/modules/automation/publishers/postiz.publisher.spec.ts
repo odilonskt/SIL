@@ -1,4 +1,5 @@
 import { describePublisherContract } from '../../../__mocks__/publisher-contract';
+import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
 import { PostizPublisher } from './postiz.publisher';
 
@@ -18,7 +19,7 @@ describe('PostizPublisher (baseUrl inválida)', () => {
   it.each(['nao-e-url', 'localhost:3000', 'ftp://x.example'])(
     'baseUrl %j: falha permanente sem chamar fetch',
     async (baseUrl) => {
-      const fetchSpy = jest.spyOn(global, 'fetch');
+      const fetchSpy = jest.spyOn(publicTransport, 'fetch');
 
       const result = await new PostizPublisher().publish(
         JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x', baseUrl }),
@@ -43,7 +44,7 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
   let lookupSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    fetchSpy = jest.spyOn(global, 'fetch');
+    fetchSpy = jest.spyOn(publicTransport, 'fetch');
     lookupSpy = jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
   });
 
@@ -78,7 +79,7 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
     await expect(publish('https://postiz.example/public/v1')).resolves.toMatchObject({
       success: true,
     });
-    expect(fetchSpy.mock.calls[0][0]).toBe('https://postiz.example/public/v1/posts');
+    expect(String(fetchSpy.mock.calls[0][0])).toBe('https://postiz.example/public/v1/posts');
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
   });
 });

@@ -129,6 +129,88 @@ describe('AuthService', () => {
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
+    describe('trava por erros de senha (e-mail + IP)', () => {
+      const ATTACKER = { ip: '198.51.100.7' };
+      const VICTIM = { ip: '203.0.113.9' };
+      const store = new Map<string, number>();
+
+      beforeEach(() => {
+        store.clear();
+        redis.getCounter.mockImplementation(async (k: string) => store.get(k) ?? 0);
+        redis.incrementCounter.mockImplementation(async (k: string) => {
+          store.set(k, (store.get(k) ?? 0) + 1);
+          return store.get(k);
+        });
+        redis.deleteKeys.mockImplementation(async (...ks: string[]) =>
+          ks.forEach((k) => store.delete(k)),
+        );
+      });
+
+      it('um IP que erra a senha 10 vezes é bloqueado, mas a vítima em outro IP ainda entra', async () => {
+        const passwordHash = await hashPassword('senha-correta');
+        prisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          email: 'user@example.com',
+          password: passwordHash,
+          emailVerifiedAt: new Date(),
+          role: 'USER',
+          name: 'User',
+        });
+        const wrong = { email: 'user@example.com', password: 'senha-errada' };
+        for (let i = 0; i < 10; i++) {
+          await expect(service.login(wrong, ATTACKER)).rejects.toThrow(UnauthorizedException);
+        }
+        // 11ª tentativa do atacante: travada antes de consultar o usuário
+        prisma.user.findUnique.mockClear();
+        await expect(service.login(wrong, ATTACKER)).rejects.toMatchObject({ status: 429 });
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        // mesmo com a senha certa o atacante segue travado; a vítima (outro IP) entra normalmente
+        await expect(
+          service.login({ email: 'user@example.com', password: 'senha-correta' }, ATTACKER),
+        ).rejects.toMatchObject({ status: 429 });
+        const ok = await service.login(
+          { email: 'user@example.com', password: 'senha-correta' },
+          VICTIM,
+        );
+        expect(ok).toHaveProperty('access_token');
+      });
+
+      it('e-mail inexistente e senha errada gastam o mesmo contador e dão a mesma resposta (sem enumeração)', async () => {
+        prisma.user.findUnique.mockResolvedValue(null);
+        await expect(
+          service.login({ email: 'ghost@example.com', password: 'x' }, ATTACKER),
+        ).rejects.toMatchObject({ message: 'Credenciais inválidas' });
+        // dois contadores (e-mail+IP e o teto só por e-mail), nenhum com e-mail ou IP em claro
+        const keys = [...store.keys()];
+        expect(keys).toHaveLength(2);
+        keys.forEach((k) => expect(k).not.toMatch(/ghost|198\.51/));
+        expect(keys.some((k) => k.split(':').length === 3)).toBe(true); // chave antiga (só e-mail) preservada
+      });
+
+      it('teto só por e-mail (ataque distribuído) trava qualquer IP e sucesso zera os dois contadores', async () => {
+        const passwordHash = await hashPassword('senha-correta');
+        prisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          email: 'user@example.com',
+          password: passwordHash,
+          emailVerifiedAt: new Date(),
+          role: 'USER',
+          name: 'User',
+        });
+        await service
+          .login({ email: 'user@example.com', password: 'senha-errada' }, VICTIM)
+          .catch(() => undefined);
+        const [legacyKey] = [...store.keys()].filter((k) => k.split(':').length === 3);
+        store.set(legacyKey, 50);
+        await expect(
+          service.login({ email: 'user@example.com', password: 'senha-correta' }, VICTIM),
+        ).rejects.toMatchObject({ status: 429 });
+        store.set(legacyKey, 3);
+        await service.login({ email: 'user@example.com', password: 'senha-correta' }, VICTIM);
+        expect([...store.keys()]).toHaveLength(0);
+      });
+    });
+
     it('nunca retorna o hash de senha nem o segredo de 2FA no resultado de um login válido', async () => {
       const passwordHash = await hashPassword('senha-correta');
       prisma.user.findUnique.mockResolvedValue({

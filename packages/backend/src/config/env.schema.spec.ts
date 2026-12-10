@@ -5,10 +5,52 @@ const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
   JWT_COOKIE_ENCRYPTION_KEY: 'synthetic-cookie-key-0123456789abcdef',
+  LOG_PII_HMAC_KEY: 'synthetic-log-pii-hmac-key-0123456789abcdef',
+  CREDENTIAL_ENCRYPTION_KEY: 'synthetic-credential-key-0123456789abcdef',
   NODE_ENV: 'test',
 };
 
 describe('validateEnv', () => {
+  describe('CREDENTIAL_ENCRYPTION_KEY', () => {
+    it.each([undefined, ''])('ausente (%j) em produção falha citando a variável', (value) => {
+      const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };
+      if (value === undefined) delete env.CREDENTIAL_ENCRYPTION_KEY;
+      else env.CREDENTIAL_ENCRYPTION_KEY = value;
+      expect(() => validateEnv(env)).toThrow(/CREDENTIAL_ENCRYPTION_KEY/);
+    });
+    it('ausente ou vazia fora de produção é aceita', () => {
+      const env: Record<string, unknown> = { ...base, CREDENTIAL_ENCRYPTION_KEY: '' };
+      expect(validateEnv(env).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+    });
+    it('com menos de 32 caracteres falha, mesmo fora de produção', () => {
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY/,
+      );
+    });
+    it('o erro não vaza o valor da chave', () => {
+      const secret = 'curta-secreta';
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: secret })).toThrow(
+        expect.objectContaining({ message: expect.not.stringContaining(secret) }),
+      );
+    });
+  });
+
+  describe('LOG_PII_HMAC_KEY', () => {
+    it('ausente em produção falha o boot citando a variável', () => {
+      const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };
+      delete env.LOG_PII_HMAC_KEY;
+      expect(() => validateEnv(env)).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('ausente fora de produção é aceita (sem valor padrão)', () => {
+      const env: Record<string, unknown> = { ...base };
+      delete env.LOG_PII_HMAC_KEY;
+      expect(validateEnv(env).LOG_PII_HMAC_KEY).toBeUndefined();
+    });
+    it('com menos de 32 caracteres falha, mesmo fora de produção', () => {
+      expect(() => validateEnv({ ...base, LOG_PII_HMAC_KEY: 'curta' })).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+  });
+
   describe('NODE_ENV', () => {
     it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
       const withoutNodeEnv: Record<string, unknown> = { ...base };
