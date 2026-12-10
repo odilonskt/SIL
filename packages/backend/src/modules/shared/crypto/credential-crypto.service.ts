@@ -15,6 +15,7 @@ const KEY_DERIVATION_SALT = 'feedback-pro-social-connection-credential';
 export class CredentialCryptoService {
   // Chave derivada por scrypt uma vez por segredo (o resultado é idêntico; só evita refazer o KDF a cada chamada).
   private derived?: { secret: string; key: Buffer };
+  private derivedPrevious?: { secret: string; key: Buffer };
 
   constructor(private readonly config: ConfigService) {}
 
@@ -41,8 +42,13 @@ export class CredentialCryptoService {
     if (!previous || previous === this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY')) {
       return undefined;
     }
-    // shortcut: sem cache do KDF da chave anterior; ela só roda quando a atual falha, durante a janela de rotação.
-    return scryptSync(previous, KEY_DERIVATION_SALT, 32);
+    if (this.derivedPrevious?.secret !== previous) {
+      this.derivedPrevious = {
+        secret: previous,
+        key: scryptSync(previous, KEY_DERIVATION_SALT, 32),
+      };
+    }
+    return this.derivedPrevious.key;
   }
 
   /** Formato `v1:iv:tag:dados` (hex). A chave atual é sempre a que cifra. */

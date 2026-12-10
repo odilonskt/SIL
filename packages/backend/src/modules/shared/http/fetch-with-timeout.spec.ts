@@ -121,20 +121,27 @@ describe('fetchWithTimeout', () => {
       expect(await fetchWithTimeout('https://api.telegram.org/x', { redirect: 'manual' })).toBe(r);
     });
 
-    it('303 vira GET sem corpo e Authorization não vai para outro host', async () => {
+    it('303 vira GET sem corpo e só content-type e accept vão para outro host', async () => {
       fetchSpy
         .mockResolvedValueOnce(redirect('https://api.ebay.com/z', 303))
         .mockResolvedValueOnce(new Response('ok'));
       await fetchWithTimeout('https://api.telegram.org/x', {
         method: 'POST',
         body: 'segredo',
-        headers: { Authorization: 'Bearer t', 'X-A': '1' },
+        headers: {
+          Authorization: 'Bearer t',
+          'X-Api-Key': 'k',
+          'Content-Type': 'text/plain',
+          'X-A': '1',
+        },
       });
       const second = fetchSpy.mock.calls[1][1];
       expect(second.method).toBe('GET');
       expect(second.body).toBeUndefined();
       expect(new Headers(second.headers).has('authorization')).toBe(false);
-      expect(new Headers(second.headers).get('x-a')).toBe('1');
+      expect(new Headers(second.headers).has('x-api-key')).toBe(false);
+      expect(new Headers(second.headers).get('content-type')).toBe('text/plain');
+      expect(new Headers(second.headers).has('x-a')).toBe(false);
     });
   });
 

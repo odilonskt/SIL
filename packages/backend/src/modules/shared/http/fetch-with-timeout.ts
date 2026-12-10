@@ -147,6 +147,7 @@ export async function fetchWithTimeout(
       if (hop >= MAX_REDIRECT_HOPS) {
         throw new EgressBlockedError('redirecionamentos demais');
       }
+      await response.body?.cancel().catch(() => undefined);
       const next = new URL(location, url);
       assertOfficialApiUrl(next);
       hopInit = nextHopInit(hopInit, response.status, url, next);
@@ -169,8 +170,13 @@ function nextHopInit(init: RequestInit, status: number, from: URL, to: URL): Req
     delete next.body;
   }
   if (from.host !== to.host && init.headers) {
-    const headers = new Headers(init.headers);
-    headers.delete('authorization');
+    // Só content-type e accept atravessam: x-api-key, x-tts-access-token, cookie e afins ficam no host de origem.
+    const original = new Headers(init.headers);
+    const headers = new Headers();
+    for (const name of ['content-type', 'accept']) {
+      const value = original.get(name);
+      if (value) headers.set(name, value);
+    }
     next.headers = headers;
   }
   return next;
