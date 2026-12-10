@@ -105,3 +105,4 @@ que precise do histórico.
 | [archive/NX_GUIDE.md](archive/NX_GUIDE.md) | Guia do monorepo. **Incorreto:** descrevia Turborepo |
 | [archive/DOCUMENTATION.md](archive/DOCUMENTATION.md) | Visão geral antiga, substituída por este índice |
 | [archive/tasks-2026-10/](archive/tasks-2026-10/) | Plano, todo e baselines de uma rodada anterior de agentes |
+| [TRABALHO_EM_EQUIPE.md](TRABALHO_EM_EQUIPE.md) | Como o time pega issue: MVP primeiro, duplas, labels, filtros prontos e fluxo até o merge |
