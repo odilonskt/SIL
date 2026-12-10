@@ -79,6 +79,7 @@ export const OFFICIAL_API_HOSTS: ReadonlySet<string> = new Set([
   'auth.tiktok-shops.com',
   'discord.com',
   'discordapp.com',
+  'generativelanguage.googleapis.com',
   'graph.facebook.com',
   'open-api.affiliate.shopee.com.br',
   'open-api.tiktokglobalshop.com',
