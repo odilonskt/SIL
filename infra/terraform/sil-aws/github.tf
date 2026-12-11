@@ -51,7 +51,7 @@ resource "aws_iam_role_policy" "deploy" {
       {
         Effect   = "Allow"
         Action   = ["ecs:DescribeServices", "ecs:UpdateService"]
-        Resource = [aws_ecs_service.backend.id, aws_ecs_service.frontend.id]
+        Resource = [aws_ecs_service.backend.id]
       },
       {
         Effect    = "Allow"

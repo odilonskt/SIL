@@ -10,13 +10,14 @@ variable "zone_name" {
   default     = "odilon.luciano.sh"
 }
 
-variable "app_domain" {
-  type    = string
-  default = "sil.odilon.luciano.sh"
+variable "frontend_url" {
+  description = "Origem pública do front (Worker da Cloudflare). Vai para CORS e links de e-mail do backend."
+  type        = string
+  default     = "https://sil.odilon123c-b5f.workers.dev"
 }
 
 variable "api_domain" {
-  description = "Precisa ficar sob o mesmo domínio do app: o cookie de login é sameSite=strict."
+  description = "Origem da API. O Worker do front repassa /api/v1 para cá (o cookie de login é sameSite=strict, então o navegador só fala com o Worker)."
   type        = string
   default     = "api.sil.odilon.luciano.sh"
 }
@@ -36,7 +37,7 @@ variable "services_enabled" {
 variable "app_secret_keys" {
   description = "Chaves do segredo sil/prod/app injetadas no backend. Todas precisam existir no JSON, senão a tarefa não sobe."
   type        = list(string)
-  default     = ["DATABASE_URL", "JWT_SECRET", "JWT_COOKIE_ENCRYPTION_KEY", "CREDENTIAL_ENCRYPTION_KEY"]
+  default     = ["DATABASE_URL", "JWT_SECRET", "JWT_COOKIE_ENCRYPTION_KEY", "CREDENTIAL_ENCRYPTION_KEY", "FRONTEND_PROXY_SECRET"]
 }
 
 variable "db_instance_class" {
@@ -50,7 +51,7 @@ variable "redis_node_type" {
 }
 
 variable "alert_emails" {
-  description = "E-mails do alerta de custo. Vazio = não cria o orçamento."
+  description = "E-mails dos alertas (alarmes do CloudWatch no SNS, orçamento e anomalia de custo). Vazio = os alarmes existem, mas ninguém é avisado."
   type        = list(string)
   default     = []
 }

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker `sil` -> https://sil.<subdominio-da-conta>.workers.dev. Domínio próprio: adicione `routes` com custom_domain.
+  "name": "sil",
+  // Worker próprio que envolve o do OpenNext (.open-next/worker.js) para mandar o IP real ao backend.
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+}
