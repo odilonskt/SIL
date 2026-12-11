@@ -28,6 +28,12 @@ variable "github_repo" {
   default     = "odilonskt/SIL"
 }
 
+variable "github_repo_immutable" {
+  description = "Repo no formato de ID imutável do claim `sub` do GitHub (owner@id/repo@id), já aceito na role de deploy. Tirar daqui derruba o deploy do backend se o GitHub emitir esse formato."
+  type        = list(string)
+  default     = ["odilonskt@171737489/SIL@1117827271"]
+}
+
 variable "services_enabled" {
   description = "false cria os serviços ECS com 0 tarefas. Ligue (true) só depois do primeiro push das imagens e do preenchimento do segredo."
   type        = bool
