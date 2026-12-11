@@ -1418,5 +1418,39 @@
       "linkCredentials": "El enlace no puede tener usuario ni contraseña.",
       "forbiddenVariable": "El pie no puede tener '{link}' ni variables de precio."
     }
+  },
+  "AdminMonitoring": {
+    "title": "Monitoreo",
+    "subtitle": "Costo estimado de la IA en el mes y salud del servicio. Se actualiza solo cada 60 segundos.",
+    "refresh": "Actualizar",
+    "retry": "Intentar de nuevo",
+    "ai": {
+      "title": "IA (mes actual)",
+      "loadError": "Error al cargar el uso de IA.",
+      "progressLabel": "Uso del presupuesto mensual de IA",
+      "progressText": "{percent}% del presupuesto",
+      "budget": "{percent}% del presupuesto de {budget}",
+      "calls": "Llamadas",
+      "promptTokens": "Tokens de entrada",
+      "outputTokens": "Tokens de salida",
+      "estimateNote": "Estimación, no es la factura de Google. Mes {month}.",
+      "alert": {
+        "ok": "Dentro del presupuesto.",
+        "warning": "Atención: ya se usó el {percent}% del presupuesto mensual de IA.",
+        "exceeded": "Presupuesto superado: {percent}% del presupuesto mensual de IA. La generación sigue funcionando."
+      }
+    },
+    "health": {
+      "title": "Salud",
+      "loadError": "Error al cargar la salud del servicio.",
+      "up": "Activo",
+      "down": "Fuera de servicio",
+      "database": "Base de datos",
+      "redis": "Redis",
+      "version": "Versión",
+      "uptime": "Tiempo activo",
+      "uptimeValue": "{days}d {hours}h {minutes}min",
+      "instanceNote": "El tiempo activo corresponde a la instancia que respondió; con más de una, puede cambiar en cada actualización."
+    }
   }
 }

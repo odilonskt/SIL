@@ -1418,5 +1418,39 @@
       "linkCredentials": "链接不能包含用户名或密码。",
       "forbiddenVariable": "页脚不能包含 '{link}' 或价格变量。"
     }
+  },
+  "AdminMonitoring": {
+    "title": "监控",
+    "subtitle": "本月 AI 预估费用和服务状态。每 60 秒自动刷新。",
+    "refresh": "刷新",
+    "retry": "重试",
+    "ai": {
+      "title": "AI(本月)",
+      "loadError": "无法加载 AI 用量。",
+      "progressLabel": "AI 月度预算使用情况",
+      "progressText": "已用预算的 {percent}%",
+      "budget": "已用 {budget} 预算的 {percent}%",
+      "calls": "调用次数",
+      "promptTokens": "输入 Token",
+      "outputTokens": "输出 Token",
+      "estimateNote": "仅为估算,并非 Google 的账单。月份:{month}。",
+      "alert": {
+        "ok": "在预算范围内。",
+        "warning": "注意:已使用 AI 月度预算的 {percent}%。",
+        "exceeded": "预算已超出:已达 AI 月度预算的 {percent}%。生成功能仍可继续使用。"
+      }
+    },
+    "health": {
+      "title": "状态",
+      "loadError": "无法加载服务状态。",
+      "up": "正常",
+      "down": "已停止",
+      "database": "数据库",
+      "redis": "Redis",
+      "version": "版本",
+      "uptime": "运行时间",
+      "uptimeValue": "{days}天 {hours}小时 {minutes}分钟",
+      "instanceNote": "运行时间针对响应请求的实例;有多个实例时,每次刷新可能不同。"
+    }
   }
 }
