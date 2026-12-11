@@ -28,6 +28,11 @@ export type ConnectionQuotaClient = Pick<
 >;
 /** Transação que `assertCanActivateBot` precisa: assinatura, contagem de campanhas de bot e a trava por usuário. */
 export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '$executeRaw'>;
+/** Transação que `assertCanCreateCanvasDesign` precisa: assinatura, contagem de artes e a trava por usuário. */
+export type CanvasDesignQuotaClient = Pick<
+  PrismaService,
+  'subscription' | 'canvasDesign' | '$executeRaw'
+>;
 /** Cliente Prisma (ou transação) que `assertCanGenerateAffiliateLink` precisa. */
 export type AffiliateLinkQuotaClient = Pick<PrismaService, 'subscription' | 'affiliateLink'>;
 
@@ -636,6 +641,35 @@ export class PlanAccessService {
       throw new ForbiddenException(
         `Limite de ${limit} grupos ou canais conectados do seu plano atingido`,
       );
+    }
+  }
+
+  /**
+   * Teto de artes do canvas (`Plan.maxCanvasDesigns`; nulo = ilimitado; BR-CANV-011). Chamado DENTRO da transação
+   * que cria a arte (criar e duplicar), com a trava por usuário, para duas criações simultâneas com uma vaga só não
+   * passarem as duas. Modelos (`isTemplate`) não contam. Quem passa do teto por downgrade mantém as que tem.
+   */
+  async assertCanCreateCanvasDesign(userId: string, db: CanvasDesignQuotaClient): Promise<void> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`canvas-design:${userId}`}::text, 0))`;
+
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { maxCanvasDesigns: true } } },
+    });
+    if (!isSubscriptionValid(subscription)) {
+      throw new ForbiddenException('Assinatura ativa necessária para criar artes');
+    }
+
+    const limit = subscription?.plan.maxCanvasDesigns;
+    if (limit == null) {
+      return;
+    }
+    const used = await db.canvasDesign.count({ where: { userId, isTemplate: false } });
+    if (used >= limit) {
+      throw new ForbiddenException({
+        code: 'CANVAS_PLAN_LIMIT',
+        message: `Limite de ${limit} artes do seu plano atingido`,
+      });
     }
   }
 

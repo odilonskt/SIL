@@ -9,16 +9,17 @@ import { join } from 'path';
 import { AppModule } from './app.module';
 import { resolveLogLevels } from './config/log-levels';
 import { uploadsStaticOptions } from './config/static-assets';
+import { applyBodyParsers } from './config/canvas-body-parser';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
 async function bootstrap() {
-  // rawBody: true deixa req.rawBody disponível (Buffer) em toda rota sem
-  // afetar o parsing normal de JSON — necessário pra verificar a assinatura
-  // Ed25519 do Discord sobre os bytes exatos do corpo (ver
-  // DiscordInteractionsController), que uma checagem sobre o objeto já
-  // parseado não reproduziria byte a byte.
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // bodyParser: false: os parsers de corpo vêm de applyBodyParsers (config/canvas-body-parser.ts), que mantém o
+  // req.rawBody (Buffer) em toda rota, necessário pra verificar a assinatura Ed25519 do Discord sobre os bytes exatos
+  // do corpo (ver DiscordInteractionsController), e dá um limite maior só a /canvas/designs.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
   // Sem isto o Nest não escuta SIGTERM, e o Node como PID 1 do container o ignora: o `docker stop` espera o
   // prazo e mata com SIGKILL no meio de jobs do BullMQ. Com os hooks, o Nest fecha os workers (que esperam
   // o job atual terminar) e as conexões antes de sair.
@@ -73,6 +74,10 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
   });
+
+  // Depois do helmet e do CORS: os 413/400/415 do parser saem com os headers de segurança e de CORS. Nada acima lê req.body
+  // (helmet, estático, cookie-parser, CORS); as rotas só são montadas no listen, depois de todos os app.use.
+  applyBodyParsers(app);
 
   // Documentação da API (desabilitada em produção por segurança)
   if (configService.get('NODE_ENV') !== 'production') {
