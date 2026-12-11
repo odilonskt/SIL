@@ -5,7 +5,7 @@ description: Reúne fatos de fontes oficiais (NIST SP 800-38D e 800-63B, OWASP C
 
 # criptografia-docs (fontes oficiais, lidas em 2026-11-30)
 
-Bases: `O` = https://cheatsheetseries.owasp.org/cheatsheets , `N` = https://nodejs.org/docs/latest-v22.x/api/crypto.html (Node 22, o do `engines` do repo).
+Bases: `O` = https://cheatsheetseries.owasp.org/cheatsheets , `N` = https://nodejs.org/docs/latest-v24.x/api/crypto.html (Node 24, o do `engines` do repo).
 Leia só a referência da tarefa. Cada arquivo traz URL, data de leitura e "Não verificado". Pesquisa nova: skill `pesquisa-web`.
 
 | Tarefa | Referência |

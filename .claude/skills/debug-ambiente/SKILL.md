@@ -14,7 +14,7 @@ Confira a causa mais barata primeiro. Não edite `.env` (o guard bloqueia): diga
 | `:3001` reinicia em loop ou mudou de dono | `nest start --watch` em loop; outra sessão reiniciou o servidor | Para testar telas: build único + `node dist/src/main`. Veja quem usa a porta antes de matar |
 | `tsc` do frontend com erro de tipo sem sentido | `.next/` com tipos gerados velhos | apagar `packages/frontend/.next` |
 | `TS1002`/sintaxe dentro de `node_modules` | Cache do Yarn truncado | skill `teste-leve`, seção "Erros que enganam" |
-| `engine "node" is incompatible` | Node fora do 22.x | `nvm use`; skill `teste-leve` |
+| `engine "node" is incompatible` | Node fora do 24.x | `nvm use`; skill `teste-leve` |
 | Tipos do Prisma não existem | Client não gerado | `yarn --cwd packages/backend prisma:generate` |
 | `next dev` 500 em worktree | Turbopack + junction | skill `worktree-leve` |
 

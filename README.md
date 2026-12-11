@@ -23,7 +23,7 @@ Monorepo com Yarn workspaces e **Nx**.
 
 ## Pré-requisitos
 
-- Node.js 22 ou superior e Yarn 1.22 (`packageManager: yarn@1.22.22`)
+- Node.js 24 ou superior e Yarn 1.22 (`packageManager: yarn@1.22.22`)
 - PostgreSQL. Redis para rate limit e filas (BullMQ). Ou Docker, ver [`docs/DOCKER.md`](docs/DOCKER.md)
 
 ## Começar
