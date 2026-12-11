@@ -51,7 +51,7 @@ WORKDIR /app/packages/backend
 # Sem root no container (#31): o código fica do root, só leitura para o app; só uploads/ (avatares) é do `node`.
 # Volume nomeado novo herda esse dono na primeira montagem; volume ou disco já criado como root precisa de
 # `chown -R 1000:1000` uma vez (EFS na AWS: access point com uid/gid 1000).
-RUN mkdir -p uploads/avatars && chown -R node:node uploads
+RUN mkdir -p uploads/avatars storage/canvas-uploads && chown -R node:node uploads storage
 USER node
 
 EXPOSE 3001

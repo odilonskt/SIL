@@ -33,3 +33,7 @@ tasks/evidence/
 .claude/reports/
 .wizard-aws.state
 pentest-out/
+
+# Armazenamento privado do canvas (CANVAS_UPLOAD_DIR)
+/storage
+/packages/backend/storage

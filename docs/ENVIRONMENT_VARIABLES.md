@@ -51,6 +51,8 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CORS_ORIGIN`    | URL permitida para CORS           | `http://localhost:3000` |
 | `API_VERSION`    | Prefixo de versão da API          | `v1`                    |
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
+| `CANVAS_UPLOAD_DIR` | Pasta privada das artes do canvas (fora de `uploads/`, que é pública). Em produção é um volume (`canvas_storage`); no Fargate precisa de EFS (uid 1000) ou da troca para S3 | `./storage/canvas-uploads` |
+| `CANVAS_UPLOAD_URL_SECRET` | Segredo das URLs assinadas das artes do canvas: mínimo 32 caracteres, obrigatório em produção. Gere com `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. Trocá-lo invalida as URLs já emitidas. Defina também `API_BASE_URL` em produção: sem ela a URL assinada sai relativa e o `<img>` do front em outra origem não carrega | vazio (dev) |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |

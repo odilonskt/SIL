@@ -104,6 +104,9 @@ services:
       TZ: UTC
       AI_MAX_GENERATIONS_PER_MINUTE: ${AI_MAX_GENERATIONS_PER_MINUTE:-5}
       REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      # Artes do canvas: disco privado (fora de uploads/, publico) e segredo das URLs assinadas (min. 32 chars, sem default).
+      CANVAS_UPLOAD_DIR: /app/packages/backend/storage/canvas-uploads
+      CANVAS_UPLOAD_URL_SECRET: ${CANVAS_UPLOAD_URL_SECRET}
       # SMTP do provedor escolhido (#161): valores só do ambiente, nenhum real no repositório. Vazio = o
       # MailService apenas loga o destinatário e o assunto (ver docs/EMAIL_DNS.md).
       SMTP_HOST: ${SMTP_HOST:-}
@@ -127,6 +130,7 @@ services:
     volumes:
       # Avatares enviados (avatar-storage.service.ts grava em process.cwd()/uploads/avatars): sem volume somem a cada recriação.
       - backend_uploads:/app/packages/backend/uploads
+      - canvas_storage:/app/packages/backend/storage/canvas-uploads
     networks:
       - feedback-network
     restart: unless-stopped
@@ -212,6 +216,8 @@ volumes:
   redis_data:
     driver: local
   backend_uploads:
+    driver: local
+  canvas_storage:
     driver: local
 
 networks:

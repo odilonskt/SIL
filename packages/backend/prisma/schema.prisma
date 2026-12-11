@@ -69,6 +69,7 @@ model User {
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
   canvasDesigns             CanvasDesign[]
+  canvasUploads             CanvasUpload[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -727,6 +728,24 @@ model CanvasDesign {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
+}
+
+// Imagem enviada ao editor de canvas (#866, épico #680). O arquivo fica no CanvasStorage sob `storageKey`
+// (<uuid>.<ext>, nunca o nome original). `rightsConfirmedAt` registra quando o usuário declarou ter direito de uso.
+// Exclusão é física (sem deletedAt); a FK em cascata apaga as linhas, não os arquivos.
+model CanvasUpload {
+  id                String   @id @default(uuid())
+  userId            String
+  storageKey        String   @unique
+  mimeType          String
+  sizeBytes         Int
+  width             Int
+  height            Int
+  rightsConfirmedAt DateTime
+  createdAt         DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model ApiKey {

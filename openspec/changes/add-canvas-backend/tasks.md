@@ -16,8 +16,8 @@
 
 ## 4. #866 Upload (backend)
 
-- [ ] 4.1 Testes: tipo pelos bytes, SVG, 10 MB, 4096x4096, `rightsConfirmed`, URL expirada/adulterada, uploadId alheio. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas-uploads`
-- [ ] 4.2 `CanvasUpload` (migration nova), `CanvasStorage`, env no Zod, URL assinada HMAC 10 min. Verificar com `yarn --cwd packages/backend type-check`
+- [x] 4.1 Testes: tipo pelos bytes, SVG, 10 MB, 4096x4096, `rightsConfirmed`, URL expirada/adulterada, uploadId alheio. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas-uploads`
+- [x] 4.2 `CanvasUpload` (migration nova), `CanvasStorage`, env no Zod, URL assinada HMAC 10 min. Verificar com `yarn --cwd packages/backend type-check`
 
 ## 5. #870 IA (backend, com `ia` e `canais` se preciso)
 

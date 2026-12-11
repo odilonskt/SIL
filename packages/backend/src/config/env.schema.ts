@@ -231,6 +231,14 @@ const envObjectSchema = z.object({
   // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
   COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+
+  // Upload de imagem do canvas (#866): diretório local (fora de uploads/, que é estático público) e segredo
+  // do HMAC das URLs assinadas. Fora de produção sem segredo = aleatório por processo.
+  CANVAS_UPLOAD_DIR: z.string().min(1).default('./storage/canvas-uploads'),
+  CANVAS_UPLOAD_URL_SECRET: z.preprocess(
+    emptyToUndefined,
+    z.string().min(32, 'CANVAS_UPLOAD_URL_SECRET deve ter pelo menos 32 caracteres').optional(),
+  ),
 });
 
 // Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres
@@ -242,6 +250,13 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['JWT_COOKIE_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
+  if (env.NODE_ENV === 'production' && !env.CANVAS_UPLOAD_URL_SECRET) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CANVAS_UPLOAD_URL_SECRET'],
       message: 'obrigatório em produção',
     });
   }

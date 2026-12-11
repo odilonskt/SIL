@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/canvas/uploads/00000000-0000-4000-8000-000000000001"
+  },
+  "status": 409,
+  "body": {
+    "code": "CANVAS_UPLOAD_IN_USE",
+    "message": "Esta imagem está em uso em uma arte ou modelo. Remova-a de lá antes de apagar."
+  }
+}

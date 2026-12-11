@@ -5,6 +5,7 @@ const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
   JWT_COOKIE_ENCRYPTION_KEY: 'synthetic-cookie-key-0123456789abcdef',
+  CANVAS_UPLOAD_URL_SECRET: 'synthetic-canvas-upload-secret-0123456789',
   NODE_ENV: 'test',
 };
 
@@ -438,5 +439,30 @@ describe('Stripe (stripe-pagamento-global)', () => {
       }),
     ).not.toThrow();
     expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc' })).not.toThrow();
+  });
+});
+
+describe('CANVAS_UPLOAD_URL_SECRET (#866)', () => {
+  const { CANVAS_UPLOAD_URL_SECRET: _omit, ...withoutSecret } = {
+    ...base,
+    NODE_ENV: 'production',
+  } as Record<string, string>;
+
+  it('é obrigatório em produção e aceita ausente fora dela', () => {
+    expect(() => validateEnv(withoutSecret)).toThrow('CANVAS_UPLOAD_URL_SECRET');
+    expect(() => validateEnv({ ...withoutSecret, NODE_ENV: 'development' })).not.toThrow();
+  });
+
+  it('valor vazio vale como ausente: erro em produção, ok fora dela', () => {
+    expect(() => validateEnv({ ...withoutSecret, CANVAS_UPLOAD_URL_SECRET: '' })).toThrow(
+      'CANVAS_UPLOAD_URL_SECRET',
+    );
+    expect(() =>
+      validateEnv({ ...withoutSecret, NODE_ENV: 'development', CANVAS_UPLOAD_URL_SECRET: '' }),
+    ).not.toThrow();
+  });
+
+  it('recusa segredo com menos de 32 caracteres', () => {
+    expect(() => validateEnv({ ...withoutSecret, CANVAS_UPLOAD_URL_SECRET: 'curto' })).toThrow();
   });
 });
