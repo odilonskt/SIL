@@ -226,8 +226,9 @@ export function AutomationsPage() {
                           <ChannelLogo
                             platform={campaign.connection.platform}
                             label={PLATFORM_LABEL[campaign.connection.platform]}
-                            size={16}
+                            size={24}
                             withName
+                            muted={!campaign.connection.isActive}
                           />
                         </Badge>
                       </div>
