@@ -58,3 +58,14 @@ export const CANVAS_LIST_MAX_PAGE_SIZE = 50;
 export const CANVAS_LIST_MAX_PAGE = 100_000;
 // Folga do envelope JSON (`name`, chaves) sobre o documento no body parser das rotas de /canvas/designs.
 export const CANVAS_BODY_ENVELOPE_BYTES = 16 * 1024;
+
+// Upload de imagem (#866, BR-CANV-004).
+export const CANVAS_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+export const CANVAS_UPLOAD_MAX_DIMENSION = 4096;
+// Teto técnico por usuário (sem valor comercial; a confirmar com o dono): evita encher o disco.
+export const CANVAS_MAX_UPLOADS_PER_USER = 200;
+export const CANVAS_UPLOAD_LIMIT_CODE = 'CANVAS_UPLOAD_LIMIT';
+export const CANVAS_UPLOAD_IN_USE_CODE = 'CANVAS_UPLOAD_IN_USE';
+export const CANVAS_UPLOAD_NOT_FOUND_MESSAGE = 'Imagem não encontrada';
+export const CANVAS_UPLOAD_LINK_INVALID_MESSAGE = 'Link inválido ou expirado';
+export const CANVAS_UPLOAD_URL_TTL_SECONDS = 600;

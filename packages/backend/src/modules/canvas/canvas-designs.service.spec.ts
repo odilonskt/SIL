@@ -3,12 +3,14 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CANVAS_DESIGN_NAME_MAX_LENGTH, CANVAS_INVALID_CODE } from './canvas.constants';
 import { CanvasDesignsService } from './canvas-designs.service';
+import { CanvasUploadsService } from './canvas-uploads.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 const VALID_DOC = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'feed.json'), 'utf8'),
 ) as Record<string, unknown>;
+const UPLOAD_ID = '00000000-0000-4000-8000-000000000077';
 const ID = '00000000-0000-4000-8000-000000000010';
 
 describe('CanvasDesignsService', () => {
@@ -19,6 +21,7 @@ describe('CanvasDesignsService', () => {
     >;
     $transaction: jest.Mock;
   };
+  let uploads: { assertOwnedUploadIds: jest.Mock };
   let planAccess: { assertCanCreateCanvasDesign: jest.Mock };
   let service: CanvasDesignsService;
 
@@ -35,11 +38,53 @@ describe('CanvasDesignsService', () => {
       $transaction: jest.fn(),
     };
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));
+    uploads = { assertOwnedUploadIds: jest.fn().mockResolvedValue(undefined) };
     planAccess = { assertCanCreateCanvasDesign: jest.fn().mockResolvedValue(undefined) };
     service = new CanvasDesignsService(
       db as unknown as PrismaService,
       planAccess as unknown as PlanAccessService,
+      uploads as unknown as CanvasUploadsService,
     );
+  });
+
+  describe('posse de uploadId (BR-CANV-004)', () => {
+    const layers = VALID_DOC.layers as Array<Record<string, unknown>>;
+    const image = layers.find((l) => l.type === 'image') as Record<string, unknown>;
+    const withImage = {
+      ...VALID_DOC,
+      layers: [{ ...image, id: 'img-other', uploadId: UPLOAD_ID }],
+    };
+
+    beforeEach(() => {
+      uploads.assertOwnedUploadIds.mockRejectedValue(
+        new NotFoundException('Imagem não encontrada'),
+      );
+    });
+
+    it('create com upload de outro usuário: 404 e nada gravado', async () => {
+      await expect(service.create('B', { name: 'x', document: withImage })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(uploads.assertOwnedUploadIds).toHaveBeenCalledWith('B', [UPLOAD_ID], db);
+      expect(db.canvasDesign.create).not.toHaveBeenCalled();
+    });
+
+    it('update com upload de outro usuário: 404 e nada atualizado', async () => {
+      await expect(service.update('B', ID, { document: withImage })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(db.canvasDesign.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('duplicate com upload de outro usuário: 404 e nada criado', async () => {
+      db.canvasDesign.findFirst.mockResolvedValue({
+        name: 'a',
+        format: 'feed',
+        document: withImage,
+      });
+      await expect(service.duplicate('B', ID)).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.canvasDesign.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('create', () => {

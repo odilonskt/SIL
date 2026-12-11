@@ -344,8 +344,10 @@ spec; `possível` = só acontece em corrida ou caso raro.
 | `designs-update` (#864) | PATCH `/canvas/designs/:id` | `{ name?, document? }` | 200 arte | 400 (documento), 404, 413, 429 | decidido |
 | `designs-delete` (#864) | DELETE `/canvas/designs/:id` | | 204 sem corpo (a fixture tem `body: null`) | 404, 429 | decidido |
 | `designs-duplicate` (#864) | POST `/canvas/designs/:id/duplicate` | | 201 arte nova | 403 `CANVAS_PLAN_LIMIT`, 404, 429 | decidido |
-| `uploads-create` (#866) | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) | | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }` | 400 tipo não permitido ou direitos não confirmados, 413 acima de 10 MB, 429 | decidido (formato do corpo provisório) |
-| `uploads-file` (#866) | GET `/canvas/uploads/:id/file?expires=&signature=` | | binário (sem fixture de sucesso) | 403 URL expirada ou adulterada (mesma resposta), 429 | provisório (caminho) |
+| `uploads-create` (#866) | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) | | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }` | 400 tipo não permitido, acima de 4096x4096 ou direitos não confirmados, 403 `CANVAS_UPLOAD_LIMIT` (teto de 200 por usuário, a confirmar), 413 acima de 10 MB, 429 (10/min) | decidido |
+| `uploads-url` (#866) | GET `/canvas/uploads/:id/url` | | 200 `{ url, expiresAt }` (a URL vence em 10 min; renove ao reabrir a arte) | 404 upload de outro usuário, 429 | decidido |
+| `uploads-delete` (#866) | DELETE `/canvas/uploads/:id` | | 204 | 404 de outro usuário, 409 `CANVAS_UPLOAD_IN_USE` (citado por arte ou modelo), 429 | decidido |
+| `uploads-file` (#866) | GET `/canvas/uploads/:id/file?expires=&signature=` | | binário (sem fixture de sucesso) | 403 URL expirada, adulterada ou upload inexistente (mesma resposta), 429 (120/min) | decidido |
 | `ai-suggest` (#870) | POST `/canvas/ai/suggest` | `{ productId, format, variations }` (1 a 3) | 200 `{ variations: [{ document }] }` só `text` e `price_badge`, `aiGenerated: true` | 400, 403 cota mensal, 404 produto de outro usuário, 429 (throttler global e cota por minuto da IA) | provisório |
 | `exports-create` (#872) | POST `/canvas/designs/:id/export` | | 202 `{ id, status: "queued" }` | 404, 429 | provisório (200 se já houver pedido pendente) |
 | `exports-get` (#872) | GET `/canvas/exports/:id` | | 200 `{ id, status }`; `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429 | provisório |

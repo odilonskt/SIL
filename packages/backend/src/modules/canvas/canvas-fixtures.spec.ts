@@ -33,9 +33,12 @@ const MATRIX: Record<string, string[]> = {
     '201-created',
     '400-rights-not-confirmed',
     '400-type-not-allowed',
+    '403-upload-limit',
     '413-too-large',
     '429-throttled',
   ],
+  'uploads-url': ['200-ok', '404-not-found', '429-throttled'],
+  'uploads-delete': ['204-deleted', '404-not-found', '409-in-use', '429-throttled'],
   'uploads-file': ['403-expired-or-tampered', '429-throttled'],
   'ai-suggest': [
     '200-ok',

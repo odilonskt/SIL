@@ -3,7 +3,8 @@ import { instanceToPlain } from 'class-transformer';
 import { Prisma } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
-import { parseCanvasDocument } from './canvas-document.validator';
+import { collectUploadIds, parseCanvasDocument } from './canvas-document.validator';
+import { CanvasUploadsService } from './canvas-uploads.service';
 import { CANVAS_DESIGN_NAME_MAX_LENGTH, CANVAS_DESIGN_NOT_FOUND_MESSAGE } from './canvas.constants';
 import {
   CanvasDesignPage,
@@ -40,12 +41,14 @@ export class CanvasDesignsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
+    private readonly uploads: CanvasUploadsService,
   ) {}
 
   async create(userId: string, dto: CreateCanvasDesignDto): Promise<CanvasDesignResponse> {
     const { document, format } = await this.parse(dto.document);
     return this.prisma.$transaction(async (tx) => {
       await this.planAccess.assertCanCreateCanvasDesign(userId, tx);
+      await this.uploads.assertOwnedUploadIds(userId, collectUploadIds(document), tx);
       return tx.canvasDesign.create({
         data: { userId, name: dto.name, format, document },
         select: DESIGN_SELECT,
@@ -94,6 +97,7 @@ export class CanvasDesignsService {
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.document !== undefined) {
       const parsed = await this.parse(dto.document);
+      await this.uploads.assertOwnedUploadIds(userId, collectUploadIds(parsed.document));
       data.document = parsed.document;
       data.format = parsed.format;
     }
@@ -114,6 +118,7 @@ export class CanvasDesignsService {
     const name = `${COPY_PREFIX}${original.name}`.slice(0, CANVAS_DESIGN_NAME_MAX_LENGTH);
     return this.prisma.$transaction(async (tx) => {
       await this.planAccess.assertCanCreateCanvasDesign(userId, tx);
+      await this.uploads.assertOwnedUploadIds(userId, collectUploadIds(original.document), tx);
       return tx.canvasDesign.create({
         data: {
           userId,
