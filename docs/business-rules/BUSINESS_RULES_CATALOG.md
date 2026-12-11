@@ -369,8 +369,8 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 | BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | parcial | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
 | BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
 | BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | planejada | `canvas/canvas-ai.service.ts` | P0 | |
-| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | planejada | `canvas/canvas-designs.service.ts` | P0 | |
+| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | implementada | `canvas/canvas-designs.service.ts` | P0 | |
 | BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada (#866) | planejada | `canvas/canvas-uploads.service.ts` | P0 | |
-| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | planejada | `shared/plan-access/plan-access.service.ts` | P1 | |
+| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
 | BR-CANV-012 | Sugestão de IA na cota mensal da IA de texto (#870) | planejada | `canvas/canvas-ai.service.ts` | P1 | |
 | BR-CANV-013 | Exportação PNG em fila (#872) | planejada | `canvas/canvas-export.service.ts` | P1 | |

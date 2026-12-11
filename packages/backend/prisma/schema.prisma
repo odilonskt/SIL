@@ -68,6 +68,7 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
+  canvasDesigns             CanvasDesign[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -468,6 +469,9 @@ model Plan {
   // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
   maxMonitors               Int            @default(0)
   maxMonitorSources         Int            @default(0)
+  // Designs salvos no editor de canvas (#864, épico #680). Nulo = ilimitado (mesmo padrão de maxContentTemplates);
+  // o dono define o teto por plano depois, então a migration não limita nem libera nada.
+  maxCanvasDesigns          Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -699,6 +703,30 @@ model StatusIncident {
   updatedAt  DateTime         @updatedAt
 
   @@index([createdAt])
+}
+
+// Formatos do canvas (#864). Iguais a CANVAS_FORMAT_NAMES em modules/canvas/canvas.constants.ts.
+enum CanvasFormat {
+  feed
+  stories
+  status
+}
+
+// Design salvo do editor de canvas (#864, épico #680). `document` é o documento versionado e validado pelo
+// backend (canvas.constants.ts, até 256 KB). `thumbnailKey` é a chave do objeto da miniatura: nenhum fluxo grava ainda.
+model CanvasDesign {
+  id           String       @id @default(uuid())
+  userId       String
+  name         String
+  format       CanvasFormat
+  document     Json
+  isTemplate   Boolean      @default(false)
+  thumbnailKey String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }
 
 model ApiKey {

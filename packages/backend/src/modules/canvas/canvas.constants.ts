@@ -48,3 +48,13 @@ export const CANVAS_FONT_SIZE_MAX = 400;
 
 export const CANVAS_TOO_LARGE_CODE = 'CANVAS_DOCUMENT_TOO_LARGE';
 export const CANVAS_INVALID_CODE = 'CANVAS_DOCUMENT_INVALID';
+
+export const CANVAS_DESIGN_NAME_MAX_LENGTH = 80;
+export const CANVAS_DESIGN_NOT_FOUND_MESSAGE = 'Arte não encontrada';
+export const CANVAS_PLAN_LIMIT_CODE = 'CANVAS_PLAN_LIMIT';
+export const CANVAS_LIST_DEFAULT_PAGE_SIZE = 20;
+export const CANVAS_LIST_MAX_PAGE_SIZE = 50;
+// Teto de página: um skip astronômico (1e300) chegaria ao Prisma e viraria 500.
+export const CANVAS_LIST_MAX_PAGE = 100_000;
+// Folga do envelope JSON (`name`, chaves) sobre o documento no body parser das rotas de /canvas/designs.
+export const CANVAS_BODY_ENVELOPE_BYTES = 16 * 1024;

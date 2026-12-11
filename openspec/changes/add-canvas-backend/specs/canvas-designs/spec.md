@@ -60,16 +60,21 @@ nesta change.
 ### Requirement: Documento válido e corpo grande o bastante
 
 O documento salvo SHALL obedecer ao contrato (BR-CANV-001 a 004, 006, 007), e as rotas com documento SHALL aceitar
-corpo de pelo menos `CANVAS_MAX_DOCUMENT_BYTES` (o padrão de 100 KB do Express não basta); acima do limite, 413.
+corpo de pelo menos `CANVAS_MAX_DOCUMENT_BYTES` (o padrão de 100 KB do Express não basta); corpo acima do limite do parser, 413.
 
 #### Scenario: Documento de 200 KB
 
 - **WHEN** `POST /canvas/designs` recebe um documento válido de 200 KB
 - **THEN** a resposta é 201 (não 413)
 
-#### Scenario: Documento acima de 256 KB
+#### Scenario: Documento acima de 256 KB que coube no parser
 
-- **WHEN** o corpo passa de 256*1024 bytes
+- **WHEN** o documento passa de 256*1024 bytes mas o corpo cabe no limite do parser
+- **THEN** a resposta é 400 com `code` `CANVAS_DOCUMENT_TOO_LARGE`
+
+#### Scenario: Corpo acima do limite do parser
+
+- **WHEN** o corpo passa de `CANVAS_MAX_DOCUMENT_BYTES` + 16 KB
 - **THEN** a resposta é 413
 
 ### Requirement: Rate limit
