@@ -1,0 +1,164 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/designs?format=feed&page=1&pageSize=20"
+  },
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "name": "Exemplo de arte feed",
+        "format": "feed",
+        "document": {
+          "version": 1,
+          "format": "feed",
+          "width": 1080,
+          "height": 1080,
+          "layers": [
+            {
+              "id": "produto",
+              "type": "image",
+              "x": 0,
+              "y": 0,
+              "width": 1080,
+              "height": 800,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 0,
+              "aiGenerated": false,
+              "uploadId": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "id": "logo",
+              "type": "logo",
+              "x": 40,
+              "y": 40,
+              "width": 160,
+              "height": 160,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 1,
+              "aiGenerated": false,
+              "uploadId": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "id": "titulo",
+              "type": "text",
+              "x": 40,
+              "y": 820,
+              "width": 900,
+              "height": 120,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 2,
+              "aiGenerated": false,
+              "text": "Exemplo de produto",
+              "fontFamily": "Inter",
+              "fontSize": 64,
+              "color": "#111111",
+              "align": "left"
+            },
+            {
+              "id": "preco",
+              "type": "price_badge",
+              "x": 740,
+              "y": 900,
+              "width": 300,
+              "height": 100,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 3,
+              "aiGenerated": false,
+              "text": "R$ 99,90",
+              "backgroundColor": "#E11D48",
+              "textColor": "#FFFFFF",
+              "fontFamily": "Montserrat",
+              "fontSize": 48
+            }
+          ]
+        },
+        "createdAt": "2026-01-15T12:00:00.000Z",
+        "updatedAt": "2026-01-15T12:30:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Exemplo de arte feed 2",
+        "format": "feed",
+        "document": {
+          "version": 1,
+          "format": "feed",
+          "width": 1080,
+          "height": 1080,
+          "layers": [
+            {
+              "id": "produto",
+              "type": "image",
+              "x": 0,
+              "y": 0,
+              "width": 1080,
+              "height": 800,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 0,
+              "aiGenerated": false,
+              "uploadId": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "id": "logo",
+              "type": "logo",
+              "x": 40,
+              "y": 40,
+              "width": 160,
+              "height": 160,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 1,
+              "aiGenerated": false,
+              "uploadId": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "id": "titulo",
+              "type": "text",
+              "x": 40,
+              "y": 820,
+              "width": 900,
+              "height": 120,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 2,
+              "aiGenerated": false,
+              "text": "Exemplo de produto",
+              "fontFamily": "Inter",
+              "fontSize": 64,
+              "color": "#111111",
+              "align": "left"
+            },
+            {
+              "id": "preco",
+              "type": "price_badge",
+              "x": 740,
+              "y": 900,
+              "width": 300,
+              "height": 100,
+              "rotation": 0,
+              "opacity": 1,
+              "zIndex": 3,
+              "aiGenerated": false,
+              "text": "R$ 99,90",
+              "backgroundColor": "#E11D48",
+              "textColor": "#FFFFFF",
+              "fontFamily": "Montserrat",
+              "fontSize": 48
+            }
+          ]
+        },
+        "createdAt": "2026-01-15T12:00:00.000Z",
+        "updatedAt": "2026-01-15T12:30:00.000Z"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "pageSize": 20
+  }
+}

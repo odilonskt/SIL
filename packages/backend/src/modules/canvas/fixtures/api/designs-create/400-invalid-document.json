@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs",
+    "body": {
+      "name": "Exemplo de arte feed",
+      "document": {
+        "version": 1,
+        "format": "banner",
+        "width": 1920,
+        "height": 1080,
+        "layers": []
+      }
+    }
+  },
+  "status": 400,
+  "body": {
+    "code": "CANVAS_DOCUMENT_INVALID",
+    "message": "O documento do canvas é inválido. Revise as camadas e tente de novo.",
+    "details": [
+      {
+        "path": "format",
+        "rules": ["isIn"]
+      },
+      {
+        "path": "width",
+        "rules": ["canvasDimensionMatchesFormat"]
+      }
+    ]
+  }
+}

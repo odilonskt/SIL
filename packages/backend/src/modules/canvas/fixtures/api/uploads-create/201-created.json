@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/uploads",
+    "body": {
+      "contentType": "multipart/form-data",
+      "fields": {
+        "rightsConfirmed": "true",
+        "file": "(arquivo exemplo.png)"
+      }
+    }
+  },
+  "status": 201,
+  "body": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "mimeType": "image/png",
+    "width": 800,
+    "height": 600,
+    "sizeBytes": 123456,
+    "url": "https://api.example.com/canvas/uploads/00000000-0000-4000-8000-000000000001/file?expires=1768478400&signature=exemplo",
+    "expiresAt": "2026-01-15T12:10:00.000Z"
+  }
+}

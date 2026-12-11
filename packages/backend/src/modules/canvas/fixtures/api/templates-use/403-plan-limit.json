@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/templates/00000000-0000-4000-8000-000000000040/use",
+    "body": {
+      "productId": "00000000-0000-4000-8000-000000000020"
+    }
+  },
+  "status": 403,
+  "body": {
+    "message": "Limite de N artes do seu plano atingido",
+    "error": "Forbidden",
+    "statusCode": 403
+  }
+}

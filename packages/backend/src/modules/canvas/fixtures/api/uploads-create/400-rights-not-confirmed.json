@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/uploads",
+    "body": {
+      "contentType": "multipart/form-data",
+      "fields": {
+        "file": "(arquivo exemplo.png)"
+      }
+    }
+  },
+  "status": 400,
+  "body": {
+    "message": "Confirme que você tem os direitos da imagem.",
+    "error": "Bad Request",
+    "statusCode": 400
+  }
+}
