@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/uploads",
+    "body": {
+      "contentType": "multipart/form-data",
+      "fields": {
+        "rightsConfirmed": "true",
+        "file": "(arquivo exemplo.png)"
+      }
+    }
+  },
+  "status": 429,
+  "body": {
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests"
+  }
+}

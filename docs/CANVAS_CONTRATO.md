@@ -327,3 +327,46 @@ Escape o texto das camadas se montar SVG ou HTML (`&`, `<`, `>`, aspas). Imponha
 
 Rode `parseCanvasDocument` sobre o `JSON.parse` da resposta do modelo, nunca sobre texto cru, e trate o 400 como
 "saída inválida" (sem repassar `details` ao usuário). `uploadId` válido ainda precisa de checagem de dono (#864/#870).
+
+## Rotas da API (planejadas)
+
+Ainda não existe rota nem controller (a #864 cria). As respostas de exemplo estão em
+`packages/backend/src/modules/canvas/fixtures/api/<operação>/<status>-<cenário>.json` (ver o `README.md` da pasta) e o
+teste `canvas-fixtures.spec.ts` confere que cada operação abaixo tem sua pasta. Os caminhos, corpos e a lista de erros
+vêm das specs em `openspec/changes/add-canvas-backend/`. `provisório` = pode mudar na implementação; `decidido` = vem da
+spec; `possível` = só acontece em corrida ou caso raro.
+
+| Operação (pasta) | Método e caminho | Corpo | Resposta | Erros | Estado |
+|---|---|---|---|---|---|
+| `designs-list` (#864) | GET `/canvas/designs?format=&page=&pageSize=` | | 200 `{ items, total, page, pageSize }` | 400 formato inválido, 429 | provisório (paginação) |
+| `designs-create` (#864) | POST `/canvas/designs` | `{ name, document }` | 201 `{ id, name, format, document, createdAt, updatedAt }` | 400 `CANVAS_DOCUMENT_INVALID` / `CANVAS_DOCUMENT_TOO_LARGE`, 403 limite do plano, 404 `uploadId` de outro usuário, 413, 429 | decidido |
+| `designs-get` (#864) | GET `/canvas/designs/:id` | | 200 arte | 400 id inválido, 404, 429 | decidido |
+| `designs-update` (#864) | PATCH `/canvas/designs/:id` | `{ name?, document? }` | 200 arte | 400 (documento), 404, 413, 429 | decidido |
+| `designs-delete` (#864) | DELETE `/canvas/designs/:id` | | 204 sem corpo (a fixture tem `body: null`) | 404, 429 | decidido |
+| `designs-duplicate` (#864) | POST `/canvas/designs/:id/duplicate` | | 201 arte nova | 403 limite do plano, 404, 429 | decidido |
+| `uploads-create` (#866) | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) | | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }` | 400 tipo não permitido ou direitos não confirmados, 413 acima de 10 MB, 429 | decidido (formato do corpo provisório) |
+| `uploads-file` (#866) | GET `/canvas/uploads/:id/file?expires=&signature=` | | binário (sem fixture de sucesso) | 403 URL expirada ou adulterada (mesma resposta), 429 | provisório (caminho) |
+| `ai-suggest` (#870) | POST `/canvas/ai/suggest` | `{ productId, format, variations }` (1 a 3) | 200 `{ variations: [{ document }] }` só `text` e `price_badge`, `aiGenerated: true` | 400, 403 cota mensal, 404 produto de outro usuário, 429 (throttler global e cota por minuto da IA) | provisório |
+| `exports-create` (#872) | POST `/canvas/designs/:id/export` | | 202 `{ id, status: "queued" }` | 404, 429 | provisório (200 se já houver pedido pendente) |
+| `exports-get` (#872) | GET `/canvas/exports/:id` | | 200 `{ id, status }`; `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429 | provisório |
+| `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo (`isTemplate: true`) | 404, 409, 429 | 409 possível; resto provisório |
+| `templates-list` (#874) | GET `/canvas/templates?format=` | | 200 `{ items, total, page, pageSize }` | 400 formato inválido, 429 | provisório |
+| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova | 403 limite do plano, 404 (modelo ou produto), 429 | decidido |
+
+Notas:
+
+- **D1 (413 x 400).** 413 é o corpo acima do limite do body-parser (`{ statusCode, message }`, sem `code`). 400
+  `CANVAS_DOCUMENT_TOO_LARGE` é um documento acima de 256 KB que coube no parser. O front trata os dois como "documento
+  grande demais".
+- **D2 (o que o front pode usar).** O contrato é o status e, quando existir, o `code`; o texto de `message` é pt-BR mas
+  pode mudar. Hoje só os erros de documento têm `code` (`CANVAS_DOCUMENT_INVALID`, `CANVAS_DOCUMENT_TOO_LARGE`) e vêm
+  sem `statusCode` (é o corpo da `BadRequestException` com objeto, devolvido como está pelo filtro global). 403 e 429
+  ainda não têm `code`: proposta para a #864 e a #870, `CANVAS_PLAN_LIMIT` e `CANVAS_RATE_LIMITED`.
+- **404 igual para inexistente e de outro usuário** (BR-CANV-009): mesmo corpo, para não revelar que o id existe. Vale
+  também para `uploadId` de outro usuário ao salvar arte (404, spec `canvas-uploads`).
+- **429.** O corpo `ThrottlerException: Too Many Requests` das fixtures `429-throttled` NÃO foi verificado contra o
+  pacote do throttler. O 429 do `ai-suggest` por minuto usa o texto real do `PlanAccessService`.
+- **401.** Toda rota do canvas exige login (guard global): sem sessão válida a resposta é 401, comum a toda a API e
+  por isso sem fixture própria.
+- **Erros do `ValidationPipe`** (400 de query e corpo comuns) trazem `message` como lista de textos em inglês do
+  class-validator; o front deve mostrar um texto próprio, não esse.

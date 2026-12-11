@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/uploads/00000000-0000-4000-8000-000000000001/file?expires=1768478400&signature=exemplo"
+  },
+  "status": 429,
+  "body": {
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests"
+  }
+}

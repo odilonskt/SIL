@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010",
+    "body": {
+      "document": "(documento acima de 256 KB, omitido)"
+    }
+  },
+  "status": 400,
+  "body": {
+    "code": "CANVAS_DOCUMENT_TOO_LARGE",
+    "message": "O documento do canvas é grande demais. Remova camadas ou reduza os textos."
+  }
+}

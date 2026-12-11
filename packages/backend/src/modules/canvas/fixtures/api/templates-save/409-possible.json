@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010/save-as-template",
+    "body": {
+      "name": "Exemplo de modelo"
+    }
+  },
+  "status": 409,
+  "body": {
+    "statusCode": 409,
+    "message": "Já existe um registro com estes dados",
+    "error": "Conflict"
+  }
+}

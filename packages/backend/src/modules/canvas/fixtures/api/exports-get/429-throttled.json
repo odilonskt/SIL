@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/exports/00000000-0000-4000-8000-000000000030"
+  },
+  "status": 429,
+  "body": {
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests"
+  }
+}

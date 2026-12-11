@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010",
+    "body": {
+      "document": "(corpo acima do limite do parser, omitido)"
+    }
+  },
+  "status": 413,
+  "body": {
+    "statusCode": 413,
+    "message": "request entity too large"
+  }
+}
