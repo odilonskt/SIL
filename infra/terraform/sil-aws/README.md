@@ -20,7 +20,7 @@ terraform output github_vars
 
 <!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:ea4c17e7f0f198535d9e9c342e2ed8a4c2f6dbe78f34174ee2171550f21ed54a -->
+<!-- coderabbit-ai-generated-section:v1:ada7e9dc9c4979e6ae7c57037df76c010aefce5273d04d0c76f9a7149766a24a -->
 
 1. GitHub: environment `production` (required reviewers, só `main`) e as variáveis de `github_vars` (nenhuma é segredo).
 2. Provisione o login `sil_app` seguindo a seção abaixo. Preencha `sil/prod/app` com `scripts/wizard-aws-migracao.sh`.
@@ -62,11 +62,11 @@ PostgreSQL e a URL no Secrets Manager e faça um novo deploy. Tarefas já inicia
 Para alterar configuração das tarefas, rode `terraform apply`, cadastre também as variáveis
 `ECS_BACKEND_TASK_TEMPLATE` e `ECS_FRONTEND_TASK_TEMPLATE` de `github_vars` se ainda não estiverem no GitHub e rode
 **Deploy (AWS)** sem marcar **bootstrap** quando os serviços estiverem ativos. O workflow copia os modelos mais recentes
-do Terraform, troca as imagens pelas do SHA do deploy e publica as novas revisões. Até o deploy, os serviços continuam
-com a revisão publicada. Coordene os applies com o deploy para que os modelos não mudem durante a execução.
+do Terraform e publica novas revisões com as imagens do deploy. A tag do frontend também depende de
+`NEXT_PUBLIC_API_URL`, pois a URL é embutida no build. Até o deploy, os serviços continuam com a revisão publicada.
+Coordene os applies com o deploy para que os modelos não mudem durante a execução.
 
 Para adicionar um segredo, inclua a chave em `app_secret_keys`, grave-a em `sil/prod/app` e siga o mesmo fluxo.
-
 
 <!-- /coderabbit-ai-generated:v1 -->
 O state local guarda o token do Redis: não commite nem compartilhe. O ALB e o RDS têm proteção contra exclusão.

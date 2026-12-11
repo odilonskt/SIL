@@ -10,10 +10,12 @@ sempre pode ser disparado à mão em Actions. O environment `production` ainda p
 
 <!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:b57aa2332dbf0a8fb0ecaadfc47549faee786f87b557865775076120040431ce -->
+<!-- coderabbit-ai-generated-section:v1:058019bf9cfe8ada4f53f26de660ccc7ad2db885661c5228026e3fcdb61775c5 -->
 
 1. Valida `NEXT_PUBLIC_API_URL` (`scripts/deploy-frontend.sh`: recusa vazia ou localhost).
-2. Publica no ECR as imagens de produção com a tag do SHA do commit. Se a tag já existir, reutiliza a imagem imutável.
+2. Publica imagens imutáveis no ECR: o backend usa o SHA do commit e o frontend usa o SHA do commit seguido do
+   SHA-256 de `NEXT_PUBLIC_API_URL`. Se a tag já existir, reutiliza a imagem. Mudar a URL gera uma nova tag para o frontend,
+   mesmo ao executar novamente o deploy do mesmo commit.
 3. Cria uma revisão de cada tarefa com essas imagens. Na [stack enxuta](../infra/terraform/sil-aws/README.md), usa os
    modelos do Terraform indicados por `ECS_BACKEND_TASK_TEMPLATE` e `ECS_FRONTEND_TASK_TEMPLATE`. Em stacks
    provisionadas à mão, sem essas variáveis, usa a revisão de cada serviço.
@@ -21,7 +23,6 @@ sempre pode ser disparado à mão em Actions. O environment `production` ainda p
    migração falhar, os serviços mantêm as revisões anteriores.
 5. Atualiza o backend, espera ficar estável, depois o frontend; por fim a fumaça (`scripts/smoke-frontend.sh`).
    A opção manual **bootstrap** exige que ambos os serviços tenham zero tarefas desejadas e adia a fumaça até a ativação.
-
 
 <!-- /coderabbit-ai-generated:v1 -->
 Rollback: `aws ecs update-service --task-definition <revisão anterior>` (as revisões e as imagens antigas ficam).

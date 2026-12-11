@@ -6,7 +6,7 @@ name: Deploy (AWS)
 #   AWS_REGION, AWS_DEPLOY_ROLE_ARN, ECS_CLUSTER, ECS_BACKEND_SERVICE, ECS_FRONTEND_SERVICE,
 #   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL
 #   Stack Terraform: ECS_BACKEND_TASK_TEMPLATE, ECS_FRONTEND_TASK_TEMPLATE.
-# Ordem: imagens (tag = SHA, imutável no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
+# Ordem: imagens (tags imutáveis no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
 
 # Automático: todo push na main (merge de release/hotfix com CI verde) dispara o deploy, mas só quando a variável
 # de repositório DEPLOY_ENABLED = true (interruptor: ligue depois de configurar AWS e environment, desligue p/ pausar).
@@ -75,10 +75,13 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
         run: |
           bash scripts/deploy-frontend.sh --check
+          # A URL pública faz parte do bundle e da identidade da imagem do frontend.
+          api_url_hash="$(printf '%s' "$NEXT_PUBLIC_API_URL" | sha256sum)"
+          frontend_tag="$TAG-${api_url_hash%% *}"
           publish() {
-            local name="$1" result
-            shift
-            if result="$(aws ecr describe-images --repository-name "sil-$name" --image-ids imageTag="$TAG" 2>&1)"; then
+            local name="$1" tag="$2" result
+            shift 2
+            if result="$(aws ecr describe-images --repository-name "sil-$name" --image-ids imageTag="$tag" 2>&1)"; then
               return 0
             fi
             if [[ "$result" != *'(ImageNotFoundException)'* ]]; then
@@ -86,11 +89,12 @@ jobs:
               return 1
             fi
             docker build -f "packages/$name/Dockerfile" --target production \
-              -t "$REGISTRY/sil-$name:$TAG" "$@" .
-            docker push "$REGISTRY/sil-$name:$TAG"
+              -t "$REGISTRY/sil-$name:$tag" "$@" .
+            docker push "$REGISTRY/sil-$name:$tag"
           }
-          publish backend
-          publish frontend --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL"
+          publish backend "$TAG"
+          publish frontend "$frontend_tag" --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL"
+          printf 'FRONTEND_TAG=%s\n' "$frontend_tag" >> "$GITHUB_ENV"
 
       # O Terraform publica modelos em famílias separadas das revisões com imagem.
       - name: Task definitions novas
@@ -120,7 +124,7 @@ jobs:
             aws ecs register-task-definition --cli-input-json file://td.json --query taskDefinition.taskDefinitionArn --output text
           }
           backend_td="$(revise "$BACKEND_SERVICE" "$BACKEND_TEMPLATE" "$REGISTRY/sil-backend:$TAG")"
-          frontend_td="$(revise "$FRONTEND_SERVICE" "$FRONTEND_TEMPLATE" "$REGISTRY/sil-frontend:$TAG")"
+          frontend_td="$(revise "$FRONTEND_SERVICE" "$FRONTEND_TEMPLATE" "$REGISTRY/sil-frontend:${FRONTEND_TAG:?tag do frontend ausente}")"
           printf 'BACKEND_TD=%s\nFRONTEND_TD=%s\n' "$backend_td" "$frontend_td" >> "$GITHUB_ENV"
           rm -f td.json
 
