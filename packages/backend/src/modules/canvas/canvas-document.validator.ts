@@ -131,3 +131,16 @@ export async function parseCanvasDocument(raw: unknown): Promise<CanvasDocumentD
   if (errors.length > 0) throw invalid(flatten(errors));
   return instance;
 }
+
+/** Ids de upload citados pelas camadas image/logo (únicos). Aceita o documento validado ou o JSON gravado. */
+export function collectUploadIds(document: unknown): string[] {
+  const layers = (document as { layers?: unknown } | null)?.layers;
+  if (!Array.isArray(layers)) return [];
+  const ids = new Set<string>();
+  for (const layer of layers as Array<{ type?: unknown; uploadId?: unknown }>) {
+    if ((layer?.type === 'image' || layer?.type === 'logo') && typeof layer.uploadId === 'string') {
+      ids.add(layer.uploadId);
+    }
+  }
+  return [...ids];
+}

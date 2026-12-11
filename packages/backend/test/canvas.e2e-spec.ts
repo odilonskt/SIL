@@ -102,6 +102,29 @@ describe('Canvas designs (e2e)', () => {
     };
   }
 
+  /** O feed.json cita dois uploads: cria-os para o usuário (a posse do uploadId é checada, BR-CANV-004). */
+  async function docOf(userId: string): Promise<Record<string, unknown>> {
+    const doc = JSON.parse(DOC_TEXT) as { layers: Array<{ uploadId?: string }> };
+    for (const layer of doc.layers) {
+      if (!layer.uploadId) continue;
+      const id = randomUUID();
+      await prisma.canvasUpload.create({
+        data: {
+          id,
+          userId,
+          storageKey: `${id}.png`,
+          mimeType: 'image/png',
+          sizeBytes: 1,
+          width: 1,
+          height: 1,
+          rightsConfirmedAt: new Date(),
+        },
+      });
+      layer.uploadId = id;
+    }
+    return doc as unknown as Record<string, unknown>;
+  }
+
   const http = () => request(app.getHttpServer());
 
   describe('ownership', () => {
@@ -111,7 +134,7 @@ describe('Canvas designs (e2e)', () => {
       const created = await http()
         .post(BASE)
         .set('Cookie', a.cookie)
-        .send({ name: 'Arte de A', document: JSON.parse(DOC_TEXT) });
+        .send({ name: 'Arte de A', document: await docOf(a.id) });
       expect(created.status).toBe(201);
       expect(created.body).not.toHaveProperty('userId');
       expect(created.body).not.toHaveProperty('isTemplate');
@@ -172,11 +195,9 @@ describe('Canvas designs (e2e)', () => {
       const c = await createUser('c');
       await prisma.subscription.update({ where: { userId: c.id }, data: { planId: plan.id } });
 
+      const doc = await docOf(c.id);
       const send = () =>
-        http()
-          .post(BASE)
-          .set('Cookie', c.cookie)
-          .send({ name: 'corrida', document: JSON.parse(DOC_TEXT) });
+        http().post(BASE).set('Cookie', c.cookie).send({ name: 'corrida', document: doc });
       const results = await Promise.all([send(), send()]);
       const statuses = results.map((r) => r.status).sort();
       expect(statuses).toEqual([201, 403]);
@@ -191,7 +212,7 @@ describe('Canvas designs (e2e)', () => {
       const a = await createUser('big');
       // Espaços entre tokens são JSON válido: o corpo passa de 100 KB e o documento continua o mesmo.
       const padding = ' '.repeat(200 * 1024);
-      const body = `{"name":"Grande",${padding}"document":${DOC_TEXT}}`;
+      const body = `{"name":"Grande",${padding}"document":${JSON.stringify(await docOf(a.id))}}`;
       expect(Buffer.byteLength(body)).toBeGreaterThan(200 * 1024);
 
       const ok = await http()
