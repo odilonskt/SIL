@@ -1239,7 +1239,9 @@
     "actionStatus": {
       "confirming": "جارٍ الإرسال...",
       "confirmed": "تم التأكيد.",
-      "cancelled": "تم الإلغاء. لم يُنفَّذ شيء."
+      "cancelled": "تم الإلغاء. لم يُنفَّذ شيء.",
+      "undoing": "جارٍ التراجع...",
+      "undone": "تم التراجع. عاد كما كان."
     },
     "feedbackUp": "إجابة مفيدة",
     "feedbackDown": "إجابة غير مفيدة",
@@ -1285,6 +1287,94 @@
     "answerReady": "الرد جاهز.",
     "errorSession": "انتهت جلستك. سجّل الدخول مجددًا للمتابعة.",
     "counterNear": "تم استخدام {count} من {max} حرفًا.",
-    "pasteTruncated": "تجاوز النص الملصوق {max} حرفًا وتم اقتطاعه."
+    "pasteTruncated": "تجاوز النص الملصوق {max} حرفًا وتم اقتطاعه.",
+    "aiFirstNotice": "يستخدم هذا المساعد الذكاء الاصطناعي. المحتوى مُولَّد بالذكاء الاصطناعي، راجعه قبل الترويج.",
+    "step": {
+      "started": "قيد التنفيذ",
+      "done": "تم",
+      "error": "لم تنجح"
+    },
+    "stepDuration": "{seconds} ث",
+    "stepErrorMsg": "لم تنجح هذه الخطوة. حاول مرة أخرى.",
+    "stepDetail": "عرض التفاصيل",
+    "useProduct": "استخدم هذا المنتج",
+    "useProductPrompt": "أنشئ إعلانًا للمنتج {name}",
+    "actionSummaryAsk": "سأفعل هذا فقط بعد أن تضغط تأكيد:",
+    "actionSummary": "تم. إذا غيّرت رأيك يمكنك التراجع.",
+    "undo": "تراجع",
+    "undoFailed": "تعذر التراجع الآن. حاول مرة أخرى.",
+    "funnelTitle": "قمع منتجاتك",
+    "funnelEmpty": "لا توجد منتجات في القمع بعد. الخطوة الأولى هي البحث عن منتج للترويج له.",
+    "funnelNoData": "لا توجد بيانات بعد",
+    "funnelNote": "أرقام حقيقية من حسابك دون تقدير. هذا ليس وعدًا بالمبيعات.",
+    "funnelFirst": "ابحث عن أول منتج لي",
+    "funnelStage": {
+      "pesquisado": "تم البحث",
+      "anuncio_criado": "تم إنشاء الإعلان",
+      "arte_criada": "تم إنشاء الصورة",
+      "agendado": "مجدول",
+      "publicado": "منشور",
+      "com_cliques": "مع نقرات"
+    },
+    "promoTitle": "روّج",
+    "promoScript": "نص الترويج (يمكنك تعديله)",
+    "promoDestinations": "اختر الوجهات",
+    "promoPreview": "معاينة",
+    "promoSendNow": "أرسل الآن",
+    "promoSchedule": "جدولة",
+    "promoCancelled": "تم الإلغاء. لم يُرسل شيء.",
+    "promoResultTitle": "النتيجة لكل وجهة",
+    "promoStatus": {
+      "sent": "أُرسل",
+      "failed": "لم يُرسل. حاول مرة أخرى.",
+      "scheduled": "مجدول"
+    },
+    "promoRetryFailed": "أعد المحاولة للتي فشلت فقط",
+    "promoFailed": "تعذر الإرسال الآن. لم يُرسل شيء.",
+    "stepOf": "الخطوة {current} من {total}",
+    "scriptExit": "الخروج من الدليل",
+    "scriptBack": "رجوع",
+    "scriptNext": "التالي",
+    "scriptStart": "ابدأ",
+    "scriptNoAccess": "باقتك الحالية لا تتضمن هذا الدليل.",
+    "scriptStep1Title": "فهم الدليل",
+    "scriptStep1Body": "أنا أقوم بالعمل الشاق وأنت تؤكد فقط.",
+    "scriptStep2Title": "القرار لك",
+    "scriptStep2Body": "لا يُنشر شيء ولا يُجدول دون تأكيدك، ويمكنك التراجع.",
+    "scriptStep3Title": "هل أنت جاهز للبدء؟",
+    "scriptStep3Body": "سأرسل الطلب إلى المساعد. الإجابة مُولَّدة بالذكاء الاصطناعي، راجعها قبل الترويج.",
+    "script": {
+      "search": {
+        "name": "ابحث عن منتج",
+        "about": "اعثر على منتج للترويج له",
+        "prompt": "ابحث عن منتج لأروّج له"
+      },
+      "trends": {
+        "name": "عرض الاتجاهات",
+        "about": "شاهد ما هو رائج",
+        "prompt": "اعرض لي اتجاهات اللحظة"
+      },
+      "ad": {
+        "name": "أنشئ إعلانًا",
+        "about": "اكتب نص الإعلان",
+        "prompt": "أنشئ إعلانًا لأحد منتجاتي"
+      },
+      "promote": {
+        "name": "روّج",
+        "about": "أرسل أو جدول إلى قنواتك",
+        "prompt": "أريد الترويج لمنتج في قنواتي"
+      }
+    },
+    "feedbackReasonTitle": "لماذا لم تفِد؟ (اختياري)",
+    "feedbackReason": {
+      "wrong": "كانت خاطئة",
+      "unclear": "لم أفهم",
+      "outdated": "قديمة",
+      "other": "سبب آخر"
+    },
+    "feedbackComment": "هل تريد قول المزيد؟ (اختياري)",
+    "feedbackPrivacy": "النص الذي تكتبه هنا لا يُرسل إلى أطراف ثالثة.",
+    "feedbackSend": "أرسل السبب",
+    "feedbackSkip": "أرسل دون سبب"
   }
 }

@@ -12,9 +12,18 @@ const PRODUCT = "6f1c1a52-3b7e-4c1d-9a8e-2d5b7c9e0a11";
 
 const okEvents: ChatClientEvent[] = [
   { type: "tool", name: "pesquisar_produto", status: "started" },
-  { type: "tool", name: "pesquisar_produto", status: "done" },
+  { type: "tool", name: "pesquisar_produto", status: "done", durationMs: 1500 },
   { type: "text", delta: "Achei <b>uma</b> opção" },
-  { type: "source", source: { kind: "product", id: PRODUCT, label: "Fone X" } },
+  {
+    type: "source",
+    source: {
+      kind: "product",
+      id: PRODUCT,
+      label: "Fone X",
+      price: "R$ 129,90",
+      store: "Loja X",
+    },
+  },
   {
     type: "proposed_action",
     actionId: ACTION,
@@ -45,6 +54,11 @@ function makeClient(
     state: jest.fn().mockResolvedValue({ quota, access }),
     confirm: jest.fn().mockResolvedValue(undefined),
     feedback: jest.fn().mockResolvedValue(undefined),
+    undo: jest.fn().mockResolvedValue(undefined),
+    publish: jest.fn().mockResolvedValue([
+      { destinationId: "tg", status: "sent" },
+      { destinationId: "wa", status: "failed" },
+    ]),
   };
   return client;
 }
@@ -56,12 +70,15 @@ describe("ChatWindow", () => {
     window.HTMLElement.prototype.scrollIntoView = jest.fn();
   });
 
-  it("abre com foco no campo e mostra 3 atalhos e a cota do servidor", async () => {
+  it("abre com foco no campo e mostra os 4 roteiros, o aviso de IA e a cota do servidor", async () => {
     renderWithIntl(<ChatWindow client={makeClient([])} />);
     expect(box()).toHaveFocus();
     expect(
-      screen.getAllByRole("button", { name: /Pesquisar um produto|Ver o que|Criar um anúncio/ })
-    ).toHaveLength(3);
+      screen.getAllByRole("button", {
+        name: /Pesquisar produto|Ver tendências|Criar anúncio|Divulgar/,
+      })
+    ).toHaveLength(4);
+    expect(screen.getByText(/Este assistente usa IA/)).toBeInTheDocument();
     expect(await screen.findByText("10 de 10 mensagens restantes hoje")).toBeInTheDocument();
   });
 
@@ -73,8 +90,10 @@ describe("ChatWindow", () => {
     expect(client.stream).toHaveBeenCalledWith("fones", expect.anything());
     expect(await screen.findByText(/Achei <b>uma<\/b> opção/)).toBeInTheDocument();
     expect(screen.getAllByText("Fone X")[0]).toBeInTheDocument();
-    expect(screen.getByText(/Fonte: seus produtos/)).toBeInTheDocument();
-    expect(screen.getByText(/Gerado por IA\. Confira/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Fonte: seus produtos/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Gerado por IA\. Confira/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Fonte: seus produtos/).length).toBeGreaterThan(0);
+    expect(screen.getByText("R$ 129,90 · Loja X")).toBeInTheDocument();
   });
 
   it("Shift+Enter não envia", () => {
@@ -226,5 +245,143 @@ describe("ChatWindow", () => {
     fireEvent.keyDown(box(), { key: "Enter" });
     expect(await screen.findByText(/Achei/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Confirmar" })).toBeNull();
+  });
+
+  it("passo mostra duração e detalhe com fonte; erro de passo oferece tentar de novo", async () => {
+    const client = makeClient([
+      okEvents,
+      [{ type: "tool", name: "gerar_anuncio", status: "error" }, { type: "end" }],
+    ]);
+    renderWithIntl(<ChatWindow client={client} />);
+    fireEvent.change(box(), { target: { value: "a" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(await screen.findByText(/pronto · 1,5 s/)).toBeInTheDocument();
+    expect(screen.getByText("Ver detalhe")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Usar este produto/ }));
+    expect(await screen.findByText(/· não funcionou/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Este passo não funcionou");
+    expect(client.stream).toHaveBeenLastCalledWith(
+      "Crie um anúncio para o produto Fone X",
+      expect.anything()
+    );
+  });
+
+  it("confirmar mostra resultado e Desfazer leva a desfeita", async () => {
+    const client = makeClient([okEvents]);
+    renderWithIntl(<ChatWindow client={client} />);
+    fireEvent.change(box(), { target: { value: "x" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByText(/Desfeita/)).toBeInTheDocument();
+    expect(client.undo).toHaveBeenCalledWith(ACTION);
+  });
+
+  it("não ajudou pede motivo opcional, avisa da privacidade e trava depois de enviar", async () => {
+    const client = makeClient([okEvents]);
+    renderWithIntl(<ChatWindow client={client} />);
+    fireEvent.change(box(), { target: { value: "x" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("button", { name: "Resposta ruim" }));
+    expect(screen.getByText(/não é enviado a terceiros/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Estava errado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar motivo" }));
+    expect(client.feedback).toHaveBeenCalledWith(expect.any(String), {
+      value: "down",
+      reason: "wrong",
+      comment: undefined,
+    });
+    expect(screen.getByRole("button", { name: "Resposta ruim" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Resposta útil" })).toBeDisabled();
+  });
+
+  it("roteiro guiado mostra passo X de N e permite voltar e sair", () => {
+    renderWithIntl(<ChatWindow client={makeClient([])} />);
+    fireEvent.click(screen.getByRole("button", { name: /Criar anúncio/ }));
+    expect(screen.getByText("Passo 1 de 3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    expect(screen.getByText("Passo 2 de 3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.getByText("Passo 1 de 3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sair do roteiro" }));
+    expect(screen.getByText("Por onde começamos?")).toBeInTheDocument();
+  });
+
+  it("roteiro fora do plano explica e leva ao upgrade do servidor", async () => {
+    const access: ChatAccess = {
+      trial: { used: false },
+      upgrade: { planName: null, href: "/settings" },
+      blockedScripts: ["promote"],
+    };
+    renderWithIntl(<ChatWindow client={makeClient([], { limit: 10, used: 0 }, access)} />);
+    expect(await screen.findByText("Seu plano atual não inclui este roteiro.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver planos" })).toHaveAttribute("href", "/settings");
+  });
+
+  it("funil vazio ensina o primeiro passo; funil com dados mostra só números reais", async () => {
+    const stages = (n: number | null) =>
+      (
+        [
+          "pesquisado",
+          "anuncio_criado",
+          "arte_criada",
+          "agendado",
+          "publicado",
+          "com_cliques",
+        ] as const
+      ).map((stage) => ({ stage, count: stage === "arte_criada" ? null : n }));
+    const next = { tool: "pesquisar_produto", label: "Pesquisar" } as const;
+    const first = renderWithIntl(
+      <ChatWindow
+        client={makeClient([
+          [{ type: "funnel", funnel: { stages: stages(0), next } }, { type: "end" }],
+        ])}
+      />
+    );
+    fireEvent.change(box(), { target: { value: "funil" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(await screen.findByText(/Você ainda não tem produtos no funil/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pesquisar meu primeiro produto" })
+    ).toBeInTheDocument();
+    first.unmount();
+    renderWithIntl(
+      <ChatWindow
+        client={makeClient([
+          [{ type: "funnel", funnel: { stages: stages(3), next } }, { type: "end" }],
+        ])}
+      />
+    );
+    fireEvent.change(box(), { target: { value: "funil" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(await screen.findByText("Pesquisados")).toBeInTheDocument();
+    expect(screen.getByText("sem dado ainda")).toBeInTheDocument();
+    expect(screen.getAllByText("3")).toHaveLength(5);
+  });
+
+  it("Divulgar: envia por destino, só o que falhou tenta de novo; Cancelar não envia", async () => {
+    const promo = {
+      id: "3c9d7e10-5a42-4b8f-a1c6-7e2f9b0d4a55",
+      text: "Texto",
+      destinations: [
+        { id: "tg", name: "Canal A", preview: "p" },
+        { id: "wa", name: "Grupo B", preview: "p" },
+      ],
+    };
+    const client = makeClient([[{ type: "promo", promo }, { type: "end" }]]);
+    renderWithIntl(<ChatWindow client={client} />);
+    fireEvent.change(box(), { target: { value: "divulgar" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    const now = await screen.findByRole("button", { name: "Enviar agora" });
+    expect(now).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Canal A/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Grupo B/ }));
+    fireEvent.click(now);
+    expect(await screen.findByText("Não enviou. Tente de novo.")).toBeInTheDocument();
+    expect(screen.getByText("Enviado")).toBeInTheDocument();
+    expect(client.publish).toHaveBeenCalledWith(promo.id, ["tg", "wa"], "now", "Texto");
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo só os que falharam" })
+    ).toBeInTheDocument();
   });
 });

@@ -1239,7 +1239,9 @@
     "actionStatus": {
       "confirming": "Sending...",
       "confirmed": "Confirmed.",
-      "cancelled": "Cancelled. Nothing was done."
+      "cancelled": "Cancelled. Nothing was done.",
+      "undoing": "Undoing...",
+      "undone": "Undone. Back to how it was."
     },
     "feedbackUp": "Helpful answer",
     "feedbackDown": "Unhelpful answer",
@@ -1285,6 +1287,94 @@
     "answerReady": "Answer ready.",
     "errorSession": "Your session expired. Sign in again to continue.",
     "counterNear": "{count} of {max} characters used.",
-    "pasteTruncated": "The pasted text was over {max} characters and was cut."
+    "pasteTruncated": "The pasted text was over {max} characters and was cut.",
+    "aiFirstNotice": "This assistant uses AI. AI-generated, check it before you promote.",
+    "step": {
+      "started": "in progress",
+      "done": "done",
+      "error": "did not work"
+    },
+    "stepDuration": "{seconds} s",
+    "stepErrorMsg": "This step did not work. Try again.",
+    "stepDetail": "See details",
+    "useProduct": "Use this product",
+    "useProductPrompt": "Create an ad for the product {name}",
+    "actionSummaryAsk": "I will do this only after you press Confirm:",
+    "actionSummary": "Done. If you change your mind, you can undo it.",
+    "undo": "Undo",
+    "undoFailed": "I could not undo it now. Try again.",
+    "funnelTitle": "Your product funnel",
+    "funnelEmpty": "You have no products in the funnel yet. The first step is to search for a product to promote.",
+    "funnelNoData": "no data yet",
+    "funnelNote": "Real numbers from your account, no estimates. This is not a sales promise.",
+    "funnelFirst": "Search my first product",
+    "funnelStage": {
+      "pesquisado": "Searched",
+      "anuncio_criado": "Ad created",
+      "arte_criada": "Art created",
+      "agendado": "Scheduled",
+      "publicado": "Published",
+      "com_cliques": "With clicks"
+    },
+    "promoTitle": "Promote",
+    "promoScript": "Promotion text (you can edit it)",
+    "promoDestinations": "Choose destinations",
+    "promoPreview": "Preview",
+    "promoSendNow": "Send now",
+    "promoSchedule": "Schedule",
+    "promoCancelled": "Cancelled. Nothing was sent.",
+    "promoResultTitle": "Result by destination",
+    "promoStatus": {
+      "sent": "Sent",
+      "failed": "Not sent. Try again.",
+      "scheduled": "Scheduled"
+    },
+    "promoRetryFailed": "Retry only the ones that failed",
+    "promoFailed": "I could not send now. Nothing was sent.",
+    "stepOf": "Step {current} of {total}",
+    "scriptExit": "Leave guide",
+    "scriptBack": "Back",
+    "scriptNext": "Next",
+    "scriptStart": "Start",
+    "scriptNoAccess": "Your current plan does not include this guide.",
+    "scriptStep1Title": "Understand the guide",
+    "scriptStep1Body": "I do the heavy lifting and you only confirm.",
+    "scriptStep2Title": "You decide",
+    "scriptStep2Body": "Nothing is published or scheduled without your Confirm, and you can undo it.",
+    "scriptStep3Title": "Ready to start?",
+    "scriptStep3Body": "I will send the request to the assistant. The answer is AI-generated, check it before you promote.",
+    "script": {
+      "search": {
+        "name": "Search a product",
+        "about": "Find a product to promote",
+        "prompt": "Search a product for me to promote"
+      },
+      "trends": {
+        "name": "See trends",
+        "about": "See what is trending",
+        "prompt": "Show me the current trends"
+      },
+      "ad": {
+        "name": "Create an ad",
+        "about": "Write the ad text",
+        "prompt": "Create an ad for one of my products"
+      },
+      "promote": {
+        "name": "Promote",
+        "about": "Send or schedule to your channels",
+        "prompt": "I want to promote a product on my channels"
+      }
+    },
+    "feedbackReasonTitle": "Why did it not help? (optional)",
+    "feedbackReason": {
+      "wrong": "It was wrong",
+      "unclear": "I did not understand",
+      "outdated": "It is out of date",
+      "other": "Another reason"
+    },
+    "feedbackComment": "Want to tell us more? (optional)",
+    "feedbackPrivacy": "The text you write here is not sent to third parties.",
+    "feedbackSend": "Send reason",
+    "feedbackSkip": "Send without a reason"
   }
 }

@@ -1239,7 +1239,9 @@
     "actionStatus": {
       "confirming": "送信中...",
       "confirmed": "確認しました。",
-      "cancelled": "キャンセルしました。何も実行していません。"
+      "cancelled": "キャンセルしました。何も実行していません。",
+      "undoing": "元に戻しています...",
+      "undone": "元に戻しました。"
     },
     "feedbackUp": "役に立った回答",
     "feedbackDown": "役に立たなかった回答",
@@ -1285,6 +1287,94 @@
     "answerReady": "回答ができました。",
     "errorSession": "セッションの有効期限が切れました。続けるには再度ログインしてください。",
     "counterNear": "{max}文字中{count}文字を使用しています。",
-    "pasteTruncated": "貼り付けた文章が{max}文字を超えたため、切り詰めました。"
+    "pasteTruncated": "貼り付けた文章が{max}文字を超えたため、切り詰めました。",
+    "aiFirstNotice": "このアシスタントはAIを使います。AIが作成した内容です。宣伝する前に確認してください。",
+    "step": {
+      "started": "進行中",
+      "done": "完了",
+      "error": "うまくいきませんでした"
+    },
+    "stepDuration": "{seconds}秒",
+    "stepErrorMsg": "このステップはうまくいきませんでした。もう一度お試しください。",
+    "stepDetail": "詳細を見る",
+    "useProduct": "この商品を使う",
+    "useProductPrompt": "商品「{name}」の広告を作成して",
+    "actionSummaryAsk": "「確認」を押した後にだけ実行します:",
+    "actionSummary": "完了しました。気が変わったら元に戻せます。",
+    "undo": "元に戻す",
+    "undoFailed": "今は元に戻せませんでした。もう一度お試しください。",
+    "funnelTitle": "商品ファネル",
+    "funnelEmpty": "ファネルにはまだ商品がありません。最初のステップは宣伝する商品を探すことです。",
+    "funnelNoData": "まだデータなし",
+    "funnelNote": "アカウントの実数です。推定ではありません。売上の保証ではありません。",
+    "funnelFirst": "最初の商品を探す",
+    "funnelStage": {
+      "pesquisado": "検索済み",
+      "anuncio_criado": "広告作成済み",
+      "arte_criada": "アート作成済み",
+      "agendado": "予約済み",
+      "publicado": "公開済み",
+      "com_cliques": "クリックあり"
+    },
+    "promoTitle": "宣伝する",
+    "promoScript": "宣伝文(編集できます)",
+    "promoDestinations": "送信先を選ぶ",
+    "promoPreview": "プレビュー",
+    "promoSendNow": "今すぐ送信",
+    "promoSchedule": "予約する",
+    "promoCancelled": "キャンセルしました。何も送信されていません。",
+    "promoResultTitle": "送信先ごとの結果",
+    "promoStatus": {
+      "sent": "送信済み",
+      "failed": "送信できませんでした。もう一度お試しください。",
+      "scheduled": "予約済み"
+    },
+    "promoRetryFailed": "失敗したものだけ再試行",
+    "promoFailed": "今は送信できませんでした。何も送信されていません。",
+    "stepOf": "ステップ {current} / {total}",
+    "scriptExit": "ガイドを終了",
+    "scriptBack": "戻る",
+    "scriptNext": "次へ",
+    "scriptStart": "開始",
+    "scriptNoAccess": "現在のプランにはこのガイドは含まれていません。",
+    "scriptStep1Title": "ガイドの内容",
+    "scriptStep1Body": "大変な作業は私が行い、あなたは確認するだけです。",
+    "scriptStep2Title": "決めるのはあなたです",
+    "scriptStep2Body": "「確認」を押すまで公開も予約もされません。元に戻すこともできます。",
+    "scriptStep3Title": "始めますか?",
+    "scriptStep3Body": "アシスタントに依頼を送ります。回答はAIが作成したものなので、宣伝する前に確認してください。",
+    "script": {
+      "search": {
+        "name": "商品を探す",
+        "about": "宣伝する商品を見つける",
+        "prompt": "宣伝する商品を探して"
+      },
+      "trends": {
+        "name": "トレンドを見る",
+        "about": "今人気のものを見る",
+        "prompt": "今のトレンドを見せて"
+      },
+      "ad": {
+        "name": "広告を作る",
+        "about": "広告文を書く",
+        "prompt": "私の商品の広告を作って"
+      },
+      "promote": {
+        "name": "宣伝する",
+        "about": "チャンネルに送信または予約",
+        "prompt": "チャンネルで商品を宣伝したい"
+      }
+    },
+    "feedbackReasonTitle": "役に立たなかった理由は?(任意)",
+    "feedbackReason": {
+      "wrong": "間違っていた",
+      "unclear": "わかりにくかった",
+      "outdated": "古い情報だった",
+      "other": "その他"
+    },
+    "feedbackComment": "詳しく教えてください(任意)",
+    "feedbackPrivacy": "ここに書いた文章は第三者には送信されません。",
+    "feedbackSend": "理由を送信",
+    "feedbackSkip": "理由なしで送信"
   }
 }

@@ -20,6 +20,13 @@ export const chatSourceSchema = z.object({
   kind: z.enum(["product", "link", "post"]),
   id: z.string().min(1).max(64),
   label: z.string().min(1).max(200),
+  /** Cartão de produto (#883): tudo opcional; sem dado, o cartão mostra só o título e a fonte. */
+  imageUrl: z
+    .url()
+    .refine((u) => u.startsWith("https://"))
+    .optional(),
+  price: z.string().min(1).max(40).optional(),
+  store: z.string().min(1).max(60).optional(),
 });
 export type ChatSource = z.infer<typeof chatSourceSchema>;
 
@@ -36,7 +43,9 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("tool"),
     name: chatToolNameSchema,
-    status: z.enum(["started", "done"]),
+    status: z.enum(["started", "done", "error"]),
+    /** Quanto o passo levou (#903); o servidor mede, o cliente só mostra. */
+    durationMs: z.number().int().min(0).optional(),
   }),
   z.object({
     type: z.literal("proposed_action"),
@@ -72,5 +81,56 @@ const appHref = z.string().regex(/^\/(?!\/)[^\s\\]*$/);
 export const chatAccessSchema = z.object({
   trial: z.object({ used: z.boolean() }),
   upgrade: z.object({ planName: z.string().min(1).max(60).nullable(), href: appHref }),
+  /** Roteiros que o plano não inclui (#907); o servidor decide, o front só explica e leva ao upgrade. */
+  blockedScripts: z.array(z.enum(["search", "trends", "ad", "promote"])).optional(),
 });
 export type ChatAccess = z.infer<typeof chatAccessSchema>;
+
+/** Etapas do funil na ordem do backend (funnel-stage.ts, BR-CHAT-005). */
+export const FUNNEL_STAGES = [
+  "pesquisado",
+  "anuncio_criado",
+  "arte_criada",
+  "agendado",
+  "publicado",
+  "com_cliques",
+] as const;
+export type FunnelStage = (typeof FUNNEL_STAGES)[number];
+
+/** Só números reais da conta (#889): `count` null = etapa sem fonte ainda, nunca zero inventado. */
+export const chatFunnelSchema = z.object({
+  stages: z.array(
+    z.object({ stage: z.enum(FUNNEL_STAGES), count: z.number().int().min(0).nullable() })
+  ),
+  next: z.object({ tool: chatToolNameSchema, label: z.string().min(1).max(80) }).nullable(),
+});
+export type ChatFunnel = z.infer<typeof chatFunnelSchema>;
+
+/** Roteiro "Divulgar" (#893): texto editável, destinos com prévia e o resultado de cada envio. */
+export const chatPromoSchema = z.object({
+  id: z.uuid(),
+  text: z.string().min(1).max(CHAT_MAX_MESSAGE_LENGTH),
+  destinations: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(64),
+        name: z.string().min(1).max(80),
+        preview: z.string().max(300),
+      })
+    )
+    .max(10),
+});
+export type ChatPromo = z.infer<typeof chatPromoSchema>;
+
+export type PromoResult = { destinationId: string; status: "sent" | "failed" | "scheduled" };
+
+/** Motivo opcional de "não ajudou" (#908): lista curta fixa. */
+export const FEEDBACK_REASONS = ["wrong", "unclear", "outdated", "other"] as const;
+export type FeedbackReason = (typeof FEEDBACK_REASONS)[number];
+export const FEEDBACK_COMMENT_MAX = 200;
+export const chatFeedbackSchema = z.object({
+  value: z.enum(["up", "down"]),
+  reason: z.enum(FEEDBACK_REASONS).optional(),
+  comment: z.string().max(FEEDBACK_COMMENT_MAX).optional(),
+});
+export type ChatFeedback = z.infer<typeof chatFeedbackSchema>;
