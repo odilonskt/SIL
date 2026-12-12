@@ -64,6 +64,12 @@ Teste: um `curl` direto no ALB com `x-sil-client-ip` forjado e sem segredo não 
 
 ## Rollback
 
+Automático: se o Worker novo sobe mas a fumaça (`scripts/smoke-frontend.sh`) reprova, o job `frontend` roda `wrangler rollback` para a
+versão anterior e termina vermelho. Build quebrado nem chega a publicar, então a produção segue na versão atual. O passo usa
+`--yes` e ainda não foi exercitado: no primeiro deploy real (ou forçando uma falha da fumaça em teste), confira que ele voltou a versão.
+
+Manual:
+
 `cd packages/frontend && npx wrangler rollback` (ou painel: Workers & Pages → `sil` → Deployments → versão anterior).
 
 ## Limites conhecidos
