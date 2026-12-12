@@ -228,11 +228,20 @@ export class SocialConnectionsService {
       };
     }
     if (!isPrivateChat) {
-      const member = (await check.json().catch(() => ({}))) as { result?: { status?: string } };
+      const member = (await check.json().catch(() => ({}))) as {
+        result?: { status?: string; can_post_messages?: boolean };
+      };
       if (!['administrator', 'creator'].includes(member.result?.status ?? '')) {
         return {
           success: false,
           error: 'O bot precisa ser administrador do grupo ou canal para publicar.',
+        };
+      }
+      // Em canal, admin sem "publicar mensagens" vem com false; em grupo o campo não existe.
+      if (member.result?.can_post_messages === false) {
+        return {
+          success: false,
+          error: 'O bot é administrador, mas não tem permissão para publicar mensagens no canal.',
         };
       }
     }

@@ -1,5 +1,5 @@
 import { egressDns } from './egress-guard';
-import { egressTransport } from './safe-fetch';
+import { ResponseTooLargeError, egressTransport } from './safe-fetch';
 import { PoliteOptions, politeFetchText } from './polite-fetch';
 
 const PAGE = 'https://loja.exemplo.com/p/1';
@@ -48,6 +48,16 @@ describe('politeFetchText', () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  it('limite duro do transporte vira TOO_LARGE, não HTTP_ERROR', async () => {
+    routes[PAGE] = () => {
+      throw new ResponseTooLargeError();
+    };
+    await expect(politeFetchText(PAGE, OPTIONS)).resolves.toEqual({
+      ok: false,
+      reason: 'TOO_LARGE',
+    });
+  });
 
   it('lê a página quando tudo está em ordem', async () => {
     expect(await politeFetchText(PAGE, OPTIONS)).toEqual({ ok: true, body: '<p>ok</p>' });

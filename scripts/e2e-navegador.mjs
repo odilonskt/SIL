@@ -5,9 +5,10 @@
 // Nenhuma chamada real ao Telegram/Discord: o backend inteiro é fake aqui.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
-const SHOTS = new URL("./.e2e-shots/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const SHOTS = fileURLToPath(new URL("./.e2e-shots/", import.meta.url));
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
@@ -190,7 +191,7 @@ for (const [platform, title, path, secretField, secretValue] of [
     if (platform === "TELEGRAM") await F(dialog.locator("#chatId"), "-100123456789");
     await shot(page, `bot_${title}_form_preenchido`);
     await submitBtn.click({ timeout: 8000 });
-    await page.getByText(`Novo ${title}`).first().waitFor({ timeout: 8000 }).catch(() => {});
+    await page.getByText(`Novo ${title}`).first().waitFor({ timeout: 8000 });
     const post = state.calls.find((c) => c.key === "POST /automation/connections");
     const shown = await page.locator("body").innerText();
     rec(`bot-${title}`, "formulário vazio não envia", !emptyPosted, `POST com form vazio: ${emptyPosted}`);
@@ -237,5 +238,6 @@ await run("responsivo", "/bots no celular sem rolagem horizontal", async () => {
 });
 
 await browser.close();
-fs.writeFileSync(new URL("./.e2e-results.json", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), JSON.stringify(results, null, 2));
+fs.writeFileSync(fileURLToPath(new URL("./.e2e-results.json", import.meta.url)), JSON.stringify(results, null, 2));
 console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passaram`);
+if (results.some((r) => r.ok === false)) process.exitCode = 1;

@@ -1,6 +1,7 @@
 import { EgressBlockedError, assertSafeEgressUrl } from './egress-guard';
 import { fetchWithTimeout } from './fetch-with-timeout';
 import { isAllowedByRobots } from './robots';
+import { ResponseTooLargeError } from './safe-fetch';
 
 /**
  * Leitura educada de UMA página pública (extraída do leitor de listagens do monitor; BR-MON-006). Para ao primeiro
@@ -62,6 +63,10 @@ export async function politeFetchText(
     }
     if (error instanceof EgressBlockedError) {
       return { ok: false, reason: 'UNSAFE_URL' };
+    }
+    // O limite duro do transporte pode disparar antes do `readText`: página grande demais não é erro transitório.
+    if (error instanceof ResponseTooLargeError) {
+      return { ok: false, reason: 'TOO_LARGE' };
     }
     return { ok: false, reason: 'HTTP_ERROR' };
   } finally {

@@ -41,7 +41,7 @@ export class TelegramApiClient {
     } catch {
       // Mensagem fixa: o erro do fetch pode trazer a URL com o token do bot.
       this.logger.error(`Falha de rede ao enviar mensagem pro Telegram (chat ${chatId}).`);
-      return;
+      throw new Error('Falha de rede ao enviar mensagem pro Telegram');
     }
 
     if (!response.ok) {
