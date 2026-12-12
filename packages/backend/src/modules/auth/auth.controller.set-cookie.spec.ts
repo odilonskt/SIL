@@ -152,6 +152,7 @@ describe('AuthController: Set-Cookie de login e OAuth (#809)', () => {
       .set('Cookie', 'oauth_2fa_pending=e1.adulterado')
       .send({ code: '123456' });
 
+    expect(typeof authService.completeTwoFactorLogin.mock.calls[0]![0]).toBe('string');
     expect(authService.completeTwoFactorLogin.mock.calls[0]![0]).not.toBe(PENDING);
   });
 });
