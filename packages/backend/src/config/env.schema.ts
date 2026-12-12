@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 
 const emptyToUndefined = (value: unknown) =>
   typeof value === 'string' ? value.trim() || undefined : value;
@@ -178,6 +182,15 @@ const envObjectSchema = z.object({
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Chat (BR-CHAT-009): só baixam os tetos técnicos de `chat-limits.ts`; sem a env, vale o teto.
+  CHAT_MAX_STEPS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_STEPS_CEILING).optional(),
+  ),
+  CHAT_RUN_TIMEOUT_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
+  ),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
