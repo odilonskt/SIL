@@ -153,7 +153,7 @@ export function ResetPasswordForm() {
               <Lock className="h-8 w-8 text-primary-foreground" />
             )}
           </div>
-          <CardTitle className="text-3xl font-semibold tracking-tight">
+          <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
             {success ? ta("reset.titleDone") : ta("reset.title")}
           </CardTitle>
           <CardDescription>{success ? ta("reset.doneText") : ta("reset.prompt")}</CardDescription>
