@@ -105,3 +105,4 @@ que precise do histórico.
 | [archive/NX_GUIDE.md](archive/NX_GUIDE.md) | Guia do monorepo. **Incorreto:** descrevia Turborepo |
 | [archive/DOCUMENTATION.md](archive/DOCUMENTATION.md) | Visão geral antiga, substituída por este índice |
 | [archive/tasks-2026-10/](archive/tasks-2026-10/) | Plano, todo e baselines de uma rodada anterior de agentes |
+| [SEGURANCA_ANTES_DEPOIS.md](SEGURANCA_ANTES_DEPOIS.md) | Antes e depois do lote de segurança (#913 a #916), com testes e o que não foi verificado |
