@@ -20,9 +20,12 @@ const BRAND_LINK_MAX = 200;
 const SIGNATURE_BODY_MAX = 300;
 // Marcação de formatação dos canais (Markdown/HTML/WhatsApp): o usuário não injeta negrito, tag ou link embutido.
 const FORMATTING_CHARS = /[*_~`<>[\]]/;
-// Controle exceto \n (o rodapé pode ter mais de uma linha).
+// Controle exceto \n (o rodapé pode ter mais de uma linha), mais os invisíveis que reordenam ou escondem o texto:
+// C1, hífen suave, espaço de largura zero, marcas e sobreposições bidi, separadores de linha/parágrafo e BOM.
+// ZWJ/ZWNJ (U+200C/D) ficam de fora de propósito: emojis compostos dependem deles.
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u0009\u000B-\u001F\u007F]/;
+const CONTROL_CHARS =
+  /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u00AD\u200B\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]/;
 
 function assertText(label: string, value: string, max: number, singleLine: boolean): void {
   if (value.length > max) {
@@ -48,7 +51,13 @@ function assertBrandLink(link: string): void {
   } catch {
     url = null;
   }
-  if (link.length > BRAND_LINK_MAX || /\s/.test(link) || !url || url.protocol !== 'https:') {
+  if (
+    link.length > BRAND_LINK_MAX ||
+    /\s/.test(link) ||
+    CONTROL_CHARS.test(link) ||
+    !url ||
+    url.protocol !== 'https:'
+  ) {
     throw new BadRequestException(
       `Link da marca inválido: só https é aceito, sem espaços, com até ${BRAND_LINK_MAX} caracteres`,
     );
@@ -64,8 +73,7 @@ export interface SignatureFields {
   brandLink?: string | null;
 }
 
-// Mesma validação na gravação e no envio (falha fechada se algo inválido chegou ao banco).
-export function assertValidSignature({ body, brandName, brandLink }: SignatureFields): void {
+function assertNoForbiddenVariables(body: string): void {
   const forbidden = placeholdersUsedIn(body).filter((v) =>
     FORBIDDEN_SIGNATURE_VARIABLES.includes(v),
   );
@@ -74,13 +82,25 @@ export function assertValidSignature({ body, brandName, brandLink }: SignatureFi
       `Assinatura não pode conter: ${forbidden.join(', ')} (link e preço são sempre do post, nunca da assinatura)`,
     );
   }
-  assertText('Rodapé', body, SIGNATURE_BODY_MAX, false);
+}
+
+function assertBrand({ brandName, brandLink }: SignatureFields): void {
   if (brandName) assertText('Nome da marca', brandName, BRAND_NAME_MAX, true);
   if (brandLink) assertBrandLink(brandLink);
 }
 
+// Gravação: regras completas (variáveis proibidas, rodapé sem formatação, marca).
+export function assertValidSignature(sig: SignatureFields): void {
+  assertNoForbiddenVariables(sig.body);
+  assertText('Rodapé', sig.body, SIGNATURE_BODY_MAX, false);
+  assertBrand(sig);
+}
+
+// Envio (falha fechada): marca e variáveis proibidas são revalidadas. O texto do rodapé NÃO passa pelas regras novas de
+// formatação: um rodapé antigo como "Siga @minha_loja" continua publicando; só a edição exige o formato novo.
 function toBlock(sig: SignatureFields): string {
-  assertValidSignature(sig);
+  assertNoForbiddenVariables(sig.body);
+  assertBrand(sig);
   return [sig.brandName, sig.brandLink, sig.body].filter(Boolean).join('\n');
 }
 

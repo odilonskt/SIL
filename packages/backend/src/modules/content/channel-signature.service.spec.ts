@@ -170,6 +170,10 @@ describe('ChannelSignatureService', () => {
       ['rodapé com controle', { body: 'oi\u0007' }],
       ['rodapé com tag', { body: '<b>x</b>' }],
       ['rodapé com link markdown', { body: '[texto](https://evil.com)' }],
+      ['nome com sobreposição bidi', { brandName: 'Loja\u202Eana' }],
+      ['nome com espaço de largura zero', { brandName: 'Lo\u200Bja' }],
+      ['rodapé com marca bidi', { body: 'oi\u200F' }],
+      ['link com largura zero', { brandLink: 'https://loja.com/\u200Ba' }],
     ])('400 e nada salvo: %s', async (_nome, extra) => {
       await expect(service.create('user-1', { ...ok, ...extra })).rejects.toBeInstanceOf(
         BadRequestException,
@@ -209,6 +213,36 @@ describe('ChannelSignatureService', () => {
         body: 'ok',
         brandName: null,
         brandLink: 'http://velho.com',
+      });
+      await expect(
+        service.resolveForTarget('user-1', { platform: 'TELEGRAM' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('rodapé antigo continua publicando', () => {
+    it('resolveForTarget não aplica a regra nova de formatação a um rodapé já gravado', async () => {
+      prisma.channelSignature.findFirst.mockResolvedValue({
+        body: 'Siga @minha_loja *ofertas*',
+        brandName: null,
+        brandLink: null,
+      });
+      await expect(service.resolveForTarget('user-1', { platform: 'TELEGRAM' })).resolves.toBe(
+        'Siga @minha_loja *ofertas*',
+      );
+    });
+
+    it('mas a gravação (create) do mesmo texto é recusada', async () => {
+      await expect(
+        service.create('user-1', { body: 'Siga @minha_loja', platform: 'TELEGRAM' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('resolveForTarget ainda recusa variável proibida no rodapé gravado', async () => {
+      prisma.channelSignature.findFirst.mockResolvedValue({
+        body: 'compre {link}',
+        brandName: null,
+        brandLink: null,
       });
       await expect(
         service.resolveForTarget('user-1', { platform: 'TELEGRAM' }),
