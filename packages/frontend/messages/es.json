@@ -1024,6 +1024,7 @@
     "openWhatsapp": "Abrir en WhatsApp",
     "copied": "Copiado",
     "copy": "Copiar",
+    "linkUnavailable": "El enlace de WhatsApp no está disponible. Copia el texto y envíalo manualmente.",
     "sent": "Ya lo envié",
     "loadError": "Error al cargar los envíos asistidos",
     "copyError": "No se pudo copiar. Selecciona el texto y cópialo manualmente.",

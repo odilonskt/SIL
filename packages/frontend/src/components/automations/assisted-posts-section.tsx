@@ -11,8 +11,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
+import { safeHttpsUrl } from "@/lib/safe-redirect";
 
 import type { SalesPost, SalesPostStatus } from "./types";
+
+const WA_HOSTS = ["wa.me"];
 
 interface AssistedTarget {
   id: string;
@@ -46,7 +49,7 @@ export function AssistedPostsSection(): React.JSX.Element {
         params: { status: "ASSISTED" },
       });
       const details = await Promise.all(
-        list.data.map(async (p) => (await api.get<AssistedPost>(`/automation/posts/${p.id}`)).data)
+        list.data.map(async (p) => (await api.get<AssistedPost>(`/automation/posts/${p.id}`)).data),
       );
       setPosts(details);
     } catch (err) {
@@ -82,7 +85,7 @@ export function AssistedPostsSection(): React.JSX.Element {
       const status = getApiErrorStatus(err);
       setError(
         (status === undefined ? undefined : confirmErrors[status]) ??
-          getApiErrorMessage(err, t("confirmError"))
+          getApiErrorMessage(err, t("confirmError")),
       );
       if (status === 404 || status === 409) {
         await load();
@@ -112,59 +115,70 @@ export function AssistedPostsSection(): React.JSX.Element {
         )}
         <p className="text-xs text-muted-foreground">{t("intro")}</p>
         <ul className="space-y-3">
-          {posts.flatMap((post) =>
-            post.targets
+          {posts.flatMap((post) => {
+            const imageHref = safeHttpsUrl(post.imageUrl);
+            return post.targets
               .filter((target) => target.status === "ASSISTED" && target.assisted)
-              .map((target) => (
-                <li key={target.id} className="rounded-lg border border-border p-3">
-                  <Badge variant="outline">
-                    {tPlatform(target.connection.platform)} · {target.connection.label}
-                  </Badge>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                    {target.assisted?.text}
-                  </p>
-                  {post.imageUrl && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t("imageNote")}{" "}
-                      <a
-                        href={post.imageUrl}
-                        download
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-foreground underline underline-offset-4"
-                      >
-                        {t("downloadImage")}
-                      </a>
+              .map((target) => {
+                const waHref = safeHttpsUrl(target.assisted?.waMeUrl, WA_HOSTS);
+                return (
+                  <li key={target.id} className="rounded-lg border border-border p-3">
+                    <Badge variant="outline">
+                      {tPlatform(target.connection.platform)} · {target.connection.label}
+                    </Badge>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+                      {target.assisted?.text}
                     </p>
-                  )}
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <a
-                      href={target.assisted?.waMeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonVariants({ size: "sm" })}
-                    >
-                      {t("openWhatsapp")}
-                    </a>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void copy(target.id, target.assisted?.text ?? "")}
-                    >
-                      {copiedId === target.id ? t("copied") : t("copy")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={confirmingId !== null}
-                      onClick={() => void confirm(post.id, target.id)}
-                    >
-                      {t("sent")}
-                    </Button>
-                  </div>
-                </li>
-              ))
-          )}
+                    {imageHref && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {t("imageNote")}{" "}
+                        <a
+                          href={imageHref}
+                          download
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-foreground underline underline-offset-4"
+                        >
+                          {t("downloadImage")}
+                        </a>
+                      </p>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {waHref && (
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={buttonVariants({ size: "sm" })}
+                        >
+                          {t("openWhatsapp")}
+                        </a>
+                      )}
+                      <Button
+                        variant={waHref ? "outline" : "default"}
+                        size="sm"
+                        onClick={() => void copy(target.id, target.assisted?.text ?? "")}
+                      >
+                        {copiedId === target.id ? t("copied") : t("copy")}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={confirmingId !== null}
+                        onClick={() => void confirm(post.id, target.id)}
+                      >
+                        {t("sent")}
+                      </Button>
+                    </div>
+                    {!waHref && (
+                      <p role="status" className="mt-2 text-xs text-muted-foreground">
+                        {t("linkUnavailable")}
+                      </p>
+                    )}
+                  </li>
+                );
+              });
+          })}
         </ul>
       </CardContent>
     </Card>

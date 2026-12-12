@@ -1024,6 +1024,7 @@
     "openWhatsapp": "WhatsApp에서 열기",
     "copied": "복사됨",
     "copy": "복사",
+    "linkUnavailable": "WhatsApp 링크를 사용할 수 없습니다. 텍스트를 복사해 직접 보내세요.",
     "sent": "발송했어요",
     "loadError": "보조 발송을 불러오는 중 오류가 발생했습니다",
     "copyError": "복사할 수 없습니다. 텍스트를 선택해 직접 복사하세요.",

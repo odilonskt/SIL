@@ -1024,6 +1024,7 @@
     "openWhatsapp": "Open in WhatsApp",
     "copied": "Copied",
     "copy": "Copy",
+    "linkUnavailable": "The WhatsApp link is not available. Copy the text and send it manually.",
     "sent": "I sent it",
     "loadError": "Error loading assisted sends",
     "copyError": "Could not copy. Select the text and copy it manually.",
