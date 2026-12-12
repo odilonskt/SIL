@@ -1199,5 +1199,88 @@
       "warmup": "رقم جديد: حتى {count} رسالة يوميًا خلال أول {days} أيام (فترة التسخين).",
       "content": "لا يُرسل النص نفسه مرتين إلى المجموعة نفسها خلال {hours} ساعة، ولا إلى أكثر من {groups} مجموعات خلال {minutes} دقيقة. غيّر صياغة رسالتك."
     }
+  },
+  "Chat": {
+    "title": "المساعد",
+    "subtitle": "اسأل بكلمات بسيطة. أنا أقترح وأنت تقرر.",
+    "open": "فتح المساعد",
+    "close": "إغلاق المساعد",
+    "placeholder": "اكتب سؤالك",
+    "send": "إرسال",
+    "hint": "Enter للإرسال، وShift+Enter لسطر جديد.",
+    "aiNotice": "تم إنشاؤه بالذكاء الاصطناعي. راجعه قبل الاستخدام.",
+    "welcomeTitle": "من أين نبدأ؟",
+    "welcomeBody": "اختر فكرة من الأسفل أو اكتب ما تحتاجه.",
+    "shortcutSearch": "البحث عن منتج للترويج له",
+    "shortcutSearchPrompt": "ابحث لي عن منتج للترويج له",
+    "shortcutTrends": "معرفة ما هو رائج",
+    "shortcutTrendsPrompt": "أرني الاتجاهات الحالية",
+    "shortcutAd": "إنشاء إعلان",
+    "shortcutAdPrompt": "أنشئ إعلانًا لأحد منتجاتي",
+    "thinking": "يفكر",
+    "quotaLeft": "تبقّى {remaining} من {limit} رسائل اليوم",
+    "quotaEmpty": "استخدمت كل رسائل اليوم. تعود غدًا، وبقية اللوحة متاحة.",
+    "errorGeneric": "لم أستطع الرد الآن. حاول مرة أخرى بعد قليل.",
+    "retry": "حاول مرة أخرى",
+    "stepsTitle": "خطوات المساعد",
+    "stepStarted": "قيد التنفيذ",
+    "stepDone": "تم",
+    "sourcesTitle": "النتائج",
+    "source": "المصدر",
+    "sourceKind": {
+      "product": "منتجاتك",
+      "link": "روابطك",
+      "post": "منشوراتك"
+    },
+    "actionTitle": "إجراء مقترح",
+    "confirm": "تأكيد",
+    "cancel": "إلغاء",
+    "actionFailed": "لم ينجح الأمر. حاول التأكيد مرة أخرى.",
+    "actionStatus": {
+      "confirming": "جارٍ الإرسال...",
+      "confirmed": "تم التأكيد.",
+      "cancelled": "تم الإلغاء. لم يُنفَّذ شيء."
+    },
+    "feedbackUp": "إجابة مفيدة",
+    "feedbackDown": "إجابة غير مفيدة",
+    "feedbackThanks": "شكرًا!",
+    "you": "أنت",
+    "assistant": "المساعد",
+    "tool": {
+      "pesquisar_produto": "البحث عن منتج",
+      "tendencias_mercado": "عرض الاتجاهات",
+      "gerar_anuncio": "إنشاء إعلان",
+      "abrir_no_canvas": "فتح في محرر الصور",
+      "agendar_post": "جدولة منشور"
+    },
+    "param": {
+      "query": "البحث",
+      "marketplace": "المتجر",
+      "category": "الفئة",
+      "productId": "المنتج",
+      "postId": "المنشور",
+      "scheduledAt": "التاريخ والوقت"
+    },
+    "trialTitle": "أعجبك؟ هل تريد تفعيل خطة تتضمن هذا؟",
+    "trialBody": "انتهت تجربة المساعد المجانية. خطة {plan} تتضمن المساعد. لا استعجال: بقية اللوحة متاحة.",
+    "viewPlans": "عرض الخطط",
+    "notNow": "ليس الآن",
+    "trialDismissed": "لا بأس. يمكنك رؤية الخطط متى شئت.",
+    "botsStepsTitle": "إذا فعّلت، هذه هي الخطوات التالية",
+    "botsStep1": "اختر الخطة وأكمل التفعيل.",
+    "botsStep2": "اربط قناة:",
+    "botsStep3": "عد إلى هنا واطلب أول إعلان لك.",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "{remaining} من {limit} اليوم · تتجدد {when}",
+    "quotaLow": "تبقّى القليل",
+    "quotaEmptyWhen": "استخدمت كل رسائل اليوم. تتجدد {when}، وبقية اللوحة متاحة.",
+    "waitNotice": "رسائل كثيرة متتالية. انتظر {seconds} ثانية قبل الإرسال مجددًا.",
+    "counterLabel": "عدد الأحرف",
+    "safetyNote": "تم إنشاؤه بالذكاء الاصطناعي، راجعه قبل النشر. لا يُرسل شيء دون تأكيدك.",
+    "newChat": "محادثة جديدة"
   }
 }

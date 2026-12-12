@@ -1199,5 +1199,88 @@
       "warmup": "Número novo: até {count} envios por dia nos primeiros {days} dias (aquecimento).",
       "content": "O mesmo texto não vai duas vezes ao mesmo grupo em {hours} horas, nem a mais de {groups} grupos em {minutes} minutos. Varie a mensagem."
     }
+  },
+  "Chat": {
+    "title": "Assistente",
+    "subtitle": "Pergunte em palavras simples. Eu sugiro, você decide.",
+    "open": "Abrir o assistente",
+    "close": "Fechar o assistente",
+    "placeholder": "Escreva sua pergunta",
+    "send": "Enviar",
+    "hint": "Enter envia, Shift+Enter quebra a linha.",
+    "aiNotice": "Gerado por IA. Confira antes de usar.",
+    "welcomeTitle": "Por onde começamos?",
+    "welcomeBody": "Escolha uma ideia abaixo ou escreva o que você precisa.",
+    "shortcutSearch": "Pesquisar um produto para divulgar",
+    "shortcutSearchPrompt": "Pesquise um produto para eu divulgar",
+    "shortcutTrends": "Ver o que está em alta",
+    "shortcutTrendsPrompt": "Mostre as tendências do momento",
+    "shortcutAd": "Criar um anúncio",
+    "shortcutAdPrompt": "Crie um anúncio para um produto meu",
+    "thinking": "Pensando",
+    "quotaLeft": "{remaining} de {limit} mensagens restantes hoje",
+    "quotaEmpty": "Você usou todas as mensagens de hoje. Elas voltam amanhã; enquanto isso, o resto do painel continua disponível.",
+    "errorGeneric": "Não consegui responder agora. Tente de novo em instantes.",
+    "retry": "Tentar de novo",
+    "stepsTitle": "Passos do assistente",
+    "stepStarted": "em andamento",
+    "stepDone": "pronto",
+    "sourcesTitle": "Resultados",
+    "source": "Fonte",
+    "sourceKind": {
+      "product": "seus produtos",
+      "link": "seus links",
+      "post": "seus posts"
+    },
+    "actionTitle": "Ação sugerida",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "actionFailed": "Não deu certo. Tente confirmar de novo.",
+    "actionStatus": {
+      "confirming": "Enviando...",
+      "confirmed": "Confirmado.",
+      "cancelled": "Cancelado. Nada foi feito."
+    },
+    "feedbackUp": "Resposta útil",
+    "feedbackDown": "Resposta ruim",
+    "feedbackThanks": "Obrigado!",
+    "you": "Você",
+    "assistant": "Assistente",
+    "tool": {
+      "pesquisar_produto": "Pesquisar produto",
+      "tendencias_mercado": "Ver tendências",
+      "gerar_anuncio": "Criar anúncio",
+      "abrir_no_canvas": "Abrir no editor de arte",
+      "agendar_post": "Agendar post"
+    },
+    "param": {
+      "query": "Busca",
+      "marketplace": "Loja",
+      "category": "Categoria",
+      "productId": "Produto",
+      "postId": "Post",
+      "scheduledAt": "Data e hora"
+    },
+    "trialTitle": "Gostou? Quer ativar um plano que inclui isso?",
+    "trialBody": "Seu teste gratuito do assistente terminou. O plano {plan} inclui o assistente. Sem pressa: o resto do painel segue disponível.",
+    "viewPlans": "Ver planos",
+    "notNow": "Agora não",
+    "trialDismissed": "Tudo bem. Você pode ver os planos quando quiser.",
+    "botsStepsTitle": "Se ativar, estes são os próximos passos",
+    "botsStep1": "Escolha o plano e conclua a ativação.",
+    "botsStep2": "Conecte um canal:",
+    "botsStep3": "Volte aqui e peça seu primeiro anúncio.",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "{remaining} de {limit} hoje · renova {when}",
+    "quotaLow": "restam poucas",
+    "quotaEmptyWhen": "Você usou todas as mensagens de hoje. Elas renovam {when}; enquanto isso, o resto do painel continua disponível.",
+    "waitNotice": "Muitas mensagens seguidas. Aguarde {seconds} s para enviar de novo.",
+    "counterLabel": "Caracteres usados",
+    "safetyNote": "Gerado por IA, confira antes de publicar. Nada é enviado sem a sua confirmação.",
+    "newChat": "Nova conversa"
   }
 }

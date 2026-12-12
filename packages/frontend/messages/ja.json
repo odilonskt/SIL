@@ -1199,5 +1199,88 @@
       "warmup": "新しい番号:最初の{days}日間は1日あたり最大{count}件まで(ウォームアップ)。",
       "content": "同じ文面は、同じグループに{hours}時間以内に2回送られず、{minutes}分以内に{groups}グループを超えても送られません。メッセージに変化をつけてください。"
     }
+  },
+  "Chat": {
+    "title": "アシスタント",
+    "subtitle": "やさしい言葉で質問してください。提案はしますが、決めるのはあなたです。",
+    "open": "アシスタントを開く",
+    "close": "アシスタントを閉じる",
+    "placeholder": "質問を入力",
+    "send": "送信",
+    "hint": "Enterで送信、Shift+Enterで改行。",
+    "aiNotice": "AIが生成しました。使う前に確認してください。",
+    "welcomeTitle": "何から始めますか？",
+    "welcomeBody": "下から選ぶか、必要なことを入力してください。",
+    "shortcutSearch": "紹介する商品を探す",
+    "shortcutSearchPrompt": "紹介する商品を探してください",
+    "shortcutTrends": "人気の動きを見る",
+    "shortcutTrendsPrompt": "今のトレンドを見せてください",
+    "shortcutAd": "広告文を作る",
+    "shortcutAdPrompt": "私の商品の広告文を作ってください",
+    "thinking": "考え中",
+    "quotaLeft": "今日はあと{remaining}件（上限{limit}件）",
+    "quotaEmpty": "今日のメッセージを使い切りました。明日また使えます。ほかの画面は引き続き使えます。",
+    "errorGeneric": "今は答えられませんでした。少し待ってからもう一度お試しください。",
+    "retry": "もう一度試す",
+    "stepsTitle": "アシスタントの手順",
+    "stepStarted": "実行中",
+    "stepDone": "完了",
+    "sourcesTitle": "結果",
+    "source": "出典",
+    "sourceKind": {
+      "product": "あなたの商品",
+      "link": "あなたのリンク",
+      "post": "あなたの投稿"
+    },
+    "actionTitle": "提案された操作",
+    "confirm": "確認する",
+    "cancel": "キャンセル",
+    "actionFailed": "うまくいきませんでした。もう一度確認してください。",
+    "actionStatus": {
+      "confirming": "送信中...",
+      "confirmed": "確認しました。",
+      "cancelled": "キャンセルしました。何も実行していません。"
+    },
+    "feedbackUp": "役に立った回答",
+    "feedbackDown": "役に立たなかった回答",
+    "feedbackThanks": "ありがとうございます！",
+    "you": "あなた",
+    "assistant": "アシスタント",
+    "tool": {
+      "pesquisar_produto": "商品を検索",
+      "tendencias_mercado": "トレンドを見る",
+      "gerar_anuncio": "広告文を作成",
+      "abrir_no_canvas": "アートエディタで開く",
+      "agendar_post": "投稿を予約"
+    },
+    "param": {
+      "query": "検索",
+      "marketplace": "ストア",
+      "category": "カテゴリ",
+      "productId": "商品",
+      "postId": "投稿",
+      "scheduledAt": "日時"
+    },
+    "trialTitle": "気に入りましたか？これを含むプランを有効にしますか？",
+    "trialBody": "アシスタントの無料お試しは終了しました。{plan}プランにはアシスタントが含まれます。急ぐ必要はなく、ほかの画面は引き続き使えます。",
+    "viewPlans": "プランを見る",
+    "notNow": "今はしない",
+    "trialDismissed": "大丈夫です。プランはいつでも確認できます。",
+    "botsStepsTitle": "有効にした場合の次のステップ",
+    "botsStep1": "プランを選んで有効化を完了します。",
+    "botsStep2": "チャンネルを接続します：",
+    "botsStep3": "ここに戻って最初の広告文を依頼します。",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "今日は{limit}件中{remaining}件 · {when}にリセット",
+    "quotaLow": "残りわずか",
+    "quotaEmptyWhen": "今日のメッセージを使い切りました。{when}にリセットされます。ほかの画面は引き続き使えます。",
+    "waitNotice": "続けて送りすぎです。{seconds}秒待ってからもう一度送ってください。",
+    "counterLabel": "使用文字数",
+    "safetyNote": "AIが生成しました。公開前に確認してください。確認なしには何も送信されません。",
+    "newChat": "新しい会話"
   }
 }

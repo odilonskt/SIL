@@ -1199,5 +1199,88 @@
       "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。",
       "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
     }
+  },
+  "Chat": {
+    "title": "助手",
+    "subtitle": "用简单的话提问。我来建议，由你决定。",
+    "open": "打开助手",
+    "close": "关闭助手",
+    "placeholder": "输入你的问题",
+    "send": "发送",
+    "hint": "Enter 发送，Shift+Enter 换行。",
+    "aiNotice": "由 AI 生成，使用前请核对。",
+    "welcomeTitle": "从哪里开始？",
+    "welcomeBody": "选择下面的想法，或输入你的需求。",
+    "shortcutSearch": "找一个要推广的商品",
+    "shortcutSearchPrompt": "帮我找一个要推广的商品",
+    "shortcutTrends": "看看现在的热门",
+    "shortcutTrendsPrompt": "给我看看当前的趋势",
+    "shortcutAd": "创建广告",
+    "shortcutAdPrompt": "为我的一个商品创建广告",
+    "thinking": "思考中",
+    "quotaLeft": "今天还剩 {remaining} 条（共 {limit} 条）",
+    "quotaEmpty": "你已用完今天的消息，明天恢复；面板的其他功能仍可使用。",
+    "errorGeneric": "现在无法回答，请稍后再试。",
+    "retry": "重试",
+    "stepsTitle": "助手步骤",
+    "stepStarted": "进行中",
+    "stepDone": "完成",
+    "sourcesTitle": "结果",
+    "source": "来源",
+    "sourceKind": {
+      "product": "你的商品",
+      "link": "你的链接",
+      "post": "你的帖子"
+    },
+    "actionTitle": "建议的操作",
+    "confirm": "确认",
+    "cancel": "取消",
+    "actionFailed": "没有成功，请再确认一次。",
+    "actionStatus": {
+      "confirming": "发送中...",
+      "confirmed": "已确认。",
+      "cancelled": "已取消，什么也没做。"
+    },
+    "feedbackUp": "回答有用",
+    "feedbackDown": "回答没用",
+    "feedbackThanks": "谢谢！",
+    "you": "你",
+    "assistant": "助手",
+    "tool": {
+      "pesquisar_produto": "搜索商品",
+      "tendencias_mercado": "查看趋势",
+      "gerar_anuncio": "创建广告",
+      "abrir_no_canvas": "在美术编辑器中打开",
+      "agendar_post": "预约发布"
+    },
+    "param": {
+      "query": "搜索",
+      "marketplace": "商店",
+      "category": "类别",
+      "productId": "商品",
+      "postId": "帖子",
+      "scheduledAt": "日期和时间"
+    },
+    "trialTitle": "喜欢吗？想开通包含此功能的套餐吗？",
+    "trialBody": "你的助手免费试用已结束。{plan}套餐包含助手。不用着急，面板的其他功能仍可使用。",
+    "viewPlans": "查看套餐",
+    "notNow": "暂不",
+    "trialDismissed": "没关系，你随时可以查看套餐。",
+    "botsStepsTitle": "如果开通，接下来的步骤",
+    "botsStep1": "选择套餐并完成开通。",
+    "botsStep2": "连接一个渠道：",
+    "botsStep3": "回到这里，请求你的第一个广告。",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "今天 {remaining}/{limit} 条 · {when}刷新",
+    "quotaLow": "所剩不多",
+    "quotaEmptyWhen": "你已用完今天的消息，将在{when}刷新；面板的其他功能仍可使用。",
+    "waitNotice": "连续发送过多。请等待 {seconds} 秒后再发送。",
+    "counterLabel": "已用字数",
+    "safetyNote": "由 AI 生成，发布前请核对。未经你确认不会发送任何内容。",
+    "newChat": "新对话"
   }
 }
