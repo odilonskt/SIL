@@ -880,6 +880,7 @@
       "oauthUnavailable": "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha.",
       "registeredNotice": "Seu cadastro foi feito. Enviamos um link para confirmar o e-mail: abra-o e depois entre aqui.",
       "verifyNotice": "Confirme seu e-mail antes de entrar. Se for preciso, enviamos o link de novo para a sua caixa de entrada.",
+      "linkNotice": "Enviamos um e-mail para confirmar o vínculo com o Google. Abra o link para concluir.",
       "orEmail": "ou continue com e-mail"
     },
     "twoFactor": {
@@ -962,6 +963,12 @@
       "submitting": "Redefinindo...",
       "submit": "Redefinir senha",
       "failed": "Não foi possível redefinir a senha"
+    },
+    "linkAccount": {
+      "title": "Vincular conta do Google",
+      "verifying": "Confirmando o vínculo...",
+      "invalid": "Link inválido ou expirado. Entre com o Google de novo para receber um novo link.",
+      "passwordRemoved": "Ao confirmar, a senha antiga desta conta é removida por segurança. Para entrar também com e-mail e senha, use \"Esqueci a senha\"."
     },
     "verifyEmail": {
       "title": "Confirmar e-mail",

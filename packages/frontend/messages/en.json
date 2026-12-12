@@ -880,6 +880,7 @@
       "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
       "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
       "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox.",
+      "linkNotice": "We sent an email to confirm the link with Google. Open the link to finish.",
       "orEmail": "or continue with email"
     },
     "twoFactor": {
@@ -962,6 +963,12 @@
       "submitting": "Resetting...",
       "submit": "Reset password",
       "failed": "Couldn't reset the password"
+    },
+    "linkAccount": {
+      "title": "Link your Google account",
+      "verifying": "Confirming the link...",
+      "invalid": "Invalid or expired link. Sign in with Google again to get a new link.",
+      "passwordRemoved": "On confirmation, this account's old password is removed for security. To also sign in with email and password, use \"Forgot password\"."
     },
     "verifyEmail": {
       "title": "Confirm email",

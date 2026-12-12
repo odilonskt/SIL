@@ -880,6 +880,7 @@
       "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。",
       "registeredNotice": "账号已创建。我们已发送邮箱确认链接：请先打开链接，再在此登录。",
       "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。",
+      "linkNotice": "我们已发送邮件以确认与 Google 的关联。请打开链接完成。",
       "orEmail": "或使用邮箱继续"
     },
     "twoFactor": {
@@ -962,6 +963,12 @@
       "submitting": "正在重置...",
       "submit": "重置密码",
       "failed": "无法重置密码"
+    },
+    "linkAccount": {
+      "title": "关联 Google 账号",
+      "verifying": "正在确认关联...",
+      "invalid": "链接无效或已过期。请再次使用 Google 登录以获取新链接。",
+      "passwordRemoved": "确认后，出于安全考虑，此账号的旧密码将被删除。如需同时使用邮箱和密码登录，请使用“忘记密码”。"
     },
     "verifyEmail": {
       "title": "确认邮箱",

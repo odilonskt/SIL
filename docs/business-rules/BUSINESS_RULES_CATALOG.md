@@ -354,3 +354,23 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-013 | Origem diferente do destino; termo de risco | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-014 | Comissão do link é do usuário (herda BR-MKT-002) | contraditória | `affiliate-links/affiliate-links.service.ts` | P0 | sim |
+
+## Canvas ([CANVAS.md](CANVAS.md))
+
+Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo acima**. Todas planejadas (a issue que entrega vai no nome); 001-004, 006 e 007 viram implementadas ao fim da #862.
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-CANV-001 | Formatos fechados; largura e altura vêm do formato (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-002 | Tipos de camada e até 30 camadas (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-003 | Documento até 256 KB (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-004 | Imagem e logo só por `uploadId` do usuário (#862/#866) | parcial | `canvas/dto/canvas-layer.dto.ts` | P0 | sim |
+| BR-CANV-005 | Variáveis do modelo só com dado real do produto (#874) | planejada | `canvas/utils/resolve-template-variables.ts` | P0 | |
+| BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | parcial | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
+| BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | planejada | `canvas/canvas-ai.service.ts` | P0 | |
+| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | planejada | `canvas/canvas-designs.service.ts` | P0 | |
+| BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada (#866) | planejada | `canvas/canvas-uploads.service.ts` | P0 | |
+| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | planejada | `shared/plan-access/plan-access.service.ts` | P1 | |
+| BR-CANV-012 | Sugestão de IA na cota mensal da IA de texto (#870) | planejada | `canvas/canvas-ai.service.ts` | P1 | |
+| BR-CANV-013 | Exportação PNG em fila (#872) | planejada | `canvas/canvas-export.service.ts` | P1 | |

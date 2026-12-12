@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { AutomationsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -222,7 +223,13 @@ export function AutomationsPage() {
                           {STATUS_LABEL[campaign.status]}
                         </Badge>
                         <Badge variant="outline">
-                          {PLATFORM_LABEL[campaign.connection.platform]}
+                          <ChannelLogo
+                            platform={campaign.connection.platform}
+                            label={PLATFORM_LABEL[campaign.connection.platform]}
+                            size={24}
+                            withName
+                            muted={!campaign.connection.isActive}
+                          />
                         </Badge>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">

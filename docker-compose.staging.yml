@@ -83,6 +83,9 @@ services:
       DATABASE_URL: 'postgresql://${POSTGRES_USER:-staging}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em .env.staging}@postgres:5432/${POSTGRES_DB:-feedback_staging_db}'
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em .env.staging (nunca o secret de produção)}
+      # NODE_ENV é production: o schema exige as duas (chaves próprias de staging, nunca as de produção).
+      JWT_COOKIE_ENCRYPTION_KEY: ${JWT_COOKIE_ENCRYPTION_KEY}
+      LOG_PII_HMAC_KEY: ${LOG_PII_HMAC_KEY}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3100}
       LOG_LEVEL: ${LOG_LEVEL:-debug}

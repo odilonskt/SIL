@@ -880,6 +880,7 @@
       "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
       "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
       "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada.",
+      "linkNotice": "Enviamos un correo para confirmar la vinculación con Google. Abre el enlace para terminar.",
       "orEmail": "o continúa con el correo"
     },
     "twoFactor": {
@@ -962,6 +963,12 @@
       "submitting": "Restableciendo...",
       "submit": "Restablecer contraseña",
       "failed": "No se pudo restablecer la contraseña"
+    },
+    "linkAccount": {
+      "title": "Vincular cuenta de Google",
+      "verifying": "Confirmando la vinculación...",
+      "invalid": "Enlace inválido o caducado. Inicia sesión con Google de nuevo para recibir un enlace nuevo.",
+      "passwordRemoved": "Al confirmar, la contraseña anterior de esta cuenta se elimina por seguridad. Para entrar también con correo y contraseña, usa \"Olvidé mi contraseña\"."
     },
     "verifyEmail": {
       "title": "Confirmar correo",

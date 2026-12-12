@@ -98,8 +98,8 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). Root scripts fan out with `nx run-many`. Packages:
 
 - `packages/backend`: NestJS, Prisma, PostgreSQL.
-- `packages/frontend`: Next.js, React, Tailwind; container on AWS ECS Fargate
-  (`docs/DEPLOY_AWS.md`, `docs/PIPELINE_FRONTEND.md`).
+- `packages/frontend`: Next.js, React, Tailwind; Cloudflare Worker `sil` via OpenNext
+  (`docs/DEPLOY_CLOUDFLARE.md`, `docs/PIPELINE_FRONTEND.md`); backend stays on AWS (`docs/DEPLOY_AWS.md`).
 - `packages/mcp`: local read-only MCP server (stdio) over the public API-key surface; see its `README.md`.
 
 Backend dependencies are **nohoisted** (`packages/backend/node_modules`); the rest are hoisted to the root. So the two
