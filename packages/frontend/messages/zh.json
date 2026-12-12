@@ -1199,5 +1199,39 @@
       "warmup": "新号码:前 {days} 天每天最多发送 {count} 条(预热)。",
       "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
     }
+  },
+  "ChannelSignature": {
+    "title": "消息中的品牌",
+    "description": "显示在所选渠道已发布消息末尾的名称、链接和页脚。请勿在此使用联盟链接或价格,它们来自帖子本身。",
+    "platform": "渠道",
+    "brandName": "品牌名称(可选)",
+    "brandNameHint": "最多 {max} 个字符,不可包含 * _ ~ ` < > [ ]。",
+    "brandLink": "品牌链接(可选)",
+    "brandLinkHint": "仅限 https://,最多 {max} 个字符。这是您自己渠道的链接,不是联盟链接。",
+    "footer": "页脚",
+    "footerHint": "最多 {max} 个字符,不可包含 * _ ~ ` < > [ ],也不可使用 '{link}' 或价格变量。",
+    "counter": "{count} / {max}",
+    "previewTitle": "最终消息预览",
+    "previewEmpty": "填写页脚后即可查看预览。",
+    "save": "保存品牌",
+    "saving": "保存中...",
+    "saved": "品牌已保存。",
+    "loadError": "无法加载此渠道的品牌。",
+    "retry": "重试",
+    "saveError": "无法保存品牌。",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "请填写页脚。",
+      "tooLong": "超出最大长度。",
+      "control": "此处不可使用换行或控制字符。",
+      "formatting": "请删除 * _ ~ ` < > [ ](渠道格式)。",
+      "linkInvalid": "请使用有效的 https:// 链接,不含空格,最多 200 个字符。",
+      "linkCredentials": "链接不能包含用户名或密码。",
+      "forbiddenVariable": "页脚不能包含 '{link}' 或价格变量。"
+    }
   }
 }

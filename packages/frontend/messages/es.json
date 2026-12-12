@@ -1199,5 +1199,39 @@
       "warmup": "Número nuevo: hasta {count} envíos por día en los primeros {days} días (calentamiento).",
       "content": "El mismo texto no se envía dos veces al mismo grupo en {hours} horas, ni a más de {groups} grupos en {minutes} minutos. Varía el mensaje."
     }
+  },
+  "ChannelSignature": {
+    "title": "Marca en los mensajes",
+    "description": "Nombre, enlace y pie que aparecen al final de los mensajes publicados en el canal elegido. No uses aquí el enlace de afiliado ni precios: vienen de la publicación.",
+    "platform": "Canal",
+    "brandName": "Nombre de la marca (opcional)",
+    "brandNameHint": "Hasta {max} caracteres, sin * _ ~ ` < > [ ].",
+    "brandLink": "Enlace de la marca (opcional)",
+    "brandLinkHint": "Solo https://, hasta {max} caracteres. Es el enlace de tu canal, no el de afiliado.",
+    "footer": "Pie",
+    "footerHint": "Hasta {max} caracteres, sin * _ ~ ` < > [ ] ni '{link}' ni variables de precio.",
+    "counter": "{count} de {max}",
+    "previewTitle": "Vista previa del mensaje final",
+    "previewEmpty": "Completa el pie para ver la vista previa.",
+    "save": "Guardar marca",
+    "saving": "Guardando...",
+    "saved": "Marca guardada.",
+    "loadError": "No se pudo cargar la marca de este canal.",
+    "retry": "Intentar de nuevo",
+    "saveError": "No se pudo guardar la marca.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "Escribe el pie.",
+      "tooLong": "Supera el tamaño máximo.",
+      "control": "No uses saltos de línea ni caracteres de control aquí.",
+      "formatting": "Quita * _ ~ ` < > [ ] (formato del canal).",
+      "linkInvalid": "Usa un enlace https:// válido, sin espacios y de hasta 200 caracteres.",
+      "linkCredentials": "El enlace no puede tener usuario ni contraseña.",
+      "forbiddenVariable": "El pie no puede tener '{link}' ni variables de precio."
+    }
   }
 }
