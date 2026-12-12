@@ -238,6 +238,78 @@ describe('callGemini', () => {
     });
   });
 
+  describe('cancelamento (signal)', () => {
+    function abortError(): Error {
+      const err = new Error('aborted');
+      err.name = 'AbortError';
+      return err;
+    }
+
+    it('o sinal do chamador chega ao fetch combinado com o timeout', async () => {
+      const { fetch, deps } = setup(ok(textBody));
+      const controller = new AbortController();
+
+      await callGemini(request({ signal: controller.signal }), deps);
+
+      const sent = fetch.mock.calls[0][1].signal as AbortSignal;
+      expect(sent).not.toBe(controller.signal);
+      expect(sent.aborted).toBe(false);
+      controller.abort();
+      expect(sent.aborted).toBe(true);
+    });
+
+    it('sinal já abortado: não chama a rede', async () => {
+      const { fetch, deps } = setup(ok(textBody));
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(callGemini(request({ signal: controller.signal }), deps)).rejects.toMatchObject({
+        kind: 'aborted',
+      });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('abort no meio da chamada com retry ligado: uma chamada só, sem espera nem retentativa', async () => {
+      const controller = new AbortController();
+      const fetch = jest.fn(async () => {
+        controller.abort();
+        throw abortError();
+      });
+      const sleep = jest.fn(async () => undefined);
+      const deps: GeminiDeps = { fetch, sleep, random: () => 0 };
+
+      const err = await callGemini(request({ signal: controller.signal, retry: true }), deps).catch(
+        (e: unknown) => e,
+      );
+
+      expect(err).toBeInstanceOf(GeminiError);
+      expect((err as GeminiError).kind).toBe('aborted');
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(sleep).not.toHaveBeenCalled();
+    });
+
+    it('abort durante o backoff: não faz a segunda tentativa', async () => {
+      const controller = new AbortController();
+      const fetch = jest.fn(async () => http(503));
+      const sleep = jest.fn(async () => controller.abort());
+      const deps: GeminiDeps = { fetch, sleep, random: () => 0 };
+
+      await expect(
+        callGemini(request({ signal: controller.signal, retry: true }), deps),
+      ).rejects.toMatchObject({ kind: 'aborted' });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('timeout próprio continua sendo timeout (e retentável), não abort', async () => {
+      const { fetch, deps } = setup(timeoutError(), ok(textBody));
+      const controller = new AbortController();
+
+      await callGemini(request({ signal: controller.signal, retry: true }), deps);
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('o erro não carrega corpo do provedor nem a chave', async () => {
     const { deps } = setup(http(500));
     const error = (await callGemini(request(), deps).catch((e: unknown) => e)) as Error;
