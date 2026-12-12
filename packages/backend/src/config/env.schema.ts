@@ -30,7 +30,8 @@ const envObjectSchema = z.object({
   // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
   // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
   LOG_PII_HMAC_KEY: z.preprocess(
-    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    // Só em branco = ausente; chave não vazia mantém o valor original (sem trim, o hash não muda).
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z
       .string()
       .refine(

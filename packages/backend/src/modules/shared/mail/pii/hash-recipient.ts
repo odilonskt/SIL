@@ -15,7 +15,8 @@ const processKey = randomBytes(32).toString('hex');
 
 /** Chamado uma vez no bootstrap (`main.ts`) com o valor validado de `LOG_PII_HMAC_KEY`. */
 export function configureLogPiiKey(key: string | undefined): void {
-  configuredKey = key;
+  // ConfigService cai no process.env cru quando o validado é undefined: em branco vale como ausente.
+  configuredKey = key?.trim() ? key : undefined;
 }
 
 export function hashRecipient(value: string): string {
