@@ -4,9 +4,8 @@ data "aws_route53_zone" "this" {
 }
 
 resource "aws_acm_certificate" "sil" {
-  domain_name               = var.app_domain
-  subject_alternative_names = [var.api_domain]
-  validation_method         = "DNS"
+  domain_name       = var.api_domain
+  validation_method = "DNS"
 
   lifecycle {
     create_before_destroy = true
@@ -57,20 +56,6 @@ resource "aws_lb_target_group" "backend" {
   }
 }
 
-resource "aws_lb_target_group" "frontend" {
-  name                 = "sil-frontend"
-  port                 = 3000
-  protocol             = "HTTP"
-  target_type          = "ip"
-  vpc_id               = data.aws_vpc.default.id
-  deregistration_delay = 30
-
-  health_check {
-    path    = "/"
-    matcher = "200-399"
-  }
-}
-
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.sil.arn
   port              = 80
@@ -117,22 +102,8 @@ resource "aws_lb_listener_rule" "api" {
   }
 }
 
-resource "aws_lb_listener_rule" "app" {
-  listener_arn = aws_lb_listener.https.arn
-  priority     = 20
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.frontend.arn
-  }
-  condition {
-    host_header {
-      values = [var.app_domain]
-    }
-  }
-}
-
 resource "aws_route53_record" "alias" {
-  for_each = toset([var.app_domain, var.api_domain])
+  for_each = toset([var.api_domain])
   zone_id  = data.aws_route53_zone.this.zone_id
   name     = each.value
   type     = "A"
