@@ -27,6 +27,7 @@ projeto-feedback-prod/
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
+| `LOG_PII_HMAC_KEY` | Chave (32+ bytes) do HMAC-SHA-256 que pseudonimiza e-mail em log e em `jobId` da fila (`hashRecipient`); obrigatória fora de development/test, separada das outras chaves. Trocar a chave muda todos os hashes (só afeta correlação de log e dedupe de jobs em voo) | `openssl rand -hex 32` |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco

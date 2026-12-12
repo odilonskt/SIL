@@ -110,4 +110,73 @@ describe('SocialConnectionsService.delete (#70)', () => {
 
     expect(prisma.salesPostTarget.count).not.toHaveBeenCalled();
   });
+
+  describe('teste de conexão do Telegram', () => {
+    afterEach(() => jest.restoreAllMocks());
+    const json = (body: unknown, ok = true) => ({ ok, json: async () => body }) as Response;
+
+    const run = async (chatId: string, replies: Response[]) => {
+      const fetchMock = jest.spyOn(global, 'fetch');
+      replies.forEach((reply) => fetchMock.mockResolvedValueOnce(reply));
+      const prisma = {
+        auditLog: { create: jest.fn() },
+        socialConnection: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+        $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
+      };
+      const service = new SocialConnectionsService(
+        prisma as never,
+        { encrypt: jest.fn().mockReturnValue('enc') } as never,
+        { assertCanCreateConnection: jest.fn().mockResolvedValue(undefined) } as never,
+      );
+      const result = service.createOrUpdate('u1', {
+        provider: 'telegram',
+        credential: { botToken: '1:SEGREDO', chatId },
+      } as never);
+      return { result, fetchMock, prisma };
+    };
+    const me = json({ result: { id: 99, first_name: 'Bot' } });
+
+    it('bot admin no grupo: conecta (getChatMember com o id do bot)', async () => {
+      const { result, fetchMock } = await run('-1001', [
+        me,
+        json({ result: { status: 'administrator' } }),
+      ]);
+      await result;
+      expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=-1001&user_id=99');
+    });
+
+    it('bot apenas membro: 400 com mensagem fixa, sem gravar', async () => {
+      const { result, prisma } = await run('-1001', [me, json({ result: { status: 'member' } })]);
+      await expect(result).rejects.toThrow(/administrador/);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
+    it('bot fora do chat (API recusa): 400 sem vazar token', async () => {
+      const { result } = await run('-1001', [me, json({ description: 'chat not found' }, false)]);
+      const error = await result.catch((e: Error) => e);
+      expect(String((error as Error).message)).toMatch(/não encontrou o chat/);
+      expect(String((error as Error).message)).not.toMatch(/SEGREDO|chat not found/);
+    });
+
+    it('getMe sem id do bot: recusa em vez de pular a checagem de admin', async () => {
+      const { result, prisma } = await run('-1001', [json({ result: { first_name: 'Bot' } })]);
+      await expect(result).rejects.toThrow(/Resposta inesperada/);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
+    it('canal com @username: getChatMember (não é chat privado) e creator vale como admin', async () => {
+      const { result, fetchMock } = await run('@meucanal', [
+        me,
+        json({ result: { status: 'creator' } }),
+      ]);
+      await result;
+      expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=%40meucanal&user_id=99');
+    });
+
+    it('chat privado: só confere que o bot alcança o chat (getChat)', async () => {
+      const { result, fetchMock } = await run('555', [me, json({ result: { id: 555 } })]);
+      await result;
+      expect(fetchMock.mock.calls[1][0]).toContain('getChat?chat_id=555');
+    });
+  });
 });
