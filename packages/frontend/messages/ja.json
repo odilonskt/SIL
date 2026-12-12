@@ -192,7 +192,7 @@
   "Status": {
     "heading": "プラットフォームの状態",
     "checking": "確認中...",
-    "description": "30秒ごとに更新されます。{endpoint} で直接確認することもできます。",
+    "description": "30秒ごとに更新されます。<endpoint>/api/v1/status</endpoint> で直接確認することもできます。",
     "errorTitle": "ステータスを確認できませんでした",
     "errorDescription": "APIから応答がありませんでした。しばらくしてから再度お試しください。",
     "allOk": "すべてのシステムが正常に稼働しています",

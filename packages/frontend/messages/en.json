@@ -253,7 +253,7 @@
   "Status": {
     "heading": "Platform status",
     "checking": "Checking...",
-    "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
+    "description": "Refreshes every 30 seconds. You can also check directly at <endpoint>/api/v1/status</endpoint>.",
     "errorTitle": "Couldn't check status",
     "errorDescription": "The API itself didn't respond. Try again shortly.",
     "allOk": "All systems operating normally",
