@@ -1,27 +1,25 @@
-# Deploy na AWS (backend + frontend no ECS Fargate)
+# Deploy na AWS (backend no ECS Fargate)
 
-Toda a produção roda na AWS: backend e frontend como serviços ECS Fargate atrás de um único ALB, imagens no ECR, DNS no
-Route 53. Publicar é o workflow **Deploy (AWS)** (`.github/workflows/deploy.yml`): roda sozinho a cada push na `main` (merge de
-`release/*` ou `hotfix/*`) quando a variável de repositório `DEPLOY_ENABLED` é `true` (interruptor; desligue para pausar), e
-sempre pode ser disparado à mão em Actions. O environment `production` ainda pede aprovação de um revisor. Ordem geral do lançamento:
-[GO_LIVE.md](GO_LIVE.md).
+Na AWS roda **só o backend** (ECS Fargate atrás de um ALB, imagem no ECR, DNS no Route 53). O frontend roda na Cloudflare:
+[DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md). Desenho: [ARQUITETURA.md](ARQUITETURA.md). Publicar é o workflow **Deploy**
+(`.github/workflows/deploy.yml`), job `backend`: roda a cada push na `main` (merge de `release/*` ou `hotfix/*`) quando a
+variável de repositório `DEPLOY_ENABLED` é `true`, e sempre pode ser disparado à mão em Actions (alvo `backend` ou `all`). O
+environment `production` pede aprovação de um revisor antes de qualquer passo. Ordem geral do lançamento: [GO_LIVE.md](GO_LIVE.md).
 
 ## O que o workflow faz
 
-1. Valida `NEXT_PUBLIC_API_URL` (`scripts/deploy-frontend.sh`: recusa vazia ou localhost).
-2. Builda as duas imagens (`packages/*/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
-3. Cria uma revisão da task definition atual de cada serviço trocando **só a imagem** (secrets, roles e logs ficam na
-   AWS).
-4. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
+1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
+2. Cria uma revisão da task definition atual trocando **só a imagem** (secrets, roles e logs ficam na AWS).
+3. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
    migração falhar, nada é publicado.
-5. Atualiza o backend, espera ficar estável, depois o frontend; por fim a fumaça (`scripts/smoke-frontend.sh`).
+4. Atualiza o backend, espera ficar estável e confere `GET /api/v1/status`. O job `frontend` (Cloudflare) só começa depois.
 
 Rollback: `aws ecs update-service --task-definition <revisão anterior>` (as revisões e as imagens antigas ficam).
 Migração que estragou dado: restaurar o snapshot do passo 4.
 
 ## Uma vez: infraestrutura (a dona sobe)
 
-**ECR**: repositórios `sil-backend` e `sil-frontend` com **tag immutability** e scan on push ligados, e lifecycle
+**ECR**: repositório `sil-backend` com **tag immutability** e scan on push ligados, e lifecycle
 policy mantendo as últimas ~30 imagens.
 
 **Acesso do GitHub, sem chave fixa (OIDC)**: identity provider `token.actions.githubusercontent.com` (audience
@@ -36,24 +34,21 @@ policy mantendo as últimas ~30 imagens.
 
 No GitHub, environment `production` com **required reviewers** (ninguém publica sozinho) e restrito à branch `main`.
 Variáveis (vars, nenhuma é segredo): `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `ECS_CLUSTER`, `ECS_BACKEND_SERVICE`,
-`ECS_FRONTEND_SERVICE`, `ECS_SUBNETS` (subnets privadas, separadas por vírgula), `ECS_SECURITY_GROUP` (o das tarefas do
-backend), `RDS_INSTANCE_ID`, `NEXT_PUBLIC_API_URL` (`https://api.<dominio>`), `FRONTEND_URL` (`https://app.<dominio>`).
-Os secrets antigos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` podem ser apagados.
+`ECS_SUBNETS` (subnets privadas, separadas por vírgula), `ECS_SECURITY_GROUP` (o das tarefas do
+backend), `RDS_INSTANCE_ID`, `API_ORIGIN` (`https://api.<dominio>`). A URL do front (`FRONTEND_URL`) é do environment `production-frontend` (DEPLOY_CLOUDFLARE.md).
+No environment `production` (o do backend) não deve haver `CLOUDFLARE_*`: o token da Cloudflare fica só em `production-frontend`.
 
 **Rede**: VPC com subnets públicas (só o ALB) e privadas (tarefas, RDS, Redis). Tarefas sem IP público
 (`assignPublicIp=DISABLED`); saída por NAT gateway (webhooks, e-mail, marketplaces) e VPC endpoints de ECR, S3, Logs e
 Secrets Manager para não passar isso pela internet.
 
-**ECS**: um cluster, dois serviços Fargate, cada um com uma task definition inicial já criada à mão (o workflow só gera
-revisões). Nos dois serviços: `deploymentCircuitBreaker` com `rollback: true`, mínimo de 1 tarefa,
+**ECS**: um cluster, um serviço Fargate (backend) com uma task definition inicial já criada à mão (o workflow só gera
+revisões). No serviço: `deploymentCircuitBreaker` com `rollback: true`, mínimo de 1 tarefa,
 `readonlyRootFilesystem` onde der e logs no CloudWatch Logs.
 
 - Backend: porta `3001`, health check do target group em `GET /api/v1/status`.
-- Frontend: porta `3000`, health check em `GET /`. Variáveis em runtime: só `NODE_ENV=production`; a URL da API é
-  embutida no build.
 
-**ALB**: listener 443 com certificado do ACM (`app.<dominio>` e `api.<dominio>`), regra por host: `api.*` → backend,
-`app.*` → frontend; listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
+**ALB**: listener 443 com certificado do ACM (`api.<dominio>`), regra por host `api.*` → backend (o resto responde 404); listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
 Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
 
 **Security groups**: ALB aceita 80/443 da internet; tarefas aceitam só do SG do ALB (3000/3001); RDS (5432) e Redis
@@ -74,7 +69,7 @@ Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
 - Task role com o mínimo (nenhuma permissão, se o app não chama a AWS): é o que impede SSRF de virar credencial
   (a barreira de saída do #444 bloqueia `169.254.0.0/16`).
 - Os workers do BullMQ rodam no mesmo processo da API: mínimo de uma tarefa sempre de pé.
-- O cookie de login é `sameSite: strict`: frontend e API precisam ficar no mesmo domínio (`app.` e `api.<dominio>`).
+- O cookie de login é `sameSite: strict`: o navegador só fala com o Worker da Cloudflare, que repassa `/api/v1` ao ALB (DEPLOY_CLOUDFLARE.md).
 
 ## Segredos (bots, Stripe, pagamentos): conceito
 
@@ -85,7 +80,7 @@ Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
 | GitHub (vars) | só identificadores não secretos (ARNs, nomes, URLs). Nenhum segredo de aplicação. |
 
 Variáveis **não secretas** vão direto na task definition do backend: `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`,
-`API_BASE_URL=https://api.<dominio>`, `FRONTEND_URL=https://app.<dominio>`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+`API_BASE_URL=https://api.<dominio>`, `FRONTEND_URL=<URL do Worker>` (variável `frontend_url` do Terraform), `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
 `MAIL_FROM` (o `EMAIL_PROVIDER` só aceita `smtp`; Amazon SES funciona pela interface SMTP).
 
 Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; Stripe live e test nunca se misturam
@@ -108,10 +103,10 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 1. Crie a hosted zone do domínio no Route 53 e **copie todos os registros** da Cloudflare (MX, TXT de SPF/DKIM/DMARC e
    verificações; sem eles o e-mail para). Exporte a zona na Cloudflare (DNS → Export) e compare linha a linha.
 2. Baixe o TTL dos registros na Cloudflare para 300 s um dia antes.
-3. Registros novos: `app` e `api` como **alias A/AAAA** para o ALB; validação do certificado do ACM por DNS.
+3. Registro novo: `api` como **alias A/AAAA** para o ALB; validação do certificado do ACM por DNS.
 4. Troque os nameservers no registrador para os quatro da hosted zone. Se DNSSEC estiver ligado na Cloudflare,
    **desligue no registrador antes** e reative pelo Route 53 depois, senão o domínio para de resolver.
-5. Só remova a zona e o Worker `sil-frontend` da Cloudflare depois de `dig NS <dominio>` mostrar o Route 53 e a fumaça
+5. Só remova a zona da Cloudflare depois de `dig NS <dominio>` mostrar o Route 53 e a fumaça
    passar.
 
 ## Depois do primeiro deploy
@@ -121,3 +116,15 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 - Alarmes no CloudWatch: health check dos dois target groups, 5xx do ALB, CPU/memória dos serviços, armazenamento do
   RDS. GuardDuty e CloudTrail ligados na conta; billing alarm.
 - Fumaça manual: login, `GET /api/v1/auth/me`, uma listagem e uma publicação de teste em canal próprio.
+
+## Depois de um `terraform apply` que muda env ou secrets do backend
+
+O serviço ECS ignora mudanças de `task_definition` no Terraform, e o job `backend` do deploy copia a revisão que o serviço já usa.
+Por isso uma variável nova (`FRONTEND_URL`, `FRONTEND_PROXY_SECRET`) só chega às tarefas com um `update-service` manual, uma vez:
+
+```bash
+aws ecs update-service --cluster sil --service sil-backend --task-definition sil-backend --force-new-deployment
+```
+
+(`--task-definition sil-backend` sem número usa a última revisão ACTIVE, a que o Terraform acabou de registrar.)
+A chave `FRONTEND_PROXY_SECRET` precisa existir no JSON do segredo `sil/prod/app` antes, senão a tarefa não sobe.
