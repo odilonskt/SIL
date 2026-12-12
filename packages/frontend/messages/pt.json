@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Status da plataforma",
+    "metaDescription": "Veja se a API, o banco de dados e o Redis do SIL estão funcionando agora.",
     "checking": "Verificando...",
     "description": "Atualiza a cada 30 segundos. Você também pode consultar direto em {endpoint}.",
     "errorTitle": "Não foi possível consultar o status",

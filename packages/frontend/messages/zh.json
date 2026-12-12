@@ -191,6 +191,7 @@
   },
   "Status": {
     "heading": "平台状态",
+    "metaDescription": "查看 SIL 的 API、数据库和 Redis 当前是否正常运行。",
     "checking": "检查中...",
     "description": "每 30 秒刷新一次。你也可以直接访问 {endpoint} 查询。",
     "errorTitle": "无法查询状态",

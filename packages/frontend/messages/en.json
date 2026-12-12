@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Platform status",
+    "metaDescription": "Check whether SIL's API, database and Redis are up right now.",
     "checking": "Checking...",
     "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
     "errorTitle": "Couldn't check status",
