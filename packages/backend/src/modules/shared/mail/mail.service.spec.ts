@@ -1,3 +1,4 @@
+import { textFromHtml } from './text-from-html';
 import { EmailOutboundQueueService } from './queue/email-outbound-queue.service';
 import { MailService } from './mail.service';
 
@@ -413,5 +414,50 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
         paymentDate: new Date(),
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('MailService — estrutura do e-mail (título, preheader, texto simples)', () => {
+  const URL = 'https://app.exemplo/x?t=abc';
+
+  it('documento completo com idioma, título e preheader escondido', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail('a@b.c', URL);
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toMatch(/^<!DOCTYPE html>/);
+    expect(html).toContain('<html lang="pt-BR">');
+    expect(html).toContain('<title>Redefinir sua senha</title>');
+    expect(html).toContain('<h1');
+    expect(html).toContain('data-preheader');
+    expect(html).toContain('O link expira em 30 minutos.');
+  });
+
+  it('o botão diz o que faz e o endereço por extenso aparece como alternativa', async () => {
+    const { service, enqueue } = build();
+    await service.sendEmailVerificationEmail('a@b.c', URL);
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('>Confirmar meu e-mail</a>');
+    expect(html).not.toContain('Clique aqui');
+    expect(html).toContain('Se o botão não funcionar');
+  });
+
+  it('a parte texto não leva <head>, título repetido do head nem o preheader', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail('a@b.c', URL);
+    const html: string = enqueue.mock.calls[0][0].html;
+    const text = textFromHtml(html);
+    expect(text).not.toContain('<');
+    expect(text).not.toContain('O link expira em 30 minutos.\n'); // preheader só no HTML
+    expect(text).toContain('Redefinir sua senha'); // h1 do corpo
+    expect(text.match(/Redefinir sua senha/g)).toHaveLength(1);
+    expect(text).toContain(URL);
+  });
+
+  it('valores dos detalhes são escapados', async () => {
+    const { service, enqueue } = build();
+    await service.sendNewDeviceLoginEmail('a@b.c', { userAgent: '<img src=x onerror=1>' });
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('&lt;img src=x');
   });
 });
