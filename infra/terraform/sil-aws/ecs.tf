@@ -102,6 +102,8 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "TRUST_PROXY_HOPS", value = "1" },
       { name = "API_BASE_URL", value = "https://${var.api_domain}" },
       { name = "FRONTEND_URL", value = var.frontend_url },
+      # O navegador passa pelo Worker (mesma origem do cookie); o Worker repassa /api/v1 para a API.
+      { name = "GOOGLE_CALLBACK_URL", value = "${var.frontend_url}/api/v1/auth/google/callback" },
     ]
     secrets = concat(
       [for k in var.app_secret_keys : { name = k, valueFrom = "${aws_secretsmanager_secret.app.arn}:${k}::" }],

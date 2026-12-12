@@ -43,7 +43,13 @@ variable "services_enabled" {
 variable "app_secret_keys" {
   description = "Chaves do segredo sil/prod/app injetadas no backend. Todas precisam existir no JSON, senão a tarefa não sobe."
   type        = list(string)
-  default     = ["DATABASE_URL", "JWT_SECRET", "JWT_COOKIE_ENCRYPTION_KEY", "CREDENTIAL_ENCRYPTION_KEY", "FRONTEND_PROXY_SECRET", "GEMINI_API_KEY"]
+  default = [
+    "DATABASE_URL", "JWT_SECRET", "JWT_COOKIE_ENCRYPTION_KEY", "CREDENTIAL_ENCRYPTION_KEY", "FRONTEND_PROXY_SECRET",
+    "GEMINI_API_KEY", "GEMINI_CONTENT_MODEL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "STRIPE_WEBHOOK_SECRET",
+    "TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_USERNAME", "TELEGRAM_WEBHOOK_SECRET",
+    "DISCORD_APPLICATION_ID", "DISCORD_BOT_TOKEN", "DISCORD_PUBLIC_KEY", "DISCORD_WEBHOOK_URL",
+    "TIKTOK_SHOP_APP_KEY", "TIKTOK_SHOP_APP_SECRET",
+  ]
 }
 
 variable "db_instance_class" {
