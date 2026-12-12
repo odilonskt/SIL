@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: pt-BR
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+      - develop
+  path_filters:
+    - "!yarn.lock"
+    - "!**/dist/**"
+    - "!**/.next/**"
+    - "!**/coverage/**"
+    - "!graphify-out/**"
+    - "!docs/archive/**"
+  tools:
+    gitleaks: {enabled: true}
+    trufflehog: {enabled: true}
+    semgrep: {enabled: true}
+    osvScanner: {enabled: true}
+    trivy: {enabled: true}
+    checkov: {enabled: true}
+    hadolint: {enabled: true}
+    actionlint: {enabled: true}
+    shellcheck: {enabled: true}
+  path_instructions:
+    - path: "**"
+      instructions: >
+        Segurança em todo o código: nunca commitar segredos, tokens ou chaves (nem em exemplos ou testes);
+        validar toda entrada externa na fronteira; sem SQL ou comandos montados por concatenação;
+        sem eval ou HTML cru de usuário; não logar dados pessoais, tokens ou senhas;
+        dependência nova só de registro oficial, sem install scripts suspeitos;
+        dados pessoais seguem a LGPD (consentimento, minimização, retenção).
+    - path: ".github/workflows/**"
+      instructions: >
+        Permissões mínimas em `permissions:`; actions fixadas por versão ou SHA; sem segredos em logs;
+        cuidado com `pull_request_target` e com injeção via `${{ github.event.* }}` em `run:`.
+    - path: "infra/**"
+      instructions: >
+        Sem segredos ou credenciais no código ou no state; menor privilégio no IAM;
+        sem 0.0.0.0/0 em portas administrativas; criptografia em repouso e em trânsito;
+        buckets e bancos nunca públicos.
+    - path: "**/Dockerfile*"
+      instructions: >
+        Rodar como usuário não-root; imagem base fixada; sem segredos em ARG/ENV ou camadas.
+    - path: "packages/backend/prisma/**"
+      instructions: >
+        Migrations novas e reversíveis; nunca alterar migration existente; dados sensíveis criptografados.
+    - path: "packages/backend/**"
+      instructions: >
+        Rotas não públicas exigem autenticação; aplique rate limit a todas as rotas conforme a política do backend;
+        recursos do usuário filtrados por userId no servidor;
+        env vars declaradas em config/env.schema.ts; limites de plano via PlanAccessService;
+        segredos com hash/criptografia e comparação com timing-safe-equal.
+    - path: "packages/frontend/**"
+      instructions: >
+        Next.js App Router; atenção a XSS, open redirect, acessibilidade e responsividade.
+        Não prometer vendas ou comissões em textos.

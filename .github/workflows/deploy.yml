@@ -5,7 +5,8 @@ name: Deploy (AWS)
 # Variáveis do environment `production` (vars, nada aqui é segredo):
 #   AWS_REGION, AWS_DEPLOY_ROLE_ARN, ECS_CLUSTER, ECS_BACKEND_SERVICE, ECS_FRONTEND_SERVICE,
 #   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL
-# Ordem: imagens (tag = SHA, imutável no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
+#   Stack Terraform: ECS_BACKEND_TASK_TEMPLATE, ECS_FRONTEND_TASK_TEMPLATE.
+# Ordem: imagens (tags imutáveis no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
 
 # Automático: todo push na main (merge de release/hotfix com CI verde) dispara o deploy, mas só quando a variável
 # de repositório DEPLOY_ENABLED = true (interruptor: ligue depois de configurar AWS e environment, desligue p/ pausar).
@@ -15,6 +16,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "Primeiro deploy com os dois serviços em desired_count=0"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +37,9 @@ jobs:
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       CLUSTER: ${{ vars.ECS_CLUSTER }}
@@ -46,6 +55,15 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
+      - name: Conferir serviços no bootstrap
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bootstrap }}
+        env:
+          BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+          FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+        run: |
+          aws ecs describe-services --cluster "$CLUSTER" --services "$BACKEND_SERVICE" "$FRONTEND_SERVICE" \
+            | jq -e '(.services | length == 2) and all(.services[]; .desiredCount == 0)' >/dev/null
+
       - name: Login no ECR
         run: |
           REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com"
@@ -57,29 +75,57 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
         run: |
           bash scripts/deploy-frontend.sh --check
-          docker build -f packages/backend/Dockerfile --target production -t "$REGISTRY/sil-backend:$TAG" .
-          docker build -f packages/frontend/Dockerfile --target production \
-            --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" -t "$REGISTRY/sil-frontend:$TAG" .
-          docker push "$REGISTRY/sil-backend:$TAG"
-          docker push "$REGISTRY/sil-frontend:$TAG"
+          # A URL pública faz parte do bundle e da identidade da imagem do frontend.
+          api_url_hash="$(printf '%s' "$NEXT_PUBLIC_API_URL" | sha256sum)"
+          frontend_tag="$TAG-${api_url_hash%% *}"
+          publish() {
+            local name="$1" tag="$2" result
+            shift 2
+            if result="$(aws ecr describe-images --repository-name "sil-$name" --image-ids imageTag="$tag" 2>&1)"; then
+              return 0
+            fi
+            if [[ "$result" != *'(ImageNotFoundException)'* ]]; then
+              printf '%s\n' "$result" >&2
+              return 1
+            fi
+            docker build -f "packages/$name/Dockerfile" --target production \
+              -t "$REGISTRY/sil-$name:$tag" "$@" .
+            docker push "$REGISTRY/sil-$name:$tag"
+          }
+          publish backend "$TAG"
+          publish frontend "$frontend_tag" --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL"
+          printf 'FRONTEND_TAG=%s\n' "$frontend_tag" >> "$GITHUB_ENV"
 
-      # Gera uma revisão da task definition atual trocando só a imagem; o resto (secrets, role, logs) vem da AWS.
+      # O Terraform publica modelos em famílias separadas das revisões com imagem.
       - name: Task definitions novas
         env:
           BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
           FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+          BACKEND_TEMPLATE: ${{ vars.ECS_BACKEND_TASK_TEMPLATE }}
+          FRONTEND_TEMPLATE: ${{ vars.ECS_FRONTEND_TASK_TEMPLATE }}
         run: |
-          revise() { # $1 serviço, $2 imagem → imprime o ARN da revisão nova
-            local cur
-            cur="$(aws ecs describe-services --cluster "$CLUSTER" --services "$1" --query 'services[0].taskDefinition' --output text)"
-            aws ecs describe-task-definition --task-definition "$cur" --query taskDefinition \
-              | jq --arg img "$2" '.containerDefinitions[0].image = $img
+          if [[ -z "$BACKEND_TEMPLATE" && -n "$FRONTEND_TEMPLATE" || -n "$BACKEND_TEMPLATE" && -z "$FRONTEND_TEMPLATE" ]]; then
+            echo "Configure os dois modelos ECS do Terraform juntos" >&2
+            exit 1
+          fi
+          revise() {
+            local service="$1" template="$2" image="$3" source
+            source="$template"
+            if [[ -z "$source" ]]; then
+              # Compatibilidade com stacks provisionadas à mão.
+              source="$(aws ecs describe-services --cluster "$CLUSTER" --services "$service" --query 'services[0].taskDefinition' --output text)" || return 1
+            fi
+            aws ecs describe-task-definition --task-definition "$source" --query taskDefinition \
+              | jq -e --arg img "$image" --arg family "${template:+$service}" '
+                  .containerDefinitions[0].image = $img
+                  | if $family != "" then .family = $family else . end
                   | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
-              > td.json
+              > td.json || return 1
             aws ecs register-task-definition --cli-input-json file://td.json --query taskDefinition.taskDefinitionArn --output text
           }
-          echo "BACKEND_TD=$(revise "$BACKEND_SERVICE" "$REGISTRY/sil-backend:$TAG")" >> "$GITHUB_ENV"
-          echo "FRONTEND_TD=$(revise "$FRONTEND_SERVICE" "$REGISTRY/sil-frontend:$TAG")" >> "$GITHUB_ENV"
+          backend_td="$(revise "$BACKEND_SERVICE" "$BACKEND_TEMPLATE" "$REGISTRY/sil-backend:$TAG")"
+          frontend_td="$(revise "$FRONTEND_SERVICE" "$FRONTEND_TEMPLATE" "$REGISTRY/sil-frontend:${FRONTEND_TAG:?tag do frontend ausente}")"
+          printf 'BACKEND_TD=%s\nFRONTEND_TD=%s\n' "$backend_td" "$frontend_td" >> "$GITHUB_ENV"
           rm -f td.json
 
       - name: Snapshot do RDS
@@ -113,6 +159,8 @@ jobs:
         run: |
           aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$BACKEND_TD" >/dev/null
           aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          deployed="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].taskDefinition' --output text)"
+          [[ "$deployed" == "$BACKEND_TD" ]] || { echo "O ECS não manteve a revisão de $SERVICE" >&2; exit 1; }
 
       - name: Frontend
         env:
@@ -120,9 +168,11 @@ jobs:
         run: |
           aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$FRONTEND_TD" >/dev/null
           aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          deployed="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].taskDefinition' --output text)"
+          [[ "$deployed" == "$FRONTEND_TD" ]] || { echo "O ECS não manteve a revisão de $SERVICE" >&2; exit 1; }
 
       - name: Fumaça pós-deploy
-        if: ${{ vars.FRONTEND_URL != '' }}
+        if: ${{ vars.FRONTEND_URL != '' && !(github.event_name == 'workflow_dispatch' && inputs.bootstrap) }}
         env:
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
         run: bash scripts/smoke-frontend.sh
