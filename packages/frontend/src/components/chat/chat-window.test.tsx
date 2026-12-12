@@ -71,7 +71,7 @@ describe("ChatWindow", () => {
     fireEvent.keyDown(box(), { key: "Enter" });
     expect(client.stream).toHaveBeenCalledWith("fones", expect.anything());
     expect(await screen.findByText(/Achei <b>uma<\/b> opção/)).toBeInTheDocument();
-    expect(screen.getByText("Fone X")).toBeInTheDocument();
+    expect(screen.getAllByText("Fone X")[0]).toBeInTheDocument();
     expect(screen.getByText(/Fonte: seus produtos/)).toBeInTheDocument();
     expect(screen.getByText(/Gerado por IA\. Confira/)).toBeInTheDocument();
   });
@@ -82,6 +82,15 @@ describe("ChatWindow", () => {
     fireEvent.change(box(), { target: { value: "a" } });
     fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
     expect(client.stream).not.toHaveBeenCalled();
+  });
+
+  it("a prévia da ação mostra o nome do produto, nunca o id cru", async () => {
+    renderWithIntl(<ChatWindow client={makeClient([okEvents])} />);
+    fireEvent.change(box(), { target: { value: "x" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    await screen.findByRole("button", { name: "Confirmar" });
+    expect(screen.queryByText(PRODUCT)).toBeNull();
+    expect(screen.getAllByText("Fone X").length).toBeGreaterThan(1);
   });
 
   it("ação só executa depois de Confirmar; Cancelar também passa pelo servidor", async () => {
@@ -120,7 +129,7 @@ describe("ChatWindow", () => {
   it("teste único usado: cartão amigável com Ver planos (link do servidor) e Agora não", async () => {
     const access: ChatAccess = {
       trial: { used: true },
-      upgrade: { planName: "Plano X", href: "/settings" },
+      upgrade: { planName: null, href: "/settings" },
     };
     renderWithIntl(<ChatWindow client={makeClient([], null, access)} />);
     expect(await screen.findByText(/Gostou\?/)).toBeInTheDocument();

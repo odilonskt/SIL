@@ -1262,7 +1262,7 @@
       "scheduledAt": "Date and time"
     },
     "trialTitle": "Liked it? Want to activate a plan that includes this?",
-    "trialBody": "Your free assistant trial is over. The {plan} plan includes the assistant. No rush: the rest of the dashboard is still available.",
+    "trialBody": "Your free assistant trial is over. Paid plans include the assistant. No rush: the rest of the dashboard is still available.",
     "viewPlans": "View plans",
     "notNow": "Not now",
     "trialDismissed": "No problem. You can see the plans whenever you like.",

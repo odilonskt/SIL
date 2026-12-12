@@ -70,13 +70,25 @@ const PARAM_KEYS = [
 /** #887: nada executa sem Confirmar; a prévia mostra o que será feito. */
 export function ActionCard({
   action,
+  sources = [],
   onDecide,
 }: Readonly<{
   action: ProposedAction;
+  sources?: ChatSource[];
   onDecide: (actionId: string, decision: "confirm" | "cancel") => void;
 }>) {
   const t = useTranslations("Chat");
   const { status } = action;
+  // O contrato traz só o id do produto: mostra o nome da fonte do turno, nunca o UUID cru.
+  const rows = PARAM_KEYS.flatMap((k) => {
+    const raw = action.params[k];
+    if (raw === undefined) {
+      return [];
+    }
+    const plain = typeof raw === "string" || typeof raw === "number" ? String(raw) : undefined;
+    const value = k === "productId" ? sources.find((s) => s.id === raw)?.label : plain;
+    return value === undefined ? [] : [[k, value] as const];
+  });
   const open = status === "pending" || status === "failed";
   return (
     <section
@@ -85,10 +97,10 @@ export function ActionCard({
     >
       <p className="font-medium text-foreground">{t(`tool.${action.tool}`)}</p>
       <dl className="space-y-1 text-xs">
-        {PARAM_KEYS.filter((k) => action.params[k] !== undefined).map((k) => (
+        {rows.map(([k, v]) => (
           <div key={k} className="flex gap-2">
             <dt className="shrink-0 text-muted-foreground">{t(`param.${k}`)}:</dt>
-            <dd className="min-w-0 break-all text-foreground">{String(action.params[k])}</dd>
+            <dd className="min-w-0 break-all text-foreground">{v}</dd>
           </div>
         ))}
       </dl>

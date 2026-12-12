@@ -71,6 +71,6 @@ const appHref = z.string().regex(/^\/(?!\/)[^\s\\]*$/);
 /** Teste único: o servidor diz se já foi usado e para onde levar quem quer um plano. Nada de plano/preço no front. */
 export const chatAccessSchema = z.object({
   trial: z.object({ used: z.boolean() }),
-  upgrade: z.object({ planName: z.string().min(1).max(60), href: appHref }),
+  upgrade: z.object({ planName: z.string().min(1).max(60).nullable(), href: appHref }),
 });
 export type ChatAccess = z.infer<typeof chatAccessSchema>;

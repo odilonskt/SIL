@@ -87,5 +87,5 @@ export async function demoConfirm(): Promise<void> {
 export const demoAccess = (): Promise<ChatAccess> =>
   Promise.resolve({
     trial: { used: flows >= 1 },
-    upgrade: { planName: "Plano de exemplo", href: "/settings" },
+    upgrade: { planName: null, href: "/settings" },
   });

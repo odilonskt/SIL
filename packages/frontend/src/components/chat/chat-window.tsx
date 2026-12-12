@@ -137,6 +137,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
                   <ActionCard
                     key={a.actionId}
                     action={a}
+                    sources={turn.sources}
                     onDecide={(id, d) => void decide(id, d)}
                   />
                 ))}

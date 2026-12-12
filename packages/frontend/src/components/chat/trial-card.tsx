@@ -28,7 +28,7 @@ export function TrialCard({
       className="space-y-3 rounded-lg border border-border bg-card p-3 text-sm"
     >
       <p className="font-medium text-foreground">{t("trialTitle")}</p>
-      <p className="text-muted-foreground">{t("trialBody", { plan: upgrade.planName })}</p>
+      <p className="text-muted-foreground">{t("trialBody")}</p>
       <div className="flex flex-wrap gap-2">
         <Link href={upgrade.href} className={buttonVariants({ size: "sm" })}>
           {t("viewPlans")}

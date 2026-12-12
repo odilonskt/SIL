@@ -1262,7 +1262,7 @@
       "scheduledAt": "Data e hora"
     },
     "trialTitle": "Gostou? Quer ativar um plano que inclui isso?",
-    "trialBody": "Seu teste gratuito do assistente terminou. O plano {plan} inclui o assistente. Sem pressa: o resto do painel segue disponível.",
+    "trialBody": "Seu teste gratuito do assistente terminou. Os planos pagos incluem o assistente. Sem pressa: o resto do painel segue disponível.",
     "viewPlans": "Ver planos",
     "notNow": "Agora não",
     "trialDismissed": "Tudo bem. Você pode ver os planos quando quiser.",
