@@ -28,7 +28,10 @@ describe('AffiliateLinksService.create: cota atômica (#63)', () => {
     };
     service = new AffiliateLinksService(
       prisma as never,
-      { resolve: () => provider } as never,
+      {
+        resolve: () => provider,
+        marketplaceFor: (_url: string, chosen?: string) => chosen,
+      } as never,
       { get: jest.fn((_k: string, d?: unknown) => d) } as never,
       planAccess as never,
       { getDecryptedTag: jest.fn().mockResolvedValue('tag') } as never,

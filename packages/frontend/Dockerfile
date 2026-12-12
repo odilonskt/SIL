@@ -37,11 +37,11 @@ FROM node:22-alpine AS production
 
 WORKDIR /app/packages/frontend
 
-COPY --from=builder --chown=node:node /app/package.json /app/yarn.lock ./
-COPY --from=builder --chown=node:node /app/packages/frontend/.next packages/frontend/.next
-COPY --from=builder --chown=node:node /app/packages/frontend/public packages/frontend/public
-COPY --from=builder --chown=node:node /app/packages/frontend/package.json packages/frontend/
-COPY --from=builder --chown=node:node /app/node_modules node_modules
+# node_modules fica no /app (hoisted), onde o Node o encontra a partir de /app/packages/frontend.
+# O pacote do frontend inteiro vai para o WORKDIR: `yarn start` precisa do package.json DELE
+# (`next start`), não do da raiz (`nx run-many`), e o next.config.ts lê src/ e messages/ ao subir.
+COPY --from=builder --chown=node:node /app/node_modules /app/node_modules
+COPY --from=builder --chown=node:node /app/packages/frontend ./
 
 USER node
 
