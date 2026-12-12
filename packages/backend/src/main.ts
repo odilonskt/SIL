@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { forwardedClientIp } from './config/forwarded-client-ip';
 import { resolveLogLevels } from './config/log-levels';
 import { uploadsStaticOptions } from './config/static-assets';
 import { applyTrustProxy } from './config/trust-proxy';
@@ -26,6 +27,7 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
+  app.use(forwardedClientIp(configService.get<string>('FRONTEND_PROXY_SECRET')));
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
   // Middleware

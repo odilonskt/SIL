@@ -128,6 +128,10 @@ const envObjectSchema = z.object({
   // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
+  // Segredo que o Worker do front (Cloudflare) envia em x-sil-proxy-secret junto com o IP real em x-sil-client-ip.
+  // Vazio = desligado (req.ip continua o do ALB). Nunca logar. Ver config/forwarded-client-ip.ts.
+  FRONTEND_PROXY_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+
   REDIS_URL: z.string().url().optional(),
 
   SMTP_HOST: z.string().optional(),

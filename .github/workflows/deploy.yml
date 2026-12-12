@@ -1,36 +1,49 @@
-name: Deploy (AWS)
+name: Deploy
 
-# Publica backend e frontend no ECS Fargate. Runbook e infraestrutura que precisa existir: docs/DEPLOY_AWS.md.
-# Sem chave fixa da AWS: o GitHub troca um token OIDC por uma role de curta duração (AWS_DEPLOY_ROLE_ARN).
-# Variáveis do environment `production` (vars, nada aqui é segredo):
-#   AWS_REGION, AWS_DEPLOY_ROLE_ARN, ECS_CLUSTER, ECS_BACKEND_SERVICE, ECS_FRONTEND_SERVICE,
-#   ECS_SUBNETS (ids separados por vírgula), ECS_SECURITY_GROUP, RDS_INSTANCE_ID, NEXT_PUBLIC_API_URL, FRONTEND_URL
-# Ordem: imagens (tag = SHA, imutável no ECR) → snapshot do RDS → migração → backend → frontend → fumaça.
-
-# Automático: todo push na main (merge de release/hotfix com CI verde) dispara o deploy, mas só quando a variável
-# de repositório DEPLOY_ENABLED = true (interruptor: ligue depois de configurar AWS e environment, desligue p/ pausar).
-# O environment `production` segue exigindo aprovação de um revisor. Manual: Actions > Deploy (AWS) > Run workflow.
+# Backend na AWS (ECS Fargate) e frontend na Cloudflare (Worker `sil`). Cada job tem o próprio environment do GitHub,
+# com revisor obrigatório: ninguém publica sem aprovação, e a aprovação do front é separada da do back.
+#   backend  -> environment `production`           (AWS via OIDC, sem chave fixa)
+#   frontend -> environment `production-frontend`  (token da Cloudflare, só visível a este environment)
+# Ordem: backend primeiro (migração + ECS estável), depois o frontend, que só roda se o backend deu certo ou foi pulado.
+# Runbooks: docs/DEPLOY_AWS.md e docs/DEPLOY_CLOUDFLARE.md. Arquitetura: docs/ARQUITETURA.md.
+#
+# Variáveis do environment `production` (vars, nada é segredo):
+#   AWS_REGION, AWS_DEPLOY_ROLE_ARN, ECS_CLUSTER, ECS_BACKEND_SERVICE, ECS_SUBNETS, ECS_SECURITY_GROUP,
+#   ECS_ASSIGN_PUBLIC_IP, RDS_INSTANCE_ID, API_ORIGIN (https://api.<dominio>)
+# environment `production-frontend`: secrets CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID; vars FRONTEND_URL
+#   (https://sil.<conta>.workers.dev) e API_ORIGIN.
+#
+# Automático: push na main (merge de release/hotfix com CI verde), só com a variável de repositório DEPLOY_ENABLED = true
+# (interruptor: desligue para pausar). Manual: Actions > Deploy > Run workflow, escolhendo o alvo.
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      target:
+        description: Alvo do deploy
+        type: choice
+        options: [all, backend, frontend]
+        default: all
 
 permissions:
   contents: read
-  id-token: write
-
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy produção (ECS Fargate)
-    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true'
+  backend:
+    name: Backend (AWS ECS Fargate)
+    if: (github.event_name == 'workflow_dispatch' && inputs.target != 'frontend') || (github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-24.04
     environment: production
+    # Um grupo por job, nao por evento: um push e um dispatch (all/backend) nunca rodam migrate e update-service juntos.
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false
     timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       CLUSTER: ${{ vars.ECS_CLUSTER }}
@@ -52,22 +65,15 @@ jobs:
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
           echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
 
-      - name: Imagens (build e push)
-        env:
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      - name: Imagem (build e push)
         run: |
-          bash scripts/deploy-frontend.sh --check
           docker build -f packages/backend/Dockerfile --target production -t "$REGISTRY/sil-backend:$TAG" .
-          docker build -f packages/frontend/Dockerfile --target production \
-            --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" -t "$REGISTRY/sil-frontend:$TAG" .
           docker push "$REGISTRY/sil-backend:$TAG"
-          docker push "$REGISTRY/sil-frontend:$TAG"
 
       # Gera uma revisão da task definition atual trocando só a imagem; o resto (secrets, role, logs) vem da AWS.
       - name: Task definitions novas
         env:
           BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
-          FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
         run: |
           revise() { # $1 serviço, $2 imagem → imprime o ARN da revisão nova
             local cur
@@ -79,7 +85,6 @@ jobs:
             aws ecs register-task-definition --cli-input-json file://td.json --query taskDefinition.taskDefinitionArn --output text
           }
           echo "BACKEND_TD=$(revise "$BACKEND_SERVICE" "$REGISTRY/sil-backend:$TAG")" >> "$GITHUB_ENV"
-          echo "FRONTEND_TD=$(revise "$FRONTEND_SERVICE" "$REGISTRY/sil-frontend:$TAG")" >> "$GITHUB_ENV"
           rm -f td.json
 
       - name: Snapshot do RDS
@@ -114,15 +119,64 @@ jobs:
           aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$BACKEND_TD" >/dev/null
           aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
 
-      - name: Frontend
-        env:
-          SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
-        run: |
-          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$FRONTEND_TD" >/dev/null
-          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
-
       - name: Fumaça pós-deploy
-        if: ${{ vars.FRONTEND_URL != '' }}
+        env:
+          API_ORIGIN: ${{ vars.API_ORIGIN }}
+        run: curl -fsS --max-time 20 --retry 3 --retry-delay 5 "${API_ORIGIN%/}/api/v1/status"
+
+  frontend:
+    name: Frontend (Cloudflare Worker)
+    needs: backend
+    if: ${{ !cancelled() && (needs.backend.result == 'success' || needs.backend.result == 'skipped') && ((github.event_name == 'workflow_dispatch' && inputs.target != 'backend') || (github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true')) }}
+    runs-on: ubuntu-24.04
+    environment: production-frontend
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
+    timeout-minutes: 30
+    env:
+      # Embutidas no build: o navegador chama o próprio Worker, que repassa /api/v1 e /uploads para API_ORIGIN.
+      NEXT_PUBLIC_API_URL: ${{ vars.FRONTEND_URL }}
+      # URL publica do site: canonical, sitemap e Open Graph (sem ela o SEO cai em http://localhost:3000).
+      NEXT_PUBLIC_APP_URL: ${{ vars.FRONTEND_URL }}
+      API_ORIGIN: ${{ vars.API_ORIGIN }}
+      NEXT_PUBLIC_ENV: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: yarn
+      # Sem scripts de pacotes de terceiros (postinstall): o job guarda o token da Cloudflare mais adiante.
+      - run: yarn install --frozen-lockfile --ignore-scripts
+      - name: Valida as URLs
+        run: |
+          bash scripts/deploy-frontend.sh --check
+          [[ "$API_ORIGIN" =~ ^https:// ]] || { echo "API_ORIGIN precisa ser https://" >&2; exit 1; }
+      # O token não entra no build (roda código de terceiros); só no passo de publicar.
+      - name: Build (OpenNext)
+        working-directory: packages/frontend
+        run: yarn opennextjs-cloudflare build
+      - name: Publica o Worker
+        id: publish
+        working-directory: packages/frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn opennextjs-cloudflare deploy
+      - name: Fumaça pós-deploy
         env:
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
         run: bash scripts/smoke-frontend.sh
+      # Build quebrado nunca chega aqui (o deploy não roda). Se a versão nova subiu mas a fumaça reprovou, volta para a
+      # versão anterior do Worker; o job continua vermelho para você ver o motivo.
+      - name: Rollback automático (fumaça falhou)
+        if: ${{ failure() && steps.publish.outcome == 'success' }}
+        working-directory: packages/frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          yarn wrangler rollback --message "rollback automatico - fumaca falhou em ${GITHUB_SHA::7}" --yes
