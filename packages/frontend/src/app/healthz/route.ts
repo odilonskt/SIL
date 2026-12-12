@@ -8,6 +8,8 @@ async function apiIsUp(origin: string): Promise<boolean> {
   try {
     const res = await fetch(`${origin}/api/v1/status`, {
       cache: "no-store",
+      // O WAF do backend recusa (403) requisições sem User-Agent.
+      headers: { "User-Agent": "sil-healthz" },
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     return res.ok;
