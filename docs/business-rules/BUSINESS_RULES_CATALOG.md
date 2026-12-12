@@ -362,10 +362,11 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
 | BR-CHAT-001 | Forma da mensagem e limite técnico de tamanho | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `chat-limits.ts` | P3 | sim |
-| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-003 | `userId` só da sessão | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
+| BR-CHAT-003 | `userId` só da sessão | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
+| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (confirmação e persistência: #886) | P3 | sim |
 | BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
-| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts` | P3 | sim |
-| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts` | P3 | sim |
+| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (transporte SSE: #855) | P3 | sim |
+| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
 | BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
+| BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |

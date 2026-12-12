@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { callGemini, GeminiError } from '../shared/ai/gemini.client';
 import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -210,42 +211,26 @@ export class AiContentService {
     }
 
     try {
-      // Gemini via REST (generateContent); fetch nativo evita dependência nova. A chave vai no cabeçalho, não na URL.
-      // Sem retentativa: retentativa é cobrada e prolongaria a trava do usuário.
+      // Gemini via REST (generateContent), pelo cliente compartilhado (`shared/ai/gemini.client.ts`); a chave vai no
+      // cabeçalho, não na URL. Sem retentativa (padrão do cliente): retentativa é cobrada e prolongaria a trava do usuário.
       const model = this.config.get<string>('GEMINI_CONTENT_MODEL', 'gemini-3.5-flash-lite');
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: this.buildSystemPrompt(dto, charLimit) }] },
-            contents: [{ role: 'user', parts: [{ text: this.buildUserPrompt(product, dto) }] }],
-            generationConfig: { maxOutputTokens: this.config.get<number>('AI_MAX_TOKENS', 512) },
-          }),
-        },
-      );
-      if (!res.ok) throw new Error(`gemini http ${res.status}`);
-      const data = (await res.json()) as {
-        candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
-        usageMetadata?: {
-          promptTokenCount?: number;
-          candidatesTokenCount?: number;
-          thoughtsTokenCount?: number;
-        };
-      };
-      const text = (data.candidates?.[0]?.content?.parts ?? [])
+      const response = await callGemini({
+        model,
+        apiKey,
+        systemInstruction: this.buildSystemPrompt(dto, charLimit),
+        contents: [{ role: 'user', parts: [{ text: this.buildUserPrompt(product, dto) }] }],
+        maxOutputTokens: this.config.get<number>('AI_MAX_TOKENS', 512),
+        timeoutMs: this.config.get<number>('AI_TIMEOUT_MS', 20000),
+      });
+      const text = response.parts
         .map((p) => p.text ?? '')
         .join('')
         .trim();
-      const inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
-      // Thinking é cobrado como saída e vem fora de candidatesTokenCount.
-      const outputTokens =
-        (data.usageMetadata?.candidatesTokenCount ?? 0) +
-        (data.usageMetadata?.thoughtsTokenCount ?? 0);
+      const inputTokens = response.usage.inputTokens;
+      // Thinking é cobrado como saída e vem fora de candidatesTokenCount (o cliente já soma).
+      const outputTokens = response.usage.outputTokens;
       // Só STOP é texto inteiro: MAX_TOKENS corta no meio e SAFETY/outros não entregam o texto pedido.
-      const complete = data.candidates?.[0]?.finishReason === 'STOP';
+      const complete = response.finishReason === 'STOP';
 
       if (!text) {
         throw new Error('resposta vazia do provedor');
@@ -258,7 +243,11 @@ export class AiContentService {
       // template; o endpoint HTTP devolve uma mensagem genérica).
       this.logger.error(
         `Falha ao chamar provedor de IA (userId=${userId}, canal=${dto.channel}): ${
-          err instanceof Error ? err.name : typeof err
+          err instanceof GeminiError
+            ? `${err.name} (${err.message})`
+            : err instanceof Error
+              ? err.name
+              : typeof err
         }`,
       );
       await this.recordUsage(

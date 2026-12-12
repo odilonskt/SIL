@@ -1,3 +1,7 @@
+import {
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 import { validateEnv } from './env.schema';
 
 // Valores sintéticos; só as variáveis obrigatórias.
@@ -92,6 +96,42 @@ describe('validateEnv', () => {
     it.each(['500', 'abc', '999999'])('rejeita %j citando a variavel', (raw) => {
       expect(() => validateEnv({ ...base, AI_TIMEOUT_MS: raw })).toThrow(/AI_TIMEOUT_MS/);
     });
+  });
+
+  describe('CHAT_MAX_STEPS e CHAT_RUN_TIMEOUT_MS (so baixam o teto tecnico)', () => {
+    it('ausentes ficam undefined (vale o teto)', () => {
+      const env = validateEnv({ ...base });
+      expect(env.CHAT_MAX_STEPS).toBeUndefined();
+      expect(env.CHAT_RUN_TIMEOUT_MS).toBeUndefined();
+    });
+    it('vazias contam como ausentes', () => {
+      const env = validateEnv({ ...base, CHAT_MAX_STEPS: '', CHAT_RUN_TIMEOUT_MS: ' ' });
+      expect(env.CHAT_MAX_STEPS).toBeUndefined();
+      expect(env.CHAT_RUN_TIMEOUT_MS).toBeUndefined();
+    });
+    it('aceitam o teto e valores abaixo dele', () => {
+      const env = validateEnv({
+        ...base,
+        CHAT_MAX_STEPS: String(CHAT_MAX_STEPS_CEILING),
+        CHAT_RUN_TIMEOUT_MS: '5000',
+      });
+      expect(env.CHAT_MAX_STEPS).toBe(CHAT_MAX_STEPS_CEILING);
+      expect(env.CHAT_RUN_TIMEOUT_MS).toBe(5000);
+    });
+    it.each([String(CHAT_MAX_STEPS_CEILING + 1), '0', '1.5', 'abc'])(
+      'CHAT_MAX_STEPS rejeita %j',
+      (raw) => {
+        expect(() => validateEnv({ ...base, CHAT_MAX_STEPS: raw })).toThrow(/CHAT_MAX_STEPS/);
+      },
+    );
+    it.each([String(CHAT_RUN_TIMEOUT_MS_CEILING + 1), '999', '-1', 'abc'])(
+      'CHAT_RUN_TIMEOUT_MS rejeita %j',
+      (raw) => {
+        expect(() => validateEnv({ ...base, CHAT_RUN_TIMEOUT_MS: raw })).toThrow(
+          /CHAT_RUN_TIMEOUT_MS/,
+        );
+      },
+    );
   });
 
   describe('AI_COST_CEILING_CENTS', () => {
