@@ -8,11 +8,15 @@ import {
   QUOTA_ERROR_CODE,
   chatStreamEventSchema,
   type ChatAccess,
+  type ChatFeedback,
+  type ChatFunnel,
+  type ChatPromo,
+  type PromoResult,
   type ChatQuota,
   type ChatSource,
   type ChatStreamEvent,
 } from "./contract";
-import { demoConfirm, demoState, demoStream } from "./demo";
+import { demoConfirm, demoPublish, demoState, demoStream } from "./demo";
 
 /** Único lugar com as URLs do chat (mesmo prefixo e cookie de sessão do `lib/api.ts`). */
 const CHAT_BASE = `${API_BASE_URL}/api/v1/chatbot`;
@@ -27,6 +31,9 @@ export const isChatDemo = () => process.env.NEXT_PUBLIC_CHAT_MODE === "demo";
 export type ChatClientEvent =
   | ChatStreamEvent
   | { type: "source"; source: ChatSource }
+  /** Extensões só do demo até #946 decidir (funil #889 e roteiro Divulgar #893). */
+  | { type: "funnel"; funnel: ChatFunnel }
+  | { type: "promo"; promo: ChatPromo }
   /** 429 do servidor: segundos até poder enviar de novo (cabeçalho Retry-After). */
   | { type: "retry_after"; seconds: number };
 
@@ -43,7 +50,16 @@ export interface ChatClient {
   /** Sem endpoint real de confirmar ação ainda: só o demo mostra Confirmar/Cancelar. */
   readonly canConfirm: boolean;
   confirm(actionId: string, decision: "confirm" | "cancel"): Promise<void>;
-  feedback(turnId: string, value: "up" | "down"): Promise<void>;
+  feedback(turnId: string, feedback: ChatFeedback): Promise<void>;
+  /** Desfaz uma ação já confirmada (#887, BR-CHAT-004). */
+  undo(actionId: string): Promise<void>;
+  /** Envia ou agenda o roteiro; devolve o resultado de cada destino (#893). */
+  publish(
+    promoId: string,
+    destinationIds: string[],
+    mode: "now" | "schedule",
+    text: string
+  ): Promise<PromoResult[]>;
 }
 
 /** Lê `data: {json}` do SSE e valida cada evento; evento fora do contrato vira erro genérico. */
@@ -154,6 +170,12 @@ export const httpClient: ChatClient = {
   async feedback() {
     // TODO #855: sem endpoint de feedback ainda; não inventamos um.
   },
+  undo() {
+    return Promise.reject(new Error("undo_unavailable")); // TODO #855
+  },
+  publish() {
+    return Promise.reject(new Error("publish_unavailable")); // TODO #855
+  },
 };
 
 const demoClient: ChatClient = {
@@ -162,6 +184,8 @@ const demoClient: ChatClient = {
   state: demoState,
   confirm: demoConfirm,
   async feedback() {},
+  undo: demoConfirm,
+  publish: demoPublish,
 };
 
 export const getChatClient = (): ChatClient => (isChatDemo() ? demoClient : httpClient);

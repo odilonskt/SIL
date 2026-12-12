@@ -1239,7 +1239,9 @@
     "actionStatus": {
       "confirming": "Enviando...",
       "confirmed": "Confirmado.",
-      "cancelled": "Cancelado. No se hizo nada."
+      "cancelled": "Cancelado. No se hizo nada.",
+      "undoing": "Deshaciendo...",
+      "undone": "Deshecho. Volvió a como estaba."
     },
     "feedbackUp": "Respuesta útil",
     "feedbackDown": "Respuesta mala",
@@ -1285,6 +1287,94 @@
     "answerReady": "Respuesta lista.",
     "errorSession": "Tu sesión expiró. Inicia sesión de nuevo para continuar.",
     "counterNear": "{count} de {max} caracteres usados.",
-    "pasteTruncated": "El texto pegado superó los {max} caracteres y se cortó."
+    "pasteTruncated": "El texto pegado superó los {max} caracteres y se cortó.",
+    "aiFirstNotice": "Este asistente usa IA. Generado por IA, revisa antes de promocionar.",
+    "step": {
+      "started": "en curso",
+      "done": "listo",
+      "error": "no funcionó"
+    },
+    "stepDuration": "{seconds} s",
+    "stepErrorMsg": "Este paso no funcionó. Inténtalo de nuevo.",
+    "stepDetail": "Ver detalle",
+    "useProduct": "Usar este producto",
+    "useProductPrompt": "Crea un anuncio para el producto {name}",
+    "actionSummaryAsk": "Haré esto solo después de que pulses Confirmar:",
+    "actionSummary": "Listo. Si cambias de opinión, puedes deshacerlo.",
+    "undo": "Deshacer",
+    "undoFailed": "No pude deshacerlo ahora. Inténtalo de nuevo.",
+    "funnelTitle": "Tu embudo de productos",
+    "funnelEmpty": "Aún no tienes productos en el embudo. El primer paso es buscar un producto para promocionar.",
+    "funnelNoData": "sin datos aún",
+    "funnelNote": "Números reales de tu cuenta, sin estimaciones. No es una promesa de ventas.",
+    "funnelFirst": "Buscar mi primer producto",
+    "funnelStage": {
+      "pesquisado": "Buscados",
+      "anuncio_criado": "Anuncio creado",
+      "arte_criada": "Arte creado",
+      "agendado": "Programados",
+      "publicado": "Publicados",
+      "com_cliques": "Con clics"
+    },
+    "promoTitle": "Promocionar",
+    "promoScript": "Texto de la promoción (puedes editarlo)",
+    "promoDestinations": "Elige los destinos",
+    "promoPreview": "Vista previa",
+    "promoSendNow": "Enviar ahora",
+    "promoSchedule": "Programar",
+    "promoCancelled": "Cancelado. No se envió nada.",
+    "promoResultTitle": "Resultado por destino",
+    "promoStatus": {
+      "sent": "Enviado",
+      "failed": "No se envió. Inténtalo de nuevo.",
+      "scheduled": "Programado"
+    },
+    "promoRetryFailed": "Reintentar solo los que fallaron",
+    "promoFailed": "No pude enviar ahora. No se envió nada.",
+    "stepOf": "Paso {current} de {total}",
+    "scriptExit": "Salir de la guía",
+    "scriptBack": "Atrás",
+    "scriptNext": "Siguiente",
+    "scriptStart": "Empezar",
+    "scriptNoAccess": "Tu plan actual no incluye esta guía.",
+    "scriptStep1Title": "Entiende la guía",
+    "scriptStep1Body": "Yo hago el trabajo pesado y tú solo confirmas.",
+    "scriptStep2Title": "Tú decides",
+    "scriptStep2Body": "Nada se publica ni se programa sin tu Confirmar, y puedes deshacerlo.",
+    "scriptStep3Title": "¿Listo para empezar?",
+    "scriptStep3Body": "Enviaré la petición al asistente. La respuesta es generada por IA, revisa antes de promocionar.",
+    "script": {
+      "search": {
+        "name": "Buscar producto",
+        "about": "Encontrar un producto para promocionar",
+        "prompt": "Busca un producto para que yo lo promocione"
+      },
+      "trends": {
+        "name": "Ver tendencias",
+        "about": "Ver qué está en alza",
+        "prompt": "Muéstrame las tendencias del momento"
+      },
+      "ad": {
+        "name": "Crear anuncio",
+        "about": "Escribir el texto del anuncio",
+        "prompt": "Crea un anuncio para un producto mío"
+      },
+      "promote": {
+        "name": "Promocionar",
+        "about": "Enviar o programar en tus canales",
+        "prompt": "Quiero promocionar un producto en mis canales"
+      }
+    },
+    "feedbackReasonTitle": "¿Por qué no ayudó? (opcional)",
+    "feedbackReason": {
+      "wrong": "Era incorrecto",
+      "unclear": "No lo entendí",
+      "outdated": "Está desactualizado",
+      "other": "Otro motivo"
+    },
+    "feedbackComment": "¿Quieres contar más? (opcional)",
+    "feedbackPrivacy": "El texto que escribas aquí no se envía a terceros.",
+    "feedbackSend": "Enviar motivo",
+    "feedbackSkip": "Enviar sin motivo"
   }
 }

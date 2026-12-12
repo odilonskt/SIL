@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { getChatClient, type ChatClient } from "./client";
-import { CHAT_MAX_MESSAGE_LENGTH } from "./contract";
+import { CHAT_MAX_MESSAGE_LENGTH, type ChatFeedback } from "./contract";
 import { chatReducer, initialChatState } from "./reducer";
 
 export function useChat(client: ChatClient = getChatClient()) {
@@ -11,6 +11,7 @@ export function useChat(client: ChatClient = getChatClient()) {
   const abort = useRef<AbortController | null>(null);
   const counter = useRef(0);
   const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [undoFailed, setUndoFailed] = useState<string | null>(null);
 
   useEffect(() => {
     void client.state().then(
@@ -38,7 +39,11 @@ export function useChat(client: ChatClient = getChatClient()) {
             continue;
           }
           finished ||= ev.type === "end" || ev.type === "error";
-          dispatch(ev.type === "source" ? ev : { type: "event", event: ev });
+          dispatch(
+            ev.type === "source" || ev.type === "funnel" || ev.type === "promo"
+              ? ev
+              : { type: "event", event: ev }
+          );
         }
         if (!finished) {
           // Stream cortado sem end/error: sem isto o status ficaria "streaming" e travaria o campo.
@@ -102,16 +107,38 @@ export function useChat(client: ChatClient = getChatClient()) {
     [client]
   );
 
+  const undo = useCallback(
+    async (actionId: string) => {
+      dispatch({ type: "action_status", actionId, status: "undoing" });
+      try {
+        await client.undo(actionId);
+        dispatch({ type: "action_status", actionId, status: "undone" });
+      } catch {
+        // Falhou desfazer: a ação continua valendo, então volta para "confirmada" e o cartão avisa.
+        dispatch({ type: "action_status", actionId, status: "confirmed" });
+        setUndoFailed(actionId);
+      }
+    },
+    [client]
+  );
+
+  const publish = useCallback(
+    (promoId: string, ids: string[], mode: "now" | "schedule", text: string) =>
+      client.publish(promoId, ids, mode, text),
+    [client]
+  );
+
   const reset = useCallback(() => {
     abort.current?.abort();
     setRetryAt(null);
+    setUndoFailed(null);
     dispatch({ type: "reset" });
   }, []);
 
   const rate = useCallback(
-    (id: string, value: "up" | "down") => {
-      dispatch({ type: "feedback", id, value });
-      void client.feedback(id, value).catch(() => {});
+    (id: string, feedback: ChatFeedback) => {
+      dispatch({ type: "feedback", id, value: feedback.value });
+      void client.feedback(id, feedback).catch(() => {});
     },
     [client]
   );
@@ -127,6 +154,9 @@ export function useChat(client: ChatClient = getChatClient()) {
     send,
     retry,
     decide,
+    undo,
+    undoFailed,
+    publish,
     rate,
   };
 }

@@ -1,10 +1,18 @@
-import type { ChatAccess, ChatQuota, ChatSource, ChatStreamEvent, ChatToolName } from "./contract";
+import type {
+  ChatAccess,
+  ChatFunnel,
+  ChatPromo,
+  ChatQuota,
+  ChatSource,
+  ChatStreamEvent,
+  ChatToolName,
+} from "./contract";
 
 export interface ProposedAction {
   actionId: string;
   tool: ChatToolName;
   params: Record<string, unknown>;
-  status: "pending" | "confirming" | "confirmed" | "cancelled" | "failed";
+  status: "pending" | "confirming" | "confirmed" | "undoing" | "undone" | "cancelled" | "failed";
 }
 
 export interface ChatTurn {
@@ -13,7 +21,9 @@ export interface ChatTurn {
   text: string;
   sources: ChatSource[];
   /** Passos/ferramentas em uso nesta resposta (#903). */
-  steps: { name: ChatToolName; status: "started" | "done" }[];
+  steps: { name: ChatToolName; status: "started" | "done" | "error"; durationMs?: number }[];
+  funnel?: ChatFunnel;
+  promo?: ChatPromo;
   actions: ProposedAction[];
   feedback?: "up" | "down";
 }
@@ -49,7 +59,9 @@ export type ChatAction =
   | { type: "retry" }
   | { type: "action_status"; actionId: string; status: ProposedAction["status"] }
   | { type: "feedback"; id: string; value: "up" | "down" }
-  | { type: "source"; source: ChatSource };
+  | { type: "source"; source: ChatSource }
+  | { type: "funnel"; funnel: ChatFunnel }
+  | { type: "promo"; promo: ChatPromo };
 
 const lastIsAssistant = (s: ChatState) => s.turns.at(-1)?.role === "assistant";
 
@@ -107,10 +119,34 @@ export function chatReducer(state: ChatState, a: ChatAction): ChatState {
       return lastIsAssistant(state)
         ? patchLast(state, (t) => ({ ...t, sources: [...t.sources, a.source] }))
         : state;
+    case "funnel":
+    case "promo":
+      return patchOrAdd(state, (t) => ({
+        ...t,
+        [a.type]: a.type === "funnel" ? a.funnel : a.promo,
+      }));
     case "event":
       return applyEvent(state, a.event);
   }
 }
+
+function ensureAssistant(state: ChatState): ChatState {
+  if (lastIsAssistant(state)) {
+    return state;
+  }
+  const turn: ChatTurn = {
+    id: `a-${state.turns.length}`,
+    role: "assistant",
+    text: "",
+    sources: [],
+    steps: [],
+    actions: [],
+  };
+  return { ...state, turns: [...state.turns, turn] };
+}
+
+const patchOrAdd = (s: ChatState, fn: (t: ChatTurn) => ChatTurn) =>
+  patchLast(ensureAssistant(s), fn);
 
 function applyEvent(state: ChatState, ev: ChatStreamEvent): ChatState {
   if (ev.type === "end") {
@@ -121,33 +157,21 @@ function applyEvent(state: ChatState, ev: ChatStreamEvent): ChatState {
     return { ...state, status: "error", errorCode: ev.code };
   }
 
-  const base = lastIsAssistant(state)
-    ? state
-    : {
-        ...state,
-        turns: [
-          ...state.turns,
-          {
-            id: `a-${state.turns.length}`,
-            role: "assistant" as const,
-            text: "",
-            sources: [],
-            steps: [],
-            actions: [],
-          },
-        ],
-      };
-  const next = { ...base, status: "streaming" as const };
+  const next = { ...ensureAssistant(state), status: "streaming" as const };
   switch (ev.type) {
     case "text":
       return patchLast(next, (t) => ({ ...t, text: t.text + ev.delta }));
     case "tool":
       return patchLast(next, (t) => {
         const i = t.steps.findIndex((s) => s.name === ev.name && s.status === "started");
+        const patch = {
+          status: ev.status,
+          ...(ev.durationMs === undefined ? {} : { durationMs: ev.durationMs }),
+        };
         const steps =
-          ev.status === "done" && i >= 0
-            ? t.steps.map((s, j) => (j === i ? { ...s, status: "done" as const } : s))
-            : [...t.steps, { name: ev.name, status: ev.status }];
+          ev.status !== "started" && i >= 0
+            ? t.steps.map((s, j) => (j === i ? { ...s, ...patch } : s))
+            : [...t.steps, { name: ev.name, ...patch }];
         return { ...t, steps };
       });
     case "proposed_action":

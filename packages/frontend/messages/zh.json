@@ -1239,7 +1239,9 @@
     "actionStatus": {
       "confirming": "发送中...",
       "confirmed": "已确认。",
-      "cancelled": "已取消，什么也没做。"
+      "cancelled": "已取消，什么也没做。",
+      "undoing": "正在撤销...",
+      "undone": "已撤销,恢复到之前的状态。"
     },
     "feedbackUp": "回答有用",
     "feedbackDown": "回答没用",
@@ -1285,6 +1287,94 @@
     "answerReady": "回答已就绪。",
     "errorSession": "登录已过期，请重新登录后继续。",
     "counterNear": "已使用 {count}/{max} 个字符。",
-    "pasteTruncated": "粘贴的文本超过 {max} 个字符，已被截断。"
+    "pasteTruncated": "粘贴的文本超过 {max} 个字符，已被截断。",
+    "aiFirstNotice": "此助手使用 AI。内容由 AI 生成,推广前请先核对。",
+    "step": {
+      "started": "进行中",
+      "done": "完成",
+      "error": "未成功"
+    },
+    "stepDuration": "{seconds} 秒",
+    "stepErrorMsg": "这一步未成功,请重试。",
+    "stepDetail": "查看详情",
+    "useProduct": "使用这个商品",
+    "useProductPrompt": "为商品 {name} 创建广告",
+    "actionSummaryAsk": "只有在你点击确认后我才会执行:",
+    "actionSummary": "完成了。如果你改主意,可以撤销。",
+    "undo": "撤销",
+    "undoFailed": "现在无法撤销,请重试。",
+    "funnelTitle": "你的商品漏斗",
+    "funnelEmpty": "漏斗里还没有商品。第一步是搜索要推广的商品。",
+    "funnelNoData": "暂无数据",
+    "funnelNote": "来自你账户的真实数字,不是估算,也不是销量承诺。",
+    "funnelFirst": "搜索我的第一个商品",
+    "funnelStage": {
+      "pesquisado": "已搜索",
+      "anuncio_criado": "已创建广告",
+      "arte_criada": "已创建图片",
+      "agendado": "已排期",
+      "publicado": "已发布",
+      "com_cliques": "有点击"
+    },
+    "promoTitle": "推广",
+    "promoScript": "推广文案(可编辑)",
+    "promoDestinations": "选择发送目标",
+    "promoPreview": "预览",
+    "promoSendNow": "立即发送",
+    "promoSchedule": "排期",
+    "promoCancelled": "已取消,未发送任何内容。",
+    "promoResultTitle": "各目标的结果",
+    "promoStatus": {
+      "sent": "已发送",
+      "failed": "未发送,请重试。",
+      "scheduled": "已排期"
+    },
+    "promoRetryFailed": "只重试失败的",
+    "promoFailed": "现在无法发送,未发送任何内容。",
+    "stepOf": "第 {current} 步,共 {total} 步",
+    "scriptExit": "退出引导",
+    "scriptBack": "返回",
+    "scriptNext": "下一步",
+    "scriptStart": "开始",
+    "scriptNoAccess": "你当前的套餐不包含此引导。",
+    "scriptStep1Title": "了解引导",
+    "scriptStep1Body": "繁重的工作由我来做,你只需确认。",
+    "scriptStep2Title": "由你决定",
+    "scriptStep2Body": "没有你的确认,不会发布也不会排期,并且可以撤销。",
+    "scriptStep3Title": "准备好开始了吗?",
+    "scriptStep3Body": "我会把请求发给助手。回答由 AI 生成,推广前请先核对。",
+    "script": {
+      "search": {
+        "name": "搜索商品",
+        "about": "找到要推广的商品",
+        "prompt": "帮我搜索一个要推广的商品"
+      },
+      "trends": {
+        "name": "查看趋势",
+        "about": "看看什么正在流行",
+        "prompt": "给我看看当前的趋势"
+      },
+      "ad": {
+        "name": "创建广告",
+        "about": "撰写广告文案",
+        "prompt": "为我的一个商品创建广告"
+      },
+      "promote": {
+        "name": "推广",
+        "about": "发送或排期到你的渠道",
+        "prompt": "我想在我的渠道推广一个商品"
+      }
+    },
+    "feedbackReasonTitle": "为什么没帮到你?(可选)",
+    "feedbackReason": {
+      "wrong": "答案有误",
+      "unclear": "没看懂",
+      "outdated": "信息过时",
+      "other": "其他原因"
+    },
+    "feedbackComment": "想多说几句吗?(可选)",
+    "feedbackPrivacy": "你在这里写的文字不会发送给第三方。",
+    "feedbackSend": "发送原因",
+    "feedbackSkip": "不填原因直接发送"
   }
 }

@@ -4,7 +4,15 @@ import { ReadableStream as NodeReadableStream } from "stream/web";
 import { TextDecoder as NodeTextDecoder } from "util";
 
 import { CHAT_MESSAGES_URL, CHAT_STATE_URL, httpClient, parseSse } from "./client";
-import { chatAccessSchema, chatMessageSchema, chatStreamEventSchema } from "./contract";
+import {
+  chatAccessSchema,
+  chatFeedbackSchema,
+  chatFunnelSchema,
+  chatMessageSchema,
+  chatSourceSchema,
+  chatStreamEventSchema,
+  FUNNEL_STAGES,
+} from "./contract";
 import { chatReducer, initialChatState, type ChatState } from "./reducer";
 
 const fixture = JSON.parse(
@@ -185,5 +193,68 @@ describe("httpClient (endpoints reais do backend)", () => {
       out.push(e);
     }
     expect(out).toEqual([src]);
+  });
+});
+
+describe("extensões do contrato (#879)", () => {
+  it("passo traz duração e erro; fonte traz preço, loja e só imagem https", () => {
+    const ev = { type: "tool", name: "gerar_anuncio", status: "error", durationMs: 800 };
+    expect(chatStreamEventSchema.safeParse(ev).success).toBe(true);
+    const base = { kind: "product", id: "p1", label: "Fone", price: "R$ 1", store: "Loja" };
+    expect(chatSourceSchema.safeParse({ ...base, imageUrl: "https://x.test/a.png" }).success).toBe(
+      true
+    );
+    expect(chatSourceSchema.safeParse({ ...base, imageUrl: "javascript:alert(1)" }).success).toBe(
+      false
+    );
+    expect(chatSourceSchema.safeParse({ ...base, imageUrl: "http://x.test/a.png" }).success).toBe(
+      false
+    );
+  });
+
+  it("reducer guarda duração e erro do passo", () => {
+    const sent = chatReducer(initialChatState, { type: "send", id: "u-1", text: "oi" });
+    const s = run(
+      sent,
+      { type: "tool", name: "pesquisar_produto", status: "started" },
+      { type: "tool", name: "pesquisar_produto", status: "error", durationMs: 900 }
+    );
+    expect(s.turns.at(-1)?.steps).toEqual([
+      { name: "pesquisar_produto", status: "error", durationMs: 900 },
+    ]);
+  });
+
+  it("funil usa as 6 etapas do backend e aceita etapa sem fonte (null)", () => {
+    const stages = FUNNEL_STAGES.map((stage) => ({
+      stage,
+      count: stage === "arte_criada" ? null : 1,
+    }));
+    expect(chatFunnelSchema.safeParse({ stages, next: null }).success).toBe(true);
+    expect(
+      chatFunnelSchema.safeParse({ stages: [{ stage: "x", count: 1 }], next: null }).success
+    ).toBe(false);
+  });
+
+  it("feedback com motivo é de lista fixa e o contrato nunca tem userId (BR-CHAT-003)", () => {
+    expect(chatFeedbackSchema.safeParse({ value: "down", reason: "wrong" }).success).toBe(true);
+    expect(chatFeedbackSchema.safeParse({ value: "down", reason: "inventado" }).success).toBe(
+      false
+    );
+    expect(JSON.stringify(Object.keys(chatMessageSchema.shape))).not.toContain("userId");
+  });
+
+  it("trocar de sessão (reset) limpa conversa, funil e erro, sem vazar para o próximo usuário", () => {
+    const s = run(chatReducer(initialChatState, { type: "send", id: "u-1", text: "segredo" }), {
+      type: "text",
+      delta: "resposta",
+    });
+    const withFunnel = chatReducer(s, {
+      type: "funnel",
+      funnel: { stages: [], next: null },
+    });
+    const cleared = chatReducer(withFunnel, { type: "reset" });
+    expect(cleared.turns).toEqual([]);
+    expect(cleared.lastUserText).toBeNull();
+    expect(cleared.errorCode).toBeNull();
   });
 });

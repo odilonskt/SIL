@@ -14,9 +14,8 @@ import { useChat } from "@/lib/chat/use-chat";
 import { cn } from "@/lib/utils";
 
 import { ActionCard, Feedback, SourceCards, StepTimeline } from "./chat-cards";
+import { FunnelCard, PromoCard, ScriptsHome } from "./chat-flows";
 import { TrialCard } from "./trial-card";
-
-const SHORTCUTS = ["shortcutSearch", "shortcutTrends", "shortcutAd"] as const;
 
 export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
   const t = useTranslations("Chat");
@@ -31,6 +30,9 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
     send,
     retry,
     decide,
+    undo,
+    undoFailed,
+    publish,
     rate,
   } = useChat(client);
   const [draft, setDraft] = useState("");
@@ -87,9 +89,12 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
   if (waitSeconds > 10) {
     waitBucket = Math.ceil(waitSeconds / 10) * 10;
   }
+  const lastStep = state.turns.at(-1)?.steps.at(-1);
   let live = "";
   if (waiting) {
     live = t("waitNotice", { seconds: waitBucket });
+  } else if (state.status === "streaming" && lastStep?.status === "started") {
+    live = [t(`tool.${lastStep.name}`), t("step.started")].join(": "); // 1 anúncio por passo, nunca por trecho
   } else if (state.status === "thinking") {
     live = t("thinking");
   } else if (state.status === "idle" && state.turns.at(-1)?.role === "assistant") {
@@ -125,20 +130,8 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
               <h3 className="text-base font-semibold text-foreground">{t("welcomeTitle")}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{t("welcomeBody")}</p>
             </div>
-            <ul className="space-y-2">
-              {SHORTCUTS.map((k) => (
-                <li key={k}>
-                  <Button
-                    variant="outline"
-                    className="h-auto w-full justify-start whitespace-normal py-3 text-start"
-                    disabled={blocked}
-                    onClick={() => submit(t(`${k}Prompt`))}
-                  >
-                    {t(k)}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <p className="text-xs text-muted-foreground">{t("aiFirstNotice")}</p>
+            <ScriptsHome access={state.access} disabled={blocked} onStart={submit} />
           </div>
         )}
 
@@ -158,7 +151,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
               </div>
             ) : (
               <div key={turn.id} className="max-w-[92%] space-y-2">
-                <StepTimeline steps={turn.steps} />
+                <StepTimeline steps={turn.steps} sources={turn.sources} onRetry={retry} />
                 {turn.text && (
                   // Texto puro: React escapa; nunca HTML vindo do modelo.
                   <p className="whitespace-pre-wrap break-words rounded-2xl bg-muted px-3 py-2 text-sm text-foreground">
@@ -166,17 +159,26 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
                     {turn.text}
                   </p>
                 )}
-                <SourceCards sources={turn.sources} />
+                <SourceCards
+                  sources={turn.sources}
+                  onUse={(src) => submit(t("useProductPrompt", { name: src.label }))}
+                />
+                {turn.funnel && <FunnelCard funnel={turn.funnel} onNext={submit} />}
+                {turn.promo && (
+                  <PromoCard promo={turn.promo} publish={canConfirm ? publish : undefined} />
+                )}
                 {(canConfirm ? turn.actions : []).map((a) => (
                   <ActionCard
                     key={a.actionId}
                     action={a}
                     sources={turn.sources}
                     onDecide={(id, d) => void decide(id, d)}
+                    onUndo={(id) => void undo(id)}
+                    undoFailed={undoFailed === a.actionId}
                   />
                 ))}
                 {state.status !== "streaming" || turn !== state.turns.at(-1) ? (
-                  <Feedback value={turn.feedback} onRate={(v) => rate(turn.id, v)} />
+                  <Feedback value={turn.feedback} onRate={(f) => rate(turn.id, f)} />
                 ) : null}
               </div>
             )
@@ -210,7 +212,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
             <AlertDescription>
               {t(state.errorCode === "session_expired" ? "errorSession" : "errorGeneric")}
             </AlertDescription>
-            <Button size="sm" variant="outline" onClick={retry}>
+            <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={retry}>
               {t("retry")}
             </Button>
           </Alert>
@@ -273,6 +275,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
           <Button
             type="submit"
             size="icon"
+            className="size-11 sm:size-9"
             aria-label={t("send")}
             disabled={busy || blocked || draft.trim() === ""}
           >

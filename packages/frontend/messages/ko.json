@@ -1239,7 +1239,9 @@
     "actionStatus": {
       "confirming": "보내는 중...",
       "confirmed": "확인했습니다.",
-      "cancelled": "취소했습니다. 아무것도 실행하지 않았습니다."
+      "cancelled": "취소했습니다. 아무것도 실행하지 않았습니다.",
+      "undoing": "되돌리는 중...",
+      "undone": "되돌렸어요."
     },
     "feedbackUp": "도움이 된 답변",
     "feedbackDown": "도움이 안 된 답변",
@@ -1285,6 +1287,94 @@
     "answerReady": "답변이 준비되었습니다.",
     "errorSession": "세션이 만료되었습니다. 계속하려면 다시 로그인하세요.",
     "counterNear": "{max}자 중 {count}자 사용.",
-    "pasteTruncated": "붙여넣은 글이 {max}자를 넘어 잘렸습니다."
+    "pasteTruncated": "붙여넣은 글이 {max}자를 넘어 잘렸습니다.",
+    "aiFirstNotice": "이 어시스턴트는 AI를 사용합니다. AI가 만든 내용이니 홍보 전에 확인하세요.",
+    "step": {
+      "started": "진행 중",
+      "done": "완료",
+      "error": "작동하지 않았어요"
+    },
+    "stepDuration": "{seconds}초",
+    "stepErrorMsg": "이 단계가 작동하지 않았어요. 다시 시도해 주세요.",
+    "stepDetail": "자세히 보기",
+    "useProduct": "이 상품 사용하기",
+    "useProductPrompt": "{name} 상품의 광고를 만들어 줘",
+    "actionSummaryAsk": "확인을 누른 뒤에만 실행합니다:",
+    "actionSummary": "완료했어요. 마음이 바뀌면 되돌릴 수 있어요.",
+    "undo": "되돌리기",
+    "undoFailed": "지금은 되돌리지 못했어요. 다시 시도해 주세요.",
+    "funnelTitle": "상품 퍼널",
+    "funnelEmpty": "퍼널에 아직 상품이 없어요. 첫 단계는 홍보할 상품을 검색하는 것이에요.",
+    "funnelNoData": "아직 데이터 없음",
+    "funnelNote": "계정의 실제 숫자이며 추정이 아니에요. 판매를 약속하지 않아요.",
+    "funnelFirst": "첫 상품 검색하기",
+    "funnelStage": {
+      "pesquisado": "검색함",
+      "anuncio_criado": "광고 만듦",
+      "arte_criada": "아트 만듦",
+      "agendado": "예약됨",
+      "publicado": "게시됨",
+      "com_cliques": "클릭 있음"
+    },
+    "promoTitle": "홍보하기",
+    "promoScript": "홍보 문구(수정할 수 있어요)",
+    "promoDestinations": "대상 선택",
+    "promoPreview": "미리보기",
+    "promoSendNow": "지금 보내기",
+    "promoSchedule": "예약하기",
+    "promoCancelled": "취소했어요. 아무것도 보내지 않았어요.",
+    "promoResultTitle": "대상별 결과",
+    "promoStatus": {
+      "sent": "보냄",
+      "failed": "보내지 못했어요. 다시 시도해 주세요.",
+      "scheduled": "예약됨"
+    },
+    "promoRetryFailed": "실패한 것만 다시 시도",
+    "promoFailed": "지금은 보내지 못했어요. 아무것도 보내지 않았어요.",
+    "stepOf": "{total}단계 중 {current}단계",
+    "scriptExit": "안내 나가기",
+    "scriptBack": "뒤로",
+    "scriptNext": "다음",
+    "scriptStart": "시작",
+    "scriptNoAccess": "현재 요금제에는 이 안내가 포함되어 있지 않아요.",
+    "scriptStep1Title": "안내 이해하기",
+    "scriptStep1Body": "힘든 일은 제가 하고 당신은 확인만 하세요.",
+    "scriptStep2Title": "결정은 당신이 해요",
+    "scriptStep2Body": "확인을 누르기 전에는 게시도 예약도 되지 않고, 되돌릴 수도 있어요.",
+    "scriptStep3Title": "시작할까요?",
+    "scriptStep3Body": "어시스턴트에게 요청을 보낼게요. 답변은 AI가 만든 것이니 홍보 전에 확인하세요.",
+    "script": {
+      "search": {
+        "name": "상품 검색",
+        "about": "홍보할 상품 찾기",
+        "prompt": "홍보할 상품을 검색해 줘"
+      },
+      "trends": {
+        "name": "트렌드 보기",
+        "about": "요즘 인기 있는 것 보기",
+        "prompt": "지금의 트렌드를 보여 줘"
+      },
+      "ad": {
+        "name": "광고 만들기",
+        "about": "광고 문구 쓰기",
+        "prompt": "내 상품의 광고를 만들어 줘"
+      },
+      "promote": {
+        "name": "홍보하기",
+        "about": "내 채널에 보내거나 예약하기",
+        "prompt": "내 채널에서 상품을 홍보하고 싶어"
+      }
+    },
+    "feedbackReasonTitle": "도움이 되지 않은 이유는? (선택)",
+    "feedbackReason": {
+      "wrong": "틀렸어요",
+      "unclear": "이해하지 못했어요",
+      "outdated": "오래된 정보예요",
+      "other": "다른 이유"
+    },
+    "feedbackComment": "더 알려 주실래요? (선택)",
+    "feedbackPrivacy": "여기에 쓴 글은 제3자에게 전송되지 않아요.",
+    "feedbackSend": "이유 보내기",
+    "feedbackSkip": "이유 없이 보내기"
   }
 }
