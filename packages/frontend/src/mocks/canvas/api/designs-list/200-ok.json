@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/designs?format=feed&page=1&pageSize=20"
+  },
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "name": "Exemplo de arte feed",
+        "format": "feed",
+        "createdAt": "2026-01-15T12:00:00.000Z",
+        "updatedAt": "2026-01-15T12:30:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Exemplo de arte feed 2",
+        "format": "feed",
+        "createdAt": "2026-01-15T12:00:00.000Z",
+        "updatedAt": "2026-01-15T12:30:00.000Z"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "pageSize": 20
+  }
+}
