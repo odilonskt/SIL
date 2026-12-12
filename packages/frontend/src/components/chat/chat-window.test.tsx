@@ -171,7 +171,7 @@ describe("ChatWindow", () => {
     renderWithIntl(<ChatWindow client={client} />);
     fireEvent.change(box(), { target: { value: "oi" } });
     fireEvent.keyDown(box(), { key: "Enter" });
-    expect(await screen.findByText(/Aguarde 20 s/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Aguarde 20 s/)).length).toBeGreaterThan(0);
     expect(box()).toBeDisabled();
   });
 
@@ -188,5 +188,29 @@ describe("ChatWindow", () => {
     fireEvent.keyDown(box(), { key: "Enter" });
     fireEvent.click(await screen.findByRole("button", { name: "Nova conversa" }));
     expect(screen.queryByText(/Achei/)).toBeNull();
+  });
+
+  it("stream cortado sem end: mostra erro com Tentar de novo e libera o campo", async () => {
+    const client = makeClient([[{ type: "text", delta: "par" }], okEvents]);
+    renderWithIntl(<ChatWindow client={client} />);
+    fireEvent.change(box(), { target: { value: "oi" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(await screen.findByText(/Não consegui responder agora/)).toBeInTheDocument();
+    expect(box()).not.toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(client.stream).toHaveBeenCalledTimes(2));
+  });
+
+  it("colagem acima do limite avisa que foi cortada", () => {
+    renderWithIntl(<ChatWindow client={makeClient([])} />);
+    fireEvent.paste(box(), { clipboardData: { getData: () => "x".repeat(2001) } });
+    expect(screen.getByText(/foi cortado/)).toBeInTheDocument();
+  });
+
+  it("perto do limite o contador é anunciado e o campo aponta para ele", () => {
+    renderWithIntl(<ChatWindow client={makeClient([])} />);
+    fireEvent.change(box(), { target: { value: "x".repeat(1900) } });
+    expect(box()).toHaveAttribute("aria-describedby", "chat-counter");
+    expect(screen.getByText("1900 de 2000 caracteres usados.")).toBeInTheDocument();
   });
 });

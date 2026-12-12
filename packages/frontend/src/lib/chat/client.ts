@@ -56,7 +56,12 @@ export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerato
       if (!line) {
         continue;
       }
-      const json: unknown = JSON.parse(line.slice(5));
+      let json: unknown;
+      try {
+        json = JSON.parse(line.slice(5));
+      } catch {
+        throw new Error("invalid_event");
+      }
       const source = chatSourceSchema.safeParse((json as { source?: unknown })?.source);
       if ((json as { type?: unknown })?.type === "source" && source.success) {
         yield { type: "source", source: source.data };
@@ -91,7 +96,7 @@ const httpClient: ChatClient = {
     if (!res.ok || !res.body) {
       yield {
         type: "error",
-        code: res.status === 429 ? "quota_exceeded" : "http_error",
+        code: res.status === 401 ? "session_expired" : "http_error",
         message: "erro",
       };
       return;

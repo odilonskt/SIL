@@ -29,14 +29,22 @@ export function useChat(client: ChatClient = getChatClient()) {
       abort.current?.abort();
       const ctl = new AbortController();
       abort.current = ctl;
+      let finished = false;
       try {
         for await (const ev of client.stream(text, ctl.signal)) {
           if (ev.type === "retry_after") {
+            finished = true;
             setRetryAt(Date.now() + ev.seconds * 1000);
             dispatch({ type: "failed", code: "rate_limited" });
             continue;
           }
+          finished ||= ev.type === "end" || ev.type === "error";
           dispatch(ev.type === "source" ? ev : { type: "event", event: ev });
+        }
+        if (!finished) {
+          // Stream cortado sem end/error: sem isto o status ficaria "streaming" e travaria o campo.
+          dispatch({ type: "failed", code: "network" });
+          return;
         }
         // O servidor decide quando o teste único acabou: relê o estado depois de cada resposta.
         const quota = await client.quota().catch(() => undefined);

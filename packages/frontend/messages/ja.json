@@ -1281,6 +1281,10 @@
     "waitNotice": "続けて送りすぎです。{seconds}秒待ってからもう一度送ってください。",
     "counterLabel": "使用文字数",
     "safetyNote": "AIが生成しました。公開前に確認してください。確認なしには何も送信されません。",
-    "newChat": "新しい会話"
+    "newChat": "新しい会話",
+    "answerReady": "回答ができました。",
+    "errorSession": "セッションの有効期限が切れました。続けるには再度ログインしてください。",
+    "counterNear": "{max}文字中{count}文字を使用しています。",
+    "pasteTruncated": "貼り付けた文章が{max}文字を超えたため、切り詰めました。"
   }
 }

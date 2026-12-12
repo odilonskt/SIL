@@ -111,10 +111,19 @@ export function ActionCard({
       )}
       {open ? (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => onDecide(action.actionId, "confirm")}>
+          <Button
+            size="sm"
+            className="h-11 sm:h-9"
+            onClick={() => onDecide(action.actionId, "confirm")}
+          >
             {t("confirm")}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => onDecide(action.actionId, "cancel")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-11 sm:h-9"
+            onClick={() => onDecide(action.actionId, "cancel")}
+          >
             {t("cancel")}
           </Button>
         </div>
@@ -141,7 +150,7 @@ export function Feedback({
       aria-label={label}
       aria-pressed={value === v}
       onClick={() => onRate(v)}
-      className={cn("size-8", value === v && "bg-accent text-accent-foreground")}
+      className={cn("size-11 sm:size-8", value === v && "bg-accent text-accent-foreground")}
     >
       <Icon className="size-4" aria-hidden="true" />
     </Button>

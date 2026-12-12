@@ -70,7 +70,26 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
     state.quota !== null &&
     remaining > 0 &&
     remaining <= Math.max(1, Math.ceil(state.quota.limit * 0.2));
-  const live = state.status === "thinking" ? t("thinking") : "";
+  const [truncated, setTruncated] = useState(false);
+  // Fala só o essencial: "pensando", o fim da resposta e a espera em blocos de 10 s (nunca a cada delta/segundo).
+  let waitBucket = waitSeconds > 0 ? 10 : 0;
+  if (waitSeconds > 10) {
+    waitBucket = Math.ceil(waitSeconds / 10) * 10;
+  }
+  let live = "";
+  if (waiting) {
+    live = t("waitNotice", { seconds: waitBucket });
+  } else if (state.status === "thinking") {
+    live = t("thinking");
+  } else if (state.status === "idle" && state.turns.at(-1)?.role === "assistant") {
+    live = t("answerReady");
+  }
+  let counterNote = "";
+  if (truncated) {
+    counterNote = t("pasteTruncated", { max: CHAT_MAX_MESSAGE_LENGTH });
+  } else if (draft.length >= CHAT_MAX_MESSAGE_LENGTH * 0.9) {
+    counterNote = t("counterNear", { count: draft.length, max: CHAT_MAX_MESSAGE_LENGTH });
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -84,7 +103,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
       >
         {state.turns.length > 0 && (
           <div className="flex justify-end">
-            <Button size="sm" variant="ghost" onClick={reset}>
+            <Button size="sm" variant="ghost" className="h-11 sm:h-9" onClick={reset}>
               {t("newChat")}
             </Button>
           </div>
@@ -113,7 +132,11 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
         )}
 
         {/* Respostas em streaming: região educada, sem ler cada pedaço. */}
-        <div role="log" aria-live="polite" aria-relevant="additions" className="space-y-4">
+        <div
+          role="log"
+          aria-live={state.status === "streaming" ? "off" : "polite"}
+          className="space-y-4"
+        >
           {state.turns.map((turn) =>
             turn.role === "user" ? (
               <div key={turn.id} className="flex justify-end">
@@ -165,13 +188,17 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
         )}
 
         {waiting && (
-          <Alert role="status">
-            <AlertDescription>{t("waitNotice", { seconds: waitSeconds })}</AlertDescription>
+          <Alert>
+            <AlertDescription aria-hidden="true">
+              {t("waitNotice", { seconds: waitSeconds })}
+            </AlertDescription>
           </Alert>
         )}
         {state.status === "error" && !quotaError && !waiting && (
           <Alert variant="destructive" className="flex items-center justify-between gap-3">
-            <AlertDescription>{t("errorGeneric")}</AlertDescription>
+            <AlertDescription>
+              {t(state.errorCode === "session_expired" ? "errorSession" : "errorGeneric")}
+            </AlertDescription>
             <Button size="sm" variant="outline" onClick={retry}>
               {t("retry")}
             </Button>
@@ -212,7 +239,17 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
             disabled={blocked}
             aria-label={t("placeholder")}
             placeholder={t("placeholder")}
-            onChange={(e) => setDraft(e.target.value)}
+            aria-describedby="chat-counter"
+            onChange={(e) => {
+              setTruncated(false);
+              setDraft(e.target.value);
+            }}
+            onPaste={(e) => {
+              const pasted = e.clipboardData.getData("text").length;
+              if (draft.length + pasted > CHAT_MAX_MESSAGE_LENGTH) {
+                setTruncated(true);
+              }
+            }}
             onKeyDown={(e) => {
               // Enter envia; Shift+Enter quebra linha; não envia no meio de uma composição (IME).
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -233,10 +270,12 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
         </div>
         <p className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
           <span>{t("hint")}</span>
-          <span aria-label={t("counterLabel")}>
+          <span id="chat-counter">
+            <span className="sr-only">{t("counterLabel")}: </span>
             {draft.length}/{CHAT_MAX_MESSAGE_LENGTH}
           </span>
         </p>
+        <LiveRegion message={counterNote} visible={truncated} className="text-xs text-foreground" />
         {remaining !== null && !showQuotaEnd && state.quota && (
           <p
             className={cn("text-xs", low ? "font-medium text-foreground" : "text-muted-foreground")}

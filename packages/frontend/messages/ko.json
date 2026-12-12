@@ -1281,6 +1281,10 @@
     "waitNotice": "메시지를 너무 연속으로 보냈습니다. {seconds}초 후에 다시 보내세요.",
     "counterLabel": "사용한 글자 수",
     "safetyNote": "AI가 생성했습니다. 게시 전에 확인하세요. 확인 없이는 아무것도 전송되지 않습니다.",
-    "newChat": "새 대화"
+    "newChat": "새 대화",
+    "answerReady": "답변이 준비되었습니다.",
+    "errorSession": "세션이 만료되었습니다. 계속하려면 다시 로그인하세요.",
+    "counterNear": "{max}자 중 {count}자 사용.",
+    "pasteTruncated": "붙여넣은 글이 {max}자를 넘어 잘렸습니다."
   }
 }

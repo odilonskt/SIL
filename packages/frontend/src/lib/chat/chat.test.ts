@@ -1,6 +1,9 @@
 import { readFileSync } from "fs";
 import { join } from "path";
+import { ReadableStream as NodeReadableStream } from "stream/web";
+import { TextDecoder as NodeTextDecoder } from "util";
 
+import { parseSse } from "./client";
 import { chatAccessSchema, chatMessageSchema, chatStreamEventSchema } from "./contract";
 import { chatReducer, initialChatState, type ChatState } from "./reducer";
 
@@ -71,5 +74,37 @@ describe("chatAccessSchema", () => {
         false
       );
     }
+  });
+});
+
+describe("parseSse", () => {
+  beforeAll(() => {
+    Object.assign(globalThis, { TextDecoder: NodeTextDecoder });
+  });
+  // jsdom não tem ReadableStream; o do Node serve (cast só no teste).
+  const stream = (...chunks: string[]): ReadableStream<Uint8Array> =>
+    new NodeReadableStream<Uint8Array>({
+      start(c) {
+        chunks.forEach((x) => c.enqueue(new Uint8Array(Buffer.from(x))));
+        c.close();
+      },
+    }) as unknown as ReadableStream<Uint8Array>;
+  const collect = async (body: ReadableStream<Uint8Array>) => {
+    const out: unknown[] = [];
+    try {
+      for await (const e of parseSse(body)) {
+        out.push(e);
+      }
+    } catch (e) {
+      out.push((e as Error).message);
+    }
+    return out;
+  };
+
+  it("entrega os eventos válidos antes de um frame com JSON inválido", async () => {
+    const out = await collect(
+      stream('data: {"type":"text","delta":"oi"}\n\n', "data: {quebrado\n\n")
+    );
+    expect(out).toEqual([{ type: "text", delta: "oi" }, "invalid_event"]);
   });
 });

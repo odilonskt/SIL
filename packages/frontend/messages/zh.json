@@ -1281,6 +1281,10 @@
     "waitNotice": "连续发送过多。请等待 {seconds} 秒后再发送。",
     "counterLabel": "已用字数",
     "safetyNote": "由 AI 生成，发布前请核对。未经你确认不会发送任何内容。",
-    "newChat": "新对话"
+    "newChat": "新对话",
+    "answerReady": "回答已就绪。",
+    "errorSession": "登录已过期，请重新登录后继续。",
+    "counterNear": "已使用 {count}/{max} 个字符。",
+    "pasteTruncated": "粘贴的文本超过 {max} 个字符，已被截断。"
   }
 }

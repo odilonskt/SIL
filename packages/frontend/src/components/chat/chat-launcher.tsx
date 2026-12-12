@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import {
   Sheet,
@@ -21,6 +21,7 @@ import { ChatWindow } from "./chat-window";
  */
 export function ChatLauncher() {
   const t = useTranslations("Chat");
+  const locale = useLocale();
   if (!isChatDemo()) {
     return null;
   }
@@ -37,7 +38,7 @@ export function ChatLauncher() {
         </button>
       </SheetTrigger>
       <SheetContent
-        side="right"
+        side={locale === "ar" ? "left" : "right"}
         closeLabel={t("close")}
         className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
         // O foco vai para o campo de texto (autoFocus do ChatWindow), não para o botão de fechar.

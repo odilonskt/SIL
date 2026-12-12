@@ -1281,6 +1281,10 @@
     "waitNotice": "Muitas mensagens seguidas. Aguarde {seconds} s para enviar de novo.",
     "counterLabel": "Caracteres usados",
     "safetyNote": "Gerado por IA, confira antes de publicar. Nada é enviado sem a sua confirmação.",
-    "newChat": "Nova conversa"
+    "newChat": "Nova conversa",
+    "answerReady": "Resposta pronta.",
+    "errorSession": "Sua sessão expirou. Entre de novo para continuar.",
+    "counterNear": "{count} de {max} caracteres usados.",
+    "pasteTruncated": "O texto colado passou de {max} caracteres e foi cortado."
   }
 }
