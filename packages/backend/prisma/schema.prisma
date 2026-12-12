@@ -760,6 +760,8 @@ model ChannelSignature {
   connectionId String?
   platform     SocialPlatform?
   body         String
+  brandName    String?
+  brandLink    String?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)

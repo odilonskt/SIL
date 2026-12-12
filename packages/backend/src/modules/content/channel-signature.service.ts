@@ -15,14 +15,73 @@ import { MAX_LIST_ITEMS } from '../shared/pagination/max-list-items';
 // preço, só identidade/rodapé.
 const FORBIDDEN_SIGNATURE_VARIABLES = ['link', 'preco', 'preco_original', 'desconto'];
 
-function assertValidSignatureBody(body: string): void {
-  const used = placeholdersUsedIn(body);
-  const forbidden = used.filter((v) => FORBIDDEN_SIGNATURE_VARIABLES.includes(v));
+const BRAND_NAME_MAX = 60;
+const BRAND_LINK_MAX = 200;
+const SIGNATURE_BODY_MAX = 300;
+// Marcação de formatação dos canais (Markdown/HTML/WhatsApp): o usuário não injeta negrito, tag ou link embutido.
+const FORMATTING_CHARS = /[*_~`<>[\]]/;
+// Controle exceto \n (o rodapé pode ter mais de uma linha).
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u0009\u000B-\u001F\u007F]/;
+
+function assertText(label: string, value: string, max: number, singleLine: boolean): void {
+  if (value.length > max) {
+    throw new BadRequestException(`${label}: máximo de ${max} caracteres`);
+  }
+  if (CONTROL_CHARS.test(value) || (singleLine && value.includes('\n'))) {
+    throw new BadRequestException(
+      `${label} não pode conter quebra de linha ou caracteres de controle`,
+    );
+  }
+  const bad = value.match(FORMATTING_CHARS);
+  if (bad) {
+    throw new BadRequestException(
+      `${label} não pode conter o caractere "${bad[0]}" (formatação do canal)`,
+    );
+  }
+}
+
+function assertBrandLink(link: string): void {
+  let url: URL | null = null;
+  try {
+    url = new URL(link);
+  } catch {
+    url = null;
+  }
+  if (link.length > BRAND_LINK_MAX || /\s/.test(link) || !url || url.protocol !== 'https:') {
+    throw new BadRequestException(
+      `Link da marca inválido: só https é aceito, sem espaços, com até ${BRAND_LINK_MAX} caracteres`,
+    );
+  }
+  if (url.username || url.password) {
+    throw new BadRequestException('Link da marca não pode conter usuário ou senha');
+  }
+}
+
+export interface SignatureFields {
+  body: string;
+  brandName?: string | null;
+  brandLink?: string | null;
+}
+
+// Mesma validação na gravação e no envio (falha fechada se algo inválido chegou ao banco).
+export function assertValidSignature({ body, brandName, brandLink }: SignatureFields): void {
+  const forbidden = placeholdersUsedIn(body).filter((v) =>
+    FORBIDDEN_SIGNATURE_VARIABLES.includes(v),
+  );
   if (forbidden.length > 0) {
     throw new BadRequestException(
       `Assinatura não pode conter: ${forbidden.join(', ')} (link e preço são sempre do post, nunca da assinatura)`,
     );
   }
+  assertText('Rodapé', body, SIGNATURE_BODY_MAX, false);
+  if (brandName) assertText('Nome da marca', brandName, BRAND_NAME_MAX, true);
+  if (brandLink) assertBrandLink(brandLink);
+}
+
+function toBlock(sig: SignatureFields): string {
+  assertValidSignature(sig);
+  return [sig.brandName, sig.brandLink, sig.body].filter(Boolean).join('\n');
 }
 
 @Injectable()
@@ -33,7 +92,7 @@ export class ChannelSignatureService {
   ) {}
 
   async create(userId: string, dto: CreateChannelSignatureDto) {
-    assertValidSignatureBody(dto.body);
+    assertValidSignature(dto);
 
     if (dto.connectionId) {
       const connection = await this.prisma.socialConnection.findFirst({
@@ -51,6 +110,8 @@ export class ChannelSignatureService {
       data: {
         userId,
         body: dto.body,
+        brandName: dto.brandName ?? null,
+        brandLink: dto.brandLink ?? null,
         connectionId: dto.connectionId ?? null,
         platform: dto.platform ?? null,
       },
@@ -65,6 +126,8 @@ export class ChannelSignatureService {
         connectionId: true,
         platform: true,
         body: true,
+        brandName: true,
+        brandLink: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -74,12 +137,12 @@ export class ChannelSignatureService {
   }
 
   async update(userId: string, id: string, dto: UpdateChannelSignatureDto) {
-    assertValidSignatureBody(dto.body);
+    assertValidSignature(dto);
 
     await updateOwned(this.prisma.channelSignature, {
       id,
       userId,
-      data: { body: dto.body },
+      data: { body: dto.body, brandName: dto.brandName, brandLink: dto.brandLink },
       notFoundMessage: 'Assinatura não encontrada',
     });
 
@@ -108,17 +171,17 @@ export class ChannelSignatureService {
     if (target.connectionId) {
       const byConnection = await this.prisma.channelSignature.findFirst({
         where: { userId, connectionId: target.connectionId },
-        select: { body: true },
+        select: { body: true, brandName: true, brandLink: true },
       });
-      if (byConnection) return byConnection.body;
+      if (byConnection) return toBlock(byConnection);
     }
 
     if (target.platform) {
       const byPlatform = await this.prisma.channelSignature.findFirst({
         where: { userId, platform: target.platform },
-        select: { body: true },
+        select: { body: true, brandName: true, brandLink: true },
       });
-      if (byPlatform) return byPlatform.body;
+      if (byPlatform) return toBlock(byPlatform);
     }
 
     return '';
