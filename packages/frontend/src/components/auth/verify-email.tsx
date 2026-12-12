@@ -58,7 +58,7 @@ export function VerifyEmail({ token }: Readonly<{ token: string }>) {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             {icons[status]}
           </div>
-          <CardTitle className="text-3xl font-semibold tracking-tight">
+          <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
             {t("verifyEmail.title")}
           </CardTitle>
           <CardDescription role="status">{t(`verifyEmail.${status}`)}</CardDescription>
