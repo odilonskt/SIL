@@ -42,7 +42,7 @@ const buildResetPasswordSchema = (m: ResetPasswordMessages) =>
     .object({
       password: z
         .string()
-        .min(8, m.passwordMin)
+        .min(10, m.passwordMin)
         .regex(/[A-Z]/, m.mustUppercase)
         .regex(/[a-z]/, m.mustLowercase)
         .regex(/\d/, m.mustNumber)
@@ -61,7 +61,7 @@ function checkPasswordStrength(password: string): number {
     return 0;
   }
   let score = 0;
-  if (password.length >= 8) {
+  if (password.length >= 10) {
     score += 20;
   }
   if (/[A-Z]/.test(password)) {

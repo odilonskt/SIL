@@ -1,5 +1,5 @@
 export const passwordRequirements = [
-  { id: "length", label: "Pelo menos 8 caracteres" },
+  { id: "length", label: "Pelo menos 10 caracteres" },
   { id: "uppercase", label: "Pelo menos uma letra maiúscula" },
   { id: "lowercase", label: "Pelo menos uma letra minúscula" },
   { id: "number", label: "Pelo menos um número" },
@@ -11,7 +11,7 @@ export function checkPasswordStrength(password: string): number {
   // sonarjs/null-dereference misfires on plain, non-nullable `string`
   // parameters piped through length/regex checks here.
 
-  if (password.length >= 8) {
+  if (password.length >= 10) {
     score += 20;
   }
   if (/[A-Z]/.test(password)) {

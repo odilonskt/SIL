@@ -12,22 +12,23 @@ describe("checkPasswordStrength", () => {
     ["ABC", 20],
     ["123", 20],
     ["!@#", 20],
-    ["abcdefgh", 40],
+    ["abcdefghij", 40],
     ["Ab1", 60],
-    ["Abcdefg1", 80],
-    ["Senha@123", 100],
+    ["Abcdefghi1", 80],
+    ["Senha@123", 80],
+    ["Senha@12345", 100],
   ])("pontua %p com %i", (password, score) => {
     expect(checkPasswordStrength(password)).toBe(score);
   });
 
   it("vale 20 pontos por critério, no máximo 100", () => {
-    expect(checkPasswordStrength("Abcdef1!")).toBe(100);
-    expect(checkPasswordStrength(`Abcdef1!${"x".repeat(50)}`)).toBe(100);
+    expect(checkPasswordStrength("Abcdefgh1!")).toBe(100);
+    expect(checkPasswordStrength(`Abcdefgh1!${"x".repeat(50)}`)).toBe(100);
   });
 
   it("aceita só os especiais !@#$%^&*", () => {
-    expect(checkPasswordStrength("abcdefgh-")).toBe(40);
-    expect(checkPasswordStrength("abcdefgh*")).toBe(60);
+    expect(checkPasswordStrength("abcdefghij-")).toBe(40);
+    expect(checkPasswordStrength("abcdefghij*")).toBe(60);
   });
 });
 
@@ -60,7 +61,7 @@ describe("getPasswordStrengthColor", () => {
 describe("passwordRequirements", () => {
   it("lista os cinco requisitos, na ordem exibida", () => {
     expect(passwordRequirements).toEqual([
-      { id: "length", label: "Pelo menos 8 caracteres" },
+      { id: "length", label: "Pelo menos 10 caracteres" },
       { id: "uppercase", label: "Pelo menos uma letra maiúscula" },
       { id: "lowercase", label: "Pelo menos uma letra minúscula" },
       { id: "number", label: "Pelo menos um número" },
