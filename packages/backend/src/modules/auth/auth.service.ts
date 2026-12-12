@@ -30,7 +30,6 @@ import { resolveJwtExpiration } from './utils/jwt-expiration';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 import { normalizeEmail } from '../shared/mail/normalize-email';
 import { hashRecipient } from '../shared/mail/pii/hash-recipient';
-import { timingSafeStringEqual } from '../shared/crypto/timing-safe-equal';
 import { Prisma } from '../../../generated/prisma/client';
 
 export interface RequestMeta {
@@ -561,12 +560,7 @@ export class AuthService {
     }
 
     const linkToken = await this.prisma.oAuthLinkToken.findUnique({ where: { tokenHash } });
-    if (
-      !linkToken ||
-      !timingSafeStringEqual(linkToken.tokenHash, tokenHash) ||
-      linkToken.usedAt ||
-      linkToken.expiresAt <= new Date()
-    ) {
+    if (!linkToken || linkToken.usedAt || linkToken.expiresAt <= new Date()) {
       throw new BadRequestException(INVALID_OAUTH_LINK);
     }
 
@@ -581,6 +575,8 @@ export class AuthService {
           throw new BadRequestException(INVALID_OAUTH_LINK);
         }
         // Violação de unicidade (conta do provedor já vinculada a outro usuário) derruba a transação inteira.
+        // Só o Google confirmado fica vinculado: vínculos antigos de outro provedor eram do pré-sequestrador.
+        await tx.oAuthAccount.deleteMany({ where: { userId: linkToken.userId } });
         await tx.oAuthAccount.create({
           data: {
             provider: linkToken.provider,
@@ -590,7 +586,18 @@ export class AuthService {
         });
         await tx.user.update({
           where: { id: linkToken.userId },
-          data: { password: null, emailVerifiedAt: new Date() },
+          data: {
+            password: null,
+            emailVerifiedAt: new Date(),
+            twoFactorSecret: null,
+            twoFactorEnabled: false,
+          },
+        });
+        // 2FA e chaves de API configurados antes da verificação não são do dono do e-mail.
+        await tx.twoFactorBackupCode.deleteMany({ where: { userId: linkToken.userId } });
+        await tx.apiKey.updateMany({
+          where: { userId: linkToken.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
         });
         await tx.session.deleteMany({ where: { userId: linkToken.userId } });
         await tx.passwordResetToken.deleteMany({ where: { userId: linkToken.userId } });

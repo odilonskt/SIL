@@ -40,8 +40,10 @@ const USER = {
 
 interface TxMock {
   oAuthLinkToken: { updateMany: MockFn; deleteMany: MockFn };
-  oAuthAccount: { create: MockFn };
+  oAuthAccount: { create: MockFn; deleteMany: MockFn };
   user: { update: MockFn };
+  twoFactorBackupCode: { deleteMany: MockFn };
+  apiKey: { updateMany: MockFn };
   session: { deleteMany: MockFn };
   passwordResetToken: { deleteMany: MockFn };
 }
@@ -68,8 +70,10 @@ describe('AuthService, vínculo OAuth por confirmação de e-mail', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn(),
       },
-      oAuthAccount: { create: jest.fn() },
+      oAuthAccount: { create: jest.fn(), deleteMany: jest.fn() },
       user: { update: jest.fn() },
+      twoFactorBackupCode: { deleteMany: jest.fn() },
+      apiKey: { updateMany: jest.fn() },
       session: { deleteMany: jest.fn() },
       passwordResetToken: { deleteMany: jest.fn() },
     };
@@ -232,8 +236,25 @@ describe('AuthService, vínculo OAuth por confirmação de e-mail', () => {
       });
       expect(tx.user.update).toHaveBeenCalledWith({
         where: { id: 'user-1' },
-        data: { password: null, emailVerifiedAt: expect.any(Date) },
+        data: {
+          password: null,
+          emailVerifiedAt: expect.any(Date),
+          twoFactorSecret: null,
+          twoFactorEnabled: false,
+        },
       });
+      // Pré-sequestro: 2FA, chaves de API e outros vínculos OAuth do invasor saem junto.
+      expect(tx.twoFactorBackupCode.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+      });
+      expect(tx.apiKey.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+      expect(tx.oAuthAccount.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(tx.oAuthAccount.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.oAuthAccount.create.mock.invocationCallOrder[0],
+      );
       expect(tx.session.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'user-1' },
