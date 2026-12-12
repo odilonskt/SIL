@@ -124,7 +124,13 @@ export class AuthController {
     // redirect); o login por senha continua mandando no corpo. Sem nenhum
     // dos dois, `completeTwoFactorLogin` recusa com a mesma mensagem de
     // sessão de verificação expirada.
-    const pendingToken = dto.pendingToken ?? req.cookies?.[TWO_FACTOR_PENDING_COOKIE] ?? '';
+    const pendingCookie: string | undefined = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
+    // `?? pendingCookie`: cookie em texto emitido antes do deploy (vale 5 min); o JWT segue assinado.
+    const pendingToken =
+      dto.pendingToken ??
+      openToken(pendingCookie, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')) ??
+      pendingCookie ??
+      '';
 
     const result = await this.authService.completeTwoFactorLogin(pendingToken, dto.code, {
       ip,
@@ -275,6 +281,7 @@ export class AuthController {
   }
 
   private setAuthCookie(res: Response, accessToken: string) {
+    // Alerta #21 (clear-text-storage): falso positivo, o valor gravado já é `sealToken` (AES-256-GCM; chave obrigatória em produção).
     res.cookie(
       'access_token',
       sealToken(accessToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
@@ -308,13 +315,17 @@ export class AuthController {
     }
 
     if ('requires2FA' in result) {
-      res.cookie(TWO_FACTOR_PENDING_COOKIE, result.pendingToken, {
-        httpOnly: true,
-        secure: this.configService.get('NODE_ENV') === 'production',
-        sameSite: 'strict',
-        path: TWO_FACTOR_PENDING_COOKIE_PATH,
-        maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
-      });
+      res.cookie(
+        TWO_FACTOR_PENDING_COOKIE,
+        sealToken(result.pendingToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
+        {
+          httpOnly: true,
+          secure: this.configService.get('NODE_ENV') === 'production',
+          sameSite: 'strict',
+          path: TWO_FACTOR_PENDING_COOKIE_PATH,
+          maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
+        },
+      );
       return res.redirect(`${frontendUrl}/login?requires2fa=1`);
     }
 

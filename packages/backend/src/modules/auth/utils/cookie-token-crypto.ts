@@ -5,8 +5,17 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypt
 const PREFIX = 'e1.';
 const SALT = 'sil-jwt-cookie-encryption';
 
-// shortcut: scrypt a cada chamada (~ms), cache da chave derivada se virar gargalo.
-const key = (secret: string) => scryptSync(secret, SALT, 32);
+// scrypt é caro e roda em toda requisição autenticada: deriva uma vez por chave (mesmo resultado, mesmo formato).
+// shortcut: cache sem limite; o segredo vem do ambiente (1 ou 2 valores por processo), então não cresce.
+const derived = new Map<string, Buffer>();
+const key = (secret: string): Buffer => {
+  let k = derived.get(secret);
+  if (!k) {
+    k = scryptSync(secret, SALT, 32);
+    derived.set(secret, k);
+  }
+  return k;
+};
 
 /** Sem chave configurada (dev/test) devolve o token como está; em produção o schema exige a chave. */
 export function sealToken(token: string, secret?: string): string {

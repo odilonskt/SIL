@@ -44,7 +44,11 @@ const EMAIL_VERIFY_TTL = '24h';
 const EMAIL_VERIFY_RESEND_SECONDS = 5 * 60;
 // Limite de erros de senha por e-mail (#40). Vale para qualquer e-mail digitado, exista ou não, para a resposta não
 // revelar contas. Janela fixa: depois de 15 min sem estourar o contador, volta a zero.
+// A trava principal é por e-mail + IP: quem erra a senha bloqueia só a si mesmo, e um atacante não consegue trancar a
+// conta da vítima. O contador só por e-mail (chave antiga) fica como teto contra ataque distribuído, bem mais alto:
+// um único IP para em LOGIN_FAILURE_LIMIT e nunca o alcança sozinho.
 const LOGIN_FAILURE_LIMIT = 10;
+const LOGIN_FAILURE_LIMIT_PER_EMAIL = 50;
 const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
 
 // Resposta única do cadastro, para e-mail novo e já cadastrado (sem enumeração).
@@ -72,8 +76,13 @@ export class AuthService {
   async login(loginDto: LoginDto, meta: RequestMeta = {}) {
     const { email, password } = loginDto;
 
-    const failureKey = this.loginFailureKey(email);
-    if ((await this.redis.getCounter(failureKey)) >= LOGIN_FAILURE_LIMIT) {
+    const emailKey = this.loginFailureKey(email);
+    const ipKey = this.loginFailureKey(email, meta.ip ?? 'unknown');
+    const [ipFailures, emailFailures] = await Promise.all([
+      this.redis.getCounter(ipKey),
+      this.redis.getCounter(emailKey),
+    ]);
+    if (ipFailures >= LOGIN_FAILURE_LIMIT || emailFailures >= LOGIN_FAILURE_LIMIT_PER_EMAIL) {
       throw new HttpException(
         'Muitas tentativas de login. Tente novamente em alguns minutos.',
         HttpStatus.TOO_MANY_REQUESTS,
@@ -89,16 +98,16 @@ export class AuthService {
       // Gasta o mesmo tempo de um hash de verdade: sem isso, "e-mail não existe" responde mais rápido que
       // "senha errada" e a diferença enumera contas (#40).
       await verifyPassword(await this.getDummyHash(), password);
-      await this.registerLoginFailure(failureKey);
+      await this.registerLoginFailure(ipKey, emailKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
     const passwordMatch = await verifyPassword(user.password, password);
     if (!passwordMatch) {
-      await this.registerLoginFailure(failureKey);
+      await this.registerLoginFailure(ipKey, emailKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
-    await this.redis.deleteKeys(failureKey);
+    await this.redis.deleteKeys(ipKey, emailKey);
 
     if (isLegacyHash(user.password)) {
       const upgradedHash = await hashPassword(password);
@@ -121,13 +130,17 @@ export class AuthService {
     return this.finishLogin(user, meta);
   }
 
-  // Chave do contador de erros: o e-mail entra só como hash, para não ficar legível no Redis.
-  private loginFailureKey(email: string): string {
-    return `auth:login-failures:${this.hashToken(email)}`;
+  // Chave do contador de erros: e-mail (e IP, se vier) entram só como hash, para não ficar legíveis no Redis.
+  // Sem IP é a chave antiga, só por e-mail.
+  private loginFailureKey(email: string, ip?: string): string {
+    const base = `auth:login-failures:${this.hashToken(email)}`;
+    return ip === undefined ? base : `${base}:${this.hashToken(ip)}`;
   }
 
-  private async registerLoginFailure(key: string): Promise<void> {
-    await this.redis.incrementCounter(key, LOGIN_FAILURE_WINDOW_SECONDS);
+  private async registerLoginFailure(...keys: string[]): Promise<void> {
+    await Promise.all(
+      keys.map((k) => this.redis.incrementCounter(k, LOGIN_FAILURE_WINDOW_SECONDS)),
+    );
   }
 
   private dummyHash?: Promise<string>;

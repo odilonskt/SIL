@@ -1,3 +1,4 @@
+import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
 import { FakeFilter, FakePolicy } from '../testing/in-memory';
 import { HttpListingFetcher } from './http-listing.fetcher';
@@ -22,7 +23,7 @@ describe('HttpListingFetcher (leitor educado de páginas de listagem)', () => {
       'https://blog.exemplo.com/robots.txt': respond('', 404),
       [PAGE]: respond(html('').body, 200, html('').headers),
     };
-    fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    fetchSpy = jest.spyOn(publicTransport, 'fetch').mockImplementation(async (input) => {
       const route = routes[String(input)];
       if (!route) {
         throw new Error(`rota inesperada: ${String(input)}`);

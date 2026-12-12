@@ -4,9 +4,9 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { securityHeaders } from './config/security-headers';
 import { resolveLogLevels } from './config/log-levels';
 import { uploadsStaticOptions } from './config/static-assets';
 import { applyTrustProxy } from './config/trust-proxy';
@@ -29,25 +29,8 @@ async function bootstrap() {
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
   // Middleware
-  const isProduction = configService.get('NODE_ENV') === 'production';
-  app.use(
-    helmet({
-      // A API não serve HTML/scripts pro navegador (é consumida via
-      // fetch/axios pelo frontend Next.js, que roda em outra origem e tem
-      // sua própria CSP) — em produção liga uma CSP restritiva (a API não
-      // deveria carregar nenhum recurso externo). Em dev deixa desligada só
-      // pra não quebrar o Swagger UI em /docs, que só existe fora de
-      // produção mesmo (ver `SwaggerModule.setup` abaixo).
-      contentSecurityPolicy: isProduction
-        ? {
-            directives: {
-              defaultSrc: ["'none'"],
-              frameAncestors: ["'none'"],
-            },
-          }
-        : false,
-    }),
-  );
+  // CSP restritiva em toda a API, em qualquer ambiente; só `/docs` (Swagger, fora de produção) tem política própria.
+  app.use(securityHeaders(configService.get<string>('NODE_ENV')));
   // Estático de uploads (avatares) DEPOIS do helmet, para receber os headers de segurança;
   // `nosniff` e CORP cross-origin ficam em config/static-assets.ts.
   app.useStaticAssets(join(process.cwd(), 'uploads'), uploadsStaticOptions);

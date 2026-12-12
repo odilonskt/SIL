@@ -121,3 +121,36 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 - Alarmes no CloudWatch: health check dos dois target groups, 5xx do ALB, CPU/memória dos serviços, armazenamento do
   RDS. GuardDuty e CloudTrail ligados na conta; billing alarm.
 - Fumaça manual: login, `GET /api/v1/auth/me`, uma listagem e uma publicação de teste em canal próprio.
+
+## Variáveis de ambiente de produção, por grupo (backend)
+
+Fonte: `packages/backend/src/config/env.schema.ts` (Zod). Valores reais só no cofre (AWS Secrets Manager) e nunca no repositório, em issue ou em log.
+"Obrigatória" quer dizer que o backend não sobe em `NODE_ENV=production` sem ela.
+
+| Grupo | Variável | Produção | Observação |
+|---|---|---|---|
+| Base | `NODE_ENV` | Obrigatória | `production` |
+| Base | `FRONTEND_URL`, `API_BASE_URL` | Recomendada | URLs públicas (links, CORS, redirecionamentos) |
+| Base | `PORT`, `LOG_LEVEL`, `JWT_EXPIRATION` | Opcional | Têm padrão |
+| Banco | `DATABASE_URL` | Obrigatória | Conexão com TLS (RDS). `DATABASE_POOL_*` são opcionais |
+| Banco | `REDIS_URL` | Recomendada | Filas (BullMQ), bloqueio de login e limites. Sem ela, nada disso funciona entre instâncias |
+| Segurança | `JWT_SECRET` | Obrigatória | 16 ou mais caracteres; use 32+ |
+| Segurança | `JWT_COOKIE_ENCRYPTION_KEY` | Obrigatória | Sela os cookies de sessão |
+| Segurança | `CREDENTIAL_ENCRYPTION_KEY` | Obrigatória | 32 ou mais caracteres. Cifra credenciais de canais, TOTP, tag de afiliado e sessão do Baileys |
+| Segurança | `LOG_PII_HMAC_KEY` | Obrigatória | 32 ou mais caracteres (`openssl rand -hex 32`). Hash do e-mail nos logs e na fila |
+| Segurança | `TRUST_PROXY_HOPS` | Recomendada | `1` atrás do nginx ou do ALB, com a porta 3001 fechada ao público |
+| Google OAuth2 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Opcionais no schema | Sem elas o login com Google fica desligado. Se o produto oferece esse login, defina as três |
+| Stripe | `STRIPE_SECRET_KEY` | Opcional | Sem ela não há cobrança |
+| Stripe | `STRIPE_WEBHOOK_SECRET` | Obrigatória se houver `STRIPE_SECRET_KEY` | Valida a assinatura do webhook |
+| Stripe | `STRIPE_ENABLED_CURRENCIES`, `STRIPE_TAX_ENABLED`, `STRIPE_CHECKOUT_TTL_MINUTES`, `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Opcionais | Têm padrão |
+| IA | `GEMINI_API_KEY` | Opcional | Sem ela a geração de texto com IA fica desligada |
+| IA | `GEMINI_CONTENT_MODEL`, `AI_*` (limite por minuto, cache, tokens, prazo, teto de custo) | Opcionais | Têm padrão; `AI_COST_CEILING_CENTS` não tem teto se faltar |
+| Bots | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opcionais | Sem o token, o canal Telegram fica desligado |
+| Bots | `TELEGRAM_WEBHOOK_SECRET` | Obrigatória se houver `TELEGRAM_BOT_TOKEN` | Mínimo definido no schema |
+| Bots | `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_INVITE_URL` | Opcionais | Sem o token, o canal Discord fica desligado |
+| Bots | `ZAPI_*` (horário, intervalos e tetos anti-banimento do WhatsApp por Baileys) | Opcionais | Têm padrão (`docs/ZAPI_WHATSAPP_GROUPS.md`) |
+| E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM*` | Opcionais no schema | Sem SMTP não saem e-mails de verificação nem recuperação de senha |
+| Deploy | Variáveis do GitHub Actions (`DEPLOY_ENABLED` e as da AWS) | Fora do backend | Ver "O que o workflow faz" acima; o deploy automático fica desligado sem `DEPLOY_ENABLED` |
+
+As demais variáveis (`MONITOR_*`, `SCAN_*`, `COMPOSER_*`, `ANALYTICS_*`, `BILLING_*`, `PRODUCT_*`, `HTTP_FETCH_TIMEOUT_MS`) são ajustes finos com padrão e não precisam ir ao cofre.
+Lista completa e exemplos: `docs/ENVIRONMENT_VARIABLES.md`.

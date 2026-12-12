@@ -28,7 +28,7 @@ ENV NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}
 
 COPY . .
 
-RUN yarn install && \
+RUN yarn install --frozen-lockfile && \
     cd packages/frontend && \
     yarn build
 

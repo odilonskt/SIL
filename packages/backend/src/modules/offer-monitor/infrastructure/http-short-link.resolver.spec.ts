@@ -1,3 +1,4 @@
+import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
 import { HttpShortLinkResolver } from './http-short-link.resolver';
 
@@ -10,7 +11,7 @@ describe('HttpShortLinkResolver (descobre a loja sem baixar a página dela)', ()
   beforeEach(() => {
     jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
     redirects = {};
-    fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    fetchSpy = jest.spyOn(publicTransport, 'fetch').mockImplementation(async (input) => {
       const location = redirects[String(input)];
       return location
         ? new Response(null, { status: 302, headers: { location } })

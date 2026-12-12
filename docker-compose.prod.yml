@@ -112,8 +112,9 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # NAO use 1 enquanto a porta 3001 abaixo estiver publicada: o cliente forja X-Forwarded-For (ver docs/DEPLOY.md).
-      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      # Padrao 1 = um proxy (nginx ou ALB) na frente. Seguro porque a 3001 abaixo so escuta em 127.0.0.1; se
+      # publicar a 3001 ao mundo, volte a 0 (o cliente forjaria X-Forwarded-For). Ver docs/DEPLOY.md.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     # Pendente (harden-compose-network-exposure, grupo 4): despublicar quando o TLS do nginx estiver ativo.
     ports:
       - '127.0.0.1:${APP_PORT:-3001}:3001'
@@ -129,6 +130,12 @@ services:
       - backend_uploads:/app/packages/backend/uploads
     networks:
       - feedback-network
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       # busybox `wget` (já na imagem alpine de produção); evita depender de `curl`, ausente no estágio `production`.
@@ -170,6 +177,14 @@ services:
         condition: service_healthy
     networks:
       - feedback-network
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node
+      - /app/packages/frontend/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       # busybox `wget` (já na imagem alpine de produção); evita depender de `curl`, ausente no estágio `production`.
@@ -190,7 +205,7 @@ services:
 
   # ============ NGINX (OPCIONAL - Reverse Proxy) ============
   nginx:
-    image: nginx:latest
+    image: nginx:1.27-alpine
     container_name: feedback-nginx
     ports:
       - '80:80'

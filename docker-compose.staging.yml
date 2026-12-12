@@ -100,6 +100,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       # Igual à nota de docker-compose.prod.yml: só suba para 1 depois que o nginx for o único ponto
       # de entrada público (hoje nginx é opcional aqui também, ver o serviço `nginx` abaixo).
+      # Mantido 0: a porta 3001 de staging abaixo e publicada em todas as interfaces (X-Forwarded-For forjavel).
+      # Com nginx/ALB na frente e a porta fechada, defina TRUST_PROXY_HOPS=1 em .env.staging.
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
     ports:
       - '${STAGING_BACKEND_PORT:-3101}:3001'
@@ -110,6 +112,13 @@ services:
         condition: service_healthy
     networks:
       - feedback-staging-network
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/packages/backend/uploads:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       # wget (busybox) em vez do utilitário HTTP que só o estágio de desenvolvimento da imagem instala
@@ -147,6 +156,14 @@ services:
         condition: service_healthy
     networks:
       - feedback-staging-network
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node
+      - /app/packages/frontend/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000']
@@ -162,7 +179,7 @@ services:
 
   # ============ NGINX (opcional; HTTP só, sem TLS — ver design.md D5) ============
   nginx:
-    image: nginx:latest
+    image: nginx:1.27-alpine
     container_name: feedback-staging-nginx
     ports:
       - '${STAGING_HTTP_PORT:-8080}:80'

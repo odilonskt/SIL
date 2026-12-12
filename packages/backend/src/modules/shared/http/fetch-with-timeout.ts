@@ -20,6 +20,8 @@
  * `add-http-fetch-timeout`.
  */
 
+import { EgressBlockedError } from './egress-guard';
+
 export const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 
 let configuredTimeoutMs: number | undefined;
@@ -50,12 +52,64 @@ function combineSignals(signals: AbortSignal[]): AbortSignal {
   return controller.signal;
 }
 
+export function resolveFetchTimeoutMs(timeoutMs?: number): number {
+  return timeoutMs ?? configuredTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
+}
+
+/**
+ * Hosts das APIs oficiais que o backend chama com URL fixa no código. `fetchWithTimeout` só aceita estes (alerta de
+ * SSRF #19): URL que o usuário controla usa `fetchPublic` (`public-fetch.ts`), que resolve e valida o IP na conexão.
+ * Host novo de provedor entra aqui, em revisão.
+ */
+export const OFFICIAL_API_HOSTS: ReadonlySet<string> = new Set([
+  'api.awin.com',
+  'api.ebay.com',
+  'api.jd.com',
+  'api.line.me',
+  'api.mercadolibre.com',
+  'api.notion.com',
+  'api.postiz.com',
+  'api.telegram.org',
+  'api.twitter.com',
+  'api.vk.com',
+  'api.weibo.com',
+  'api.weixin.qq.com',
+  'api-sg.aliexpress.com',
+  'app.rakuten.co.jp',
+  'auth.tiktok-shops.com',
+  'discord.com',
+  'discordapp.com',
+  'graph.facebook.com',
+  'open-api.affiliate.shopee.com.br',
+  'open-api.tiktokglobalshop.com',
+  'openapi.etsy.com',
+]);
+
+function assertOfficialApiUrl(input: string | URL): void {
+  let url: URL;
+  try {
+    url = new URL(String(input));
+  } catch {
+    throw new EgressBlockedError('URL inválida');
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.port !== '' ||
+    !OFFICIAL_API_HOSTS.has(url.hostname.toLowerCase())
+  ) {
+    throw new EgressBlockedError('host fora da lista de APIs oficiais');
+  }
+}
+
 export async function fetchWithTimeout(
   input: string | URL,
   init?: RequestInit,
   timeoutMs?: number,
 ): Promise<Response> {
-  const effectiveTimeoutMs = timeoutMs ?? configuredTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
+  assertOfficialApiUrl(input);
+  const effectiveTimeoutMs = resolveFetchTimeoutMs(timeoutMs);
 
   const timeoutController = new AbortController();
   const timer = setTimeout(() => {

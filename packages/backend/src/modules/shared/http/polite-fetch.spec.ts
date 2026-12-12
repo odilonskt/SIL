@@ -1,3 +1,4 @@
+import { publicTransport } from './public-fetch';
 import { egressDns } from './egress-guard';
 import { PoliteOptions, politeFetchText } from './polite-fetch';
 
@@ -33,7 +34,7 @@ describe('politeFetchText', () => {
       [ROBOTS]: () => new Response('', { status: 404 }),
       [PAGE]: () => new Response('<p>ok</p>', { status: 200, headers: html }),
     };
-    fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    fetchSpy = jest.spyOn(publicTransport, 'fetch').mockImplementation(async (input) => {
       const route = routes[String(input)];
       if (!route) throw new Error(`rota inesperada: ${String(input)}`);
       return route();

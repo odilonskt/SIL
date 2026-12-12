@@ -9,6 +9,7 @@ import {
   readJson,
   rejectedFailure,
   safeFetch,
+  safeFetchPublic,
   unconfirmedFailure,
 } from './publisher-errors';
 import {
@@ -88,7 +89,7 @@ export class WeiboPublisher implements SocialPublisher {
     } catch {
       return null;
     }
-    const image = await safeFetch(imageUrl, { redirect: 'manual' });
+    const image = await safeFetchPublic(imageUrl, undefined, { maxBytes: MAX_IMAGE_BYTES });
     const contentType = image?.headers?.get('content-type') ?? '';
     if (!image?.ok || !contentType.startsWith('image/')) {
       return null;
