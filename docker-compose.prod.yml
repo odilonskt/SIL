@@ -98,6 +98,9 @@ services:
       DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-feedback_db}'
       REDIS_URL: 'redis://:${REDIS_PASSWORD}@redis:6379'
       JWT_SECRET: ${JWT_SECRET}
+      # Obrigatórias em produção (env.schema.ts): sem elas o backend recusa subir.
+      JWT_COOKIE_ENCRYPTION_KEY: ${JWT_COOKIE_ENCRYPTION_KEY}
+      LOG_PII_HMAC_KEY: ${LOG_PII_HMAC_KEY}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-info}

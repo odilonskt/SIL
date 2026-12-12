@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -31,32 +32,32 @@ export class CampaignsController {
   }
 
   @Get(':id')
-  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.findOne(user.userId, id);
   }
 
   @Put(':id')
   update(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCampaignDto,
   ) {
     return this.service.update(user.userId, id, dto);
   }
 
   @Patch(':id/activate')
-  activate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  activate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.activate(user.userId, id);
   }
 
   @Patch(':id/pause')
-  pause(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  pause(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.pause(user.userId, id);
   }
 
   @Post(':id/run-once')
   @HttpCode(HttpStatus.ACCEPTED)
-  runOnce(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  runOnce(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.requestRunOnce(user.userId, id);
   }
 }

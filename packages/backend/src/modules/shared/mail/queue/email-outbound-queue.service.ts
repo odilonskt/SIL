@@ -10,6 +10,7 @@ export type EmailType =
   | 'auth.password-reset'
   | 'auth.email-verification'
   | 'auth.account-exists'
+  | 'auth.oauth-link-confirmation'
   | 'auth.password-changed'
   | 'support.ticket-created'
   | 'support.ticket-updated'

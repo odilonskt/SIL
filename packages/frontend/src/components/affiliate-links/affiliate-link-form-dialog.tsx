@@ -9,6 +9,7 @@ import * as z from "zod";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { zapiApi } from "@/components/zapi/zapi-api";
+import type { ZapiConnection } from "@/components/zapi/zapi-types";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { safeImageUrl } from "@/lib/image-url";
@@ -77,12 +80,14 @@ export function AffiliateLinkFormDialog({
   tags,
   products,
   onCreated,
-}: AffiliateLinkFormDialogProps) {
+}: Readonly<AffiliateLinkFormDialogProps>) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<ProductPreview | null>(null);
   const [isFetchingPreview, setIsFetchingPreview] = useState(false);
   const [previewError, setPreviewError] = useState("");
+  const [groups, setGroups] = useState<ZapiConnection[]>([]);
+  const [sendToGroup, setSendToGroup] = useState(true);
 
   const configuredMarketplaces = SUPPORTED_MARKETPLACES.filter((mp) =>
     tags.some((tag) => tag.marketplace === mp)
@@ -109,6 +114,11 @@ export function AffiliateLinkFormDialog({
       setError("");
       setPreview(null);
       setPreviewError("");
+      setSendToGroup(true);
+      zapiApi
+        .listConnections()
+        .then((list) => setGroups(list.filter((group) => group.isActive)))
+        .catch(() => setGroups([]));
       reset({
         marketplace: configuredMarketplaces[0] ?? "MERCADO_LIVRE",
         productUrl: "",
@@ -143,12 +153,39 @@ export function AffiliateLinkFormDialog({
     setError("");
 
     try {
-      await api.post("/affiliate-links", {
+      const { data: link } = await api.post<{ id: string; shortUrl: string }>("/affiliate-links", {
         marketplace: data.marketplace,
         productUrl: data.productUrl,
-        productId: data.productId ?? undefined,
+        productId: data.productId === "" ? undefined : data.productId,
       });
       onCreated();
+      const group = groups[0];
+      if (sendToGroup && group) {
+        try {
+          // Sem prévia buscada, busca agora: a mensagem leva título e imagem do produto. Falhou, vai só o link.
+          const product =
+            preview ??
+            (await api
+              .post<ProductPreview>("/marketplace/preview", {
+                marketplace: data.marketplace,
+                productUrl: data.productUrl,
+              })
+              .then((response) => response.data)
+              .catch(() => null));
+          // Mesmo caminho do envio manual: o backend aplica plano, limites anti-ban e a fila.
+          await api.post("/automation/posts", {
+            message: [product?.title, link.shortUrl].filter(Boolean).join("\n"),
+            imageUrl: product?.imageUrl === "" ? undefined : product?.imageUrl,
+            affiliateLinkId: link.id,
+            connectionIds: [group.id],
+          });
+        } catch (err) {
+          setError(
+            `Link gerado, mas não foi enviado ao grupo: ${getApiErrorMessage(err, "erro ao enviar")}`
+          );
+          return;
+        }
+      }
       onOpenChange(false);
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao gerar o link de afiliado"));
@@ -183,7 +220,9 @@ export function AffiliateLinkFormDialog({
 
             <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
               <div>
-                <Label className="mb-2 block text-sm font-medium">Marketplace</Label>
+                <Label className="mb-2 block text-sm font-medium">
+                  Marketplace (a loja do link colado tem prioridade)
+                </Label>
                 <Controller
                   name="marketplace"
                   control={control}
@@ -299,6 +338,19 @@ export function AffiliateLinkFormDialog({
                   )}
                 />
               </div>
+
+              {groups[0] && (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="send-to-group"
+                    checked={sendToGroup}
+                    onCheckedChange={(checked) => setSendToGroup(checked === true)}
+                  />
+                  <Label htmlFor="send-to-group">
+                    Enviar no grupo do WhatsApp ({groups[0].label})
+                  </Label>
+                </div>
+              )}
 
               <DialogFooter>
                 <Button type="submit" disabled={isSaving}>

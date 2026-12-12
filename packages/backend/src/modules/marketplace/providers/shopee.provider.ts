@@ -19,6 +19,7 @@ import {
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
 
+const SHOPEE_NO_API_ACCESS = 10035;
 const GRAPHQL_URL = 'https://open-api.affiliate.shopee.com.br/graphql';
 
 // Teto de itens por página da API e de sub-IDs por link (documentação pública; validar no Explorer).
@@ -28,7 +29,7 @@ const SUB_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 interface ShopeeGraphQLResponse<T> {
   data?: T;
-  errors?: { message: string }[];
+  errors?: { message: string; extensions?: { code?: number } }[];
 }
 
 interface GenerateShortLinkData {
@@ -83,7 +84,7 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
 
     // Valores por variáveis GraphQL (nunca interpolados na query): a URL vem do usuário.
     const data = await this.call<GenerateShortLinkData>(
-      'mutation($originUrl:String!,$subIds:[String]){ generateShortLink(input:{originUrl:$originUrl,subIds:$subIds}){ shortLink } }',
+      'mutation($originUrl:String!,$subIds:[String!]){ generateShortLink(input:{originUrl:$originUrl,subIds:$subIds}){ shortLink } }',
       { originUrl: productUrl, subIds: cleanSubIds },
       affiliateTag,
     );
@@ -230,7 +231,14 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
 
     const body = (await response.json()) as ShopeeGraphQLResponse<T>;
     if (body.errors?.length) {
-      throw new BadRequestException(body.errors[0].message);
+      const [first] = body.errors;
+      // 10035: o AppID existe mas a conta não tem a API liberada (visto na resposta real da Shopee).
+      if (first.extensions?.code === SHOPEE_NO_API_ACCESS) {
+        throw new BadRequestException(
+          'Sua conta de afiliado da Shopee ainda não tem acesso à API. Confira o AppID e a chave em Credenciais e peça a liberação no painel de afiliados da Shopee',
+        );
+      }
+      throw new BadRequestException(first.message);
     }
     if (!body.data) {
       throw new InternalServerErrorException('Resposta inesperada da API de afiliados da Shopee');
