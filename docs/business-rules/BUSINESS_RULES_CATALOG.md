@@ -354,3 +354,18 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-013 | Origem diferente do destino; termo de risco | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-014 | Comissão do link é do usuário (herda BR-MKT-002) | contraditória | `affiliate-links/affiliate-links.service.ts` | P0 | sim |
+
+## Chatbot ([CHATBOT.md](CHATBOT.md))
+
+Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resumo acima** (levantamento de 2026-11-06).
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-CHAT-001 | Forma da mensagem e limite técnico de tamanho | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `chat-limits.ts` | P3 | sim |
+| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-003 | `userId` só da sessão | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
+| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts` | P3 | sim |
+| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts` | P3 | sim |
+| BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
