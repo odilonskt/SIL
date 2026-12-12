@@ -36,7 +36,7 @@ variable "services_enabled" {
 variable "app_secret_keys" {
   description = "Chaves do segredo sil/prod/app injetadas no backend. Todas precisam existir no JSON, senão a tarefa não sobe."
   type        = list(string)
-  default     = ["DATABASE_URL", "JWT_SECRET", "JWT_COOKIE_ENCRYPTION_KEY", "CREDENTIAL_ENCRYPTION_KEY", "GEMINI_API_KEY"]
+  default     = ["DATABASE_URL", "JWT_SECRET", "JWT_COOKIE_ENCRYPTION_KEY", "LOG_PII_HMAC_KEY", "CREDENTIAL_ENCRYPTION_KEY", "GEMINI_API_KEY"]
 }
 
 variable "db_instance_class" {
