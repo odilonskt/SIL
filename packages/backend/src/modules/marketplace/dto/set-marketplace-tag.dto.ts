@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { Marketplace } from '../../../../generated/prisma/client';
 
 export class SetMarketplaceTagDto {
@@ -7,5 +7,6 @@ export class SetMarketplaceTagDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   affiliateTag: string;
 }
