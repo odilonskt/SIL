@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
@@ -86,6 +86,9 @@ export function AffiliateLinkFormDialog({
   const [preview, setPreview] = useState<ProductPreview | null>(null);
   const [isFetchingPreview, setIsFetchingPreview] = useState(false);
   const [previewError, setPreviewError] = useState("");
+  // Prévia e link criado valem só para a URL+loja com que foram obtidos.
+  const previewKey = useRef("");
+  const createdLink = useRef<{ key: string; id: string; shortUrl: string } | null>(null);
   const [groups, setGroups] = useState<ZapiConnection[]>([]);
   const [sendToGroup, setSendToGroup] = useState(true);
 
@@ -113,6 +116,8 @@ export function AffiliateLinkFormDialog({
     if (open) {
       setError("");
       setPreview(null);
+      previewKey.current = "";
+      createdLink.current = null;
       setPreviewError("");
       setSendToGroup(true);
       zapiApi
@@ -140,6 +145,7 @@ export function AffiliateLinkFormDialog({
         marketplace,
         productUrl,
       });
+      previewKey.current = `${marketplace}|${productUrl}`;
       setPreview(response.data);
     } catch (err) {
       setPreviewError(getApiErrorMessage(err, "Não foi possível buscar os dados do produto"));
@@ -153,18 +159,27 @@ export function AffiliateLinkFormDialog({
     setError("");
 
     try {
-      const { data: link } = await api.post<{ id: string; shortUrl: string }>("/affiliate-links", {
-        marketplace: data.marketplace,
-        productUrl: data.productUrl,
-        productId: data.productId === "" ? undefined : data.productId,
-      });
-      onCreated();
+      const key = `${data.marketplace}|${data.productUrl}`;
+      let link = createdLink.current?.key === key ? createdLink.current : null;
+      if (!link) {
+        const { data: created } = await api.post<{ id: string; shortUrl: string }>(
+          "/affiliate-links",
+          {
+            marketplace: data.marketplace,
+            productUrl: data.productUrl,
+            productId: data.productId === "" ? undefined : data.productId,
+          }
+        );
+        link = { key, ...created };
+        createdLink.current = link;
+        onCreated();
+      }
       const group = groups[0];
       if (sendToGroup && group) {
         try {
           // Sem prévia buscada, busca agora: a mensagem leva título e imagem do produto. Falhou, vai só o link.
           const product =
-            preview ??
+            (previewKey.current === key ? preview : null) ??
             (await api
               .post<ProductPreview>("/marketplace/preview", {
                 marketplace: data.marketplace,
@@ -345,6 +360,7 @@ export function AffiliateLinkFormDialog({
                     id="send-to-group"
                     checked={sendToGroup}
                     onCheckedChange={(checked) => setSendToGroup(checked === true)}
+                    disabled={isSaving}
                   />
                   <Label htmlFor="send-to-group">
                     Enviar no grupo do WhatsApp ({groups[0].label})

@@ -145,6 +145,15 @@ describe('SocialConnectionsService.delete (#70)', () => {
       expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=-1001&user_id=99');
     });
 
+    it('admin de canal sem can_post_messages: recusa sem gravar', async () => {
+      const { result, prisma } = await run('@canal', [
+        me,
+        json({ result: { status: 'administrator', can_post_messages: false } }),
+      ]);
+      await expect(result).rejects.toThrow(/permissão para publicar/);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
     it('bot apenas membro: 400 com mensagem fixa, sem gravar', async () => {
       const { result, prisma } = await run('-1001', [me, json({ result: { status: 'member' } })]);
       await expect(result).rejects.toThrow(/administrador/);

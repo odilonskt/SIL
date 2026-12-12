@@ -37,6 +37,8 @@ const CONSTRAINT_MESSAGES: Record<string, MessageBuilder> = {
   isUrl: (l) => `${l} inválido.`,
   isUUID: (l) => `${l} inválido.`,
   isEnum: (l) => `${l} tem um valor não aceito.`,
+  ExactlyOneChannelTarget: () =>
+    'Informe connectionId (UUID) ou platform (valor válido) — um dos dois, nunca os dois nem nenhum.',
   isIn: (l) => `${l} tem um valor não aceito.`,
   maxLength: (l, o) => `${l} deve ter no máximo ${num(o)} caracteres.`,
   minLength: (l, o) => `${l} deve ter no mínimo ${num(o)} caracteres.`,
