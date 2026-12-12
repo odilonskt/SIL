@@ -25,6 +25,8 @@ import {
   composePublicationMessage,
 } from '../content/utils/publication-message';
 import { buildTemplateFacts } from '../content/utils/template-facts';
+import { expandShortLink } from '../shared/http/expand-short-link';
+import { parseHttpsUrl } from '../shared/http/parse-https-url';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import {
@@ -128,7 +130,7 @@ export class ComposerService {
     const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
 
     // Tudo que é barato e do próprio usuário vem ANTES de qualquer chamada externa ou escrita.
-    const url = this.parseHttpsUrl(dto.productUrl);
+    const url = await expandShortLink(parseHttpsUrl(dto.productUrl));
     const marketplace = this.registry.detect(url);
     if (!marketplace) {
       throw new BadRequestException(URL_NOT_SUPPORTED);
@@ -447,23 +449,6 @@ export class ComposerService {
         'Não foi possível enfileirar a publicação agora. Nada foi criado; tente novamente.',
       );
     }
-  }
-
-  /** Só https, sem credenciais embutidas na URL; a loja é conferida depois pelo host exato do provider. */
-  private parseHttpsUrl(raw: string): URL {
-    let url: URL;
-    try {
-      url = new URL(raw.trim());
-    } catch {
-      throw new BadRequestException('URL do produto inválida');
-    }
-    if (url.protocol !== 'https:') {
-      throw new BadRequestException('Use uma URL https:// do produto');
-    }
-    if (url.username || url.password) {
-      throw new BadRequestException('A URL do produto não pode conter usuário ou senha');
-    }
-    return url;
   }
 
   /** Destino: exatamente um entre lista e conexões; tudo do próprio usuário e ativo, ausência = 404. */

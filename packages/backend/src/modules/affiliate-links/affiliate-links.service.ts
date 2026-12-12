@@ -120,7 +120,9 @@ export class AffiliateLinksService {
       select: { generatedUrl: true },
     });
 
-    if (!link) {
+    // Só https: defesa em profundidade contra esquema perigoso (javascript:, data:) se um
+    // generatedUrl ruim chegar ao banco; nada é gravado nem redirecionado.
+    if (!link || !/^https:\/\//i.test(link.generatedUrl)) {
       throw new NotFoundException('Link não encontrado');
     }
 

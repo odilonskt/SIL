@@ -19,7 +19,11 @@ import {
   ProductData,
 } from '../interfaces/marketplace-provider.interface';
 
-const SHOPEE_NO_API_ACCESS = 10035;
+// Códigos de erro da Open API (Shopee Affiliate Open API, "Error Codes", lido em 2026-12-09). Os erros
+// chegam com HTTP 200 e o código em `errors[].extensions.code`.
+const SHOPEE_SIGNATURE_INVALID = 10020; // assinatura incorreta ou expirada (relógio a mais de 10 min do servidor)
+const SHOPEE_RATE_LIMITED = 10030; // acima de 2000 chamadas/hora
+const SHOPEE_NO_API_ACCESS = 10035; // não está na tabela pública: visto na resposta real da Shopee
 const GRAPHQL_URL = 'https://open-api.affiliate.shopee.com.br/graphql';
 
 // Teto de itens por página da API e de sub-IDs por link (documentação pública; validar no Explorer).
@@ -188,10 +192,11 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
 
   // Esquema de assinatura do Shopee Affiliate Open API (Brasil):
   // Authorization: "SHA256 Credential=<appId>, Signature=<sig>, Timestamp=<ts>"
-  // sig = SHA256(appId + timestamp + payload + secret) em hex. O schema
-  // GraphQL exato (nomes de campo) foi inferido da documentação/SDKs
-  // públicos, já que o explorer oficial é uma SPA que não pôde ser
-  // renderizada por aqui — validar contra o Explorer antes de produção.
+  // sig = SHA256(appId + timestamp + payload + secret) em hex minúsculo. Conferido em 2026-12-09 no
+  // código do Explorer oficial (open-api.affiliate.shopee.com.br/explorer) e no texto "Signature
+  // Calculation" da doc: é SHA256 simples, não HMAC; o timestamp (segundos) pode diferir até 10 min do
+  // servidor. `generateShortLink(input:{originUrl, subIds:[String]})` (até 5 sub-IDs) e `itemId: Int64`
+  // vêm do schema embutido no Explorer V2.
   private async call<T>(
     query: string,
     variables: Record<string, unknown> | undefined,
@@ -232,6 +237,17 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
     const body = (await response.json()) as ShopeeGraphQLResponse<T>;
     if (body.errors?.length) {
       const [first] = body.errors;
+      if (first.extensions?.code === SHOPEE_RATE_LIMITED) {
+        throw new HttpException(
+          'Limite de chamadas da API de afiliados da Shopee atingido (2000 por hora). Tente novamente mais tarde',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      if (first.extensions?.code === SHOPEE_SIGNATURE_INVALID) {
+        throw new BadRequestException(
+          'A Shopee recusou a assinatura. Confira o AppID e a chave em Credenciais e se o relógio do servidor está certo',
+        );
+      }
       // 10035: o AppID existe mas a conta não tem a API liberada (visto na resposta real da Shopee).
       if (first.extensions?.code === SHOPEE_NO_API_ACCESS) {
         throw new BadRequestException(

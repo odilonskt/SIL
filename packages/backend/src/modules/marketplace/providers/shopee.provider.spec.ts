@@ -142,6 +142,30 @@ describe('ShopeeProvider.searchOffers (#479)', () => {
     expect((error as HttpException).getStatus()).toBe(429);
   });
 
+  it('código 10030 (HTTP 200): vira 429 com o limite de 2000 por hora', async () => {
+    respond(200, { errors: [{ message: 'too many', extensions: { code: 10030 } }] });
+
+    const error = await build()
+      .searchOffers({ keyword: 'x' })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
+    expect((error as Error).message).toMatch(/2000 por hora/);
+  });
+
+  it('código 10020 (HTTP 200): assinatura recusada, sem vazar o segredo', async () => {
+    respond(200, { errors: [{ message: 'sig', extensions: { code: 10020 } }] });
+
+    const error = await build()
+      .searchOffers({ keyword: 'x' })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as Error).message).toMatch(/assinatura/);
+    expect((error as Error).message).not.toMatch(/secret-value/);
+  });
+
   it('credencial inválida (401): erro genérico, sem vazar segredo', async () => {
     respond(401);
 
