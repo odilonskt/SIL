@@ -55,6 +55,8 @@ revisões). Nos dois serviços: `deploymentCircuitBreaker` com `rollback: true`,
 **ALB**: listener 443 com certificado do ACM (`app.<dominio>` e `api.<dominio>`), regra por host: `api.*` → backend,
 `app.*` → frontend; listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
 Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
+**Idle timeout do ALB**: no mínimo 60 s (o padrão), idealmente 120 s, por causa da rota SSE do chat (`/chatbot`, resposta em
+streaming que pode ficar sem bytes enquanto o modelo pensa; o teto da execução é 60 s). Custo: nenhum. Desfazer: voltar a 60 s.
 
 **Security groups**: ALB aceita 80/443 da internet; tarefas aceitam só do SG do ALB (3000/3001); RDS (5432) e Redis
 (6379) aceitam só do SG das tarefas do backend (a tarefa de migração usa o mesmo).

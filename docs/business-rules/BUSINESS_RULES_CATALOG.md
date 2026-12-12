@@ -370,3 +370,7 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
 | BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
 | BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |
+| BR-CHAT-010 | Histórico no servidor, 404 em conversa alheia | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-011 | Cota técnica por usuário que falha fechada; trava por conversa | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-012 | Retenção de conversas e exclusão | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-013 | Flag `CHATBOT_ENABLED` e logs sem conteúdo | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |

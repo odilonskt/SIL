@@ -1,6 +1,8 @@
 import {
   CHAT_MAX_STEPS_CEILING,
   CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_USER_MAX_PER_DAY_CEILING,
+  CHAT_USER_MAX_PER_MINUTE_CEILING,
 } from '../modules/chatbot/contract/chat-limits';
 import { validateEnv } from './env.schema';
 
@@ -34,6 +36,61 @@ describe('validateEnv', () => {
     it.each(['0', '-1', 'abc', '3651'])('rejeita %j citando a variável', (raw) => {
       expect(() => validateEnv({ ...base, ANALYTICS_LOG_RETENTION_DAYS: raw })).toThrow(
         /ANALYTICS_LOG_RETENTION_DAYS/,
+      );
+    });
+  });
+
+  describe('CHAT_RETENTION_DAYS', () => {
+    it('ausente vira 90', () => {
+      expect(validateEnv({ ...base }).CHAT_RETENTION_DAYS).toBe(90);
+    });
+    it('converte string do .env em número', () => {
+      expect(validateEnv({ ...base, CHAT_RETENTION_DAYS: '30' }).CHAT_RETENTION_DAYS).toBe(30);
+    });
+    it.each(['0', '-1', 'abc', '1.5', '3651'])('rejeita %j citando a variável', (raw) => {
+      expect(() => validateEnv({ ...base, CHAT_RETENTION_DAYS: raw })).toThrow(
+        /CHAT_RETENTION_DAYS/,
+      );
+    });
+  });
+
+  describe('chat: flag, cota técnica e orçamento global', () => {
+    it('CHATBOT_ENABLED é false por padrão e aceita true', () => {
+      expect(validateEnv({ ...base }).CHATBOT_ENABLED).toBe(false);
+      expect(validateEnv({ ...base, CHATBOT_ENABLED: 'true' }).CHATBOT_ENABLED).toBe(true);
+      expect(() => validateEnv({ ...base, CHATBOT_ENABLED: 'sim' })).toThrow(/CHATBOT_ENABLED/);
+    });
+    it('chaves opcionais ausentes ou vazias ficam undefined', () => {
+      const env = validateEnv({ ...base, CHAT_USER_MAX_PER_DAY: '' });
+      expect(env.CHAT_USER_MAX_PER_MINUTE).toBeUndefined();
+      expect(env.CHAT_USER_MAX_PER_DAY).toBeUndefined();
+      expect(env.CHAT_GLOBAL_DAILY_COST_CENTS).toBeUndefined();
+      expect(env.CHAT_MAX_HISTORY_MESSAGES).toBeUndefined();
+    });
+    it('aceita o teto e recusa acima dele', () => {
+      const env = validateEnv({
+        ...base,
+        CHAT_USER_MAX_PER_MINUTE: String(CHAT_USER_MAX_PER_MINUTE_CEILING),
+        CHAT_USER_MAX_PER_DAY: '10',
+        CHAT_GLOBAL_DAILY_COST_CENTS: '500',
+      });
+      expect(env.CHAT_USER_MAX_PER_MINUTE).toBe(CHAT_USER_MAX_PER_MINUTE_CEILING);
+      expect(env.CHAT_USER_MAX_PER_DAY).toBe(10);
+      expect(env.CHAT_GLOBAL_DAILY_COST_CENTS).toBe(500);
+      expect(() =>
+        validateEnv({
+          ...base,
+          CHAT_USER_MAX_PER_MINUTE: String(CHAT_USER_MAX_PER_MINUTE_CEILING + 1),
+        }),
+      ).toThrow(/CHAT_USER_MAX_PER_MINUTE/);
+      expect(() =>
+        validateEnv({ ...base, CHAT_USER_MAX_PER_DAY: String(CHAT_USER_MAX_PER_DAY_CEILING + 1) }),
+      ).toThrow(/CHAT_USER_MAX_PER_DAY/);
+      expect(() => validateEnv({ ...base, CHAT_GLOBAL_DAILY_COST_CENTS: '0' })).toThrow(
+        /CHAT_GLOBAL_DAILY_COST_CENTS/,
+      );
+      expect(() => validateEnv({ ...base, CHAT_MAX_HISTORY_MESSAGES: '9999' })).toThrow(
+        /CHAT_MAX_HISTORY_MESSAGES/,
       );
     });
   });

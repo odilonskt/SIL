@@ -43,6 +43,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [BOT_TEMPLATES.md](BOT_TEMPLATES.md) | Bots prontos por plano (#578): modelo do admin, rotas `/bots/templates` e `/admin/bot-templates`, ativação, teto `maxActiveBots` |
 | [MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md) | Monitor de ofertas (leitura de grupos e páginas): migration, ordem de deploy, verificação, rollback, tetos por plano, teste ao vivo, trocar de provedor, extração para microsserviço |
 | [LGPD_MONITOR.md](LGPD_MONITOR.md) | LGPD do monitor: papéis, dados tratados e não tratados, base legal, teste de balanceamento, retenção (rascunho para advogado) |
+| [LGPD_CHATBOT.md](LGPD_CHATBOT.md) | LGPD do chat: registro do tratamento, retenção, Gemini como operador, lacunas e perguntas ao dono (rascunho para advogado) |
 | [ANALISE_FUNCIONAL_DIVULGANINJA.md](ANALISE_FUNCIONAL_DIVULGANINJA.md) | Análise funcional de um concorrente a partir de fontes públicas (COMPROVADO/INFERIDO/NÃO CONFIRMADO), comparação com o SIL e roadmap |
 | [WHATSAPP_LIMITES.md](WHATSAPP_LIMITES.md) | WhatsApp: o que a API oficial permite (um número, grupos, canais), o modo assistido (`wa.me`) e a regra de nenhuma automação não oficial |
 
