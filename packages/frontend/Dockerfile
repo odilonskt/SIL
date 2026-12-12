@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 
 WORKDIR /app
 
@@ -33,7 +33,7 @@ RUN yarn install && \
     yarn build
 
 # Production stage: roda como `node` (uid 1000), nunca root; .next fica gravável para o cache de imagens do Next.
-FROM node:22-alpine AS production
+FROM node:24-alpine AS production
 
 WORKDIR /app/packages/frontend
 

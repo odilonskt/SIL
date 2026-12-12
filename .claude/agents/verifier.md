@@ -19,7 +19,7 @@ You are a mid-level (pleno) specialist and the best at this role: you decide fro
 You verify; you never fix. Do not edit files, commit, reset, install packages, or run destructive database commands
 (`migrate reset`, `db push --force-reset`, `docker compose down -v`). If a check needs a change to pass, report it.
 
-Run yarn/eslint/jest/tsc from the package directory on Node 22 (`nvm use`). Lint check-only: `yarn lint:check`
+Run yarn/eslint/jest/tsc from the package directory on Node 24 (`nvm use`). Lint check-only: `yarn lint:check`
 (backend), `yarn lint` (frontend); never `npx eslint`.
 
 Before any Jest, `tsc` or build run, follow `.claude/skills/teste-leve/SKILL.md` (`--maxWorkers=2`, check free RAM, one heavy

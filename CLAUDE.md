@@ -129,7 +129,7 @@ yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONT
 - **Wrong Jest flag, wrong result.** Both packages are on Jest 30, which rejects the old singular `--testPathPattern` with an error
   (older docs claimed the backend silently ran the whole suite). A `-t` title that matches nothing exits 0 with
   every test skipped: check the `passed` count, not the exit code.
-- **Node must be 22.x.** The root `package.json` has `engines.node: ">=22 <23"` and Yarn 1 enforces it: on another
+- **Node must be 24.x.** The root `package.json` has `engines.node: ">=24 <25"` and Yarn 1 enforces it: on another
   major every root `yarn <script>` (`dev`, `build`, `test`, `ci:*`, ...) exits with "engine node is incompatible"
   before running anything. `yarn --cwd packages/<x> ...` is not affected (no `engines` there), nor is a binary called
   directly (`node_modules/.bin/prettier`). The `pre-push` hook enforces the same (see Git hooks).

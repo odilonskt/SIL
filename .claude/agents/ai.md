@@ -26,7 +26,7 @@ treats product data as data, Redis cache, per-minute limit and monthly quota; ex
 
 How to work:
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"`, then read only the range you need.
-- Run yarn from `packages/backend` on Node 22: `yarn -s type-check`, then the closest spec with
+- Run yarn from `packages/backend` on Node 24: `yarn -s type-check`, then the closest spec with
   `yarn test --testPathPatterns=<name>` (Jest 30, plural flag). Use `--maxWorkers=2`; one heavy run at a time.
 - Business rules stay in the owning service; plan limits and AI quotas go through `PlanAccessService`; user data is scoped
   with `where: { userId }`.

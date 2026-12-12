@@ -6,7 +6,7 @@ Guia único para rodar o projeto em desenvolvimento. Substitui `SETUP.md`, `GETT
 
 ## Pré-requisitos
 
-- Node.js 22, Yarn 1 (`packageManager: yarn@1.22.22`), Git
+- Node.js 24, Yarn 1 (`packageManager: yarn@1.22.22`), Git
 - Docker Desktop (Windows: integração com o WSL ligada)
 
 ## Host ou Docker: qual hostname usar

@@ -30,7 +30,7 @@ How to work:
 - You may add or edit tests only: `*.spec.ts`, `*.test.ts(x)`, `packages/backend/test/`, E2E files. Product code stays
   untouched, even for a one-line fix; report it instead.
 - Never run `prisma migrate reset`, `db push --force-reset` or `docker compose down -v`. Run yarn from the
-  package directory on Node 22 (`nvm use`).
+  package directory on Node 24 (`nvm use`).
 
 Issues (one per distinct defect, never one per symptom):
 - First `gh issue list --state open --search "<keywords>"`; if it exists, comment on it instead of opening another.
