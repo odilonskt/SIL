@@ -6,7 +6,7 @@ export class CreateAffiliateLinkDto {
   @IsEnum(Marketplace)
   marketplace?: Marketplace;
 
-  @IsUrl()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
   @MaxLength(2048)
   productUrl: string;
 

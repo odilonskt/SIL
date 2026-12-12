@@ -42,6 +42,7 @@ import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
 import { OAuthProfile } from './strategies/oauth-profile.interface';
 import { TwoFactorService } from './two-factor.service';
+import { isLocalEnv } from '../../config/node-env';
 import { openToken, sealToken } from './utils/cookie-token-crypto';
 import { detectImageType } from './utils/image-signature.util';
 import { resolveJwtExpiration } from './utils/jwt-expiration';
@@ -124,7 +125,12 @@ export class AuthController {
     // redirect); o login por senha continua mandando no corpo. Sem nenhum
     // dos dois, `completeTwoFactorLogin` recusa com a mesma mensagem de
     // sessão de verificação expirada.
-    const pendingToken = dto.pendingToken ?? req.cookies?.[TWO_FACTOR_PENDING_COOKIE] ?? '';
+    // O cookie vai lacrado (`sealToken`); `?? cookie` aceita o formato antigo (JWT em claro, vale 5 min) na transição.
+    const pendingCookie: string | undefined = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
+    const pendingToken =
+      dto.pendingToken ??
+      openToken(pendingCookie, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')) ??
+      '';
 
     const result = await this.authService.completeTwoFactorLogin(pendingToken, dto.code, {
       ip,
@@ -280,7 +286,7 @@ export class AuthController {
       sealToken(accessToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
       {
         httpOnly: true,
-        secure: this.configService.get('NODE_ENV') === 'production',
+        secure: !isLocalEnv(this.configService.get<string>('NODE_ENV')),
         sameSite: 'strict',
         maxAge: resolveJwtExpiration(this.configService.get('JWT_EXPIRATION')).ms,
       },
@@ -308,13 +314,17 @@ export class AuthController {
     }
 
     if ('requires2FA' in result) {
-      res.cookie(TWO_FACTOR_PENDING_COOKIE, result.pendingToken, {
-        httpOnly: true,
-        secure: this.configService.get('NODE_ENV') === 'production',
-        sameSite: 'strict',
-        path: TWO_FACTOR_PENDING_COOKIE_PATH,
-        maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
-      });
+      res.cookie(
+        TWO_FACTOR_PENDING_COOKIE,
+        sealToken(result.pendingToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
+        {
+          httpOnly: true,
+          secure: !isLocalEnv(this.configService.get<string>('NODE_ENV')),
+          sameSite: 'strict',
+          path: TWO_FACTOR_PENDING_COOKIE_PATH,
+          maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
+        },
+      );
       return res.redirect(`${frontendUrl}/login?requires2fa=1`);
     }
 
