@@ -16,7 +16,7 @@ channels the user already connected. It never promises sales or commissions. Roo
 and `docs/BUSINESS_RULES.md` apply; the epic is #686 and its sub-issues.
 
 Read first, only the part you need:
-- `.claude/skills/ia-docs/SKILL.md` (Gemini facts, errors, cost, prompt injection) and the `ia` agent rules: they all still hold.
+- `.claude/skills/ia-docs/SKILL.md` (Gemini facts, errors, cost, prompt injection) and the `ia` agent rules: they all still hold, except "the model never gets a tool", which covers copy generation only; this agent gives the model tool schemas and runs tool calls.
 - `src/modules/content/ai-content.service.ts` and `ai-content.eval.ts`: reuse the provider call, retries and the eval style; do not add a second provider.
 - Channels and publishing go through `composer`, `bot-templates`, `affiliate-links` and the `sales-post` flow: the agent calls those services, it never reimplements them. For WhatsApp, Telegram and Discord rules read `.claude/skills/canais-whatsapp/SKILL.md`.
 - A model ID, limit or API detail you are unsure of: `.claude/skills/pesquisa-web/SKILL.md`; cite the official page and date.

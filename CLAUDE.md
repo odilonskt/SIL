@@ -39,7 +39,7 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
-- Anything that calls a language model (prompts, chatbot tools, AI quotas, cost, prompt-injection defense, evals):
+- Anything that calls a language model (prompts, chatbot tools (the chatbot agent below takes precedence), AI quotas, cost, prompt-injection defense, evals):
   delegate to `ai` (the chat screen itself stays with `frontend`). Then `qa` + `security`.
 - Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
   `spec-writer`; dev agents execute from the spec.
