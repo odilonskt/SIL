@@ -130,7 +130,6 @@ export class AuthController {
     const pendingToken =
       dto.pendingToken ??
       openToken(pendingCookie, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')) ??
-      pendingCookie ??
       '';
 
     const result = await this.authService.completeTwoFactorLogin(pendingToken, dto.code, {

@@ -9,8 +9,6 @@ import { createHmac } from 'crypto';
  * todos. A saída nunca contém `@` nem parte literal do valor de entrada.
  */
 // Só dev/test usam este valor (o schema exige a chave real fora deles); não protege nada.
-const DEV_FALLBACK_KEY = 'dev-only-log-pii-hmac-key-0123456789';
-
 let configuredKey: string | undefined;
 
 /** Chamado uma vez no bootstrap (`main.ts`) com o valor validado de `LOG_PII_HMAC_KEY`. */
@@ -19,7 +17,10 @@ export function configureLogPiiKey(key: string | undefined): void {
 }
 
 export function hashRecipient(value: string): string {
-  return createHmac('sha256', configuredKey ?? DEV_FALLBACK_KEY)
+  if (!configuredKey) {
+    throw new Error('LOG_PII_HMAC_KEY não foi configurada');
+  }
+  return createHmac('sha256', configuredKey)
     .update(value.trim().toLowerCase())
     .digest('hex')
     .slice(0, 12);

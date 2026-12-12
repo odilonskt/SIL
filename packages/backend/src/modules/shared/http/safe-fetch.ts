@@ -68,7 +68,11 @@ function limitBytes(maxBytes: number): Transform {
   return new Transform({
     transform(chunk: Buffer, _encoding, done) {
       received += chunk.length;
-      done(received > maxBytes ? new ResponseTooLargeError() : null, chunk);
+      if (received > maxBytes) {
+        done(new ResponseTooLargeError());
+        return;
+      }
+      done(null, chunk);
     },
   });
 }
