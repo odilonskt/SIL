@@ -1,3 +1,5 @@
+import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { BaileysGateway } from './baileys.gateway';
 import { BaileysSessionManager, NotConnectedError } from './baileys-session.manager';
 
@@ -54,6 +56,35 @@ describe('BaileysGateway', () => {
       imageUrl: 'https://169.254.169.254/latest/meta-data',
     });
     expect(send.mock.calls[0][2]).toEqual({ text: 'oi' });
+  });
+
+  it('host público cujo DNS aponta para a rede interna é ignorado (rebinding)', async () => {
+    const lookup = jest
+      .spyOn(egressDns, 'lookup')
+      .mockResolvedValue([{ address: '10.0.0.5', family: 4 }]);
+    const send = jest.fn().mockResolvedValue('MSG3');
+    await gateway({ send }).sendToGroup(credential, {
+      text: 'oi',
+      imageUrl: 'https://cdn.exemplo.test/a.png',
+    });
+    expect(send.mock.calls[0][2]).toEqual({ text: 'oi' });
+    lookup.mockRestore();
+  });
+
+  it('imagem pública baixa pelo transporte seguro, sem seguir redirect', async () => {
+    const transport = jest
+      .spyOn(egressTransport, 'fetch')
+      .mockResolvedValue(
+        new Response(Buffer.from('png'), { status: 200, headers: { 'content-type': 'image/png' } }),
+      );
+    const send = jest.fn().mockResolvedValue('MSG4');
+    await gateway({ send }).sendToGroup(credential, {
+      text: 'oi',
+      imageUrl: 'https://cdn.exemplo.test/a.png',
+    });
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][2]).toEqual({ image: Buffer.from('png'), caption: 'oi' });
+    transport.mockRestore();
   });
 
   it('sessão fechada vira not_connected; outro erro vira unexpected', async () => {

@@ -13,7 +13,7 @@ import { BaileysSessionManager, NotConnectedError } from './baileys-session.mana
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // Só nomes de host públicos: o servidor baixa a imagem, então localhost e IP literal (rede interna) ficam de fora.
-// shortcut: sem checagem de DNS (rebinding); trocar por um fetch com resolução validada se a URL vier do usuário.
+// A regex só barra o óbvio; o IP é validado na conexão por `egress: 'public-only'` (anti-rebinding, #808).
 const FORBIDDEN_HOST =
   /^(localhost|\[.*\]|\d{1,3}(\.\d{1,3}){3})$|\.(local|internal|localdomain)$/i;
 
@@ -30,12 +30,20 @@ async function downloadImage(url: string): Promise<Buffer | null> {
   if (parsed.protocol !== 'https:' || FORBIDDEN_HOST.test(parsed.hostname)) {
     return null;
   }
-  const response = await safeFetch(parsed);
+  const response = await safeFetch(parsed, {
+    egress: 'public-only',
+    redirect: 'manual',
+    maxBytes: MAX_IMAGE_BYTES,
+  });
   if (!response?.ok || !response.headers.get('content-type')?.startsWith('image/')) {
     return null;
   }
-  const bytes = Buffer.from(await response.arrayBuffer());
-  return bytes.length <= MAX_IMAGE_BYTES ? bytes : null;
+  try {
+    return Buffer.from(await response.arrayBuffer());
+  } catch {
+    // Corpo acima do teto (ResponseTooLargeError) ou conexão cortada: sem imagem, o envio segue só com texto.
+    return null;
+  }
 }
 
 /** Adaptador da porta `ZapiGateway` para o WhatsApp pelo Baileys. `channelId` é o id do usuário dono da sessão. */
