@@ -1,0 +1,50 @@
+export const CANVAS_DOCUMENT_VERSION = 1;
+
+export const CANVAS_FORMATS = {
+  feed: { width: 1080, height: 1080 },
+  stories: { width: 1080, height: 1920 },
+  status: { width: 1080, height: 1920 },
+} as const;
+
+export type CanvasFormat = keyof typeof CANVAS_FORMATS;
+export const CANVAS_FORMAT_NAMES = Object.keys(CANVAS_FORMATS) as CanvasFormat[];
+
+export const CANVAS_MAX_LAYERS = 30;
+export const CANVAS_MAX_DOCUMENT_BYTES = 256 * 1024;
+
+export const CANVAS_LAYER_TYPES = ['image', 'logo', 'text', 'price_badge'] as const;
+export type CanvasLayerType = (typeof CANVAS_LAYER_TYPES)[number];
+
+export const CANVAS_FONTS = ['Inter', 'Roboto', 'Montserrat', 'Open Sans'] as const;
+export const CANVAS_ALIGNS = ['left', 'center', 'right'] as const;
+
+// {{x}} do canvas é distinto de {x} dos templates (BR-CONT-004). Desconhecidas ficam como texto.
+export const CANVAS_TEXT_VARIABLES = ['{{titulo}}', '{{preco}}', '{{loja}}'] as const;
+
+// Orçamento da pré-checagem estrutural (roda antes de qualquer cópia/serialização do documento).
+// Um documento válido tem ~20 chaves por camada: o teto cobre 30 camadas com folga e corta o resto cedo.
+export const CANVAS_MAX_DEPTH = 4; // documento > layers > camada > valor
+export const CANVAS_MAX_NODES = 2000;
+// Chaves que nunca entram (poluição de protótipo); recusadas mesmo como propriedade própria vinda de JSON.parse.
+export const CANVAS_FORBIDDEN_KEYS = ['__proto__', 'constructor', 'prototype'] as const;
+
+export const CANVAS_LAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,36}$/;
+export const CANVAS_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
+
+export const CANVAS_POSITION_MIN = -3840;
+export const CANVAS_POSITION_MAX = 3840;
+export const CANVAS_SIZE_MIN = 1;
+export const CANVAS_SIZE_MAX = 3840;
+export const CANVAS_ROTATION_MIN = -360;
+export const CANVAS_ROTATION_MAX = 360;
+export const CANVAS_OPACITY_MIN = 0;
+export const CANVAS_OPACITY_MAX = 1;
+export const CANVAS_ZINDEX_MIN = 0;
+export const CANVAS_ZINDEX_MAX = 999;
+export const CANVAS_TEXT_MAX_LENGTH = 280;
+export const CANVAS_BADGE_TEXT_MAX_LENGTH = 40;
+export const CANVAS_FONT_SIZE_MIN = 8;
+export const CANVAS_FONT_SIZE_MAX = 400;
+
+export const CANVAS_TOO_LARGE_CODE = 'CANVAS_DOCUMENT_TOO_LARGE';
+export const CANVAS_INVALID_CODE = 'CANVAS_DOCUMENT_INVALID';
