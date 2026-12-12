@@ -63,15 +63,15 @@ export function LinkAccount({ token }: Readonly<{ token: string }>) {
   };
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center bg-background p-4">
-      <div className="absolute right-4 top-4">
+    <div className="relative flex min-h-dvh items-center justify-center bg-background px-4 pb-8 pt-20 sm:p-6">
+      <div className="absolute end-4 top-4">
         <ThemeToggleButton />
       </div>
       <Card
         aria-busy={status === "verifying"}
         className="w-full max-w-md overflow-hidden border shadow-sm"
       >
-        <CardHeader className="space-y-2 px-6 pb-6 pt-10 text-center sm:px-8">
+        <CardHeader className="space-y-2 px-4 pb-6 pt-8 text-center sm:px-8 sm:pt-10">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             {icons[status]}
           </div>
@@ -83,7 +83,7 @@ export function LinkAccount({ token }: Readonly<{ token: string }>) {
           </CardTitle>
           <CardDescription role="status">{t(`linkAccount.${status}`)}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 px-6 pb-10 text-center sm:px-8">
+        <CardContent className="space-y-4 px-4 pb-8 text-center sm:px-8 sm:pb-10">
           {status === "verifying" && (
             <p className="text-balance text-sm leading-relaxed text-muted-foreground">
               {t("linkAccount.passwordRemoved")}
