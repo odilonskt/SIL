@@ -15,7 +15,7 @@ describe("checkPasswordStrength", () => {
     ["abcdefghij", 40],
     ["Ab1", 60],
     ["Abcdefghi1", 80],
-    ["Senha@123", 80],
+    ["Senha@123", 60], // 9 caracteres: abaixo do mínimo da API, nunca "Forte"
     ["Senha@12345", 100],
   ])("pontua %p com %i", (password, score) => {
     expect(checkPasswordStrength(password)).toBe(score);
