@@ -46,6 +46,29 @@ resource "aws_wafv2_web_acl" "sil" {
           name        = rule.key
           vendor_name = "AWS"
 
+          # O Telegram chama o webhook sem User-Agent e o CommonRuleSet (NoUserAgent_HEADER) o barra: este caminho único fica
+          # fora do grupo. Quem protege a rota é o segredo do webhook (x-telegram-bot-api-secret-token) no backend.
+          dynamic "scope_down_statement" {
+            for_each = rule.key == "AWSManagedRulesCommonRuleSet" ? [1] : []
+            content {
+              not_statement {
+                statement {
+                  byte_match_statement {
+                    search_string         = "/api/v1/telegram-bot/webhook"
+                    positional_constraint = "EXACTLY"
+                    field_to_match {
+                      uri_path {}
+                    }
+                    text_transformation {
+                      priority = 0
+                      type     = "NONE"
+                    }
+                  }
+                }
+              }
+            }
+          }
+
           # O texto dos posts dos usuários (links, HTML, corpos grandes) dispara estas duas: só contar, não bloquear.
           dynamic "rule_action_override" {
             for_each = rule.key == "AWSManagedRulesCommonRuleSet" ? ["SizeRestrictions_BODY", "CrossSiteScripting_BODY"] : []
