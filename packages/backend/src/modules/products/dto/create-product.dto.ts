@@ -5,8 +5,13 @@ import {
   IsString,
   IsUUID,
   IsUrl,
+  Max,
   MaxLength,
 } from 'class-validator';
+
+const MAX_PRICE = 10_000_000;
+const URL_MAX_LENGTH = 2048;
+const HTTPS_URL = { protocols: ['https'], require_protocol: true };
 
 // Nome e descrição ficam públicos depois de aprovados (#81): sem teto viram abuso de armazenamento e de moderação.
 // O nome acompanha o formulário do frontend (150): títulos colados de marketplace costumam ser longos.
@@ -30,14 +35,17 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   price?: number;
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   originalPrice?: number;
 
   @IsOptional()
-  @IsUrl()
+  @IsUrl(HTTPS_URL)
+  @MaxLength(URL_MAX_LENGTH)
   imageUrl?: string;
 }
 
@@ -59,13 +67,16 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   price?: number;
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   originalPrice?: number;
 
   @IsOptional()
-  @IsUrl()
+  @IsUrl(HTTPS_URL)
+  @MaxLength(URL_MAX_LENGTH)
   imageUrl?: string;
 }

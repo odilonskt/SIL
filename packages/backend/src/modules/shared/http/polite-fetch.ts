@@ -118,6 +118,9 @@ async function get(first: URL, options: PoliteOptions, signal: AbortSignal): Pro
       redirect: 'manual',
       headers: { 'User-Agent': options.userAgent, Accept: options.accept },
       signal,
+      egress: 'public-only',
+      // Folga sobre o teto do chamador: o `readText` acusa TOO_LARGE primeiro; este é só o limite duro do transporte.
+      maxBytes: Math.max(options.maxBytes, ROBOTS_MAX_BYTES) + 65_536,
     });
     if (!REDIRECT_STATUS.has(response.status)) {
       return response;
