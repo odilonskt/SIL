@@ -26,7 +26,8 @@ export function checkPasswordStrength(password: string): number {
   if (/[!@#$%^&*]/.test(password)) {
     score += 20;
   }
-  return score;
+  // Sem o tamanho mínimo da API a senha é recusada: a barra não pode dizer "Forte".
+  return password.length >= 10 ? score : Math.min(score, 60);
 }
 
 export function getPasswordStrengthLabel(score: number): string {
