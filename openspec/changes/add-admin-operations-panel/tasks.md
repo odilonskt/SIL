@@ -33,3 +33,10 @@
 ## 7. Reviewer — executor: reviewer
 
 - [ ] 7.1 Revisão final de `select` explícito, auditoria em toda ação e fora de escopo respeitado. Verificar com `powershell -Command "yarn build"`
+
+## 8. Clientes: métricas (#813) — executor: backend, depois frontend
+
+- [x] 8.1 Testes primeiro: 403 fora de ADMIN, `period` fora de {7,30,90} e `limit>50` → 400, contagens, por plano, `AuditLog` sem termo de busca, cache só de agregados, cancelados/conversão `available:false`. Verificar com `powershell -Command "yarn --cwd packages/backend test admin-operations"`
+- [x] 8.2 Serviço com `count`/`groupBy`, `select` explícito, TTL curto em `src/config/env.schema.ts`. Verificar com `powershell -Command "yarn --cwd packages/backend type-check"`
+- [ ] 8.3 (frontend) Tela de métricas e lista com busca e filtros, "indisponível" para as duas métricas pendentes, 7 idiomas. Verificar com `powershell -Command "yarn --cwd packages/frontend test"`
+- [ ] 8.4 Futuras, fora desta entrega: #815 (região) e #817 (marketplaces/canais). Verificar com `powershell -Command "openspec validate add-admin-operations-panel --strict"`
