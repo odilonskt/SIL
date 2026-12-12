@@ -27,7 +27,8 @@ const okEvents: ChatClientEvent[] = [
 function makeClient(
   streams: ChatClientEvent[][],
   quota: ChatQuota | null = { limit: 10, used: 0 },
-  access: ChatAccess | null = null
+  access: ChatAccess | null = null,
+  canConfirm = true
 ) {
   const stream = jest.fn();
   streams.forEach((evs) =>
@@ -40,8 +41,8 @@ function makeClient(
   );
   const client: ChatClient = {
     stream,
-    quota: jest.fn().mockResolvedValue(quota),
-    access: jest.fn().mockResolvedValue(access),
+    canConfirm,
+    state: jest.fn().mockResolvedValue({ quota, access }),
     confirm: jest.fn().mockResolvedValue(undefined),
     feedback: jest.fn().mockResolvedValue(undefined),
   };
@@ -148,12 +149,15 @@ describe("ChatWindow", () => {
       trial: { used: false },
       upgrade: { planName: "P", href: "/settings" },
     });
-    (client.access as jest.Mock)
+    (client.state as jest.Mock)
       .mockResolvedValueOnce({
-        trial: { used: false },
-        upgrade: { planName: "P", href: "/settings" },
+        quota: null,
+        access: { trial: { used: false }, upgrade: { planName: "P", href: "/settings" } },
       })
-      .mockResolvedValue({ trial: { used: true }, upgrade: { planName: "P", href: "/settings" } });
+      .mockResolvedValue({
+        quota: null,
+        access: { trial: { used: true }, upgrade: { planName: "P", href: "/settings" } },
+      });
     renderWithIntl(<ChatWindow client={client} />);
     fireEvent.change(box(), { target: { value: "x" } });
     fireEvent.keyDown(box(), { key: "Enter" });
@@ -212,5 +216,15 @@ describe("ChatWindow", () => {
     fireEvent.change(box(), { target: { value: "x".repeat(1900) } });
     expect(box()).toHaveAttribute("aria-describedby", "chat-counter");
     expect(screen.getByText("1900 de 2000 caracteres usados.")).toBeInTheDocument();
+  });
+
+  it("sem backend de ações (modo real) não mostra Confirmar", async () => {
+    renderWithIntl(
+      <ChatWindow client={makeClient([okEvents], { limit: 10, used: 0 }, null, false)} />
+    );
+    fireEvent.change(box(), { target: { value: "x" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(await screen.findByText(/Achei/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar" })).toBeNull();
   });
 });

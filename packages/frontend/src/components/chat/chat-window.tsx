@@ -20,8 +20,19 @@ const SHORTCUTS = ["shortcutSearch", "shortcutTrends", "shortcutAd"] as const;
 
 export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
   const t = useTranslations("Chat");
-  const { state, retryAt, reset, busy, exhausted, trialUsed, send, retry, decide, rate } =
-    useChat(client);
+  const {
+    canConfirm,
+    state,
+    retryAt,
+    reset,
+    busy,
+    exhausted,
+    trialUsed,
+    send,
+    retry,
+    decide,
+    rate,
+  } = useChat(client);
   const [draft, setDraft] = useState("");
   const [trialDismissed, setTrialDismissed] = useState(false);
   const format = useFormatter();
@@ -156,7 +167,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
                   </p>
                 )}
                 <SourceCards sources={turn.sources} />
-                {turn.actions.map((a) => (
+                {(canConfirm ? turn.actions : []).map((a) => (
                   <ActionCard
                     key={a.actionId}
                     action={a}

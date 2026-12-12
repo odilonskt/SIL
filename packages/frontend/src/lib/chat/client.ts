@@ -5,19 +5,20 @@ import {
   chatAccessSchema,
   chatQuotaSchema,
   chatSourceSchema,
+  QUOTA_ERROR_CODE,
   chatStreamEventSchema,
   type ChatAccess,
   type ChatQuota,
   type ChatSource,
   type ChatStreamEvent,
 } from "./contract";
-import { demoAccess, demoConfirm, demoQuota, demoStream } from "./demo";
+import { demoConfirm, demoState, demoStream } from "./demo";
 
-/** Único lugar com a URL do chat. TODO #855: confirmar o caminho quando o controller do chat existir. */
-export const CHAT_STREAM_URL = `${API_BASE_URL}/chat/stream`;
-export const CHAT_CONFIRM_URL = `${API_BASE_URL}/chat/actions`; // TODO #855
-export const CHAT_ACCESS_URL = `${API_BASE_URL}/chat/access`; // TODO #855
-export const CHAT_QUOTA_URL = `${API_BASE_URL}/chat/quota`; // TODO #855
+/** Único lugar com as URLs do chat (mesmo prefixo e cookie de sessão do `lib/api.ts`). */
+const CHAT_BASE = `${API_BASE_URL}/api/v1/chatbot`;
+export const CHAT_MESSAGES_URL = `${CHAT_BASE}/messages`;
+export const CHAT_STATE_URL = `${CHAT_BASE}/state`;
+export const CHAT_CONFIRM_URL = `${CHAT_BASE}/actions`; // TODO #855: o backend ainda não tem confirmar ação
 
 /** Demo local: só liga com NEXT_PUBLIC_CHAT_MODE=demo (desligado por padrão, nunca em produção). */
 export const isChatDemo = () => process.env.NEXT_PUBLIC_CHAT_MODE === "demo";
@@ -29,11 +30,18 @@ export type ChatClientEvent =
   /** 429 do servidor: segundos até poder enviar de novo (cabeçalho Retry-After). */
   | { type: "retry_after"; seconds: number };
 
+export interface ChatState {
+  quota: ChatQuota | null;
+  /** Teste único e destino do upgrade, ambos decididos pelo servidor. */
+  access: ChatAccess | null;
+}
+
 export interface ChatClient {
   stream(text: string, signal: AbortSignal): AsyncIterable<ChatClientEvent>;
-  quota(): Promise<ChatQuota | null>;
-  /** Teste único e destino do upgrade, ambos decididos pelo servidor. */
-  access(): Promise<ChatAccess | null>;
+  /** Uma única chamada (GET /chatbot/state) devolve cota e acesso. */
+  state(): Promise<ChatState>;
+  /** Sem endpoint real de confirmar ação ainda: só o demo mostra Confirmar/Cancelar. */
+  readonly canConfirm: boolean;
   confirm(actionId: string, decision: "confirm" | "cancel"): Promise<void>;
   feedback(turnId: string, value: "up" | "down"): Promise<void>;
 }
@@ -76,9 +84,23 @@ export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerato
   }
 }
 
-const httpClient: ChatClient = {
+/** Corpo de erro do backend: { statusCode, code?, message, retryAfter? }. */
+async function errorBody(res: Response): Promise<{ code?: string; retryAfter?: number }> {
+  try {
+    const b = (await res.json()) as { code?: unknown; retryAfter?: unknown };
+    return {
+      code: typeof b.code === "string" ? b.code : undefined,
+      retryAfter: typeof b.retryAfter === "number" ? b.retryAfter : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+export const httpClient: ChatClient = {
+  canConfirm: false,
   async *stream(text, signal) {
-    const res = await fetch(CHAT_STREAM_URL, {
+    const res = await fetch(CHAT_MESSAGES_URL, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
@@ -86,38 +108,39 @@ const httpClient: ChatClient = {
       signal,
     });
     if (res.status === 429) {
-      const seconds = Number(res.headers.get("Retry-After"));
-      yield {
-        type: "retry_after",
-        seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 30,
-      };
+      const body = await errorBody(res);
+      if (body.code === QUOTA_ERROR_CODE) {
+        yield { type: "error", code: QUOTA_ERROR_CODE, message: "quota" };
+        return;
+      }
+      const header = Number(res.headers.get("Retry-After"));
+      const seconds = [header, body.retryAfter].find((n) => Number.isFinite(n) && (n ?? 0) > 0);
+      yield { type: "retry_after", seconds: seconds ?? 30 };
       return;
     }
     if (!res.ok || !res.body) {
+      const { code } = await errorBody(res);
       yield {
         type: "error",
-        code: res.status === 401 ? "session_expired" : "http_error",
+        code: res.status === 401 ? "session_expired" : (code ?? "http_error"),
         message: "erro",
       };
       return;
     }
     yield* parseSse(res.body);
   },
-  async quota() {
-    const res = await fetch(CHAT_QUOTA_URL, { credentials: "include" });
+  async state() {
+    const res = await fetch(CHAT_STATE_URL, { credentials: "include" });
     if (!res.ok) {
-      return null;
+      return { quota: null, access: null };
     }
-    const parsed = chatQuotaSchema.safeParse(await res.json());
-    return parsed.success ? parsed.data : null;
-  },
-  async access() {
-    const res = await fetch(CHAT_ACCESS_URL, { credentials: "include" });
-    if (!res.ok) {
-      return null;
-    }
-    const parsed = chatAccessSchema.safeParse(await res.json());
-    return parsed.success ? parsed.data : null;
+    const json = (await res.json()) as { quota?: unknown; trial?: unknown; upgrade?: unknown };
+    const quota = chatQuotaSchema.safeParse(json.quota);
+    const access = chatAccessSchema.safeParse({ trial: json.trial, upgrade: json.upgrade });
+    return {
+      quota: quota.success ? quota.data : null,
+      access: access.success ? access.data : null,
+    };
   },
   async confirm(actionId, decision) {
     const res = await fetch(`${CHAT_CONFIRM_URL}/${encodeURIComponent(actionId)}/${decision}`, {
@@ -135,8 +158,8 @@ const httpClient: ChatClient = {
 
 const demoClient: ChatClient = {
   stream: demoStream,
-  quota: demoQuota,
-  access: demoAccess,
+  canConfirm: true,
+  state: demoState,
   confirm: demoConfirm,
   async feedback() {},
 };

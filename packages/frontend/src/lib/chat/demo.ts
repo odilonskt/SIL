@@ -44,7 +44,7 @@ export async function* demoStream(
   await sleep(q.includes("lento") ? 2500 : 600, signal);
   if (used >= DEMO_LIMIT || q.includes("cota")) {
     used = DEMO_LIMIT;
-    yield { type: "error", code: "quota_exceeded", message: "Cota esgotada" };
+    yield { type: "error", code: "QUOTA_EXCEEDED", message: "Cota esgotada" };
     return;
   }
   if (q.includes("erro") && failOnce) {
@@ -89,3 +89,8 @@ export const demoAccess = (): Promise<ChatAccess> =>
     trial: { used: flows >= 1 },
     upgrade: { planName: null, href: "/settings" },
   });
+
+export const demoState = async (): Promise<{ quota: ChatQuota; access: ChatAccess }> => ({
+  quota: await demoQuota(),
+  access: await demoAccess(),
+});

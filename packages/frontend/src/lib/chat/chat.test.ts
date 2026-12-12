@@ -3,7 +3,7 @@ import { join } from "path";
 import { ReadableStream as NodeReadableStream } from "stream/web";
 import { TextDecoder as NodeTextDecoder } from "util";
 
-import { parseSse } from "./client";
+import { CHAT_MESSAGES_URL, CHAT_STATE_URL, httpClient, parseSse } from "./client";
 import { chatAccessSchema, chatMessageSchema, chatStreamEventSchema } from "./contract";
 import { chatReducer, initialChatState, type ChatState } from "./reducer";
 
@@ -106,5 +106,84 @@ describe("parseSse", () => {
       stream('data: {"type":"text","delta":"oi"}\n\n', "data: {quebrado\n\n")
     );
     expect(out).toEqual([{ type: "text", delta: "oi" }, "invalid_event"]);
+  });
+});
+
+describe("httpClient (endpoints reais do backend)", () => {
+  const fetchMock = jest.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    Object.assign(globalThis, { fetch: fetchMock });
+  });
+  const res = (status: number, body: unknown, headers: Record<string, string> = {}) => ({
+    status,
+    ok: status < 400,
+    headers: { get: (k: string) => headers[k] ?? null },
+    json: () => Promise.resolve(body),
+  });
+  const first = async (text = "oi") => {
+    for await (const e of httpClient.stream(text, new AbortController().signal)) {
+      return e;
+    }
+  };
+
+  it("usa /api/v1/chatbot e o cookie de sessão", async () => {
+    fetchMock.mockResolvedValue(res(500, {}));
+    await first();
+    expect(CHAT_MESSAGES_URL).toMatch(/\/api\/v1\/chatbot\/messages$/);
+    expect(fetchMock).toHaveBeenCalledWith(
+      CHAT_MESSAGES_URL,
+      expect.objectContaining({ method: "POST", credentials: "include" })
+    );
+  });
+
+  it("429 RATE_LIMITED vira espera com o Retry-After", async () => {
+    fetchMock.mockResolvedValue(
+      res(429, { statusCode: 429, code: "RATE_LIMITED", retryAfter: 20 }, { "Retry-After": "20" })
+    );
+    expect(await first()).toEqual({ type: "retry_after", seconds: 20 });
+  });
+
+  it("429 QUOTA_EXCEEDED vira erro de cota, não espera", async () => {
+    fetchMock.mockResolvedValue(res(429, { statusCode: 429, code: "QUOTA_EXCEEDED" }));
+    expect(await first()).toMatchObject({ type: "error", code: "QUOTA_EXCEEDED" });
+  });
+
+  it("401 vira sessão expirada e 503 mantém o código do servidor", async () => {
+    fetchMock.mockResolvedValueOnce(res(401, {}));
+    expect(await first()).toMatchObject({ code: "session_expired" });
+    fetchMock.mockResolvedValueOnce(res(503, { code: "QUOTA_UNAVAILABLE" }));
+    expect(await first()).toMatchObject({ code: "QUOTA_UNAVAILABLE" });
+  });
+
+  it("GET /chatbot/state é uma chamada só e vira cota + acesso", async () => {
+    fetchMock.mockResolvedValue(
+      res(200, {
+        quota: { used: 3, limit: 10, resetsAt: "2026-12-12T03:00:00.000Z" },
+        trial: { used: false },
+        upgrade: { planName: null, href: "/precos" },
+      })
+    );
+    const st = await httpClient.state();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(CHAT_STATE_URL, expect.anything());
+    expect(st.quota?.used).toBe(3);
+    expect(st.access?.upgrade.href).toBe("/precos");
+  });
+
+  it("stream com evento source é aceito", async () => {
+    const src = { type: "source", source: { kind: "product", id: "p1", label: "Fone" } };
+    const body = new NodeReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new Uint8Array(Buffer.from(`data: ${JSON.stringify(src)}\n\n`)));
+        c.close();
+      },
+    }) as unknown as ReadableStream<Uint8Array>;
+    const out: unknown[] = [];
+    Object.assign(globalThis, { TextDecoder: NodeTextDecoder });
+    for await (const e of parseSse(body)) {
+      out.push(e);
+    }
+    expect(out).toEqual([src]);
   });
 });

@@ -13,12 +13,11 @@ export function useChat(client: ChatClient = getChatClient()) {
   const [retryAt, setRetryAt] = useState<number | null>(null);
 
   useEffect(() => {
-    void client.quota().then(
-      (quota) => dispatch({ type: "quota", quota }),
-      () => {}
-    );
-    void client.access().then(
-      (access) => dispatch({ type: "access", access }),
+    void client.state().then(
+      ({ quota, access }) => {
+        dispatch({ type: "quota", quota });
+        dispatch({ type: "access", access });
+      },
       () => {}
     );
     return () => abort.current?.abort();
@@ -47,13 +46,10 @@ export function useChat(client: ChatClient = getChatClient()) {
           return;
         }
         // O servidor decide quando o teste único acabou: relê o estado depois de cada resposta.
-        const quota = await client.quota().catch(() => undefined);
-        if (quota !== undefined) {
-          dispatch({ type: "quota", quota });
-        }
-        const access = await client.access().catch(() => undefined);
-        if (access !== undefined) {
-          dispatch({ type: "access", access });
+        const next = await client.state().catch(() => undefined);
+        if (next !== undefined) {
+          dispatch({ type: "quota", quota: next.quota });
+          dispatch({ type: "access", access: next.access });
         }
       } catch {
         if (!ctl.signal.aborted) {
@@ -120,5 +116,17 @@ export function useChat(client: ChatClient = getChatClient()) {
     [client]
   );
 
-  return { state, retryAt, reset, busy, exhausted, trialUsed, send, retry, decide, rate };
+  return {
+    canConfirm: client.canConfirm,
+    state,
+    retryAt,
+    reset,
+    busy,
+    exhausted,
+    trialUsed,
+    send,
+    retry,
+    decide,
+    rate,
+  };
 }
