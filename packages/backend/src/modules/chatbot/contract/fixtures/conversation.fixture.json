@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "text": "Procure fones bluetooth baratos",
+      "sources": [],
+      "createdAt": "2026-12-11T10:00:00.000Z"
+    },
+    {
+      "role": "assistant",
+      "text": "Encontrei opções. Quer que eu gere um anúncio para a primeira?",
+      "sources": [
+        {
+          "kind": "product",
+          "id": "6f1c1a52-3b7e-4c1d-9a8e-2d5b7c9e0a11",
+          "label": "Fone Bluetooth X"
+        }
+      ],
+      "createdAt": "2026-12-11T10:00:05.000Z"
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "pesquisar_produto",
+      "params": { "query": "fones bluetooth", "marketplace": "shopee" }
+    }
+  ],
+  "stream": [
+    { "type": "tool", "name": "pesquisar_produto", "status": "started" },
+    { "type": "tool", "name": "pesquisar_produto", "status": "done" },
+    { "type": "text", "delta": "Encontrei opções. " },
+    {
+      "type": "proposed_action",
+      "actionId": "0b8f4d2e-7a31-4e6c-8d15-9c3a1f7e2b44",
+      "tool": "gerar_anuncio",
+      "params": { "productId": "6f1c1a52-3b7e-4c1d-9a8e-2d5b7c9e0a11" }
+    },
+    { "type": "end" }
+  ]
+}
