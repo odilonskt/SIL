@@ -65,6 +65,8 @@ describe('ChannelSignatureService', () => {
         data: {
           userId: 'user-1',
           body: 'Siga @minhaloja',
+          brandName: null,
+          brandLink: null,
           connectionId: null,
           platform: 'TELEGRAM',
         },
@@ -133,6 +135,118 @@ describe('ChannelSignatureService', () => {
       prisma.channelSignature.deleteMany.mockResolvedValue({ count: 0 });
 
       await expect(service.remove('user-2', 's1')).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('marca (brandName, brandLink, rodapé) — add-group-message-branding', () => {
+    const ok = { body: 'Ofertas todo dia', platform: 'TELEGRAM' as const };
+
+    it('salva marca completa com userId do chamador', async () => {
+      prisma.channelSignature.create.mockResolvedValue({ id: 's1' });
+      await service.create('user-1', {
+        ...ok,
+        brandName: 'Loja da Ana',
+        brandLink: 'https://t.me/lojadaana',
+      });
+      expect(prisma.channelSignature.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId: 'user-1',
+          brandName: 'Loja da Ana',
+          brandLink: 'https://t.me/lojadaana',
+        }),
+      });
+    });
+
+    it.each([
+      ['link http', { brandLink: 'http://loja.com' }],
+      ['link javascript', { brandLink: 'javascript:alert(1)' }],
+      ['link com credencial', { brandLink: 'https://user:senha@loja.com' }],
+      ['link com espaço', { brandLink: 'https://loja.com/a b' }],
+      ['link acima de 200', { brandLink: `https://loja.com/${'a'.repeat(200)}` }],
+      ['nome acima de 60', { brandName: 'a'.repeat(61) }],
+      ['nome com quebra de linha', { brandName: 'Loja\nAna' }],
+      ['nome com negrito', { brandName: '*Loja*' }],
+      ['rodapé acima de 300', { body: 'a'.repeat(301) }],
+      ['rodapé com controle', { body: 'oi\u0007' }],
+      ['rodapé com tag', { body: '<b>x</b>' }],
+      ['rodapé com link markdown', { body: '[texto](https://evil.com)' }],
+      ['nome com sobreposição bidi', { brandName: 'Loja\u202Eana' }],
+      ['nome com espaço de largura zero', { brandName: 'Lo\u200Bja' }],
+      ['rodapé com marca bidi', { body: 'oi\u200F' }],
+      ['link com largura zero', { brandLink: 'https://loja.com/\u200Ba' }],
+    ])('400 e nada salvo: %s', async (_nome, extra) => {
+      await expect(service.create('user-1', { ...ok, ...extra })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.channelSignature.create).not.toHaveBeenCalled();
+    });
+
+    it('aceita rodapé com exatos 300 caracteres e quebra de linha', async () => {
+      prisma.channelSignature.create.mockResolvedValue({ id: 's1' });
+      await service.create('user-1', { ...ok, body: 'a'.repeat(299) + '\n' });
+      expect(prisma.channelSignature.create).toHaveBeenCalled();
+    });
+
+    it('update de assinatura alheia: 404 e valida a marca', async () => {
+      prisma.channelSignature.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.update('user-1', 'x', { body: 'ok', brandLink: 'https://a.com' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.update('user-1', 'x', { body: 'ok', brandLink: 'http://a.com' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('resolveForTarget monta nome, link e rodapé numa string', async () => {
+      prisma.channelSignature.findFirst.mockResolvedValue({
+        body: 'Ofertas todo dia',
+        brandName: 'Loja da Ana',
+        brandLink: 'https://t.me/lojadaana',
+      });
+      await expect(service.resolveForTarget('user-1', { platform: 'TELEGRAM' })).resolves.toBe(
+        'Loja da Ana\nhttps://t.me/lojadaana\nOfertas todo dia',
+      );
+    });
+
+    it('resolveForTarget falha fechado se a marca gravada é inválida', async () => {
+      prisma.channelSignature.findFirst.mockResolvedValue({
+        body: 'ok',
+        brandName: null,
+        brandLink: 'http://velho.com',
+      });
+      await expect(
+        service.resolveForTarget('user-1', { platform: 'TELEGRAM' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('rodapé antigo continua publicando', () => {
+    it('resolveForTarget não aplica a regra nova de formatação a um rodapé já gravado', async () => {
+      prisma.channelSignature.findFirst.mockResolvedValue({
+        body: 'Siga @minha_loja *ofertas*',
+        brandName: null,
+        brandLink: null,
+      });
+      await expect(service.resolveForTarget('user-1', { platform: 'TELEGRAM' })).resolves.toBe(
+        'Siga @minha_loja *ofertas*',
+      );
+    });
+
+    it('mas a gravação (create) do mesmo texto é recusada', async () => {
+      await expect(
+        service.create('user-1', { body: 'Siga @minha_loja', platform: 'TELEGRAM' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('resolveForTarget ainda recusa variável proibida no rodapé gravado', async () => {
+      prisma.channelSignature.findFirst.mockResolvedValue({
+        body: 'compre {link}',
+        brandName: null,
+        brandLink: null,
+      });
+      await expect(
+        service.resolveForTarget('user-1', { platform: 'TELEGRAM' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

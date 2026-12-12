@@ -1199,5 +1199,39 @@
       "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up).",
       "content": "The same text is not sent twice to the same group within {hours} hours, nor to more than {groups} groups within {minutes} minutes. Vary your message."
     }
+  },
+  "ChannelSignature": {
+    "title": "Brand on messages",
+    "description": "Name, link and footer shown at the end of messages published to the chosen channel. Do not use the affiliate link or prices here: they come from the post.",
+    "platform": "Channel",
+    "brandName": "Brand name (optional)",
+    "brandNameHint": "Up to {max} characters, no * _ ~ ` < > [ ].",
+    "brandLink": "Brand link (optional)",
+    "brandLinkHint": "https:// only, up to {max} characters. This is your channel link, not the affiliate link.",
+    "footer": "Footer",
+    "footerHint": "Up to {max} characters, no * _ ~ ` < > [ ] and no '{link}' or price variables.",
+    "counter": "{count} of {max}",
+    "previewTitle": "Final message preview",
+    "previewEmpty": "Fill in the footer to see the preview.",
+    "save": "Save brand",
+    "saving": "Saving...",
+    "saved": "Brand saved.",
+    "loadError": "Could not load this channel's brand.",
+    "retry": "Try again",
+    "saveError": "Could not save the brand.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "Write the footer.",
+      "tooLong": "Over the maximum length.",
+      "control": "Do not use line breaks or control characters here.",
+      "formatting": "Remove * _ ~ ` < > [ ] (channel formatting).",
+      "linkInvalid": "Use a valid https:// link, with no spaces and up to 200 characters.",
+      "linkCredentials": "The link cannot contain a user or password.",
+      "forbiddenVariable": "The footer cannot contain '{link}' or price variables."
+    }
   }
 }

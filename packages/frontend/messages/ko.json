@@ -1199,5 +1199,39 @@
       "warmup": "새 번호: 처음 {days}일 동안 하루 최대 {count}건(워밍업).",
       "content": "같은 문구는 {hours}시간 안에 같은 그룹으로 두 번 보내지 않으며, {minutes}분 안에 {groups}개를 넘는 그룹으로도 보내지 않습니다. 메시지를 다양하게 바꿔 주세요."
     }
+  },
+  "ChannelSignature": {
+    "title": "메시지 브랜드",
+    "description": "선택한 채널에 게시되는 메시지 끝에 표시되는 이름, 링크, 푸터입니다. 제휴 링크와 가격은 여기에 쓰지 마세요(게시물에서 가져옵니다).",
+    "platform": "채널",
+    "brandName": "브랜드 이름(선택)",
+    "brandNameHint": "최대 {max}자, * _ ~ ` < > [ ] 사용 불가.",
+    "brandLink": "브랜드 링크(선택)",
+    "brandLinkHint": "https:// 만 가능, 최대 {max}자. 제휴 링크가 아니라 내 채널 링크입니다.",
+    "footer": "푸터",
+    "footerHint": "최대 {max}자, * _ ~ ` < > [ ] 와 '{link}'·가격 변수는 사용 불가.",
+    "counter": "{count} / {max}",
+    "previewTitle": "최종 메시지 미리보기",
+    "previewEmpty": "푸터를 입력하면 미리보기가 표시됩니다.",
+    "save": "브랜드 저장",
+    "saving": "저장 중...",
+    "saved": "브랜드를 저장했습니다.",
+    "loadError": "이 채널의 브랜드를 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "saveError": "브랜드를 저장하지 못했습니다.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "푸터를 입력하세요.",
+      "tooLong": "최대 길이를 초과했습니다.",
+      "control": "줄바꿈이나 제어 문자는 사용할 수 없습니다.",
+      "formatting": "* _ ~ ` < > [ ] 를 제거하세요(채널 서식).",
+      "linkInvalid": "공백 없이 200자 이내의 올바른 https:// 링크를 사용하세요.",
+      "linkCredentials": "링크에 사용자 이름이나 비밀번호를 넣을 수 없습니다.",
+      "forbiddenVariable": "푸터에 '{link}' 나 가격 변수를 넣을 수 없습니다."
+    }
   }
 }

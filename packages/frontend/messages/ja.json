@@ -1199,5 +1199,39 @@
       "warmup": "新しい番号:最初の{days}日間は1日あたり最大{count}件まで(ウォームアップ)。",
       "content": "同じ文面は、同じグループに{hours}時間以内に2回送られず、{minutes}分以内に{groups}グループを超えても送られません。メッセージに変化をつけてください。"
     }
+  },
+  "ChannelSignature": {
+    "title": "メッセージのブランド表記",
+    "description": "選択したチャンネルに投稿するメッセージの末尾に表示される名前、リンク、フッターです。アフィリエイトリンクや価格はここに入れないでください(投稿から入ります)。",
+    "platform": "チャンネル",
+    "brandName": "ブランド名(任意)",
+    "brandNameHint": "{max}文字まで。* _ ~ ` < > [ ] は使えません。",
+    "brandLink": "ブランドのリンク(任意)",
+    "brandLinkHint": "https:// のみ、{max}文字まで。アフィリエイトリンクではなく、あなたのチャンネルのリンクです。",
+    "footer": "フッター",
+    "footerHint": "{max}文字まで。* _ ~ ` < > [ ] と '{link}'・価格の変数は使えません。",
+    "counter": "{count} / {max}",
+    "previewTitle": "最終メッセージのプレビュー",
+    "previewEmpty": "フッターを入力するとプレビューが表示されます。",
+    "save": "ブランドを保存",
+    "saving": "保存中...",
+    "saved": "ブランドを保存しました。",
+    "loadError": "このチャンネルのブランドを読み込めませんでした。",
+    "retry": "再試行",
+    "saveError": "ブランドを保存できませんでした。",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "フッターを入力してください。",
+      "tooLong": "最大文字数を超えています。",
+      "control": "改行や制御文字は使えません。",
+      "formatting": "* _ ~ ` < > [ ] を削除してください(チャンネルの書式)。",
+      "linkInvalid": "スペースなし、200文字以内の有効な https:// リンクを使ってください。",
+      "linkCredentials": "リンクにユーザー名やパスワードを含められません。",
+      "forbiddenVariable": "フッターに '{link}' や価格の変数は使えません。"
+    }
   }
 }
