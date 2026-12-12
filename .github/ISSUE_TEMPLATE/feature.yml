@@ -1,0 +1,99 @@
+name: Funcionalidade
+description: Nova funcionalidade ou melhoria, com validação, segurança e (se houver) tratamento de IA.
+title: "[feat] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Escopo do MVP: `docs/MVP_BACKLOG.md`. Regras de negócio: `docs/business-rules/`. Nunca prometa venda ou comissão.
+  - type: textarea
+    id: why
+    attributes:
+      label: Por quê
+      description: O problema do usuário ou do time, em 2-3 frases.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que muda (escopo)
+      description: Comportamento esperado depois da tarefa.
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Versão
+      options:
+        - v1 (MVP, label mvp)
+        - v1.1
+        - v2
+        - v3
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      multiple: true
+      options:
+        - backend
+        - frontend
+        - infra
+        - docs
+    validations:
+      required: true
+  - type: input
+    id: br
+    attributes:
+      label: BR- aplicável
+      description: ID da regra em `docs/business-rules/` (ex. BR-MON-006), ou "nenhuma".
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      description: Cada item deve ser verificável por um comando, requisição ou passo no navegador.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: validate
+    attributes:
+      label: Como validar
+      description: Comando de teste, endpoint ou passo no navegador, e o resultado esperado.
+      placeholder: "yarn --cwd packages/backend test --testPathPatterns=foo  ->  N passed. POST /api/v1/x sem papel -> 403."
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Validação de entrada
+      description: Campos, limites, formatos, erro esperado (400) e onde valida (DTO, Zod, cliente). "Sem entrada" se não houver.
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Segurança
+      options:
+        - label: "Papel e ownership checados no servidor (`where: { userId }`), nunca confiando no cliente"
+        - label: Nenhum segredo em log, resposta ou nesta issue
+        - label: Rate limit definido (ou rota herda o global)
+        - label: Dados pessoais tratados conforme LGPD (base, retenção, exclusão)
+        - label: URL informada pelo usuário passa pela guarda de saída (SSRF)
+        - label: Não se aplica (explique em "O que muda")
+  - type: textarea
+    id: ai
+    attributes:
+      label: Tratamento de IA (só se a tarefa chama um modelo)
+      description: |
+        Prompt-injection e saneamento do texto do usuário; saída validada (schema); limite de tokens e cota por plano;
+        custo estimado; falha do provedor com mensagem genérica e retry; o que NÃO vai ao modelo (segredos, dados
+        pessoais de terceiros); eval ou teste que prova.
+  - type: textarea
+    id: out
+    attributes:
+      label: Fora do escopo

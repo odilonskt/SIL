@@ -1,0 +1,94 @@
+name: Bug
+description: Algo não funciona como o esperado. Inclui como reproduzir e como validar a correção.
+title: "[bug] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Não cole segredos, tokens ou dados pessoais. Falha de segurança: não abra issue pública, avise o responsável.
+  - type: textarea
+    id: why
+    attributes:
+      label: Por quê (impacto)
+      description: Quem é afetado e o que perde.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que muda (escopo da correção)
+      description: Passos para reproduzir, resultado obtido e esperado.
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Versão
+      options:
+        - v1 (MVP, label mvp)
+        - v1.1
+        - v2
+        - v3
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      multiple: true
+      options:
+        - backend
+        - frontend
+        - infra
+        - docs
+    validations:
+      required: true
+  - type: input
+    id: br
+    attributes:
+      label: BR- aplicável
+      description: ID em `docs/business-rules/`, ou "nenhuma".
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      value: |
+        - [ ] O passo que falhava agora dá o resultado esperado
+        - [ ] Teste de regressão cobre o caso
+    validations:
+      required: true
+  - type: textarea
+    id: validate
+    attributes:
+      label: Como validar
+      description: Comando de teste, endpoint ou passo no navegador, e o resultado esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Validação de entrada
+      description: A entrada inválida que causa o bug, o erro esperado (400) e onde valida (DTO, Zod, cliente).
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Segurança
+      options:
+        - label: Papel e ownership checados no servidor
+        - label: Nenhum segredo em log, resposta ou nesta issue
+        - label: Rate limit definido (ou rota herda o global)
+        - label: Dados pessoais tratados conforme LGPD
+        - label: URL do usuário passa pela guarda de saída (SSRF)
+        - label: Não se aplica
+  - type: textarea
+    id: ai
+    attributes:
+      label: Tratamento de IA (só se o bug envolve chamada a modelo)
+      description: Prompt-injection, saneamento, saída validada, limite de tokens e cota, falha do provedor, o que NÃO vai ao modelo, eval.
+  - type: textarea
+    id: out
+    attributes:
+      label: Fora do escopo
