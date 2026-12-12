@@ -55,6 +55,23 @@ describe("validateSignature", () => {
     }
   );
 
+  it.each([
+    ["nome", { brandName: "Loja\u202Eana" }, "brandName"],
+    ["nome", { brandName: "Lo\u200Bja" }, "brandName"],
+    ["rodapé", { body: "oi\u200F" }, "body"],
+    ["link", { brandLink: "https://loja.com/\u200Ba" }, "brandLink"],
+  ])("recusa caractere invisível/bidi no %s", (_campo, extra, key) => {
+    expect(
+      validateSignature({ ...ok, ...extra })[key as "brandName" | "body" | "brandLink"]
+    ).toBeDefined();
+  });
+
+  it("aceita emoji composto (ZWJ) no nome", () => {
+    expect(
+      validateSignature({ ...ok, brandName: "Família 👨\u200D👩\u200D👧" }).brandName
+    ).toBeUndefined();
+  });
+
   it("recusa quebra de linha no nome, mas aceita no rodapé", () => {
     expect(validateSignature({ ...ok, brandName: "a\nb" }).brandName).toBe("control");
     expect(validateSignature({ ...ok, body: "linha 1\nlinha 2" }).body).toBeUndefined();

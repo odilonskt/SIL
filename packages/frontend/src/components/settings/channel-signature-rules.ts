@@ -22,9 +22,10 @@ export interface SignatureFields {
 export type SignatureErrors = Partial<Record<keyof SignatureFields, SignatureError>>;
 
 const FORMATTING_CHARS = /[*_~`<>[\]]/;
-// Controle exceto \n (o rodapé pode ter várias linhas).
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u0009\u000B-\u001F\u007F]/;
+// Controle exceto \n, mais invisíveis que reordenam ou escondem o texto (igual ao backend; ZWJ/ZWNJ ficam de fora por causa dos emojis).
+const CONTROL_CHARS =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u00AD\u200B\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]/;
 const FORBIDDEN_VARIABLES = new Set(["link", "preco", "preco_original", "desconto"]);
 
 function checkText(value: string, max: number, singleLine: boolean): SignatureError | undefined {
@@ -47,7 +48,12 @@ function checkLink(link: string): SignatureError | undefined {
   } catch {
     return "linkInvalid";
   }
-  if (link.length > BRAND_LINK_MAX || /\s/.test(link) || url.protocol !== "https:") {
+  if (
+    link.length > BRAND_LINK_MAX ||
+    /\s/.test(link) ||
+    CONTROL_CHARS.test(link) ||
+    url.protocol !== "https:"
+  ) {
     return "linkInvalid";
   }
   if (url.username || url.password) {
