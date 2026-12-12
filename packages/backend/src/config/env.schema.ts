@@ -28,8 +28,9 @@ const envObjectSchema = z.object({
     .optional(),
   // Chave do HMAC que pseudonimiza e-mail em log e em jobId da fila (`hashRecipient`, #809). Separada das demais:
   // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
+  // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
   LOG_PII_HMAC_KEY: z.preprocess(
-    (v) => (v === '' ? undefined : v),
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
     z
       .string()
       .refine(

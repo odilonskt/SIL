@@ -37,9 +37,9 @@ describe('validateEnv', () => {
       const key = 'k'.repeat(32);
       expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: key }).LOG_PII_HMAC_KEY).toBe(key);
     });
-    it('string vazia vale como ausente (obrigatória em production, ok em test)', () => {
-      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: '' })).toThrow(/obrigatório/);
-      expect(() => validateEnv({ ...base, LOG_PII_HMAC_KEY: '' })).not.toThrow();
+    it('vazia (como no .env.example) vale como ausente: passa em dev, recusada em production', () => {
+      expect(() => validateEnv({ ...withoutKey, LOG_PII_HMAC_KEY: '' })).not.toThrow();
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: '' })).toThrow(/LOG_PII_HMAC_KEY/);
     });
     it('opcional em test/development', () => {
       expect(() => validateEnv({ ...base })).not.toThrow();
