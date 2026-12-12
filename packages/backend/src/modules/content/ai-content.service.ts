@@ -8,6 +8,7 @@ import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { getChannelCharLimit } from './channel-char-limits';
 import { AI_TONES, GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
+import { fetchWithTimeout } from '../shared/http/fetch-with-timeout';
 import { languageNameFor } from './utils/ai-locales';
 import {
   exceedsCharLimit,
@@ -209,25 +210,40 @@ export class AiContentService {
       throw new BadRequestException('Serviço de geração indisponível no momento');
     }
 
+    // Um prazo só para a chamada inteira: fetchWithTimeout solta o timer ao receber os cabeçalhos, então o corpo
+    // (`res.json()`) seria ilimitado sem isto.
+    const deadline = new AbortController();
+    const timer = setTimeout(
+      () => deadline.abort(new Error('tempo limite do provedor')),
+      this.config.get<number>('AI_TIMEOUT_MS', 20000),
+    );
+    const expired = new Promise<never>((_, reject) =>
+      deadline.signal.addEventListener('abort', () => reject(deadline.signal.reason), {
+        once: true,
+      }),
+    );
+    expired.catch(() => undefined);
+
     try {
       // Gemini via REST (generateContent); fetch nativo evita dependência nova. A chave vai no cabeçalho, não na URL.
       // Sem retentativa: retentativa é cobrada e prolongaria a trava do usuário.
       const model = this.config.get<string>('GEMINI_CONTENT_MODEL', 'gemini-3.5-flash-lite');
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          signal: AbortSignal.timeout(this.config.get<number>('AI_TIMEOUT_MS', 20000)),
+          signal: deadline.signal,
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: this.buildSystemPrompt(dto, charLimit) }] },
             contents: [{ role: 'user', parts: [{ text: this.buildUserPrompt(product, dto) }] }],
             generationConfig: { maxOutputTokens: this.config.get<number>('AI_MAX_TOKENS', 512) },
           }),
         },
+        this.config.get<number>('AI_TIMEOUT_MS', 20000),
       );
       if (!res.ok) throw new Error(`gemini http ${res.status}`);
-      const data = (await res.json()) as {
+      const data = (await Promise.race([res.json(), expired])) as {
         candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
         usageMetadata?: {
           promptTokenCount?: number;
@@ -269,6 +285,8 @@ export class AiContentService {
         'provider_error',
       );
       throw new BadRequestException('Serviço de geração indisponível no momento');
+    } finally {
+      clearTimeout(timer);
     }
   }
 

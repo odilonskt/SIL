@@ -1,7 +1,8 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { OFFICIAL_API_HOSTS } from '../shared/http/fetch-with-timeout';
 import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -11,7 +12,8 @@ import { GenerateAiCopyDto } from './dto/generate-ai-copy.dto';
 // O provedor é o Gemini via fetch. O mock converte a chamada HTTP num objeto simples ({ model, system, messages })
 // para o `mockCreate` e a resposta de volta para o formato do Gemini, assim os casos abaixo seguem lendo o que foi enviado.
 const mockCreate = jest.fn();
-const fetchMock = jest.fn(async (url: string, init: RequestInit) => {
+const fetchMock = jest.fn(async (input: string | URL, init: RequestInit) => {
+  const url = String(input);
   const body = JSON.parse(String(init.body));
   const r = await mockCreate({
     url,
@@ -117,10 +119,56 @@ describe('AiContentService', () => {
     it('chama a API do Gemini com a chave no cabeçalho, nunca na URL', async () => {
       await service.generateCopyVariations('u1', baseDto());
 
-      const [url, init] = fetchMock.mock.calls[0];
+      const [input, init] = fetchMock.mock.calls[0];
+      const url = String(input);
       expect(url).toContain('generativelanguage.googleapis.com');
       expect(url).not.toContain('key');
       expect((init as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'key' });
+    });
+
+    it('host do Gemini está na lista oficial: https sem credencial e sem porta', async () => {
+      await service.generateCopyVariations('u1', baseDto());
+      const url = new URL(String(fetchMock.mock.calls[0][0]));
+      expect(url.protocol).toBe('https:');
+      expect(OFFICIAL_API_HOSTS.has(url.hostname)).toBe(true);
+    });
+
+    it('cabeçalhos chegam e o corpo nunca termina: falha no prazo de AI_TIMEOUT_MS, como provider_error', async () => {
+      jest.useFakeTimers();
+      try {
+        fetchMock.mockResolvedValueOnce({
+          ok: true,
+          json: () => new Promise(() => undefined),
+        } as unknown as Response);
+        const result = service.generateCopyVariations('u1', baseDto()).catch((e: Error) => e);
+        await jest.advanceTimersByTimeAsync(20000);
+        const err = await result;
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as Error).message).toBe('Serviço de geração indisponível no momento');
+        expect(prisma.aiGeneration.create.mock.calls[0][0].data).toMatchObject({
+          result: 'provider_error',
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('falha de rede com a chave na mensagem: log e erro ao chamador sem a chave nem a URL', async () => {
+      const logged: string[] = [];
+      const spy = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation((m: unknown) => void logged.push(String(m)));
+      fetchMock.mockRejectedValueOnce(
+        new Error('fetch failed https://generativelanguage.googleapis.com/v1beta/x?key=SEGREDO'),
+      );
+      const err = await service.generateCopyVariations('u1', baseDto()).catch((e: Error) => e);
+      spy.mockRestore();
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(logged.length).toBeGreaterThan(0);
+      for (const text of [...logged, (err as Error).message]) {
+        expect(text).not.toContain('SEGREDO');
+        expect(text).not.toContain('googleapis.com');
+      }
     });
   });
 

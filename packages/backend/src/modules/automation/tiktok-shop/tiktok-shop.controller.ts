@@ -1,4 +1,13 @@
-import { Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
@@ -25,6 +34,9 @@ export class TikTokShopController {
   @Public()
   @Get('callback')
   async callback(@Query('code') code: string, @Query('state') state: string, @Res() res: Response) {
+    if (typeof code !== 'string' || !code || typeof state !== 'string' || !state) {
+      throw new BadRequestException('Parâmetros code e state são obrigatórios');
+    }
     const { frontendRedirect } = await this.service.handleCallback(code, state);
     return res.redirect(frontendRedirect);
   }

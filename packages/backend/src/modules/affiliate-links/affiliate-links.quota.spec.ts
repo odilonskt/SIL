@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AffiliateLinksService } from './affiliate-links.service';
 
 describe('AffiliateLinksService.create: cota atômica (#63)', () => {
@@ -7,6 +7,7 @@ describe('AffiliateLinksService.create: cota atômica (#63)', () => {
     $executeRaw: jest.Mock;
     $transaction: jest.Mock;
     affiliateLink: { create: jest.Mock };
+    product: { findUnique: jest.Mock };
     auditLog: { create: jest.Mock };
   };
   let planAccess: { assertCanGenerateAffiliateLink: jest.Mock };
@@ -21,6 +22,7 @@ describe('AffiliateLinksService.create: cota atômica (#63)', () => {
         create: jest.fn().mockResolvedValue({ id: 'l1', generatedUrl: 'https://g' }),
       },
       auditLog: { create: jest.fn() },
+      product: { findUnique: jest.fn().mockResolvedValue({ id: 'p1' }) },
     };
     planAccess = { assertCanGenerateAffiliateLink: jest.fn().mockResolvedValue(undefined) };
     provider = {
@@ -37,6 +39,14 @@ describe('AffiliateLinksService.create: cota atômica (#63)', () => {
   });
 
   const order = (mock: jest.Mock, n = 0) => mock.mock.invocationCallOrder[n];
+
+  it('productId inexistente: 404 antes de chamar o provedor (#927)', async () => {
+    prisma.product.findUnique.mockResolvedValue(null);
+    await expect(
+      service.create('user-1', { ...(dto as object), productId: 'x' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(provider.generateAffiliateLink).not.toHaveBeenCalled();
+  });
 
   it('checa antes do provedor e recontagem sob trava própria, na transação do create', async () => {
     await service.create('user-1', dto);
