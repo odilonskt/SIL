@@ -18,7 +18,9 @@ ou endosso. A logo do SIL tem regras próprias em `../LOGO_ACCESSIBILITY_GUIDE.m
 ## Regra para arquivo novo
 
 1. Baixe o arquivo **da página oficial de marca ou de imprensa da empresa** e confira as diretrizes de uso dela.
-2. SVG sem `<script`, atributos `on*=`, `foreignObject` ou `href` para outro domínio. Qualquer arquivo até 200 KB.
+2. SVG sem `<script`, atributos `on*=` ou `foreignObject`. `href` só aponta para âncora local (`#id`) ou imagem PNG,
+   JPEG, GIF ou WebP embutida (`data:`), conferido depois de decodificar entidades como `&#47;`. Qualquer arquivo até
+   200 KB.
 3. Salve em `marketplaces/` ou `channels/` com o nome da empresa em minúsculas e hífens.
 4. Aponte o arquivo no mapa (`brand-logos.ts`) e registre a origem na tabela abaixo.
 
