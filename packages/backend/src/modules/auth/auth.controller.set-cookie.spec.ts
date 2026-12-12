@@ -119,7 +119,7 @@ describe('AuthController: Set-Cookie de login e OAuth (#809)', () => {
     expect(cookie).not.toContain(JWT.split('.')[0]!);
   });
 
-  it('2fa/login abre o cookie lacrado e também aceita o formato antigo (JWT em claro) na transição', async () => {
+  it('2fa/login abre o cookie lacrado e não aceita mais o formato antigo (JWT em claro)', async () => {
     await boot('production');
     authService.oauthLogin.mockResolvedValue({ requires2FA: true, pendingToken: PENDING });
     authService.completeTwoFactorLogin.mockResolvedValue({ user: { id: 'u1' }, access_token: JWT });
@@ -137,10 +137,7 @@ describe('AuthController: Set-Cookie de login e OAuth (#809)', () => {
       .set('Cookie', `oauth_2fa_pending=${PENDING}`)
       .send({ code: '123456' });
 
-    expect(authService.completeTwoFactorLogin.mock.calls.map((c) => c[0])).toEqual([
-      PENDING,
-      PENDING,
-    ]);
+    expect(authService.completeTwoFactorLogin.mock.calls.map((c) => c[0])).toEqual([PENDING, '']);
   });
 
   it('cookie adulterado não vira pendingToken válido (chega ao serviço só como lixo, que o verify recusa)', async () => {
