@@ -7,54 +7,25 @@ Duas branches protegidas, as mesmas regras de PR e checks nas duas:
 - `main`: só aceita PR de `release/*` e `hotfix/*` (produção).
 - `develop`: integração; aceita `feat/*`, `feature/*`, `fix/*`, `bugfix/*`, `chore/*`, `docs/*`, `ci/*`, `refactor/*`,
   `test/*`, `perf/*`, `build/*`, `style/*`, `ai/*` e o back-merge de `release/*` e `hotfix/*`.
-- Check obrigatório em ambas, além da lista abaixo: **Fluxo de branches** (job `branch-flow` em `pr-validation.yml`).
-- Ative a proteção só depois de criar `develop`; antes disso o check bloqueia PRs de feature para `main`.
+- O job `branch-flow` (`pr-validation.yml`) faz parte do check **Validação de PR**, obrigatório nas duas.
 
-Para configurar a proteção da branch `main`, execute os seguintes comandos:
+## Ruleset ativo (fonte da verdade: `.github/rulesets/protect-main-develop.json`)
 
-## Via GitHub CLI
+Vale para `main` e `develop`, sem bypass: exige PR, bloqueia force push e deleção, resolve conversas antes do merge e
+exige os checks **Validação de PR** (agrega Fluxo de branches, Versão do Node, Lint, Type Check, Testes e Build) e
+**Análise CodeQL**. Sem aprovação mínima de review (um mantenedor só): suba para 1 quando houver mais gente.
+Os workflows de IA (Portão Gemini, Evals) continuam rodando e não são exigidos: ficam "skipped" em PR de fork ou
+rascunho e travariam o merge.
+
+Reaplicar ou alterar (precisa de admin; o `PUT` substitui o ruleset de mesmo nome):
 
 ```bash
-# Exigir reviews antes de merge
-gh repo rule create \
-  --branch main \
-  --require-review-count 1 \
-  --require-code-owner-review
-
-# Exigir que todos os testes passem
-gh repo rule create \
-  --branch main \
-  --require-status-checks "Validação de PR" "Lint" "Type Check" "Testes" "Evals (IA)" "Build" "Análise CodeQL"
-
-# Desabilitar force push
-gh repo rule create \
-  --branch main \
-  --no-force-push
+id=$(gh api repos/:owner/:repo/rulesets --jq '.[] | select(.name=="protect-main-develop") | .id')
+gh api -X PUT repos/:owner/:repo/rulesets/$id --input .github/rulesets/protect-main-develop.json
 ```
 
-## Via Web (GitHub)
-
-1. Acesse: **Settings** → **Branches**
-2. Clique em **Add rule** e configure para a branch `main`:
-   - ✅ Require a pull request before merging
-     - ☑️ Require approvals (mínimo 1)
-     - ☑️ Require review from Code Owners
-     - ☑️ Dismiss stale pull request approvals
-   - ✅ Require status checks to pass
-     - Fluxo de branches
-     - Validação de PR
-     - Lint
-     - Type Check
-     - Testes
-     - Build
-     - Análise CodeQL
-   - ✅ Require branches to be up to date
-   - ✅ Require conversation resolution
-   - ✅ Require code owner reviews
-   - ✅ Require deployment to succeed on the following environments
-   - ✅ Restrict who can push to matching branches
-
-3. Clique em **Create**
+Por que importa: o front na Cloudflare Pages e o `deploy.yml` publicam a cada push na `main`. Sem o ruleset, um push
+sem CI iria direto para produção.
 
 ## Configuração Alternativa via Terraform
 
