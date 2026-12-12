@@ -158,6 +158,12 @@ describe('SocialConnectionsService.delete (#70)', () => {
       expect(String((error as Error).message)).not.toMatch(/SEGREDO|chat not found/);
     });
 
+    it('getMe sem id do bot: recusa em vez de pular a checagem de admin', async () => {
+      const { result, prisma } = await run('-1001', [json({ result: { first_name: 'Bot' } })]);
+      await expect(result).rejects.toThrow(/Resposta inesperada/);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
     it('chat privado: só confere que o bot alcança o chat (getChat)', async () => {
       const { result, fetchMock } = await run('555', [me, json({ result: { id: 555 } })]);
       await result;

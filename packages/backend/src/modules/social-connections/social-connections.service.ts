@@ -206,6 +206,9 @@ export class SocialConnectionsService {
 
     const data = (await response.json()) as { result?: { id?: number; first_name?: string } };
     const botId = data.result?.id;
+    if (typeof botId !== 'number') {
+      return { success: false, error: 'Resposta inesperada do Telegram ao validar o bot.' };
+    }
 
     // Só o token válido não basta: sem estar no chat e ser admin, a publicação falharia depois. Mensagens fixas:
     // nunca repassam corpo da API nem o token.
@@ -213,7 +216,7 @@ export class SocialConnectionsService {
     // Chat privado (id positivo): não há "admin"; basta o bot alcançar o chat.
     const isPrivateChat = /^\d+$/.test(credential.chatId);
     const check = await fetchWithTimeout(
-      isPrivateChat || typeof botId !== 'number'
+      isPrivateChat
         ? `${api}/getChat?chat_id=${chatId}`
         : `${api}/getChatMember?chat_id=${chatId}&user_id=${botId}`,
     );
@@ -224,7 +227,7 @@ export class SocialConnectionsService {
           'O bot não encontrou o chat informado. Adicione o bot ao grupo ou canal e confira o ID.',
       };
     }
-    if (!isPrivateChat && typeof botId === 'number') {
+    if (!isPrivateChat) {
       const member = (await check.json().catch(() => ({}))) as { result?: { status?: string } };
       if (!['administrator', 'creator'].includes(member.result?.status ?? '')) {
         return {
