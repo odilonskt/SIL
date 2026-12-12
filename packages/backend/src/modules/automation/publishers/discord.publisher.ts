@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { CHANNEL_CHAR_LIMITS } from '../../content/channel-char-limits';
 import { isDiscordWebhookUrl } from '../../shared/http/egress-guard';
 import {
   hasId,
@@ -49,8 +50,10 @@ export class DiscordPublisher implements SocialPublisher {
       };
     }
 
+    // Acima de 4096 o Discord recusa o webhook inteiro com 400: corta antes de enviar.
+    const description = payload.message.slice(0, CHANNEL_CHAR_LIMITS.DISCORD);
     const embed = {
-      description: payload.message,
+      description,
       color: 0x5865f2,
       ...(payload.imageUrl && { image: { url: payload.imageUrl } }),
       timestamp: new Date().toISOString(),

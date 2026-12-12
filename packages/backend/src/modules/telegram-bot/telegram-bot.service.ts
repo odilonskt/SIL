@@ -23,7 +23,6 @@ const ATTEMPTS_WINDOW_S = 15 * 60;
 const LOCK_TTL_S = 60 * 60;
 const VINCULAR_LIMIT = 3;
 const VINCULAR_WINDOW_S = 60 * 60;
-const UPDATE_DEDUPE_TTL_S = 24 * 60 * 60;
 
 const LOCKED_MSG = 'Muitas tentativas. Tente novamente em 1 hora.';
 const UNAVAILABLE_MSG = 'Serviço temporariamente indisponível. Tente novamente em instantes.';
@@ -110,20 +109,7 @@ export class TelegramBotService {
       return;
     }
 
-    // Reentrega do mesmo update (retry do Telegram ou replay) não executa de novo.
-    // Falha aberta: o segredo do webhook é a barreira principal; sem Redis o bot segue de pé.
-    try {
-      const fresh = await this.redis.client.set(
-        `tg:update:${update.update_id}`,
-        '1',
-        'EX',
-        UPDATE_DEDUPE_TTL_S,
-        'NX',
-      );
-      if (fresh !== 'OK') return;
-    } catch (err) {
-      this.logger.warn(`Redis indisponível no dedupe de update: ${(err as Error).message}`);
-    }
+    // Dedupe de update_id fica só no controller (claimOnce + release em falha): uma chave, um lugar.
 
     // Identidade de quem mandou a mensagem (funciona igual em chat privado e
     // em grupo) — diferente do chat de resposta, que num grupo é o grupo
@@ -200,7 +186,8 @@ export class TelegramBotService {
           }
       }
     } catch (err) {
-      this.logger.error(`Erro processando update do Telegram: ${err}`);
+      // Só a mensagem: o objeto de erro inteiro pode carregar URL/corpo de requisição.
+      this.logger.error(`Erro processando update do Telegram: ${(err as Error).message}`);
       await this.telegram.sendMessage(
         replyChatId,
         'Ocorreu um erro inesperado. Tente novamente em instantes.',
