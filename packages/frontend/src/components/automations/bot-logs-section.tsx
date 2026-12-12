@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,7 +109,14 @@ export function BotLogsSection({ connections }: BotLogsSectionProps) {
               <li key={log.id} className="space-y-1 px-3 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{log.connection.label}</span>
-                  <Badge variant="outline">{PLATFORM_LABEL[log.connection.platform]}</Badge>
+                  <Badge variant="outline">
+                    <ChannelLogo
+                      platform={log.connection.platform}
+                      label={PLATFORM_LABEL[log.connection.platform]}
+                      size={16}
+                      withName
+                    />
+                  </Badge>
                   <Badge variant={log.status === "FAILED" ? "destructive" : "secondary"}>
                     {STATUS_LABEL[log.status]}
                   </Badge>

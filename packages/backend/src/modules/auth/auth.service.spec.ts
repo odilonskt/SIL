@@ -349,6 +349,27 @@ describe('AuthService', () => {
       expect(result.access_token).toBe('signed.jwt.token');
       expect(prisma.session.create).toHaveBeenCalledTimes(1);
     });
+
+    it('pendingToken é de uso único: reaproveitado (claimOnce=false) é recusado, sem abrir sessão (#809)', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(true);
+      redis.claimOnce.mockResolvedValue(false);
+
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '123456')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(redis.claimOnce).toHaveBeenCalledWith(
+        expect.stringMatching(/^auth:2fa-pending:[0-9a-f]{64}$/),
+        300,
+      );
+      expect(prisma.session.create).not.toHaveBeenCalled();
+    });
+
+    it('código errado não gasta o pendingToken (digitar errado não obriga a refazer o login)', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(false);
+
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow();
+      expect(redis.claimOnce).not.toHaveBeenCalled();
+    });
   });
 
   describe('register', () => {

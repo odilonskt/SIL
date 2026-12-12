@@ -23,6 +23,7 @@ const GROUPS_CACHE_MS = 10_000;
 /** Lote de mensagens do WhatsApp (`messages.upsert`), como o Baileys entrega. */
 export type MessagesUpsert = BaileysEventMap['messages.upsert'];
 export type MessagesListener = (event: MessagesUpsert) => void;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** Sem sessão aberta para este usuário (nunca pareou, saiu ou ainda conectando). */
 export class NotConnectedError extends Error {}
@@ -79,12 +80,26 @@ export class BaileysSessionManager {
 
   /** Registra (troca, se já houver) o ouvinte de mensagens do usuário. `false` se a sessão não está conectada. */
   async addMessageListener(userId: string, listener: MessagesListener): Promise<boolean> {
+    if (FORBIDDEN_KEYS.has(userId) || typeof listener !== 'function') {
+      return false;
+    }
     if (!(await this.status(userId)).connected) {
       this.messageListeners.delete(userId);
       return false;
     }
     this.messageListeners.set(userId, listener);
     return true;
+  }
+
+  /** Só chama o que é de fato uma função registrada para este `userId` (#811); chave de protótipo nunca vale. */
+  private dispatchMessages(userId: string, event: MessagesUpsert): void {
+    if (FORBIDDEN_KEYS.has(userId)) {
+      return;
+    }
+    const listener: unknown = this.messageListeners.get(userId);
+    if (typeof listener === 'function') {
+      (listener as MessagesListener)(event);
+    }
   }
 
   removeMessageListener(userId: string): void {
@@ -186,7 +201,7 @@ export class BaileysSessionManager {
     });
     session.sock = sock;
     sock.ev.on('creds.update', () => void saveCreds());
-    sock.ev.on('messages.upsert', (event) => this.messageListeners.get(userId)?.(event));
+    sock.ev.on('messages.upsert', (event) => this.dispatchMessages(userId, event));
     sock.ev.on('connection.update', (update) => {
       if (update.qr) {
         session.qr = update.qr;

@@ -27,15 +27,22 @@ export class TelegramApiClient {
       return;
     }
 
-    const response = await fetchWithTimeout(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        reply_to_message_id: options?.replyToMessageId,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetchWithTimeout(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          reply_to_message_id: options?.replyToMessageId,
+        }),
+      });
+    } catch {
+      // Mensagem fixa: o erro do fetch pode trazer a URL com o token do bot.
+      this.logger.error(`Falha de rede ao enviar mensagem pro Telegram (chat ${chatId}).`);
+      return;
+    }
 
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as TelegramSendMessageError;

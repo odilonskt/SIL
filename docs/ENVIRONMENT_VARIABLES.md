@@ -27,6 +27,7 @@ projeto-feedback-prod/
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
+| `LOG_PII_HMAC_KEY` | Chave (32+ bytes) do HMAC-SHA-256 que pseudonimiza e-mail em log e em `jobId` da fila (`hashRecipient`); obrigatória fora de development/test, separada das outras chaves. Trocar a chave muda todos os hashes (só afeta correlação de log e dedupe de jobs em voo) | `openssl rand -hex 32` |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco
@@ -59,7 +60,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `AI_CACHE_TTL_SECONDS` | Tempo em segundos que o texto de IA gerado fica em cache por usuário, produto e parâmetros (60 a 86400) | `3600` |
 | `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
-| `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |
+| `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto). **Ainda não implementado:** só está no schema, nenhum código lê. Orçamento combinado em 2026-12-11: R$ 50/mês no Gemini, aplicado à mão no Google Cloud (orçamento com alerta) | — (opcional) |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |

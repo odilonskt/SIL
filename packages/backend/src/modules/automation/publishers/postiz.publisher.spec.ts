@@ -1,5 +1,6 @@
 import { describePublisherContract } from '../../../__mocks__/publisher-contract';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { PostizPublisher } from './postiz.publisher';
 
 describePublisherContract(
@@ -45,6 +46,12 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
   beforeEach(() => {
     fetchSpy = jest.spyOn(global, 'fetch');
     lookupSpy = jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
   });
 
   afterEach(() => {
@@ -78,7 +85,7 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
     await expect(publish('https://postiz.example/public/v1')).resolves.toMatchObject({
       success: true,
     });
-    expect(fetchSpy.mock.calls[0][0]).toBe('https://postiz.example/public/v1/posts');
+    expect(String(fetchSpy.mock.calls[0][0])).toBe('https://postiz.example/public/v1/posts');
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
   });
 });

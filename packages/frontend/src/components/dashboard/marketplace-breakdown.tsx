@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
+
+// O recharts pesa no JS do painel e o gráfico só aparece depois que os dados chegam: carrega à parte,
+// com o mesmo esqueleto do estado de carregamento enquanto o arquivo baixa.
+const MarketplaceBarChart = dynamic(
+  () => import("./marketplace-bar-chart").then((m) => m.MarketplaceBarChart),
+  { loading: () => <Skeleton className="h-48 w-full" /> }
+);
 
 /**
  * Gráfico de cliques por marketplace
@@ -93,22 +100,7 @@ export function MarketplaceBreakdown() {
         <LiveRegion>{live}</LiveRegion>
         {/* O gráfico é decorativo para leitor de tela: a lista abaixo traz os mesmos números. */}
         <div aria-hidden="true">
-          <ResponsiveContainer width="100%" height={192}>
-            <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--muted)" />
-              <XAxis dataKey="marketplace" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
-              <YAxis width={40} allowDecimals={false} tick={{ fontSize: 12 }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--background)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "8px",
-                }}
-                formatter={(value) => [value, t("clicksLabel")]}
-              />
-              <Bar dataKey="cliques" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <MarketplaceBarChart data={data} clicksLabel={t("clicksLabel")} />
         </div>
 
         {/* Tabela de detalhes */}

@@ -50,12 +50,12 @@ const sampleCampaign = {
   intervalMinutes: 30,
   approvalMode: "AUTOMATIC",
   products: [],
-  connection: { platform: "TELEGRAM" },
+  connection: { platform: "TELEGRAM", isActive: true },
 };
 
-function respond(path: string): unknown {
+function respond(path: string, campaign: unknown = sampleCampaign): unknown {
   if (path === "/campaigns") {
-    return [sampleCampaign];
+    return [campaign];
   }
   return path === "/products" ? { products: [] } : [];
 }
@@ -82,5 +82,23 @@ describe("AutomationsPage menu de ações da campanha", () => {
     });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Editar" }));
     expect(await screen.findByText("Editando Campanha X")).toBeInTheDocument();
+  });
+});
+
+describe("AutomationsPage logo do canal da campanha", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])("conexão ativa=%s deixa o logo apagado=%s", async (isActive, muted) => {
+    const campaign = { ...sampleCampaign, connection: { platform: "TELEGRAM", isActive } };
+    mockedApi.get.mockImplementation((path: string) =>
+      Promise.resolve({ data: respond(path, campaign) })
+    );
+    const { container } = renderWithIntl(<AutomationsPage />);
+
+    expect(await screen.findByText("Telegram")).toBeInTheDocument();
+    expect(container.querySelector("[data-muted]") !== null).toBe(muted);
   });
 });

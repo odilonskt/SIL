@@ -95,10 +95,11 @@ jobs:
         env:
           SUBNETS: ${{ vars.ECS_SUBNETS }}
           SG: ${{ vars.ECS_SECURITY_GROUP }}
+          ASSIGN_PUBLIC_IP: ${{ vars.ECS_ASSIGN_PUBLIC_IP || 'DISABLED' }}
         run: |
           NAME="$(aws ecs describe-task-definition --task-definition "$BACKEND_TD" --query 'taskDefinition.containerDefinitions[0].name' --output text)"
           ARN="$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$BACKEND_TD" \
-            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=${ASSIGN_PUBLIC_IP}}" \
             --overrides "{\"containerOverrides\":[{\"name\":\"$NAME\",\"command\":[\"npx\",\"prisma\",\"migrate\",\"deploy\"]}]}" \
             --query 'tasks[0].taskArn' --output text)"
           aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$ARN"

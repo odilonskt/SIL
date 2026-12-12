@@ -8,6 +8,7 @@ import { VkPublisher } from './vk.publisher';
 import { WeChatPublisher } from './wechat.publisher';
 import { WeiboPublisher } from './weibo.publisher';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { WhatsAppPublisher } from './whatsapp.publisher';
 import { XPublisher } from './x.publisher';
 import { SocialPublisher } from './social-publisher.interface';
@@ -45,6 +46,10 @@ const payload = { message: 'Oferta', imageUrl: 'https://img.test/a.png' };
 // Sem DNS real nos testes: o guard de saída (#28) consulta o host da imagem do Weibo.
 beforeEach(() => {
   jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+  // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+  jest
+    .spyOn(egressTransport, 'fetch')
+    .mockImplementation((url, init) => fetch(url, { ...init, redirect: 'manual' } as RequestInit));
 });
 
 describe.each(publishers)('QA publisher %s', (_name, publisher, cred) => {
@@ -315,7 +320,7 @@ describe('QA2 correções da rodada 2', () => {
       payload,
     );
     expect(r.success).toBe(true);
-    expect(spy.mock.calls[0][0]).toBe('https://postiz.example:5000/api/posts');
+    expect(String(spy.mock.calls[0][0])).toBe('https://postiz.example:5000/api/posts');
   });
 
   const goodX = { consumerKey: 'a', consumerSecret: 'b', accessToken: 'c', accessTokenSecret: 'd' };

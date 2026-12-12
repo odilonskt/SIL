@@ -67,6 +67,7 @@ export class PostizPublisher implements SocialPublisher {
     }
 
     const response = await safeFetch(`${baseUrl}/posts`, {
+      egress: cred.baseUrl !== undefined ? 'public-only' : undefined,
       method: 'POST',
       redirect: 'manual',
       headers: {

@@ -194,9 +194,8 @@ export class SocialConnectionsService {
   }
 
   private async testTelegram(credential: Record<string, string>) {
-    const response = await fetchWithTimeout(
-      `https://api.telegram.org/bot${credential.botToken}/getMe`,
-    );
+    const api = `https://api.telegram.org/bot${credential.botToken}`;
+    const response = await fetchWithTimeout(`${api}/getMe`);
 
     if (!response.ok) {
       return {
@@ -205,11 +204,43 @@ export class SocialConnectionsService {
       };
     }
 
-    const data = (await response.json()) as Record<string, unknown>;
+    const data = (await response.json()) as { result?: { id?: number; first_name?: string } };
+    const botId = data.result?.id;
+    if (typeof botId !== 'number') {
+      return { success: false, error: 'Resposta inesperada do Telegram ao validar o bot.' };
+    }
+
+    // Só o token válido não basta: sem estar no chat e ser admin, a publicação falharia depois. Mensagens fixas:
+    // nunca repassam corpo da API nem o token.
+    const chatId = encodeURIComponent(credential.chatId);
+    // Chat privado (id positivo): não há "admin"; basta o bot alcançar o chat.
+    const isPrivateChat = /^\d+$/.test(credential.chatId);
+    const check = await fetchWithTimeout(
+      isPrivateChat
+        ? `${api}/getChat?chat_id=${chatId}`
+        : `${api}/getChatMember?chat_id=${chatId}&user_id=${botId}`,
+    );
+    if (!check.ok) {
+      return {
+        success: false,
+        error:
+          'O bot não encontrou o chat informado. Adicione o bot ao grupo ou canal e confira o ID.',
+      };
+    }
+    if (!isPrivateChat) {
+      const member = (await check.json().catch(() => ({}))) as { result?: { status?: string } };
+      if (!['administrator', 'creator'].includes(member.result?.status ?? '')) {
+        return {
+          success: false,
+          error: 'O bot precisa ser administrador do grupo ou canal para publicar.',
+        };
+      }
+    }
+
     return {
       success: true,
       data: {
-        botName: data.result ? (data.result as Record<string, unknown>).first_name : 'Bot',
+        botName: data.result?.first_name ?? 'Bot',
         testAt: new Date().toISOString(),
       },
     };

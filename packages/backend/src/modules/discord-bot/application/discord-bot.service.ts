@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SalesPostsService } from '../../automation/sales-posts.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
+import { RedisService } from '../../shared/redis/redis.service';
 import { canReadAutomationLogsViaBot } from '../domain/automation-log-access.policy';
 import { DiscordRestClient } from '../infrastructure/discord-rest.client';
 import {
@@ -12,6 +13,12 @@ import {
 
 const LINK_CODE_TTL_MS = 15 * 60 * 1000;
 const LOGS_LIMIT = 10;
+// Mesma trava do /confirmar do Telegram: 5 erros em 15 min travam o discordUserId por 1 hora.
+const MAX_LINK_FAILURES = 5;
+const ATTEMPTS_WINDOW_S = 15 * 60;
+const LOCK_TTL_S = 60 * 60;
+const LOCKED_MSG = 'Muitas tentativas. Tente novamente em 1 hora.';
+const UNAVAILABLE_MSG = 'Serviço temporariamente indisponível. Tente novamente em instantes.';
 
 export interface DiscordMessageResponse {
   type: DiscordInteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE;
@@ -26,6 +33,7 @@ export class DiscordBotService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly salesPosts: SalesPostsService,
     private readonly discordRest: DiscordRestClient,
+    private readonly redis: RedisService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -85,12 +93,35 @@ export class DiscordBotService implements OnModuleInit {
       return this.reply('Use: /vincular codigo:<código gerado em Configurações>');
     }
 
+    const lockKey = `discord:lock:${discordUserId}`;
+    const attemptsKey = `discord:attempts:${discordUserId}`;
+    try {
+      // Travado: nem o código certo é consultado. Falha fechada se o Redis cair.
+      if (await this.redis.client.get(lockKey)) return this.reply(LOCKED_MSG);
+    } catch (err) {
+      this.logger.error(`Redis indisponível no /vincular: ${(err as Error).message}`);
+      return this.reply(UNAVAILABLE_MSG);
+    }
+
     const linkCode = await this.prisma.discordLinkCode.findUnique({
       where: { codeHash: this.hashCode(rawCode) },
       select: { id: true, userId: true, expiresAt: true, usedAt: true },
     });
 
     if (!linkCode || linkCode.usedAt || linkCode.expiresAt < new Date()) {
+      try {
+        const failures = await this.redis.client.incr(attemptsKey);
+        if (failures === 1) await this.redis.client.expire(attemptsKey, ATTEMPTS_WINDOW_S);
+        if (failures >= MAX_LINK_FAILURES) {
+          await this.redis.client.set(lockKey, '1', 'EX', LOCK_TTL_S);
+          await this.redis.client.del(attemptsKey);
+        }
+      } catch (err) {
+        this.logger.error(
+          `Redis indisponível ao contar erro de /vincular: ${(err as Error).message}`,
+        );
+        return this.reply(UNAVAILABLE_MSG);
+      }
       return this.reply('Código inválido ou expirado. Gere um novo em Configurações.');
     }
 
