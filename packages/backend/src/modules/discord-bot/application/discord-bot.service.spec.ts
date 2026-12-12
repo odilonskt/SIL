@@ -1,6 +1,7 @@
 import { DiscordBotService } from './discord-bot.service';
 import { SalesPostsService } from '../../automation/sales-posts.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
+import { RedisService } from '../../shared/redis/redis.service';
 import { DiscordRestClient } from '../infrastructure/discord-rest.client';
 import { DiscordInteractionType } from '../interfaces/discord-interaction.interface';
 
@@ -21,6 +22,8 @@ describe('DiscordBotService', () => {
   let prisma: PrismaMock;
   let salesPosts: { findAllLogsForAdmin: jest.Mock };
   let discordRest: { registerCommands: jest.Mock };
+  let store: Map<string, string>;
+  let redisFail: boolean;
 
   beforeEach(() => {
     prisma = {
@@ -36,11 +39,31 @@ describe('DiscordBotService', () => {
     };
     salesPosts = { findAllLogsForAdmin: jest.fn() };
     discordRest = { registerCommands: jest.fn().mockResolvedValue(undefined) };
+    store = new Map();
+    redisFail = false;
+    const guard = () => {
+      if (redisFail) throw new Error('redis fora');
+    };
+    const redis = {
+      client: {
+        get: jest.fn(async (k: string) => (guard(), store.get(k) ?? null)),
+        incr: jest.fn(async (k: string) => {
+          guard();
+          const n = Number(store.get(k) ?? 0) + 1;
+          store.set(k, String(n));
+          return n;
+        }),
+        expire: jest.fn(async () => 1),
+        set: jest.fn(async (k: string, v: string) => (store.set(k, v), 'OK')),
+        del: jest.fn(async (k: string) => (store.delete(k), 1)),
+      },
+    };
 
     service = new DiscordBotService(
       prisma as unknown as PrismaService,
       salesPosts as unknown as SalesPostsService,
       discordRest as unknown as DiscordRestClient,
+      redis as unknown as RedisService,
     );
   });
 
@@ -100,6 +123,35 @@ describe('DiscordBotService', () => {
 
       expect(prisma.user.update).not.toHaveBeenCalled();
       expect(result.data.content).toMatch(/já está vinculada/);
+    });
+  });
+
+  describe('/vincular: trava de tentativas', () => {
+    const vincular = (codigo: string) =>
+      service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'vincular', options: [{ name: 'codigo', value: codigo }] },
+        user: { id: 'discord-user-1' },
+      });
+
+    it('trava o discordUserId após 5 códigos inválidos e não consulta mais o banco', async () => {
+      prisma.discordLinkCode.findUnique.mockResolvedValue(null);
+      for (let i = 0; i < 5; i++) await vincular(`errado-${i}`);
+
+      prisma.discordLinkCode.findUnique.mockClear();
+      const result = await vincular('qualquer');
+
+      expect(result.data.content).toMatch(/Muitas tentativas/);
+      expect(prisma.discordLinkCode.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('falha fechada quando o Redis está fora', async () => {
+      redisFail = true;
+      const result = await vincular('x');
+
+      expect(result.data.content).toMatch(/indisponível/);
+      expect(prisma.discordLinkCode.findUnique).not.toHaveBeenCalled();
     });
   });
 
