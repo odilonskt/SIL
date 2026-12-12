@@ -17,6 +17,7 @@ import {
   SocialPublisher,
 } from './social-publisher.interface';
 
+const BASE_URL_MAX_LENGTH = 2048;
 const POSTIZ_CLOUD_BASE_URL = 'https://api.postiz.com/public/v1';
 const LABEL = 'Postiz';
 
@@ -55,7 +56,7 @@ export class PostizPublisher implements SocialPublisher {
     }
     const baseUrl = String(cred.baseUrl ?? POSTIZ_CLOUD_BASE_URL).replace(/\/+$/, '');
     // URL inválida faria o fetch lançar TypeError (virava falha de rede retryable).
-    if (!isHttpUrl(baseUrl)) {
+    if (baseUrl.length > BASE_URL_MAX_LENGTH || !isHttpUrl(baseUrl)) {
       return invalidCredentialFailure(LABEL);
     }
     // Postiz self-hosted (#28): o host é do usuário, então só https público, nunca a rede interna.

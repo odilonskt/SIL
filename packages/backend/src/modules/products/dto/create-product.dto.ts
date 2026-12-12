@@ -12,6 +12,7 @@ import {
 // O nome acompanha o formulário do frontend (150): títulos colados de marketplace costumam ser longos.
 const NAME_MAX_LENGTH = 150;
 const DESCRIPTION_MAX_LENGTH = 2000;
+const IMAGE_URL_MAX_LENGTH = 2048;
 
 export class CreateProductDto {
   @IsString()
@@ -38,6 +39,7 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsUrl()
+  @MaxLength(IMAGE_URL_MAX_LENGTH)
   imageUrl?: string;
 }
 
@@ -67,5 +69,6 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsUrl()
+  @MaxLength(IMAGE_URL_MAX_LENGTH)
   imageUrl?: string;
 }
