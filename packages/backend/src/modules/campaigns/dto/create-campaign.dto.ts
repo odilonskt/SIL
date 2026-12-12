@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { CampaignApprovalMode } from '../../../../generated/prisma/client';
@@ -17,9 +18,15 @@ import { CampaignApprovalMode } from '../../../../generated/prisma/client';
 /** Teto de canais por campanha: o mesmo do composer (20 alvos por post). */
 export const MAX_CAMPAIGN_CHANNELS = 20;
 
+const NAME_MAX_LENGTH = 100;
+const MAX_CAMPAIGN_PRODUCTS = 500;
+const MAX_INTERVAL_MINUTES = 10080; // 7 dias
+const MAX_PRICE = 10_000_000;
+
 export class CreateCampaignDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(NAME_MAX_LENGTH)
   name: string;
 
   @IsUUID()
@@ -44,10 +51,12 @@ export class CreateCampaignDto {
 
   @IsInt()
   @Min(5)
+  @Max(MAX_INTERVAL_MINUTES)
   intervalMinutes: number;
 
   @IsArray()
   @ArrayNotEmpty()
+  @ArrayMaxSize(MAX_CAMPAIGN_PRODUCTS)
   @IsUUID('4', { each: true })
   productIds: string[];
 
@@ -57,10 +66,12 @@ export class CreateCampaignDto {
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   minPrice?: number;
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   maxPrice?: number;
 
   @IsOptional()
@@ -84,6 +95,7 @@ export class CreateCampaignDto {
 export class UpdateCampaignDto {
   @IsOptional()
   @IsString()
+  @MaxLength(NAME_MAX_LENGTH)
   name?: string;
 
   /** Troca o conjunto de canais (#478): união de connectionIds e dos canais de channelListId. */
@@ -100,6 +112,7 @@ export class UpdateCampaignDto {
   @IsOptional()
   @IsInt()
   @Min(5)
+  @Max(MAX_INTERVAL_MINUTES)
   intervalMinutes?: number;
 
   @IsOptional()
@@ -108,10 +121,12 @@ export class UpdateCampaignDto {
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   minPrice?: number;
 
   @IsOptional()
   @IsPositive()
+  @Max(MAX_PRICE)
   maxPrice?: number;
 
   @IsOptional()

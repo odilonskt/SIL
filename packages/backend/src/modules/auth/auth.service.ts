@@ -38,6 +38,7 @@ export interface RequestMeta {
 
 const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const TWO_FACTOR_PENDING_TTL = '5m';
+const TWO_FACTOR_PENDING_TTL_SECONDS = 5 * 60;
 const EMAIL_VERIFY_TTL = '24h';
 // Reenvio do link ao tentar entrar sem verificar: no máximo um a cada 5 minutos por conta, para o login não virar
 // máquina de spam na caixa de entrada de terceiros.
@@ -215,6 +216,12 @@ export class AuthService {
     const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
     if (!isValidCode) {
       throw new UnauthorizedException('Código de verificação inválido');
+    }
+    // Uso único (#809): o mesmo pendingToken não conclui dois logins nos 5 min de validade. Só é gasto com o código
+    // certo, para um erro de digitação não obrigar a refazer o login. Redis fora = falha aberta (ver `claimOnce`).
+    const pendingKey = `auth:2fa-pending:${createHash('sha256').update(pendingToken).digest('hex')}`;
+    if (!(await this.redis.claimOnce(pendingKey, TWO_FACTOR_PENDING_TTL_SECONDS))) {
+      throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
     }
 
     const user = await this.prisma.user.findUnique({
