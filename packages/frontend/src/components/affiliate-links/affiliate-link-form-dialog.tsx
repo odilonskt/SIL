@@ -160,7 +160,9 @@ export function AffiliateLinkFormDialog({
 
     try {
       const key = `${data.marketplace}|${data.productUrl}`;
-      let link = createdLink.current?.key === key ? createdLink.current : null;
+      // O reuso do link salvo vale só para o mesmo pedido de criação inteiro (inclui o produto do catálogo).
+      const creationKey = `${key}|${data.productId ?? ""}`;
+      let link = createdLink.current?.key === creationKey ? createdLink.current : null;
       if (!link) {
         const { data: created } = await api.post<{ id: string; shortUrl: string }>(
           "/affiliate-links",
@@ -170,7 +172,7 @@ export function AffiliateLinkFormDialog({
             productId: data.productId === "" ? undefined : data.productId,
           }
         );
-        link = { key, ...created };
+        link = { key: creationKey, ...created };
         createdLink.current = link;
         onCreated();
       }

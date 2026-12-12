@@ -197,11 +197,16 @@ export class ChannelSignatureService {
     }
 
     if (target.platform) {
-      const byPlatform = await this.prisma.channelSignature.findFirst({
-        where: { userId, platform: target.platform },
-        select: { body: true, brandName: true, brandLink: true },
-      });
-      if (byPlatform) return toBlock(byPlatform);
+      // A tela salva "WHATSAPP"; as conexões reais são WHATSAPP_ZAPI/WHATSAPP_ASSISTED: elas herdam essa assinatura.
+      const platforms: SocialPlatform[] = [target.platform];
+      if (target.platform.startsWith('WHATSAPP_')) platforms.push('WHATSAPP');
+      for (const platform of platforms) {
+        const byPlatform = await this.prisma.channelSignature.findFirst({
+          where: { userId, platform },
+          select: { body: true, brandName: true, brandLink: true },
+        });
+        if (byPlatform) return toBlock(byPlatform);
+      }
     }
 
     return '';

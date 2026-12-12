@@ -279,6 +279,16 @@ describe('ChannelSignatureService', () => {
       expect(result).toBe('assinatura da plataforma');
     });
 
+    it('conexão WHATSAPP_ZAPI sem assinatura própria herda a da platform WHATSAPP', async () => {
+      prisma.channelSignature.findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(where.platform === 'WHATSAPP' ? { body: 'assinatura do WhatsApp' } : null),
+      );
+
+      const result = await service.resolveForTarget('user-1', { platform: 'WHATSAPP_ZAPI' });
+
+      expect(result).toBe('assinatura do WhatsApp');
+    });
+
     it('string vazia quando não há nenhuma assinatura', async () => {
       prisma.channelSignature.findFirst.mockResolvedValue(null);
 
