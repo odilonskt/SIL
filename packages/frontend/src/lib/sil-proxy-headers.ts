@@ -22,3 +22,16 @@ export function withSilProxyHeaders(request: Request, secret: string | undefined
 
   return new Request(request, { headers });
 }
+
+/**
+ * Rotas da API vão direto ao backend, sem passar pelo Next: o rewrite do OpenNext segue o 302 por conta própria
+ * (o login Google devolvia o HTML do Google com 200 e o cookie se perdia). Quem chama usa `redirect: "manual"`.
+ * Sem `apiOrigin` devolve null e a rota cai no rewrite de sempre.
+ */
+export function toApiRequest(request: Request, apiOrigin: string | undefined): Request | null {
+  const url = new URL(request.url);
+  if (!apiOrigin || !PROXIED_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
+    return null;
+  }
+  return new Request(new URL(url.pathname + url.search, apiOrigin), request);
+}

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { withSilProxyHeaders } from "./sil-proxy-headers";
+import { toApiRequest, withSilProxyHeaders } from "./sil-proxy-headers";
 
 const SECRET = "segredo-de-teste-0123456789abcdef0123";
 const make = (path: string, headers: Record<string, string> = {}) =>
@@ -55,5 +55,22 @@ describe("withSilProxyHeaders", () => {
     expect(
       withSilProxyHeaders(make("/api/v1/x"), SECRET).headers.get("x-sil-proxy-secret")
     ).toBeNull();
+  });
+});
+
+describe("toApiRequest", () => {
+  const API = "https://api.exemplo.test";
+
+  it("rota da API vai ao backend com caminho e query", () => {
+    const out = toApiRequest(make("/api/v1/auth/google?x=1"), API);
+    expect(out?.url).toBe("https://api.exemplo.test/api/v1/auth/google?x=1");
+  });
+
+  it("uploads também; páginas e API_ORIGIN vazia ficam com o Next", () => {
+    expect(toApiRequest(make("/uploads/a.png"), API)?.url).toBe(
+      "https://api.exemplo.test/uploads/a.png"
+    );
+    expect(toApiRequest(make("/login"), API)).toBeNull();
+    expect(toApiRequest(make("/api/v1/x"), undefined)).toBeNull();
   });
 });

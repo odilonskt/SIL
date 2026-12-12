@@ -10,5 +10,7 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // URL pública do backend (não é segredo). Precisa ser igual à variável API_ORIGIN do GitHub.
+  "vars": { "API_ORIGIN": "https://api.sil.odilon.luciano.sh" },
   "observability": { "enabled": true }
 }
