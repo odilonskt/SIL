@@ -164,6 +164,15 @@ describe('SocialConnectionsService.delete (#70)', () => {
       expect(prisma.socialConnection.create).not.toHaveBeenCalled();
     });
 
+    it('canal com @username: getChatMember (não é chat privado) e creator vale como admin', async () => {
+      const { result, fetchMock } = await run('@meucanal', [
+        me,
+        json({ result: { status: 'creator' } }),
+      ]);
+      await result;
+      expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=%40meucanal&user_id=99');
+    });
+
     it('chat privado: só confere que o bot alcança o chat (getChat)', async () => {
       const { result, fetchMock } = await run('555', [me, json({ result: { id: 555 } })]);
       await result;

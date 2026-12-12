@@ -146,6 +146,24 @@ describe('DiscordBotService', () => {
       expect(prisma.discordLinkCode.findUnique).not.toHaveBeenCalled();
     });
 
+    it('4 erros não travam; o 5º grava o lock com TTL de 1 h e zera a contagem', async () => {
+      prisma.discordLinkCode.findUnique.mockResolvedValue(null);
+      for (let i = 0; i < 4; i++) await vincular(`errado-${i}`);
+      expect(store.get('discord:lock:discord-user-1')).toBeUndefined();
+      expect(store.get('discord:attempts:discord-user-1')).toBe('4');
+
+      await vincular('errado-5');
+      expect(store.get('discord:lock:discord-user-1')).toBe('1');
+      expect(store.has('discord:attempts:discord-user-1')).toBe(false);
+    });
+
+    it('travado, nem um código válido é consultado', async () => {
+      store.set('discord:lock:discord-user-1', '1');
+      const result = await vincular('valido');
+      expect(result.data.content).toMatch(/Muitas tentativas/);
+      expect(prisma.discordLinkCode.findUnique).not.toHaveBeenCalled();
+    });
+
     it('falha fechada quando o Redis está fora', async () => {
       redisFail = true;
       const result = await vincular('x');
