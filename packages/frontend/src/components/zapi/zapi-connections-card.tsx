@@ -30,11 +30,19 @@ export function ZapiConnectionsCard({ connections }: Readonly<ZapiConnectionsCar
                   href={`/bots/whatsapp/${connection.id}`}
                   className="group flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="min-w-0 space-y-1">
-                    <span className="block truncate font-medium">{connection.label}</span>
-                    <Badge variant={connection.isActive ? "secondary" : "outline"}>
-                      {connection.isActive ? "Ativo" : "Pausado"}
-                    </Badge>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold"
+                    >
+                      {connection.label.trim().charAt(0).toLocaleUpperCase("pt-BR") || "#"}
+                    </span>
+                    <span className="min-w-0 space-y-1">
+                      <span className="block truncate font-medium">{connection.label}</span>
+                      <Badge variant={connection.isActive ? "success" : "outline"}>
+                        {connection.isActive ? "Ativo: recebendo envios" : "Pausado"}
+                      </Badge>
+                    </span>
                   </span>
                   <ChevronRight
                     aria-hidden="true"

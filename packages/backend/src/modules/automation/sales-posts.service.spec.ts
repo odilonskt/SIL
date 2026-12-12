@@ -26,6 +26,7 @@ interface PrismaMock {
   salesPost: {
     create: jest.Mock;
     findFirst: jest.Mock;
+    findMany: jest.Mock;
     findUnique: jest.Mock;
     update: jest.Mock;
     updateMany: jest.Mock;
@@ -61,6 +62,7 @@ describe('SalesPostsService', () => {
       salesPost: {
         create: jest.fn(),
         findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn(),
         update: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -115,6 +117,26 @@ describe('SalesPostsService', () => {
     }).compile();
 
     service = module.get<SalesPostsService>(SalesPostsService);
+  });
+
+  describe('findAll (histórico por destino)', () => {
+    it('sem connectionId lista só os posts do usuário', async () => {
+      await service.findAll('user-1');
+
+      const where = prisma.salesPost.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ userId: 'user-1' });
+    });
+
+    it('com connectionId filtra no banco, sempre dentro dos posts do próprio usuário', async () => {
+      await service.findAll('user-1', 'SENT', 20, 'conn-1');
+
+      const where = prisma.salesPost.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({
+        userId: 'user-1',
+        status: 'SENT',
+        targets: { some: { connectionId: 'conn-1' } },
+      });
+    });
   });
 
   describe('create (ownership do affiliateLinkId)', () => {

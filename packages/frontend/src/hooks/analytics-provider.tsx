@@ -14,6 +14,7 @@ import {
   getClicksByMarketplace,
   getTopProducts,
   getUserStats,
+  type AnalyticsDays,
   type ClicksByMarketplace,
   type TopProduct,
   type UserStats,
@@ -38,7 +39,14 @@ type Source = "stats" | "clicksByMarketplace" | "topProducts";
 export const AnalyticsContext = createContext<AnalyticsValue | null>(null);
 
 /** Única busca dos 3 endpoints de analytics (montagem + a cada 30 s), compartilhada por contexto. */
-export function AnalyticsProvider({ children }: { readonly children: ReactNode }) {
+export function AnalyticsProvider({
+  children,
+  days,
+}: {
+  readonly children: ReactNode;
+  /** Janela do período; ao mudar, busca de novo (o filtro é do backend). */
+  readonly days?: AnalyticsDays;
+}) {
   const [data, setData] = useState<
     Pick<AnalyticsValue, "stats" | "clicksByMarketplace" | "topProducts">
   >({ stats: null, clicksByMarketplace: null, topProducts: null });
@@ -58,37 +66,40 @@ export function AnalyticsProvider({ children }: { readonly children: ReactNode }
 
   // `ctl` é por execução do efeito (StrictMode); `id` descarta resposta antiga quando poll e retry se sobrepõem.
   // Cada endpoint falha sozinho: um 500 em /stats não esconde cliques nem top produtos válidos.
-  const load = useCallback(async (isPoll: boolean, ctl: { cancelled: boolean }) => {
-    const id = ++seq.current;
-    if (!isPoll) {
-      setIsLoading(true);
-    }
-    const results = await Promise.allSettled([
-      getUserStats(),
-      getClicksByMarketplace(),
-      getTopProducts(),
-    ]);
-    if (ctl.cancelled || id !== seq.current) {
-      return;
-    }
-    const keys: Source[] = ["stats", "clicksByMarketplace", "topProducts"];
-    const patch: Partial<Record<Source, unknown>> = {};
-    const nextFailed = {} as Record<Source, boolean>;
-    keys.forEach((key, i) => {
-      const r = results[i];
-      if (r.status === "fulfilled") {
-        patch[key] = r.value;
-        has.current[key] = true;
-        nextFailed[key] = false;
-      } else {
-        // Poll que falha com dados na tela mantém os números e tenta no próximo ciclo.
-        nextFailed[key] = !(isPoll && has.current[key]);
+  const load = useCallback(
+    async (isPoll: boolean, ctl: { cancelled: boolean }) => {
+      const id = ++seq.current;
+      if (!isPoll) {
+        setIsLoading(true);
       }
-    });
-    setData((prev) => ({ ...prev, ...(patch as Partial<typeof prev>) }));
-    setFailed(nextFailed);
-    setIsLoading(false);
-  }, []);
+      const results = await Promise.allSettled([
+        getUserStats(days),
+        getClicksByMarketplace(days),
+        getTopProducts(days),
+      ]);
+      if (ctl.cancelled || id !== seq.current) {
+        return;
+      }
+      const keys: Source[] = ["stats", "clicksByMarketplace", "topProducts"];
+      const patch: Partial<Record<Source, unknown>> = {};
+      const nextFailed = {} as Record<Source, boolean>;
+      keys.forEach((key, i) => {
+        const r = results[i];
+        if (r.status === "fulfilled") {
+          patch[key] = r.value;
+          has.current[key] = true;
+          nextFailed[key] = false;
+        } else {
+          // Poll que falha com dados na tela mantém os números e tenta no próximo ciclo.
+          nextFailed[key] = !(isPoll && has.current[key]);
+        }
+      });
+      setData((prev) => ({ ...prev, ...(patch as Partial<typeof prev>) }));
+      setFailed(nextFailed);
+      setIsLoading(false);
+    },
+    [days]
+  );
 
   useEffect(() => {
     const ctl = { cancelled: false };

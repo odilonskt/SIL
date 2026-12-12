@@ -388,6 +388,43 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   }
 }
 
+/* Tela de carregamento: o logo flutua devagar e um brilho percorre a barra; ambos param com movimento reduzido. */
+@keyframes loader-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes loader-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility loader-float {
+  animation: loader-float 2.4s ease-in-out infinite;
+}
+@utility loader-shine {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--primary-foreground) 45%, transparent),
+    transparent
+  );
+  animation: loader-shine 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-float,
+  .loader-shine {
+    animation: none;
+  }
+}
+
 /* Impressão do comprovante: some o chrome do painel (barra lateral e cabeçalho) e a rolagem interna. */
 @media print {
   body:has(#conteudo-principal) header,

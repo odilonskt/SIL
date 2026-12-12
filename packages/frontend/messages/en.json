@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "Features",
+    "howItWorks": "How it works",
     "integrations": "Marketplaces & channels",
     "login": "Log in",
     "register": "Sign up",
@@ -302,7 +303,11 @@
     "errorTitle": "Something went wrong",
     "errorDescription": "We couldn't load this page. Try again.",
     "retry": "Try again",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "loadingStep1": "Finding the best deals…",
+    "loadingStep2": "Generating your affiliate links…",
+    "loadingStep3": "Getting your bots ready…",
+    "loadingStep4": "Almost there…"
   },
   "Forms": {
     "emailInvalid": "Invalid email",
@@ -851,7 +856,22 @@
     "botsSafety": "Sending limits protect your number; they reduce the risk but do not guarantee safety.",
     "botsError": "We could not check the WhatsApp connection. Try again.",
     "firstLink": "Generate your first link",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "periodLabel": "Period",
+    "periodAll": "All time",
+    "periodDays": "{days} days",
+    "navLabel": "Jump to a section",
+    "navMetrics": "Metrics",
+    "navPlan": "Plan",
+    "navBots": "Bots",
+    "navMarketplaces": "Marketplaces",
+    "navTopProducts": "Top products",
+    "navAutomation": "Automation",
+    "quickLabel": "Shortcuts",
+    "quickConnectBot": "Connect a bot",
+    "quickNewLink": "Create affiliate link",
+    "quickCompose": "Create a post",
+    "quickPlans": "Plans and billing"
   },
   "Auth": {
     "common": {

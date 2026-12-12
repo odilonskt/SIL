@@ -254,9 +254,18 @@ export class SalesPostsService {
     }
   }
 
-  async findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
+  async findAll(
+    userId: string,
+    status?: SalesPostStatus,
+    limit = DEFAULT_POSTS_LIMIT,
+    connectionId?: string,
+  ) {
     const posts = await this.prisma.salesPost.findMany({
-      where: { userId, ...(status ? { status } : {}) },
+      where: {
+        userId,
+        ...(status ? { status } : {}),
+        ...(connectionId ? { targets: { some: { connectionId } } } : {}),
+      },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
       take: Math.min(Math.max(1, limit), DEFAULT_POSTS_LIMIT),

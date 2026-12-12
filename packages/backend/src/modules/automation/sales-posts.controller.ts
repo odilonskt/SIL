@@ -54,7 +54,7 @@ export class SalesPostsController {
   @UseGuards(PlanFeatureGuard)
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: ListSalesPostsQueryDto) {
-    return this.service.findAll(user.userId, query.status, query.limit);
+    return this.service.findAll(user.userId, query.status, query.limit, query.connectionId);
   }
 
   @UseGuards(PlanFeatureGuard)

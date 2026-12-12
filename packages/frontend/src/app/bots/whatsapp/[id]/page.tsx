@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { BotsSubNav } from "@/components/bots/bots-subnav";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ZapiGroupPage } from "@/components/zapi/zapi-group-page";
 
@@ -16,6 +17,7 @@ export default async function BotsWhatsappGroupPage({
   const t = await getTranslations("PageTitles");
   return (
     <DashboardShell title={t("bots")}>
+      <BotsSubNav />
       <ZapiGroupPage connectionId={id} />
     </DashboardShell>
   );

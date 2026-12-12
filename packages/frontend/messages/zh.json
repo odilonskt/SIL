@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "功能",
+    "howItWorks": "使用方法",
     "integrations": "电商平台与渠道",
     "login": "登录",
     "register": "注册",
@@ -241,7 +242,11 @@
     "errorTitle": "出了点问题",
     "errorDescription": "无法加载此页面。请重试。",
     "retry": "重试",
-    "loading": "加载中..."
+    "loading": "加载中...",
+    "loadingStep1": "正在寻找最优惠的商品…",
+    "loadingStep2": "正在生成联盟链接…",
+    "loadingStep3": "正在准备机器人…",
+    "loadingStep4": "马上就好…"
   },
   "Forms": {
     "emailInvalid": "电子邮件无效",
@@ -851,7 +856,22 @@
     "botsSafety": "发送限制可保护您的号码；它能降低风险，但不能保证安全。",
     "botsError": "无法检查 WhatsApp 连接。请重试。",
     "firstLink": "生成第一个链接",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "periodLabel": "时间范围",
+    "periodAll": "全部",
+    "periodDays": "{days}天",
+    "navLabel": "跳转到区块",
+    "navMetrics": "指标",
+    "navPlan": "套餐",
+    "navBots": "机器人",
+    "navMarketplaces": "市场平台",
+    "navTopProducts": "热门商品",
+    "navAutomation": "自动化",
+    "quickLabel": "快捷操作",
+    "quickConnectBot": "连接机器人",
+    "quickNewLink": "生成联盟链接",
+    "quickCompose": "创建发布内容",
+    "quickPlans": "套餐与支付"
   },
   "Auth": {
     "common": {

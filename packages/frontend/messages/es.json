@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "Recursos",
+    "howItWorks": "Cómo funciona",
     "integrations": "Marketplaces y canales",
     "login": "Iniciar sesión",
     "register": "Registrarse",
@@ -241,7 +242,11 @@
     "errorTitle": "Algo salió mal",
     "errorDescription": "No pudimos cargar esta página. Inténtalo de nuevo.",
     "retry": "Intentar de nuevo",
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "loadingStep1": "Buscando las mejores ofertas…",
+    "loadingStep2": "Generando tus enlaces de afiliado…",
+    "loadingStep3": "Preparando tus bots…",
+    "loadingStep4": "Casi listo…"
   },
   "Forms": {
     "emailInvalid": "Correo no válido",
@@ -851,7 +856,22 @@
     "botsSafety": "Los límites de envío protegen tu número; reducen el riesgo, pero no lo garantizan.",
     "botsError": "No pudimos comprobar la conexión de WhatsApp. Inténtalo de nuevo.",
     "firstLink": "Generar el primer enlace",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "periodLabel": "Período",
+    "periodAll": "Todo",
+    "periodDays": "{days} días",
+    "navLabel": "Ir a un bloque",
+    "navMetrics": "Métricas",
+    "navPlan": "Plan",
+    "navBots": "Bots",
+    "navMarketplaces": "Marketplaces",
+    "navTopProducts": "Top productos",
+    "navAutomation": "Automatización",
+    "quickLabel": "Atajos",
+    "quickConnectBot": "Conectar un bot",
+    "quickNewLink": "Crear enlace de afiliado",
+    "quickCompose": "Crear publicación",
+    "quickPlans": "Planes y pagos"
   },
   "Auth": {
     "common": {

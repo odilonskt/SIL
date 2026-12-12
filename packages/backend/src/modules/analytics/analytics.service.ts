@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Sem `days` = histórico completo (comportamento anterior); com `days` = createdAt >= agora - N dias.
+const sinceDays = (days?: number) =>
+  days === undefined ? {} : { createdAt: { gte: new Date(Date.now() - days * DAY_MS) } };
+
 @Injectable()
 export class AnalyticsService {
   constructor(private prisma: PrismaService) {}
@@ -87,19 +93,23 @@ export class AnalyticsService {
     };
   }
 
-  async getUserStats(userId: string) {
+  // Com `days`: links e campanhas CRIADOS na janela e cliques humanos na janela;
+  // activeCampaigns é um retrato atual e não é janelado.
+  async getUserStats(userId: string, days?: number) {
+    const since = sinceDays(days);
     const [totalLinks, totalClicks, totalCampaigns, activeCampaigns] = await Promise.all([
       this.prisma.affiliateLink.count({
-        where: { userId },
+        where: { userId, ...since },
       }),
       this.prisma.affiliateLinkClick.count({
         where: {
           affiliateLink: { userId },
           isBot: false,
+          ...since,
         },
       }),
       this.prisma.campaign.count({
-        where: { userId },
+        where: { userId, ...since },
       }),
       this.prisma.campaign.count({
         where: { userId, status: 'ACTIVE' },
@@ -114,12 +124,13 @@ export class AnalyticsService {
     };
   }
 
-  async getUserClicksByMarketplace(userId: string) {
+  async getUserClicksByMarketplace(userId: string, days?: number) {
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],
       where: {
         affiliateLink: { userId },
         isBot: false,
+        ...sinceDays(days),
       },
       _count: { id: true },
       orderBy: { _count: { id: 'desc' } },
@@ -181,10 +192,10 @@ export class AnalyticsService {
       .sort((a, b) => b.clickCount - a.clickCount || a.category.localeCompare(b.category));
   }
 
-  async getUserTopProducts(userId: string, limit = 10) {
+  async getUserTopProducts(userId: string, limit = 10, days?: number) {
     const clicks = await this.prisma.affiliateLinkClick.groupBy({
       by: ['affiliateLinkId'],
-      where: { affiliateLink: { userId }, isBot: false },
+      where: { affiliateLink: { userId }, isBot: false, ...sinceDays(days) },
       _count: { id: true },
     });
     if (clicks.length === 0) return [];
