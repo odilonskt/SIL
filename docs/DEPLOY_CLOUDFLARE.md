@@ -9,6 +9,7 @@ completo está em [ARQUITETURA.md](ARQUITETURA.md).
   (`API_ORIGIN`, hoje `https://api.sil.odilon.luciano.sh`) por `rewrites` em `packages/frontend/next.config.ts`.
   Motivo: o cookie de login é `sameSite=strict` e `workers.dev` e `luciano.sh` são sites diferentes.
 - `NEXT_PUBLIC_API_URL` no build é a **própria URL do Worker** (mesma origem). `API_ORIGIN` é lida só no build.
+- `NEXT_PUBLIC_APP_URL` no build também é a URL do Worker: é a base de canonical, sitemap e Open Graph. Sem ela o SEO usa `http://localhost:3000`.
 - Arquivos: `packages/frontend/wrangler.jsonc`, `packages/frontend/open-next.config.ts`, job `frontend` de
   `.github/workflows/deploy.yml`.
 
@@ -39,7 +40,7 @@ O interruptor é a variável de repositório `DEPLOY_ENABLED` (`true` liga o aut
 ```bash
 cd packages/frontend
 npx wrangler login
-NEXT_PUBLIC_API_URL=https://sil.<subdominio>.workers.dev API_ORIGIN=https://api.sil.odilon.luciano.sh \
+NEXT_PUBLIC_API_URL=https://sil.<subdominio>.workers.dev NEXT_PUBLIC_APP_URL=https://sil.<subdominio>.workers.dev API_ORIGIN=https://api.sil.odilon.luciano.sh \
   yarn opennextjs-cloudflare build && yarn opennextjs-cloudflare deploy
 ```
 

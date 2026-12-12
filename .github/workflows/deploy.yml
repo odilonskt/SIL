@@ -30,17 +30,16 @@ on:
 permissions:
   contents: read
 
-# Um grupo por alvo: com um grupo só, um deploy pendente do backend podia ser descartado por outro do front.
-concurrency:
-  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'push' }}
-  cancel-in-progress: false
-
 jobs:
   backend:
     name: Backend (AWS ECS Fargate)
     if: (github.event_name == 'workflow_dispatch' && inputs.target != 'frontend') || (github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-24.04
     environment: production
+    # Um grupo por job, nao por evento: um push e um dispatch (all/backend) nunca rodam migrate e update-service juntos.
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false
     timeout-minutes: 60
     permissions:
       contents: read
@@ -131,10 +130,15 @@ jobs:
     if: ${{ !cancelled() && (needs.backend.result == 'success' || needs.backend.result == 'skipped') && ((github.event_name == 'workflow_dispatch' && inputs.target != 'backend') || (github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true')) }}
     runs-on: ubuntu-24.04
     environment: production-frontend
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
     timeout-minutes: 30
     env:
       # Embutidas no build: o navegador chama o próprio Worker, que repassa /api/v1 e /uploads para API_ORIGIN.
       NEXT_PUBLIC_API_URL: ${{ vars.FRONTEND_URL }}
+      # URL publica do site: canonical, sitemap e Open Graph (sem ela o SEO cai em http://localhost:3000).
+      NEXT_PUBLIC_APP_URL: ${{ vars.FRONTEND_URL }}
       API_ORIGIN: ${{ vars.API_ORIGIN }}
       NEXT_PUBLIC_ENV: production
     steps:
