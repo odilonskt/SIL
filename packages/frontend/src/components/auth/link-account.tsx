@@ -53,8 +53,13 @@ export function LinkAccount({ token }: Readonly<{ token: string }>) {
   }, [token, router]);
 
   const icons: Record<Status, ReactNode> = {
-    verifying: <Loader2 className="h-8 w-8 animate-spin text-primary-foreground" />,
-    invalid: <CircleAlert className="h-8 w-8 text-primary-foreground" />,
+    verifying: (
+      <Loader2
+        aria-hidden="true"
+        className="h-8 w-8 animate-spin text-primary-foreground motion-reduce:animate-none"
+      />
+    ),
+    invalid: <CircleAlert aria-hidden="true" className="h-8 w-8 text-primary-foreground" />,
   };
 
   return (
@@ -62,27 +67,35 @@ export function LinkAccount({ token }: Readonly<{ token: string }>) {
       <div className="absolute right-4 top-4">
         <ThemeToggleButton />
       </div>
-      <Card className="w-full max-w-md overflow-hidden border shadow-sm">
-        <CardHeader className="space-y-1 pb-6 pt-10 text-center">
+      <Card
+        aria-busy={status === "verifying"}
+        className="w-full max-w-md overflow-hidden border shadow-sm"
+      >
+        <CardHeader className="space-y-2 px-6 pb-6 pt-10 text-center sm:px-8">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             {icons[status]}
           </div>
-          <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
+          <CardTitle
+            as="h1"
+            className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl"
+          >
             {t("linkAccount.title")}
           </CardTitle>
           <CardDescription role="status">{t(`linkAccount.${status}`)}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 pb-10 text-center">
+        <CardContent className="space-y-4 px-6 pb-10 text-center sm:px-8">
           {status === "verifying" && (
-            <p className="text-sm text-muted-foreground">{t("linkAccount.passwordRemoved")}</p>
+            <p className="text-balance text-sm leading-relaxed text-muted-foreground">
+              {t("linkAccount.passwordRemoved")}
+            </p>
           )}
           {status === "invalid" && (
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {t("verifyEmail.goLogin")}
-              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
             </Link>
           )}
         </CardContent>
