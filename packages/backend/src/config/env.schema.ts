@@ -181,7 +181,20 @@ const envObjectSchema = z.object({
   MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
-  CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  // Chave que cifra as credenciais de canais em repouso (AES-256-GCM). Mínimo de 32 caracteres; obrigatória em
+  // produção (superRefine). Vazia (como no .env.example) vale como ausente. A PREVIOUS só serve para decifrar durante
+  // a rotação (docs/DEPLOY_AWS.md); gere com: openssl rand -hex 32
+  CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(32, 'CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
+  CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .min(32, 'CREDENTIAL_ENCRYPTION_KEY_PREVIOUS deve ter pelo menos 32 caracteres')
+      .optional(),
+  ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -210,6 +223,12 @@ const envObjectSchema = z.object({
     emptyToUndefined,
     z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
   ),
+  // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
+  // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
+  AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
+  AI_USD_BRL_RATE: z.coerce.number().positive().default(5.5),
+  // Versão exibida no painel admin de saúde (#940); sem ela, usa a versão do package.json.
+  GIT_SHA: z.string().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
@@ -281,6 +300,13 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['JWT_COOKIE_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
+  if (env.NODE_ENV === 'production' && !env.CREDENTIAL_ENCRYPTION_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CREDENTIAL_ENCRYPTION_KEY'],
       message: 'obrigatório em produção',
     });
   }
