@@ -67,6 +67,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CHAT_USER_MAX_PER_DAY` | Mensagens do chat por usuário por dia (UTC). Só **baixa** o teto técnico (inteiro 1 a 100) (BR-CHAT-011) | teto (100) |
 | `CHAT_GLOBAL_DAILY_COST_CENTS` | Orçamento global diário do chat em centavos de real: custo **estimado** somado de todos os usuários no dia (UTC); ao atingi-lo, HTTP 429 `CHAT_BUDGET_EXHAUSTED`. Opcional; sem valor só vale `AI_COST_CEILING_CENTS` por execução | vazio |
 | `CHATBOT_ENABLED` | `true` liga as rotas `/chatbot/*`; qualquer outro valor (padrão) as faz responder 404 (BR-CHAT-012) | `false` |
+| `CHATBOT_PAGE_READ_ENABLED` | `true` permite ao chat ler a página de produto (BR-CHAT-012). Só vale para quem aceitou o termo de risco e em host da allowlist do chat (`chatbot/page-read/page-read-hosts.ts`, vazia: sem a decisão do dono nada é lido). Qualquer outro valor (padrão): nenhuma página é lida | `false` |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CHAT_RETENTION_DAYS` | Dias até apagar conversas do chat (e as mensagens, em cascata) contado por `lastMessageAt` (inteiro 1 a 3650; job diário de retenção). Padrão a confirmar pelo dono (BR-CHAT-012) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
