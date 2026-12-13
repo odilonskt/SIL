@@ -19,8 +19,8 @@ Cada grupo é um PR pequeno, na ordem. Todos com `Refs #N` (issue da mudança). 
 - Verificar com: `--testPathPatterns=discord`
 
 ## 4. Verificação de usuário (backend) — `canais`
-- [ ] 4.1 Resolver o usuário em todo comando; resposta padrão para não vinculado; e-mail não verificado não vincula
-- [ ] 4.2 `GET /bots/status` (vínculo + links públicos), com limite de taxa
+- [x] 4.1 Resolver o usuário em todo comando; resposta padrão para não vinculado; e-mail não verificado não vincula
+- [x] 4.2 `GET /bots/status` (vínculo + links públicos), com limite de taxa
 - Verificar com: `--testPathPatterns=telegram-bot|discord-bot|bots`
 
 ## 5. Frontend — `frontend`

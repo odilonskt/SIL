@@ -54,7 +54,9 @@ describe('TelegramBotService: /conectar e revogação (BR-CHAN-019)', () => {
     prisma = {
       user: {
         findUnique: jest.fn(async ({ where }: { where: { telegramChatId?: string } }) =>
-          where.telegramChatId === String(OWNER.tg) ? { id: OWNER.id } : null,
+          where.telegramChatId === String(OWNER.tg)
+            ? { id: OWNER.id, isActive: true, emailVerifiedAt: new Date() }
+            : null,
         ),
       },
     };
