@@ -57,7 +57,8 @@ revisões). No serviço: `deploymentCircuitBreaker` com `rollback: true`, mínim
 - Backend: porta `3001`, health check do target group em `GET /api/v1/status`.
 
 **ALB**: listener 443 com certificado do ACM (`api.<dominio>`), regra por host `api.*` → backend (o resto responde 404); listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
-Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
+Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP. Criar a ACL não a anexa: o plano precisa
+incluir `aws_wafv2_web_acl_association.alb` e, depois do apply, confirme com `aws wafv2 get-web-acl-for-resource --resource-arn <arn do ALB>`.
 
 **Security groups**: ALB aceita 80/443 da internet; tarefas aceitam só do SG do ALB (3000/3001); RDS (5432) e Redis
 (6379) aceitam só do SG das tarefas do backend (a tarefa de migração usa o mesmo).
@@ -101,15 +102,24 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. O backend cifra só com a chave
 atual e decifra com a atual e, se ela não abrir, com a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`.
 
+Inventário do que a rotação precisa cobrir (toda a lista, não só os canais): credenciais de canal
+(`SocialConnection.credential`), `User.twoFactorSecret` (`auth/two-factor.service.ts`), `MarketplaceTag.affiliateTag`
+(`marketplace/marketplace-tags.service.ts`) e o estado de autenticação do WhatsApp (Baileys) guardado no Redis. Confirme no
+código quais deles usam o `CredentialCryptoService` antes de começar e inclua qualquer armazém cifrado novo na lista.
+
 1. Gere a nova chave (`openssl rand -hex 32`, 32+ caracteres) sem colar o valor em chat, issue ou log.
-2. No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
+2. Antes de rotacionar, verifique que a revisão em execução da task tem o mapeamento da `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`
+   (é opcional: sem ele a task passa no health check mas não decifra as credenciais antigas).
+   No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
    `CREDENTIAL_ENCRYPTION_KEY` = a nova. A `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` não está em `app_secret_keys`
    (`infra/terraform/sil-aws/variables.tf`): inclua-a na lista **depois** de criá-la no segredo, senão a task não sobe;
    só o Secrets Manager não injeta a variável no container. Faça o deploy (nova revisão da task definition). Daqui em diante tudo o que é
    gravado já usa a chave nova e as credenciais antigas continuam legíveis.
 3. Regrave as credenciais antigas (`CredentialCryptoService.needsReencrypt` diz quais; não há job de migração ainda:
    cada canal se regrava ao ser reconectado, ou por script pontual revisado). Só depois disso a chave antiga pode sair.
-4. Quando nenhuma credencial precisar de re-cifragem, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
+4. Só remova a chave antiga depois de uma verificação completa de migração: todo armazém do inventário acima lido e sem
+   nenhum valor que ainda dependa dela (`needsReencrypt` falso para todas as linhas; 2FA, tags e estado do WhatsApp
+   decifrando só com a chave nova). Quando isso estiver confirmado, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
    Guarde a chave antiga até confirmar que nada falha ao decifrar; um erro "não pôde ser decifrada" nos logs de conexão
    de canal indica uma credencial que ainda dependia dela (recoloque a chave em `PREVIOUS`).
 

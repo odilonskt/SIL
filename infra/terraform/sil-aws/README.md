@@ -37,10 +37,15 @@ Consequências:
 
 - **Segredo novo** (uma chave nova em `app_secret_keys`): o Terraform cria uma task definition nova, mas o serviço continua
   na revisão antiga e não recebe a chave. Registre uma revisão a partir da atual com o mapeamento novo
-  (`<arn do segredo>:CHAVE::`) e atualize o serviço, ou o próximo deploy sobe um container sem a variável e o ECS reverte.
+  (`<arn do segredo>:CHAVE::`) e atualize o serviço, ou o próximo deploy sobe um container sem a variável. Se a variável é
+  obrigatória (o backend recusa subir sem ela), o health check falha e o circuit breaker reverte. Se é opcional
+  (ex.: `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`), a task passa no health check sem ela e **não reverte**: só deixa de
+  decifrar as credenciais antigas. Antes de rotacionar uma chave, confirme que a revisão em execução tem o mapeamento.
   Foi o que aconteceu com `LOG_PII_HMAC_KEY` (revisões 14 e 15, 2026-12-12).
 - **`terraform apply` completo**: registra uma task definition nova com a imagem `bootstrap`. Isso não troca o serviço
   (`ignore_changes`), mas deixa uma revisão inútil. Não aponte o serviço para ela.
 - **Antes de aplicar**, confira com `terraform plan -state=<estado real>` e use `-target` para mudanças de IAM, WAF e
-  similares.
+  similares. No WAF, aplicar só a ACL (`aws_wafv2_web_acl.sil`) pode não anexá-la ao ALB: o plano precisa incluir
+  `aws_wafv2_web_acl_association.alb`, e depois do apply verifique o anexo
+  (`aws wafv2 get-web-acl-for-resource --resource-arn <arn do ALB>` deve devolver a ACL).
 

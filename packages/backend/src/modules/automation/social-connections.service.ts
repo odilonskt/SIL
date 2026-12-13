@@ -217,6 +217,9 @@ export class SocialConnectionsService {
         await this.planAccess.assertCanUseOwnBot(userId);
       }
     }
+    if (dto.isActive === true) {
+      await this.assertNotRevokedPlatformBot(userId, id);
+    }
     await this.prisma.$transaction(async (tx) => {
       await updateOwned(tx.socialConnection, {
         id,
@@ -269,6 +272,28 @@ export class SocialConnectionsService {
     });
 
     return { message: 'Conexão removida com sucesso' };
+  }
+
+  // Pausa por revogação (bot saiu do chat) não se desfaz por PATCH: o sinal é a última auditoria da conexão ser
+  // SOCIAL_CONNECTION_REVOKED (revokePlatformBotChat). Reativar exige novo /conectar, que prova o chat de novo.
+  private async assertNotRevokedPlatformBot(userId: string, id: string): Promise<void> {
+    const current = await this.prisma.socialConnection.findFirst({
+      where: { id, userId },
+      select: { viaPlatformBot: true, isActive: true },
+    });
+    if (!current?.viaPlatformBot || current.isActive) {
+      return;
+    }
+    const last = await this.prisma.auditLog.findFirst({
+      where: { entity: 'SocialConnection', entityId: id },
+      orderBy: { createdAt: 'desc' },
+      select: { action: true },
+    });
+    if (last?.action === 'SOCIAL_CONNECTION_REVOKED') {
+      throw new BadRequestException(
+        'O bot do SIL saiu deste chat: conecte de novo pelo comando /conectar para reativar',
+      );
+    }
   }
 
   // `viaPlatformBot` só é gravado por `connectViaPlatformBot`: na credencial vinda do cliente ele faria o publisher

@@ -127,6 +127,40 @@ describe('SocialConnectionsService: viaPlatformBot não vem do cliente (BR-CHAN-
       (prisma.socialConnection as { findFirst: jest.Mock }).findFirst.mock.calls[0][0].where,
     ).toMatchObject({ userId: 'u1', viaPlatformBot: false });
   });
+
+  it('com só a linha do bot do SIL existente, não a sobrescreve: cria outra', async () => {
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue({ ok: true, json: async () => ({ result: { id: 7 } }) } as Response);
+    const rows = [{ id: 'bot-sil', userId: 'u1', platform: 'TELEGRAM', viaPlatformBot: true }];
+    const socialConnection = {
+      // Honra o filtro do `where`, como o banco faria.
+      findFirst: jest.fn(
+        async ({ where }: { where: { viaPlatformBot?: boolean } }) =>
+          rows.find((row) => row.viaPlatformBot === where.viaPlatformBot) ?? null,
+      ),
+      update: jest.fn(),
+      create: jest.fn().mockResolvedValue({ id: 'nova' }),
+    };
+    const prisma: Record<string, unknown> = {
+      auditLog: { create: jest.fn() },
+      socialConnection,
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
+    };
+    const service = new SocialConnectionsService(
+      prisma as never,
+      { encrypt: jest.fn().mockReturnValue('enc') } as never,
+      { assertCanCreateConnection: jest.fn(), assertCanUseOwnBot: jest.fn() } as never,
+    );
+
+    await service.createOrUpdate('u1', {
+      provider: 'telegram',
+      credential: { botToken: 't', chatId: '123' },
+    } as never);
+
+    expect(socialConnection.update).not.toHaveBeenCalled();
+    expect(socialConnection.create).toHaveBeenCalled();
+  });
 });
 
 describe('SocialConnectionsService.delete (#70)', () => {

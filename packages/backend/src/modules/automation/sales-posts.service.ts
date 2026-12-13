@@ -607,7 +607,7 @@ export class SalesPostsService {
             connectionId: true,
             message: true,
             connection: {
-              select: { platform: true, credential: true, isActive: true },
+              select: { platform: true, credential: true, isActive: true, viaPlatformBot: true },
             },
           },
         },
@@ -733,7 +733,11 @@ export class SalesPostsService {
             const result: SocialPublishResult = await publisher.publish(
               credential,
               { message: publication.text, imageUrl: salesPost.imageUrl ?? undefined },
-              { userId: salesPost.userId, connectionId },
+              {
+                userId: salesPost.userId,
+                connectionId,
+                viaPlatformBot: connection.viaPlatformBot,
+              },
             );
             return { connectionId, result };
           } catch {
