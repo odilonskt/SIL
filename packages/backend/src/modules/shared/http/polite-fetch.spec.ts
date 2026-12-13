@@ -1,4 +1,5 @@
 import { egressDns } from './egress-guard';
+import { ResponseTooLargeError, egressTransport } from './safe-fetch';
 import { PoliteOptions, politeFetchText } from './polite-fetch';
 
 const PAGE = 'https://loja.exemplo.com/p/1';
@@ -29,6 +30,12 @@ describe('politeFetchText', () => {
 
   beforeEach(() => {
     jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
     routes = {
       [ROBOTS]: () => new Response('', { status: 404 }),
       [PAGE]: () => new Response('<p>ok</p>', { status: 200, headers: html }),
@@ -41,6 +48,16 @@ describe('politeFetchText', () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  it('limite duro do transporte vira TOO_LARGE, não HTTP_ERROR', async () => {
+    routes[PAGE] = () => {
+      throw new ResponseTooLargeError();
+    };
+    await expect(politeFetchText(PAGE, OPTIONS)).resolves.toEqual({
+      ok: false,
+      reason: 'TOO_LARGE',
+    });
+  });
 
   it('lê a página quando tudo está em ordem', async () => {
     expect(await politeFetchText(PAGE, OPTIONS)).toEqual({ ok: true, body: '<p>ok</p>' });

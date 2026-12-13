@@ -71,6 +71,8 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [PUBLIC_API.md](PUBLIC_API.md) | Rotas de leitura por chave de API (`public-api/`), limites e erros |
 | [AFFILIATE_COUPONS.md](AFFILIATE_COUPONS.md) | Cupons de afiliado e indicação: modelo, endpoints, regras e limites do v1 |
 | [business-rules/README.md](business-rules/README.md) | Regras de negócio por domínio (IDs BR-*), status no código, lacunas e candidatas a OpenSpec |
+| [business-rules/CANVAS.md](business-rules/CANVAS.md) | Regras BR-CANV do canvas de arte com IA (épico #680; contrato implementado na #862, o resto planejado) |
+| [CANVAS_CONTRATO.md](CANVAS_CONTRATO.md) | Contrato do documento do canvas: formatos, camadas, faixas, exemplos válidos e inválidos |
 | [../packages/mcp/README.md](../packages/mcp/README.md) | Servidor MCP local (stdio) para o afiliado: ferramentas, chave, configuração do cliente |
 
 ## Segurança
