@@ -16,9 +16,11 @@
     "ctaPrimary": "무료로 시작하기",
     "mainNav": "주요",
     "navGroups": {
+      "start": "시작",
       "promote": "홍보",
+      "automate": "자동화",
+      "results": "성과",
       "offers": "오퍼 찾기",
-      "operation": "내 운영",
       "account": "계정",
       "help": "도움말"
     },
@@ -35,7 +37,10 @@
       "users": "사용자",
       "settings": "설정",
       "help": "도움말",
-      "channelAnalytics": "분석"
+      "channelAnalytics": "분석",
+      "tutorial": "튜토리얼",
+      "docs": "문서",
+      "support": "지원"
     },
     "more": "더보기",
     "mobileNav": "모바일 메인",
@@ -805,7 +810,8 @@
     "settings": "설정",
     "billing": "구독 및 결제",
     "credentials": "자격 증명",
-    "users": "사용자"
+    "users": "사용자",
+    "support": "지원"
   },
   "PageDescriptions": {
     "analytics": "링크 클릭이 어디서 오는지 채널, 독자, 시간대별로 확인",
@@ -821,7 +827,8 @@
     "settings": "계정 설정을 관리",
     "billing": "요금제를 관리하고 결제 내역을 확인",
     "credentials": "API 키와 제휴 ID를 관리",
-    "users": "계정, 역할, 플랫폼 접근 권한을 관리"
+    "users": "계정, 역할, 플랫폼 접근 권한을 관리",
+    "support": "문의를 열고 상태를 확인하며 튜토리얼과 문서를 찾아보세요"
   },
   "DashboardHome": {
     "greeting": "안녕하세요, {name}님",
@@ -1451,6 +1458,66 @@
       "uptime": "가동 시간",
       "uptimeValue": "{days}일 {hours}시간 {minutes}분",
       "instanceNote": "가동 시간은 응답한 인스턴스 기준이며, 인스턴스가 여러 개면 새로고침할 때마다 달라질 수 있습니다."
+    }
+  },
+  "Onboarding": {
+    "title": "시작하기",
+    "subtitle": "이 순서대로 하면 첫 오퍼를 게시할 수 있습니다.",
+    "progress": "{total}개 중 {done}개 완료",
+    "hide": "시작하기 숨기기",
+    "open": "열기",
+    "markDone": "완료로 표시",
+    "undo": "되돌리기",
+    "doneLabel": "완료",
+    "autoHint": "대시보드에서 데이터를 찾으면 이 단계는 자동으로 표시됩니다.",
+    "allDone": "준비 완료: 모든 단계를 마쳤습니다.",
+    "tutorial": "전체 튜토리얼 보기",
+    "steps": {
+      "credentials": {
+        "title": "제휴 ID 등록",
+        "description": "설정 → 자격 증명에서 홍보하는 스토어별 ID 또는 키를 입력하세요."
+      },
+      "link": {
+        "title": "첫 제휴 링크 만들기",
+        "description": "제휴 링크에서 상품 주소를 붙여넣고 스토어의 공식 연동으로 링크를 만드세요."
+      },
+      "channel": {
+        "title": "채널 연결",
+        "description": "자동화에서 오퍼를 게시할 Telegram 또는 Discord를 연결하세요."
+      },
+      "compose": {
+        "title": "게시물 만들기",
+        "description": "작성에서 상품 링크를 붙여넣고 텍스트 템플릿을 고른 뒤 채널별 미리보기를 확인하세요."
+      },
+      "automation": {
+        "title": "자동화 만들기",
+        "description": "요금제 한도 안에서 무엇을, 어느 채널에, 얼마나 자주 게시할지 정하세요."
+      },
+      "clicks": {
+        "title": "클릭 확인",
+        "description": "리포트와 분석에서 링크별 클릭 수를 확인하세요."
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "무엇을 도와드릴까요?",
+    "intro": "튜토리얼에서 SIL 사용법을 배우고, 문서를 확인하거나 문의를 열어 지원팀에 연락하세요.",
+    "linksLabel": "도움말 바로가기",
+    "tutorial": {
+      "title": "튜토리얼",
+      "description": "가입부터 첫 클릭까지 단계별로."
+    },
+    "docs": {
+      "title": "문서",
+      "description": "플랫폼 각 기능의 가이드."
+    },
+    "faq": {
+      "title": "자주 묻는 질문",
+      "description": "가장 흔한 질문에 대한 짧은 답변."
+    },
+    "helpCenter": {
+      "title": "도움말 센터",
+      "description": "주제별 검색: 연동, 결제, 자동화, 계정."
     }
   }
 }

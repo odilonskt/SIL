@@ -16,9 +16,11 @@
     "ctaPrimary": "免费开始",
     "mainNav": "主导航",
     "navGroups": {
+      "start": "开始",
       "promote": "推广",
+      "automate": "自动化",
+      "results": "成果",
       "offers": "寻找优惠",
-      "operation": "我的运营",
       "account": "账户",
       "help": "帮助"
     },
@@ -35,7 +37,10 @@
       "users": "用户",
       "settings": "设置",
       "help": "帮助",
-      "channelAnalytics": "分析"
+      "channelAnalytics": "分析",
+      "tutorial": "教程",
+      "docs": "文档",
+      "support": "支持"
     },
     "more": "更多",
     "mobileNav": "移动主导航",
@@ -805,7 +810,8 @@
     "settings": "设置",
     "billing": "订阅与付款",
     "credentials": "凭据",
-    "users": "用户"
+    "users": "用户",
+    "support": "支持"
   },
   "PageDescriptions": {
     "analytics": "查看链接点击来自哪里：按渠道、受众和时段",
@@ -821,7 +827,8 @@
     "settings": "管理您的账户设置",
     "billing": "管理您的套餐并查看付款记录",
     "credentials": "管理您的 API 密钥和联盟 ID",
-    "users": "管理账户、角色和平台访问权限"
+    "users": "管理账户、角色和平台访问权限",
+    "support": "提交工单、查看进度，并找到教程和文档"
   },
   "DashboardHome": {
     "greeting": "你好，{name}",
@@ -1451,6 +1458,66 @@
       "uptime": "运行时间",
       "uptimeValue": "{days}天 {hours}小时 {minutes}分钟",
       "instanceNote": "运行时间针对响应请求的实例;有多个实例时,每次刷新可能不同。"
+    }
+  },
+  "Onboarding": {
+    "title": "入门步骤",
+    "subtitle": "按此顺序操作，即可发布你的第一个优惠。",
+    "progress": "已完成 {done}/{total}",
+    "hide": "隐藏入门步骤",
+    "open": "打开",
+    "markDone": "标记为完成",
+    "undo": "撤销",
+    "doneLabel": "已完成",
+    "autoHint": "当面板找到你的数据时，此步骤会自动标记。",
+    "allDone": "全部就绪：你已完成所有步骤。",
+    "tutorial": "查看完整教程",
+    "steps": {
+      "credentials": {
+        "title": "填写你的联盟 ID",
+        "description": "在 设置 → 凭据 中，填写你推广的每个商店的 ID 或密钥。"
+      },
+      "link": {
+        "title": "生成第一个联盟链接",
+        "description": "在 联盟链接 中粘贴商品地址，通过商店的官方集成生成链接。"
+      },
+      "channel": {
+        "title": "连接一个频道",
+        "description": "在 自动化 中，连接用来发布优惠的 Telegram 或 Discord。"
+      },
+      "compose": {
+        "title": "制作帖子",
+        "description": "在 撰写 中粘贴商品链接，选择文本模板，并预览每个频道的效果。"
+      },
+      "automation": {
+        "title": "创建自动化",
+        "description": "在套餐限额内，决定发布什么、发到哪个频道以及发布频率。"
+      },
+      "clicks": {
+        "title": "查看点击",
+        "description": "在 报表 和 分析 中查看每个链接获得的点击数。"
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "我们能帮你什么？",
+    "intro": "通过教程学习使用 SIL，查阅文档，或提交工单联系支持团队。",
+    "linksLabel": "帮助快捷入口",
+    "tutorial": {
+      "title": "教程",
+      "description": "从注册到第一次点击，一步步来。"
+    },
+    "docs": {
+      "title": "文档",
+      "description": "平台各部分的使用指南。"
+    },
+    "faq": {
+      "title": "常见问题",
+      "description": "最常见问题的简短解答。"
+    },
+    "helpCenter": {
+      "title": "帮助中心",
+      "description": "按主题搜索：集成、计费、自动化和账户。"
     }
   }
 }

@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
 import { BotsCard } from "@/components/dashboard/bots-card";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
+import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 import { PlanCard } from "@/components/dashboard/plan-card";
 import { RealTimeStats } from "@/components/dashboard/real-time-stats";
 import { RefreshButton } from "@/components/dashboard/refresh-button";
@@ -13,7 +14,10 @@ import { TopProducts } from "@/components/dashboard/top-products";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
 
-/** Visão geral: no máximo 6 blocos (métricas, plano, bots, marketplace, top produtos, automação), um Card cada. */
+/**
+ * Visão geral: no máximo 6 blocos (métricas, plano, bots, marketplace, top produtos, automação), um Card cada.
+ * Acima deles, os primeiros passos até a pessoa ocultar (usa os mesmos números, sem chamada nova).
+ */
 export default function DashboardPage() {
   const t = useTranslations("PageTitles");
   const tHome = useTranslations("DashboardHome");
@@ -43,6 +47,8 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-6">
+          <OnboardingChecklist />
+
           <RealTimeStats />
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

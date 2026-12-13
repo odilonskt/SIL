@@ -725,3 +725,21 @@ export function ContentPageSkeleton({
     </SkeletonRegion>
   );
 }
+
+/** Suporte no painel: título, quatro atalhos em grade de 2 e o formulário de chamado. */
+export function SupportSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="mx-auto max-w-4xl">
+      <Skeleton aria-hidden="true" className="h-9 w-72 max-w-full" />
+      <Skeleton aria-hidden="true" className="mt-3 h-5 w-full max-w-prose" />
+      <div aria-hidden="true" className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-24 rounded-2xl" />
+        ))}
+      </div>
+      <div className="mt-12 border-t border-border pt-12">
+        <FormCardSkeleton fields={2} />
+      </div>
+    </SkeletonRegion>
+  );
+}

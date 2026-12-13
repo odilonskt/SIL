@@ -16,9 +16,11 @@
     "ctaPrimary": "Empezar gratis",
     "mainNav": "Principal",
     "navGroups": {
+      "start": "Inicio",
       "promote": "Promocionar",
+      "automate": "Automatizar",
+      "results": "Resultados",
       "offers": "Encontrar ofertas",
-      "operation": "Mi operación",
       "account": "Cuenta",
       "help": "Ayuda"
     },
@@ -35,7 +37,10 @@
       "users": "Usuarios",
       "settings": "Configuración",
       "help": "Ayuda",
-      "channelAnalytics": "Análisis"
+      "channelAnalytics": "Análisis",
+      "tutorial": "Tutorial",
+      "docs": "Documentación",
+      "support": "Soporte"
     },
     "more": "Más",
     "mobileNav": "Principal móvil",
@@ -805,7 +810,8 @@
     "settings": "Configuración",
     "billing": "Suscripción y pagos",
     "credentials": "Credenciales",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "support": "Soporte"
   },
   "PageDescriptions": {
     "analytics": "De dónde vienen los clics de tus enlaces, por canal, público y horario",
@@ -821,7 +827,8 @@
     "settings": "Gestiona la configuración de tu cuenta",
     "billing": "Gestiona tu plan y consulta tu historial de pagos",
     "credentials": "Gestiona tus claves de API e IDs de afiliado",
-    "users": "Gestiona cuentas, roles y acceso a la plataforma"
+    "users": "Gestiona cuentas, roles y acceso a la plataforma",
+    "support": "Abre tickets, sigue su estado y encuentra el tutorial y la documentación"
   },
   "DashboardHome": {
     "greeting": "Hola, {name}",
@@ -1451,6 +1458,66 @@
       "uptime": "Tiempo activo",
       "uptimeValue": "{days}d {hours}h {minutes}min",
       "instanceNote": "El tiempo activo corresponde a la instancia que respondió; con más de una, puede cambiar en cada actualización."
+    }
+  },
+  "Onboarding": {
+    "title": "Primeros pasos",
+    "subtitle": "Sigue este orden para publicar tu primera oferta.",
+    "progress": "{done} de {total} completados",
+    "hide": "Ocultar primeros pasos",
+    "open": "Abrir",
+    "markDone": "Marcar como hecho",
+    "undo": "Deshacer",
+    "doneLabel": "Completado",
+    "autoHint": "Este paso se marca solo cuando el panel encuentra tus datos.",
+    "allDone": "Todo listo: completaste todos los pasos.",
+    "tutorial": "Ver el tutorial completo",
+    "steps": {
+      "credentials": {
+        "title": "Registra tu ID de afiliado",
+        "description": "En Configuración → Credenciales, informa el ID o las claves de cada tienda que promocionas."
+      },
+      "link": {
+        "title": "Genera tu primer enlace de afiliado",
+        "description": "En Enlaces de afiliado, pega la dirección del producto y genera el enlace con la integración oficial de la tienda."
+      },
+      "channel": {
+        "title": "Conecta un canal",
+        "description": "En Automatizaciones, conecta el Telegram o el Discord donde se publicarán las ofertas."
+      },
+      "compose": {
+        "title": "Arma el anuncio",
+        "description": "En Componer, pega el enlace del producto, elige la plantilla de texto y mira la vista previa de cada canal."
+      },
+      "automation": {
+        "title": "Crea una automatización",
+        "description": "Define qué publicar, en qué canal y con qué frecuencia, dentro del límite de tu plan."
+      },
+      "clicks": {
+        "title": "Sigue los clics",
+        "description": "Mira en Informes y Análisis cuántos clics recibió cada enlace."
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "¿Cómo podemos ayudarte?",
+    "intro": "Aprende a usar SIL con el tutorial, consulta la documentación o habla con soporte abriendo un ticket.",
+    "linksLabel": "Atajos de ayuda",
+    "tutorial": {
+      "title": "Tutorial",
+      "description": "Del registro al primer clic, paso a paso."
+    },
+    "docs": {
+      "title": "Documentación",
+      "description": "Guías de cada parte de la plataforma."
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "description": "Respuestas rápidas a las dudas más comunes."
+    },
+    "helpCenter": {
+      "title": "Centro de ayuda",
+      "description": "Busca por tema: integraciones, cobros, automatizaciones y cuenta."
     }
   }
 }

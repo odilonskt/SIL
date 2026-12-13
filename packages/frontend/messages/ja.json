@@ -16,9 +16,11 @@
     "ctaPrimary": "無料で始める",
     "mainNav": "メイン",
     "navGroups": {
+      "start": "スタート",
       "promote": "発信",
+      "automate": "自動化",
+      "results": "成果",
       "offers": "オファーを探す",
-      "operation": "運用",
       "account": "アカウント",
       "help": "ヘルプ"
     },
@@ -35,7 +37,10 @@
       "users": "ユーザー",
       "settings": "設定",
       "help": "ヘルプ",
-      "channelAnalytics": "分析"
+      "channelAnalytics": "分析",
+      "tutorial": "チュートリアル",
+      "docs": "ドキュメント",
+      "support": "サポート"
     },
     "more": "その他",
     "mobileNav": "モバイルメイン",
@@ -805,7 +810,8 @@
     "settings": "設定",
     "billing": "サブスクリプションとお支払い",
     "credentials": "認証情報",
-    "users": "ユーザー"
+    "users": "ユーザー",
+    "support": "サポート"
   },
   "PageDescriptions": {
     "analytics": "リンクのクリック元をチャンネル、読者、時間帯別に確認",
@@ -821,7 +827,8 @@
     "settings": "アカウント設定を管理",
     "billing": "プランを管理し、支払い履歴を確認",
     "credentials": "APIキーとアフィリエイトIDを管理",
-    "users": "アカウント、ロール、アクセス権を管理"
+    "users": "アカウント、ロール、アクセス権を管理",
+    "support": "問い合わせを送信して状況を確認し、チュートリアルとドキュメントを見つけましょう"
   },
   "DashboardHome": {
     "greeting": "こんにちは、{name}さん",
@@ -1451,6 +1458,66 @@
       "uptime": "稼働時間",
       "uptimeValue": "{days}日 {hours}時間 {minutes}分",
       "instanceNote": "稼働時間は応答したインスタンスのものです。複数ある場合、更新のたびに変わることがあります。"
+    }
+  },
+  "Onboarding": {
+    "title": "はじめに",
+    "subtitle": "この順番で進めると、最初のオファーを公開できます。",
+    "progress": "{total} 件中 {done} 件完了",
+    "hide": "「はじめに」を非表示",
+    "open": "開く",
+    "markDone": "完了にする",
+    "undo": "元に戻す",
+    "doneLabel": "完了",
+    "autoHint": "この手順は、ダッシュボードがデータを見つけると自動で完了になります。",
+    "allDone": "準備完了:すべての手順を終えました。",
+    "tutorial": "チュートリアルをすべて見る",
+    "steps": {
+      "credentials": {
+        "title": "アフィリエイト ID を登録",
+        "description": "設定 → 認証情報で、紹介するストアごとの ID またはキーを入力します。"
+      },
+      "link": {
+        "title": "最初のアフィリエイトリンクを作成",
+        "description": "アフィリエイトリンクで商品の URL を貼り付け、ストアの公式連携でリンクを作成します。"
+      },
+      "channel": {
+        "title": "チャンネルを接続",
+        "description": "自動化で、オファーを投稿する Telegram または Discord を接続します。"
+      },
+      "compose": {
+        "title": "投稿を作成",
+        "description": "作成で商品リンクを貼り付け、テキストテンプレートを選び、チャンネルごとのプレビューを確認します。"
+      },
+      "automation": {
+        "title": "自動化を作成",
+        "description": "プランの上限内で、何を・どのチャンネルに・どの頻度で投稿するかを決めます。"
+      },
+      "clicks": {
+        "title": "クリックを確認",
+        "description": "レポートと分析で、各リンクのクリック数を確認します。"
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "どのようなご用件ですか?",
+    "intro": "チュートリアルで SIL の使い方を学び、ドキュメントを確認するか、問い合わせを送ってサポートに連絡してください。",
+    "linksLabel": "ヘルプのショートカット",
+    "tutorial": {
+      "title": "チュートリアル",
+      "description": "登録から最初のクリックまで、手順どおりに。"
+    },
+    "docs": {
+      "title": "ドキュメント",
+      "description": "プラットフォームの各機能のガイド。"
+    },
+    "faq": {
+      "title": "よくある質問",
+      "description": "よくある疑問への短い回答。"
+    },
+    "helpCenter": {
+      "title": "ヘルプセンター",
+      "description": "トピック別に検索:連携、請求、自動化、アカウント。"
     }
   }
 }

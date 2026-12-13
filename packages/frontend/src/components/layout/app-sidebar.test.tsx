@@ -47,7 +47,7 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(12);
+    expect(within(nav).getAllByRole("link")).toHaveLength(14);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
 
@@ -98,18 +98,37 @@ describe("AppSidebar agrupado", () => {
     jest.resetAllMocks();
   });
 
-  it("tem 5 grupos nomeados e rótulos de en vêm do i18n", () => {
+  it("tem 7 grupos nomeados, na ordem de uso, e rótulos de en vêm do i18n", () => {
     setup("/products", <AppSidebar />, "en");
-    for (const name of ["Promote", "Find offers", "My operation", "Account", "Help"]) {
+    const names = ["Start", "Find offers", "Promote", "Automate", "Results", "Account", "Help"];
+    const labels = [...document.querySelectorAll('[id^="nav-group-"]')].map((el) => el.textContent);
+    expect(labels).toEqual(names);
+    for (const name of names) {
       expect(screen.getByRole("list", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("link", { name: "Affiliate links" })).toBeInTheDocument();
   });
 
-  it("todo href aponta para uma página existente em src/app", () => {
+  it("o primeiro item é o Painel e a Ajuda leva ao tutorial, à documentação e ao suporte", () => {
+    expect(navigation[0]).toMatchObject({ key: "dashboard", href: "/dashboard" });
+    const help = navigation.slice(-3).map(({ key, href }) => [key, href]);
+    expect(help).toEqual([
+      ["tutorial", "/docs/tutorial"],
+      ["docs", "/docs"],
+      ["support", "/support"],
+    ]);
+  });
+
+  it("todo href aponta para uma página existente em src/app (ou para uma página da documentação)", () => {
     const app = path.resolve(__dirname, "../../app");
+    const docs = path.resolve(__dirname, "../../../content/docs");
     for (const { href } of navigation) {
-      expect(existsSync(path.join(app, href, "page.tsx"))).toBe(true);
+      if (href === "/docs" || href.startsWith("/docs/")) {
+        const slug = href.replace(/^\/docs\/?/, "") || "index";
+        expect(existsSync(path.join(docs, `${slug}.mdx`))).toBe(true);
+      } else {
+        expect(existsSync(path.join(app, href, "page.tsx"))).toBe(true);
+      }
     }
   });
 });

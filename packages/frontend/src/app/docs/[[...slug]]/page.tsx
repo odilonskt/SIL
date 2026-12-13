@@ -1,3 +1,5 @@
+import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
+import { Step, Steps } from "fumadocs-ui/components/steps";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
@@ -5,11 +7,14 @@ import { notFound } from "next/navigation";
 
 import { docsSource } from "@/lib/source";
 
+/** Componentes que as páginas MDX podem usar: os padrão (Card, Cards, Callout...) + passos e sanfona. */
+const mdxComponents = { ...defaultMdxComponents, Accordion, Accordions, Step, Steps };
+
 interface DocPageProps {
   params: Promise<{ slug?: string[] }>;
 }
 
-export default async function Page({ params }: DocPageProps) {
+export default async function Page({ params }: Readonly<DocPageProps>) {
   const { slug } = await params;
   const page = docsSource.getPage(slug);
   if (!page) {
@@ -23,7 +28,7 @@ export default async function Page({ params }: DocPageProps) {
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
-        <MDX components={defaultMdxComponents} />
+        <MDX components={mdxComponents} />
       </DocsBody>
     </DocsPage>
   );
@@ -33,7 +38,7 @@ export function generateStaticParams() {
   return docsSource.generateParams();
 }
 
-export async function generateMetadata({ params }: DocPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: Readonly<DocPageProps>): Promise<Metadata> {
   const { slug } = await params;
   const page = docsSource.getPage(slug);
   if (!page) {
