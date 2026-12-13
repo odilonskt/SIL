@@ -6,6 +6,7 @@ import {
   CHAT_USER_MAX_PER_DAY_CEILING,
   CHAT_USER_MAX_PER_MINUTE_CEILING,
 } from '../modules/chatbot/contract/chat-limits';
+import { isLocalEnv } from './node-env';
 
 const emptyToUndefined = (value: unknown) =>
   typeof value === 'string' ? value.trim() || undefined : value;
@@ -32,6 +33,20 @@ const envObjectSchema = z.object({
     .string()
     .min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres')
     .optional(),
+  // Chave do HMAC que pseudonimiza e-mail em log e em jobId da fila (`hashRecipient`, #809). Separada das demais:
+  // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
+  // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
+  LOG_PII_HMAC_KEY: z.preprocess(
+    // Só em branco = ausente; chave não vazia mantém o valor original (sem trim, o hash não muda).
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .refine(
+        (v) => Buffer.byteLength(v, 'utf8') >= 32,
+        'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
+      )
+      .optional(),
+  ),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -134,6 +149,10 @@ const envObjectSchema = z.object({
 
   // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+
+  // Segredo que o Worker do front (Cloudflare) envia em x-sil-proxy-secret junto com o IP real em x-sil-client-ip.
+  // Vazio = desligado (req.ip continua o do ALB). Nunca logar. Ver config/forwarded-client-ip.ts.
+  FRONTEND_PROXY_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
 
   REDIS_URL: z.string().url().optional(),
 
@@ -283,12 +302,31 @@ const envObjectSchema = z.object({
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  if (!isLocalEnv(env.NODE_ENV) && !env.LOG_PII_HMAC_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['LOG_PII_HMAC_KEY'],
+      message: 'obrigatório fora de development/test',
+    });
+  }
   if (env.NODE_ENV === 'production' && !env.JWT_COOKIE_ENCRYPTION_KEY) {
     ctx.addIssue({
       code: 'custom',
       path: ['JWT_COOKIE_ENCRYPTION_KEY'],
       message: 'obrigatório em produção',
     });
+  }
+  // SMTP configurado em produção sem credenciais ou remetente: o envio falharia só em runtime.
+  if (env.NODE_ENV === 'production' && env.SMTP_HOST) {
+    for (const key of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'] as const) {
+      if (!env[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'obrigatório em produção quando SMTP_HOST está definido',
+        });
+      }
+    }
   }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {

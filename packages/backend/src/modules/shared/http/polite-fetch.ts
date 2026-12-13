@@ -1,6 +1,7 @@
 import { EgressBlockedError, assertSafeEgressUrl } from './egress-guard';
 import { fetchWithTimeout } from './fetch-with-timeout';
 import { isAllowedByRobots } from './robots';
+import { ResponseTooLargeError } from './safe-fetch';
 
 /**
  * Leitura educada de UMA página pública (extraída do leitor de listagens do monitor; BR-MON-006). Para ao primeiro
@@ -63,6 +64,10 @@ export async function politeFetchText(
     if (error instanceof EgressBlockedError) {
       return { ok: false, reason: 'UNSAFE_URL' };
     }
+    // O limite duro do transporte pode disparar antes do `readText`: página grande demais não é erro transitório.
+    if (error instanceof ResponseTooLargeError) {
+      return { ok: false, reason: 'TOO_LARGE' };
+    }
     return { ok: false, reason: 'HTTP_ERROR' };
   } finally {
     clearTimeout(timer);
@@ -118,6 +123,9 @@ async function get(first: URL, options: PoliteOptions, signal: AbortSignal): Pro
       redirect: 'manual',
       headers: { 'User-Agent': options.userAgent, Accept: options.accept },
       signal,
+      egress: 'public-only',
+      // Folga sobre o teto do chamador: o `readText` acusa TOO_LARGE primeiro; este é só o limite duro do transporte.
+      maxBytes: Math.max(options.maxBytes, ROBOTS_MAX_BYTES) + 65_536,
     });
     if (!REDIRECT_STATUS.has(response.status)) {
       return response;

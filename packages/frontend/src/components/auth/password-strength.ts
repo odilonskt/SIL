@@ -1,5 +1,5 @@
 export const passwordRequirements = [
-  { id: "length", label: "Pelo menos 8 caracteres" },
+  { id: "length", label: "Pelo menos 10 caracteres" },
   { id: "uppercase", label: "Pelo menos uma letra maiúscula" },
   { id: "lowercase", label: "Pelo menos uma letra minúscula" },
   { id: "number", label: "Pelo menos um número" },
@@ -11,7 +11,7 @@ export function checkPasswordStrength(password: string): number {
   // sonarjs/null-dereference misfires on plain, non-nullable `string`
   // parameters piped through length/regex checks here.
 
-  if (password.length >= 8) {
+  if (password.length >= 10) {
     score += 20;
   }
   if (/[A-Z]/.test(password)) {
@@ -26,7 +26,8 @@ export function checkPasswordStrength(password: string): number {
   if (/[!@#$%^&*]/.test(password)) {
     score += 20;
   }
-  return score;
+  // Sem o tamanho mínimo da API a senha é recusada: a barra não pode dizer "Forte".
+  return password.length >= 10 ? score : Math.min(score, 60);
 }
 
 export function getPasswordStrengthLabel(score: number): string {
