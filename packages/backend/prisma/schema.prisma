@@ -73,6 +73,7 @@ model User {
   canvasUploads             CanvasUpload[]
   chatConversations         ChatConversation[]
   chatMessages              ChatMessage[]
+  chatPendingActions        ChatPendingAction[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -1469,15 +1470,16 @@ enum ChatRole {
 // Conversa do chatbot do painel (issue #880). Todo acesso filtra por userId.
 // Guarda só texto e metadados: sem partes do modelo, thoughtSignature nem eventos de ferramenta.
 model ChatConversation {
-  id            String        @id @default(uuid())
-  userId        String
+  id             String              @id @default(uuid())
+  userId         String
   // Até 80 caracteres; definido pelo service a partir da primeira mensagem.
-  title         String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  lastMessageAt DateTime
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages      ChatMessage[]
+  title          String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  lastMessageAt  DateTime
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages       ChatMessage[]
+  pendingActions ChatPendingAction[]
 
   @@index([userId, lastMessageAt])
 }
@@ -1501,4 +1503,43 @@ model ChatMessage {
 
   @@index([conversationId, createdAt])
   @@index([userId, createdAt])
+}
+
+enum ChatPendingActionStatus {
+  PENDING
+  CONFIRMING
+  CONFIRMED
+  CANCELED
+  EXPIRED
+  UNDONE
+  FAILED
+}
+
+// Ação proposta pelo chatbot que só vira efeito após confirmação HTTP do usuário (issue #886, BR-CHAT-016).
+// Todo acesso filtra por userId. A transição PENDING -> CONFIRMING é um CAS (updateMany).
+model ChatPendingAction {
+  id             String                  @id @default(uuid())
+  userId         String
+  // SetNull: apagar a conversa não apaga a trilha da ação.
+  conversationId String?
+  // Nome da ferramenta (ex.: agendar_post); params é reparseado com o schema da ferramenta na confirmação.
+  tool           String
+  params         Json
+  status         ChatPendingActionStatus @default(PENDING)
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  undoneAt       DateTime?
+  result         Json?
+  errorCode      String?
+  createdAt      DateTime                @default(now())
+  // Também marca quando entrou em CONFIRMING (retomada após 60 s).
+  updatedAt      DateTime                @updatedAt
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   ChatConversation?       @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, expiresAt])
+  @@index([userId, createdAt])
+  // Purga de linhas terminais por idade (DataRetentionService) e FK SetNull.
+  @@index([status, createdAt])
+  @@index([conversationId])
 }

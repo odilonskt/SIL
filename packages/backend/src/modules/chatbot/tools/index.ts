@@ -1,5 +1,7 @@
 export * from './chat-tool';
 export * from './default-chat-tools';
+export * from './listar-meus-produtos.tool';
+export * from './listar-rascunhos.tool';
 export * from './pesquisar-produto.tool';
 export * from './tendencias-mercado.tool';
 export * from './tool-declaration';

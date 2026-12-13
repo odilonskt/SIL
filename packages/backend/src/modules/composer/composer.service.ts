@@ -36,13 +36,12 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
 import { ProductLookupCache } from './product-lookup-cache';
 import { lockUserPublishing, PublishGuardService } from '../automation/publish-guard.service';
+import { assertScheduleWithinBounds } from '../automation/schedule-window';
 
 const URL_NOT_SUPPORTED =
   'Não reconhecemos essa loja pela URL. Use o endereço da página do produto em uma loja suportada (https).';
 
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,128}$/;
-const MIN_SCHEDULE_LEAD_MS = 60_000;
-const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface ComposePreview {
   connectionId: string;
@@ -302,14 +301,7 @@ export class ComposerService {
     if (raw === undefined) {
       throw new BadRequestException('Informe scheduledAt para agendar');
     }
-    const at = new Date(raw);
-    const ahead = at.getTime() - Date.now();
-    if (Number.isNaN(ahead) || ahead < MIN_SCHEDULE_LEAD_MS || ahead > MAX_SCHEDULE_AHEAD_MS) {
-      throw new BadRequestException(
-        'scheduledAt deve estar entre 1 minuto e 30 dias a partir de agora',
-      );
-    }
-    return at;
+    return assertScheduleWithinBounds(raw);
   }
 
   /** Hash estável do que define a requisição (sem `confirmDuplicate`, que só destrava um 409 sem criar nada). */
