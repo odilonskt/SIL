@@ -12,6 +12,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { ChatStreamEvent } from './contract';
+import { ChatActionsService } from './actions/chat-actions.service';
 import { ChatbotController } from './chatbot.controller';
 import { ChatbotEnabledGuard } from './chatbot-enabled.guard';
 import { ChatbotService, type ChatRunHandle } from './chatbot.service';
@@ -42,10 +43,12 @@ async function setup(enabled: boolean) {
     listMessages: jest.fn().mockResolvedValue({ items: [] }),
     deleteConversation: jest.fn().mockResolvedValue(undefined),
   };
+  const actions = { get: jest.fn(), confirm: jest.fn(), cancel: jest.fn(), undo: jest.fn() };
   const moduleRef = await Test.createTestingModule({
     controllers: [ChatbotController],
     providers: [
       { provide: ChatbotService, useValue: service },
+      { provide: ChatActionsService, useValue: actions },
       ChatbotEnabledGuard,
       { provide: ConfigService, useValue: { get: () => enabled } },
       { provide: APP_GUARD, useClass: FakeAuthGuard },
@@ -56,7 +59,7 @@ async function setup(enabled: boolean) {
     new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
   );
   await app.init();
-  return { app, service };
+  return { app, service, actions };
 }
 
 const auth = { Authorization: 'Bearer ok' };
@@ -73,6 +76,8 @@ describe('ChatbotController', () => {
       ['post', '/chatbot/messages'],
       ['get', '/chatbot/conversations'],
       ['get', `/chatbot/conversations/${CONV}/messages`],
+      ['get', `/chatbot/actions/${CONV}`],
+      ['post', `/chatbot/actions/${CONV}/confirm`],
       ['delete', `/chatbot/conversations/${CONV}`],
     ] as const)('%s %s responde 404 sem chamar o serviço', async (method, url) => {
       const ctx = await setup(false);
@@ -248,6 +253,54 @@ describe('ChatbotController', () => {
         .set(auth)
         .expect(204);
       expect(ctx.service.deleteConversation).toHaveBeenCalledWith(USER, CONV);
+    });
+  });
+
+  describe('ações (BR-CHAT-016)', () => {
+    const view = {
+      id: CONV,
+      tool: 'agendar_post',
+      status: 'CONFIRMED',
+      summary: null,
+      expiresAt: new Date().toISOString(),
+      undoableUntil: null,
+      result: null,
+    };
+
+    it('exige autenticação e uuid válido (ParseUUIDPipe) antes de chamar o serviço', async () => {
+      const ctx = await setup(true);
+      app = ctx.app;
+      await request(app.getHttpServer()).post(`/chatbot/actions/${CONV}/confirm`).expect(401);
+      for (const verb of ['confirm', 'cancel', 'undo']) {
+        await request(app.getHttpServer())
+          .post(`/chatbot/actions/nao-e-uuid/${verb}`)
+          .set(auth)
+          .expect(400);
+      }
+      await request(app.getHttpServer()).get('/chatbot/actions/xyz').set(auth).expect(400);
+      expect(ctx.actions.confirm).not.toHaveBeenCalled();
+    });
+
+    it('confirm, cancel, undo e get usam o userId da sessão e devolvem o corpo do schema', async () => {
+      const ctx = await setup(true);
+      app = ctx.app;
+      for (const fn of [
+        ctx.actions.get,
+        ctx.actions.confirm,
+        ctx.actions.cancel,
+        ctx.actions.undo,
+      ]) {
+        fn.mockResolvedValue(view);
+      }
+      await request(app.getHttpServer()).get(`/chatbot/actions/${CONV}`).set(auth).expect(200);
+      for (const verb of ['confirm', 'cancel', 'undo'] as const) {
+        const res = await request(app.getHttpServer())
+          .post(`/chatbot/actions/${CONV}/${verb}`)
+          .set(auth)
+          .expect(200);
+        expect(res.body.status).toBe('CONFIRMED');
+        expect(ctx.actions[verb]).toHaveBeenCalledWith(USER, CONV);
+      }
     });
   });
 });

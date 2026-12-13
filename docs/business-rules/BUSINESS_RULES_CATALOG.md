@@ -161,7 +161,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-018 | WhatsApp em grupos: o mesmo texto não é repetido nem espalhado (anti-banimento) | implementada | `modules/zapi/` (`domain/content-policy.ts`, `infrastructure/redis-content-guard.ts`, `application/zapi-send.service.ts`) | P1 | |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
-| BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014) | implementada | `automation/sales-post-transitions.ts` | P0 | |
+| BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014; `SCHEDULED → CANCELED` por `cancelScheduled`, BR-CHAT-017) | implementada | `automation/sales-post-transitions.ts`, `automation/sales-posts.service.ts` | P0 | |
 | BR-PUB-002 | Um envio por alvo (sem duplicar) | parcial | `automation/sales-posts.service.ts:159-168` | P0 | sim |
 | BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `composer/composer.service.ts:100,129,204` | P0 | sim |
 | BR-PUB-004 | Aprovar rascunho | parcial | `automation/sales-posts.service.ts:136-177` | P1 | |
@@ -364,7 +364,7 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-001 | Forma da mensagem e limite técnico de tamanho | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `chat-limits.ts` | P3 | sim |
 | BR-CHAT-002 | Allowlist de ferramentas com schema estrito | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
 | BR-CHAT-003 | `userId` só da sessão | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
-| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (confirmação e persistência: #886) | P3 | sim |
+| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | implementada (backend) | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (confirmação e persistência: #886) | P3 | sim |
 | BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
 | BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (transporte SSE: #855) | P3 | sim |
 | BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
@@ -376,3 +376,6 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-013 | Flag `CHATBOT_ENABLED` e logs sem conteúdo | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
 | BR-CHAT-014 | Pesquisa de produto oficial e tendências só do usuário | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
 | BR-CHAT-015 | Resultado externo é dado; resposta com fonte do servidor | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
+| BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |

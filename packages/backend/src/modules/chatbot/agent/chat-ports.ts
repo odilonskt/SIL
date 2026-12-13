@@ -5,12 +5,32 @@ import type { ChatToolName } from '../contract';
  * este núcleo só conhece a porta. Classe abstrata = token de injeção do Nest.
  */
 export abstract class PendingActionStore {
-  /** Devolve o `actionId` (uuid). `userId` é o da sessão, nunca o do modelo. */
+  /**
+   * Devolve o `actionId` (uuid). `userId` é o da sessão, nunca o do modelo. Recusa prevista (post alheio, horário
+   * inválido, teto de pendentes) lança `PendingActionRefusedError`: a mensagem vai ao modelo como observação.
+   */
   abstract create(
     userId: string,
     tool: ChatToolName,
     params: Record<string, unknown>,
+    ctx?: PendingActionContext,
   ): Promise<string>;
+}
+
+/** Contexto de servidor da proposta (a conversa que originou a ação, para a trilha). */
+export interface PendingActionContext {
+  conversationId?: string;
+}
+
+/** Recusa esperada na proposta. `message` é pt-BR seguro (sem id, stack nem detalhe interno) e segue ao modelo. */
+export class PendingActionRefusedError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PendingActionRefusedError';
+  }
 }
 
 /** Uso de um passo (uma chamada ao modelo, incluindo a retentativa do cliente). Sem texto de prompt nem de resposta. */

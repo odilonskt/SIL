@@ -10,6 +10,7 @@ describe('DataRetentionService', () => {
     statusSubscriber: { deleteMany: jest.Mock };
     session: { deleteMany: jest.Mock };
     chatConversation: { findMany: jest.Mock; deleteMany: jest.Mock };
+    chatPendingAction: { findMany: jest.Mock; deleteMany: jest.Mock };
   };
   let service: DataRetentionService;
   const newService = (chatDays?: number) =>
@@ -34,6 +35,10 @@ describe('DataRetentionService', () => {
       statusSubscriber: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
       session: { deleteMany: jest.fn().mockResolvedValue({ count: 4 }) },
       chatConversation: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      chatPendingAction: {
         findMany: jest.fn().mockResolvedValue([]),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
@@ -63,6 +68,7 @@ describe('DataRetentionService', () => {
       pendingSubscribers: 1,
       expiredSessions: 4,
       chatConversations: 0,
+      chatActions: 0,
     });
   });
 
@@ -77,6 +83,7 @@ describe('DataRetentionService', () => {
       pendingSubscribers: 0,
       expiredSessions: 0,
       chatConversations: 0,
+      chatActions: 0,
     });
   });
 
@@ -163,6 +170,29 @@ describe('DataRetentionService', () => {
       prisma.chatConversation.findMany.mockResolvedValueOnce(ids(1));
       prisma.chatConversation.deleteMany.mockRejectedValueOnce(new Error('db down'));
       await expect(service.run()).rejects.toThrow('db down');
+    });
+  });
+
+  describe('ações pendentes do chat (BR-CHAT-012/018)', () => {
+    it('apaga terminais antigas e PENDING/CONFIRMING vencidas há mais que a retenção, em lotes', async () => {
+      prisma.chatPendingAction.findMany.mockResolvedValueOnce([{ id: 'a' }, { id: 'b' }]);
+      prisma.chatPendingAction.deleteMany.mockResolvedValueOnce({ count: 2 });
+      const result = await service.run();
+      const cutoff = new Date(now.getTime() - 90 * DAY);
+      const where = prisma.chatPendingAction.findMany.mock.calls[0][0].where;
+      expect(where.OR).toEqual([
+        {
+          status: { in: ['CONFIRMED', 'CANCELED', 'EXPIRED', 'UNDONE', 'FAILED'] },
+          createdAt: { lt: cutoff },
+        },
+        { status: { in: ['PENDING', 'CONFIRMING'] }, expiresAt: { lt: cutoff } },
+      ]);
+      // PENDING/CONFIRMING só saem pelo ramo de `expiresAt`: nunca pelo de idade (ação ainda válida fica).
+      expect(where.OR[0].status.in).not.toContain('PENDING');
+      expect(where.OR[0].status.in).not.toContain('CONFIRMING');
+      expect(prisma.chatPendingAction.deleteMany.mock.calls[0][0].where.OR).toEqual(where.OR);
+      expect(prisma.chatPendingAction.deleteMany).toHaveBeenCalledTimes(1);
+      expect(result.chatActions).toBe(2);
     });
   });
 });
