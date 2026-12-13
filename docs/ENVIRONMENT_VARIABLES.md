@@ -75,6 +75,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `AI_MONTHLY_BUDGET_BRL` | Orçamento mensal de IA em R$ (número > 0). Base do alerta do painel admin `GET /admin/monitoring/ai` (aviso a partir de 80%, estourado a partir de 100%) | `50` |
 | `AI_USD_BRL_RATE` | Câmbio US$ -> R$ usado para estimar o custo de IA (número > 0). É uma aproximação configurável, não cotação ao vivo: o custo exibido é estimado | `5.5` |
 | `GIT_SHA` | Versão exibida em `GET /admin/monitoring/health` (opcional; sem valor usa a versão do `package.json`) | — (opcional) |
+| `CHATBOT_PAGE_READ_ENABLED` | `true` permite ao chat ler a página de produto (BR-CHAT-012). Só vale para quem aceitou o termo de risco e em host da allowlist do chat (`chatbot/page-read/page-read-hosts.ts`, vazia: sem a decisão do dono nada é lido). Qualquer outro valor (padrão): nenhuma página é lida | `false` |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CHAT_RETENTION_DAYS` | Dias até apagar conversas do chat (e as mensagens, em cascata) contado por `lastMessageAt` (inteiro 1 a 3650; job diário de retenção). Padrão a confirmar pelo dono (BR-CHAT-012) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |

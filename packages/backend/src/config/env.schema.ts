@@ -258,6 +258,15 @@ const envObjectSchema = z.object({
   AI_USD_BRL_RATE: z.coerce.number().positive().default(5.5),
   // Versão exibida no painel admin de saúde (#940); sem ela, usa a versão do package.json.
   GIT_SHA: z.string().min(1).optional(),
+  // Leitura de página de produto pelo chat (BR-CHAT-012, emenda de BR-MON-006). Desligado por padrão: nenhuma página é lida.
+  // Mesmo ligado, só lê para quem aceitou o termo e em host da allowlist do chat (hoje vazia: recusa tudo).
+  CHATBOT_PAGE_READ_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
