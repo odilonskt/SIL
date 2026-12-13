@@ -1,3 +1,4 @@
+import { TelegramReplyError } from './telegram-api.client';
 import { ForbiddenException, HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../shared/redis/redis.service';
@@ -165,6 +166,17 @@ describe('TelegramBotController.webhook (#80)', () => {
 
       await expect(controller.webhook(update, SECRET, IP)).resolves.toEqual({ ok: true });
       expect(service.handleUpdate).toHaveBeenCalledTimes(2);
+    });
+
+    it('se só a resposta falhou (trabalho feito), mantém a chave e responde 200', async () => {
+      const { controller, redis, service } = build();
+      service.handleUpdate.mockRejectedValueOnce(new TelegramReplyError('Falha de rede'));
+
+      await expect(controller.webhook(update, SECRET, IP)).resolves.toEqual({
+        ok: true,
+        replyFailed: true,
+      });
+      expect(redis.release).not.toHaveBeenCalled();
     });
 
     it('segredo inválido não reserva o update_id (ninguém queima o update de outro)', async () => {

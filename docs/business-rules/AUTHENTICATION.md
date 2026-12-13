@@ -74,6 +74,11 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
   uma conta social com esse e-mail).
 - **Ator:** visitante via OAuth.
 - **Fluxos alternativos (desejados):** e-mail não verificado → não vincula, pede login com senha e confirmação.
+- **Atualização (2026-12-12, branch `feat/oauth-vinculo-email`):** Google sem e-mail verificado → recusa, sem e-mail enviado. Google verificado e
+  conta local verificada → vínculo automático. Google verificado e conta local **sem** `emailVerifiedAt` → nada é vinculado; um link de uso
+  único (30 min, só o hash guardado, `OAuthLinkToken`, no máximo 3 e-mails por conta por hora) vai ao e-mail da conta, e
+  `POST /auth/oauth/confirm-link` cria o vínculo, marca o e-mail, **zera a senha e revoga sessões e resets** (pré-sequestro) e abre a
+  sessão pelo caminho normal (2FA respeitado). Tela do front (`/auth/vincular?token=`) ainda a fazer. Status da regra continua a cargo do dono.
 - **Impacto no banco:** `User.emailVerifiedAt`; `OAuthAccount` já existe.
 - **Impacto na API:** callback `auth/google/callback`.
 - **Evidência:** `auth/auth.service.ts:217-283`; `auth/strategies/*.strategy.ts`.

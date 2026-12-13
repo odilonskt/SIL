@@ -33,3 +33,7 @@ tasks/evidence/
 .claude/reports/
 .wizard-aws.state
 pentest-out/
+
+# saída do teste de navegador (scripts/e2e-navegador.mjs)
+scripts/.e2e-shots/
+scripts/.e2e-results.json

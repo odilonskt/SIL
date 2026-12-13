@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-
 import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -24,7 +23,7 @@ global.ResizeObserver ??= class {
 const mockedUseAuth = useAuth as jest.Mock;
 const registerUser = jest.fn();
 
-const STRONG = "Senha@123";
+const STRONG = "Senha@12345";
 
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -81,7 +80,13 @@ describe("RegisterForm", () => {
     submit();
 
     await waitFor(() =>
-      expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG, undefined, undefined)
+      expect(registerUser).toHaveBeenCalledWith(
+        "Ana Silva",
+        "ana@exemplo.com",
+        STRONG,
+        undefined,
+        undefined
+      )
     );
   });
 
@@ -130,6 +135,20 @@ describe("RegisterForm", () => {
     expect(screen.getByLabelText("Senha")).toHaveAttribute("aria-invalid", "false");
   });
 
+  it("senha de 9 caracteres é barrada na tela com o mínimo da API (10), sem chamar o servidor", async () => {
+    renderWithIntl(<RegisterForm />);
+
+    fillAll("Senha@123", "Senha@123");
+    submit();
+
+    const password = screen.getByLabelText("Senha");
+    await waitFor(() => expect(password).toHaveAttribute("aria-invalid", "true"));
+    expect(
+      describedByTexts(password).some((t) => t.includes("Senha deve ter pelo menos 10 caracteres"))
+    ).toBe(true);
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
   it("termos não aceitos: o checkbox é marcado como inválido com a mensagem associada", async () => {
     renderWithIntl(<RegisterForm />);
 
@@ -155,7 +174,7 @@ describe("RegisterForm", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "20");
     expect(screen.getByText("Fraca")).toBeInTheDocument();
 
-    fill("Senha", "Abcdef1x");
+    fill("Senha", "Abcdefghi1");
     expect(bar).toHaveAttribute("aria-valuenow", "80");
     expect(screen.getByText("Forte")).toBeInTheDocument();
 
@@ -166,7 +185,7 @@ describe("RegisterForm", () => {
   it("o indicador usa a cor do nível e a lista de requisitos marca atendido ou pendente", () => {
     renderWithIntl(<RegisterForm />);
 
-    expect(screen.queryByText(/Pelo menos 8 caracteres/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pelo menos 10 caracteres/)).not.toBeInTheDocument();
 
     fill("Senha", "abc");
     const bar = screen.getByRole("progressbar", { name: "Força da senha" });
@@ -175,7 +194,7 @@ describe("RegisterForm", () => {
     expect(valueText()).toBe("Fraca, 20%");
     const lowercase = screen.getByText(/Pelo menos uma letra minúscula/);
     expect(lowercase).toHaveTextContent("(atendido)");
-    expect(screen.getByText(/Pelo menos 8 caracteres/)).toHaveTextContent("(pendente)");
+    expect(screen.getByText(/Pelo menos 10 caracteres/)).toHaveTextContent("(pendente)");
 
     fill("Senha", "Ab1");
     expect(bar.firstElementChild).toHaveClass("bg-warning");
@@ -240,7 +259,13 @@ describe("RegisterForm", () => {
       submit();
 
       await waitFor(() =>
-        expect(registerUser).toHaveBeenCalledWith("Ana Silva", "ana@exemplo.com", STRONG, undefined, "ABCD2345")
+        expect(registerUser).toHaveBeenCalledWith(
+          "Ana Silva",
+          "ana@exemplo.com",
+          STRONG,
+          undefined,
+          "ABCD2345"
+        )
       );
       await waitFor(() => expect(document.cookie).not.toContain("ref="));
     });

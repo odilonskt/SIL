@@ -27,6 +27,7 @@ projeto-feedback-prod/
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
+| `LOG_PII_HMAC_KEY` | Chave (32+ bytes) do HMAC-SHA-256 que pseudonimiza e-mail em log e em `jobId` da fila (`hashRecipient`); obrigatória fora de development/test, separada das outras chaves. Trocar a chave muda todos os hashes (só afeta correlação de log e dedupe de jobs em voo) | `openssl rand -hex 32` |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco
@@ -106,6 +107,7 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
 | `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |
+| `FRONTEND_PROXY_SECRET` | Opcional (32+ caracteres). Segredo que o Worker do front manda em `x-sil-proxy-secret`; com ele, `x-sil-client-ip` vira o `req.ip`. Vazio = desligado. Segredo: nunca no git (ver `docs/DEPLOY_CLOUDFLARE.md`) | vazio |
 | `EMAIL_PROVIDER` | Nome do `EmailProvider` resolvido pelo `EmailProviderRegistry` para a fila `email-outbound`; único valor aceito hoje é `smtp` (ponto de extensão para o provedor com API oficial da issue #161, ainda não decidido) | `smtp` |
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que
