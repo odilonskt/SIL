@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/designs/abc"
+  },
+  "status": 400,
+  "body": {
+    "message": "Validation failed (uuid is expected)",
+    "error": "Bad Request",
+    "statusCode": 400
+  }
+}

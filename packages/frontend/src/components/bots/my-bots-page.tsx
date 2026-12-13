@@ -10,6 +10,7 @@ import {
   type SocialConnection,
   type SocialPlatform,
 } from "@/components/automations/types";
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -254,7 +255,15 @@ export function MyBotsPage(): React.JSX.Element {
                     <li key={bot.connection.id} className="space-y-2 px-3 py-3 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{bot.connection.label}</span>
-                        <Badge variant="outline">{PLATFORM_LABEL[bot.connection.platform]}</Badge>
+                        <Badge variant="outline">
+                          <ChannelLogo
+                            platform={bot.connection.platform}
+                            label={PLATFORM_LABEL[bot.connection.platform]}
+                            size={16}
+                            withName
+                            muted={!bot.connection.isActive}
+                          />
+                        </Badge>
                         {!bot.connection.isActive && <Badge variant="secondary">Pausado</Badge>}
                         <Button
                           variant="outline"

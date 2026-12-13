@@ -45,13 +45,23 @@ export class AffiliateLinksService {
   async create(userId: string, dto: CreateAffiliateLinkDto, couponId?: string) {
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
-    const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, dto.marketplace);
-
-    if (!affiliateTag) {
-      throw new BadRequestException(missingAffiliateTagMessage(dto.marketplace));
+    // Catálogo é compartilhado (Product não tem userId): checa só existência, antes da chamada externa (#927).
+    if (dto.productId) {
+      const product = await this.prisma.product.findUnique({
+        where: { id: dto.productId },
+        select: { id: true },
+      });
+      if (!product) throw new NotFoundException('Produto não encontrado');
     }
 
-    const provider = this.providerRegistry.resolve(dto.marketplace);
+    const marketplace = this.providerRegistry.marketplaceFor(dto.productUrl, dto.marketplace);
+    const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, marketplace);
+
+    if (!affiliateTag) {
+      throw new BadRequestException(missingAffiliateTagMessage(marketplace));
+    }
+
+    const provider = this.providerRegistry.resolve(marketplace);
     const { generatedUrl } = await provider.generateAffiliateLink({
       productUrl: dto.productUrl,
       affiliateTag,
@@ -65,7 +75,7 @@ export class AffiliateLinksService {
       const created = await tx.affiliateLink.create({
         data: {
           userId,
-          marketplace: dto.marketplace,
+          marketplace,
           input: dto.productUrl,
           generatedUrl,
           productId: dto.productId,

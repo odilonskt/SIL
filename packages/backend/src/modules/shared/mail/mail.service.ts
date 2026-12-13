@@ -156,6 +156,23 @@ export class MailService {
     });
   }
 
+  /** Confirmação do vínculo de um login social (Google) à conta que já usa este e-mail. `confirmUrl` carrega o token de uso único, novo a cada envio. */
+  async sendOAuthLinkConfirmationEmail(to: string, confirmUrl: string): Promise<boolean> {
+    const html = `
+      <p>Alguém entrou com uma conta Google que usa este e-mail e quer vinculá-la à sua conta.</p>
+      <p style="margin:24px 0;"><a href="${this.escape(confirmUrl)}" style="display:inline-block;background:#3df572;color:#0b1f10;padding:12px 24px;border-radius:6px;font-weight:bold;text-decoration:none;word-break:break-all;">Confirmar vínculo com o Google</a></p>
+      <p>${this.escape(confirmUrl)}</p>
+      <p>Esse link expira em 30 minutos. Ao confirmar, a senha antiga da conta é removida e as sessões abertas são encerradas; depois você entra só pelo Google. Se não foi você, ignore este e-mail: nada será vinculado.</p>
+    `;
+    return this.enqueue({
+      type: 'auth.oauth-link-confirmation',
+      to,
+      subject: 'Confirme o vínculo com o Google',
+      html: this.layout(html, 'Confirme o vínculo com o Google', 'O link expira em 30 minutos.'),
+      dedupeKey: hashRecipient(confirmUrl),
+    });
+  }
+
   async sendNewDeviceLoginEmail(
     to: string,
     meta: { ip?: string; userAgent?: string },

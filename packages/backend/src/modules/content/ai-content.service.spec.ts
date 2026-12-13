@@ -71,6 +71,7 @@ describe('AiContentService', () => {
   let prisma: {
     product: { findUnique: jest.Mock };
     aiGeneration: { create: jest.Mock };
+    aiUsage: { create: jest.Mock };
   };
   let planAccess: { assertCanGenerateAi: jest.Mock };
   let affiliateLinks: { shortUrlFor: jest.Mock };
@@ -83,6 +84,7 @@ describe('AiContentService', () => {
     prisma = {
       product: { findUnique: jest.fn().mockResolvedValue(APPROVED_PRODUCT) },
       aiGeneration: { create: jest.fn().mockResolvedValue(undefined) },
+      aiUsage: { create: jest.fn().mockResolvedValue(undefined) },
     };
     planAccess = { assertCanGenerateAi: jest.fn().mockResolvedValue(undefined) };
     affiliateLinks = { shortUrlFor: jest.fn().mockReturnValue(AFFILIATE_LINK) };
@@ -152,6 +154,33 @@ describe('AiContentService', () => {
         inputTokens: 10,
         outputTokens: 50,
       });
+    });
+  });
+
+  describe('uso de IA para custo (AiUsage)', () => {
+    it('grava uma linha por resposta OK, só com modelo e tokens (saída inclui thinking)', async () => {
+      mockCreate.mockResolvedValue(
+        textResponse('Oferta imperdível! Confira agora.', {
+          input_tokens: 10,
+          output_tokens: 20,
+          thoughts_tokens: 30,
+        } as never),
+      );
+
+      await service.generateCopyVariations('u1', baseDto());
+
+      expect(prisma.aiUsage.create).toHaveBeenCalledTimes(1);
+      expect(prisma.aiUsage.create).toHaveBeenCalledWith({
+        data: { model: 'gemini-3.5-flash-lite', promptTokens: 10, outputTokens: 50 },
+      });
+    });
+
+    it('falha ao gravar o uso não derruba a geração', async () => {
+      prisma.aiUsage.create.mockRejectedValue(new Error('db down'));
+
+      const result = await service.generateCopyVariations('u1', baseDto());
+
+      expect(result.variations).toHaveLength(1);
     });
   });
 

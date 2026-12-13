@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs",
+    "body": {
+      "name": "Exemplo de arte feed",
+      "document": "(corpo acima do limite do parser, omitido)"
+    }
+  },
+  "status": 413,
+  "body": {
+    "statusCode": 413,
+    "message": "request entity too large"
+  }
+}

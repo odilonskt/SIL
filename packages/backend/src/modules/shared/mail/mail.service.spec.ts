@@ -24,6 +24,11 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
     ],
     ['auth.account-exists', 'Você já tem uma conta', (s) => s.sendAccountExistsEmail('a@b.c', URL)],
     [
+      'auth.oauth-link-confirmation',
+      'Confirme o vínculo com o Google',
+      (s) => s.sendOAuthLinkConfirmationEmail('a@b.c', URL),
+    ],
+    [
       'auth.new-device-login',
       'Novo login detectado na sua conta',
       (s) => s.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' }),

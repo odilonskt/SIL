@@ -26,7 +26,8 @@ export class MarketplacePreviewService {
     private readonly scanner: ProductPageScannerService,
   ) {}
 
-  async preview(userId: string, marketplace: Marketplace, productUrl: string) {
+  async preview(userId: string, chosen: Marketplace | undefined, productUrl: string) {
+    const marketplace = this.registry.marketplaceFor(productUrl, chosen);
     await this.planAccess.assertCanPreviewMarketplace(userId);
 
     const key = previewCacheKey(marketplace, productUrl);
