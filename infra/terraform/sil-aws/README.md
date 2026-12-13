@@ -26,3 +26,21 @@ terraform output github_vars
 
 Novo segredo no backend: acrescente a chave em `app_secret_keys`, grave no `sil/prod/app` e aplique (o deploy só troca a imagem).
 O state local guarda o token do Redis: não commite nem compartilhe. O ALB e o RDS têm proteção contra exclusão.
+
+## Task definition: o Terraform não é a fonte da verdade do backend em produção
+
+O serviço `sil-backend` tem `ignore_changes = [task_definition]`. A task definition que o Terraform declara usa a imagem
+`sil-backend:bootstrap` e serve só para criar o serviço. Quem troca a revisão em produção é o workflow `deploy.yml`, que
+**clona a revisão atual do serviço** e troca só a imagem.
+
+Consequências:
+
+- **Segredo novo** (uma chave nova em `app_secret_keys`): o Terraform cria uma task definition nova, mas o serviço continua
+  na revisão antiga e não recebe a chave. Registre uma revisão a partir da atual com o mapeamento novo
+  (`<arn do segredo>:CHAVE::`) e atualize o serviço, ou o próximo deploy sobe um container sem a variável e o ECS reverte.
+  Foi o que aconteceu com `LOG_PII_HMAC_KEY` (revisões 14 e 15, 2026-12-12).
+- **`terraform apply` completo**: registra uma task definition nova com a imagem `bootstrap`. Isso não troca o serviço
+  (`ignore_changes`), mas deixa uma revisão inútil. Não aponte o serviço para ela.
+- **Antes de aplicar**, confira com `terraform plan -state=<estado real>` e use `-target` para mudanças de IAM, WAF e
+  similares.
+

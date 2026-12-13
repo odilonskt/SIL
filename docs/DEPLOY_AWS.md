@@ -8,11 +8,19 @@ environment `production` pede aprovação de um revisor antes de qualquer passo.
 
 ## O que o workflow faz
 
-1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
+1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit. A tag é
+   imutável: se ela já existe (reexecução do mesmo commit), o build e o push são pulados e a imagem existente é usada.
 2. Cria uma revisão da task definition atual trocando **só a imagem** (secrets, roles e logs ficam na AWS).
 3. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
    migração falhar, nada é publicado.
 4. Atualiza o backend, espera ficar estável e confere `GET /api/v1/status`. O job `frontend` (Cloudflare) só começa depois.
+
+**O verde do workflow não prova que a revisão nova está no ar.** Se o container novo cair, o circuit breaker do ECS volta
+sozinho para a revisão anterior, e o `GET /api/v1/status` do passo 4 passa batendo na revisão antiga. Depois de cada deploy,
+confira que o serviço está na revisão que o workflow registrou (o log mostra `BACKEND_TD`):
+`aws ecs describe-services --cluster sil --services sil-backend --query 'services[0].[taskDefinition,deployments[].rolloutState]'`.
+Se voltou, leia o motivo em `/sil/backend` (CloudWatch). Caso conhecido: segredo novo no código sem mapeamento na task
+definition (`LOG_PII_HMAC_KEY` derrubou a revisão 14).
 
 Rollback: `aws ecs update-service --task-definition <revisão anterior>` (as revisões e as imagens antigas ficam).
 Migração que estragou dado: restaurar o snapshot do passo 4.
