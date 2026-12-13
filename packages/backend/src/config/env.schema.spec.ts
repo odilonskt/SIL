@@ -77,6 +77,24 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('LOG_PII_HMAC_KEY (#809)', () => {
+    const { LOG_PII_HMAC_KEY: _omit, ...withoutKey } = base;
+    const prod = { ...withoutKey, NODE_ENV: 'production' };
+    it('obrigatória em production', () => {
+      expect(() => validateEnv(prod)).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('curta (< 32 bytes) é recusada', () => {
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: 'curta' })).toThrow(/32 caracteres/);
+    });
+    it('com 32 bytes passa em production', () => {
+      const key = 'k'.repeat(32);
+      expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: key }).LOG_PII_HMAC_KEY).toBe(key);
+    });
+    it('opcional em test/development', () => {
+      expect(() => validateEnv({ ...base })).not.toThrow();
+    });
+  });
+
   describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
     it('ausente vira 90', () => {
       expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);

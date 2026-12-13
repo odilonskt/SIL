@@ -11,6 +11,7 @@ import { resolveLogLevels } from './config/log-levels';
 import { uploadsStaticOptions } from './config/static-assets';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
+import { validationExceptionFactory } from './modules/shared/validation/validation-exception.factory';
 
 async function bootstrap() {
   // rawBody: true deixa req.rawBody disponível (Buffer) em toda rota sem
@@ -46,6 +47,7 @@ async function bootstrap() {
       whitelist: true,
       transform: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 
