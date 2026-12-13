@@ -1,6 +1,13 @@
 import { createHash, randomBytes } from 'crypto';
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { SalesPostsService } from '../../automation/sales-posts.service';
+import { SocialConnectionsService } from '../../automation/social-connections.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { RedisService } from '../../shared/redis/redis.service';
 import { canReadAutomationLogsViaBot } from '../domain/automation-log-access.policy';
@@ -19,6 +26,22 @@ const ATTEMPTS_WINDOW_S = 15 * 60;
 const LOCK_TTL_S = 60 * 60;
 const LOCKED_MSG = 'Muitas tentativas. Tente novamente em 1 hora.';
 const UNAVAILABLE_MSG = 'Serviço temporariamente indisponível. Tente novamente em instantes.';
+const CONNECT_CODE_TTL_S = 15 * 60;
+const INVALID_CONNECT_CODE_MSG = 'Código inválido ou expirado. Gere um novo no painel, em Bots.';
+// Permissões do Discord que provam que quem executa o comando administra o servidor: ADMINISTRATOR e MANAGE_GUILD.
+const ADMINISTRATOR = BigInt(0x8);
+const MANAGE_GUILD = BigInt(0x20);
+// Id do canal entra no caminho da URL do REST: só snowflake (dígitos).
+const SNOWFLAKE = /^\d{5,25}$/;
+
+function canManageGuild(permissions: string | undefined): boolean {
+  try {
+    const bits = BigInt(permissions ?? '0');
+    return (bits & (ADMINISTRATOR | MANAGE_GUILD)) !== BigInt(0);
+  } catch {
+    return false;
+  }
+}
 
 export interface DiscordMessageResponse {
   type: DiscordInteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE;
@@ -34,10 +57,22 @@ export class DiscordBotService implements OnModuleInit {
     private readonly salesPosts: SalesPostsService,
     private readonly discordRest: DiscordRestClient,
     private readonly redis: RedisService,
+    private readonly socialConnections: SocialConnectionsService,
   ) {}
 
   async onModuleInit(): Promise<void> {
     await this.discordRest.registerCommands();
+  }
+
+  /** Código de uso único (15 min) que amarra a conexão do canal ao usuário que o gerou (BR-CHAN-019). */
+  async createConnectCode(userId: string): Promise<string> {
+    const code = randomBytes(16).toString('hex');
+    await this.redis.client.set(this.connectKey(code), userId, 'EX', CONNECT_CODE_TTL_S);
+    return code;
+  }
+
+  private connectKey(code: string): string {
+    return `discord:connect:${this.hashCode(code)}`;
   }
 
   /** Gera o código usado em "/vincular codigo:<code>", a partir das Configurações. */
@@ -77,10 +112,87 @@ export class DiscordBotService implements OnModuleInit {
     switch (interaction.data?.name) {
       case 'vincular':
         return this.handleVincular(discordUserId, interaction.data.options);
+      case 'conectar':
+        return this.handleConectar(discordUserId, interaction);
       case 'logs':
         return this.handleLogs(discordUserId);
       default:
         return this.reply('Comando não reconhecido.');
+    }
+  }
+
+  /**
+   * `/conectar codigo:<código>` num canal do servidor. Exige: conta vinculada e dona do código, permissão de
+   * administrar o servidor (vinda da interação assinada) e o bot da plataforma enxergando o canal. O código só é gasto
+   * depois de tudo validado, para um membro comum não queimar o do administrador.
+   */
+  private async handleConectar(
+    discordUserId: string,
+    interaction: DiscordInteraction,
+  ): Promise<DiscordMessageResponse> {
+    const channelId = interaction.channel_id;
+    if (!interaction.guild_id || !channelId || !SNOWFLAKE.test(channelId)) {
+      return this.reply('Use /conectar dentro de um canal do servidor onde o bot foi adicionado.');
+    }
+    const rawCode = interaction.data?.options?.find((o) => o.name === 'codigo')?.value?.trim();
+    if (!rawCode) {
+      return this.reply('Use: /conectar codigo:<código gerado no painel, em Bots>');
+    }
+
+    let ownerId: string | null;
+    try {
+      ownerId = await this.redis.client.get(this.connectKey(rawCode));
+    } catch (err) {
+      this.logger.error(`Redis indisponível no /conectar: ${(err as Error).message}`);
+      return this.reply(UNAVAILABLE_MSG);
+    }
+    if (!ownerId) return this.reply(INVALID_CONNECT_CODE_MSG);
+
+    const sender = await this.prisma.user.findUnique({
+      where: { discordUserId },
+      select: { id: true },
+    });
+    if (!sender) {
+      return this.reply('Conecte sua conta primeiro com /vincular (código em Configurações).');
+    }
+    // Código de outra conta responde igual a código inválido: não confirma que ele existe.
+    if (sender.id !== ownerId) return this.reply(INVALID_CONNECT_CODE_MSG);
+
+    if (!canManageGuild(interaction.member?.permissions)) {
+      return this.reply('Só quem administra o servidor pode conectar este canal.');
+    }
+    if (!(await this.discordRest.canBotAccessChannel(channelId))) {
+      return this.reply(
+        'O bot do SIL não enxerga este canal. Adicione o bot ao servidor e dê a ele acesso ao canal.',
+      );
+    }
+
+    // Uso único: quem apagar a chave primeiro conecta; a segunda tentativa cai como código inválido.
+    if ((await this.redis.client.del(this.connectKey(rawCode))) === 0) {
+      return this.reply(INVALID_CONNECT_CODE_MSG);
+    }
+
+    try {
+      const result = await this.socialConnections.connectViaPlatformBot(
+        ownerId,
+        'DISCORD',
+        channelId,
+        'Discord',
+      );
+      return this.reply(
+        result.alreadyConnected
+          ? 'Este canal já está conectado à sua conta.'
+          : 'Pronto! Este canal foi conectado. Escolha-o como destino nas suas automações.',
+      );
+    } catch (err) {
+      if (err instanceof ConflictException) {
+        return this.reply('Este canal já está conectado a outra conta.');
+      }
+      if (err instanceof ForbiddenException) {
+        // Mensagem do plano (limite de conexões ou plataforma fora do plano), escrita por nós.
+        return this.reply(err.message);
+      }
+      throw err;
     }
   }
 

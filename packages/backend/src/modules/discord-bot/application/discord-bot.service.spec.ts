@@ -64,6 +64,7 @@ describe('DiscordBotService', () => {
       salesPosts as unknown as SalesPostsService,
       discordRest as unknown as DiscordRestClient,
       redis as unknown as RedisService,
+      {} as never,
     );
   });
 

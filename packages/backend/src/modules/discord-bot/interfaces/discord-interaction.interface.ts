@@ -23,9 +23,13 @@ export interface DiscordInteraction {
     name: string;
     options?: DiscordCommandOption[];
   };
-  // Em servidor: vem em `member.user`. Em DM: vem em `user`.
-  member?: { user: { id: string } };
+  // Em servidor: vem em `member.user`. Em DM: vem em `user`. `permissions` é o campo de bits (texto) das permissões do
+  // membro no canal, calculado pelo Discord e coberto pela assinatura da interação.
+  member?: { user: { id: string }; permissions?: string };
   user?: { id: string };
+  // Só em servidor: ausentes em DM.
+  guild_id?: string;
+  channel_id?: string;
 }
 
 export function getDiscordUserId(interaction: DiscordInteraction): string | undefined {

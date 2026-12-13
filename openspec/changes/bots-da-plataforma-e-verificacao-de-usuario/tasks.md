@@ -15,7 +15,7 @@ Cada grupo é um PR pequeno, na ordem. Todos com `Refs #N` (issue da mudança). 
 - Verificar com: `--testPathPatterns=telegram`
 
 ## 3. Discord pelo bot da plataforma (backend) — `canais`
-- [ ] 3.1 Comando de conexão com código; checagem de permissão no servidor; publicação por REST com o token da plataforma
+- [x] 3.1 Comando de conexão com código; checagem de permissão no servidor; publicação por REST com o token da plataforma
 - Verificar com: `--testPathPatterns=discord`
 
 ## 4. Verificação de usuário (backend) — `canais`

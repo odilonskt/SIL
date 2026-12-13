@@ -131,3 +131,68 @@ describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
     expect(sentBody().embeds[0].description).toBe("AT&T Men's **oferta** <b>x</b>");
   });
 });
+
+describe('DiscordPublisher: conexão pelo bot da plataforma (BR-CHAN-019)', () => {
+  const CHANNEL = '123456789012345678';
+  const credential = JSON.stringify({ viaPlatformBot: true, channelId: CHANNEL });
+  const config = (token?: string) => ({ get: jest.fn().mockReturnValue(token) }) as never;
+  let fetchSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response('{"id":"9"}', { status: 200 }));
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it('publica por REST no canal com o token do ambiente, sem menção e sem token na credencial', async () => {
+    const result = await new DiscordPublisher(config('PLATFORM')).publish(credential, {
+      message: 'oferta @everyone',
+    });
+
+    expect(result).toEqual({ success: true });
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://discord.com/api/v10/channels/${CHANNEL}/messages`);
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bot PLATFORM');
+    expect(JSON.parse(init.body as string)).toMatchObject({ allowed_mentions: { parse: [] } });
+  });
+
+  it('sem DISCORD_BOT_TOKEN no ambiente falha com mensagem clara e não chama a rede', async () => {
+    const result = await new DiscordPublisher(config(undefined)).publish(credential, {
+      message: 'oferta',
+    });
+
+    expect(result).toMatchObject({ success: false });
+    expect(result.errorMessage).toContain('Bot do SIL');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ausente', undefined],
+    ['com caminho', '../../users/@me'],
+    ['texto', 'canal'],
+  ])('canal %s é recusado antes de qualquer chamada (id vai no caminho da URL)', async (_n, id) => {
+    const result = await new DiscordPublisher(config('PLATFORM')).publish(
+      JSON.stringify({ viaPlatformBot: true, channelId: id }),
+      { message: 'oferta' },
+    );
+
+    expect(result).toMatchObject({ success: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('o bot sem permissão no canal (403) falha sem retry e sem vazar o corpo', async () => {
+    fetchSpy.mockResolvedValue(new Response('{"message":"corpo-de-terceiro"}', { status: 403 }));
+
+    const result = await new DiscordPublisher(config('PLATFORM')).publish(credential, {
+      message: 'oferta',
+    });
+
+    expect(result).toMatchObject({ success: false });
+    expect(result.retryable).not.toBe(true);
+    expect(result.errorMessage).not.toContain('corpo-de-terceiro');
+  });
+});
