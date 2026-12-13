@@ -193,7 +193,7 @@ services:
 
   # ============ NGINX (OPCIONAL - Reverse Proxy) ============
   nginx:
-    image: nginx:latest
+    image: nginx:1.31-alpine # pinada (#689, item #31); validada com nginx -t em 1.31.11
     container_name: feedback-nginx
     ports:
       - '80:80'
