@@ -120,6 +120,24 @@ export class TelegramBotController {
     };
   }
 
+  // Conexão de grupo/canal pelo bot da plataforma (BR-CHAN-019): o usuário gera o código aqui, adiciona o bot ao chat
+  // e envia `/conectar CODIGO` nele. Uso único, 15 minutos, amarrado a quem o gerou.
+  @Post('connect-code')
+  async createConnectCode(@CurrentUser() user: AuthenticatedUser) {
+    const username = this.config.get<string>('TELEGRAM_BOT_USERNAME');
+    if (!username) {
+      throw new ForbiddenException('Bot do Telegram ainda não configurado nesta instância');
+    }
+
+    const code = await this.service.createConnectCode(user.userId);
+    return {
+      code,
+      command: `/conectar ${code}`,
+      botUsername: username,
+      expiresInMinutes: 15,
+    };
+  }
+
   @Post('unlink')
   async unlink(@CurrentUser() user: AuthenticatedUser) {
     await this.service.unlink(user.userId);

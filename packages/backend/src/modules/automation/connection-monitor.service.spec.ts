@@ -197,6 +197,29 @@ describe('ConnectionMonitorService', () => {
       expect(String(fetchMock.mock.calls[1][0])).toContain('getChatMember?chat_id=-100&user_id=77');
     });
 
+    it('Telegram pelo bot da plataforma: testa com o token do ambiente (BR-CHAN-019)', async () => {
+      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' });
+      const withConfig = new ConnectionMonitorService(
+        prisma as unknown as PrismaService,
+        crypto as unknown as CredentialCryptoService,
+        planAccess as unknown as PlanAccessService,
+        { get: jest.fn().mockReturnValue('PLATFORM') } as never,
+      );
+      fetchMock
+        .mockResolvedValueOnce(json({ ok: true, result: { id: 77 } }))
+        .mockResolvedValueOnce(json({ ok: true, result: { status: 'administrator' } }));
+
+      expect(await withConfig.testConnection('u1', 'x')).toMatchObject({ ok: true });
+      expect(String(fetchMock.mock.calls[0][0])).toContain('/botPLATFORM/getMe');
+    });
+
+    it('Telegram pelo bot da plataforma sem token no ambiente não chama a rede', async () => {
+      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' });
+
+      expect(await service.testConnection('u1', 'x')).toMatchObject({ ok: false });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('Telegram: membro comum é recusado com a causa', async () => {
       setup('TELEGRAM', { botToken: 'T', chatId: '-100' });
       fetchMock
