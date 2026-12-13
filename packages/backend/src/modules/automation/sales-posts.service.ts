@@ -231,6 +231,39 @@ export class SalesPostsService {
   }
 
   /**
+   * Rascunho do chat (BR-CHAT-014): só `DRAFT`, sem alvos, sem cota nem fila; o link e o aviso de afiliado entram no
+   * texto final pelo `affiliateLinkId` (BR-PUB-010). Idempotente por `(userId, chat-draft:<link>)`: repetir devolve o
+   * rascunho ainda aberto; se o anterior já saiu de DRAFT, grava um novo sem chave (a chave é única por usuário).
+   */
+  async createChatDraft(
+    userId: string,
+    input: { message: string; affiliateLinkId: string },
+  ): Promise<{ id: string; message: string; created: boolean }> {
+    await this.planAccess.assertUserActive(userId);
+    await this.assertAffiliateLinkUsable(userId, input.affiliateLinkId);
+
+    const idempotencyKey = `chat-draft:${input.affiliateLinkId}`;
+    const select = { id: true, message: true, status: true } as const;
+    const prior = await this.prisma.salesPost.findFirst({
+      where: { userId, idempotencyKey },
+      select,
+    });
+    if (prior?.status === 'DRAFT') return { id: prior.id, message: prior.message, created: false };
+
+    const row = await this.prisma.salesPost.create({
+      data: {
+        userId,
+        message: input.message,
+        affiliateLinkId: input.affiliateLinkId,
+        status: 'DRAFT',
+        idempotencyKey: prior ? null : idempotencyKey,
+      },
+      select: { id: true, message: true },
+    });
+    return { ...row, created: true };
+  }
+
+  /**
    * Se o enfileiramento falhar (ex.: Redis fora do ar), o post já está SCHEDULED no banco e ficaria assim para
    * sempre, sem nenhum job para enviá-lo (#60). Fecha como FAILED, com o motivo, e devolve um erro claro: o
    * usuário vê que não saiu e pode tentar de novo. O erro original só vai para o log.

@@ -1,6 +1,7 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AutomationModule } from '../automation/automation.module';
+import { SalesPostsService } from '../automation/sales-posts.service';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { MarketplaceModule } from '../marketplace/marketplace.module';
@@ -38,6 +39,7 @@ export function buildChatToolRegistry(
   providers: MarketplaceProviderRegistry,
   analytics: AnalyticsService,
   prisma: PrismaService,
+  salesPosts: SalesPostsService,
 ): ChatToolRegistry {
   return createDefaultChatToolRegistry({
     productSearch: {
@@ -53,6 +55,17 @@ export function buildChatToolRegistry(
           orderBy: { createdAt: 'desc' },
           take,
         }),
+    },
+    adDrafts: {
+      findAffiliateLink: async (userId, productId) => {
+        const link = await prisma.affiliateLink.findFirst({
+          where: { userId, productId },
+          select: { id: true, product: { select: { name: true } } },
+          orderBy: { createdAt: 'desc' },
+        });
+        return link?.product ? { id: link.id, productName: link.product.name } : null;
+      },
+      createDraft: (userId, input) => salesPosts.createChatDraft(userId, input),
     },
     myProducts: {
       findMyProducts: async (userId, take) => {
@@ -95,6 +108,7 @@ export function buildChatToolRegistry(
         MarketplaceProviderRegistry,
         AnalyticsService,
         PrismaService,
+        SalesPostsService,
       ],
       useFactory: buildChatToolRegistry,
     },
