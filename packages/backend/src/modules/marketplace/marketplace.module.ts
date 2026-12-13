@@ -4,6 +4,7 @@ import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import { PrismaModule } from '../shared/prisma/prisma.module';
 import { MarketplacePreviewController } from './marketplace-preview.controller';
 import { MarketplacePreviewService } from './marketplace-preview.service';
+import { MarketplaceSearchService } from './marketplace-search.service';
 import { MarketplaceTagsController } from './marketplace-tags.controller';
 import { MarketplaceTagsService } from './marketplace-tags.service';
 import { ProductPageScannerService } from './product-page-scanner.service';
@@ -109,6 +110,7 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
   providers: [
     MarketplaceTagsService,
     MarketplaceProviderRegistry,
+    MarketplaceSearchService,
     MarketplacePreviewService,
     ProductPageScannerService,
     AwinLinkBuilderService,
@@ -119,6 +121,6 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
       inject: [...MARKETPLACE_PROVIDER_CLASSES],
     },
   ],
-  exports: [MarketplaceProviderRegistry, MarketplaceTagsService],
+  exports: [MarketplaceProviderRegistry, MarketplaceTagsService, MarketplaceSearchService],
 })
 export class MarketplaceModule {}

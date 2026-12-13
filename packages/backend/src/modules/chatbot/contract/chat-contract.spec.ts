@@ -7,6 +7,7 @@ import {
   FUNNEL_STAGES,
   FUNNEL_STAGE_SOURCES,
   chatMessageSchema,
+  chatSourceSchema,
   chatStreamEventSchema,
   chatToolCallSchema,
   type ToolDefinition,
@@ -105,6 +106,38 @@ describe('chat contract', () => {
     expect(chatStreamEventSchema.safeParse(err).success).toBe(true);
     expect(chatStreamEventSchema.safeParse({ ...err, stack: 's' }).success).toBe(false);
     expect(chatStreamEventSchema.safeParse({ type: 'nope' }).success).toBe(false);
+  });
+
+  it('fonte: imageUrl só https, preço e loja com teto; campo extra recusado', () => {
+    const base = { kind: 'product', id: 'a', label: 'Fone' };
+    const ok = (extra: Record<string, unknown>) =>
+      chatSourceSchema.safeParse({ ...base, ...extra }).success;
+    expect(ok({})).toBe(true);
+    expect(
+      ok({ imageUrl: 'https://cf.shopee.com.br/a.jpg', price: 'R$ 49,90', store: 'Shopee' }),
+    ).toBe(true);
+    expect(ok({ imageUrl: 'http://x/a.jpg' })).toBe(false);
+    expect(ok({ imageUrl: 'javascript:alert(1)' })).toBe(false);
+    expect(ok({ imageUrl: 'data:image/png;base64,AAAA' })).toBe(false);
+    expect(ok({ store: 'x'.repeat(61) })).toBe(false);
+    expect(ok({ store: 'x'.repeat(60) })).toBe(true);
+    expect(ok({ offerLink: 'https://x' })).toBe(false);
+  });
+
+  it('evento sources é aditivo: fechado, com 1 a 20 fontes e antes dos demais eventos antigos', () => {
+    const source = { kind: 'product', id: 'a', label: 'Fone' };
+    const ev = (sources: unknown[], extra = {}) =>
+      chatStreamEventSchema.safeParse({ type: 'sources', sources, ...extra }).success;
+    expect(ev([source])).toBe(true);
+    expect(ev(Array.from({ length: 20 }, (_, i) => ({ ...source, id: String(i) })))).toBe(true);
+    expect(ev(Array.from({ length: 21 }, (_, i) => ({ ...source, id: String(i) })))).toBe(false);
+    expect(ev([])).toBe(false);
+    expect(ev([source], { userId: 'u' })).toBe(false);
+    expect(ev([{ ...source, imageUrl: 'http://x/a.jpg' }])).toBe(false);
+    // Os eventos antigos seguem válidos sem mudança.
+    for (const old of fixture.stream) {
+      expect(chatStreamEventSchema.safeParse(old).success).toBe(true);
+    }
   });
 
   it('fixture valida nos schemas', () => {

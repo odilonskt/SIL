@@ -1,13 +1,11 @@
 import { z } from 'zod';
 import { fakeActTool, fakeProposeTool, fakeReadTool } from '../agent/testing/chat-agent.test-utils';
 import { CHAT_TOOLS } from '../contract';
-import { ChatToolRegistry, DEFAULT_CHAT_TOOLS, toFunctionParameters } from './index';
+import { ChatToolRegistry, toFunctionParameters } from './index';
 
 describe('ChatToolRegistry', () => {
-  it('registry padrão não tem ferramenta real: nenhuma declaração', () => {
-    const registry = new ChatToolRegistry(DEFAULT_CHAT_TOOLS);
-    expect(DEFAULT_CHAT_TOOLS).toHaveLength(0);
-    expect(registry.declarations()).toEqual([]);
+  it('registry sem ferramenta não declara nada ao modelo', () => {
+    expect(new ChatToolRegistry([]).declarations()).toEqual([]);
   });
 
   it('só expõe as registradas, não toda a allowlist do contrato', () => {

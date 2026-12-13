@@ -1,4 +1,5 @@
 import {
+  CHAT_MAX_EXTERNAL_TOOL_CALLS_PER_RUN,
   CHAT_MAX_HISTORY_MESSAGES,
   CHAT_MAX_OUTPUT_TOKENS_PER_CALL,
   CHAT_MAX_RUN_TOKENS,
@@ -17,6 +18,8 @@ export interface ChatRunLimits {
   maxRunTokens: number;
   maxOutputTokensPerCall: number;
   maxToolCallsPerStep: number;
+  /** Chamadas a ferramentas `external` por execução (constante técnica, sem env). */
+  maxExternalToolCallsPerRun: number;
   maxToolResultChars: number;
   maxHistoryMessages: number;
   /** Timeout de cada chamada HTTP (`AI_TIMEOUT_MS`), sempre limitado pelo tempo que resta da execução. */
@@ -45,6 +48,7 @@ export function resolveChatRunLimits(config: ConfigReader): ChatRunLimits {
     maxRunTokens: CHAT_MAX_RUN_TOKENS,
     maxOutputTokensPerCall: CHAT_MAX_OUTPUT_TOKENS_PER_CALL,
     maxToolCallsPerStep: CHAT_MAX_TOOL_CALLS_PER_STEP,
+    maxExternalToolCallsPerRun: CHAT_MAX_EXTERNAL_TOOL_CALLS_PER_RUN,
     maxToolResultChars: CHAT_MAX_TOOL_RESULT_CHARS,
     maxHistoryMessages: lowerOnly(
       config.get('CHAT_MAX_HISTORY_MESSAGES'),
