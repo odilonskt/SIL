@@ -1,5 +1,11 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
+import { assertNoPlatformBotMarker } from '../shared/platform-bot/platform-bot-credential';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
 import { promoteCampaignPrimary } from '../shared/prisma/connection-usage';
@@ -76,6 +82,8 @@ export class SocialConnectionsService {
     if (credential === '') {
       throw new BadRequestException('Informe a credencial do canal');
     }
+    // A marca do bot da plataforma é só do servidor (BR-CHAN-019): do usuário, em qualquer plataforma, é recusada.
+    assertNoPlatformBotMarker(credential);
     // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
     if (dto.platform === 'DISCORD' && !isDiscordWebhookUrl(this.discordWebhookUrl(credential))) {
       throw new BadRequestException(
@@ -101,8 +109,9 @@ export class SocialConnectionsService {
 
   /**
    * Conexão pelo bot da plataforma (BR-CHAN-019): a credencial guarda só o chat, sem token. O chamador (comando do bot)
-   * já provou que o usuário é admin do chat. Um chat tem um dono: o de outro usuário é recusado (409), o do próprio é
-   * idempotente (e reativa se o bot tinha saído). Teto e plataforma do plano valem como no cadastro manual.
+   * já provou que o usuário é admin do chat. Um chat tem um dono por vez: o do próprio usuário é idempotente (e
+   * reativa se o bot tinha saído); se era de outro, o administrador atual assume e a conexão antiga é desativada e
+   * auditada. Teto e plataforma do plano valem como no cadastro manual.
    */
   async connectViaPlatformBot(
     userId: string,
@@ -120,10 +129,20 @@ export class SocialConnectionsService {
           where: { platform_platformChatId: { platform, platformChatId: chatId } },
           select: { id: true, userId: true, isActive: true },
         });
-        if (existing) {
-          if (existing.userId !== userId) {
-            throw new ConflictException('Este chat já está conectado a outra conta');
-          }
+        if (existing && existing.userId !== userId) {
+          // Quem chega aqui acabou de provar que administra o chat agora; o dono anterior pode ter perdido o cargo.
+          // A conexão antiga é desativada e solta o chat (as automações dela param, auditado); a nova nasce abaixo.
+          await tx.socialConnection.update({
+            where: { id: existing.id },
+            data: { isActive: false, platformChatId: null },
+          });
+          await recordConnectionAudit(
+            tx,
+            'SOCIAL_CONNECTION_REVOKED',
+            existing.id,
+            existing.userId,
+          );
+        } else if (existing) {
           if (existing.isActive) {
             return { id: existing.id, alreadyConnected: true };
           }
@@ -201,11 +220,23 @@ export class SocialConnectionsService {
   async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
     // Trocar o token/webhook de um bot próprio é o mesmo recurso do plano; renomear ou desativar não é.
     if (dto.credential !== undefined) {
+      assertNoPlatformBotMarker(dto.credential);
+    }
+    if (dto.credential !== undefined || dto.isActive === true) {
       const current = await this.prisma.socialConnection.findFirst({
         where: { id, userId },
-        select: { platform: true },
+        select: { platform: true, viaPlatformBot: true },
       });
-      if (current && OWN_BOT_PLATFORMS.has(current.platform)) {
+      if (current?.viaPlatformBot) {
+        // Conexão do bot da plataforma: sem credencial para trocar, e só volta a publicar por /conectar, que prova
+        // de novo que quem pede ainda administra o chat (admin rebaixado não reativa a conexão antiga).
+        throw new ForbiddenException(
+          dto.credential !== undefined
+            ? 'Esta conexão usa o bot do SIL e não tem credencial para trocar'
+            : 'Para reativar, envie /conectar de novo no grupo ou canal',
+        );
+      }
+      if (dto.credential !== undefined && current && OWN_BOT_PLATFORMS.has(current.platform)) {
         await this.planAccess.assertCanUseOwnBot(userId);
       }
     }

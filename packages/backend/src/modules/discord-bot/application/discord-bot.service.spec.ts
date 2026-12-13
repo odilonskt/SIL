@@ -209,7 +209,11 @@ describe('DiscordBotService', () => {
     });
 
     it('retorna o resumo dos logs quando o papel vinculado é ANALYST', async () => {
-      prisma.user.findUnique.mockResolvedValue({ role: 'ANALYST' });
+      prisma.user.findUnique.mockResolvedValue({
+        role: 'ANALYST',
+        isActive: true,
+        emailVerifiedAt: new Date(),
+      });
       salesPosts.findAllLogsForAdmin.mockResolvedValue([
         {
           status: 'SENT',

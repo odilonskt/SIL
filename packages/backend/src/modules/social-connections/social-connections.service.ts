@@ -1,3 +1,4 @@
+import { assertNoPlatformBotMarker } from '../shared/platform-bot/platform-bot-credential';
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from 'generated/prisma/client';
 import {
@@ -164,6 +165,8 @@ export class SocialConnectionsService {
   }
 
   private validateCredential(provider: string, credential: Record<string, unknown>): void {
+    // A marca do bot da plataforma é só do servidor (BR-CHAN-019): do usuário é recusada.
+    assertNoPlatformBotMarker(credential);
     const validators: Record<string, (c: Record<string, unknown>) => boolean> = {
       telegram: (c) => typeof c.botToken === 'string' && typeof c.chatId === 'string',
       // Só o webhook oficial (#28): qualquer outro host seria SSRF a partir do servidor.

@@ -211,6 +211,25 @@ describe('DiscordBotService: /conectar (BR-CHAN-019)', () => {
 
   describe('verificação do usuário (BR-CHAN-021)', () => {
     it.each([
+      ['e-mail não verificado', { role: 'ANALYST', isActive: true, emailVerifiedAt: null }],
+      ['conta desativada', { role: 'ANALYST', isActive: false, emailVerifiedAt: new Date() }],
+    ])('/logs de staff com %s não lê os logs', async (_n, row) => {
+      const findAllLogsForAdmin = jest.fn();
+      (service as any).prisma = { user: { findUnique: jest.fn().mockResolvedValue(row) } };
+      (service as any).salesPosts = { findAllLogsForAdmin };
+
+      const reply = await service.handleCommand({
+        type: 2,
+        id: 'i',
+        data: { name: 'logs' },
+        member: { user: { id: OWNER.discord } },
+      } as DiscordInteraction);
+
+      expect(findAllLogsForAdmin).not.toHaveBeenCalled();
+      expect(reply.data.content).toContain('Conecte uma conta');
+    });
+
+    it.each([
       ['e-mail não verificado', { isActive: true, emailVerifiedAt: null }],
       ['conta desativada', { isActive: false, emailVerifiedAt: new Date() }],
     ])('autor com %s não conecta e o código continua valendo', async (_n, row) => {

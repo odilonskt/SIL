@@ -65,6 +65,26 @@ describe('SocialConnectionsService brand', () => {
     },
   );
 
+  it('credencial com a marca do bot da plataforma é recusada sem chamar a rede nem gravar', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch');
+    const prisma = { socialConnection: { findFirst: jest.fn(), create: jest.fn() } };
+    const service = new SocialConnectionsService(
+      prisma as never,
+      { encrypt: jest.fn() } as never,
+      { assertCanCreateConnection: jest.fn(), assertCanUseOwnBot: jest.fn() } as never,
+    );
+
+    await expect(
+      service.createOrUpdate('u1', {
+        provider: 'telegram',
+        credential: { botToken: 't', chatId: '@qualquer', viaPlatformBot: true },
+      } as never),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+  });
+
   it('plano sem bot próprio (BR-CHAN-020): 403 sem testar o token nem gravar', async () => {
     const fetchMock = jest.spyOn(global, 'fetch');
     const prisma = {

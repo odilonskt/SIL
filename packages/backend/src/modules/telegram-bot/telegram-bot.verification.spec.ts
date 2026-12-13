@@ -263,4 +263,20 @@ describe('TelegramBotService: verificação do usuário (BR-CHAN-021)', () => {
       expect(telegram.sendMessage).not.toHaveBeenCalled();
     });
   });
+
+  describe('/conectar: teto das recusas', () => {
+    it('membro que insiste em /conectar com código errado deixa de receber resposta depois do teto', async () => {
+      for (let i = 0; i < 15; i++) await send('/conectar errado', 'supergroup', 777);
+
+      expect(telegram.sendMessage).toHaveBeenCalledTimes(10);
+    });
+
+    it('Redis fora: recusa em silêncio e não conecta', async () => {
+      (service as any).redis.client.incr = jest.fn().mockRejectedValue(new Error('redis fora'));
+
+      await send('/conectar errado', 'supergroup', 777);
+
+      expect(telegram.sendMessage).not.toHaveBeenCalled();
+    });
+  });
 });

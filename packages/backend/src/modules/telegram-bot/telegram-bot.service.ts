@@ -252,14 +252,26 @@ export class TelegramBotService {
     const chatId = String(message.chat.id);
     const reply = (text: string) =>
       this.telegram.sendMessage(chatId, text, { replyToMessageId: message.message_id });
+    // Recusas têm teto por remetente (no canal, por chat): sem isso qualquer membro faria o bot responder a cada
+    // `/conectar x`. Passado o teto o bot fica em silêncio; Redis fora também (falha fechada).
+    const deny = async (text: string) => {
+      try {
+        const who = message.from ? `u${message.from.id}` : `c${chatId}`;
+        if ((await this.bump(`tg:conectar:deny:${who}`, UNLINKED_WINDOW_S)) > UNLINKED_LIMIT)
+          return;
+      } catch {
+        return;
+      }
+      await reply(text);
+    };
 
     if (message.chat.type === 'private') {
-      await reply('Envie /conectar CODIGO dentro do grupo ou canal onde o bot foi adicionado.');
+      await deny('Envie /conectar CODIGO dentro do grupo ou canal onde o bot foi adicionado.');
       return;
     }
     const code = rawCode.trim();
     if (!code) {
-      await reply('Use: /conectar CODIGO (gere o código no painel, em Bots).');
+      await deny('Use: /conectar CODIGO (gere o código no painel, em Bots).');
       return;
     }
 
@@ -268,11 +280,11 @@ export class TelegramBotService {
       ownerId = await this.redis.client.get(this.connectKey(code));
     } catch (err) {
       this.logger.error(`Redis indisponível no /conectar: ${(err as Error).message}`);
-      await reply(UNAVAILABLE_MSG);
+      await deny(UNAVAILABLE_MSG);
       return;
     }
     if (!ownerId) {
-      await reply(INVALID_CODE_MSG);
+      await deny(INVALID_CODE_MSG);
       return;
     }
 
@@ -280,24 +292,24 @@ export class TelegramBotService {
       const senderId = message.from ? String(message.from.id) : null;
       const senderUserId = senderId ? await this.findLinkedUserId(senderId) : null;
       if (!senderId || !senderUserId) {
-        await reply('Conecte sua conta primeiro, no privado comigo: /vincular seu@email.com.');
+        await deny('Conecte sua conta primeiro, no privado comigo: /vincular seu@email.com.');
         return;
       }
       // Código de outra conta responde igual a código inválido: não confirma que ele existe.
       if (senderUserId !== ownerId) {
-        await reply(INVALID_CODE_MSG);
+        await deny(INVALID_CODE_MSG);
         return;
       }
       const status = await this.telegram.getChatMemberStatus(chatId, senderId);
       if (status !== 'creator' && status !== 'administrator') {
-        await reply('Só administradores do grupo podem conectá-lo.');
+        await deny('Só administradores do grupo podem conectá-lo.');
         return;
       }
     }
 
     // Uso único: quem apagar a chave primeiro conecta; a segunda tentativa cai como código inválido.
     if ((await this.redis.client.del(this.connectKey(code))) === 0) {
-      await reply(INVALID_CODE_MSG);
+      await deny(INVALID_CODE_MSG);
       return;
     }
 
@@ -316,10 +328,10 @@ export class TelegramBotService {
       );
     } catch (err) {
       if (err instanceof ConflictException) {
-        await reply('Este chat já está conectado a outra conta.');
+        await deny('Este chat já está conectado a outra conta.');
       } else if (err instanceof ForbiddenException) {
         // Mensagem do plano (limite de conexões ou plataforma fora do plano), escrita por nós.
-        await reply(err.message);
+        await deny(err.message);
       } else {
         throw err;
       }

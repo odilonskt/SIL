@@ -69,18 +69,46 @@ describe('SocialConnectionsService: bot da plataforma (BR-CHAN-019)', () => {
       expect(planAccess.assertCanCreateConnection).toHaveBeenCalled();
     });
 
-    it('chat de outro usuário: 409 e nada é criado nem alterado', async () => {
+    it('chat de outro dono: o administrador atual assume, a conexão antiga é desativada e auditada', async () => {
       prisma.socialConnection.findUnique.mockResolvedValue({
         id: 'c9',
         userId: 'outro',
         isActive: true,
       });
 
+      await expect(service.connectViaPlatformBot('u1', 'TELEGRAM', '-100', 'x')).resolves.toEqual({
+        id: 'c1',
+        alreadyConnected: false,
+      });
+
+      expect(prisma.socialConnection.update).toHaveBeenCalledWith({
+        where: { id: 'c9' },
+        data: { isActive: false, platformChatId: null },
+      });
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'SOCIAL_CONNECTION_REVOKED',
+          entityId: 'c9',
+          userId: 'outro',
+        }),
+      });
+      expect(prisma.socialConnection.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ userId: 'u1', platformChatId: '-100' }),
+        select: { id: true },
+      });
+    });
+
+    it('a assunção também respeita o teto do plano de quem assume', async () => {
+      prisma.socialConnection.findUnique.mockResolvedValue({
+        id: 'c9',
+        userId: 'outro',
+        isActive: true,
+      });
+      planAccess.assertCanCreateConnection.mockRejectedValue(new ForbiddenException('limite'));
+
       await expect(
         service.connectViaPlatformBot('u1', 'TELEGRAM', '-100', 'x'),
-      ).rejects.toBeInstanceOf(ConflictException);
-      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
-      expect(prisma.socialConnection.update).not.toHaveBeenCalled();
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('chat já conectado à mesma conta é idempotente', async () => {

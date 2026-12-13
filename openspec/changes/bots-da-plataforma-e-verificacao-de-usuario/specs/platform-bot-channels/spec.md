@@ -18,9 +18,13 @@ plataforma SHALL ficar apenas no ambiente: a conexão guarda só o identificador
 - **WHEN** o código é de outro usuário, já foi usado ou passou de 15 minutos
 - **THEN** a conexão não é criada e o código não pode ser reaproveitado
 
-#### Scenario: um chat, um dono
-- **WHEN** o chat já está conectado à conta de outro usuário
-- **THEN** a segunda conexão é recusada e a primeira não muda
+#### Scenario: um chat, um dono ativo
+- **WHEN** o chat já está conectado à conta de outro usuário e um administrador atual, verificado, envia `/conectar` com um código dele
+- **THEN** a conexão anterior é desativada (e auditada como revogada) e a nova é criada para quem prova ser administrador agora; o dono antigo não bloqueia o chat
+
+#### Scenario: a marca do bot da plataforma só vem do servidor
+- **WHEN** um usuário envia uma credencial com `viaPlatformBot` ao criar ou editar uma conexão, ou tenta trocar a credencial ou reativar por PATCH uma conexão do bot da plataforma
+- **THEN** a requisição é recusada e o token do bot da plataforma nunca é usado para um chat que não passou pelo `/conectar`
 
 #### Scenario: bot removido revoga
 - **WHEN** o Telegram envia `my_chat_member` informando que o bot saiu ou foi removido do chat

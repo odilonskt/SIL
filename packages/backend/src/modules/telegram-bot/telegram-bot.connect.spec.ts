@@ -24,6 +24,12 @@ describe('TelegramBotService: /conectar e revogação (BR-CHAN-019)', () => {
       return 'OK';
     }),
     del: jest.fn(async (k: string) => (store.delete(k) ? 1 : 0)),
+    incr: jest.fn(async (k: string) => {
+      const n = Number(store.get(k) ?? 0) + 1;
+      store.set(k, String(n));
+      return n;
+    }),
+    expire: jest.fn(async () => 1),
   });
 
   const putCode = (code: string, userId = OWNER.id) => store.set(`tg:connect:${sha(code)}`, userId);

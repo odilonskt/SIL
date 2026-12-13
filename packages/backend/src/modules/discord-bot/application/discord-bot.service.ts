@@ -285,14 +285,20 @@ export class DiscordBotService implements OnModuleInit {
   private async handleLogs(discordUserId: string): Promise<DiscordMessageResponse> {
     const user = await this.prisma.user.findUnique({
       where: { discordUserId },
-      select: { role: true },
+      select: { role: true, isActive: true, emailVerifiedAt: true },
     });
 
     // 404 funcional (mensagem genérica) tanto pra quem não vinculou conta
     // quanto pra quem vinculou mas não tem o papel certo — não confirma
     // pra quem está no Discord que uma conta da plataforma existe ligada
     // a esse ID, muito menos qual o papel dela.
-    if (!user || !canReadAutomationLogsViaBot(user.role)) {
+    // Conta desativada ou sem e-mail verificado não lê os logs, mesmo com papel de staff (BR-CHAN-021).
+    if (
+      !user ||
+      !user.isActive ||
+      !user.emailVerifiedAt ||
+      !canReadAutomationLogsViaBot(user.role)
+    ) {
       return this.reply(
         'Conecte uma conta com acesso de staff primeiro (/vincular), ou você não tem permissão pra ver os logs.',
       );
