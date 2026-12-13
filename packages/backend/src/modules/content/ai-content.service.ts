@@ -251,6 +251,8 @@ export class AiContentService {
         throw new Error('resposta vazia do provedor');
       }
 
+      await this.recordAiUsage(model, inputTokens, outputTokens);
+
       return { text, complete, inputTokens, outputTokens };
     } catch (err) {
       // Nunca repassa corpo/mensagem do provedor ao chamador — só loga
@@ -337,6 +339,22 @@ export class AiContentService {
       affiliateLink: this.affiliateLinks.shortUrlFor(ownLink.id),
       updatedAtMs: product.updatedAt.getTime(),
     };
+  }
+
+  // Custo agregado do painel admin (#940). Falha aqui NUNCA derruba a geração. outputTokens inclui
+  // thinking (faturado como saída), igual ao restante deste serviço.
+  private async recordAiUsage(
+    model: string,
+    promptTokens: number,
+    outputTokens: number,
+  ): Promise<void> {
+    try {
+      await this.prisma.aiUsage.create({ data: { model, promptTokens, outputTokens } });
+    } catch (err) {
+      this.logger.warn(
+        `Falha ao registrar uso de IA para custo (erro=${err instanceof Error ? err.name : typeof err})`,
+      );
+    }
   }
 
   /** Sem prompt nem texto gerado: só o necessário para custo/auditoria (where: { userId }). */

@@ -26,6 +26,9 @@ export class SocialConnectionsService {
 
   async createOrUpdate(userId: string, dto: CreateSocialConnectionDto) {
     this.validateCredential(dto.provider, dto.credential);
+    // Token de bot ou webhook do próprio usuário: só com `Plan.allowOwnBot` (BR-CHAN-020), antes de qualquer chamada
+    // de rede e de qualquer gravação.
+    await this.planAccess.assertCanUseOwnBot(userId);
 
     // Test connection antes de salvar
     const testResult = await this.testConnection(dto.provider, dto.credential);

@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { SocialConnectionsService } from './social-connections.service';
 
 describe('SocialConnectionsService brand', () => {
@@ -12,7 +17,10 @@ describe('SocialConnectionsService brand', () => {
       $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
     };
     const crypto = { encrypt: jest.fn().mockReturnValue('enc') };
-    const planAccess = { assertCanCreateConnection: jest.fn().mockResolvedValue(undefined) };
+    const planAccess = {
+      assertCanCreateConnection: jest.fn().mockResolvedValue(undefined),
+      assertCanUseOwnBot: jest.fn().mockResolvedValue(undefined),
+    };
     const service = new SocialConnectionsService(
       prisma as never,
       crypto as never,
@@ -45,7 +53,7 @@ describe('SocialConnectionsService brand', () => {
       const service = new SocialConnectionsService(
         prisma as never,
         { encrypt: jest.fn() } as never,
-        { assertCanCreateConnection: jest.fn() } as never,
+        { assertCanCreateConnection: jest.fn(), assertCanUseOwnBot: jest.fn() } as never,
       );
 
       await expect(
@@ -56,6 +64,32 @@ describe('SocialConnectionsService brand', () => {
       expect(prisma.socialConnection.create).not.toHaveBeenCalled();
     },
   );
+
+  it('plano sem bot próprio (BR-CHAN-020): 403 sem testar o token nem gravar', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch');
+    const prisma = {
+      auditLog: { create: jest.fn() },
+      socialConnection: { findFirst: jest.fn(), create: jest.fn() },
+    };
+    const service = new SocialConnectionsService(
+      prisma as never,
+      { encrypt: jest.fn() } as never,
+      {
+        assertCanCreateConnection: jest.fn(),
+        assertCanUseOwnBot: jest.fn().mockRejectedValue(new ForbiddenException('bot próprio')),
+      } as never,
+    );
+
+    await expect(
+      service.createOrUpdate('u1', {
+        provider: 'discord',
+        credential: { webhookUrl: 'https://discord.com/api/webhooks/1/token' },
+      } as never),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+  });
 });
 
 describe('SocialConnectionsService.delete (#70)', () => {
@@ -77,7 +111,7 @@ describe('SocialConnectionsService.delete (#70)', () => {
     const service = new SocialConnectionsService(
       prisma as never,
       { encrypt: jest.fn() } as never,
-      { assertCanCreateConnection: jest.fn() } as never,
+      { assertCanCreateConnection: jest.fn(), assertCanUseOwnBot: jest.fn() } as never,
     );
     return { service, prisma };
   };
@@ -126,7 +160,10 @@ describe('SocialConnectionsService.delete (#70)', () => {
       const service = new SocialConnectionsService(
         prisma as never,
         { encrypt: jest.fn().mockReturnValue('enc') } as never,
-        { assertCanCreateConnection: jest.fn().mockResolvedValue(undefined) } as never,
+        {
+          assertCanCreateConnection: jest.fn().mockResolvedValue(undefined),
+          assertCanUseOwnBot: jest.fn().mockResolvedValue(undefined),
+        } as never,
       );
       const result = service.createOrUpdate('u1', {
         provider: 'telegram',

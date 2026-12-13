@@ -1,6 +1,15 @@
 "use client";
 
-import { Activity, Bot, LayoutDashboard, LifeBuoy, Package, Ticket, Users } from "lucide-react";
+import {
+  Activity,
+  Bot,
+  Gauge,
+  LayoutDashboard,
+  LifeBuoy,
+  Package,
+  Ticket,
+  Users,
+} from "lucide-react";
 
 import { SectionSidebar } from "./section-sidebar";
 
@@ -12,6 +21,7 @@ const ADMIN_NAVIGATION = [
   { name: "Bots", href: "/admin/bots", icon: Bot },
   { name: "Bots prontos", href: "/admin/bot-templates", icon: Bot },
   { name: "Suporte", href: "/admin/support", icon: LifeBuoy },
+  { name: "Monitoramento", href: "/admin/monitoramento", icon: Gauge },
   // Página pública de status já tem a seção de incidentes (ADMIN-only,
   // auto-gated lá dentro) — não duplicada aqui.
   { name: "Saúde", href: "/status", icon: Activity },

@@ -19,10 +19,8 @@ const TAG_SUMMARY_SELECT = {
   lastError: true,
 } as const;
 
-/** Mensagem única de "sem ID de afiliado": usada ao gerar link e pelo compose antes de chamar o provider. */
-export function missingAffiliateTagMessage(marketplace: string): string {
-  return `Configure seu ID de afiliado para ${marketplace} antes de gerar links (PUT /marketplace-tags)`;
-}
+/** Mensagem única de "sem credencial": usada ao gerar link e pelo compose antes de chamar o provider. */
+export { missingAffiliateTagMessage } from './marketplace-messages';
 
 @Injectable()
 export class MarketplaceTagsService {

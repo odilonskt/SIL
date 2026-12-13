@@ -165,7 +165,7 @@ services:
 
   # ============ NGINX (opcional; HTTP só, sem TLS — ver design.md D5) ============
   nginx:
-    image: nginx:latest
+    image: nginx:1.31-alpine # pinada (#689, item #31); validada com nginx -t em 1.31.11
     container_name: feedback-staging-nginx
     ports:
       - '${STAGING_HTTP_PORT:-8080}:80'
