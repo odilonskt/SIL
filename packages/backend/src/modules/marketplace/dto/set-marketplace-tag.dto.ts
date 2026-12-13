@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { Marketplace } from '../../../../generated/prisma/client';
 
 export class SetMarketplaceTagDto {
@@ -7,5 +7,7 @@ export class SetMarketplaceTagDto {
 
   @IsString()
   @IsNotEmpty()
+  // Cabe o JSON canônico do maior esquema (JD.com ≈ 442 caracteres); o formato real é validado em normalizeCredential.
+  @MaxLength(512)
   affiliateTag: string;
 }

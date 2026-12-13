@@ -84,6 +84,46 @@ describe("mapa de logos de lojas e canais", () => {
   });
 });
 
+const RASTER_DATA_HREF = /^data:image\/(?:png|jpeg|gif|webp);base64,/i;
+
+/**
+ * `href` e `xlink:href` lidos depois do parser XML, que decodifica entidades (`&#47;` vira `/`).
+ * Só passam âncora local (`#id`) e imagem raster embutida; qualquer outro valor pode buscar recurso externo.
+ */
+function unsafeHrefs(svg: string): string[] {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  if (doc.getElementsByTagName("parsererror").length > 0) {
+    return ["(SVG inválido)"];
+  }
+  return Array.from(doc.querySelectorAll("*"))
+    .flatMap((element) => Array.from(element.attributes))
+    .filter((attribute) => attribute.localName === "href")
+    .map((attribute) => attribute.value.trim())
+    .filter((value) => !value.startsWith("#") && !RASTER_DATA_HREF.test(value));
+}
+
+describe("unsafeHrefs", () => {
+  const svg = (attrs: string): string =>
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image ${attrs}/></svg>`;
+
+  it.each([
+    ["URL literal", 'href="https://example.invalid/a.png"'],
+    ["URL com barras codificadas", 'href="https:&#47;&#47;example.invalid/a.png"'],
+    ["URL codificada duas vezes", 'href="https:&amp;#47;&amp;#47;example.invalid/a.png"'],
+    ["xlink:href externo", 'xlink:href="//example.invalid/a.png"'],
+    ["data: de SVG", 'href="data:image/svg+xml;base64,PHN2Zz4="'],
+  ])("rejeita %s", (_name, attrs) => {
+    expect(unsafeHrefs(svg(attrs))).toHaveLength(1);
+  });
+
+  it.each([
+    ["âncora local", 'href="#local"'],
+    ["PNG embutido", 'href="data:image/png;base64,iVBORw0KGgo="'],
+  ])("aceita %s", (_name, attrs) => {
+    expect(unsafeHrefs(svg(attrs))).toEqual([]);
+  });
+});
+
 describe("regra de segurança dos arquivos de logo", () => {
   const files = filesIn(LOGOS_DIR).filter((file) => !file.endsWith(".md"));
 
@@ -99,6 +139,7 @@ describe("regra de segurança dos arquivos de logo", () => {
       expect(svg).not.toMatch(/\son[a-z]+\s*=/i);
       expect(svg).not.toMatch(/foreignObject/i);
       expect(svg).not.toMatch(/href\s*=\s*["']\s*(?:[a-z]+:)?\/\//i);
+      expect(unsafeHrefs(svg)).toEqual([]);
     }
   );
 });

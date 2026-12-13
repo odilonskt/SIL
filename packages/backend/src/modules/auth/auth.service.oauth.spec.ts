@@ -23,6 +23,7 @@ interface PrismaMock {
   session: { create: MockFn; deleteMany: MockFn };
   auditLog: { create: MockFn; findFirst: MockFn };
   passwordResetToken: { findUnique: MockFn; update: MockFn; deleteMany: MockFn };
+  oAuthLinkToken: { count: MockFn; create: MockFn };
   $transaction: MockFn;
 }
 
@@ -77,6 +78,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
       session: { create: jest.fn(), deleteMany: jest.fn() },
       auditLog: { create: jest.fn(), findFirst: jest.fn() },
       passwordResetToken: { findUnique: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
+      oAuthLinkToken: { count: jest.fn().mockResolvedValue(0), create: jest.fn() },
       $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     };
     jwtService = {
@@ -99,7 +101,11 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
         { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('test-secret') } },
         {
           provide: MailService,
-          useValue: { sendPasswordChangedEmail: jest.fn(), sendNewDeviceLoginEmail: jest.fn() },
+          useValue: {
+            sendPasswordChangedEmail: jest.fn(),
+            sendNewDeviceLoginEmail: jest.fn(),
+            sendOAuthLinkConfirmationEmail: jest.fn(),
+          },
         },
         { provide: RedisService, useValue: redis },
         { provide: PlanAccessService, useValue: planAccess },
@@ -123,11 +129,13 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
   });
 
   describe('vínculo por e-mail a conta local existente', () => {
-    it('pré-sequestro bloqueado: provedor afirma e-mail verificado mas a conta local não é verificada', async () => {
+    it('pré-sequestro bloqueado: provedor verificado e conta local não verificada não vincula nem abre sessão (pede confirmação por e-mail)', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: null });
 
-      await expect(service.oauthLogin(googleProfile())).rejects.toThrow(UnauthorizedException);
+      await expect(service.oauthLogin(googleProfile())).resolves.toEqual({
+        requiresLinkConfirmation: true,
+      });
 
       expect(prisma.oAuthAccount.create).not.toHaveBeenCalled();
       expect(prisma.session.create).not.toHaveBeenCalled();

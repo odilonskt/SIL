@@ -1,4 +1,4 @@
-import { NotImplementedException } from '@nestjs/common';
+import { BadRequestException, NotImplementedException } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
 import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
@@ -50,6 +50,39 @@ describe('MarketplaceProviderRegistry', () => {
     const registry = new MarketplaceProviderRegistry([fakeProvider(undefined)]);
 
     expect(() => registry.onModuleInit()).toThrow(/não declara/);
+  });
+
+  describe('marketplaceFor(): a loja do link manda', () => {
+    const shopee = Object.assign(fakeProvider('SHOPEE'), {
+      acceptsTargetUrl: (url: URL) => url.hostname.endsWith('shopee.com.br'),
+    });
+    const registry = new MarketplaceProviderRegistry([shopee, fakeProvider('MERCADO_LIVRE')]);
+    registry.onModuleInit();
+
+    it('URL da Shopee vence a loja escolhida errada', () => {
+      expect(registry.marketplaceFor('https://shopee.com.br/produto-i.1.2', 'MERCADO_LIVRE')).toBe(
+        'SHOPEE',
+      );
+    });
+
+    it('URL reconhecida sem escolha do cliente: usa a loja da URL', () => {
+      expect(registry.marketplaceFor('https://s.shopee.com.br/abc')).toBe('SHOPEE');
+    });
+
+    it('URL não reconhecida: vale a escolha do cliente; sem escolha, 400', () => {
+      expect(registry.marketplaceFor('https://outra-loja.com/p/1', 'MERCADO_LIVRE')).toBe(
+        'MERCADO_LIVRE',
+      );
+      expect(() => registry.marketplaceFor('https://outra-loja.com/p/1')).toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('texto que não é URL: 400', () => {
+      expect(() => registry.marketplaceFor('isso não é url', 'SHOPEE')).toThrow(
+        BadRequestException,
+      );
+    });
   });
 
   describe('providers reais do módulo (sanity check)', () => {
