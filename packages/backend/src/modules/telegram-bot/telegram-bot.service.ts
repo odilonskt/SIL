@@ -1,4 +1,11 @@
-import { ConflictException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes, randomInt } from 'crypto';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { AnalyticsService } from '../analytics/analytics.service';
@@ -29,8 +36,14 @@ const VINCULAR_WINDOW_S = 60 * 60;
 const LOCKED_MSG = 'Muitas tentativas. Tente novamente em 1 hora.';
 const UNAVAILABLE_MSG = 'Serviço temporariamente indisponível. Tente novamente em instantes.';
 const INVALID_CODE_MSG = 'Código inválido ou expirado.';
+// Igual para e-mail inexistente, inativo ou não verificado (sem enumeração); o aviso da verificação vale para todos.
 const GENERIC_VINCULAR_MSG =
-  'Se esse e-mail existir na nossa base, você vai receber um código. Confirme aqui com /confirmar CODIGO.';
+  'Se esse e-mail existir na nossa base e estiver verificado, você vai receber um código. Confirme aqui com /confirmar CODIGO.';
+const NOT_VERIFIED_MSG =
+  'O e-mail desta conta ainda não foi verificado. Confirme o e-mail pelo link que enviamos e tente de novo.';
+// Respostas a quem não tem conta vinculada: teto por identificador, depois silêncio.
+const UNLINKED_LIMIT = 10;
+const UNLINKED_WINDOW_S = 60 * 60;
 
 // Comandos que mostram dados da conta ou abrem o assistente (lista de links, números de cliques). Em grupo a
 // resposta iria para todos os membros, e o assistente não segue a conversa em grupo (texto livre é ignorado lá),
@@ -104,6 +117,8 @@ export class TelegramBotService {
     private readonly productWizard: TelegramProductWizardService,
     private readonly redis: RedisService,
     private readonly socialConnections: SocialConnectionsService,
+    // Opcional para os specs que montam o serviço sem Nest; em produção o ConfigService é global.
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
@@ -160,7 +175,9 @@ export class TelegramBotService {
 
       switch (commandName) {
         case '/start':
-          await this.handleStart(userTelegramId, replyChatId, arg);
+          // Em grupo o código de vínculo ficaria visível a todos (e `?startgroup=` do convite dispara /start): só
+          // vale no privado.
+          if (!isGroup) await this.handleStart(userTelegramId, replyChatId, arg);
           break;
         case '/vincular':
           await this.handleVincular(userTelegramId, replyChatId, arg);
@@ -333,12 +350,41 @@ export class TelegramBotService {
     }
   }
 
+  /**
+   * O usuário do SIL que este Telegram representa, ou `null` (BR-CHAN-021). Todo comando que age pela conta passa por
+   * aqui: só conta ativa e com e-mail verificado conta como cadastro. Conta vinculada antes da verificação deixa de
+   * valer até o e-mail ser confirmado (sem verificação a pessoa também não entra no painel, #76).
+   */
   private async findLinkedUserId(userTelegramId: string): Promise<string | null> {
     const user = await this.prisma.user.findUnique({
       where: { telegramChatId: userTelegramId },
-      select: { id: true },
+      select: { id: true, isActive: true, emailVerifiedAt: true },
     });
-    return user?.id ?? null;
+    return user && user.isActive && user.emailVerifiedAt ? user.id : null;
+  }
+
+  /** Texto para quem fala com o bot sem cadastro: o caminho de cadastro e de vínculo, sem dado de ninguém. */
+  private notLinkedMessage(): string {
+    const base = this.config?.get<string>('FRONTEND_URL');
+    const signup = base ? ` em ${base.replace(/\/+$/, '')}/register` : '';
+    return `Este bot é do SIL. Crie sua conta${signup}, confirme o e-mail e conecte aqui com /vincular seu@email.com.`;
+  }
+
+  /**
+   * Resposta a quem não tem conta vinculada. É igual para qualquer pessoa e tem teto por identificador: passado o
+   * teto o bot fica em silêncio (nem varredura nem spam em loop). Falha fechada se o Redis cair.
+   */
+  private async replyNotLinked(userTelegramId: string, replyChatId: string): Promise<void> {
+    try {
+      const count = await this.bump(`tg:unlinked:${userTelegramId}`, UNLINKED_WINDOW_S);
+      if (count > UNLINKED_LIMIT) return;
+    } catch (err) {
+      this.logger.error(
+        `Redis indisponível no limite de não vinculados: ${(err as Error).message}`,
+      );
+      return;
+    }
+    await this.telegram.sendMessage(replyChatId, this.notLinkedMessage());
   }
 
   /**
@@ -359,14 +405,11 @@ export class TelegramBotService {
     const marketplace = detectMarketplace(url);
     if (!marketplace) return;
 
-    const user = await this.prisma.user.findUnique({
-      where: { telegramChatId: userTelegramId },
-      select: { id: true },
-    });
-    if (!user) return;
+    const userId = await this.findLinkedUserId(userTelegramId);
+    if (!userId) return;
 
     try {
-      const link = await this.affiliateLinks.create(user.id, {
+      const link = await this.affiliateLinks.create(userId, {
         marketplace,
         productUrl: url.toString(),
       });
@@ -446,12 +489,12 @@ export class TelegramBotService {
 
     const user = await this.prisma.user.findUnique({
       where: { email },
-      select: { id: true, email: true, isActive: true },
+      select: { id: true, email: true, isActive: true, emailVerifiedAt: true },
     });
 
-    // Mesma resposta genérica exista ou não o e-mail, pra não permitir
-    // enumerar contas cadastradas a partir do bot.
-    if (user && user.isActive) {
+    // Mesma resposta genérica exista ou não o e-mail (ou não esteja verificado), pra não permitir
+    // enumerar contas cadastradas a partir do bot (BR-CHAN-021).
+    if (user && user.isActive && user.emailVerifiedAt) {
       const code = this.generateEmailCode();
       await this.storeLinkCode(user.id, code, EMAIL_CODE_TTL_MS, userTelegramId);
       try {
@@ -517,6 +560,17 @@ export class TelegramBotService {
         return;
       }
       await this.telegram.sendMessage(replyChatId, INVALID_CODE_MSG);
+      return;
+    }
+
+    // Quem tem o código é o dono da conta (e-mail ou painel), então avisar não revela nada a terceiros. Conta
+    // desativada ou sem e-mail verificado não vincula (BR-CHAN-021).
+    const codeOwner = await this.prisma.user.findUnique({
+      where: { id: linkCode.userId },
+      select: { isActive: true, emailVerifiedAt: true },
+    });
+    if (!codeOwner || !codeOwner.isActive || !codeOwner.emailVerifiedAt) {
+      await this.telegram.sendMessage(replyChatId, NOT_VERIFIED_MSG);
       return;
     }
 
@@ -633,18 +687,12 @@ export class TelegramBotService {
     userTelegramId: string,
     replyChatId: string,
   ): Promise<string | null> {
-    const user = await this.prisma.user.findUnique({
-      where: { telegramChatId: userTelegramId },
-      select: { id: true },
-    });
-    if (!user) {
-      await this.telegram.sendMessage(
-        replyChatId,
-        'Conecte sua conta primeiro com /vincular seu@email.com.',
-      );
+    const userId = await this.findLinkedUserId(userTelegramId);
+    if (!userId) {
+      await this.replyNotLinked(userTelegramId, replyChatId);
       return null;
     }
-    return user.id;
+    return userId;
   }
 
   private async storeLinkCode(

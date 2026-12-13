@@ -50,6 +50,7 @@ interface TestUser {
   email: string;
   isActive: boolean;
   telegramChatId: string | null;
+  emailVerifiedAt?: Date | null;
 }
 
 describe('TelegramBotService', () => {
@@ -69,7 +70,14 @@ describe('TelegramBotService', () => {
   let nextRow: number;
 
   const user = (id: string, email: string, extra: Partial<TestUser> = {}) =>
-    (users[email] = { id, email, isActive: true, telegramChatId: null, ...extra });
+    (users[email] = {
+      id,
+      email,
+      isActive: true,
+      telegramChatId: null,
+      emailVerifiedAt: new Date(),
+      ...extra,
+    });
 
   function build() {
     service = new TelegramBotService(

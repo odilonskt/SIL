@@ -51,7 +51,9 @@ describe('DiscordBotService: /conectar (BR-CHAN-019)', () => {
     prisma = {
       user: {
         findUnique: jest.fn(async ({ where }: { where: { discordUserId?: string } }) =>
-          where.discordUserId === OWNER.discord ? { id: OWNER.id } : null,
+          where.discordUserId === OWNER.discord
+            ? { id: OWNER.id, isActive: true, emailVerifiedAt: new Date() }
+            : null,
         ),
       },
     };
@@ -205,5 +207,50 @@ describe('DiscordBotService: /conectar (BR-CHAN-019)', () => {
     const reply = await conectar();
 
     expect(reply.data.content).toContain('já está conectado à sua conta');
+  });
+
+  describe('verificação do usuário (BR-CHAN-021)', () => {
+    it.each([
+      ['e-mail não verificado', { isActive: true, emailVerifiedAt: null }],
+      ['conta desativada', { isActive: false, emailVerifiedAt: new Date() }],
+    ])('autor com %s não conecta e o código continua valendo', async (_n, row) => {
+      putCode('abc');
+      prisma.user.findUnique.mockResolvedValue({ id: OWNER.id, ...row });
+
+      const reply = await conectar();
+
+      expect(reply.data.content).toContain('/vincular');
+      expect(connections.connectViaPlatformBot).not.toHaveBeenCalled();
+      expect(store.has(`discord:connect:${sha('abc')}`)).toBe(true);
+    });
+
+    it.each([
+      ['e-mail não verificado', { isActive: true, emailVerifiedAt: null }],
+      ['conta desativada', { isActive: false, emailVerifiedAt: new Date() }],
+    ])('/vincular com código de conta com %s é recusado e nada é gravado', async (_n, row) => {
+      const txSpy = jest.fn();
+      (service as any).prisma = {
+        discordLinkCode: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'c',
+            userId: OWNER.id,
+            expiresAt: new Date(Date.now() + 60_000),
+            usedAt: null,
+          }),
+        },
+        user: { findUnique: jest.fn().mockResolvedValue(row) },
+        $transaction: txSpy,
+      };
+
+      const reply = await service.handleCommand({
+        type: 2,
+        id: 'i',
+        data: { name: 'vincular', options: [{ name: 'codigo', value: 'x' }] },
+        member: { user: { id: OWNER.discord } },
+      } as DiscordInteraction);
+
+      expect(reply.data.content).toContain('não foi verificado');
+      expect(txSpy).not.toHaveBeenCalled();
+    });
   });
 });

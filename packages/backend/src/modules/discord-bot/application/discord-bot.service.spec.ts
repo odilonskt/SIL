@@ -76,7 +76,10 @@ describe('DiscordBotService', () => {
         expiresAt: new Date(Date.now() + 60_000),
         usedAt: null,
       });
-      prisma.user.findUnique.mockResolvedValue(null);
+      // 1ª consulta: o dono do código (verificado); 2ª: quem já usa este Discord (ninguém).
+      prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id?: string } }) =>
+        where.id ? { isActive: true, emailVerifiedAt: new Date() } : null,
+      );
 
       const result = await service.handleCommand({
         type: DiscordInteractionType.APPLICATION_COMMAND,
@@ -113,7 +116,9 @@ describe('DiscordBotService', () => {
         expiresAt: new Date(Date.now() + 60_000),
         usedAt: null,
       });
-      prisma.user.findUnique.mockResolvedValue({ id: 'user-2' });
+      prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id?: string } }) =>
+        where.id ? { isActive: true, emailVerifiedAt: new Date() } : { id: 'user-2' },
+      );
 
       const result = await service.handleCommand({
         type: DiscordInteractionType.APPLICATION_COMMAND,

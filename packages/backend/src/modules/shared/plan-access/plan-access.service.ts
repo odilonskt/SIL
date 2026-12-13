@@ -293,15 +293,20 @@ export class PlanAccessService {
    * traz credencial própria (e `assertCanCreateConnection` já recusaria a conexão).
    */
   async assertCanUseOwnBot(userId: string): Promise<void> {
-    const subscription = await this.prisma.subscription.findUnique({
-      where: { userId },
-      select: { status: true, expiresAt: true, plan: { select: { allowOwnBot: true } } },
-    });
-    if (!isSubscriptionValid(subscription) || !subscription?.plan.allowOwnBot) {
+    if (!(await this.canUseOwnBot(userId))) {
       throw new ForbiddenException(
         'Seu plano usa o bot do SIL: adicione o bot ao grupo ou canal. Bot próprio exige um plano com esse recurso',
       );
     }
+  }
+
+  /** O plano atual libera bot próprio? Só leitura (tela de Bots); sem assinatura válida é `false`. */
+  async canUseOwnBot(userId: string): Promise<boolean> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { allowOwnBot: true } } },
+    });
+    return isSubscriptionValid(subscription) && subscription?.plan.allowOwnBot === true;
   }
 
   /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */

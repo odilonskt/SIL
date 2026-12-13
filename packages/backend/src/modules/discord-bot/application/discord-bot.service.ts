@@ -150,9 +150,10 @@ export class DiscordBotService implements OnModuleInit {
 
     const sender = await this.prisma.user.findUnique({
       where: { discordUserId },
-      select: { id: true },
+      select: { id: true, isActive: true, emailVerifiedAt: true },
     });
-    if (!sender) {
+    // Só conta ativa e com e-mail verificado age pelo bot (BR-CHAN-021).
+    if (!sender || !sender.isActive || !sender.emailVerifiedAt) {
       return this.reply('Conecte sua conta primeiro com /vincular (código em Configurações).');
     }
     // Código de outra conta responde igual a código inválido: não confirma que ele existe.
@@ -236,6 +237,17 @@ export class DiscordBotService implements OnModuleInit {
         return this.reply(UNAVAILABLE_MSG);
       }
       return this.reply('Código inválido ou expirado. Gere um novo em Configurações.');
+    }
+
+    // Quem tem o código é o dono da conta; conta desativada ou sem e-mail verificado não vincula (BR-CHAN-021).
+    const codeOwner = await this.prisma.user.findUnique({
+      where: { id: linkCode.userId },
+      select: { isActive: true, emailVerifiedAt: true },
+    });
+    if (!codeOwner || !codeOwner.isActive || !codeOwner.emailVerifiedAt) {
+      return this.reply(
+        'O e-mail desta conta ainda não foi verificado. Confirme o e-mail pelo link que enviamos e tente de novo.',
+      );
     }
 
     const existingOwner = await this.prisma.user.findUnique({
