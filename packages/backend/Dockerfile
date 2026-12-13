@@ -48,6 +48,12 @@ COPY --from=builder /app/packages/backend/node_modules packages/backend/node_mod
 
 WORKDIR /app/packages/backend
 
+# O RDS assina com a CA da AWS, que nao vem no Node: sem isso o pg recusa a conexao ("self-signed certificate in
+# certificate chain") e /api/v1/status fica 503 com database down. NODE_EXTRA_CA_CERTS mantem a validacao ligada.
+RUN wget -qO /etc/ssl/certs/rds-global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+    && test -s /etc/ssl/certs/rds-global-bundle.pem
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/rds-global-bundle.pem
+
 # Sem root no container (#31): o código fica do root, só leitura para o app; só uploads/ (avatares) é do `node`.
 # Volume nomeado novo herda esse dono na primeira montagem; volume ou disco já criado como root precisa de
 # `chown -R 1000:1000` uma vez (EFS na AWS: access point com uid/gid 1000).
@@ -56,4 +62,4 @@ USER node
 
 EXPOSE 3001
 
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]
