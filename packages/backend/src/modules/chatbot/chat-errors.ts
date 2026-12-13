@@ -5,6 +5,7 @@ import {
   HttpStatus,
   NotFoundException,
 } from '@nestjs/common';
+import type { ChatPlanOffer } from './trial/chat-plan-offer';
 
 /** Códigos estáveis que a UI transforma em mensagem (o texto pt-BR é seguro para exibir). */
 export const CHAT_ERROR_CODES = {
@@ -14,7 +15,7 @@ export const CHAT_ERROR_CODES = {
   quotaExceeded: 'CHAT_QUOTA_EXCEEDED',
   budgetExhausted: 'CHAT_BUDGET_EXHAUSTED',
   unavailable: 'CHAT_QUOTA_UNAVAILABLE',
-  subscriptionRequired: 'CHAT_SUBSCRIPTION_REQUIRED',
+  trialUsed: 'CHAT_TRIAL_USED',
   accountInactive: 'CHAT_ACCOUNT_INACTIVE',
 } as const;
 
@@ -83,14 +84,18 @@ export const chatUnavailable = () =>
     HttpStatus.SERVICE_UNAVAILABLE,
   );
 
-export const chatSubscriptionRequired = () =>
+/** Teste único já usado e sem assinatura (BR-CHAT-021/022): o corpo leva a oferta de plano, não um erro seco. */
+export const chatTrialUsed = (planOffer: ChatPlanOffer) =>
   new HttpException(
-    body(
-      403,
-      'Forbidden',
-      CHAT_ERROR_CODES.subscriptionRequired,
-      'Você precisa de uma assinatura ativa para usar o chat.',
-    ),
+    {
+      ...body(
+        403,
+        'Forbidden',
+        CHAT_ERROR_CODES.trialUsed,
+        `Você já usou o teste do chat. ${planOffer.question}`,
+      ),
+      planOffer,
+    },
     HttpStatus.FORBIDDEN,
   );
 
