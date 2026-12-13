@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -65,6 +66,7 @@ export class ConnectionMonitorService {
     private readonly prisma: PrismaService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly planAccess: PlanAccessService,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async findLogs(
@@ -225,7 +227,12 @@ export class ConnectionMonitorService {
   }
 
   private async testTelegram(credential: Record<string, unknown>): Promise<ConnectionTestResult> {
-    const { botToken, chatId } = credential;
+    const { chatId } = credential;
+    // Conexão pelo bot da plataforma (BR-CHAN-019): o token vem do ambiente, não da credencial.
+    const botToken =
+      credential.viaPlatformBot === true
+        ? this.config?.get<string>('TELEGRAM_BOT_TOKEN')
+        : credential.botToken;
     if (typeof botToken !== 'string' || typeof chatId !== 'string' || !botToken || !chatId) {
       return {
         supported: true,

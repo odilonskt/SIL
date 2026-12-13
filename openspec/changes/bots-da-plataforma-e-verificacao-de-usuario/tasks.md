@@ -3,15 +3,15 @@
 Cada grupo é um PR pequeno, na ordem. Todos com `Refs #N` (issue da mudança). Migration só no PR 1 e no PR 2, ambas aditivas.
 
 ## 1. Flag do plano e gate (backend) — `backend`
-- [ ] 1.1 `Plan.allowOwnBot Boolean @default(false)` + migration aditiva
-- [ ] 1.2 `PlanAccessService.assertCanUseOwnBot`; Telegram com `botToken` e Discord com `webhookUrl` próprios exigem a flag; legado segue
-- [ ] 1.3 Specs: plano sem/com flag, legado, migration não libera
+- [x] 1.1 `Plan.allowOwnBot Boolean @default(false)` + migration aditiva
+- [x] 1.2 `PlanAccessService.assertCanUseOwnBot`; Telegram com `botToken` e Discord com `webhookUrl` próprios exigem a flag; legado segue
+- [x] 1.3 Specs: plano sem/com flag, legado, migration não libera
 - Verificar com: `yarn --cwd packages/backend test --testPathPatterns=plan-access|social-connections`
 
 ## 2. Telegram pelo bot da plataforma (backend) — `canais`
-- [ ] 2.1 `SocialConnection`: marca `viaPlatformBot` + índice único do chat; credencial só com o `chatId`, sem token
-- [ ] 2.2 `POST /telegram-bot/connect-code` (uso único, 15 min, amarrado ao usuário) e `/conectar CÓDIGO` com `getChatMember`
-- [ ] 2.3 `my_chat_member` revoga a conexão; publisher usa `TELEGRAM_BOT_TOKEN` quando `viaPlatformBot`
+- [x] 2.1 `SocialConnection`: marca `viaPlatformBot` + índice único do chat; credencial só com o `chatId`, sem token
+- [x] 2.2 `POST /telegram-bot/connect-code` (uso único, 15 min, amarrado ao usuário) e `/conectar CÓDIGO` com `getChatMember`
+- [x] 2.3 `my_chat_member` revoga a conexão; publisher usa `TELEGRAM_BOT_TOKEN` quando `viaPlatformBot`
 - Verificar com: `--testPathPatterns=telegram`
 
 ## 3. Discord pelo bot da plataforma (backend) — `canais`

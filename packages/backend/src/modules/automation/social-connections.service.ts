@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
@@ -97,6 +97,89 @@ export class SocialConnectionsService {
       await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_CREATED', created.id, userId);
       return created;
     });
+  }
+
+  /**
+   * Conexão pelo bot da plataforma (BR-CHAN-019): a credencial guarda só o chat, sem token. O chamador (comando do bot)
+   * já provou que o usuário é admin do chat. Um chat tem um dono: o de outro usuário é recusado (409), o do próprio é
+   * idempotente (e reativa se o bot tinha saído). Teto e plataforma do plano valem como no cadastro manual.
+   */
+  async connectViaPlatformBot(
+    userId: string,
+    platform: 'TELEGRAM' | 'DISCORD',
+    chatId: string,
+    label: string,
+  ): Promise<{ id: string; alreadyConnected: boolean }> {
+    await this.planAccess.assertCanUsePlatform(userId, platform);
+    const credential = this.credentialCrypto.encrypt(
+      JSON.stringify({ viaPlatformBot: true, chatId }),
+    );
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.socialConnection.findUnique({
+          where: { platform_platformChatId: { platform, platformChatId: chatId } },
+          select: { id: true, userId: true, isActive: true },
+        });
+        if (existing) {
+          if (existing.userId !== userId) {
+            throw new ConflictException('Este chat já está conectado a outra conta');
+          }
+          if (existing.isActive) {
+            return { id: existing.id, alreadyConnected: true };
+          }
+          // Reativar não aumenta a contagem de conexões (o teto já conta as pausadas).
+          await tx.socialConnection.update({
+            where: { id: existing.id },
+            data: { isActive: true, label, credential },
+          });
+          await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_UPDATED', existing.id, userId);
+          return { id: existing.id, alreadyConnected: false };
+        }
+        await this.planAccess.assertCanCreateConnection(userId, tx);
+        const created = await tx.socialConnection.create({
+          data: {
+            userId,
+            platform,
+            label,
+            credential,
+            viaPlatformBot: true,
+            platformChatId: chatId,
+          },
+          select: { id: true },
+        });
+        await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_CREATED', created.id, userId);
+        return { id: created.id, alreadyConnected: false };
+      });
+    } catch (err) {
+      // Duas conexões do mesmo chat ao mesmo tempo: o índice único decide, a perdedora vira 409.
+      if ((err as { code?: string }).code === 'P2002') {
+        throw new ConflictException('Este chat já está conectado a outra conta');
+      }
+      throw err;
+    }
+  }
+
+  /** O bot saiu ou foi removido do chat: pausa as conexões feitas por ele (BR-CHAN-019). Devolve quantas pausou. */
+  async revokePlatformBotChat(platform: 'TELEGRAM' | 'DISCORD', chatId: string): Promise<number> {
+    const active = await this.prisma.socialConnection.findMany({
+      where: { platform, platformChatId: chatId, viaPlatformBot: true, isActive: true },
+      select: { id: true, userId: true },
+    });
+    for (const connection of active) {
+      await this.prisma.$transaction([
+        this.prisma.socialConnection.update({
+          where: { id: connection.id },
+          data: { isActive: false },
+        }),
+        recordConnectionAudit(
+          this.prisma,
+          'SOCIAL_CONNECTION_REVOKED',
+          connection.id,
+          connection.userId,
+        ),
+      ]);
+    }
+    return active.length;
   }
 
   findAll(userId: string, platform?: SocialPlatform) {

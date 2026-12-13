@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes, randomInt } from 'crypto';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { SocialConnectionsService } from '../automation/social-connections.service';
 import { Marketplace } from '../../../generated/prisma/client';
 import { MailService } from '../shared/mail/mail.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -9,10 +10,11 @@ import { RedisService } from '../shared/redis/redis.service';
 import { TelegramApiClient } from './telegram-api.client';
 import { telegramFriendlyErrorMessage } from './telegram-friendly-error';
 import { TelegramProductWizardService } from './telegram-product-wizard.service';
-import { TelegramUpdate } from './interfaces/telegram-update.interface';
+import { TelegramMessage, TelegramUpdate } from './interfaces/telegram-update.interface';
 import { normalizeEmail } from '../shared/mail/normalize-email';
 
 const DEEP_LINK_CODE_TTL_MS = 15 * 60 * 1000;
+const CONNECT_CODE_TTL_S = 15 * 60;
 const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
 
 // Sem I, O, 0, 1 (ambíguos): 32^8 ~ 1,1e12 combinações.
@@ -42,6 +44,7 @@ const HELP_TEXT = [
   'Comandos disponíveis:',
   '/vincular seu@email.com — recebe um código por e-mail pra conectar sua conta',
   '/confirmar CODIGO — confirma o código recebido (ou o código do link do painel)',
+  '/conectar CODIGO — no grupo ou canal, conecta o chat à sua conta (o código vem do painel)',
   '/montarproduto — assistente pra sugerir um produto novo e gerar o link de afiliado',
   '/divulgar — publica um post de divulgação de um produto já aprovado',
   '/gerarlink MARKETPLACE https://... — gera um link de afiliado',
@@ -100,9 +103,18 @@ export class TelegramBotService {
     private readonly analytics: AnalyticsService,
     private readonly productWizard: TelegramProductWizardService,
     private readonly redis: RedisService,
+    private readonly socialConnections: SocialConnectionsService,
   ) {}
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
+    if (update.my_chat_member) {
+      await this.handleMyChatMember(update.my_chat_member);
+      return;
+    }
+    if (update.channel_post) {
+      await this.handleChannelPost(update.channel_post);
+      return;
+    }
     const message = update.message;
     const text = message?.text?.trim();
     if (!message || !text || !message.from) {
@@ -156,6 +168,9 @@ export class TelegramBotService {
         case '/confirmar':
           await this.handleConfirmar(userTelegramId, replyChatId, arg);
           break;
+        case '/conectar':
+          await this.handleConectar(message, arg);
+          break;
         case '/desvincular':
           await this.handleDesvincular(userTelegramId, replyChatId);
           break;
@@ -197,6 +212,124 @@ export class TelegramBotService {
         // A falha que importa para o controller é a original (trabalho x resposta), não a do aviso de erro.
         throw err;
       }
+    }
+  }
+
+  /** Código de uso único (15 min) que amarra a conexão do grupo/canal ao usuário que o gerou (BR-CHAN-019). */
+  async createConnectCode(userId: string): Promise<string> {
+    const code = randomBytes(16).toString('hex');
+    await this.redis.client.set(this.connectKey(code), userId, 'EX', CONNECT_CODE_TTL_S);
+    return code;
+  }
+
+  private connectKey(code: string): string {
+    return `tg:connect:${this.hashCode(code)}`;
+  }
+
+  /**
+   * `/conectar CODIGO` no grupo ou canal. Grupo: o remetente precisa ser o dono do código, ter a conta vinculada e ser
+   * administrador do chat (`getChatMember`). Canal: só administrador posta, então a postagem já prova isso e o código
+   * amarra o usuário. O código só é gasto depois de tudo validado, para um membro comum não queimar o do admin.
+   */
+  private async handleConectar(message: TelegramMessage, rawCode: string): Promise<void> {
+    const chatId = String(message.chat.id);
+    const reply = (text: string) =>
+      this.telegram.sendMessage(chatId, text, { replyToMessageId: message.message_id });
+
+    if (message.chat.type === 'private') {
+      await reply('Envie /conectar CODIGO dentro do grupo ou canal onde o bot foi adicionado.');
+      return;
+    }
+    const code = rawCode.trim();
+    if (!code) {
+      await reply('Use: /conectar CODIGO (gere o código no painel, em Bots).');
+      return;
+    }
+
+    let ownerId: string | null;
+    try {
+      ownerId = await this.redis.client.get(this.connectKey(code));
+    } catch (err) {
+      this.logger.error(`Redis indisponível no /conectar: ${(err as Error).message}`);
+      await reply(UNAVAILABLE_MSG);
+      return;
+    }
+    if (!ownerId) {
+      await reply(INVALID_CODE_MSG);
+      return;
+    }
+
+    if (message.chat.type !== 'channel') {
+      const senderId = message.from ? String(message.from.id) : null;
+      const senderUserId = senderId ? await this.findLinkedUserId(senderId) : null;
+      if (!senderId || !senderUserId) {
+        await reply('Conecte sua conta primeiro, no privado comigo: /vincular seu@email.com.');
+        return;
+      }
+      // Código de outra conta responde igual a código inválido: não confirma que ele existe.
+      if (senderUserId !== ownerId) {
+        await reply(INVALID_CODE_MSG);
+        return;
+      }
+      const status = await this.telegram.getChatMemberStatus(chatId, senderId);
+      if (status !== 'creator' && status !== 'administrator') {
+        await reply('Só administradores do grupo podem conectá-lo.');
+        return;
+      }
+    }
+
+    // Uso único: quem apagar a chave primeiro conecta; a segunda tentativa cai como código inválido.
+    if ((await this.redis.client.del(this.connectKey(code))) === 0) {
+      await reply(INVALID_CODE_MSG);
+      return;
+    }
+
+    try {
+      const label = message.chat.title?.trim().slice(0, 80) || 'Telegram';
+      const result = await this.socialConnections.connectViaPlatformBot(
+        ownerId,
+        'TELEGRAM',
+        chatId,
+        label,
+      );
+      await reply(
+        result.alreadyConnected
+          ? 'Este chat já está conectado à sua conta.'
+          : 'Pronto! Este chat foi conectado. Escolha-o como destino nas suas automações.',
+      );
+    } catch (err) {
+      if (err instanceof ConflictException) {
+        await reply('Este chat já está conectado a outra conta.');
+      } else if (err instanceof ForbiddenException) {
+        // Mensagem do plano (limite de conexões ou plataforma fora do plano), escrita por nós.
+        await reply(err.message);
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  /** Postagem em canal: só o `/conectar` interessa. Canal não tem remetente: ver `handleConectar`. */
+  private async handleChannelPost(post: TelegramMessage): Promise<void> {
+    const [command, ...rest] = (post.text ?? '').trim().split(/\s+/);
+    if (command.split('@')[0] !== '/conectar') return;
+    await this.handleConectar({ ...post, chat: { ...post.chat, type: 'channel' } }, rest.join(' '));
+  }
+
+  /** O bot saiu ou foi removido de um chat: pausa as conexões feitas por ele (BR-CHAN-019). */
+  private async handleMyChatMember(
+    update: NonNullable<TelegramUpdate['my_chat_member']>,
+  ): Promise<void> {
+    const status = update.new_chat_member?.status;
+    if (status !== 'left' && status !== 'kicked') return;
+    const revoked = await this.socialConnections.revokePlatformBotChat(
+      'TELEGRAM',
+      String(update.chat.id),
+    );
+    if (revoked > 0) {
+      this.logger.log(
+        `Bot removido do chat ${update.chat.id}: ${revoked} conexão(ões) pausada(s).`,
+      );
     }
   }
 
