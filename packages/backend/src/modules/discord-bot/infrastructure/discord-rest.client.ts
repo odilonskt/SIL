@@ -12,6 +12,19 @@ const COMMANDS = [
     type: 1,
   },
   {
+    name: 'conectar',
+    description: 'Conecta este canal à sua conta: publicações das automações chegam aqui',
+    type: 1,
+    options: [
+      {
+        name: 'codigo',
+        description: 'Código gerado no painel, em Bots',
+        type: 3,
+        required: true,
+      },
+    ],
+  },
+  {
     name: 'vincular',
     description: 'Conecta esta conta do Discord à sua conta na plataforma',
     type: 1,
@@ -71,6 +84,26 @@ export class DiscordRestClient {
       return;
     }
 
-    this.logger.log('Slash commands do Discord registrados: /logs, /vincular');
+    this.logger.log('Slash commands do Discord registrados: /logs, /conectar, /vincular');
+  }
+
+  /**
+   * O bot da plataforma enxerga o canal? `GET /channels/{id}` com o token do bot: 200 quando ele está no servidor e vê
+   * o canal; 403/404 caso contrário (o app foi instalado só com `applications.commands`, sem o bot). Falha fechada.
+   * `channelId` precisa ser um snowflake já validado por quem chama (entra no caminho da URL).
+   */
+  async canBotAccessChannel(channelId: string): Promise<boolean> {
+    const token = this.config.get<string>('DISCORD_BOT_TOKEN');
+    if (!token) return false;
+    try {
+      const response = await fetchWithTimeout(`${DISCORD_API_BASE}/channels/${channelId}`, {
+        headers: { Authorization: `Bot ${token}` },
+      });
+      return response.ok;
+    } catch {
+      // Mensagem fixa: o erro do fetch não deve chegar ao log com detalhes da requisição.
+      this.logger.error('Falha de rede ao consultar o canal no Discord.');
+      return false;
+    }
   }
 }
