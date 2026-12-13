@@ -165,7 +165,8 @@ export function OnboardingChecklist() {
           </div>
         </div>
 
-        <ol className="divide-y divide-border rounded-xl border border-border">
+        {/* @container: o passo vira linha quando o cartão tem largura, não a janela (com a barra lateral aberta, 768 px apertava o texto). */}
+        <ol className="@container divide-y divide-border rounded-xl border border-border">
           {steps.map((step, index) => {
             const isNext = step.key === nextKey;
             const title = t(`steps.${step.key}.title`);
@@ -173,7 +174,7 @@ export function OnboardingChecklist() {
               <li
                 key={step.key}
                 className={cn(
-                  "flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between",
+                  "flex flex-col gap-3 p-3 @sm:p-4 @2xl:flex-row @2xl:items-center @2xl:justify-between",
                   isNext && "bg-muted/60"
                 )}
                 aria-current={isNext ? "step" : undefined}
@@ -208,7 +209,7 @@ export function OnboardingChecklist() {
                     ) : null}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 pl-9 sm:pl-0">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 ps-9 @2xl:flex-nowrap @2xl:ps-0">
                   {step.canAuto ? null : (
                     <Button
                       type="button"
@@ -239,7 +240,7 @@ export function OnboardingChecklist() {
 
         <Link
           href="/docs/tutorial"
-          className="inline-flex text-sm font-semibold text-foreground underline underline-offset-4 hover:no-underline"
+          className="inline-flex items-center text-sm font-semibold pointer-coarse:min-h-11 text-foreground underline underline-offset-4 hover:no-underline"
         >
           {t("tutorial")}
         </Link>

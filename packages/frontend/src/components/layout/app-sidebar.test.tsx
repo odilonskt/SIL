@@ -11,7 +11,10 @@ import { renderWithIntl } from "@/test-utils/intl";
 import { AdminSidebar } from "./admin-sidebar";
 import { AppSidebar, navigation } from "./app-sidebar";
 
-jest.mock("next/navigation", () => ({ usePathname: jest.fn() }));
+jest.mock("next/navigation", () => ({
+  usePathname: jest.fn(),
+  useRouter: () => ({ refresh: jest.fn(), push: jest.fn() }),
+}));
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 
 // jsdom não tem matchMedia, usado pelo useIsMobile do SidebarProvider.
@@ -130,6 +133,18 @@ describe("AppSidebar agrupado", () => {
         expect(existsSync(path.join(app, href, "page.tsx"))).toBe(true);
       }
     }
+  });
+});
+
+describe("AppSidebar no celular", () => {
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("o rodapé traz idioma e tema só abaixo de sm (no cabeçalho eles somem para o título caber)", () => {
+    setup("/dashboard", <AppSidebar />);
+    const language = screen.getByRole("button", { name: /Idioma/ });
+    expect(language.closest("div.sm\\:hidden")).not.toBeNull();
   });
 });
 

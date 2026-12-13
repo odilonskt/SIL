@@ -158,7 +158,7 @@ describe("DashboardShell", () => {
     it("mostra o dock móvel na navegação padrão e não com sidebar custom", () => {
       renderShell(0);
       expect(screen.getByRole("navigation", { name: "Principal móvel" })).toBeInTheDocument();
-      expect(screen.getByRole("main")).toHaveClass("pb-24", "lg:pb-0");
+      expect(screen.getByRole("main")).toHaveClass("pb-24", "md:pb-gutter");
 
       (useAuth as jest.Mock).mockReturnValue({ user: { id: "1", name: "Ana" } });
       (api.get as jest.Mock).mockResolvedValue({ data: { count: 0 } });

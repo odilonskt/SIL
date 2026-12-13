@@ -39,7 +39,7 @@ export async function SiteHeader() {
           <BrandLogo label={t("brand")} />
         </Link>
 
-        <nav aria-label={t("mainNav")} className="hidden items-center gap-8 lg:flex">
+        <nav aria-label={t("mainNav")} className="hidden items-center gap-5 lg:flex xl:gap-8">
           {navLinks.map((link) =>
             link.href.startsWith("#") ? (
               <a key={link.href} href={link.href} className={navLinkClass}>
