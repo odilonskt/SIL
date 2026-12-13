@@ -22,25 +22,34 @@ describe('AuditLogPageReadConsent (opt-in da leitura de página, sem migração)
     createdAt,
   });
 
-  /** Banco falso que aplica `where.userId`, `where.OR`, `orderBy createdAt desc` e `take` (a ordem dos empates é a da lista). */
+  /** Banco falso que aplica `where.userId`, `action`, `OR`, `createdAt.gte` e `orderBy createdAt desc` (a ordem dos empates é a da lista). */
   const build = (rows: Row[]) => {
-    const findMany = jest.fn(
-      async (args: { where: { userId: string; OR: Clause[] }; take: number }) =>
-        rows
-          .filter(
-            (r) =>
-              (r.userId ?? 'u1') === args.where.userId &&
-              args.where.OR.some(
-                (c) =>
-                  c.action === r.action && (c.entityId === undefined || c.entityId === r.entityId),
-              ),
-          )
-          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-          .slice(0, args.take),
+    const findFirst = jest.fn(
+      async (args: {
+        where: { userId: string; action?: string; OR?: Clause[]; createdAt?: { gte: Date } };
+      }) => {
+        const { userId, action, OR, createdAt } = args.where;
+        return (
+          rows
+            .filter(
+              (r) =>
+                (r.userId ?? 'u1') === userId &&
+                (action === undefined || r.action === action) &&
+                (OR === undefined ||
+                  OR.some(
+                    (c) =>
+                      c.action === r.action &&
+                      (c.entityId === undefined || c.entityId === r.entityId),
+                  )) &&
+                (createdAt === undefined || r.createdAt.getTime() >= createdAt.gte.getTime()),
+            )
+            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null
+        );
+      },
     );
     const create = jest.fn(async () => ({}));
-    const consent = new AuditLogPageReadConsent({ auditLog: { findMany, create } } as never);
-    return { consent, findMany, create };
+    const consent = new AuditLogPageReadConsent({ auditLog: { findFirst, create } } as never);
+    return { consent, findFirst, create };
   };
 
   it('sem registro: não aceitou (falha fechada)', async () => {
@@ -53,9 +62,9 @@ describe('AuditLogPageReadConsent (opt-in da leitura de página, sem migração)
   });
 
   it('consulta só as linhas do próprio usuário, a mais recente primeiro', async () => {
-    const { consent, findMany } = build([]);
+    const { consent, findFirst } = build([]);
     await consent.hasAccepted('u1');
-    expect(findMany).toHaveBeenCalledWith(
+    expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ userId: 'u1' }),
         orderBy: { createdAt: 'desc' },
@@ -73,6 +82,20 @@ describe('AuditLogPageReadConsent (opt-in da leitura de página, sem migração)
   it('aceite e revogação no mesmo instante (duplo clique): revogado, em qualquer ordem de retorno', async () => {
     expect(await build([inRow(T0), outRow(T0)]).consent.hasAccepted('u1')).toBe(false);
     expect(await build([outRow(T0), inRow(T0)]).consent.hasAccepted('u1')).toBe(false);
+  });
+
+  it('3 linhas no mesmo instante (aceite duplo + revogação): revogado, em qualquer ordem de retorno', async () => {
+    const orders = [
+      [inRow(T0), inRow(T0), outRow(T0)],
+      [inRow(T0), outRow(T0), inRow(T0)],
+      [outRow(T0), inRow(T0), inRow(T0)],
+    ];
+    for (const rows of orders) expect(await build(rows).consent.hasAccepted('u1')).toBe(false);
+  });
+
+  it('revogação de outro usuário não derruba o aceite', async () => {
+    const rows = [inRow(T0), { ...outRow(T1), userId: 'outro' }];
+    expect(await build(rows).consent.hasAccepted('u1')).toBe(true);
   });
 
   it('revogação mais antiga que o aceite não atrapalha', async () => {
