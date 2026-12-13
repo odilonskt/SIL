@@ -63,6 +63,9 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
 | `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto). **Ainda não implementado:** só está no schema, nenhum código lê. Orçamento combinado em 2026-12-11: R$ 50/mês no Gemini, aplicado à mão no Google Cloud (orçamento com alerta) | — (opcional) |
+| `AI_MONTHLY_BUDGET_BRL` | Orçamento mensal de IA em R$ (número > 0). Base do alerta do painel admin `GET /admin/monitoring/ai` (aviso a partir de 80%, estourado a partir de 100%) | `50` |
+| `AI_USD_BRL_RATE` | Câmbio US$ -> R$ usado para estimar o custo de IA (número > 0). É uma aproximação configurável, não cotação ao vivo: o custo exibido é estimado | `5.5` |
+| `GIT_SHA` | Versão exibida em `GET /admin/monitoring/health` (opcional; sem valor usa a versão do `package.json`) | — (opcional) |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |

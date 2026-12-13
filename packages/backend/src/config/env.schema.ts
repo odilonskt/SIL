@@ -210,6 +210,12 @@ const envObjectSchema = z.object({
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
+  // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
+  AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
+  AI_USD_BRL_RATE: z.coerce.number().positive().default(5.5),
+  // Versão exibida no painel admin de saúde (#940); sem ela, usa a versão do package.json.
+  GIT_SHA: z.string().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
