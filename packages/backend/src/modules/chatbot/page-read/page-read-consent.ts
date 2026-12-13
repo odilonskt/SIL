@@ -27,7 +27,7 @@ export class AuditLogPageReadConsent extends PageReadConsent {
 
   async hasAccepted(userId: string): Promise<boolean> {
     // Só vale o aceite da versão atual do termo (um aceite antigo não vale para o termo novo); a revogação vale sempre.
-    const [last, previous] = await this.prisma.auditLog.findMany({
+    const last = await this.prisma.auditLog.findFirst({
       where: {
         userId,
         OR: [
@@ -36,15 +36,16 @@ export class AuditLogPageReadConsent extends PageReadConsent {
         ],
       },
       orderBy: { createdAt: 'desc' },
-      take: 2,
       select: { action: true, createdAt: true },
     });
     if (last?.action !== PAGE_READ_OPT_IN_ACTION) return false;
-    // Duplo clique: aceite e revogação no mesmo instante não têm ordem; empate = revogado (falha fechada).
-    const tied =
-      previous?.action === PAGE_READ_OPT_OUT_ACTION &&
-      previous.createdAt.getTime() === last.createdAt.getTime();
-    return !tied;
+    // Duplo clique: aceite e revogação no mesmo instante não têm ordem, qualquer que seja o número de linhas empatadas;
+    // uma revogação com `createdAt >= ` o do aceite mais recente derruba o opt-in (falha fechada).
+    const revoked = await this.prisma.auditLog.findFirst({
+      where: { userId, action: PAGE_READ_OPT_OUT_ACTION, createdAt: { gte: last.createdAt } },
+      select: { id: true },
+    });
+    return !revoked;
   }
 
   async accept(userId: string): Promise<void> {
