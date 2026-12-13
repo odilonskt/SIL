@@ -1054,6 +1054,38 @@ describe('PlanAccessService', () => {
       });
     });
 
+    describe('assertCanUseOwnBot (BR-CHAN-020)', () => {
+      const withOwnBot = (allowOwnBot: boolean, extra: object = {}) => ({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { allowOwnBot },
+        ...extra,
+      });
+
+      it('plano com a flag libera o bot próprio', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withOwnBot(true));
+        await expect(service.assertCanUseOwnBot('u1')).resolves.toBeUndefined();
+      });
+
+      it('plano sem a flag (padrão da migration) recusa com 403', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withOwnBot(false));
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+      });
+
+      it('sem assinatura, cancelada ou vencida recusa, mesmo com a flag no plano', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(null);
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+
+        prisma.subscription.findUnique.mockResolvedValue(withOwnBot(true, { status: 'CANCELED' }));
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+
+        prisma.subscription.findUnique.mockResolvedValue(
+          withOwnBot(true, { expiresAt: new Date('2020-01-01') }),
+        );
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+      });
+    });
+
     describe('WHATSAPP_ASSISTED acompanha WHATSAPP (#176, sem backfill)', () => {
       it('plano com WHATSAPP libera WHATSAPP_ASSISTED, mesmo sem o valor na lista da coluna', async () => {
         prisma.subscription.findUnique.mockResolvedValue(subWith(['TELEGRAM', 'WHATSAPP']));
