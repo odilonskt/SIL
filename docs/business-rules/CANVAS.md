@@ -4,11 +4,11 @@ Arte para publicação (feed, stories, status) montada em camadas, com sugestão
 Épico #680; back-end na change `add-canvas-backend` (`openspec/changes/add-canvas-backend/`). Texto da publicação:
 [CONTENT.md](CONTENT.md). Cotas por plano: [SUBSCRIPTIONS_AND_PAYMENTS.md](SUBSCRIPTIONS_AND_PAYMENTS.md).
 
-Código: `modules/canvas/` (contrato na #862; o resto planejado). Modelos planejados: `CanvasDesign`, `CanvasUpload`, `CanvasExport`.
+Código: `modules/canvas/` (contrato na #862, artes na #864, upload na #866). Modelos: `CanvasDesign` e `CanvasUpload` (existem), `CanvasExport` (planejado).
 Contrato do documento: `docs/CANVAS_CONTRATO.md` (entregue na #862).
 
-BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estão implementadas na parte do contrato
-(#862); a posse do upload (#866) e o `aiGenerated` forçado na IA (#870) seguem planejados. As demais são planejadas.
+BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864, #866). BR-CANV-006 está implementada na parte do contrato
+(#862); o `aiGenerated` forçado na IA (#870) segue planejado. As demais são planejadas.
 
 ## Regras
 
@@ -37,11 +37,10 @@ BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estã
 
 ### BR-CANV-004 — Imagem e logo só por `uploadId`
 
-- **Domínio:** Canvas · **Tipo:** segurança (SSRF, XSS, abuso) · **Status:** parcial: contrato implementado (#862);
-  posse do upload planejada (#866) · **Prioridade:** P0
+- **Domínio:** Canvas · **Tipo:** segurança (SSRF, XSS, abuso) · **Status:** implementada (#862 contrato, #866 posse) · **Prioridade:** P0
 - **Descrição:** camadas `image` e `logo` referenciam `uploadId` (UUID) de upload do próprio usuário; nunca `url`,
   `src` ou base64.
-- **Onde no código:** `dto/canvas-layer.dto.ts`; checagem de posse em `canvas-uploads.service.ts` (#866).
+- **Onde no código:** `dto/canvas-layer.dto.ts`; `CanvasUploadsService.assertOwnedUploadIds` e `collectUploadIds` (`canvas-document.validator.ts`), chamados por `CanvasDesignsService` em criar, atualizar e duplicar (404 "Imagem não encontrada").
 - **Teste:** `canvas-document.validator.spec.ts`; e2e (uploadId de outro usuário → 404/400).
 
 ### BR-CANV-005 — Variáveis do modelo só com dado real do produto
@@ -80,27 +79,28 @@ BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estã
 
 ### BR-CANV-009 — Arte e modelo pertencem ao usuário
 
-- **Domínio:** Canvas · **Tipo:** segurança (ownership) · **Status:** planejada (#864) · **Prioridade:** P0
-- **Descrição:** toda consulta usa `where: { id, userId }`; recurso de outro usuário responde 404.
-- **Onde no código:** `canvas-designs.service.ts`, `canvas-templates.service.ts`.
-- **Teste:** `test/canvas.e2e-spec.ts` (B contra A = 404).
+- **Domínio:** Canvas · **Tipo:** segurança (ownership) · **Status:** implementada (#864) · **Prioridade:** P0
+- **Descrição:** toda consulta usa `where: { id, userId, isTemplate: false }`; recurso de outro usuário responde 404.
+- **Onde no código:** `canvas-designs.service.ts` (modelos: `canvas-templates.service.ts`, #874).
+- **Teste:** `test/canvas.e2e-spec.ts` e `canvas-designs.service.spec.ts` (B contra A = 404 em ler, atualizar, duplicar e apagar).
 
 ### BR-CANV-010 — Upload de imagem
 
-- **Domínio:** Canvas · **Tipo:** segurança · **Status:** planejada (#866) · **Prioridade:** P0
+- **Domínio:** Canvas · **Tipo:** segurança · **Status:** implementada (#866) · **Prioridade:** P0
 - **Descrição:** tipo real pelos bytes (só jpeg, png, webp; nunca SVG), até 10 MB, até 4096x4096;
   `rightsConfirmed` estritamente `"true"`, registrado com data; armazenamento privado (fora de `/uploads` público);
-  acesso por URL assinada HMAC de 10 minutos.
-- **Onde no código:** `canvas-uploads.service.ts`, `canvas-storage.ts`.
+  acesso por URL assinada HMAC de 10 minutos (`GET /canvas/uploads/:id/url` renova). Teto técnico de 200 uploads por
+  usuário (`CANVAS_MAX_UPLOADS_PER_USER`, 403 `CANVAS_UPLOAD_LIMIT`; **a confirmar com o dono**, sem valor comercial). Apagar upload em uso por arte ou modelo = 409 `CANVAS_UPLOAD_IN_USE`.
+- **Onde no código:** `canvas-uploads.{controller,service}.ts`, `canvas-storage.ts`, `local-canvas-storage.ts`, `utils/image-dimensions.util.ts`, `utils/signed-url.util.ts`.
 - **Teste:** `canvas-uploads.service.spec.ts`; e2e (SVG, 11 MB, 5000x5000, `rightsConfirmed` ausente).
 
 ### BR-CANV-011 — Limite de artes por plano
 
-- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#864) · **Prioridade:** P1
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** implementada (#864) · **Prioridade:** P1
 - **Descrição:** coluna opcional `Plan.maxCanvasDesigns` (`null` = sem limite), lida por `PlanAccessService`. Modelos não
   contam; usar um modelo conta como arte nova. **Valor por plano: a definir pelo dono (Odilon); não há número aqui.**
 - **Onde no código:** `shared/plan-access/plan-access.service.ts`, `canvas-designs.service.ts`.
-- **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403; corrida em transação).
+- **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403 com `code` `CANVAS_PLAN_LIMIT`); `plan-access.service.spec.ts`; `test/canvas.e2e-spec.ts` (corrida: 1x201 + 1x403).
 
 ### BR-CANV-012 — Sugestão de IA na mesma cota da IA de texto
 

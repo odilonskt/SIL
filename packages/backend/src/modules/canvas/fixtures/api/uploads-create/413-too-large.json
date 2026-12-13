@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/uploads",
+    "body": {
+      "contentType": "multipart/form-data",
+      "fields": {
+        "rightsConfirmed": "true",
+        "file": "(arquivo exemplo.png)"
+      }
+    }
+  },
+  "status": 413,
+  "body": {
+    "statusCode": 413,
+    "message": "O arquivo é maior que 10 MB"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/templates?format=feed"
+  },
+  "status": 429,
+  "body": {
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests"
+  }
+}
