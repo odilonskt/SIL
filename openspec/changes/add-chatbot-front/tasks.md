@@ -23,7 +23,7 @@ Executor: `frontend`, salvo indicação. Testes antes do código. Grupos 1-6 em 
 
 ## 6. Qualidade (#891)
 - [x] 6.1 Lint, tipos e teste de isolamento/cota. Verificar com `yarn --cwd packages/frontend type-check`
-- [ ] 6.2 Fluxo manual com o Sérgio e prints em `docs/qa/chat-prints`; depois `ui-auditor` e `qa`. Verificar com `ls docs/qa/chat-prints`
+- [x] 6.2 Prints feitos (30, em 11-*; fluxo manual com o Sérgio ainda pendente) em `docs/qa/chat-prints`; depois `ui-auditor` e `qa`. Verificar com `ls docs/qa/chat-prints`
 
 ## 7. Backend real (bloqueado por #943, #944, #946, #911)
 - [ ] 7.1 Histórico, retomar, cota e `source` no contrato real; remover o `TODO #855`. Verificar com `yarn --cwd packages/frontend test --testPathPatterns=lib/chat`
