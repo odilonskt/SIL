@@ -1418,5 +1418,39 @@
       "linkCredentials": "링크에 사용자 이름이나 비밀번호를 넣을 수 없습니다.",
       "forbiddenVariable": "푸터에 '{link}' 나 가격 변수를 넣을 수 없습니다."
     }
+  },
+  "AdminMonitoring": {
+    "title": "모니터링",
+    "subtitle": "이번 달 AI 예상 비용과 서비스 상태입니다. 60초마다 자동으로 새로고침됩니다.",
+    "refresh": "새로고침",
+    "retry": "다시 시도",
+    "ai": {
+      "title": "AI(이번 달)",
+      "loadError": "AI 사용량을 불러오지 못했습니다.",
+      "progressLabel": "AI 월 예산 사용률",
+      "progressText": "예산의 {percent}%",
+      "budget": "예산 {budget}의 {percent}%",
+      "calls": "호출 수",
+      "promptTokens": "입력 토큰",
+      "outputTokens": "출력 토큰",
+      "estimateNote": "추정치이며 Google 청구서가 아닙니다. 대상 월: {month}.",
+      "alert": {
+        "ok": "예산 범위 내입니다.",
+        "warning": "주의: AI 월 예산의 {percent}%를 사용했습니다.",
+        "exceeded": "예산 초과: AI 월 예산의 {percent}%입니다. 생성은 계속 작동합니다."
+      }
+    },
+    "health": {
+      "title": "상태",
+      "loadError": "서비스 상태를 불러오지 못했습니다.",
+      "up": "정상",
+      "down": "중단됨",
+      "database": "데이터베이스",
+      "redis": "Redis",
+      "version": "버전",
+      "uptime": "가동 시간",
+      "uptimeValue": "{days}일 {hours}시간 {minutes}분",
+      "instanceNote": "가동 시간은 응답한 인스턴스 기준이며, 인스턴스가 여러 개면 새로고침할 때마다 달라질 수 있습니다."
+    }
   }
 }

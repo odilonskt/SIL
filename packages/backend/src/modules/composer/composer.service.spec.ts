@@ -441,7 +441,9 @@ describe('ComposerService.compose (#207)', () => {
     ctx.connections(CONN_A);
     ctx.marketplaceTags.hasTag.mockResolvedValue(false);
 
-    await expect(ctx.service.compose(U1, dto())).rejects.toThrow(/Configure seu ID de afiliado/);
+    await expect(ctx.service.compose(U1, dto())).rejects.toThrow(
+      /cadastre seu ID de afiliado em Credenciais/,
+    );
     expect(ctx.marketplaceTags.hasTag).toHaveBeenCalledWith(U1, 'AMAZON');
     expect(ctx.validateProductUrl).not.toHaveBeenCalled();
     expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();

@@ -95,8 +95,27 @@ Variáveis **não secretas** vão direto na task definition do backend: `NODE_EN
 
 Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; Stripe live e test nunca se misturam
 (o webhook secret é do endpoint live); chave Stripe restrita ao que o app usa; rotacione tokens de bot e chaves da Stripe
-se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` **não** rotaciona sem migrar as credenciais já salvas).
+se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` rotaciona pelo procedimento abaixo, sem perder as credenciais já salvas).
 O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem deixar o valor em disco nem na linha de comando.
+
+### Rotação da `CREDENTIAL_ENCRYPTION_KEY` (BR-SEC-009)
+
+Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. O backend cifra só com a chave
+atual e decifra com a atual e, se ela não abrir, com a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`.
+
+1. Gere a nova chave (`openssl rand -hex 32`, 32+ caracteres) sem colar o valor em chat, issue ou log.
+2. No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
+   `CREDENTIAL_ENCRYPTION_KEY` = a nova. A `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` não está em `app_secret_keys`
+   (`infra/terraform/sil-aws/variables.tf`): inclua-a na lista **depois** de criá-la no segredo, senão a task não sobe;
+   só o Secrets Manager não injeta a variável no container. Faça o deploy (nova revisão da task definition). Daqui em diante tudo o que é
+   gravado já usa a chave nova e as credenciais antigas continuam legíveis.
+3. Regrave as credenciais antigas (`CredentialCryptoService.needsReencrypt` diz quais; não há job de migração ainda:
+   cada canal se regrava ao ser reconectado, ou por script pontual revisado). Só depois disso a chave antiga pode sair.
+4. Quando nenhuma credencial precisar de re-cifragem, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
+   Guarde a chave antiga até confirmar que nada falha ao decifrar; um erro "não pôde ser decifrada" nos logs de conexão
+   de canal indica uma credencial que ainda dependia dela (recoloque a chave em `PREVIOUS`).
+
+Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis: os usuários precisam reconectar os canais.
 
 ## Dados
 
