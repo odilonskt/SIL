@@ -268,7 +268,7 @@ stage "Segredos de bots, Stripe e app: AWS Secrets Manager"
 say "Nada daqui vai para o GitHub, para a imagem nem para o arquivo de estado do wizard."
 say "Ficam num único segredo JSON (sil/prod/app), injetado na tarefa pela task definition."
 warn "Stripe: em produção use a chave LIVE (sk_live_), e o webhook secret do endpoint LIVE (whsec_)."
-warn "CREDENTIAL_ENCRYPTION_KEY: se trocar depois, as credenciais de canais já salvas deixam de abrir. Guarde uma cópia."
+warn "CREDENTIAL_ENCRYPTION_KEY: 32+ caracteres; para trocar depois, siga a rotação com CREDENTIAL_ENCRYPTION_KEY_PREVIOUS (docs/DEPLOY_AWS.md). Guarde uma cópia."
 command -v aws >/dev/null 2>&1 || { warn "AWS CLI não encontrado ou sem login (aws configure sso)"; exit 1; }
 SEGREDO_ID="sil/prod/app"
 if aws secretsmanager describe-secret --secret-id "$SEGREDO_ID" --region "$AWS_REGION" >/dev/null 2>&1; then
