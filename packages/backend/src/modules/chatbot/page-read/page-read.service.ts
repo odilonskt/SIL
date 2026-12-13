@@ -32,7 +32,7 @@ export type PageReadResult =
   | {
       ok: true;
       externalContent: true;
-      source: { host: string; url: string };
+      source: { host: string };
       title?: string;
       price?: number;
       currency?: string;
@@ -91,8 +91,8 @@ export class PageReadService {
       return {
         ok: true,
         externalContent: true,
-        // Fonte sem query nem hash: o link colado pode trazer a tag de afiliado ou rastreio do próprio usuário.
-        source: { host: target.url.hostname, url: `${target.url.origin}${target.url.pathname}` },
+        // Só o host (da allowlist): query, hash e path vêm do usuário/terceiro (tag de afiliado, texto) e vão ao modelo.
+        source: { host: target.url.hostname },
         ...this.cleanFacts(facts),
         readAt: new Date(now).toISOString(),
       };

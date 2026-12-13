@@ -134,13 +134,13 @@ describe('PageReadService (BR-CHAT-012: leitura de página pelo chat)', () => {
     expect(calls().some((u) => u.includes('evil.example.com'))).toBe(false);
   });
 
-  it('lê título, preço e moeda, com a fonte sem query nem hash, e só o dado: sem descrição', async () => {
+  it('lê título, preço e moeda, com a fonte só o host (sem path, query nem hash), e só o dado: sem descrição', async () => {
     routes[`${PAGE}?tag=meu-tag-afiliado`] = htmlOf(product('Fone X')); // o scanner pede com a query, sem o hash
     const result = await service.read(USER, PAGE_WITH_TAG);
     expect(result).toEqual({
       ok: true,
       externalContent: true,
-      source: { host: HOST, url: PAGE },
+      source: { host: HOST },
       title: 'Fone X',
       price: 99.9,
       currency: 'BRL',
