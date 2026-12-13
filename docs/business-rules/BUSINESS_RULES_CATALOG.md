@@ -401,3 +401,6 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 | BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
+| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | implementada no backend (elegibilidade por plano aberta) | `modules/chatbot/trial/` | P3 | |
+| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | implementada no backend; front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
