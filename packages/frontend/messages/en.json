@@ -1418,5 +1418,39 @@
       "linkCredentials": "The link cannot contain a user or password.",
       "forbiddenVariable": "The footer cannot contain '{link}' or price variables."
     }
+  },
+  "AdminMonitoring": {
+    "title": "Monitoring",
+    "subtitle": "Estimated AI cost this month and service health. Refreshes automatically every 60 seconds.",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "ai": {
+      "title": "AI (current month)",
+      "loadError": "Couldn't load AI usage.",
+      "progressLabel": "Monthly AI budget usage",
+      "progressText": "{percent}% of the budget",
+      "budget": "{percent}% of the {budget} budget",
+      "calls": "Calls",
+      "promptTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "estimateNote": "Estimate, not Google's invoice. Month {month}.",
+      "alert": {
+        "ok": "Within budget.",
+        "warning": "Warning: {percent}% of the monthly AI budget has been used.",
+        "exceeded": "Budget exceeded: {percent}% of the monthly AI budget. Generation keeps working."
+      }
+    },
+    "health": {
+      "title": "Health",
+      "loadError": "Couldn't load service health.",
+      "up": "Up",
+      "down": "Down",
+      "database": "Database",
+      "redis": "Redis",
+      "version": "Version",
+      "uptime": "Uptime",
+      "uptimeValue": "{days}d {hours}h {minutes}min",
+      "instanceNote": "Uptime is for the instance that answered; with more than one, it can change on each refresh."
+    }
   }
 }

@@ -1418,5 +1418,39 @@
       "linkCredentials": "O link não pode ter usuário ou senha.",
       "forbiddenVariable": "O rodapé não pode ter '{link}' nem variáveis de preço."
     }
+  },
+  "AdminMonitoring": {
+    "title": "Monitoramento",
+    "subtitle": "Custo estimado da IA no mês e saúde do serviço. Atualiza sozinho a cada 60 segundos.",
+    "refresh": "Atualizar",
+    "retry": "Tentar novamente",
+    "ai": {
+      "title": "IA (mês atual)",
+      "loadError": "Erro ao carregar o uso de IA.",
+      "progressLabel": "Uso do orçamento mensal de IA",
+      "progressText": "{percent}% do orçamento",
+      "budget": "{percent}% do orçamento de {budget}",
+      "calls": "Chamadas",
+      "promptTokens": "Tokens de entrada",
+      "outputTokens": "Tokens de saída",
+      "estimateNote": "Estimativa, não é a fatura do Google. Mês {month}.",
+      "alert": {
+        "ok": "Dentro do orçamento.",
+        "warning": "Atenção: {percent}% do orçamento mensal de IA já foi usado.",
+        "exceeded": "Orçamento estourado: {percent}% do orçamento mensal de IA. A geração continua funcionando."
+      }
+    },
+    "health": {
+      "title": "Saúde",
+      "loadError": "Erro ao carregar a saúde do serviço.",
+      "up": "Ativo",
+      "down": "Fora do ar",
+      "database": "Banco de dados",
+      "redis": "Redis",
+      "version": "Versão",
+      "uptime": "Tempo no ar",
+      "uptimeValue": "{days}d {hours}h {minutes}min",
+      "instanceNote": "O tempo no ar vale para a instância que respondeu; com mais de uma, pode variar a cada atualização."
+    }
   }
 }

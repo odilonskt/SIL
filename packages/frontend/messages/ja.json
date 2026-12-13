@@ -1418,5 +1418,39 @@
       "linkCredentials": "リンクにユーザー名やパスワードを含められません。",
       "forbiddenVariable": "フッターに '{link}' や価格の変数は使えません。"
     }
+  },
+  "AdminMonitoring": {
+    "title": "モニタリング",
+    "subtitle": "今月のAIの推定コストとサービスの状態。60秒ごとに自動で更新されます。",
+    "refresh": "更新",
+    "retry": "再試行",
+    "ai": {
+      "title": "AI(今月)",
+      "loadError": "AIの使用状況を読み込めませんでした。",
+      "progressLabel": "AIの月間予算の使用率",
+      "progressText": "予算の{percent}%",
+      "budget": "予算{budget}の{percent}%",
+      "calls": "呼び出し数",
+      "promptTokens": "入力トークン",
+      "outputTokens": "出力トークン",
+      "estimateNote": "推定値であり、Googleの請求額ではありません。対象月: {month}。",
+      "alert": {
+        "ok": "予算の範囲内です。",
+        "warning": "注意: AIの月間予算の{percent}%を使用しました。",
+        "exceeded": "予算超過: AIの月間予算の{percent}%です。生成は引き続き動作します。"
+      }
+    },
+    "health": {
+      "title": "状態",
+      "loadError": "サービスの状態を読み込めませんでした。",
+      "up": "稼働中",
+      "down": "停止中",
+      "database": "データベース",
+      "redis": "Redis",
+      "version": "バージョン",
+      "uptime": "稼働時間",
+      "uptimeValue": "{days}日 {hours}時間 {minutes}分",
+      "instanceNote": "稼働時間は応答したインスタンスのものです。複数ある場合、更新のたびに変わることがあります。"
+    }
   }
 }
