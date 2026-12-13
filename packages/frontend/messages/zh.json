@@ -191,6 +191,7 @@
   },
   "Status": {
     "heading": "平台状态",
+    "metaDescription": "查看 SIL 的 API、数据库和 Redis 当前是否正常运行。",
     "checking": "检查中...",
     "description": "每 30 秒刷新一次。你也可以直接访问 {endpoint} 查询。",
     "errorTitle": "无法查询状态",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "无法通过该提供商继续，请改用邮箱和密码登录。",
       "registeredNotice": "账号已创建。我们已发送邮箱确认链接：请先打开链接，再在此登录。",
       "verifyNotice": "登录前请先确认邮箱。必要时我们已将链接重新发送到您的收件箱。",
+      "linkNotice": "我们已发送邮件以确认与 Google 的关联。请打开链接完成。",
       "orEmail": "或使用邮箱继续"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "弱",
       "strengthMedium": "中",
       "strengthStrong": "强",
-      "reqLength": "至少 8 个字符",
+      "reqLength": "至少 10 个字符",
       "reqUppercase": "至少一个大写字母",
       "reqLowercase": "至少一个小写字母",
       "reqNumber": "至少一个数字",
@@ -921,7 +923,7 @@
       "signIn": "登录",
       "failed": "注册失败",
       "nameMin": "姓名至少需要 2 个字符",
-      "passwordMin": "密码至少需要 8 个字符",
+      "passwordMin": "密码至少需要 10 个字符",
       "mustUppercase": "必须包含至少一个大写字母",
       "mustLowercase": "必须包含至少一个小写字母",
       "mustNumber": "必须包含至少一个数字",
@@ -961,6 +963,12 @@
       "submitting": "正在重置...",
       "submit": "重置密码",
       "failed": "无法重置密码"
+    },
+    "linkAccount": {
+      "title": "关联 Google 账号",
+      "verifying": "正在确认关联...",
+      "invalid": "链接无效或已过期。请再次使用 Google 登录以获取新链接。",
+      "passwordRemoved": "确认后，出于安全考虑，此账号的旧密码将被删除。如需同时使用邮箱和密码登录，请使用“忘记密码”。"
     },
     "verifyEmail": {
       "title": "确认邮箱",

@@ -1,0 +1,119 @@
+# Canvas: criação de arte com IA (BR-CANV)
+
+Arte para publicação (feed, stories, status) montada em camadas, com sugestão de IA, modelos e exportação em PNG.
+Épico #680; back-end na change `add-canvas-backend` (`openspec/changes/add-canvas-backend/`). Texto da publicação:
+[CONTENT.md](CONTENT.md). Cotas por plano: [SUBSCRIPTIONS_AND_PAYMENTS.md](SUBSCRIPTIONS_AND_PAYMENTS.md).
+
+Código: `modules/canvas/` (contrato na #862; o resto planejado). Modelos planejados: `CanvasDesign`, `CanvasUpload`, `CanvasExport`.
+Contrato do documento: `docs/CANVAS_CONTRATO.md` (entregue na #862).
+
+BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estão implementadas na parte do contrato
+(#862); a posse do upload (#866) e o `aiGenerated` forçado na IA (#870) seguem planejados. As demais são planejadas.
+
+## Regras
+
+### BR-CANV-001 — Formatos fechados; largura e altura vêm do formato
+
+- **Domínio:** Canvas · **Tipo:** técnica · **Status:** implementada (#862) · **Prioridade:** P0
+- **Descrição:** formatos aceitos: `feed` 1080x1080, `stories` 1080x1920, `status` 1080x1920. `width` e `height` do
+  documento vêm do formato; valor diferente é recusado com 400.
+- **Onde no código:** `modules/canvas/canvas.constants.ts`, `dto/canvas-document.dto.ts`.
+- **Teste:** `canvas-document.validator.spec.ts` (formato fora da lista; `feed` com 1080x1920 → 400).
+
+### BR-CANV-002 — Tipos de camada e limite de camadas
+
+- **Domínio:** Canvas · **Tipo:** técnica · **Status:** implementada (#862) · **Prioridade:** P0
+- **Descrição:** tipos `image`, `text`, `price_badge`, `logo`; no máximo 30 camadas (`CANVAS_MAX_LAYERS`).
+- **Onde no código:** `canvas.constants.ts`, `dto/canvas-document.dto.ts`.
+- **Teste:** `canvas-document.validator.spec.ts` (31 camadas e tipo desconhecido → 400).
+
+### BR-CANV-003 — Tamanho máximo do documento
+
+- **Domínio:** Canvas · **Tipo:** técnica (proteção de infra) · **Status:** implementada (#862) · **Prioridade:** P0
+- **Descrição:** o JSON do documento tem até 256 KB (`CANVAS_MAX_DOCUMENT_BYTES` = 256*1024 bytes). Acima disso, 400 com o
+  código `CANVAS_DOCUMENT_TOO_LARGE`; a rota aceita corpo de pelo menos esse tamanho (o padrão do Express é 100 KB; #864).
+- **Onde no código:** `canvas.constants.ts`, validador do documento.
+- **Teste:** `canvas-document.validator.spec.ts` (documento de 256 KB + 1 byte recusado).
+
+### BR-CANV-004 — Imagem e logo só por `uploadId`
+
+- **Domínio:** Canvas · **Tipo:** segurança (SSRF, XSS, abuso) · **Status:** parcial: contrato implementado (#862);
+  posse do upload planejada (#866) · **Prioridade:** P0
+- **Descrição:** camadas `image` e `logo` referenciam `uploadId` (UUID) de upload do próprio usuário; nunca `url`,
+  `src` ou base64.
+- **Onde no código:** `dto/canvas-layer.dto.ts`; checagem de posse em `canvas-uploads.service.ts` (#866).
+- **Teste:** `canvas-document.validator.spec.ts`; e2e (uploadId de outro usuário → 404/400).
+
+### BR-CANV-005 — Variáveis do modelo só com dado real do produto
+
+- **Domínio:** Canvas · **Tipo:** comercial (honestidade, CDC) · **Status:** planejada (#874) · **Prioridade:** P0
+- **Descrição:** `{{titulo}}`, `{{preco}}`, `{{loja}}` são preenchidas só com dados reais do produto do usuário (ver
+  BR-CONT-001). Variável desconhecida permanece como texto. O resultado nunca é salvo no modelo. É um sistema distinto
+  das variáveis `{x}` dos templates de texto (BR-CONT-004).
+- **Onde no código:** `modules/canvas/utils/resolve-template-variables.ts` (função pura).
+- **Teste:** `resolve-template-variables.spec.ts`.
+
+### BR-CANV-006 — `aiGenerated` por camada
+
+- **Domínio:** Canvas · **Tipo:** transparência · **Status:** parcial: contrato implementado (#862);
+  forçado na IA planejado (#870) · **Prioridade:** P1
+- **Descrição:** `aiGenerated` é obrigatório em cada camada; o servidor força `true` em toda camada gerada por IA,
+  ignorando o que o modelo de linguagem devolver.
+- **Onde no código:** `dto/canvas-layer.dto.ts`; forçado em `canvas-ai.service.ts` (#870).
+- **Teste:** `canvas-document.validator.spec.ts` (sem o campo → 400); `canvas-ai.service.spec.ts`.
+
+### BR-CANV-007 — Propriedade desconhecida é recusada
+
+- **Domínio:** Canvas · **Tipo:** segurança · **Status:** implementada (#862) · **Prioridade:** P0
+- **Descrição:** o `ValidationPipe` global (`whitelist` e `forbidNonWhitelisted`) recusa propriedade fora do DTO, em
+  qualquer nível do documento.
+- **Onde no código:** DTOs aninhados com `@ValidateNested` e `@Type`.
+- **Teste:** `canvas-document.validator.spec.ts` (propriedade extra na camada → 400).
+
+### BR-CANV-008 — Saída da IA passa pelo mesmo DTO; IA não cria imagem nem logo
+
+- **Domínio:** Canvas · **Tipo:** segurança (prompt injection) · **Status:** planejada (#870) · **Prioridade:** P0
+- **Descrição:** o JSON devolvido pela IA é validado pelo mesmo DTO do documento (uma nova tentativa se inválido). A IA
+  só cria camadas `text` e `price_badge`.
+- **Onde no código:** `canvas-ai.service.ts`.
+- **Teste:** `canvas-ai.service.spec.ts` (saída com `image`/`logo`, com `url` ou inválida duas vezes → erro).
+
+### BR-CANV-009 — Arte e modelo pertencem ao usuário
+
+- **Domínio:** Canvas · **Tipo:** segurança (ownership) · **Status:** planejada (#864) · **Prioridade:** P0
+- **Descrição:** toda consulta usa `where: { id, userId }`; recurso de outro usuário responde 404.
+- **Onde no código:** `canvas-designs.service.ts`, `canvas-templates.service.ts`.
+- **Teste:** `test/canvas.e2e-spec.ts` (B contra A = 404).
+
+### BR-CANV-010 — Upload de imagem
+
+- **Domínio:** Canvas · **Tipo:** segurança · **Status:** planejada (#866) · **Prioridade:** P0
+- **Descrição:** tipo real pelos bytes (só jpeg, png, webp; nunca SVG), até 10 MB, até 4096x4096;
+  `rightsConfirmed` estritamente `"true"`, registrado com data; armazenamento privado (fora de `/uploads` público);
+  acesso por URL assinada HMAC de 10 minutos.
+- **Onde no código:** `canvas-uploads.service.ts`, `canvas-storage.ts`.
+- **Teste:** `canvas-uploads.service.spec.ts`; e2e (SVG, 11 MB, 5000x5000, `rightsConfirmed` ausente).
+
+### BR-CANV-011 — Limite de artes por plano
+
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#864) · **Prioridade:** P1
+- **Descrição:** coluna opcional `Plan.maxCanvasDesigns` (`null` = sem limite), lida por `PlanAccessService`. Modelos não
+  contam; usar um modelo conta como arte nova. **Valor por plano: a definir pelo dono (Odilon); não há número aqui.**
+- **Onde no código:** `shared/plan-access/plan-access.service.ts`, `canvas-designs.service.ts`.
+- **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403; corrida em transação).
+
+### BR-CANV-012 — Sugestão de IA na mesma cota da IA de texto
+
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#870) · **Prioridade:** P1
+- **Descrição:** `POST /canvas/ai/suggest` chama `assertCanGenerateAi` antes e `recordAiGeneration` depois, na cota
+  mensal compartilhada com BR-CONT-002.
+- **Onde no código:** `canvas-ai.service.ts`, `content/ai-content.service.ts`.
+- **Teste:** `canvas-ai.service.spec.ts` (cota esgotada → 403 sem chamar o modelo).
+
+### BR-CANV-013 — Exportação em PNG
+
+- **Domínio:** Canvas · **Tipo:** técnica · **Status:** planejada (#872) · **Prioridade:** P1
+- **Descrição:** exportação em fila, na dimensão do formato, PNG de até 8 MB; imagens só do armazenamento do SIL; fontes
+  locais com licença OFL. Sem limite por plano por enquanto, só rate limit.
+- **Onde no código:** `canvas-export.processor.ts`, `canvas-export.service.ts`.
+- **Teste:** `canvas-export.service.spec.ts`; e2e (PNG com as dimensões do formato).

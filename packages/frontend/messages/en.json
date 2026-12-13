@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Platform status",
+    "metaDescription": "Check whether SIL's API, database and Redis are up right now.",
     "checking": "Checking...",
     "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
     "errorTitle": "Couldn't check status",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
       "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
       "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox.",
+      "linkNotice": "We sent an email to confirm the link with Google. Open the link to finish.",
       "orEmail": "or continue with email"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "Weak",
       "strengthMedium": "Medium",
       "strengthStrong": "Strong",
-      "reqLength": "At least 8 characters",
+      "reqLength": "At least 10 characters",
       "reqUppercase": "At least one uppercase letter",
       "reqLowercase": "At least one lowercase letter",
       "reqNumber": "At least one number",
@@ -921,7 +923,7 @@
       "signIn": "Sign in",
       "failed": "Sign-up failed",
       "nameMin": "Name must have at least 2 characters",
-      "passwordMin": "Password must have at least 8 characters",
+      "passwordMin": "Password must have at least 10 characters",
       "mustUppercase": "Must contain at least one uppercase letter",
       "mustLowercase": "Must contain at least one lowercase letter",
       "mustNumber": "Must contain at least one number",
@@ -961,6 +963,12 @@
       "submitting": "Resetting...",
       "submit": "Reset password",
       "failed": "Couldn't reset the password"
+    },
+    "linkAccount": {
+      "title": "Link your Google account",
+      "verifying": "Confirming the link...",
+      "invalid": "Invalid or expired link. Sign in with Google again to get a new link.",
+      "passwordRemoved": "On confirmation, this account's old password is removed for security. To also sign in with email and password, use \"Forgot password\"."
     },
     "verifyEmail": {
       "title": "Confirm email",

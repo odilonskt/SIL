@@ -191,6 +191,7 @@
   },
   "Status": {
     "heading": "プラットフォームの状態",
+    "metaDescription": "SIL の API、データベース、Redis が現在正常に動作しているかを確認できます。",
     "checking": "確認中...",
     "description": "30秒ごとに更新されます。{endpoint} で直接確認することもできます。",
     "errorTitle": "ステータスを確認できませんでした",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。",
       "registeredNotice": "アカウントを作成しました。メール確認用のリンクを送信しました。開いてからここでログインしてください。",
       "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。",
+      "linkNotice": "Googleとの連携を確認するメールを送信しました。リンクを開いて完了してください。",
       "orEmail": "またはメールで続ける"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "弱い",
       "strengthMedium": "普通",
       "strengthStrong": "強い",
-      "reqLength": "8文字以上",
+      "reqLength": "10文字以上",
       "reqUppercase": "大文字を1文字以上",
       "reqLowercase": "小文字を1文字以上",
       "reqNumber": "数字を1文字以上",
@@ -921,7 +923,7 @@
       "signIn": "ログイン",
       "failed": "登録に失敗しました",
       "nameMin": "名前は2文字以上で入力してください",
-      "passwordMin": "パスワードは8文字以上で入力してください",
+      "passwordMin": "パスワードは10文字以上で入力してください",
       "mustUppercase": "大文字を1文字以上含めてください",
       "mustLowercase": "小文字を1文字以上含めてください",
       "mustNumber": "数字を1文字以上含めてください",
@@ -961,6 +963,12 @@
       "submitting": "再設定中...",
       "submit": "パスワードを再設定",
       "failed": "パスワードを再設定できませんでした"
+    },
+    "linkAccount": {
+      "title": "Googleアカウントを連携",
+      "verifying": "連携を確認しています...",
+      "invalid": "リンクが無効か期限切れです。もう一度Googleでログインして新しいリンクを受け取ってください。",
+      "passwordRemoved": "確認すると、安全のためこのアカウントの以前のパスワードは削除されます。メールとパスワードでもログインするには「パスワードをお忘れの方」をご利用ください。"
     },
     "verifyEmail": {
       "title": "メールの確認",

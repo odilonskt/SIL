@@ -1,6 +1,7 @@
 import { BadRequestException, Logger } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
 import { egressDns } from '../shared/http/egress-guard';
+import { egressTransport } from '../shared/http/safe-fetch';
 import { MarketplaceProviderRegistry } from './marketplace-provider.registry';
 import { PRODUCT_SCAN_HOSTS } from './product-scan-hosts';
 import { AmazonProvider } from './providers/amazon.provider';
@@ -58,6 +59,12 @@ describe('ProductPageScannerService (BR-MON-006: leitura da página só na pré-
 
   beforeEach(() => {
     dnsSpy = jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     routes = { [ROBOTS]: respond('', 404), [PAGE]: htmlOf('') };
     fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {

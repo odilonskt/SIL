@@ -46,6 +46,7 @@ model User {
   campaigns                 Campaign[]
   botTemplates              BotTemplate[]
   passwordResetTokens       PasswordResetToken[]
+  oauthLinkTokens           OAuthLinkToken[]
   notifications             Notification[]
   requestLogs               RequestLog[]
   ipSessions                UserIpSession[]
@@ -760,6 +761,8 @@ model ChannelSignature {
   connectionId String?
   platform     SocialPlatform?
   body         String
+  brandName    String?
+  brandLink    String?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -925,6 +928,22 @@ model OAuthAccount {
 
   @@unique([provider, providerAccountId])
   @@index([userId])
+}
+
+// Confirmação por e-mail do vínculo de um login social a uma conta local que nunca provou o e-mail. Só o hash do
+// token é guardado; uso único (usedAt) e expira em 30 min.
+model OAuthLinkToken {
+  id                String        @id @default(uuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String
+  tokenHash         String        @unique
+  expiresAt         DateTime
+  usedAt            DateTime?
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model SocialConnection {

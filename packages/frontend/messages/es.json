@@ -191,6 +191,7 @@
   },
   "Status": {
     "heading": "Estado de la plataforma",
+    "metaDescription": "Comprueba si la API, la base de datos y Redis de SIL funcionan ahora mismo.",
     "checking": "Comprobando...",
     "description": "Se actualiza cada 30 segundos. También puedes consultarlo directamente en {endpoint}.",
     "errorTitle": "No se pudo consultar el estado",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
       "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
       "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada.",
+      "linkNotice": "Enviamos un correo para confirmar la vinculación con Google. Abre el enlace para terminar.",
       "orEmail": "o continúa con el correo"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "Débil",
       "strengthMedium": "Media",
       "strengthStrong": "Fuerte",
-      "reqLength": "Al menos 8 caracteres",
+      "reqLength": "Al menos 10 caracteres",
       "reqUppercase": "Al menos una letra mayúscula",
       "reqLowercase": "Al menos una letra minúscula",
       "reqNumber": "Al menos un número",
@@ -921,7 +923,7 @@
       "signIn": "Inicia sesión",
       "failed": "Error al registrarte",
       "nameMin": "El nombre debe tener al menos 2 caracteres",
-      "passwordMin": "La contraseña debe tener al menos 8 caracteres",
+      "passwordMin": "La contraseña debe tener al menos 10 caracteres",
       "mustUppercase": "Debe contener al menos una letra mayúscula",
       "mustLowercase": "Debe contener al menos una letra minúscula",
       "mustNumber": "Debe contener al menos un número",
@@ -961,6 +963,12 @@
       "submitting": "Restableciendo...",
       "submit": "Restablecer contraseña",
       "failed": "No se pudo restablecer la contraseña"
+    },
+    "linkAccount": {
+      "title": "Vincular cuenta de Google",
+      "verifying": "Confirmando la vinculación...",
+      "invalid": "Enlace inválido o caducado. Inicia sesión con Google de nuevo para recibir un enlace nuevo.",
+      "passwordRemoved": "Al confirmar, la contraseña anterior de esta cuenta se elimina por seguridad. Para entrar también con correo y contraseña, usa \"Olvidé mi contraseña\"."
     },
     "verifyEmail": {
       "title": "Confirmar correo",

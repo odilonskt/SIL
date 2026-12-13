@@ -5,13 +5,11 @@ output "github_vars" {
     AWS_DEPLOY_ROLE_ARN  = aws_iam_role.deploy.arn
     ECS_CLUSTER          = aws_ecs_cluster.sil.name
     ECS_BACKEND_SERVICE  = aws_ecs_service.backend.name
-    ECS_FRONTEND_SERVICE = aws_ecs_service.frontend.name
     ECS_SUBNETS          = join(",", data.aws_subnets.default.ids)
     ECS_SECURITY_GROUP   = aws_security_group.tasks.id
     ECS_ASSIGN_PUBLIC_IP = "ENABLED"
     RDS_INSTANCE_ID      = aws_db_instance.sil.identifier
-    NEXT_PUBLIC_API_URL  = "https://${var.api_domain}"
-    FRONTEND_URL         = "https://${var.app_domain}"
+    API_ORIGIN           = "https://${var.api_domain}"
   }
 }
 

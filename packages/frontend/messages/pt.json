@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Status da plataforma",
+    "metaDescription": "Veja se a API, o banco de dados e o Redis do SIL estão funcionando agora.",
     "checking": "Verificando...",
     "description": "Atualiza a cada 30 segundos. Você também pode consultar direto em {endpoint}.",
     "errorTitle": "Não foi possível consultar o status",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "Não foi possível continuar com esse provedor. Tente entrar com e-mail e senha.",
       "registeredNotice": "Seu cadastro foi feito. Enviamos um link para confirmar o e-mail: abra-o e depois entre aqui.",
       "verifyNotice": "Confirme seu e-mail antes de entrar. Se for preciso, enviamos o link de novo para a sua caixa de entrada.",
+      "linkNotice": "Enviamos um e-mail para confirmar o vínculo com o Google. Abra o link para concluir.",
       "orEmail": "ou continue com e-mail"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "Fraca",
       "strengthMedium": "Média",
       "strengthStrong": "Forte",
-      "reqLength": "Pelo menos 8 caracteres",
+      "reqLength": "Pelo menos 10 caracteres",
       "reqUppercase": "Pelo menos uma letra maiúscula",
       "reqLowercase": "Pelo menos uma letra minúscula",
       "reqNumber": "Pelo menos um número",
@@ -921,7 +923,7 @@
       "signIn": "Faça login",
       "failed": "Erro ao cadastrar",
       "nameMin": "Nome deve ter pelo menos 2 caracteres",
-      "passwordMin": "Senha deve ter pelo menos 8 caracteres",
+      "passwordMin": "Senha deve ter pelo menos 10 caracteres",
       "mustUppercase": "Deve conter pelo menos uma letra maiúscula",
       "mustLowercase": "Deve conter pelo menos uma letra minúscula",
       "mustNumber": "Deve conter pelo menos um número",
@@ -961,6 +963,12 @@
       "submitting": "Redefinindo...",
       "submit": "Redefinir senha",
       "failed": "Não foi possível redefinir a senha"
+    },
+    "linkAccount": {
+      "title": "Vincular conta do Google",
+      "verifying": "Confirmando o vínculo...",
+      "invalid": "Link inválido ou expirado. Entre com o Google de novo para receber um novo link.",
+      "passwordRemoved": "Ao confirmar, a senha antiga desta conta é removida por segurança. Para entrar também com e-mail e senha, use \"Esqueci a senha\"."
     },
     "verifyEmail": {
       "title": "Confirmar e-mail",
