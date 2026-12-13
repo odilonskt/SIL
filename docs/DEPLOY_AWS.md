@@ -90,8 +90,11 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 
 ## Dados
 
-- **RDS PostgreSQL 15** (a mesma versão do CI e do compose), Multi-AZ, criptografado (KMS), sem acesso público,
-  backup automático ligado e deletion protection. `DATABASE_POOL_MAX` (padrão 10) × número de tarefas abaixo do
+- **RDS PostgreSQL 15** (a mesma versão do CI e do compose), **instância única (Single-AZ)**, criptografado (KMS), sem
+  acesso público, backup automático ligado e deletion protection. Multi-AZ fica para quando houver receita
+  (`multi_az` em `data.tf`): hoje uma falha da zona derruba o banco até a restauração. A retenção do backup automático é
+  de 1 dia enquanto a conta AWS está no plano gratuito (a AWS recusa mais com `FreeTierRestrictionError`); fora dele, use 7
+  (`db_backup_retention_days` no `terraform.tfvars`). O snapshot `pre-deploy-*` do workflow não expira sozinho. `DATABASE_POOL_MAX` (padrão 10) × número de tarefas abaixo do
   `max_connections`.
 - **ElastiCache Redis** com parameter group `maxmemory-policy noeviction` (o padrão `volatile-lru` pode apagar jobs do
   BullMQ), criptografia em trânsito (URL `rediss://`) e AUTH token.
