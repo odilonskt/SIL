@@ -203,11 +203,13 @@ export class ConnectionMonitorService {
   async testConnection(userId: string, id: string): Promise<ConnectionTestResult> {
     const connection = await this.prisma.socialConnection.findFirst({
       where: { id, userId },
-      select: { platform: true, credential: true },
+      select: { platform: true, credential: true, viaPlatformBot: true },
     });
     if (!connection) {
       throw new NotFoundException('Conexão não encontrada');
     }
+    // O token do SIL só vale para conexão verificada pelo /conectar (coluna), nunca pelo JSON da credencial.
+    const verifiedPlatformBot = connection.viaPlatformBot === true;
     if (!TEST_SUPPORTED.includes(connection.platform)) {
       return {
         supported: false,
@@ -222,15 +224,18 @@ export class ConnectionMonitorService {
       return { supported: true, ok: false, message: 'Credencial salva está inválida' };
     }
     return connection.platform === 'TELEGRAM'
-      ? this.testTelegram(credential)
+      ? this.testTelegram(credential, verifiedPlatformBot)
       : this.testWhatsApp(credential);
   }
 
-  private async testTelegram(credential: Record<string, unknown>): Promise<ConnectionTestResult> {
+  private async testTelegram(
+    credential: Record<string, unknown>,
+    verifiedPlatformBot: boolean,
+  ): Promise<ConnectionTestResult> {
     const { chatId } = credential;
     // Conexão pelo bot da plataforma (BR-CHAN-019): o token vem do ambiente, não da credencial.
     const botToken =
-      credential.viaPlatformBot === true
+      verifiedPlatformBot && credential.viaPlatformBot === true
         ? this.config?.get<string>('TELEGRAM_BOT_TOKEN')
         : credential.botToken;
     if (typeof botToken !== 'string' || typeof chatId !== 'string' || !botToken || !chatId) {

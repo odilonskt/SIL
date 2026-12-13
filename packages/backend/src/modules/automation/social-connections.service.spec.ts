@@ -275,6 +275,36 @@ describe('SocialConnectionsService', () => {
     });
   });
 
+  describe('viaPlatformBot não vem do cliente (BR-CHAN-019)', () => {
+    const forged = JSON.stringify({ viaPlatformBot: true, chatId: '-100' });
+
+    it('create com viaPlatformBot na credencial: 400 sem gravar', async () => {
+      await expect(
+        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: forged }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
+    it('update com viaPlatformBot na credencial: 400 sem gravar', async () => {
+      await expect(service.update('user-1', 'c1', { credential: forged })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.socialConnection.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('trocar a credencial de conexão do bot do SIL (chat verificado): 400 sem gravar', async () => {
+      prisma.socialConnection.findFirst.mockResolvedValue({
+        platform: 'TELEGRAM',
+        viaPlatformBot: true,
+      });
+
+      await expect(
+        service.update('user-1', 'c1', { credential: '{"botToken":"x","chatId":"-1"}' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.socialConnection.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('update', () => {
     it('atualiza e recifra a credencial quando a conexão pertence ao usuário', async () => {
       prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });

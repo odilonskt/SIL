@@ -76,6 +76,7 @@ export class SocialConnectionsService {
     if (credential === '') {
       throw new BadRequestException('Informe a credencial do canal');
     }
+    this.assertNoPlatformBotClaim(credential);
     // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
     if (dto.platform === 'DISCORD' && !isDiscordWebhookUrl(this.discordWebhookUrl(credential))) {
       throw new BadRequestException(
@@ -201,10 +202,17 @@ export class SocialConnectionsService {
   async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
     // Trocar o token/webhook de um bot próprio é o mesmo recurso do plano; renomear ou desativar não é.
     if (dto.credential !== undefined) {
+      this.assertNoPlatformBotClaim(dto.credential);
       const current = await this.prisma.socialConnection.findFirst({
         where: { id, userId },
-        select: { platform: true },
+        select: { platform: true, viaPlatformBot: true },
       });
+      // Chat e bot do SIL vêm da verificação do /conectar: trocar a credencial a contornaria (remova e reconecte).
+      if (current?.viaPlatformBot) {
+        throw new BadRequestException(
+          'Conexão feita pelo bot do SIL: remova e conecte de novo pelo comando /conectar',
+        );
+      }
       if (current && OWN_BOT_PLATFORMS.has(current.platform)) {
         await this.planAccess.assertCanUseOwnBot(userId);
       }
@@ -261,6 +269,20 @@ export class SocialConnectionsService {
     });
 
     return { message: 'Conexão removida com sucesso' };
+  }
+
+  // `viaPlatformBot` só é gravado por `connectViaPlatformBot`: na credencial vinda do cliente ele faria o publisher
+  // usar o token do SIL em um chat não verificado.
+  private assertNoPlatformBotClaim(credential: string): void {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(credential);
+    } catch {
+      return;
+    }
+    if (parsed && typeof parsed === 'object' && 'viaPlatformBot' in parsed) {
+      throw new BadRequestException('Credencial inválida: viaPlatformBot não é aceito aqui');
+    }
   }
 
   private discordWebhookUrl(credential: string): unknown {

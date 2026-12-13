@@ -163,8 +163,12 @@ describe('ConnectionMonitorService', () => {
   });
 
   describe('testConnection', () => {
-    const setup = (platform: string, credential: object) => {
-      prisma.socialConnection.findFirst.mockResolvedValue({ platform, credential: 'enc' });
+    const setup = (platform: string, credential: object, viaPlatformBot = false) => {
+      prisma.socialConnection.findFirst.mockResolvedValue({
+        platform,
+        credential: 'enc',
+        viaPlatformBot,
+      });
       crypto.decrypt.mockReturnValue(JSON.stringify(credential));
     };
 
@@ -198,7 +202,7 @@ describe('ConnectionMonitorService', () => {
     });
 
     it('Telegram pelo bot da plataforma: testa com o token do ambiente (BR-CHAN-019)', async () => {
-      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' });
+      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' }, true);
       const withConfig = new ConnectionMonitorService(
         prisma as unknown as PrismaService,
         crypto as unknown as CredentialCryptoService,
@@ -213,8 +217,21 @@ describe('ConnectionMonitorService', () => {
       expect(String(fetchMock.mock.calls[0][0])).toContain('/botPLATFORM/getMe');
     });
 
+    it('credencial com viaPlatformBot mas conexão não verificada: não usa o token do SIL', async () => {
+      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' }, false);
+      const withConfig = new ConnectionMonitorService(
+        prisma as unknown as PrismaService,
+        crypto as unknown as CredentialCryptoService,
+        planAccess as unknown as PlanAccessService,
+        { get: jest.fn().mockReturnValue('PLATFORM') } as never,
+      );
+
+      expect(await withConfig.testConnection('u1', 'x')).toMatchObject({ ok: false });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('Telegram pelo bot da plataforma sem token no ambiente não chama a rede', async () => {
-      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' });
+      setup('TELEGRAM', { viaPlatformBot: true, chatId: '-100' }, true);
 
       expect(await service.testConnection('u1', 'x')).toMatchObject({ ok: false });
       expect(fetchMock).not.toHaveBeenCalled();
