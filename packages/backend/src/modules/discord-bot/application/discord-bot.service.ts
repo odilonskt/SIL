@@ -111,7 +111,8 @@ export class DiscordBotService implements OnModuleInit {
     if (!linkCode || linkCode.usedAt || linkCode.expiresAt < new Date()) {
       try {
         const failures = await this.redis.client.incr(attemptsKey);
-        if (failures === 1) await this.redis.client.expire(attemptsKey, ATTEMPTS_WINDOW_S);
+        // NX: só põe TTL se não houver; todo erro repara um contador que ficou sem TTL.
+        await this.redis.client.expire(attemptsKey, ATTEMPTS_WINDOW_S, 'NX');
         if (failures >= MAX_LINK_FAILURES) {
           await this.redis.client.set(lockKey, '1', 'EX', LOCK_TTL_S);
           await this.redis.client.del(attemptsKey);

@@ -7,6 +7,7 @@ import { ReferralsModule } from './modules/referrals/referrals.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CanvasModule } from './modules/canvas/canvas.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
@@ -94,6 +95,7 @@ import { validateEnv } from './config/env.schema';
       }),
     }),
     AuthModule,
+    CanvasModule,
     ProductsModule,
     CouponsModule,
     CategoriesModule,

@@ -201,7 +201,7 @@ export class AuthService {
   // (fix-oauth-account-takeover).
   private issueTwoFactorChallenge(userId: string): { requires2FA: true; pendingToken: string } {
     const pendingToken = this.jwtService.sign(
-      { sub: userId, purpose: '2fa-pending' },
+      { sub: userId, purpose: '2fa-pending', jti: randomUUID() },
       { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
     );
     return { requires2FA: true, pendingToken };

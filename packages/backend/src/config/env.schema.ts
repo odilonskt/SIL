@@ -28,13 +28,18 @@ const envObjectSchema = z.object({
     .optional(),
   // Chave do HMAC que pseudonimiza e-mail em log e em jobId da fila (`hashRecipient`, #809). Separada das demais:
   // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
-  LOG_PII_HMAC_KEY: z
-    .string()
-    .refine(
-      (v) => Buffer.byteLength(v, 'utf8') >= 32,
-      'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
-    )
-    .optional(),
+  // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
+  LOG_PII_HMAC_KEY: z.preprocess(
+    // Só em branco = ausente; chave não vazia mantém o valor original (sem trim, o hash não muda).
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .refine(
+        (v) => Buffer.byteLength(v, 'utf8') >= 32,
+        'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
+      )
+      .optional(),
+  ),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),

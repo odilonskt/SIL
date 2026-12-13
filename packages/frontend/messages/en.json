@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Platform status",
+    "metaDescription": "Check whether SIL's API, database and Redis are up right now.",
     "checking": "Checking...",
     "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
     "errorTitle": "Couldn't check status",
@@ -905,7 +906,7 @@
       "strengthWeak": "Weak",
       "strengthMedium": "Medium",
       "strengthStrong": "Strong",
-      "reqLength": "At least 8 characters",
+      "reqLength": "At least 10 characters",
       "reqUppercase": "At least one uppercase letter",
       "reqLowercase": "At least one lowercase letter",
       "reqNumber": "At least one number",
@@ -922,7 +923,7 @@
       "signIn": "Sign in",
       "failed": "Sign-up failed",
       "nameMin": "Name must have at least 2 characters",
-      "passwordMin": "Password must have at least 8 characters",
+      "passwordMin": "Password must have at least 10 characters",
       "mustUppercase": "Must contain at least one uppercase letter",
       "mustLowercase": "Must contain at least one lowercase letter",
       "mustNumber": "Must contain at least one number",
@@ -1205,6 +1206,40 @@
       "quiet": "No messages between {start} and {end} (night quiet hours).",
       "warmup": "New number: up to {count} messages per day during the first {days} days (warm-up).",
       "content": "The same text is not sent twice to the same group within {hours} hours, nor to more than {groups} groups within {minutes} minutes. Vary your message."
+    }
+  },
+  "ChannelSignature": {
+    "title": "Brand on messages",
+    "description": "Name, link and footer shown at the end of messages published to the chosen channel. Do not use the affiliate link or prices here: they come from the post.",
+    "platform": "Channel",
+    "brandName": "Brand name (optional)",
+    "brandNameHint": "Up to {max} characters, no * _ ~ ` < > [ ].",
+    "brandLink": "Brand link (optional)",
+    "brandLinkHint": "https:// only, up to {max} characters. This is your channel link, not the affiliate link.",
+    "footer": "Footer",
+    "footerHint": "Up to {max} characters, no * _ ~ ` < > [ ] and no '{link}' or price variables.",
+    "counter": "{count} of {max}",
+    "previewTitle": "Final message preview",
+    "previewEmpty": "Fill in the footer to see the preview.",
+    "save": "Save brand",
+    "saving": "Saving...",
+    "saved": "Brand saved.",
+    "loadError": "Could not load this channel's brand.",
+    "retry": "Try again",
+    "saveError": "Could not save the brand.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "Write the footer.",
+      "tooLong": "Over the maximum length.",
+      "control": "Do not use line breaks or control characters here.",
+      "formatting": "Remove * _ ~ ` < > [ ] (channel formatting).",
+      "linkInvalid": "Use a valid https:// link, with no spaces and up to 200 characters.",
+      "linkCredentials": "The link cannot contain a user or password.",
+      "forbiddenVariable": "The footer cannot contain '{link}' or price variables."
     }
   }
 }

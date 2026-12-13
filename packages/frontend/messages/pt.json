@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Status da plataforma",
+    "metaDescription": "Veja se a API, o banco de dados e o Redis do SIL estão funcionando agora.",
     "checking": "Verificando...",
     "description": "Atualiza a cada 30 segundos. Você também pode consultar direto em {endpoint}.",
     "errorTitle": "Não foi possível consultar o status",
@@ -905,7 +906,7 @@
       "strengthWeak": "Fraca",
       "strengthMedium": "Média",
       "strengthStrong": "Forte",
-      "reqLength": "Pelo menos 8 caracteres",
+      "reqLength": "Pelo menos 10 caracteres",
       "reqUppercase": "Pelo menos uma letra maiúscula",
       "reqLowercase": "Pelo menos uma letra minúscula",
       "reqNumber": "Pelo menos um número",
@@ -922,7 +923,7 @@
       "signIn": "Faça login",
       "failed": "Erro ao cadastrar",
       "nameMin": "Nome deve ter pelo menos 2 caracteres",
-      "passwordMin": "Senha deve ter pelo menos 8 caracteres",
+      "passwordMin": "Senha deve ter pelo menos 10 caracteres",
       "mustUppercase": "Deve conter pelo menos uma letra maiúscula",
       "mustLowercase": "Deve conter pelo menos uma letra minúscula",
       "mustNumber": "Deve conter pelo menos um número",
@@ -1205,6 +1206,40 @@
       "quiet": "Sem envios entre {start} e {end} (silêncio noturno).",
       "warmup": "Número novo: até {count} envios por dia nos primeiros {days} dias (aquecimento).",
       "content": "O mesmo texto não vai duas vezes ao mesmo grupo em {hours} horas, nem a mais de {groups} grupos em {minutes} minutos. Varie a mensagem."
+    }
+  },
+  "ChannelSignature": {
+    "title": "Marca nas mensagens",
+    "description": "Nome, link e rodapé que aparecem no fim das mensagens publicadas no canal escolhido. Não use o link de afiliado nem preço aqui: eles vêm do post.",
+    "platform": "Canal",
+    "brandName": "Nome da marca (opcional)",
+    "brandNameHint": "Até {max} caracteres, sem * _ ~ ` < > [ ].",
+    "brandLink": "Link da marca (opcional)",
+    "brandLinkHint": "Só https://, até {max} caracteres. É o link do seu canal, não o de afiliado.",
+    "footer": "Rodapé",
+    "footerHint": "Até {max} caracteres, sem * _ ~ ` < > [ ] e sem '{link}' ou variáveis de preço.",
+    "counter": "{count} de {max}",
+    "previewTitle": "Prévia da mensagem final",
+    "previewEmpty": "Preencha o rodapé para ver a prévia.",
+    "save": "Salvar marca",
+    "saving": "Salvando...",
+    "saved": "Marca salva.",
+    "loadError": "Não foi possível carregar a marca deste canal.",
+    "retry": "Tentar de novo",
+    "saveError": "Não foi possível salvar a marca.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "Escreva o rodapé.",
+      "tooLong": "Passou do tamanho máximo.",
+      "control": "Não use quebra de linha ou caracteres de controle aqui.",
+      "formatting": "Remova * _ ~ ` < > [ ] (formatação do canal).",
+      "linkInvalid": "Use um link https:// válido, sem espaços e com até 200 caracteres.",
+      "linkCredentials": "O link não pode ter usuário ou senha.",
+      "forbiddenVariable": "O rodapé não pode ter '{link}' nem variáveis de preço."
     }
   }
 }

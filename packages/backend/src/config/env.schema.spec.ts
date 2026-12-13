@@ -37,6 +37,17 @@ describe('validateEnv', () => {
       const key = 'k'.repeat(32);
       expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: key }).LOG_PII_HMAC_KEY).toBe(key);
     });
+    it('vazia (como no .env.example) vale como ausente: passa em dev, recusada em production', () => {
+      expect(() => validateEnv({ ...withoutKey, LOG_PII_HMAC_KEY: '' })).not.toThrow();
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: '' })).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('só espaços vale como ausente; chave não vazia mantém o valor original (sem trim)', () => {
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: '   ' })).toThrow(/LOG_PII_HMAC_KEY/);
+      const padded = `${'k'.repeat(32)} `;
+      expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: padded }).LOG_PII_HMAC_KEY).toBe(padded);
+      const short = `${'k'.repeat(31)} `;
+      expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: short }).LOG_PII_HMAC_KEY).toBe(short);
+    });
     it('opcional em test/development', () => {
       expect(() => validateEnv({ ...base })).not.toThrow();
     });

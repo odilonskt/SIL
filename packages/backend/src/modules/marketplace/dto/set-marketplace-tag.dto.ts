@@ -7,6 +7,7 @@ export class SetMarketplaceTagDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(200)
+  // Cabe o JSON canônico do maior esquema (JD.com ≈ 442 caracteres); o formato real é validado em normalizeCredential.
+  @MaxLength(512)
   affiliateTag: string;
 }
