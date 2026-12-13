@@ -259,6 +259,7 @@ export class SalesPostsService {
           targets: { none: {} },
           idempotencyKey: { startsWith: keyPrefix },
         },
+        orderBy: { createdAt: 'desc' },
         select,
       });
       if (open) return { ...open, created: false };

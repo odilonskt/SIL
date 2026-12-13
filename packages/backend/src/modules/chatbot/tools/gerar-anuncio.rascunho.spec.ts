@@ -68,23 +68,30 @@ describe('SalesPostsService.createChatDraft', () => {
     campaignId: string | null;
     targets: unknown[];
     idempotencyKey: string | null;
+    createdAt?: Date;
   };
   function build(rows: Row[] = []) {
     const tx = {
       $executeRaw: jest.fn().mockResolvedValue(1),
       salesPost: {
-        findFirst: jest.fn(async ({ where }: { where: Record<string, any> }) => {
-          const row = rows.find(
-            (r) =>
-              r.userId === where.userId &&
-              r.affiliateLinkId === where.affiliateLinkId &&
-              r.status === where.status &&
-              r.campaignId === where.campaignId &&
-              (!where.targets?.none || r.targets.length === 0) &&
-              (r.idempotencyKey ?? '').startsWith(where.idempotencyKey.startsWith),
-          );
-          return row ? { id: row.id, message: row.message } : null;
-        }),
+        findFirst: jest.fn(
+          async ({ where, orderBy }: { where: Record<string, any>; orderBy?: any }) => {
+            const hits = rows.filter(
+              (r) =>
+                r.userId === where.userId &&
+                r.affiliateLinkId === where.affiliateLinkId &&
+                r.status === where.status &&
+                r.campaignId === where.campaignId &&
+                (!where.targets?.none || r.targets.length === 0) &&
+                (r.idempotencyKey ?? '').startsWith(where.idempotencyKey.startsWith),
+            );
+            if (orderBy?.createdAt === 'desc') {
+              hits.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+            }
+            const row = hits[0];
+            return row ? { id: row.id, message: row.message } : null;
+          },
+        ),
         create: jest.fn(async ({ data }: { data: any }) => {
           const row = { id: `new${rows.length}`, targets: [], campaignId: null, ...data };
           rows.push(row);
@@ -145,6 +152,15 @@ describe('SalesPostsService.createChatDraft', () => {
     expect(data.targets).toBeUndefined();
     expect(data.scheduledAt).toBeUndefined();
     expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('com dois DRAFTs do chat elegíveis (legado), devolve o mais recente', async () => {
+    const { service } = build([
+      row({ id: 'velho', idempotencyKey: 'chat-draft:l1', createdAt: new Date('2026-01-01') }),
+      row({ id: 'novo', idempotencyKey: 'chat-draft:l1:a', createdAt: new Date('2026-02-01') }),
+      row({ id: 'meio', idempotencyKey: 'chat-draft:l1:b', createdAt: new Date('2026-01-15') }),
+    ]);
+    expect(await call(service)).toMatchObject({ id: 'novo', created: false });
   });
 
   it('repetir devolve o DRAFT aberto do chat, sem criar outro (inclui chave exata antiga)', async () => {
