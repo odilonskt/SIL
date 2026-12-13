@@ -11,6 +11,7 @@ const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
   JWT_COOKIE_ENCRYPTION_KEY: 'synthetic-cookie-key-0123456789abcdef',
+  CREDENTIAL_ENCRYPTION_KEY: 'synthetic-credential-key-0123456789abcdef',
   NODE_ENV: 'test',
   LOG_PII_HMAC_KEY: 'synthetic-log-pii-hmac-key-0123456789abcdef',
 };
@@ -56,6 +57,48 @@ describe('validateEnv', () => {
     });
     it('opcional em test/development', () => {
       expect(() => validateEnv({ ...base })).not.toThrow();
+    });
+  });
+
+  describe('CREDENTIAL_ENCRYPTION_KEY (#689)', () => {
+    const key = 'k'.repeat(32);
+    const { CREDENTIAL_ENCRYPTION_KEY: _omit, ...withoutKey } = base;
+    const prod = { ...withoutKey, NODE_ENV: 'production' };
+    it('obrigatória em production', () => {
+      expect(() => validateEnv(prod)).toThrow(/CREDENTIAL_ENCRYPTION_KEY/);
+      expect(() => validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: '' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY/,
+      );
+    });
+    it('com 32 caracteres passa em production', () => {
+      expect(
+        validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: key }).CREDENTIAL_ENCRYPTION_KEY,
+      ).toBe(key);
+    });
+    it('curta (< 32) é recusada em qualquer ambiente', () => {
+      expect(() => validateEnv({ ...withoutKey, CREDENTIAL_ENCRYPTION_KEY: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32/,
+      );
+      expect(() => validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: 'k'.repeat(31) })).toThrow(
+        /pelo menos 32/,
+      );
+    });
+    it('opcional e vazia valem como ausente em test/development', () => {
+      expect(() => validateEnv({ ...base })).not.toThrow();
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: '' }).CREDENTIAL_ENCRYPTION_KEY,
+      ).toBe(undefined);
+    });
+    it('PREVIOUS é opcional, vazia vale como ausente e curta é recusada', () => {
+      const ok = { ...prod, CREDENTIAL_ENCRYPTION_KEY: key };
+      expect(validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })).toBeDefined();
+      expect(
+        validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'p'.repeat(32) })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBe('p'.repeat(32));
+      expect(() => validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
+      );
     });
   });
 
