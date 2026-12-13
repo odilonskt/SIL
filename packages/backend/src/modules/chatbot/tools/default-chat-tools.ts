@@ -1,5 +1,6 @@
 import { CHAT_TOOLS } from '../contract';
 import type { ChatTool } from './chat-tool';
+import { createGerarAnuncioTool, type AdDraftPort } from './gerar-anuncio.tool';
 import { createListarMeusProdutosTool, type MyProductsPort } from './listar-meus-produtos.tool';
 import { createListarRascunhosTool, type DraftsPort } from './listar-rascunhos.tool';
 import { createPesquisarProdutoTool, type ProductSearchPort } from './pesquisar-produto.tool';
@@ -11,11 +12,12 @@ export interface DefaultChatToolDeps {
   clicks: ClicksByCategoryPort;
   drafts: DraftsPort;
   myProducts: MyProductsPort;
+  adDrafts: AdDraftPort;
 }
 
 /**
  * Ferramentas implementadas. `agendar_post` (act) não tem handler: a proposta é do `PendingActionStore` (#886).
- * `gerar_anuncio` e `abrir_no_canvas` chegam com #858.
+ * `gerar_anuncio` só cria rascunho (BR-CHAT-014). `abrir_no_canvas` chega com #858.
  */
 export function createDefaultChatTools(deps: DefaultChatToolDeps): ChatTool[] {
   return [
@@ -23,6 +25,7 @@ export function createDefaultChatTools(deps: DefaultChatToolDeps): ChatTool[] {
     createTendenciasMercadoTool(deps.clicks),
     createListarRascunhosTool(deps.drafts),
     createListarMeusProdutosTool(deps.myProducts),
+    createGerarAnuncioTool(deps.adDrafts),
     {
       name: 'agendar_post',
       effect: 'act',
