@@ -233,7 +233,7 @@ export class SalesPostsService {
   /**
    * Rascunho do chat (BR-CHAT-014): só `DRAFT`, sem alvos, sem cota nem fila; o link e o aviso de afiliado entram no
    * texto final pelo `affiliateLinkId` (BR-PUB-010). Idempotente por `(userId, chat-draft:<link>)`: repetir devolve o
-   * rascunho ainda aberto; se o anterior já saiu de DRAFT, grava um novo sem chave (a chave é única por usuário).
+   * DRAFT aberto do mesmo link (sem acumular); se o anterior já saiu de DRAFT, grava um novo sem chave.
    */
   async createChatDraft(
     userId: string,
@@ -243,23 +243,32 @@ export class SalesPostsService {
     await this.assertAffiliateLinkUsable(userId, input.affiliateLinkId);
 
     const idempotencyKey = `chat-draft:${input.affiliateLinkId}`;
-    const select = { id: true, message: true, status: true } as const;
-    const prior = await this.prisma.salesPost.findFirst({
-      where: { userId, idempotencyKey },
-      select,
-    });
-    if (prior?.status === 'DRAFT') return { id: prior.id, message: prior.message, created: false };
+    const select = { id: true, message: true } as const;
+    const findOpen = () =>
+      this.prisma.salesPost.findFirst({
+        where: { userId, affiliateLinkId: input.affiliateLinkId, status: 'DRAFT' },
+        select,
+      });
+    const existing = await findOpen();
+    if (existing) return { ...existing, created: false };
 
-    const row = await this.prisma.salesPost.create({
-      data: {
-        userId,
-        message: input.message,
-        affiliateLinkId: input.affiliateLinkId,
-        status: 'DRAFT',
-        idempotencyKey: prior ? null : idempotencyKey,
-      },
-      select: { id: true, message: true },
-    });
+    const data = {
+      userId,
+      message: input.message,
+      affiliateLinkId: input.affiliateLinkId,
+      status: 'DRAFT' as const,
+    };
+    try {
+      const row = await this.prisma.salesPost.create({ data: { ...data, idempotencyKey }, select });
+      return { ...row, created: true };
+    } catch (error) {
+      if ((error as { code?: string })?.code !== 'P2002') throw error;
+    }
+    // P2002: a chave é única por usuário. Ou outro pedido criou o rascunho agora (corrida), ou a chave ficou numa linha
+    // que já saiu de DRAFT: no segundo caso grava um novo sem chave.
+    const raced = await findOpen();
+    if (raced) return { ...raced, created: false };
+    const row = await this.prisma.salesPost.create({ data, select });
     return { ...row, created: true };
   }
 

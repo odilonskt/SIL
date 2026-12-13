@@ -41,7 +41,10 @@ export function createGerarAnuncioTool(drafts: AdDraftPort): ReadChatTool {
       const { productId } = CHAT_TOOLS.gerar_anuncio.params.parse(params);
       const link = await drafts.findAffiliateLink(ctx.userId, productId);
       if (!link) return { status: 'no_affiliate_link' };
-      const name = cleanExternalText(link.productName, TOOL_TITLE_MAX_CHARS);
+      // Título de terceiro vai ao texto publicado: quebra @everyone/@here/<@id> (@ de largura total) e <#canal>.
+      const name = cleanExternalText(link.productName, TOOL_TITLE_MAX_CHARS)
+        .replace(/@/g, '＠')
+        .replace(/<#/g, '<＃');
       const draft = await drafts.createDraft(ctx.userId, {
         message: `${name}\n\n(${AI_DRAFT_LABEL})`,
         affiliateLinkId: link.id,

@@ -24,6 +24,20 @@ describe('gerar_anuncio (rascunho, BR-CHAT-014)', () => {
     expect(tool.output.safeParse(out).success).toBe(true);
   });
 
+  it('menções no título (@everyone, @here, <@id>, <#canal>) saem quebradas do texto do rascunho', async () => {
+    const createDraft = jest.fn().mockResolvedValue({ id: POST, message: 'm', created: true });
+    const tool = createGerarAnuncioTool({
+      findAffiliateLink: jest
+        .fn()
+        .mockResolvedValue({ id: 'l', productName: '@everyone @here <@123> <#456> Fone' }),
+      createDraft,
+    });
+    await tool.execute({ userId: 'u1' }, { productId: PRODUCT });
+    const { message } = createDraft.mock.calls[0][1] as { message: string };
+    expect(message).not.toMatch(/@|<#/);
+    expect(message).toContain('Fone');
+  });
+
   it('sem link de afiliado do usuário: resposta estruturada e nada é gravado', async () => {
     const createDraft = jest.fn();
     const tool = createGerarAnuncioTool({
@@ -44,13 +58,13 @@ describe('gerar_anuncio (rascunho, BR-CHAT-014)', () => {
 });
 
 describe('SalesPostsService.createChatDraft', () => {
-  function build(prior: { id: string; message: string; status: string } | null) {
+  function build(open: { id: string; message: string } | null) {
     const prisma = {
       affiliateLink: {
         findFirst: jest.fn().mockResolvedValue({ product: { status: 'APPROVED' } }),
       },
       salesPost: {
-        findFirst: jest.fn().mockResolvedValue(prior),
+        findFirst: jest.fn().mockResolvedValue(open),
         create: jest.fn().mockResolvedValue({ id: POST, message: 'm' }),
       },
     };
@@ -84,16 +98,47 @@ describe('SalesPostsService.createChatDraft', () => {
     expect(data.targets).toBeUndefined();
   });
 
-  it('repetir devolve o rascunho aberto; anterior já enviado gera novo sem chave', async () => {
-    const open = build({ id: 'old', message: 'x', status: 'DRAFT' });
-    expect(
-      await open.service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' }),
-    ).toEqual({ id: 'old', message: 'x', created: false });
-    expect(open.prisma.salesPost.create).not.toHaveBeenCalled();
+  it('repetir devolve o DRAFT aberto do mesmo link, sem criar outro', async () => {
+    const { prisma, service } = build({ id: 'old', message: 'x' });
+    expect(await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' })).toEqual({
+      id: 'old',
+      message: 'x',
+      created: false,
+    });
+    expect(prisma.salesPost.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 'u1', affiliateLinkId: 'l1', status: 'DRAFT' } }),
+    );
+    expect(prisma.salesPost.create).not.toHaveBeenCalled();
+  });
 
-    const sent = build({ id: 'old', message: 'x', status: 'SENT' });
-    await sent.service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' });
-    expect(sent.prisma.salesPost.create.mock.calls[0][0].data.idempotencyKey).toBeNull();
+  it('corrida: P2002 no create devolve o rascunho que o outro pedido gravou', async () => {
+    const { prisma, service } = build(null);
+    prisma.salesPost.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'winner', message: 'w' });
+    prisma.salesPost.create.mockRejectedValueOnce({ code: 'P2002' });
+    expect(await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' })).toEqual({
+      id: 'winner',
+      message: 'w',
+      created: false,
+    });
+    expect(prisma.salesPost.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('chave presa a post que já saiu de DRAFT: P2002 e nenhum aberto, grava novo sem chave', async () => {
+    const { prisma, service } = build(null);
+    prisma.salesPost.create.mockRejectedValueOnce({ code: 'P2002' });
+    const out = await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' });
+    expect(out.created).toBe(true);
+    expect(prisma.salesPost.create.mock.calls[1][0].data.idempotencyKey).toBeUndefined();
+  });
+
+  it('erro que não é P2002 sobe', async () => {
+    const { prisma, service } = build(null);
+    prisma.salesPost.create.mockRejectedValueOnce(new Error('db fora'));
+    await expect(
+      service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' }),
+    ).rejects.toThrow('db fora');
   });
 
   it('link de outro usuário: 404 e nada é gravado', async () => {
