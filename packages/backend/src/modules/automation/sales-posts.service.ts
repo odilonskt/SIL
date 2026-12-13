@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   ForbiddenException,
@@ -232,8 +233,11 @@ export class SalesPostsService {
 
   /**
    * Rascunho do chat (BR-CHAT-014): só `DRAFT`, sem alvos, sem cota nem fila; o link e o aviso de afiliado entram no
-   * texto final pelo `affiliateLinkId` (BR-PUB-010). Idempotente por `(userId, chat-draft:<link>)`: repetir devolve o
-   * DRAFT aberto do mesmo link (sem acumular); se o anterior já saiu de DRAFT, grava um novo sem chave.
+   * texto final pelo `affiliateLinkId` (BR-PUB-010). Idempotente por link: repetir devolve o DRAFT aberto do chat
+   * (sem acumular). "Do chat" = chave `chat-draft:<link>[:<id>]`, sem campanha e sem alvos: um DRAFT do composer ou de
+   * campanha do mesmo link nunca é devolvido. Leitura + criação sob a trava por usuário (`lockUserPublishing`), então
+   * duas chamadas concorrentes não duplicam; cada rascunho leva chave própria (sufixo), logo não há P2002 nem chave
+   * presa a um post que já saiu de DRAFT.
    */
   async createChatDraft(
     userId: string,
@@ -242,34 +246,34 @@ export class SalesPostsService {
     await this.planAccess.assertUserActive(userId);
     await this.assertAffiliateLinkUsable(userId, input.affiliateLinkId);
 
-    const idempotencyKey = `chat-draft:${input.affiliateLinkId}`;
+    const keyPrefix = `chat-draft:${input.affiliateLinkId}`;
     const select = { id: true, message: true } as const;
-    const findOpen = () =>
-      this.prisma.salesPost.findFirst({
-        where: { userId, affiliateLinkId: input.affiliateLinkId, status: 'DRAFT' },
+    return this.prisma.$transaction(async (tx) => {
+      await lockUserPublishing(tx, userId);
+      const open = await tx.salesPost.findFirst({
+        where: {
+          userId,
+          affiliateLinkId: input.affiliateLinkId,
+          status: 'DRAFT',
+          campaignId: null,
+          targets: { none: {} },
+          idempotencyKey: { startsWith: keyPrefix },
+        },
         select,
       });
-    const existing = await findOpen();
-    if (existing) return { ...existing, created: false };
-
-    const data = {
-      userId,
-      message: input.message,
-      affiliateLinkId: input.affiliateLinkId,
-      status: 'DRAFT' as const,
-    };
-    try {
-      const row = await this.prisma.salesPost.create({ data: { ...data, idempotencyKey }, select });
+      if (open) return { ...open, created: false };
+      const row = await tx.salesPost.create({
+        data: {
+          userId,
+          message: input.message,
+          affiliateLinkId: input.affiliateLinkId,
+          status: 'DRAFT',
+          idempotencyKey: `${keyPrefix}:${randomUUID()}`,
+        },
+        select,
+      });
       return { ...row, created: true };
-    } catch (error) {
-      if ((error as { code?: string })?.code !== 'P2002') throw error;
-    }
-    // P2002: a chave é única por usuário. Ou outro pedido criou o rascunho agora (corrida), ou a chave ficou numa linha
-    // que já saiu de DRAFT: no segundo caso grava um novo sem chave.
-    const raced = await findOpen();
-    if (raced) return { ...raced, created: false };
-    const row = await this.prisma.salesPost.create({ data, select });
-    return { ...row, created: true };
+    });
   }
 
   /**

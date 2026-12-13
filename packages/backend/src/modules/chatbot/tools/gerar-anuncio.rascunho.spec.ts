@@ -58,95 +58,145 @@ describe('gerar_anuncio (rascunho, BR-CHAT-014)', () => {
 });
 
 describe('SalesPostsService.createChatDraft', () => {
-  function build(open: { id: string; message: string } | null) {
+  // Fake mínimo do banco: só linhas DRAFT/outras, com filtro do `where` que o service usa.
+  type Row = {
+    id: string;
+    message: string;
+    userId: string;
+    affiliateLinkId: string;
+    status: string;
+    campaignId: string | null;
+    targets: unknown[];
+    idempotencyKey: string | null;
+  };
+  function build(rows: Row[] = []) {
+    const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      salesPost: {
+        findFirst: jest.fn(async ({ where }: { where: Record<string, any> }) => {
+          const row = rows.find(
+            (r) =>
+              r.userId === where.userId &&
+              r.affiliateLinkId === where.affiliateLinkId &&
+              r.status === where.status &&
+              r.campaignId === where.campaignId &&
+              (!where.targets?.none || r.targets.length === 0) &&
+              (r.idempotencyKey ?? '').startsWith(where.idempotencyKey.startsWith),
+          );
+          return row ? { id: row.id, message: row.message } : null;
+        }),
+        create: jest.fn(async ({ data }: { data: any }) => {
+          const row = { id: `new${rows.length}`, targets: [], campaignId: null, ...data };
+          rows.push(row);
+          return { id: row.id, message: row.message };
+        }),
+      },
+    };
+    // Serializa as transações como a trava advisory faz no Postgres.
+    let chain: Promise<unknown> = Promise.resolve();
     const prisma = {
       affiliateLink: {
         findFirst: jest.fn().mockResolvedValue({ product: { status: 'APPROVED' } }),
       },
-      salesPost: {
-        findFirst: jest.fn().mockResolvedValue(open),
-        create: jest.fn().mockResolvedValue({ id: POST, message: 'm' }),
-      },
+      $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => {
+        const run = chain.then(() => fn(tx));
+        chain = run.catch(() => undefined);
+        return run;
+      }),
     };
     const planAccess = { assertUserActive: jest.fn().mockResolvedValue(undefined) };
+    const dispatchQueue = { enqueue: jest.fn() };
     const service = new SalesPostsService(
       prisma as never,
       planAccess as never,
       undefined as never,
       undefined as never,
-      undefined as never,
+      dispatchQueue as never,
       undefined as never,
       undefined as never,
       undefined as never,
     );
-    return { prisma, service };
+    return { prisma, tx, rows, service, dispatchQueue };
   }
+  const row = (over: Partial<Row>): Row => ({
+    id: 'x',
+    message: 'm',
+    userId: 'u1',
+    affiliateLinkId: 'l1',
+    status: 'DRAFT',
+    campaignId: null,
+    targets: [],
+    idempotencyKey: null,
+    ...over,
+  });
+  const call = (service: SalesPostsService) =>
+    service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' });
 
-  it('grava DRAFT sem alvos, com a chave de idempotência', async () => {
-    const { prisma, service } = build(null);
-    await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' });
+  it('grava DRAFT sem alvos, sob a trava do usuário, com chave do chat; nada é enfileirado', async () => {
+    const { prisma, tx, service, dispatchQueue } = build();
+    await call(service);
     expect(prisma.affiliateLink.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'l1', userId: 'u1' } }),
     );
-    const data = prisma.salesPost.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({
-      userId: 'u1',
-      status: 'DRAFT',
-      affiliateLinkId: 'l1',
-      idempotencyKey: 'chat-draft:l1',
-    });
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    const data = tx.salesPost.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ userId: 'u1', status: 'DRAFT', affiliateLinkId: 'l1' });
+    expect(data.idempotencyKey).toMatch(/^chat-draft:l1:/);
     expect(data.targets).toBeUndefined();
+    expect(data.scheduledAt).toBeUndefined();
+    expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
   });
 
-  it('repetir devolve o DRAFT aberto do mesmo link, sem criar outro', async () => {
-    const { prisma, service } = build({ id: 'old', message: 'x' });
-    expect(await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' })).toEqual({
-      id: 'old',
-      message: 'x',
-      created: false,
-    });
-    expect(prisma.salesPost.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: 'u1', affiliateLinkId: 'l1', status: 'DRAFT' } }),
-    );
-    expect(prisma.salesPost.create).not.toHaveBeenCalled();
+  it('repetir devolve o DRAFT aberto do chat, sem criar outro (inclui chave exata antiga)', async () => {
+    const { tx, service } = build([
+      row({ id: 'old', message: 'x', idempotencyKey: 'chat-draft:l1' }),
+    ]);
+    expect(await call(service)).toEqual({ id: 'old', message: 'x', created: false });
+    expect(tx.salesPost.create).not.toHaveBeenCalled();
   });
 
-  it('corrida: P2002 no create devolve o rascunho que o outro pedido gravou', async () => {
-    const { prisma, service } = build(null);
-    prisma.salesPost.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'winner', message: 'w' });
-    prisma.salesPost.create.mockRejectedValueOnce({ code: 'P2002' });
-    expect(await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' })).toEqual({
-      id: 'winner',
-      message: 'w',
-      created: false,
-    });
-    expect(prisma.salesPost.create).toHaveBeenCalledTimes(1);
-  });
-
-  it('chave presa a post que já saiu de DRAFT: P2002 e nenhum aberto, grava novo sem chave', async () => {
-    const { prisma, service } = build(null);
-    prisma.salesPost.create.mockRejectedValueOnce({ code: 'P2002' });
-    const out = await service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' });
+  it('DRAFT de composer (com alvos) e de campanha do mesmo link não são devolvidos: o chat cria o seu', async () => {
+    const { rows, service } = build([
+      row({ id: 'composer', targets: [{}], idempotencyKey: 'chat-draft:l1' }),
+      row({ id: 'camp', campaignId: 'c1', idempotencyKey: 'chat-draft:l1:z' }),
+      row({ id: 'semchave' }),
+    ]);
+    const out = await call(service);
     expect(out.created).toBe(true);
-    expect(prisma.salesPost.create.mock.calls[1][0].data.idempotencyKey).toBeUndefined();
+    expect(['composer', 'camp', 'semchave']).not.toContain(out.id);
+    expect(rows).toHaveLength(4);
   });
 
-  it('erro que não é P2002 sobe', async () => {
-    const { prisma, service } = build(null);
-    prisma.salesPost.create.mockRejectedValueOnce(new Error('db fora'));
-    await expect(
-      service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' }),
-    ).rejects.toThrow('db fora');
+  it('chave antiga presa a post fora de DRAFT: cria novo sem P2002 e a repetição o reaproveita', async () => {
+    const { rows, service } = build([
+      row({ id: 'sent', status: 'SENT', idempotencyKey: 'chat-draft:l1' }),
+    ]);
+    const first = await call(service);
+    expect(first.created).toBe(true);
+    expect(await call(service)).toEqual({ ...first, created: false });
+    expect(rows).toHaveLength(2);
+  });
+
+  it('corrida concorrente com chave presa: duas chamadas geram um único rascunho', async () => {
+    const { rows, service } = build([
+      row({ id: 'sent', status: 'SENT', idempotencyKey: 'chat-draft:l1' }),
+    ]);
+    const [a, b] = await Promise.all([call(service), call(service)]);
+    expect([a.created, b.created].sort()).toEqual([false, true]);
+    expect(a.id).toBe(b.id);
+    expect(rows.filter((r) => r.status === 'DRAFT')).toHaveLength(1);
+  });
+
+  it('erro do banco sobe', async () => {
+    const { tx, service } = build();
+    tx.salesPost.create.mockRejectedValueOnce(new Error('db fora'));
+    await expect(call(service)).rejects.toThrow('db fora');
   });
 
   it('link de outro usuário: 404 e nada é gravado', async () => {
-    const { prisma, service } = build(null);
+    const { prisma, tx, service } = build();
     prisma.affiliateLink.findFirst.mockResolvedValue(null);
-    await expect(
-      service.createChatDraft('u1', { message: 'm', affiliateLinkId: 'l1' }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.salesPost.create).not.toHaveBeenCalled();
+    await expect(call(service)).rejects.toBeInstanceOf(NotFoundException);
+    expect(tx.salesPost.create).not.toHaveBeenCalled();
   });
 });
