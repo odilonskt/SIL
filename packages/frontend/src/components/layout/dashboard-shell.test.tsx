@@ -11,7 +11,9 @@ const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/avatar-dropdown", () => ({ AvatarDropdown: () => null }));
-jest.mock("@/components/home/language-switcher", () => ({ LanguageSwitcher: () => <div data-testid="lang" /> }));
+jest.mock("@/components/home/language-switcher", () => ({
+  LanguageSwitcher: () => <div data-testid="lang" />,
+}));
 jest.mock("@/components/home/theme-toggle-button", () => ({ ThemeToggleButton: () => null }));
 jest.mock("./app-sidebar", () => ({ AppSidebar: () => null }));
 jest.mock("./mobile-dock", () => ({ MobileDock: () => <nav aria-label="Principal móvel" /> }));
@@ -76,6 +78,24 @@ describe("DashboardShell", () => {
       const wide = forms.filter((f) => f.classList.contains("lg:flex"));
       expect(wide).toHaveLength(1);
       expect(wide[0]).toHaveClass("hidden");
+    });
+
+    it("a lupa fica dentro da caixa de busca, centrada na vertical, nas duas versões", () => {
+      renderShell(0);
+
+      for (const input of screen.getAllByLabelText(SEARCH_LABEL)) {
+        const box = input.parentElement!;
+        expect(box).toHaveClass("relative", "w-full");
+        const icon = box.querySelector("svg")!;
+        expect(icon).toHaveClass(
+          "absolute",
+          "start-3",
+          "top-1/2",
+          "-translate-y-1/2",
+          "pointer-events-none"
+        );
+        expect(icon).toHaveAttribute("aria-hidden", "true");
+      }
     });
 
     it("as duas buscas navegam para /products?search=", () => {

@@ -68,13 +68,19 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
 
   const searchForm = (className: string, inputClassName: string) => (
     <form onSubmit={handleSearch} className={className}>
-      <Search className="absolute start-3 h-4 w-4 text-muted-foreground" />
-      <Input
-        name="search"
-        aria-label="Buscar produtos, feedbacks..."
-        placeholder="Buscar..."
-        className={inputClassName}
-      />
+      {/* A lupa fica presa à caixa (não ao formulário): o padding do formulário no celular a jogava para fora da borda. */}
+      <div className="relative w-full">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          name="search"
+          aria-label="Buscar produtos, feedbacks..."
+          placeholder="Buscar..."
+          className={inputClassName}
+        />
+      </div>
     </form>
   );
 
