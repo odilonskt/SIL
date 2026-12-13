@@ -174,7 +174,7 @@ export function OnboardingChecklist() {
                 key={step.key}
                 className={cn(
                   "flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between",
-                  isNext && "bg-accent/40"
+                  isNext && "bg-muted/60"
                 )}
                 aria-current={isNext ? "step" : undefined}
               >

@@ -57,7 +57,7 @@ export default function SupportPage() {
         </nav>
 
         <section className="mt-12 border-t border-border pt-12">
-          <HelpForm />
+          <HelpForm wide />
         </section>
       </div>
     </DashboardShell>
