@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   ForbiddenException,
@@ -228,6 +229,52 @@ export class SalesPostsService {
     await this.enqueueOrFail(salesPost.id);
 
     return this.findOne(userId, salesPost.id);
+  }
+
+  /**
+   * Rascunho do chat (BR-CHAT-014): só `DRAFT`, sem alvos, sem cota nem fila; o link e o aviso de afiliado entram no
+   * texto final pelo `affiliateLinkId` (BR-PUB-010). Idempotente por link: repetir devolve o DRAFT aberto do chat
+   * (sem acumular). "Do chat" = chave `chat-draft:<link>[:<id>]`, sem campanha e sem alvos: um DRAFT do composer ou de
+   * campanha do mesmo link nunca é devolvido. Leitura + criação sob a trava por usuário (`lockUserPublishing`), então
+   * duas chamadas concorrentes não duplicam; cada rascunho leva chave própria (sufixo), logo não há P2002 nem chave
+   * presa a um post que já saiu de DRAFT.
+   */
+  async createChatDraft(
+    userId: string,
+    input: { message: string; affiliateLinkId: string },
+  ): Promise<{ id: string; message: string; created: boolean }> {
+    await this.planAccess.assertUserActive(userId);
+    await this.assertAffiliateLinkUsable(userId, input.affiliateLinkId);
+
+    const keyPrefix = `chat-draft:${input.affiliateLinkId}`;
+    const select = { id: true, message: true } as const;
+    return this.prisma.$transaction(async (tx) => {
+      await lockUserPublishing(tx, userId);
+      const open = await tx.salesPost.findFirst({
+        where: {
+          userId,
+          affiliateLinkId: input.affiliateLinkId,
+          status: 'DRAFT',
+          campaignId: null,
+          targets: { none: {} },
+          idempotencyKey: { startsWith: keyPrefix },
+        },
+        orderBy: { createdAt: 'desc' },
+        select,
+      });
+      if (open) return { ...open, created: false };
+      const row = await tx.salesPost.create({
+        data: {
+          userId,
+          message: input.message,
+          affiliateLinkId: input.affiliateLinkId,
+          status: 'DRAFT',
+          idempotencyKey: `${keyPrefix}:${randomUUID()}`,
+        },
+        select,
+      });
+      return { ...row, created: true };
+    });
   }
 
   /**
