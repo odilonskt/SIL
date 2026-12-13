@@ -61,10 +61,8 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
   };
 
   // O badge é só visual: a contagem real vai no nome acessível.
-  let unreadLabel = "Notificações";
-  if (unreadCount > 0) {
-    unreadLabel += `, ${unreadCount} ${unreadCount === 1 ? "não lida" : "não lidas"}`;
-  }
+  const unreadLabel =
+    unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications");
 
   const searchForm = (className: string, inputClassName: string) => (
     <form onSubmit={handleSearch} className={className}>
@@ -76,8 +74,8 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
         />
         <Input
           name="search"
-          aria-label="Buscar produtos, feedbacks..."
-          placeholder="Buscar..."
+          aria-label={t("searchLabel")}
+          placeholder={t("searchPlaceholder")}
           className={inputClassName}
         />
       </div>

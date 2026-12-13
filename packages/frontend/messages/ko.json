@@ -50,7 +50,11 @@
     "themeLabel": "테마",
     "themeSystem": "시스템",
     "themeLight": "라이트",
-    "themeDark": "다크"
+    "themeDark": "다크",
+    "searchLabel": "상품, 피드백 검색...",
+    "searchPlaceholder": "검색...",
+    "notifications": "알림",
+    "notificationsUnread": "{count, plural, other {알림, 읽지 않음 #개}}"
   },
   "Hero": {
     "eyebrow": "제휴 링크, 자동화, 분석을 하나의 대시보드에서",

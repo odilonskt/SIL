@@ -50,7 +50,11 @@
     "themeLabel": "السمة",
     "themeSystem": "النظام",
     "themeLight": "فاتح",
-    "themeDark": "داكن"
+    "themeDark": "داكن",
+    "searchLabel": "ابحث في المنتجات والتعليقات...",
+    "searchPlaceholder": "بحث...",
+    "notifications": "الإشعارات",
+    "notificationsUnread": "{count, plural, zero {الإشعارات، لا غير مقروء} one {الإشعارات، # غير مقروء} two {الإشعارات، # غير مقروءين} few {الإشعارات، # غير مقروءة} many {الإشعارات، # غير مقروءة} other {الإشعارات، # غير مقروءة}}"
   },
   "Hero": {
     "eyebrow": "روابط الأفلييت والأتمتة والتحليلات في لوحة تحكم واحدة",

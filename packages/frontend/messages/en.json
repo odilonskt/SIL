@@ -50,7 +50,11 @@
     "themeLabel": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "searchLabel": "Search products, feedback...",
+    "searchPlaceholder": "Search...",
+    "notifications": "Notifications",
+    "notificationsUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",

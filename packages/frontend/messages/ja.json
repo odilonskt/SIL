@@ -50,7 +50,11 @@
     "themeLabel": "テーマ",
     "themeSystem": "システム",
     "themeLight": "ライト",
-    "themeDark": "ダーク"
+    "themeDark": "ダーク",
+    "searchLabel": "商品やフィードバックを検索...",
+    "searchPlaceholder": "検索...",
+    "notifications": "通知",
+    "notificationsUnread": "{count, plural, other {通知、未読 # 件}}"
   },
   "Hero": {
     "eyebrow": "アフィリエイトリンク、自動化、分析をひとつのダッシュボードで",

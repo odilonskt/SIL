@@ -50,7 +50,11 @@
     "themeLabel": "Tema",
     "themeSystem": "Sistema",
     "themeLight": "Claro",
-    "themeDark": "Escuro"
+    "themeDark": "Escuro",
+    "searchLabel": "Buscar produtos, feedbacks...",
+    "searchPlaceholder": "Buscar...",
+    "notifications": "Notificações",
+    "notificationsUnread": "{count, plural, one {Notificações, # não lida} other {Notificações, # não lidas}}"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",
