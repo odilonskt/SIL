@@ -1,5 +1,5 @@
 resource "aws_ecr_repository" "sil" {
-  for_each             = toset(["sil-backend", "sil-frontend"])
+  for_each             = toset(["sil-backend"])
   name                 = each.value
   image_tag_mutability = "IMMUTABLE"
 

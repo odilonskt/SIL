@@ -109,6 +109,15 @@ describe("LoginForm", () => {
       expect(await screen.findByRole("status")).toHaveTextContent(/Confirme seu e-mail/i);
     });
 
+    it("?link=1 (retorno do Google) avisa que o e-mail de vínculo foi enviado", async () => {
+      mockSearchParams = new URLSearchParams("link=1");
+      renderWithIntl(<LoginForm />);
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        /confirmar o vínculo com o Google/i
+      );
+    });
+
     it("requiresEmailVerification mostra o aviso e não é tratado como erro de senha", async () => {
       login.mockResolvedValue({ requires2FA: false, requiresEmailVerification: true });
       renderWithIntl(<LoginForm />);

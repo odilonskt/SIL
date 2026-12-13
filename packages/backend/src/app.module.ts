@@ -7,6 +7,7 @@ import { ReferralsModule } from './modules/referrals/referrals.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CanvasModule } from './modules/canvas/canvas.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.module';
@@ -15,6 +16,7 @@ import { OfferMonitorModule } from './modules/offer-monitor/offer-monitor.module
 import { BillingEmailSchedulerModule } from './modules/payments/billing-email-scheduler/billing-email-scheduler.module';
 import { ChatbotModule } from './modules/chatbot/chatbot.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
+import { AdminMonitoringModule } from './modules/admin-monitoring/admin-monitoring.module';
 import { BotTemplatesModule } from './modules/bot-templates/bot-templates.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ChannelListsModule } from './modules/channel-lists/channel-lists.module';
@@ -36,6 +38,7 @@ import { SupportModule } from './modules/support/support.module';
 import { TelegramBotModule } from './modules/telegram-bot/telegram-bot.module';
 import { UsersModule } from './modules/users/users.module';
 import { validateEnv } from './config/env.schema';
+import { THROTTLER_ERROR_MESSAGE } from './config/throttler-message';
 
 @Module({
   imports: [
@@ -79,6 +82,9 @@ import { validateEnv } from './config/env.schema';
             limit: 60,
           },
         ],
+        // Texto do 429 em português, sem o nome da exceção (#967). Vale para o guard global e
+        // para quem estende o ThrottlerGuard (ex.: ApiKeyThrottlerGuard).
+        errorMessage: THROTTLER_ERROR_MESSAGE,
         // Redis compartilhado entre instâncias: sem isso, o limite por IP
         // reseta a zero a cada deploy/restart e não é o mesmo entre réplicas.
         // maxRetriesPerRequest baixo + enableOfflineQueue desligado: se o
@@ -95,6 +101,7 @@ import { validateEnv } from './config/env.schema';
       }),
     }),
     AuthModule,
+    CanvasModule,
     ProductsModule,
     CouponsModule,
     CategoriesModule,
@@ -110,6 +117,7 @@ import { validateEnv } from './config/env.schema';
     ComposerModule,
     CampaignsModule,
     BotTemplatesModule,
+    AdminMonitoringModule,
     PaymentsModule,
     BillingEmailSchedulerModule,
     HealthModule,
