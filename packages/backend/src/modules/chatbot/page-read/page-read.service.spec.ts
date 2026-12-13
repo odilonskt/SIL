@@ -5,6 +5,7 @@ import { ProductPageScannerService } from '../../marketplace/product-page-scanne
 import { AmazonProvider } from '../../marketplace/providers/amazon.provider';
 import { MercadoLivreProvider } from '../../marketplace/providers/mercado-livre.provider';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import type { PageReadConsent } from './page-read-consent';
 import { PAGE_READ_MAX_PER_USER_PER_DAY } from './page-read-hosts';
 import { PageReadService } from './page-read.service';
@@ -75,6 +76,12 @@ describe('PageReadService (BR-CHAT-012: leitura de página pelo chat)', () => {
       if (!route) throw new Error(`rota inesperada: ${String(input)}`);
       return route();
     });
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
     service = build();
   });
 
