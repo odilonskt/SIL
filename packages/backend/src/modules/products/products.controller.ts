@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -68,7 +69,7 @@ export class ProductsController {
 
   @Public()
   @Get(':id')
-  async findOne(@Param('id') id: string, @Req() req: Request) {
+  async findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const ip = req.ip;
     const userAgent = req.headers['user-agent'];
     return await this.productsService.findOne(id, ip, userAgent);
@@ -77,7 +78,7 @@ export class ProductsController {
   @Put(':id')
   @UseGuards(JwtAuthGuard)
   async update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() updateProductDto: UpdateProductDto,
   ) {
@@ -87,28 +88,28 @@ export class ProductsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
-  async remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+  async remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return await this.productsService.remove(id, user.userId);
   }
 
   @Patch(':id/approve')
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
-  async approve(@Param('id') id: string) {
+  async approve(@Param('id', ParseUUIDPipe) id: string) {
     return await this.productsService.approve(id);
   }
 
   @Patch(':id/reject')
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
-  async reject(@Param('id') id: string) {
+  async reject(@Param('id', ParseUUIDPipe) id: string) {
     return await this.productsService.reject(id);
   }
 
   @Patch(':id/archive')
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
-  async archive(@Param('id') id: string) {
+  async archive(@Param('id', ParseUUIDPipe) id: string) {
     return await this.productsService.archive(id);
   }
 }

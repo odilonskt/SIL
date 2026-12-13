@@ -252,6 +252,7 @@
   },
   "Status": {
     "heading": "Platform status",
+    "metaDescription": "Check whether SIL's API, database and Redis are up right now.",
     "checking": "Checking...",
     "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
     "errorTitle": "Couldn't check status",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "We couldn't continue with that provider. Try signing in with email and password.",
       "registeredNotice": "Your account was created. We sent a link to confirm your email: open it, then sign in here.",
       "verifyNotice": "Confirm your email before signing in. If needed, we sent the link again to your inbox.",
+      "linkNotice": "We sent an email to confirm the link with Google. Open the link to finish.",
       "orEmail": "or continue with email"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "Weak",
       "strengthMedium": "Medium",
       "strengthStrong": "Strong",
-      "reqLength": "At least 8 characters",
+      "reqLength": "At least 10 characters",
       "reqUppercase": "At least one uppercase letter",
       "reqLowercase": "At least one lowercase letter",
       "reqNumber": "At least one number",
@@ -921,7 +923,7 @@
       "signIn": "Sign in",
       "failed": "Sign-up failed",
       "nameMin": "Name must have at least 2 characters",
-      "passwordMin": "Password must have at least 8 characters",
+      "passwordMin": "Password must have at least 10 characters",
       "mustUppercase": "Must contain at least one uppercase letter",
       "mustLowercase": "Must contain at least one lowercase letter",
       "mustNumber": "Must contain at least one number",
@@ -961,6 +963,12 @@
       "submitting": "Resetting...",
       "submit": "Reset password",
       "failed": "Couldn't reset the password"
+    },
+    "linkAccount": {
+      "title": "Link your Google account",
+      "verifying": "Confirming the link...",
+      "invalid": "Invalid or expired link. Sign in with Google again to get a new link.",
+      "passwordRemoved": "On confirmation, this account's old password is removed for security. To also sign in with email and password, use \"Forgot password\"."
     },
     "verifyEmail": {
       "title": "Confirm email",
@@ -1376,5 +1384,39 @@
     "feedbackPrivacy": "The text you write here is not sent to third parties.",
     "feedbackSend": "Send reason",
     "feedbackSkip": "Send without a reason"
+  },
+  "ChannelSignature": {
+    "title": "Brand on messages",
+    "description": "Name, link and footer shown at the end of messages published to the chosen channel. Do not use the affiliate link or prices here: they come from the post.",
+    "platform": "Channel",
+    "brandName": "Brand name (optional)",
+    "brandNameHint": "Up to {max} characters, no * _ ~ ` < > [ ].",
+    "brandLink": "Brand link (optional)",
+    "brandLinkHint": "https:// only, up to {max} characters. This is your channel link, not the affiliate link.",
+    "footer": "Footer",
+    "footerHint": "Up to {max} characters, no * _ ~ ` < > [ ] and no '{link}' or price variables.",
+    "counter": "{count} of {max}",
+    "previewTitle": "Final message preview",
+    "previewEmpty": "Fill in the footer to see the preview.",
+    "save": "Save brand",
+    "saving": "Saving...",
+    "saved": "Brand saved.",
+    "loadError": "Could not load this channel's brand.",
+    "retry": "Try again",
+    "saveError": "Could not save the brand.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "Write the footer.",
+      "tooLong": "Over the maximum length.",
+      "control": "Do not use line breaks or control characters here.",
+      "formatting": "Remove * _ ~ ` < > [ ] (channel formatting).",
+      "linkInvalid": "Use a valid https:// link, with no spaces and up to 200 characters.",
+      "linkCredentials": "The link cannot contain a user or password.",
+      "forbiddenVariable": "The footer cannot contain '{link}' or price variables."
+    }
   }
 }

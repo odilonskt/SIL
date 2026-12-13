@@ -191,6 +191,7 @@
   },
   "Status": {
     "heading": "Estado de la plataforma",
+    "metaDescription": "Comprueba si la API, la base de datos y Redis de SIL funcionan ahora mismo.",
     "checking": "Comprobando...",
     "description": "Se actualiza cada 30 segundos. También puedes consultarlo directamente en {endpoint}.",
     "errorTitle": "No se pudo consultar el estado",
@@ -879,6 +880,7 @@
       "oauthUnavailable": "No pudimos continuar con ese proveedor. Prueba a iniciar sesión con correo y contraseña.",
       "registeredNotice": "Tu cuenta fue creada. Enviamos un enlace para confirmar el correo: ábrelo y luego inicia sesión aquí.",
       "verifyNotice": "Confirma tu correo antes de iniciar sesión. Si hace falta, reenviamos el enlace a tu bandeja de entrada.",
+      "linkNotice": "Enviamos un correo para confirmar la vinculación con Google. Abre el enlace para terminar.",
       "orEmail": "o continúa con el correo"
     },
     "twoFactor": {
@@ -904,7 +906,7 @@
       "strengthWeak": "Débil",
       "strengthMedium": "Media",
       "strengthStrong": "Fuerte",
-      "reqLength": "Al menos 8 caracteres",
+      "reqLength": "Al menos 10 caracteres",
       "reqUppercase": "Al menos una letra mayúscula",
       "reqLowercase": "Al menos una letra minúscula",
       "reqNumber": "Al menos un número",
@@ -921,7 +923,7 @@
       "signIn": "Inicia sesión",
       "failed": "Error al registrarte",
       "nameMin": "El nombre debe tener al menos 2 caracteres",
-      "passwordMin": "La contraseña debe tener al menos 8 caracteres",
+      "passwordMin": "La contraseña debe tener al menos 10 caracteres",
       "mustUppercase": "Debe contener al menos una letra mayúscula",
       "mustLowercase": "Debe contener al menos una letra minúscula",
       "mustNumber": "Debe contener al menos un número",
@@ -961,6 +963,12 @@
       "submitting": "Restableciendo...",
       "submit": "Restablecer contraseña",
       "failed": "No se pudo restablecer la contraseña"
+    },
+    "linkAccount": {
+      "title": "Vincular cuenta de Google",
+      "verifying": "Confirmando la vinculación...",
+      "invalid": "Enlace inválido o caducado. Inicia sesión con Google de nuevo para recibir un enlace nuevo.",
+      "passwordRemoved": "Al confirmar, la contraseña anterior de esta cuenta se elimina por seguridad. Para entrar también con correo y contraseña, usa \"Olvidé mi contraseña\"."
     },
     "verifyEmail": {
       "title": "Confirmar correo",
@@ -1376,5 +1384,39 @@
     "feedbackPrivacy": "El texto que escribas aquí no se envía a terceros.",
     "feedbackSend": "Enviar motivo",
     "feedbackSkip": "Enviar sin motivo"
+  },
+  "ChannelSignature": {
+    "title": "Marca en los mensajes",
+    "description": "Nombre, enlace y pie que aparecen al final de los mensajes publicados en el canal elegido. No uses aquí el enlace de afiliado ni precios: vienen de la publicación.",
+    "platform": "Canal",
+    "brandName": "Nombre de la marca (opcional)",
+    "brandNameHint": "Hasta {max} caracteres, sin * _ ~ ` < > [ ].",
+    "brandLink": "Enlace de la marca (opcional)",
+    "brandLinkHint": "Solo https://, hasta {max} caracteres. Es el enlace de tu canal, no el de afiliado.",
+    "footer": "Pie",
+    "footerHint": "Hasta {max} caracteres, sin * _ ~ ` < > [ ] ni '{link}' ni variables de precio.",
+    "counter": "{count} de {max}",
+    "previewTitle": "Vista previa del mensaje final",
+    "previewEmpty": "Completa el pie para ver la vista previa.",
+    "save": "Guardar marca",
+    "saving": "Guardando...",
+    "saved": "Marca guardada.",
+    "loadError": "No se pudo cargar la marca de este canal.",
+    "retry": "Intentar de nuevo",
+    "saveError": "No se pudo guardar la marca.",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "Escribe el pie.",
+      "tooLong": "Supera el tamaño máximo.",
+      "control": "No uses saltos de línea ni caracteres de control aquí.",
+      "formatting": "Quita * _ ~ ` < > [ ] (formato del canal).",
+      "linkInvalid": "Usa un enlace https:// válido, sin espacios y de hasta 200 caracteres.",
+      "linkCredentials": "El enlace no puede tener usuario ni contraseña.",
+      "forbiddenVariable": "El pie no puede tener '{link}' ni variables de precio."
+    }
   }
 }
