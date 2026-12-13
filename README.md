@@ -1,4 +1,10 @@
-# SIL
+<p align="center">
+  <img src="packages/frontend/public/logos/sil/sil-avatar-v2.svg" alt="Logo do SIL: um tucano" width="160">
+</p>
+
+<h1 align="center">SIL</h1>
+
+<p align="center"><em>Automação de marketing de afiliados: do produto ao post, sem trabalho manual repetitivo.</em></p>
 
 SaaS de automação de marketing de afiliados (regras de negócio: [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md);
 backlog por versão: [`docs/MVP_BACKLOG.md`](docs/MVP_BACKLOG.md)). O usuário cadastra produtos de marketplaces, gera links de afiliado
@@ -7,6 +13,44 @@ outros) e acompanha cliques, publicações e métricas.
 
 > O nome do repositório (`projeto-feedback-prod`) e alguns documentos antigos falam em "feedback". O produto
 > real é o de afiliados descrito aqui.
+
+## Propósito
+
+Quem trabalha com afiliados perde tempo copiando links, escrevendo textos e postando em vários canais. O SIL
+centraliza isso: o usuário escolhe os produtos, o sistema gera o link de afiliado, ajuda a criar o texto, publica
+no horário agendado e mostra os cliques e métricas. O SIL **não promete vendas nem comissões**: ele automatiza o
+trabalho e mede o resultado.
+
+## Funcionalidades
+
+- **Produtos e links de afiliado:** cadastro de produtos de marketplaces e geração de links por integrações oficiais, com redirecionamento rastreado.
+- **Compositor de conteúdo:** textos de divulgação com modelos e geração por IA, sempre editáveis antes de publicar.
+- **Campanhas e automações:** agendamento de posts, horário sugerido e bots prontos ("configure e esqueça").
+- **Canais de publicação:** Telegram, Discord e WhatsApp (grupos, via sessão QR própria do usuário, com opt-in e aviso de risco).
+- **Monitor de ofertas:** acompanha promoções e termos que o usuário escolher, com limites para proteger o número e a infraestrutura.
+- **Métricas:** cliques, publicações e relatórios por produto e canal.
+- **Planos e cobrança:** limites por plano (grupos ativos) e pagamento via Stripe.
+- **API e MCP:** chaves de API e um servidor MCP somente leitura (`packages/mcp`).
+- **Painel multilíngue** (7 idiomas) com tema claro e escuro.
+
+## Como usar (visão do usuário)
+
+1. **Crie a conta** e entre no painel.
+2. **Cadastre produtos** dos marketplaces e **gere o link de afiliado** pela integração oficial.
+3. **Crie o conteúdo** no compositor (o texto pode ser gerado por IA e editado por você).
+4. **Conecte os canais** (Telegram, Discord e WhatsApp, conforme o plano).
+5. **Agende os posts** ou monte uma automação (campanhas e bots prontos) e deixe publicar sozinho.
+6. **Acompanhe** cliques, publicações e relatórios no painel.
+
+Regras e limites de cada canal: [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md).
+
+## Telas
+
+Páginas públicas, capturadas em modo escuro (o painel logado não aparece aqui).
+
+| Página inicial | Entrar | Cadastro |
+|---|---|---|
+| ![Página inicial do SIL](docs/images/home.png) | ![Tela de login](docs/images/login.png) | ![Tela de cadastro](docs/images/cadastro.png) |
 
 ## Estrutura
 
