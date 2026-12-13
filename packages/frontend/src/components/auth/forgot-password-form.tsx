@@ -70,7 +70,7 @@ export function ForgotPasswordForm() {
               <Mail className="h-8 w-8 text-primary-foreground" />
             )}
           </div>
-          <CardTitle className="text-3xl font-semibold tracking-tight">
+          <CardTitle as="h1" className="text-3xl font-semibold tracking-tight">
             {ta("login.forgot")}
           </CardTitle>
           <CardDescription>
