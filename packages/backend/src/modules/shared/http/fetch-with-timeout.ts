@@ -93,10 +93,22 @@ export const OFFICIAL_API_HOSTS: ReadonlySet<string> = new Set([
   'openapi.etsy.com',
 ]);
 
+const OFFICIAL_API_HOST_LIST: readonly string[] = [...OFFICIAL_API_HOSTS];
+
 function assertOfficialApiUrl(url: URL): void {
   if (url.port !== '' || !OFFICIAL_API_HOSTS.has(url.hostname.toLowerCase())) {
     throw new EgressBlockedError('host fora da lista de APIs oficiais');
   }
+}
+
+/**
+ * URL que vai ao `fetch`, montada com o host tirado da lista oficial (nunca o texto recebido): só path e query vêm de
+ * fora, e a porta e as credenciais são descartadas. Também deixa claro ao CodeQL (SSRF) que o destino é fixo.
+ */
+function officialRequestUrl(url: URL): string {
+  const host = OFFICIAL_API_HOST_LIST.find((h) => h === url.hostname.toLowerCase());
+  if (url.port !== '' || !host) throw new EgressBlockedError('host fora da lista de APIs oficiais');
+  return `https://${host}${url.pathname}${url.search}`;
 }
 
 export async function fetchWithTimeout(
@@ -152,7 +164,10 @@ export async function fetchWithTimeout(
     let hopUrl = url;
     let hopInit: RequestInit = { ...fetchInit, signal, redirect: 'manual' };
     for (let hop = 0; ; hop++) {
-      const response = await Promise.race([fetch(hopUrl, hopInit), abortRejection]);
+      const response = await Promise.race([
+        fetch(officialRequestUrl(hopUrl), hopInit),
+        abortRejection,
+      ]);
       if (returnRedirects || !REDIRECT_STATUSES.has(response.status)) return response;
       const location = response.headers.get('location');
       if (!location) return response;

@@ -258,17 +258,26 @@ export class AuthService {
       );
     }
 
-    const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
-    if (!isValidCode) {
-      throw new UnauthorizedException('Código de verificação inválido');
-    }
-    // Uso único (#809): o mesmo pendingToken não conclui dois logins nos 5 min de validade. Só é gasto com o código
-    // certo, para um erro de digitação não obrigar a refazer o login. Redis fora = falha aberta (ver `claimOnce`).
+    // Uso único (#809): o mesmo pendingToken não conclui dois logins nos 5 min de validade. A reserva vem ANTES de
+    // `verifyCode`, que gasta o código de backup: um token já resgatado (ou uma requisição concorrente) é recusado sem
+    // consumir outro código. Código errado devolve a reserva, para um erro de digitação não obrigar a refazer o login.
+    // Redis fora = falha aberta (ver `claimOnce`).
     const pendingKey = `auth:2fa-pending:${createHash('sha256').update(pendingToken).digest('hex')}`;
     if (!(await this.redis.claimOnce(pendingKey, TWO_FACTOR_PENDING_TTL_SECONDS))) {
       throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
     }
 
+    let isValidCode = false;
+    try {
+      isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
+    } finally {
+      if (!isValidCode) {
+        await this.redis.release(pendingKey);
+      }
+    }
+    if (!isValidCode) {
+      throw new UnauthorizedException('Código de verificação inválido');
+    }
     await this.redis.deleteKeys(ipKey, accountKey);
 
     const user = await this.prisma.user.findUnique({

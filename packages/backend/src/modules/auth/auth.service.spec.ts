@@ -37,6 +37,7 @@ describe('AuthService', () => {
   let assignFreePlan: MockFn;
   let redis: {
     claimOnce: MockFn;
+    release: MockFn;
     getCounter: MockFn;
     incrementCounter: MockFn;
     deleteKeys: MockFn;
@@ -62,6 +63,7 @@ describe('AuthService', () => {
     assignFreePlan = jest.fn();
     redis = {
       claimOnce: jest.fn().mockResolvedValue(true),
+      release: jest.fn().mockResolvedValue(undefined),
       getCounter: jest.fn().mockResolvedValue(0),
       incrementCounter: jest.fn().mockResolvedValue(1),
       deleteKeys: jest.fn(),
@@ -446,11 +448,45 @@ describe('AuthService', () => {
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
+    it('pendingToken já resgatado é recusado ANTES de verifyCode: não gasta outro código de backup', async () => {
+      redis.claimOnce.mockResolvedValue(false);
+
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', 'abcd-1234')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(twoFactorService.verifyCode).not.toHaveBeenCalled();
+    });
+
     it('código errado não gasta o pendingToken (digitar errado não obriga a refazer o login)', async () => {
       twoFactorService.verifyCode.mockResolvedValue(false);
 
       await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow();
-      expect(redis.claimOnce).not.toHaveBeenCalled();
+      expect(redis.release).toHaveBeenCalledWith(
+        expect.stringMatching(/^auth:2fa-pending:[0-9a-f]{64}$/),
+      );
+    });
+
+    it('verifyCode que lança também devolve a reserva do pendingToken', async () => {
+      twoFactorService.verifyCode.mockRejectedValue(new Error('db fora'));
+
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow(
+        'db fora',
+      );
+      expect(redis.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('código certo mantém a reserva (não chama release)', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(true);
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'user@example.com',
+        emailVerifiedAt: new Date(),
+        role: 'USER',
+        name: 'User',
+      });
+
+      await service.completeTwoFactorLogin('signed.jwt.token', '123456');
+      expect(redis.release).not.toHaveBeenCalled();
     });
 
     describe('limite de tentativas do código (#809)', () => {
