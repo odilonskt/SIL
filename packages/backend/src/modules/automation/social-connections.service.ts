@@ -15,6 +15,10 @@ import { SocialPlatform } from '../../../generated/prisma/client';
 // Credencial gravada (cifrada) na conexão de WhatsApp em envio assistido: nada a guardar (#176).
 const ASSISTED_CREDENTIAL = '{}';
 
+// Aqui o Telegram e o Discord são sempre credencial do próprio usuário (bot ou webhook próprio): só com
+// `Plan.allowOwnBot` (BR-CHAN-020). A conexão pelo bot da plataforma tem rota própria.
+const OWN_BOT_PLATFORMS: ReadonlySet<SocialPlatform> = new Set(['TELEGRAM', 'DISCORD']);
+
 const CONNECTION_SUMMARY_SELECT = {
   id: true,
   platform: true,
@@ -62,6 +66,9 @@ export class SocialConnectionsService {
     }
     // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
     await this.planAccess.assertCanUsePlatform(userId, dto.platform);
+    if (OWN_BOT_PLATFORMS.has(dto.platform)) {
+      await this.planAccess.assertCanUseOwnBot(userId);
+    }
     // Envio assistido (#176): sem credencial. Grava `{}` cifrado e descarta o que vier, para o `dispatch` (que sempre
     // descriptografa) ter um JSON válido e nenhum segredo ficar guardado à toa.
     const credential =
@@ -109,6 +116,16 @@ export class SocialConnectionsService {
   }
 
   async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
+    // Trocar o token/webhook de um bot próprio é o mesmo recurso do plano; renomear ou desativar não é.
+    if (dto.credential !== undefined) {
+      const current = await this.prisma.socialConnection.findFirst({
+        where: { id, userId },
+        select: { platform: true },
+      });
+      if (current && OWN_BOT_PLATFORMS.has(current.platform)) {
+        await this.planAccess.assertCanUseOwnBot(userId);
+      }
+    }
     await this.prisma.$transaction(async (tx) => {
       await updateOwned(tx.socialConnection, {
         id,

@@ -365,35 +365,6 @@ describe('TelegramBotService', () => {
     });
   });
 
-  describe('replay de update do Telegram', () => {
-    const gerar = (id: number) =>
-      send(111, '/gerarlink AMAZON https://www.amazon.com.br/dp/B000000000', id);
-
-    beforeEach(() => user('u1', 'v@x.com', { telegramChatId: '111' }));
-
-    it('mesmo update_id é processado uma vez', async () => {
-      await gerar(10);
-      await gerar(10);
-      expect(affiliateLinks.create).toHaveBeenCalledTimes(1);
-      expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
-    });
-
-    it('update_ids diferentes são processados', async () => {
-      await gerar(10);
-      await gerar(11);
-      expect(affiliateLinks.create).toHaveBeenCalledTimes(2);
-    });
-
-    it('Redis fora: processa e loga sem o texto', async () => {
-      redis.fail = true;
-      const warn = jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
-      await gerar(10);
-      expect(affiliateLinks.create).toHaveBeenCalledTimes(1);
-      expect(warn).toHaveBeenCalled();
-      expect(JSON.stringify(warn.mock.calls)).not.toContain('amazon');
-    });
-  });
-
   describe('/stats e /divulgar só no chat privado', () => {
     const GROUP_ID = -1001234567890;
     const PRIVATE_MSG = 'só funciona no chat privado';

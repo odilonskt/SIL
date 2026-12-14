@@ -78,7 +78,8 @@ const eslintConfig = [
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'react/no-array-index-key': 'warn',
-      'react/no-danger': 'warn',
+      // HTML cru só nos dois arquivos liberados no override abaixo (#812).
+      'react/no-danger': 'error',
       'react/no-deprecated': 'error',
       'react/no-string-refs': 'error',
       '@typescript-eslint/explicit-function-return-type': [
@@ -240,6 +241,14 @@ const eslintConfig = [
           // eslint-plugin-sonarjs version; disable rather than let it take
           // down the whole lint run.
           'sonarjs/assertions-in-tests': 'off',
+        },
+      },
+      {
+        // Únicos usos de dangerouslySetInnerHTML: JSON-LD escapado por
+        // `jsonLdScript` e o CSS de cores internas do gráfico (#812).
+        files: ['src/components/seo/json-ld-script.tsx', 'src/components/ui/chart.tsx'],
+        rules: {
+          'react/no-danger': 'off',
         },
       },
       {
