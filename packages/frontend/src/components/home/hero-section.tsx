@@ -16,6 +16,7 @@ export async function HeroSection() {
   const t = await getTranslations("Hero");
   const show = await getTranslations("Showcase");
   const nav = await getTranslations("Nav");
+  const plans = await getTranslations("Plans");
   const guarantees = ["official", "noCard", "metrics"] as const;
   const items = SHOWCASE_OFFERS.map((offer) => ({
     id: offer.id,
@@ -63,6 +64,14 @@ export async function HeroSection() {
                 {t("ctaSecondary")}
               </Link>
             </div>
+            <p className="mt-4 text-sm">
+              <Link
+                href="/#planos"
+                className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                {plans("seeAll")}
+              </Link>
+            </p>
           </div>
 
           <div className="min-w-0">

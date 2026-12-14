@@ -43,6 +43,8 @@ export async function expandShortLink(url: URL): Promise<URL> {
     const response = await fetchWithTimeout(current.toString(), {
       method: 'GET',
       redirect: 'manual',
+      // Host vindo do usuário (lista exata): transporte que valida o IP na conexão e nunca segue redirect (#808).
+      egress: 'public-only',
     }).catch(() => {
       throw new BadRequestException(CANT_OPEN);
     });

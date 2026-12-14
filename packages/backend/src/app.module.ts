@@ -37,6 +37,7 @@ import { globalExceptionFilterProviders } from './modules/shared/filters/global-
 import { SupportModule } from './modules/support/support.module';
 import { TelegramBotModule } from './modules/telegram-bot/telegram-bot.module';
 import { UsersModule } from './modules/users/users.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { validateEnv } from './config/env.schema';
 import { THROTTLER_ERROR_MESSAGE } from './config/throttler-message';
 
@@ -124,6 +125,7 @@ import { THROTTLER_ERROR_MESSAGE } from './config/throttler-message';
     SupportModule,
     NotificationsModule,
     UsersModule,
+    AdminModule,
     LegalModule,
     TelegramBotModule,
     DiscordBotModule,
