@@ -50,6 +50,8 @@ variable "app_secret_keys" {
     "DISCORD_APPLICATION_ID", "DISCORD_BOT_TOKEN", "DISCORD_PUBLIC_KEY", "DISCORD_WEBHOOK_URL",
     "TIKTOK_SHOP_APP_KEY", "TIKTOK_SHOP_APP_SECRET",
     "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM",
+    # Obrigatório em produção desde o upload de imagem do canvas: sem ele o backend não sobe.
+    "CANVAS_UPLOAD_URL_SECRET",
   ]
 }
 
