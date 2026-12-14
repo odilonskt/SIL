@@ -159,6 +159,12 @@ o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. R
 
 Branch protection recomendada: [../.github/BRANCH_PROTECTION.md](../.github/BRANCH_PROTECTION.md).
 
+## Templates de issue e PR
+
+Issues usam os formulários em `.github/ISSUE_TEMPLATE/` (`feature.yml`, `bug.yml`, `chore.yml`; `ai-task.yml` segue disponível).
+Todos pedem versão, área, BR-, critérios de aceite, "Como validar" (obrigatório), validação de entrada, segurança e, se
+chamar modelo, tratamento de IA. O PR espelha isso em "Validação e segurança" (`.github/pull_request_template.md`).
+
 ## Tarefas por IA: issue = spec = PR
 
 > **Desativado:** o workflow `ai-task.yml` (e o `ai-comment.yml`, resposta a `@claude` no PR) foi removido do CI/CD, que passou a usar só o Gemini, que não faz tarefa por issue. O texto abaixo descreve o fluxo antigo; o histórico do git guarda os arquivos.

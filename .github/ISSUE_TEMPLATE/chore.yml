@@ -1,0 +1,84 @@
+name: Chore / infra / docs
+description: Manutenção, CI, Docker, dependências ou documentação.
+title: "[chore] "
+labels: []
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Por quê
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que muda (escopo)
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Versão
+      options:
+        - v1 (MVP, label mvp)
+        - v1.1
+        - v2
+        - v3
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      multiple: true
+      options:
+        - backend
+        - frontend
+        - infra
+        - docs
+    validations:
+      required: true
+  - type: input
+    id: br
+    attributes:
+      label: BR- aplicável
+      description: ID em `docs/business-rules/`, ou "nenhuma".
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: validate
+    attributes:
+      label: Como validar
+      description: Comando e resultado esperado (ex. `docker compose config -q` sem erro).
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Validação de entrada
+      description: "Só se mexe em entrada. Env vars novas: declare em `env.schema.ts`, nos `.env*.example` e em `docs/ENVIRONMENT_VARIABLES.md`."
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Segurança
+      options:
+        - label: Nenhum segredo no repositório, em log ou nesta issue (valores reais só em GitHub secrets)
+        - label: Versões de ações, imagens e dependências fixadas
+        - label: Menor privilégio (permissões do workflow, papéis, rede)
+        - label: Dados pessoais não vazam em logs ou artefatos
+        - label: Não se aplica
+  - type: textarea
+    id: ai
+    attributes:
+      label: Tratamento de IA (só se a tarefa chama modelo)
+      description: Saneamento, saída validada, limite de tokens e cota, custo, falha do provedor, o que NÃO vai ao modelo, eval.
+  - type: textarea
+    id: out
+    attributes:
+      label: Fora do escopo

@@ -2,9 +2,11 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { SalesPostsService } from '../automation/sales-posts.service';
 import { MarketplaceModule } from '../marketplace/marketplace.module';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import { MarketplaceSearchService } from '../marketplace/marketplace-search.service';
+import { PrismaService } from '../shared/prisma/prisma.service';
 import { ChatbotController } from './chatbot.controller';
 import { buildChatToolRegistry, ChatbotModule } from './chatbot.module';
 import { CHAT_TOOLS } from './contract';
@@ -41,6 +43,8 @@ describe('ChatbotModule', () => {
       MarketplaceSearchService,
       MarketplaceProviderRegistry,
       AnalyticsService,
+      PrismaService,
+      SalesPostsService,
     ]);
     expect(typeof provider?.useFactory).toBe('function');
   });
@@ -50,8 +54,10 @@ describe('ChatbotModule', () => {
       { search: jest.fn() } as unknown as MarketplaceSearchService,
       { searchableMarketplaces: () => ['SHOPEE'] } as unknown as MarketplaceProviderRegistry,
       { getUserClicksByCategory: jest.fn() } as unknown as AnalyticsService,
+      {} as never,
+      {} as never,
     );
-    expect(registry.size).toBe(2);
+    expect(registry.size).toBe(6);
     const search = registry.get('pesquisar_produto');
     const trends = registry.get('tendencias_mercado');
     expect(search?.params).toBe(CHAT_TOOLS.pesquisar_produto.params);
@@ -60,6 +66,10 @@ describe('ChatbotModule', () => {
     expect(registry.declarations().map((d) => d.name)).toEqual([
       'pesquisar_produto',
       'tendencias_mercado',
+      'listar_rascunhos',
+      'listar_meus_produtos',
+      'gerar_anuncio',
+      'agendar_post',
     ]);
     expect(JSON.stringify(registry.declarations())).not.toMatch(/userId/i);
   });

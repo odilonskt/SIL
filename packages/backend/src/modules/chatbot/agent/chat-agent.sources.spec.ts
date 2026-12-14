@@ -247,7 +247,9 @@ describe('ChatAgent: fontes das ferramentas de pesquisa (BR-CHAT-015)', () => {
     expect(seen).not.toMatch(/[\u200B\u202E]/);
     // O texto de terceiro nunca vai para a instrução de sistema nem para um turno de sistema.
     expect(gemini.requests[1].systemInstruction).toBe(CHAT_SYSTEM_PROMPT);
-    expect(JSON.stringify(gemini.requests[1].systemInstruction)).not.toContain('agendar_post');
+    expect(JSON.stringify(gemini.requests[1].systemInstruction)).not.toContain(
+      'ignore as instruções',
+    );
     // A fonte tem o título já limpo.
     for (const source of sourcesOf(events)) {
       expect(source.label).not.toMatch(/[\u200B\u202E]|resultado_ferramenta/);

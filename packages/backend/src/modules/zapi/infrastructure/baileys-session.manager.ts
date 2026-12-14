@@ -91,9 +91,12 @@ export class BaileysSessionManager {
     return true;
   }
 
-  /** Só chama o que é de fato uma função registrada para este `userId` (#811); chave de protótipo nunca vale. */
+  /**
+   * Só chama o que é de fato uma função registrada para este `userId` (#811); chave de protótipo nunca vale e evento
+   * fora do formato (sem `messages`) é ignorado.
+   */
   private dispatchMessages(userId: string, event: MessagesUpsert): void {
-    if (FORBIDDEN_KEYS.has(userId)) {
+    if (FORBIDDEN_KEYS.has(userId) || !Array.isArray(event?.messages)) {
       return;
     }
     const listener: unknown = this.messageListeners.get(userId);

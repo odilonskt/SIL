@@ -250,7 +250,9 @@ describe('SocialConnectionsService.delete (#70)', () => {
         json({ result: { status: 'administrator' } }),
       ]);
       await result;
-      expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=-1001&user_id=99');
+      const calls = fetchMock.mock.calls;
+      expect(calls[1]).toBeDefined();
+      expect(calls[1][0]).toContain('getChatMember?chat_id=-1001&user_id=99');
     });
 
     it('admin de canal sem can_post_messages: recusa sem gravar', async () => {
@@ -287,13 +289,15 @@ describe('SocialConnectionsService.delete (#70)', () => {
         json({ result: { status: 'creator' } }),
       ]);
       await result;
-      expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=%40meucanal&user_id=99');
+      const calls = fetchMock.mock.calls;
+      expect(calls[1][0]).toContain('getChatMember?chat_id=%40meucanal&user_id=99');
     });
 
     it('chat privado: só confere que o bot alcança o chat (getChat)', async () => {
       const { result, fetchMock } = await run('555', [me, json({ result: { id: 555 } })]);
       await result;
-      expect(fetchMock.mock.calls[1][0]).toContain('getChat?chat_id=555');
+      const calls = fetchMock.mock.calls;
+      expect(calls[1][0]).toContain('getChat?chat_id=555');
     });
   });
 });

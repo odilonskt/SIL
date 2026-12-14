@@ -18,6 +18,58 @@ const base = {
 };
 
 describe('validateEnv', () => {
+  describe('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS', () => {
+    it('vazia vira undefined e curta é recusada', () => {
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBeUndefined();
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
+      );
+    });
+  });
+
+  describe('CREDENTIAL_ENCRYPTION_KEY', () => {
+    it.each([undefined, ''])('ausente (%j) em produção falha citando a variável', (value) => {
+      const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };
+      if (value === undefined) delete env.CREDENTIAL_ENCRYPTION_KEY;
+      else env.CREDENTIAL_ENCRYPTION_KEY = value;
+      expect(() => validateEnv(env)).toThrow(/CREDENTIAL_ENCRYPTION_KEY/);
+    });
+    it('ausente ou vazia fora de produção é aceita', () => {
+      const env: Record<string, unknown> = { ...base, CREDENTIAL_ENCRYPTION_KEY: '' };
+      expect(validateEnv(env).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+    });
+    it('com menos de 32 caracteres falha, mesmo fora de produção', () => {
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY/,
+      );
+    });
+    it('o erro não vaza o valor da chave', () => {
+      const secret = 'curta-secreta';
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: secret })).toThrow(
+        expect.objectContaining({ message: expect.not.stringContaining(secret) }),
+      );
+    });
+  });
+
+  describe('LOG_PII_HMAC_KEY', () => {
+    it('ausente em produção falha o boot citando a variável', () => {
+      const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };
+      delete env.LOG_PII_HMAC_KEY;
+      expect(() => validateEnv(env)).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('ausente fora de produção é aceita (sem valor padrão)', () => {
+      const env: Record<string, unknown> = { ...base };
+      delete env.LOG_PII_HMAC_KEY;
+      expect(validateEnv(env).LOG_PII_HMAC_KEY).toBeUndefined();
+    });
+    it('com menos de 32 caracteres falha, mesmo fora de produção', () => {
+      expect(() => validateEnv({ ...base, LOG_PII_HMAC_KEY: 'curta' })).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+  });
+
   describe('NODE_ENV', () => {
     it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
       const withoutNodeEnv: Record<string, unknown> = { ...base };
@@ -134,6 +186,18 @@ describe('validateEnv', () => {
       expect(validateEnv({ ...base }).CHATBOT_ENABLED).toBe(false);
       expect(validateEnv({ ...base, CHATBOT_ENABLED: 'true' }).CHATBOT_ENABLED).toBe(true);
       expect(() => validateEnv({ ...base, CHATBOT_ENABLED: 'sim' })).toThrow(/CHATBOT_ENABLED/);
+    });
+    it('CHATBOT_PAGE_READ_ENABLED é false por padrão e aceita true', () => {
+      expect(validateEnv({ ...base }).CHATBOT_PAGE_READ_ENABLED).toBe(false);
+      expect(
+        validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: '' }).CHATBOT_PAGE_READ_ENABLED,
+      ).toBe(false);
+      expect(
+        validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: 'true' }).CHATBOT_PAGE_READ_ENABLED,
+      ).toBe(true);
+      expect(() => validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: 'sim' })).toThrow(
+        /CHATBOT_PAGE_READ_ENABLED/,
+      );
     });
     it('chaves opcionais ausentes ou vazias ficam undefined', () => {
       const env = validateEnv({ ...base, CHAT_USER_MAX_PER_DAY: '' });

@@ -6,6 +6,11 @@ import { renderWithIntl } from "@/test-utils/intl";
 
 import DashboardPage from "./page";
 
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: jest.fn() }),
+  usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+}));
 jest.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { name: "Ana Souza" } }),
 }));

@@ -70,7 +70,7 @@ export async function SiteFooter() {
           ))}
         </div>
 
-        <div className="border-t border-border py-6 text-sm text-muted-foreground">
+        <div className="border-t border-border py-6 text-sm text-muted-foreground max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]">
           <p>{t("rights", { year: new Date().getFullYear(), brand: nav("brand") })}</p>
         </div>
       </div>

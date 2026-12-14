@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   ForbiddenException,
@@ -20,6 +21,7 @@ import { ProductCheckService } from './product-check.service';
 import { lockUserPublishing, PublishGuardService } from './publish-guard.service';
 import { SalesPostDispatchQueueService } from './queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from './retryable-dispatch.error';
+import { assertScheduleWithinBounds } from './schedule-window';
 import { aggregatePostStatus, assertValidSalesPostTransition } from './sales-post-transitions';
 
 // Alvo cuja conexão foi removida (#70): `connection` vem nula, mas a API segue devolvendo o objeto (as telas leem
@@ -139,6 +141,15 @@ const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
 const TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE = 'Texto acima do limite de caracteres do canal';
 
 // 404 de quem chega depois, ou perde a corrida, ao aprovar ou rejeitar um post que já saiu de DRAFT.
+/** Só dá para desfazer um agendamento com pelo menos 60 s de folga. */
+const CANCEL_MIN_LEAD_MS = 60_000;
+
+export interface ScheduledPostView {
+  id: string;
+  status: SalesPostStatus;
+  scheduledAt: Date | null;
+}
+
 const POST_ALREADY_HANDLED_MESSAGE = 'Este post já foi aprovado, rejeitado ou enviado';
 
 @Injectable()
@@ -221,13 +232,61 @@ export class SalesPostsService {
   }
 
   /**
+   * Rascunho do chat (BR-CHAT-014): só `DRAFT`, sem alvos, sem cota nem fila; o link e o aviso de afiliado entram no
+   * texto final pelo `affiliateLinkId` (BR-PUB-010). Idempotente por link: repetir devolve o DRAFT aberto do chat
+   * (sem acumular). "Do chat" = chave `chat-draft:<link>[:<id>]`, sem campanha e sem alvos: um DRAFT do composer ou de
+   * campanha do mesmo link nunca é devolvido. Leitura + criação sob a trava por usuário (`lockUserPublishing`), então
+   * duas chamadas concorrentes não duplicam; cada rascunho leva chave própria (sufixo), logo não há P2002 nem chave
+   * presa a um post que já saiu de DRAFT.
+   */
+  async createChatDraft(
+    userId: string,
+    input: { message: string; affiliateLinkId: string },
+  ): Promise<{ id: string; message: string; created: boolean }> {
+    await this.planAccess.assertUserActive(userId);
+    await this.assertAffiliateLinkUsable(userId, input.affiliateLinkId);
+
+    const keyPrefix = `chat-draft:${input.affiliateLinkId}`;
+    const select = { id: true, message: true } as const;
+    return this.prisma.$transaction(async (tx) => {
+      await lockUserPublishing(tx, userId);
+      const open = await tx.salesPost.findFirst({
+        where: {
+          userId,
+          affiliateLinkId: input.affiliateLinkId,
+          status: 'DRAFT',
+          campaignId: null,
+          targets: { none: {} },
+          idempotencyKey: { startsWith: keyPrefix },
+        },
+        orderBy: { createdAt: 'desc' },
+        select,
+      });
+      if (open) return { ...open, created: false };
+      const row = await tx.salesPost.create({
+        data: {
+          userId,
+          message: input.message,
+          affiliateLinkId: input.affiliateLinkId,
+          status: 'DRAFT',
+          idempotencyKey: `${keyPrefix}:${randomUUID()}`,
+        },
+        select,
+      });
+      return { ...row, created: true };
+    });
+  }
+
+  /**
    * Se o enfileiramento falhar (ex.: Redis fora do ar), o post já está SCHEDULED no banco e ficaria assim para
    * sempre, sem nenhum job para enviá-lo (#60). Fecha como FAILED, com o motivo, e devolve um erro claro: o
    * usuário vê que não saiu e pode tentar de novo. O erro original só vai para o log.
    */
-  private async enqueueOrFail(salesPostId: string): Promise<void> {
+  private async enqueueOrFail(salesPostId: string, runAt?: Date): Promise<void> {
     try {
-      await this.dispatchQueue.enqueue(salesPostId);
+      await (runAt
+        ? this.dispatchQueue.enqueue(salesPostId, runAt)
+        : this.dispatchQueue.enqueue(salesPostId));
     } catch (error) {
       this.logger.error(
         `sales post ${salesPostId}: falha ao enfileirar o envio: ${error instanceof Error ? error.message : String(error)}`,
@@ -254,9 +313,30 @@ export class SalesPostsService {
     }
   }
 
-  async findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
+  async findAll(
+    userId: string,
+    status?: SalesPostStatus,
+    limit = DEFAULT_POSTS_LIMIT,
+    connectionId?: string,
+    platform?: SocialPlatform,
+  ) {
     const posts = await this.prisma.salesPost.findMany({
-      where: { userId, ...(status ? { status } : {}) },
+      // O escopo entra no `where`, antes do `take`: posts de outros canais não escondem os da plataforma.
+      where: {
+        userId,
+        ...(status ? { status } : {}),
+        ...(connectionId || platform
+          ? {
+              targets: {
+                some: {
+                  ...(connectionId ? { connectionId } : {}),
+                  // `platform` do alvo cobre a conexão removida (connectionId nulo, #70).
+                  ...(platform ? { OR: [{ connection: { platform } }, { platform }] } : {}),
+                },
+              },
+            }
+          : {}),
+      },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
       take: Math.min(Math.max(1, limit), DEFAULT_POSTS_LIMIT),
@@ -424,6 +504,181 @@ export class SalesPostsService {
     await this.enqueueOrFail(id);
 
     return this.findOne(userId, id);
+  }
+
+  /**
+   * Agenda um rascunho para `scheduledAt` (chat, BR-CHAT-016): mesmas checagens do `approve` (dono, plano, plataformas,
+   * cota, conexões, cupom) mais cadência e teto diário avaliados em `scheduledAt`. CAS em DRAFT; o job entra com
+   * `runAt`. Repetir com o mesmo `scheduledAt` num post já SCHEDULED devolve sucesso e garante o job de despacho
+   * (o `enqueue` mantém o job existente). `commitRef` (opcional) é a identidade de quem agenda, gravada em
+   * `idempotencyKey` no mesmo CAS: com ela, só o replay do mesmo agendador conta como sucesso.
+   */
+  async scheduleDraft(
+    userId: string,
+    id: string,
+    scheduledAt: Date,
+    commitRef?: string,
+  ): Promise<ScheduledPostView> {
+    await this.planAccess.assertUserActive(userId);
+    const post = await this.prisma.salesPost.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        message: true,
+        status: true,
+        scheduledAt: true,
+        idempotencyKey: true,
+        affiliateLinkId: true,
+        targets: { select: { connectionId: true, message: true } },
+      },
+    });
+    if (!post) {
+      throw new NotFoundException('Post não encontrado');
+    }
+    if (
+      post.status === 'SCHEDULED' &&
+      post.scheduledAt?.getTime() === scheduledAt.getTime() &&
+      (commitRef === undefined || post.idempotencyKey === commitRef)
+    ) {
+      // O commit pode ter saído sem o job (queda entre a transação e o enqueue): repõe antes de confirmar.
+      await this.enqueueOrFail(id, post.scheduledAt);
+      return { id: post.id, status: 'SCHEDULED', scheduledAt: post.scheduledAt };
+    }
+    if (post.status !== 'DRAFT') {
+      throw this.conflict('SALES_POST_NOT_DRAFT', POST_ALREADY_HANDLED_MESSAGE);
+    }
+    assertScheduleWithinBounds(scheduledAt);
+
+    const connections = await this.prisma.socialConnection.findMany({
+      where: {
+        id: { in: post.targets.map((target) => target.connectionId).filter(Boolean) },
+        userId,
+        isActive: true,
+      },
+      select: { id: true, label: true, platform: true },
+    });
+    if (connections.length !== post.targets.length) {
+      throw new ForbiddenException(
+        'Uma ou mais conexões deste post foram desativadas ou não pertencem mais a você',
+      );
+    }
+    await this.planAccess.assertCanUsePlatforms(
+      userId,
+      connections.map((connection) => connection.platform),
+    );
+    await this.assertCouponStillValid(userId, post);
+
+    await this.prisma.$transaction(async (tx) => {
+      await lockUserPublishing(tx, userId);
+      await this.planAccess.assertCanPublish(userId, tx);
+      const pacing = await this.planAccess.getChannelPacing(userId);
+      await this.publishGuard.assertCadence(tx, {
+        userId,
+        targets: connections,
+        when: scheduledAt,
+        minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+      });
+      await this.publishGuard.assertDailyCap(tx, {
+        userId,
+        targets: connections,
+        when: scheduledAt,
+        maxPostsPerDay: pacing.maxPostsPerDay,
+        includeLater: true,
+      });
+      const { count } = await tx.salesPost.updateMany({
+        where: { id, userId, status: 'DRAFT' },
+        data: {
+          status: 'SCHEDULED',
+          scheduledAt,
+          ...(commitRef ? { idempotencyKey: commitRef } : {}),
+        },
+      });
+      if (count !== 1) {
+        throw this.conflict('SALES_POST_NOT_DRAFT', POST_ALREADY_HANDLED_MESSAGE);
+      }
+      await tx.salesPostTarget.updateMany({
+        where: { salesPostId: id, status: 'DRAFT' },
+        data: { status: 'SCHEDULED' },
+      });
+      await tx.auditLog.create({
+        data: { action: 'SALES_POST_APPROVED', entity: 'SalesPost', entityId: id, userId },
+      });
+    });
+
+    await this.enqueueOrFail(id, scheduledAt);
+    return { id, status: 'SCHEDULED', scheduledAt };
+  }
+
+  /**
+   * Desfaz um agendamento (SCHEDULED -> CANCELED) enquanto nenhum alvo foi reivindicado ou enviado e faltam pelo menos
+   * 60 s. CAS no próprio `updateMany`; depois remove o job (best effort: o dispatch ignora post não SCHEDULED).
+   */
+  async cancelScheduled(userId: string, id: string): Promise<ScheduledPostView> {
+    const post = await this.prisma.salesPost.findFirst({
+      where: { id, userId },
+      select: { id: true, status: true, scheduledAt: true },
+    });
+    if (!post) {
+      throw new NotFoundException('Post não encontrado');
+    }
+    assertValidSalesPostTransition(post.status, 'CANCELED');
+    if (post.status !== 'SCHEDULED') {
+      throw this.conflict('SALES_POST_NOT_CANCELABLE', 'Este post não está agendado');
+    }
+    const cutoff = new Date(Date.now() + CANCEL_MIN_LEAD_MS);
+    if (!post.scheduledAt || post.scheduledAt < cutoff) {
+      throw this.conflict(
+        'SALES_POST_CANCEL_TOO_LATE',
+        'Faltam menos de 60 segundos para o envio: não dá mais para cancelar',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.salesPost.updateMany({
+        where: {
+          id,
+          userId,
+          status: 'SCHEDULED',
+          scheduledAt: { gte: cutoff },
+          targets: {
+            none: {
+              OR: [
+                { claimedAt: { not: null } },
+                { sentAt: { not: null } },
+                { status: { notIn: ['SCHEDULED', 'CANCELED'] } },
+              ],
+            },
+          },
+        },
+        data: { status: 'CANCELED' },
+      });
+      if (count !== 1) {
+        throw this.conflict(
+          'SALES_POST_NOT_CANCELABLE',
+          'O envio já começou ou terminou: não dá mais para cancelar',
+        );
+      }
+      await tx.salesPostTarget.updateMany({
+        where: { salesPostId: id, status: 'SCHEDULED' },
+        data: { status: 'CANCELED' },
+      });
+      await tx.auditLog.create({
+        data: { action: 'SALES_POST_CANCELED', entity: 'SalesPost', entityId: id, userId },
+      });
+    });
+
+    try {
+      await this.dispatchQueue.remove(id);
+    } catch (error) {
+      this.logger.warn(
+        `sales post ${id}: cancelado, mas não removeu o job: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    return { id, status: 'CANCELED', scheduledAt: post.scheduledAt };
+  }
+
+  private conflict(code: string, message: string): ConflictException {
+    return new ConflictException({ statusCode: 409, error: 'Conflict', code, message });
   }
 
   async reject(userId: string, id: string) {

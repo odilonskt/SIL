@@ -39,3 +39,22 @@ export const CHAT_LIST_MAX_PAGE_SIZE = 50;
 export const CHAT_TITLE_MAX_LENGTH = 80;
 /** Comentário SSE de manutenção da conexão (proxies fecham conexão parada). */
 export const CHAT_SSE_PING_INTERVAL_MS = 15_000;
+
+/**
+ * Ações do chat que mudam algo (BR-CHAT-016/017/018): técnico, não comercial; a confirmar pelo dono. Cota por plano
+ * segue em BR-CHAT-008 (aberta).
+ */
+/** Quanto tempo a ação fica aguardando a confirmação do usuário. */
+export const CHAT_ACTION_TTL_MS = 30 * 60_000;
+/** Ações PENDING não expiradas por usuário; a proposta acima disso é recusada. */
+export const CHAT_ACTION_MAX_PENDING = 5;
+/** Confirmações por usuário por dia (UTC), em contador Redis que falha fechado. */
+export const CHAT_ACTION_MAX_CONFIRMS_PER_DAY = 20;
+/** Desfazer só até esta folga antes do `scheduledAt` (igual ao `cancelScheduled`). */
+export const CHAT_ACTION_UNDO_LEAD_MS = 60_000;
+/** CONFIRMING mais velho que isso é considerado preso (processo caiu) e pode ser retomado. */
+export const CHAT_ACTION_CONFIRMING_STALE_MS = 60_000;
+/** Itens devolvidos pelas ferramentas de leitura de rascunhos e produtos. */
+export const CHAT_LIST_TOOL_MAX_ITEMS = 10;
+/** Prévia do texto de um post nas listas e no resumo da ação. */
+export const CHAT_POST_PREVIEW_MAX_CHARS = 160;

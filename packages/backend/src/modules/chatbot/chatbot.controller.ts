@@ -13,9 +13,11 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ParseUUIDPipe } from '../shared/validation/parse-uuid.pipe';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { ChatActionsService } from './actions/chat-actions.service';
 import { ChatbotEnabledGuard } from './chatbot-enabled.guard';
 import {
   ChatbotService,
@@ -23,18 +25,28 @@ import {
   type ConversationView,
   type Page,
 } from './chatbot.service';
-import { CHAT_SSE_PING_INTERVAL_MS, chatStreamEventSchema } from './contract';
+import {
+  CHAT_SSE_PING_INTERVAL_MS,
+  chatActionViewSchema,
+  chatStreamEventSchema,
+  type ChatActionView,
+} from './contract';
 import { ChatConversationParamDto, ListChatQueryDto } from './dto/list-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 
 /** Tetos por IP além da cota técnica por usuário (que é a proteção de custo). */
 const SEND_THROTTLE = { limit: 20, ttl: 60_000 };
+/** Confirmar, cancelar e desfazer mudam estado (e agendam envio): teto por IP além da cota diária por usuário. */
+const ACTION_THROTTLE = { limit: 20, ttl: 60_000 };
 
 @ApiTags('chatbot')
 @UseGuards(ChatbotEnabledGuard)
 @Controller('chatbot')
 export class ChatbotController {
-  constructor(private readonly service: ChatbotService) {}
+  constructor(
+    private readonly service: ChatbotService,
+    private readonly actions: ChatActionsService,
+  ) {}
 
   @Post('messages')
   @Throttle({ default: SEND_THROTTLE })
@@ -112,5 +124,62 @@ export class ChatbotController {
     @Param() params: ChatConversationParamDto,
   ): Promise<void> {
     return this.service.deleteConversation(user.userId, params.id);
+  }
+
+  @Get('actions/:id')
+  @ApiOperation({
+    summary: 'Resumo de uma ação proposta pelo chat, montado no servidor (nunca texto do modelo)',
+    description: 'Erros: 404 CHAT_ACTION_NOT_FOUND (inclui ação de outro usuário).',
+  })
+  async getAction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<ChatActionView> {
+    return chatActionViewSchema.parse(await this.actions.get(user.userId, id));
+  }
+
+  @Post('actions/:id/confirm')
+  @Throttle({ default: ACTION_THROTTLE })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Confirma a ação (idempotente): agenda o post. Só o usuário confirma; o modelo não.',
+    description:
+      'Erros: 404 CHAT_ACTION_NOT_FOUND, 410 CHAT_ACTION_EXPIRED, 409 CHAT_ACTION_IN_PROGRESS / CHAT_ACTION_NOT_PENDING, 422 CHAT_ACTION_STALE / CHAT_ACTION_QUIET_HOURS, 429 CHAT_ACTION_DAILY_LIMIT / CADENCE_TOO_SOON / DAILY_CAP_REACHED, 403 (plano, conta ou conexões), 503 CHAT_QUOTA_UNAVAILABLE (Redis fora, nega).',
+  })
+  async confirmAction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<ChatActionView> {
+    return chatActionViewSchema.parse(await this.actions.confirm(user.userId, id));
+  }
+
+  @Post('actions/:id/cancel')
+  @Throttle({ default: ACTION_THROTTLE })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Cancela uma ação ainda aguardando confirmação',
+    description:
+      'Erros: 404 CHAT_ACTION_NOT_FOUND, 410 CHAT_ACTION_EXPIRED, 409 CHAT_ACTION_NOT_PENDING (já confirmada).',
+  })
+  async cancelAction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<ChatActionView> {
+    return chatActionViewSchema.parse(await this.actions.cancel(user.userId, id));
+  }
+
+  @Post('actions/:id/undo')
+  @Throttle({ default: ACTION_THROTTLE })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Desfaz uma ação confirmada, só antes do despacho (até 60 s antes do envio)',
+    description:
+      'Erros: 404 CHAT_ACTION_NOT_FOUND, 409 CHAT_ACTION_NOT_UNDOABLE (envio já começou, faltam menos de 60 s ou ação não confirmada).',
+  })
+  async undoAction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<ChatActionView> {
+    return chatActionViewSchema.parse(await this.actions.undo(user.userId, id));
   }
 }

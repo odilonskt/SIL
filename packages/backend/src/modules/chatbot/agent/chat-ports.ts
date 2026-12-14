@@ -5,12 +5,32 @@ import type { ChatToolName } from '../contract';
  * este núcleo só conhece a porta. Classe abstrata = token de injeção do Nest.
  */
 export abstract class PendingActionStore {
-  /** Devolve o `actionId` (uuid). `userId` é o da sessão, nunca o do modelo. */
+  /**
+   * Devolve o `actionId` (uuid). `userId` é o da sessão, nunca o do modelo. Recusa prevista (post alheio, horário
+   * inválido, teto de pendentes) lança `PendingActionRefusedError`: a mensagem vai ao modelo como observação.
+   */
   abstract create(
     userId: string,
     tool: ChatToolName,
     params: Record<string, unknown>,
+    ctx?: PendingActionContext,
   ): Promise<string>;
+}
+
+/** Contexto de servidor da proposta (a conversa que originou a ação, para a trilha). */
+export interface PendingActionContext {
+  conversationId?: string;
+}
+
+/** Recusa esperada na proposta. `message` é pt-BR seguro (sem id, stack nem detalhe interno) e segue ao modelo. */
+export class PendingActionRefusedError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PendingActionRefusedError';
+  }
 }
 
 /** Uso de um passo (uma chamada ao modelo, incluindo a retentativa do cliente). Sem texto de prompt nem de resposta. */
@@ -49,8 +69,16 @@ export abstract class ChatQuotaGuard {
 export abstract class ChatGlobalBudget {
   /** Lança se o orçamento do dia acabou ou não pôde ser lido (falha fechada: erro nega). */
   abstract assertAvailable(): Promise<void>;
-  /** Soma o custo estimado (centavos) de um passo já feito. Falha aqui não derruba a execução. */
-  abstract addSpend(cents: number): Promise<void>;
+  /**
+   * Reserva `cents` (custo projetado do passo) ANTES de despachar o modelo, de forma atômica entre usuários: lança se
+   * a reserva estouraria o orçamento ou se o contador não pôde ser lido (falha fechada).
+   */
+  abstract reserve(cents: number): Promise<ChatBudgetReservation>;
+}
+
+/** Reserva do passo: `settle` troca o projetado pelo custo real (chamar uma vez; falha aqui não derruba a execução). */
+export interface ChatBudgetReservation {
+  settle(actualCents: number): Promise<void>;
 }
 
 /** Totais de uma execução, para o serviço gravar na linha do assistente (BR-CHAT-010). Sem texto. */

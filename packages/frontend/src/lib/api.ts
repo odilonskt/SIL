@@ -201,16 +201,21 @@ export interface ActivityPage {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
-export const getUserStats = async () => (await api.get<UserStats>("/analytics/stats")).data;
+/** Janela em dias aceita pelo backend; ausente = todo o período. */
+export type AnalyticsDays = 7 | 30 | 90;
+const daysParams = (days?: AnalyticsDays) => (days ? { params: { days } } : {});
 
-export const getClicksByMarketplace = async () =>
-  (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace")).data;
+export const getUserStats = async (days?: AnalyticsDays) =>
+  (await api.get<UserStats>("/analytics/stats", daysParams(days))).data;
+
+export const getClicksByMarketplace = async (days?: AnalyticsDays) =>
+  (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace", daysParams(days))).data;
 
 export const getClicksByCategory = async () =>
   (await api.get<ClicksByCategory[]>("/analytics/clicks-by-category")).data;
 
-export const getTopProducts = async () =>
-  (await api.get<TopProduct[]>("/analytics/top-products")).data;
+export const getTopProducts = async (days?: AnalyticsDays) =>
+  (await api.get<TopProduct[]>("/analytics/top-products", daysParams(days))).data;
 
 export const getChannelAnalytics = async (period: ChannelAnalyticsPeriod) =>
   (await api.get<ChannelAnalytics>("/analytics/channels", { params: { period } })).data;

@@ -1,15 +1,23 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../../shared/redis/redis.service';
-import { ChatGlobalBudget } from '../agent/chat-ports';
+import { ChatBudgetReservation, ChatGlobalBudget } from '../agent/chat-ports';
 import { resolveGlobalDailyBudgetCents } from '../agent/chat-run-limits';
 import { chatBudgetExhausted, chatUnavailable } from '../chat-errors';
 
 const BUDGET_TTL_SECONDS = 2 * 24 * 60 * 60;
 
+// KEYS[1] contador; ARGV: centavos, limite, TTL. 1 = reservou, 0 = estouraria o orçamento.
+const RESERVE_SCRIPT = `
+local spent = tonumber(redis.call('get', KEYS[1]) or '0')
+if spent + tonumber(ARGV[1]) > tonumber(ARGV[2]) then return 0 end
+redis.call('incrbyfloat', KEYS[1], ARGV[1])
+redis.call('expire', KEYS[1], ARGV[3], 'NX')
+return 1`;
+
 /**
  * Orçamento global diário do chat em Redis (UTC). Só age se `CHAT_GLOBAL_DAILY_COST_CENTS` estiver definida.
- * Leitura que falha fecha (503); somar gasto é melhor esforço, para não derrubar uma resposta já entregue.
+ * Leitura e reserva que falham fecham (503); acertar o custo real é melhor esforço, para não derrubar uma resposta já entregue.
  */
 @Injectable()
 export class RedisChatGlobalBudget extends ChatGlobalBudget {
@@ -41,17 +49,46 @@ export class RedisChatGlobalBudget extends ChatGlobalBudget {
     if (spent >= this.limitCents) throw chatBudgetExhausted();
   }
 
-  async addSpend(cents: number): Promise<void> {
-    if (this.limitCents === undefined || !(cents > 0)) return;
+  /**
+   * Reserva atômica (Lua): lê, confere `gasto + cents <= limite` e soma na mesma operação, então dois usuários
+   * não passam juntos pelo mesmo saldo. Sem limite configurado, devolve uma reserva vazia.
+   */
+  async reserve(cents: number): Promise<ChatBudgetReservation> {
+    const limit = this.limitCents;
+    if (limit === undefined || !(cents > 0)) return { settle: async () => undefined };
+    const key = this.key();
+    let reserved: number;
     try {
-      const key = this.key();
-      await this.redis.client
-        .multi()
-        .incrbyfloat(key, cents)
-        .expire(key, BUDGET_TTL_SECONDS, 'NX')
-        .exec();
+      reserved = Number(
+        await this.redis.client.eval(
+          RESERVE_SCRIPT,
+          1,
+          key,
+          String(cents),
+          String(limit),
+          String(BUDGET_TTL_SECONDS),
+        ),
+      );
+      if (!Number.isFinite(reserved)) throw new Error('valor inválido');
     } catch (error) {
-      this.logger.warn(`chat_budget_add_failed reason=${(error as Error).message}`);
+      this.logger.warn(`chat_budget_reserve_failed reason=${(error as Error).message}`);
+      throw chatUnavailable();
     }
+    if (reserved === 0) throw chatBudgetExhausted();
+    let settled = false;
+    return {
+      settle: async (actualCents: number) => {
+        if (settled) return;
+        settled = true;
+        const delta = (actualCents > 0 ? actualCents : 0) - cents;
+        if (delta === 0) return;
+        try {
+          await this.redis.client.incrbyfloat(key, delta);
+        } catch (error) {
+          // Fica o valor projetado reservado: o lado seguro para o custo.
+          this.logger.warn(`chat_budget_settle_failed reason=${(error as Error).message}`);
+        }
+      },
+    };
   }
 }
