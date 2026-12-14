@@ -1,6 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Marketplace, PlanTier, SocialPlatform } from '../../../../generated/prisma/client';
+import { Marketplace, PlanTier, Prisma, SocialPlatform } from '../../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { consumePublicationPack, getPublicationPackBalance } from './publication-pack';
 
@@ -58,6 +58,83 @@ export const PLATFORMS_THAT_FOLLOW: Readonly<Partial<Record<SocialPlatform, Soci
 function startOfCurrentMonth(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+/** Janela do mês de calendário (UTC) lida UMA vez: contagem e renovação não podem ver meses diferentes na virada. */
+function currentMonthWindow(): { start: Date; end: Date } {
+  const now = new Date();
+  return {
+    start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
+    end: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),
+  };
+}
+
+function formatRenewalDate(date: Date): string {
+  return date.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+}
+
+/** Códigos 403 estáveis das cotas mensais de chat (BR-CHAT-008) e de sugestão de IA do canvas (BR-CANV-012). */
+export const CHAT_MONTHLY_QUOTA = 'CHAT_MONTHLY_QUOTA';
+export const CANVAS_AI_QUOTA = 'CANVAS_AI_QUOTA';
+
+const PLAN_QUOTA_SELECT = {
+  maxChatMessagesPerMonth: true,
+  maxCanvasAiSuggestionsPerMonth: true,
+} as const;
+
+type MonthlyQuotaKind = 'chat' | 'canvas-ai';
+type MonthlyQuotaField = 'maxChatMessagesPerMonth' | 'maxCanvasAiSuggestionsPerMonth';
+
+const MONTHLY_QUOTAS: Record<
+  MonthlyQuotaKind,
+  { code: string; planField: MonthlyQuotaField; message: (limit: number, renews: string) => string }
+> = {
+  chat: {
+    code: CHAT_MONTHLY_QUOTA,
+    planField: 'maxChatMessagesPerMonth',
+    message: (limit, renews) =>
+      limit === 0
+        ? `Seu plano não inclui mensagens no chat. A cota renova dia 1 (${renews}).`
+        : `Você usou as ${limit} mensagens do chat deste mês. A cota renova dia 1 (${renews}).`,
+  },
+  'canvas-ai': {
+    code: CANVAS_AI_QUOTA,
+    planField: 'maxCanvasAiSuggestionsPerMonth',
+    message: (limit, renews) =>
+      limit === 0
+        ? `Seu plano não inclui sugestões de IA no canvas. A cota renova dia 1 (${renews}).`
+        : `Você usou as ${limit} sugestões de IA do canvas deste mês. A cota renova dia 1 (${renews}).`,
+  },
+};
+
+/**
+ * Cliente de uma `$transaction` (sem `$transaction`/`$connect`): o lock `pg_advisory_xact_lock` só vale dentro dela.
+ * shortcut: o TS aceita o PrismaService por ser um superset; a disciplina de chamar só com o `tx` fica na revisão.
+ */
+export type MonthlyQuotaClient = Prisma.TransactionClient;
+
+export interface MonthlyUsage {
+  used: number;
+  /** Nulo = ilimitado. */
+  limit: number | null;
+  /** Início do próximo mês (UTC): quando a cota renova. */
+  resetsAt: Date;
+}
+
+export interface ChatMessageTicket {
+  /** Devolve a reserva à cota (idempotente). */
+  refund: () => Promise<void>;
+}
+
+interface UsageCounter {
+  count(args: { where: { userId: string; createdAt: { gte: Date } } }): Promise<number>;
+}
+
+function monthlyUsageDelegate(
+  db: Pick<PrismaService, 'chatUsage' | 'canvasAiSuggestionUsage'>,
+  kind: MonthlyQuotaKind,
+): UsageCounter {
+  return (kind === 'chat' ? db.chatUsage : db.canvasAiSuggestionUsage) as unknown as UsageCounter;
 }
 
 @Injectable()
@@ -688,6 +765,117 @@ export class PlanAccessService {
         message: `Limite de ${limit} artes do seu plano atingido`,
       });
     }
+  }
+
+  /**
+   * Cota mensal do chat (`Plan.maxChatMessagesPerMonth`; BR-CHAT-008). Chamado DENTRO de transação (trava por
+   * usuário+tipo): conta os usos do mês de calendário e recusa no teto. Sem assinatura válida vale o plano FREE.
+   * Quem só confere antes e grava depois (`recordChatMessage`) deve fazer os dois na mesma transação; quem precisa
+   * reservar antes do stream e devolver se recusar usa `reserveChatMessage`.
+   */
+  async assertCanChatThisMonth(userId: string, db: MonthlyQuotaClient): Promise<void> {
+    await this.assertMonthlyQuota('chat', userId, db);
+  }
+
+  /** Grava 1 mensagem de chat usada (chamar só depois de `assertCanChatThisMonth`, na mesma transação). */
+  async recordChatMessage(userId: string, db: MonthlyQuotaClient): Promise<void> {
+    await db.chatUsage.create({ data: { userId } });
+  }
+
+  /**
+   * Reserva atômica (confere + grava numa transação própria) para o guard do chat reservar ANTES do stream.
+   * Devolve um ticket: `refund()` apaga a reserva (idempotente) se a mensagem for recusada ou falhar.
+   * Lança 403 `CHAT_MONTHLY_QUOTA` quando o teto foi atingido.
+   */
+  async reserveChatMessage(userId: string): Promise<ChatMessageTicket> {
+    const id = await this.prisma.$transaction(async (tx) => {
+      await this.assertMonthlyQuota('chat', userId, tx);
+      return (await tx.chatUsage.create({ data: { userId }, select: { id: true } })).id;
+    });
+    return {
+      refund: async () => {
+        await this.prisma.chatUsage.deleteMany({ where: { id, userId } });
+      },
+    };
+  }
+
+  /** Cota mensal de sugestões de IA do canvas (`Plan.maxCanvasAiSuggestionsPerMonth`; BR-CANV-012). Chamar antes do modelo. */
+  async assertCanSuggestCanvasAi(userId: string, db: MonthlyQuotaClient): Promise<void> {
+    await this.assertMonthlyQuota('canvas-ai', userId, db);
+  }
+
+  /** Grava 1 sugestão de IA do canvas usada: chamar só quando o modelo respondeu com sucesso. */
+  async recordCanvasAiSuggestion(userId: string, db: MonthlyQuotaClient): Promise<void> {
+    await db.canvasAiSuggestionUsage.create({ data: { userId } });
+  }
+
+  /** Leitura para a UI: uso do mês, teto (nulo = ilimitado) e quando renova. Não decide nada. */
+  async getChatUsage(userId: string): Promise<MonthlyUsage> {
+    return this.readMonthlyUsage('chat', userId);
+  }
+
+  async getCanvasAiUsage(userId: string): Promise<MonthlyUsage> {
+    return this.readMonthlyUsage('canvas-ai', userId);
+  }
+
+  private async resolveMonthlyLimit(
+    kind: MonthlyQuotaKind,
+    userId: string,
+    db: Pick<PrismaService, 'subscription' | 'plan'>,
+  ): Promise<number | null> {
+    const field = MONTHLY_QUOTAS[kind].planField;
+    const subscription = await db.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: PLAN_QUOTA_SELECT } },
+    });
+    if (isSubscriptionValid(subscription) && subscription) {
+      return subscription.plan[field];
+    }
+    const free = await db.plan.findFirst({
+      where: { tier: 'FREE', isActive: true },
+      // MONTHLY vem antes de YEARLY no enum: escolha determinística se houver mais de uma linha FREE.
+      orderBy: { billingCycle: 'asc' },
+      select: PLAN_QUOTA_SELECT,
+    });
+    // Sem plano FREE cadastrado: fecha (0) em vez de liberar custo de IA sem teto.
+    return free ? free[field] : 0;
+  }
+
+  private async assertMonthlyQuota(
+    kind: MonthlyQuotaKind,
+    userId: string,
+    db: MonthlyQuotaClient,
+  ): Promise<void> {
+    const cfg = MONTHLY_QUOTAS[kind];
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${kind}:${userId}`}::text, 0))`;
+    const limit = await this.resolveMonthlyLimit(kind, userId, db);
+    if (limit == null) {
+      return;
+    }
+    const { start, end } = currentMonthWindow();
+    const used =
+      limit === 0
+        ? 0
+        : await monthlyUsageDelegate(db, kind).count({
+            where: { userId, createdAt: { gte: start } },
+          });
+    if (limit === 0 || used >= limit) {
+      throw new ForbiddenException({
+        code: cfg.code,
+        message: cfg.message(limit, formatRenewalDate(end)),
+      });
+    }
+  }
+
+  private async readMonthlyUsage(kind: MonthlyQuotaKind, userId: string): Promise<MonthlyUsage> {
+    const { start, end } = currentMonthWindow();
+    const [limit, used] = await Promise.all([
+      this.resolveMonthlyLimit(kind, userId, this.prisma),
+      monthlyUsageDelegate(this.prisma, kind).count({
+        where: { userId, createdAt: { gte: start } },
+      }),
+    ]);
+    return { used, limit, resetsAt: end };
   }
 
   /**
