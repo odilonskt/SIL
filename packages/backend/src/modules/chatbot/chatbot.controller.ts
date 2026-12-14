@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   Res,
@@ -31,6 +30,7 @@ import {
   chatStreamEventSchema,
   type ChatActionView,
 } from './contract';
+import { ParseUUIDPipe } from '../shared/validation/parse-uuid.pipe';
 import { ChatConversationParamDto, ListChatQueryDto } from './dto/list-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 
