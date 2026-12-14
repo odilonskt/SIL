@@ -40,7 +40,10 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 describe('CanvasExportsService', () => {
   let db: {
     canvasDesign: { findFirst: jest.Mock };
-    canvasExport: Record<'findFirst' | 'findUnique' | 'create' | 'count' | 'updateMany', jest.Mock>;
+    canvasExport: Record<
+      'findFirst' | 'findUnique' | 'findMany' | 'create' | 'count' | 'updateMany' | 'deleteMany',
+      jest.Mock
+    >;
     canvasUpload: { findMany: jest.Mock };
     $transaction: jest.Mock;
     $executeRaw: jest.Mock;
@@ -61,6 +64,8 @@ describe('CanvasExportsService', () => {
         create: jest.fn().mockResolvedValue({ id: EXPORT_ID, status: 'QUEUED' }),
         count: jest.fn().mockResolvedValue(0),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       canvasUpload: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
@@ -387,6 +392,52 @@ describe('CanvasExportsService', () => {
         .mockResolvedValueOnce({ count: 0 }); // DONE não casa mais
       await service.process(EXPORT_ID);
       expect(storage.delete).toHaveBeenLastCalledWith(`${EXPORT_ID}.png`);
+    });
+  });
+
+  describe('sweep (PNG vencido que ninguém consultou)', () => {
+    it('expira os DONE vencidos, apaga o arquivo de cada um e devolve a contagem', async () => {
+      db.canvasExport.findMany.mockResolvedValue([
+        { id: 'e1', storageKey: 'e1.png' },
+        { id: 'e2', storageKey: 'e2.png' },
+      ]);
+      db.canvasExport.deleteMany.mockResolvedValue({ count: 3 });
+      expect(await service.sweep()).toEqual({ expired: 2, removed: 3 });
+      expect(db.canvasExport.findMany.mock.calls[0][0].where).toMatchObject({ status: 'DONE' });
+      expect(db.canvasExport.findMany.mock.calls[0][0].where.expiresAt.lt).toBeInstanceOf(Date);
+      expect(storage.delete).toHaveBeenCalledWith('e1.png');
+      expect(storage.delete).toHaveBeenCalledWith('e2.png');
+    });
+
+    it('só apaga do banco pedido terminado (EXPIRED/FAILED) com mais de 24 h; nunca em andamento ou pronto', async () => {
+      await service.sweep();
+      const where = db.canvasExport.deleteMany.mock.calls[0][0].where;
+      expect(where.status).toEqual({ in: ['EXPIRED', 'FAILED'] });
+      expect(where.updatedAt.lt.getTime()).toBeLessThan(Date.now() - 23 * 3_600_000);
+    });
+
+    it('falha ao apagar um arquivo não derruba a varredura', async () => {
+      db.canvasExport.findMany.mockResolvedValue([{ id: 'e1', storageKey: 'e1.png' }]);
+      storage.delete.mockRejectedValue(new Error('EBUSY'));
+      await expect(service.sweep()).resolves.toMatchObject({ expired: 1 });
+    });
+  });
+
+  describe('arquivos de uma arte apagada', () => {
+    it('fileKeysOfDesign lê só os PNG do dono daquela arte', async () => {
+      db.canvasExport.findMany.mockResolvedValue([{ storageKey: 'a.png' }, { storageKey: null }]);
+      expect(await service.fileKeysOfDesign('A', DESIGN_ID)).toEqual(['a.png']);
+      expect(db.canvasExport.findMany.mock.calls[0][0].where).toEqual({
+        userId: 'A',
+        designId: DESIGN_ID,
+        storageKey: { not: null },
+      });
+    });
+
+    it('deleteFiles tenta todos mesmo se um falhar', async () => {
+      storage.delete.mockRejectedValueOnce(new Error('EBUSY')).mockResolvedValue(undefined);
+      await service.deleteFiles(['a.png', 'b.png']);
+      expect(storage.delete).toHaveBeenCalledTimes(2);
     });
   });
 });

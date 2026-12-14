@@ -195,7 +195,7 @@ describe('Canvas exportação PNG (e2e)', () => {
     expect((file.body as Buffer).equals(PNG)).toBe(true);
     // Assinatura adulterada = 403 igual a qualquer outra falha.
     await http()
-      .get(local(done.url).replace(/signature=./, 'signature=0'))
+      .get(local(done.url).replace(/.$/, (c: string) => (c === '0' ? '1' : '0')))
       .expect(403);
     await http().get(`${BASE}/exports/${id}/file`).expect(403);
 
@@ -274,7 +274,7 @@ describe('Canvas exportação PNG (e2e)', () => {
     await http().get(`${BASE}/exports/${id}`).expect(401);
   });
 
-  it('apagar a arte apaga os pedidos dela (cascata)', async () => {
+  it('apagar a arte apaga os pedidos dela (cascata) e os PNG do armazenamento', async () => {
     const a = await createUser('a');
     const design = await designFor(a.id);
     rendererMock.render.mockResolvedValue(PNG);
@@ -283,7 +283,37 @@ describe('Canvas exportação PNG (e2e)', () => {
       .set('Cookie', a.cookie)
       .expect(202);
     await waitFor(a.cookie, body.id, 'done');
+    expect(readdirSync(UPLOAD_DIR)).toContain(`${body.id}.png`);
     await http().delete(`${BASE}/designs/${design.id}`).set('Cookie', a.cookie).expect(204);
     expect(await prisma.canvasExport.count({ where: { designId: design.id } })).toBe(0);
+    expect(readdirSync(UPLOAD_DIR)).not.toContain(`${body.id}.png`);
+  });
+
+  it('varredura: PNG vencido que ninguém consultou é apagado do armazenamento e do banco depois de 24 h', async () => {
+    const a = await createUser('a');
+    const design = await designFor(a.id);
+    rendererMock.render.mockResolvedValue(PNG);
+    const { body } = await http()
+      .post(`${BASE}/designs/${design.id}/export`)
+      .set('Cookie', a.cookie)
+      .expect(202);
+    await waitFor(a.cookie, body.id, 'done');
+    expect(readdirSync(UPLOAD_DIR)).toContain(`${body.id}.png`);
+
+    await prisma.canvasExport.update({
+      where: { id: body.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    const svc = app.get(CanvasExportsService);
+    expect((await svc.sweep()).expired).toBeGreaterThanOrEqual(1);
+    expect(readdirSync(UPLOAD_DIR)).not.toContain(`${body.id}.png`);
+    expect((await prisma.canvasExport.findUniqueOrThrow({ where: { id: body.id } })).status).toBe(
+      'EXPIRED',
+    );
+
+    // Só some do banco depois de 24 h terminado.
+    await prisma.$executeRaw`UPDATE "CanvasExport" SET "updatedAt" = now() - interval '25 hours' WHERE id = ${body.id}`;
+    await svc.sweep();
+    expect(await prisma.canvasExport.count({ where: { id: body.id } })).toBe(0);
   });
 });

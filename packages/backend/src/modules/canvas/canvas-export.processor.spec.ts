@@ -9,15 +9,22 @@ const job = (attemptsMade: number, attempts = 2) =>
   }>;
 
 describe('CanvasExportProcessor', () => {
-  let exportsService: { process: jest.Mock; fail: jest.Mock };
+  let exportsService: { process: jest.Mock; fail: jest.Mock; sweep: jest.Mock };
   let processor: CanvasExportProcessor;
 
   beforeEach(() => {
     exportsService = {
       process: jest.fn().mockResolvedValue(undefined),
       fail: jest.fn().mockResolvedValue(undefined),
+      sweep: jest.fn().mockResolvedValue({ expired: 0, removed: 0 }),
     };
     processor = new CanvasExportProcessor(exportsService as unknown as CanvasExportsService);
+  });
+
+  it('job agendado "sweep" roda a varredura e não toca em pedido', async () => {
+    await processor.process({ name: 'sweep', data: undefined, attemptsMade: 0, opts: {} } as never);
+    expect(exportsService.sweep).toHaveBeenCalledTimes(1);
+    expect(exportsService.process).not.toHaveBeenCalled();
   });
 
   it('processa o pedido pelo id do job', async () => {

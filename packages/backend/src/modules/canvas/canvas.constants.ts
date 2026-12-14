@@ -103,8 +103,9 @@ export const CANVAS_EXPORT_QUEUE = 'canvas-export';
 export const CANVAS_EXPORT_MAX_BYTES = 8 * 1024 * 1024;
 // O PNG pronto e o link assinado valem o mesmo tempo; depois o pedido vira EXPIRED e o arquivo é apagado.
 export const CANVAS_EXPORT_TTL_SECONDS = 600;
-// QUEUED/PROCESSING mais velho que isto é tratado como travado (worker caiu): não bloqueia um pedido novo.
-export const CANVAS_EXPORT_PENDING_MAX_AGE_SECONDS = 300;
+// QUEUED/PROCESSING mais velho que isto é tratado como travado (worker caiu): não bloqueia um pedido novo. Folga larga
+// sobre o pior caso de fila (1 render por vez) mais uma repetição, para não marcar como falho um pedido só demorado.
+export const CANVAS_EXPORT_PENDING_MAX_AGE_SECONDS = 900;
 // Teto de pedidos em andamento por usuário (custo de CPU do render): acima disso, 429.
 export const CANVAS_EXPORT_MAX_PENDING_PER_USER = 3;
 export const CANVAS_EXPORT_ATTEMPTS = 2;
@@ -121,3 +122,7 @@ export const CANVAS_EXPORT_ERROR_CODES = {
   enqueueFailed: 'CANVAS_EXPORT_ENQUEUE_FAILED',
   timeout: 'CANVAS_EXPORT_TIMEOUT',
 } as const;
+// Varredura periódica: apaga o PNG de quem não consultou depois de vencer e limpa pedidos velhos do banco.
+export const CANVAS_EXPORT_SWEEP_EVERY_MS = 5 * 60_000;
+export const CANVAS_EXPORT_SWEEP_BATCH = 100;
+export const CANVAS_EXPORT_ROW_RETENTION_MS = 24 * 60 * 60_000;

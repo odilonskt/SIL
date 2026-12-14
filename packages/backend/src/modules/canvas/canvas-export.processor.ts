@@ -19,8 +19,13 @@ export class CanvasExportProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<CanvasExportJobData>): Promise<void> {
-    const { exportId } = job.data;
+  async process(job: Job<CanvasExportJobData | undefined>): Promise<void> {
+    // Job agendado (sem dados): varredura de PNG vencido. Não passa pelo caminho de pedido.
+    if (job.name === 'sweep') {
+      await this.exports.sweep();
+      return;
+    }
+    const { exportId } = job.data as CanvasExportJobData;
     try {
       await this.exports.process(exportId);
     } catch (err) {

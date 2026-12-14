@@ -26,6 +26,8 @@ import {
   CANVAS_EXPORT_MAX_PENDING_PER_USER,
   CANVAS_EXPORT_NOT_FOUND_MESSAGE,
   CANVAS_EXPORT_PENDING_MAX_AGE_SECONDS,
+  CANVAS_EXPORT_ROW_RETENTION_MS,
+  CANVAS_EXPORT_SWEEP_BATCH,
   CANVAS_EXPORT_TTL_SECONDS,
   CANVAS_UPLOAD_LINK_INVALID_MESSAGE,
 } from './canvas.constants';
@@ -255,6 +257,51 @@ export class CanvasExportsService {
     });
     // Pedido apagado (arte excluída) no meio do desenho: não deixa o arquivo órfão.
     if (done.count === 0) await this.storage.delete(storageKey);
+  }
+
+  /**
+   * Varredura agendada: apaga o PNG e marca EXPIRED nos pedidos vencidos que ninguém consultou (sem isto o arquivo
+   * ficaria para sempre) e remove do banco pedidos terminados há mais de 24 h. Idempotente e em lotes.
+   */
+  async sweep(): Promise<{ expired: number; removed: number }> {
+    const due = await this.prisma.canvasExport.findMany({
+      where: { status: 'DONE', expiresAt: { lt: new Date() } },
+      select: { id: true, storageKey: true },
+      take: CANVAS_EXPORT_SWEEP_BATCH,
+    });
+    for (const row of due) await this.expire(row.id, row.storageKey);
+    const removed = await this.prisma.canvasExport.deleteMany({
+      where: {
+        status: { in: ['EXPIRED', 'FAILED'] },
+        updatedAt: { lt: new Date(Date.now() - CANVAS_EXPORT_ROW_RETENTION_MS) },
+      },
+    });
+    return { expired: due.length, removed: removed.count };
+  }
+
+  /**
+   * Chaves dos PNG prontos de uma arte, lidas ANTES de apagar a arte: a FK em cascata apaga as linhas e, sem isto,
+   * os arquivos ficariam órfãos sem nada que os aponte. Só do dono.
+   */
+  async fileKeysOfDesign(userId: string, designId: string): Promise<string[]> {
+    const rows = await this.prisma.canvasExport.findMany({
+      where: { userId, designId, storageKey: { not: null } },
+      select: { storageKey: true },
+    });
+    return rows.flatMap((r) => (r.storageKey ? [r.storageKey] : []));
+  }
+
+  /** Apaga arquivos por chave; falha de um não impede os outros nem desfaz a exclusão da arte. */
+  async deleteFiles(keys: string[]): Promise<void> {
+    for (const key of keys) {
+      try {
+        await this.storage.delete(key);
+      } catch {
+        this.logger.warn(
+          'Falha ao apagar PNG de exportação do canvas (órfão fica no armazenamento)',
+        );
+      }
+    }
   }
 
   /** Falha definitiva (só sai de QUEUED/PROCESSING): usada pelo serviço e pelo processador na última tentativa. */
