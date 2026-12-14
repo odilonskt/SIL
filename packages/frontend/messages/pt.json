@@ -1408,7 +1408,10 @@
       "tendencias_mercado": "Ver tendências",
       "gerar_anuncio": "Criar anúncio",
       "abrir_no_canvas": "Abrir no editor de arte",
-      "agendar_post": "Agendar post"
+      "agendar_post": "Agendar post",
+      "ofertas_dos_monitores": "Ver ofertas dos monitores",
+      "listar_rascunhos": "Listar rascunhos",
+      "listar_meus_produtos": "Listar meus produtos"
     },
     "param": {
       "query": "Busca",

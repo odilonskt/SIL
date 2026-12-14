@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { instanceToPlain } from 'class-transformer';
 import { sanitizeForPrompt } from '../content/utils/ai-prompt-sanitizer';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -8,7 +9,7 @@ import { parseCanvasDocument } from './canvas-document.validator';
 import {
   CANVAS_AI_MAX_ATTEMPTS_PER_VARIATION,
   CANVAS_AI_MAX_LAYERS,
-  CANVAS_AI_TRANSACTION_TIMEOUT_MS,
+  canvasAiTransactionTimeoutMs,
   CANVAS_AI_NO_VALID_VARIATION_MESSAGE,
   CANVAS_AI_PRODUCT_DESCRIPTION_MAX_CHARS,
   CANVAS_AI_PRODUCT_NAME_MAX_CHARS,
@@ -32,6 +33,7 @@ export class CanvasAiService {
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
     private readonly provider: CanvasAiProvider,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async suggest(userId: string, dto: SuggestCanvasDto): Promise<CanvasSuggestionResponse> {
@@ -71,7 +73,7 @@ export class CanvasAiService {
         await this.planAccess.recordCanvasAiSuggestion(userId, tx);
         return { variations };
       },
-      { timeout: CANVAS_AI_TRANSACTION_TIMEOUT_MS },
+      { timeout: canvasAiTransactionTimeoutMs(this.config?.get<number>('AI_TIMEOUT_MS') ?? 20000) },
     );
   }
 
