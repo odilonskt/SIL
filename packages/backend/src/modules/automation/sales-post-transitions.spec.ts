@@ -10,6 +10,8 @@ describe('assertValidSalesPostTransition', () => {
     ['DRAFT', 'CANCELED'],
     ['SCHEDULED', 'SENT'],
     ['SCHEDULED', 'FAILED'],
+    // Desfazer agendamento (chat, BR-PUB-001).
+    ['SCHEDULED', 'CANCELED'],
     // Envio assistido (#176): o disparo deixa o post aguardando e a confirmação do dono fecha.
     ['SCHEDULED', 'ASSISTED'],
     ['ASSISTED', 'SENT'],

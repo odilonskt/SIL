@@ -25,6 +25,8 @@ import {
   composePublicationMessage,
 } from '../content/utils/publication-message';
 import { buildTemplateFacts } from '../content/utils/template-facts';
+import { expandShortLink } from '../shared/http/expand-short-link';
+import { parseHttpsUrl } from '../shared/http/parse-https-url';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import {
@@ -36,13 +38,12 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
 import { ProductLookupCache } from './product-lookup-cache';
 import { lockUserPublishing, PublishGuardService } from '../automation/publish-guard.service';
+import { assertScheduleWithinBounds } from '../automation/schedule-window';
 
 const URL_NOT_SUPPORTED =
   'Não reconhecemos essa loja pela URL. Use o endereço da página do produto em uma loja suportada (https).';
 
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,128}$/;
-const MIN_SCHEDULE_LEAD_MS = 60_000;
-const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface ComposePreview {
   connectionId: string;
@@ -128,7 +129,7 @@ export class ComposerService {
     const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
 
     // Tudo que é barato e do próprio usuário vem ANTES de qualquer chamada externa ou escrita.
-    const url = this.parseHttpsUrl(dto.productUrl);
+    const url = await expandShortLink(parseHttpsUrl(dto.productUrl));
     const marketplace = this.registry.detect(url);
     if (!marketplace) {
       throw new BadRequestException(URL_NOT_SUPPORTED);
@@ -302,14 +303,7 @@ export class ComposerService {
     if (raw === undefined) {
       throw new BadRequestException('Informe scheduledAt para agendar');
     }
-    const at = new Date(raw);
-    const ahead = at.getTime() - Date.now();
-    if (Number.isNaN(ahead) || ahead < MIN_SCHEDULE_LEAD_MS || ahead > MAX_SCHEDULE_AHEAD_MS) {
-      throw new BadRequestException(
-        'scheduledAt deve estar entre 1 minuto e 30 dias a partir de agora',
-      );
-    }
-    return at;
+    return assertScheduleWithinBounds(raw);
   }
 
   /** Hash estável do que define a requisição (sem `confirmDuplicate`, que só destrava um 409 sem criar nada). */
@@ -447,23 +441,6 @@ export class ComposerService {
         'Não foi possível enfileirar a publicação agora. Nada foi criado; tente novamente.',
       );
     }
-  }
-
-  /** Só https, sem credenciais embutidas na URL; a loja é conferida depois pelo host exato do provider. */
-  private parseHttpsUrl(raw: string): URL {
-    let url: URL;
-    try {
-      url = new URL(raw.trim());
-    } catch {
-      throw new BadRequestException('URL do produto inválida');
-    }
-    if (url.protocol !== 'https:') {
-      throw new BadRequestException('Use uma URL https:// do produto');
-    }
-    if (url.username || url.password) {
-      throw new BadRequestException('A URL do produto não pode conter usuário ou senha');
-    }
-    return url;
   }
 
   /** Destino: exatamente um entre lista e conexões; tudo do próprio usuário e ativo, ausência = 404. */

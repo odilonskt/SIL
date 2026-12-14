@@ -27,6 +27,9 @@ projeto-feedback-prod/
 | `DATABASE_URL` | String de conexão PostgreSQL | `postgresql://admin:<DB_PASSWORD>@127.0.0.1:5433/monorepo_db` |
 | `JWT_SECRET`   | Chave secreta for JWT tokens | `seu-secret-de-producao-muito-seguro`               |
 | `JWT_COOKIE_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra o JWT no cookie; obrigatória em produção | `openssl rand -hex 32` |
+| `CREDENTIAL_ENCRYPTION_KEY` | Chave (32+ caracteres) que cifra em repouso credenciais de canais, tag de afiliado e segredo TOTP (AES-256-GCM); obrigatória em produção, o boot falha sem ela ou com chave curta | `openssl rand -hex 32` |
+| `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` | Opcional (32+ caracteres). A chave antiga durante a rotação: só decifra, nunca cifra. Procedimento em [DEPLOY_AWS.md](DEPLOY_AWS.md) | a chave que estava em `CREDENTIAL_ENCRYPTION_KEY` |
+| `LOG_PII_HMAC_KEY` | Chave (32+ bytes) do HMAC-SHA-256 que pseudonimiza e-mail em log e em `jobId` da fila (`hashRecipient`); obrigatória fora de development/test, separada das outras chaves. Trocar a chave muda todos os hashes (só afeta correlação de log e dedupe de jobs em voo) | `openssl rand -hex 32` |
 | `NODE_ENV`     | Ambiente de execução (obrigatória: sem ela o boot falha) | `development`, `production`, `test` |
 
 ### Pool de conexões do banco
@@ -51,6 +54,8 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `CORS_ORIGIN`    | URL permitida para CORS           | `http://localhost:3000` |
 | `API_VERSION`    | Prefixo de versão da API          | `v1`                    |
 | `UPLOAD_DIR`     | Diretório para uploads            | `./uploads`             |
+| `CANVAS_UPLOAD_DIR` | Pasta privada das artes do canvas (fora de `uploads/`, que é pública). Em produção é um volume (`canvas_storage`); no Fargate precisa de EFS (uid 1000) ou da troca para S3 | `./storage/canvas-uploads` |
+| `CANVAS_UPLOAD_URL_SECRET` | Segredo das URLs assinadas das artes do canvas: mínimo 32 caracteres, obrigatório em produção. Gere com `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. Trocá-lo invalida as URLs já emitidas. Defina também `API_BASE_URL` em produção: sem ela a URL assinada sai relativa e o `<img>` do front em outra origem não carrega | vazio (dev) |
 | `MAX_FILE_SIZE`  | Tamanho máximo de arquivo (bytes) | `5242880` (5MB)         |
 | `AI_MAX_GENERATIONS_PER_MINUTE` | Gerações de IA por usuário por minuto (inteiro >= 1) | `5` |
 | `MARKETPLACE_PREVIEW_MAX_PER_MINUTE` | Previews de marketplace (`POST /marketplace/preview`) por usuário por minuto, inclusive cache hit (inteiro >= 1). Acima disso: `429`. A cota mensal vem do plano (`Plan.maxMarketplacePreviewsPerMonth`; 0 = sem direito, `403`) | `10` |
@@ -59,8 +64,20 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `AI_CACHE_TTL_SECONDS` | Tempo em segundos que o texto de IA gerado fica em cache por usuário, produto e parâmetros (60 a 86400) | `3600` |
 | `AI_MAX_TOKENS` | Teto de tokens de saída por geração (inteiro 1-8192) | `512` |
 | `AI_TIMEOUT_MS` | Timeout da chamada ao provedor em ms (inteiro 1000-120000) | `20000` |
-| `AI_COST_CEILING_CENTS` | Teto de custo estimado por geração em centavos (opcional; sem valor = sem teto) | — (opcional) |
+| `AI_COST_CEILING_CENTS` | Teto de custo estimado em centavos de real **por execução do agente do chat** (opcional; **sem valor = não há teto de custo, só o teto de tokens**; decisão do dono: não é obrigatória). **Lida uma vez no boot** por `chatbot/agent/chat-run-limits.ts` (alterar exige reiniciar o backend), mas o valor é comparado a cada execução, com o custo estimado só daquela execução; acima dele a execução falha fechada com `error` e `end`. Estimativa pela tabela de preço Standard do `gemini-3.5-flash-lite` (fixa no código) com câmbio pessimista fixo: **se `GEMINI_CONTENT_MODEL` apontar para outro modelo, a estimativa pode estar errada** (o teto de tokens vale de qualquer forma). Vale antes de cada chamada (entrada estimada mais saída máxima do passo, cerca de 2 centavos no pior passo): abaixo disso nenhuma execução roda. **A geração de copy não lê esta variável.** Orçamento combinado em 2026-12-11: R$ 50/mês no Gemini, aplicado à mão no Google Cloud (orçamento com alerta) | — (opcional) |
+| `CHAT_MAX_STEPS` | Passos (chamadas HTTP ao modelo, incluindo a retentativa) por execução do chat. Só **baixa** o teto técnico de `contract/chat-limits.ts` (inteiro de 1 até o teto; acima dele a validação recusa). Vazio = o teto (BR-CHAT-009) | teto (6) |
+| `CHAT_RUN_TIMEOUT_MS` | Tempo total de uma execução do chat em ms. Só **baixa** o teto técnico (inteiro de 1000 até o teto; acima dele a validação recusa). Vazio = o teto (BR-CHAT-009) | teto (60000) |
+| `CHAT_MAX_HISTORY_MESSAGES` | Mensagens anteriores enviadas ao modelo (as mais recentes). Só **baixa** o teto técnico (inteiro 1 a 20). Vazio = o teto (BR-CHAT-001) | teto (20) |
+| `CHAT_USER_MAX_PER_MINUTE` | Mensagens do chat por usuário por minuto. Só **baixa** o teto técnico, "técnico, não comercial" (inteiro 1 a 6). Contador Redis que falha fechado (BR-CHAT-011) | teto (6) |
+| `CHAT_USER_MAX_PER_DAY` | Mensagens do chat por usuário por dia (UTC). Só **baixa** o teto técnico (inteiro 1 a 100) (BR-CHAT-011) | teto (100) |
+| `CHAT_GLOBAL_DAILY_COST_CENTS` | Orçamento global diário do chat em centavos de real: custo **estimado** somado de todos os usuários no dia (UTC); ao atingi-lo, HTTP 429 `CHAT_BUDGET_EXHAUSTED`. Opcional; sem valor só vale `AI_COST_CEILING_CENTS` por execução | vazio |
+| `CHATBOT_ENABLED` | `true` liga as rotas `/chatbot/*`; qualquer outro valor (padrão) as faz responder 404 (BR-CHAT-012) | `false` |
+| `CHATBOT_PAGE_READ_ENABLED` | `true` permite ao chat ler a página de produto (BR-CHAT-012). Só vale para quem aceitou o termo de risco e em host da allowlist do chat (`chatbot/page-read/page-read-hosts.ts`, vazia: sem a decisão do dono nada é lido). Qualquer outro valor (padrão): nenhuma página é lida | `false` |
+| `AI_MONTHLY_BUDGET_BRL` | Orçamento mensal de IA em R$ (número > 0). Base do alerta do painel admin `GET /admin/monitoring/ai` (aviso a partir de 80%, estourado a partir de 100%) | `50` |
+| `AI_USD_BRL_RATE` | Câmbio US$ -> R$ usado para estimar o custo de IA (número > 0). É uma aproximação configurável, não cotação ao vivo: o custo exibido é estimado | `5.5` |
+| `GIT_SHA` | Versão exibida em `GET /admin/monitoring/health` (opcional; sem valor usa a versão do `package.json`) | — (opcional) |
 | `ANALYTICS_LOG_RETENTION_DAYS` | Dias até anular `ip`/`userAgent` de views e cliques (inteiro 1 a 3650; job diário, as linhas ficam) | `90` |
+| `CHAT_RETENTION_DAYS` | Dias até apagar conversas do chat (e as mensagens, em cascata) contado por `lastMessageAt` (inteiro 1 a 3650; job diário de retenção). Padrão a confirmar pelo dono (BR-CHAT-012) | `90` |
 | `CLICK_DEDUP_SECONDS` | Janela de deduplicação de cliques de afiliado por (IP, link): cliques do mesmo IP dentro desse intervalo contam uma vez (inteiro >= 1, segundos) | `600` |
 | `SALES_POST_SWEEP_AFTER_MINUTES` | Idade mínima (minutos) de um post `SCHEDULED` vencido (sem `scheduledAt`, ou com `scheduledAt` já passado) para o sweeper reenfileirá-lo quando o job se perdeu (inteiro 1 a 1440) | `15` |
 | `HTTP_FETCH_TIMEOUT_MS` | Timeout aplicado por `fetchWithTimeout` a toda chamada `fetch` de saída do backend (inteiro 1000 a 60000, ms) | `15000` |
@@ -103,7 +120,8 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Tolerância (segundos, 30 a 3600) entre o timestamp assinado do webhook e o relógio do servidor | `300` |
 | `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
-| `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`) | `0` |
+| `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`). No `docker-compose.prod.yml` o padrão é `1`; no staging continua `0` (porta publicada em todas as interfaces) | `0` |
+| `FRONTEND_PROXY_SECRET` | Opcional (32+ caracteres). Segredo que o Worker do front manda em `x-sil-proxy-secret`; com ele, `x-sil-client-ip` vira o `req.ip`. Vazio = desligado. Segredo: nunca no git (ver `docs/DEPLOY_CLOUDFLARE.md`) | vazio |
 | `EMAIL_PROVIDER` | Nome do `EmailProvider` resolvido pelo `EmailProviderRegistry` para a fila `email-outbound`; único valor aceito hoje é `smtp` (ponto de extensão para o provedor com API oficial da issue #161, ainda não decidido) | `smtp` |
 
 > `TZ=UTC`: a cota mensal de IA começa no mês corrente. O código usa UTC; o `TZ` fixo é uma camada extra para que

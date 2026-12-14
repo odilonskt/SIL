@@ -268,7 +268,7 @@ stage "Segredos de bots, Stripe e app: AWS Secrets Manager"
 say "Nada daqui vai para o GitHub, para a imagem nem para o arquivo de estado do wizard."
 say "Ficam num único segredo JSON (sil/prod/app), injetado na tarefa pela task definition."
 warn "Stripe: em produção use a chave LIVE (sk_live_), e o webhook secret do endpoint LIVE (whsec_)."
-warn "CREDENTIAL_ENCRYPTION_KEY: se trocar depois, as credenciais de canais já salvas deixam de abrir. Guarde uma cópia."
+warn "CREDENTIAL_ENCRYPTION_KEY: 32+ caracteres; para trocar depois, siga a rotação com CREDENTIAL_ENCRYPTION_KEY_PREVIOUS (docs/DEPLOY_AWS.md). Guarde uma cópia."
 command -v aws >/dev/null 2>&1 || { warn "AWS CLI não encontrado ou sem login (aws configure sso)"; exit 1; }
 SEGREDO_ID="sil/prod/app"
 if aws secretsmanager describe-secret --secret-id "$SEGREDO_ID" --region "$AWS_REGION" >/dev/null 2>&1; then
@@ -278,8 +278,8 @@ if aws secretsmanager describe-secret --secret-id "$SEGREDO_ID" --region "$AWS_R
 else
   SEGREDO_EXISTE=0
 fi
-note "Enter em branco: gera um valor aleatório (os 4 primeiros) ou deixa de fora (os demais, que são opcionais)."
-for k in JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET; do
+note "Enter em branco: gera um valor aleatório (os 5 primeiros) ou deixa de fora (os demais, que são opcionais)."
+for k in JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET LOG_PII_HMAC_KEY; do
   ask_secret "$k" "$k (Enter = gerar):"
   [[ -n "${!k}" ]] || { printf -v "$k" '%s' "$(openssl rand -hex 32)"; note "$k gerado (64 hex)"; }
 done
@@ -304,6 +304,7 @@ ask_secret DISCORD_BOT_TOKEN "DISCORD_BOT_TOKEN:"
 ask_secret DISCORD_PUBLIC_KEY "DISCORD_PUBLIC_KEY:"
 open_url "https://dashboard.stripe.com/apikeys"
 step "Desligue o 'Modo de teste'. Chave secreta (sk_live_) → Revelar. Prefira uma chave restrita só com o que o app usa."
+ask_secret GEMINI_API_KEY "GEMINI_API_KEY (IA; Enter = deixar de fora):"
 ask_secret STRIPE_SECRET_KEY "STRIPE_SECRET_KEY:"
 [[ -z "$STRIPE_SECRET_KEY" || "$STRIPE_SECRET_KEY" == sk_live_* || "$STRIPE_SECRET_KEY" == rk_live_* ]] || { warn "não é uma chave live"; confirm "Usar mesmo assim?" || exit 1; }
 open_url "https://dashboard.stripe.com/webhooks"
@@ -312,10 +313,14 @@ ask_secret STRIPE_WEBHOOK_SECRET "STRIPE_WEBHOOK_SECRET:"
 if [[ -n "$STRIPE_SECRET_KEY" && -z "$STRIPE_WEBHOOK_SECRET" ]]; then warn "Sem o webhook secret o boot em produção falha."; exit 1; fi
 confirm "Gravar o segredo $SEGREDO_ID em $AWS_REGION?" || { SKIPPED+=("segredos no Secrets Manager"); finish; exit 0; }
 _tmp=$(umask 077; mktemp); trap 'rm -f "$_tmp"' EXIT
-export JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD
+export JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET LOG_PII_HMAC_KEY GEMINI_API_KEY TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD
 python3 -I -c 'import json,os
-k="JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD".split()
-print(json.dumps({x:os.environ[x] for x in k if os.environ.get(x)}))' > "$_tmp"
+k="JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY CREDENTIAL_ENCRYPTION_KEY TELEGRAM_WEBHOOK_SECRET LOG_PII_HMAC_KEY GEMINI_API_KEY TELEGRAM_BOT_TOKEN DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET DATABASE_URL REDIS_URL SMTP_USER SMTP_PASSWORD".split()
+d={x:os.environ[x] for x in k if os.environ.get(x)}
+a="DATABASE_URL JWT_SECRET JWT_COOKIE_ENCRYPTION_KEY LOG_PII_HMAC_KEY CREDENTIAL_ENCRYPTION_KEY FRONTEND_PROXY_SECRET GEMINI_API_KEY GEMINI_CONTENT_MODEL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET TELEGRAM_BOT_TOKEN TELEGRAM_BOT_USERNAME TELEGRAM_WEBHOOK_SECRET DISCORD_APPLICATION_ID DISCORD_BOT_TOKEN DISCORD_PUBLIC_KEY DISCORD_WEBHOOK_URL TIKTOK_SHOP_APP_KEY TIKTOK_SHOP_APP_SECRET SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASSWORD MAIL_FROM".split()
+import sys
+print("AVISO: ficam de fora (a tarefa so sobe com todas as chaves de app_secret_keys no JSON: acrescente-as ou tire-as da variavel):", " ".join(x for x in a if x not in d), file=sys.stderr)
+print(json.dumps(d))' > "$_tmp"
 # Sem o valor na linha de comando (não aparece em `ps`): o JSON vai por arquivo temporário 0600, apagado ao sair.
 if (( SEGREDO_EXISTE )); then
   aws secretsmanager put-secret-value --secret-id "$SEGREDO_ID" --region "$AWS_REGION" --secret-string "file://$_tmp" >/dev/null

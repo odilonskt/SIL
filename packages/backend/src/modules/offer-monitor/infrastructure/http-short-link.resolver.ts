@@ -25,6 +25,8 @@ export class HttpShortLinkResolver extends ShortLinkResolver {
         const response = await fetchWithTimeout(url, {
           redirect: 'manual',
           headers: { 'User-Agent': 'SILBot/1.0' },
+          egress: 'public-only',
+          maxBytes: 64 * 1024,
         });
         void response.body?.cancel();
         const location = REDIRECT_STATUS.has(response.status)

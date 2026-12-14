@@ -1,6 +1,15 @@
-import { Inject, Injectable, NotImplementedException, OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotImplementedException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
-import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
+import {
+  isOfferSearchProvider,
+  MarketplaceProvider,
+} from './interfaces/marketplace-provider.interface';
 import { MARKETPLACE_PROVIDERS } from './marketplace-provider.tokens';
 
 interface MarketplaceProviderClass {
@@ -89,6 +98,31 @@ export class MarketplaceProviderRegistry implements OnModuleInit {
       .filter(([, provider]) => provider.acceptsTargetUrl?.(url) === true)
       .map(([marketplace]) => marketplace);
     return matches.length === 1 ? matches[0] : null;
+  }
+
+  /**
+   * A loja do link decide: produto da Shopee gera link da Shopee, com o ID de afiliado do usuário naquela loja.
+   * Só quando o endereço não é reconhecido (ex.: lojas Awin) vale a loja que o cliente escolheu.
+   */
+  marketplaceFor(rawUrl: string, chosen?: Marketplace): Marketplace {
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new BadRequestException('URL de produto inválida');
+    }
+    const marketplace = this.detect(url) ?? chosen;
+    if (!marketplace) {
+      throw new BadRequestException('Não reconhecemos a loja deste link. Escolha a loja na lista.');
+    }
+    return marketplace;
+  }
+
+  /** Marketplaces cujo provider sabe buscar ofertas (ex.: SHOPEE). */
+  searchableMarketplaces(): Marketplace[] {
+    return [...this.byMarketplace.entries()]
+      .filter(([, provider]) => isOfferSearchProvider(provider))
+      .map(([marketplace]) => marketplace);
   }
 
   resolve(marketplace: Marketplace): MarketplaceProvider {

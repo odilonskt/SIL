@@ -1,10 +1,14 @@
+import { textFromHtml } from './text-from-html';
 import { EmailOutboundQueueService } from './queue/email-outbound-queue.service';
+import { ConfigService } from '@nestjs/config';
 import { MailService } from './mail.service';
 
-function build() {
+function build(frontendUrl?: string) {
   const enqueue = jest.fn().mockResolvedValue(undefined);
   const queueService = { enqueue } as unknown as EmailOutboundQueueService;
-  const service = new MailService(queueService);
+  const service = new MailService(queueService, {
+    get: () => frontendUrl,
+  } as unknown as ConfigService);
   const logger = (service as unknown as { logger: { error: jest.Mock } }).logger;
   const error = jest.spyOn(logger, 'error').mockImplementation();
   return { service, enqueue, error };
@@ -22,6 +26,11 @@ describe('MailService — orquestração (enfileira, nunca lança)', () => {
       (s) => s.sendEmailVerificationEmail('a@b.c', URL),
     ],
     ['auth.account-exists', 'Você já tem uma conta', (s) => s.sendAccountExistsEmail('a@b.c', URL)],
+    [
+      'auth.oauth-link-confirmation',
+      'Confirme o vínculo com o Google',
+      (s) => s.sendOAuthLinkConfirmationEmail('a@b.c', URL),
+    ],
     [
       'auth.new-device-login',
       'Novo login detectado na sua conta',
@@ -413,5 +422,198 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
         paymentDate: new Date(),
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('MailService — estrutura do e-mail (título, preheader, texto simples)', () => {
+  const URL = 'https://app.exemplo/x?t=abc';
+
+  it('documento completo com idioma, título e preheader escondido', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail('a@b.c', URL);
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toMatch(/^<!DOCTYPE html>/);
+    expect(html).toContain('<html lang="pt-BR">');
+    expect(html).toContain('<title>Redefinir sua senha</title>');
+    expect(html).toContain('<h1');
+    expect(html).toContain('data-preheader');
+    expect(html).toContain('O link expira em 30 minutos.');
+  });
+
+  it('o botão diz o que faz e o endereço por extenso aparece como alternativa', async () => {
+    const { service, enqueue } = build();
+    await service.sendEmailVerificationEmail('a@b.c', URL);
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('>Confirmar meu e-mail</a>');
+    expect(html).not.toContain('Clique aqui');
+    expect(html).toContain('Se o botão não funcionar');
+  });
+
+  it('a parte texto não leva <head>, título repetido do head nem o preheader', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail('a@b.c', URL);
+    const html: string = enqueue.mock.calls[0][0].html;
+    const text = textFromHtml(html);
+    expect(text).not.toContain('<');
+    expect(text).not.toContain('O link expira em 30 minutos.\n'); // preheader só no HTML
+    expect(text).toContain('Redefinir sua senha'); // h1 do corpo
+    expect(text.match(/Redefinir sua senha/g)).toHaveLength(1);
+    expect(text).toContain(URL);
+  });
+
+  it('valores dos detalhes são escapados', async () => {
+    const { service, enqueue } = build();
+    await service.sendNewDeviceLoginEmail('a@b.c', { userAgent: '<img src=x onerror=1>' });
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('&lt;img src=x');
+  });
+
+  it('com FRONTEND_URL, o logo da SIL vem do front e o texto SIL continua ao lado', async () => {
+    const { service, enqueue } = build('https://app.sil.example/');
+    await service.sendPasswordResetEmail('a@b.c', 'https://app.sil.example/r?t=1');
+    const html: string = enqueue.mock.calls[0][0].html;
+    expect(html).toContain('src="https://app.sil.example/logos/sil/sil-avatar-v2.png"');
+    expect(html).toContain('alt="SIL"');
+    expect(html).toMatch(/letter-spacing:5px;">SIL<\/td>/);
+  });
+
+  it('sem FRONTEND_URL não há imagem quebrada: só o texto SIL', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail('a@b.c', 'https://app.sil.example/r?t=1');
+    expect(enqueue.mock.calls[0][0].html).not.toContain('<img');
+  });
+
+  it('a cor do e-mail muda com o tom: sucesso, atenção e alerta', async () => {
+    const { service, enqueue } = build();
+    await service.sendPasswordResetEmail('a@b.c', 'https://x.y/z');
+    await service.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' });
+    await service.sendSubscriptionExpiredEmail({
+      to: 'a@b.c',
+      userId: 'u1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-12-01T00:00:00Z'),
+    });
+    const html = enqueue.mock.calls.map((c) => c[0].html as string);
+    expect(html[0]).toContain('background:#0f766e');
+    expect(html[1]).toContain('background:#d97706');
+    expect(html[2]).toContain('background:#dc2626');
+  });
+
+  describe('copiar o código do Telegram', () => {
+    function buildTelegram(username?: string) {
+      const enqueue = jest.fn().mockResolvedValue(undefined);
+      const config = { get: (k: string) => (k === 'TELEGRAM_BOT_USERNAME' ? username : undefined) };
+      const service = new MailService(
+        { enqueue } as unknown as EmailOutboundQueueService,
+        config as unknown as ConfigService,
+      );
+      return { service, enqueue };
+    }
+
+    it('traz o comando pronto, selecionável com um toque', async () => {
+      const { service, enqueue } = buildTelegram();
+      await service.sendTelegramLinkCodeEmail('a@b.c', '482913');
+      const { html, text } = enqueue.mock.calls[0][0];
+      expect(html).toContain('user-select:all');
+      expect(html).toContain('/confirmar 482913');
+      expect(text).toContain('/confirmar 482913');
+      expect(html).not.toContain('t.me/');
+    });
+
+    it('com o bot configurado, o botão abre o Telegram com o código preenchido', async () => {
+      const { service, enqueue } = buildTelegram('sil_bot');
+      await service.sendTelegramLinkCodeEmail('a@b.c', '482913');
+      expect(enqueue.mock.calls[0][0].html).toContain('href="https://t.me/sil_bot?start=482913"');
+    });
+
+    it('nome de bot inválido não vira link', async () => {
+      const { service, enqueue } = buildTelegram('x"><script>');
+      await service.sendTelegramLinkCodeEmail('a@b.c', '482913');
+      expect(enqueue.mock.calls[0][0].html).not.toContain('t.me/');
+    });
+  });
+
+  describe('botões que levam direto à página certa do app', () => {
+    const exp = {
+      to: 'a@b.c',
+      userId: 'u1',
+      planName: 'Pro',
+      expiresAt: new Date('2026-12-16T12:00:00Z'),
+    };
+    const cases: [string, string, string, (s: MailService) => Promise<unknown>][] = [
+      [
+        'senha alterada',
+        '/forgot-password',
+        'Redefinir minha senha',
+        (s) => s.sendPasswordChangedEmail('a@b.c'),
+      ],
+      [
+        'novo login',
+        '/forgot-password',
+        'Trocar minha senha',
+        (s) => s.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' }),
+      ],
+      [
+        'assinatura perto de vencer',
+        '/settings/billing',
+        'Renovar minha assinatura',
+        (s) => s.sendSubscriptionExpiringEmail(exp),
+      ],
+      [
+        'chamado aberto',
+        '/help',
+        'Abrir a página de Ajuda',
+        (s) => s.sendSupportTicketCreatedEmail('a@b.c', 'Erro'),
+      ],
+      [
+        'chamado atualizado',
+        '/help',
+        'Ver meu chamado na Ajuda',
+        (s) => s.sendSupportTicketUpdatedEmail('a@b.c', 'Erro', 'Em andamento'),
+      ],
+      [
+        'assinatura vencida',
+        '/settings/billing',
+        'Renovar minha assinatura',
+        (s) => s.sendSubscriptionExpiredEmail(exp),
+      ],
+    ];
+
+    it.each(cases)('%s: botão aparece com FRONTEND_URL', async (_n, path, label, send) => {
+      const { service, enqueue } = build('https://app.sil.example/');
+      await send(service);
+      const html: string = enqueue.mock.calls[0][0].html;
+      expect(html).toContain(`href="https://app.sil.example${path}"`);
+      expect(html).toContain(label);
+    });
+
+    it.each(cases)('%s: a parte texto mantém o destino do botão', async (_n, path, label, send) => {
+      const { service, enqueue } = build('https://app.sil.example/');
+      await send(service);
+      expect(textFromHtml(enqueue.mock.calls[0][0].html)).toContain(
+        `${label} (https://app.sil.example${path})`,
+      );
+    });
+
+    it.each(cases)('%s: sem FRONTEND_URL não há link quebrado', async (_n, _p, label, send) => {
+      const { service, enqueue } = build();
+      await send(service);
+      expect(enqueue.mock.calls[0][0].html).not.toContain(label);
+    });
+
+    it('e-mail de conta existente tem botão e o endereço por extenso', async () => {
+      const { service, enqueue } = build();
+      await service.sendAccountExistsEmail('a@b.c', 'https://app.sil.example/forgot-password');
+      const html: string = enqueue.mock.calls[0][0].html;
+      expect(html).toContain('Redefinir minha senha');
+      expect(html).toContain('Se o botão não funcionar');
+    });
+
+    it('os valores da tabela de detalhes selecionam com um toque', async () => {
+      const { service, enqueue } = build();
+      await service.sendNewDeviceLoginEmail('a@b.c', { ip: '1.1.1.1' });
+      expect(enqueue.mock.calls[0][0].html).toMatch(/user-select:all;"[^>]*>1\.1\.1\.1/);
+    });
   });
 });

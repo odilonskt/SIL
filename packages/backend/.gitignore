@@ -36,3 +36,4 @@ lerna-debug.log*
 
 # User-uploaded files (avatars, etc.) — not source, never committed
 /uploads
+/storage

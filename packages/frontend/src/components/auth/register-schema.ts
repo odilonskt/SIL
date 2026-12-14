@@ -20,7 +20,7 @@ export const buildRegisterSchema = (m: RegisterMessages) =>
       email: z.email(m.emailInvalid),
       password: z
         .string()
-        .min(8, m.passwordMin)
+        .min(10, m.passwordMin)
         .regex(/[A-Z]/, m.mustUppercase)
         .regex(/[a-z]/, m.mustLowercase)
         .regex(/\d/, m.mustNumber)

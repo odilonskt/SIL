@@ -4,21 +4,25 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { forwardedClientIp } from './config/forwarded-client-ip';
 import { resolveLogLevels } from './config/log-levels';
+import { createSecurityHeaders, isSwaggerEnabled } from './config/security-headers';
+import { configureLogPiiKey } from './modules/shared/mail/pii/hash-recipient';
 import { uploadsStaticOptions } from './config/static-assets';
+import { validationExceptionFactory } from './modules/shared/validation/validation-exception.factory';
+import { applyBodyParsers } from './config/canvas-body-parser';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
 async function bootstrap() {
-  // rawBody: true deixa req.rawBody disponível (Buffer) em toda rota sem
-  // afetar o parsing normal de JSON — necessário pra verificar a assinatura
-  // Ed25519 do Discord sobre os bytes exatos do corpo (ver
-  // DiscordInteractionsController), que uma checagem sobre o objeto já
-  // parseado não reproduziria byte a byte.
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // bodyParser: false: os parsers de corpo vêm de applyBodyParsers (config/canvas-body-parser.ts), que mantém o
+  // req.rawBody (Buffer) em toda rota, necessário pra verificar a assinatura Ed25519 do Discord sobre os bytes exatos
+  // do corpo (ver DiscordInteractionsController), e dá um limite maior só a /canvas/designs.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
   // Sem isto o Nest não escuta SIGTERM, e o Node como PID 1 do container o ignora: o `docker stop` espera o
   // prazo e mata com SIGKILL no meio de jobs do BullMQ. Com os hooks, o Nest fecha os workers (que esperam
   // o job atual terminar) e as conexões antes de sair.
@@ -26,28 +30,14 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
+  app.use(forwardedClientIp(configService.get<string>('FRONTEND_PROXY_SECRET')));
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
   // Middleware
-  const isProduction = configService.get('NODE_ENV') === 'production';
-  app.use(
-    helmet({
-      // A API não serve HTML/scripts pro navegador (é consumida via
-      // fetch/axios pelo frontend Next.js, que roda em outra origem e tem
-      // sua própria CSP) — em produção liga uma CSP restritiva (a API não
-      // deveria carregar nenhum recurso externo). Em dev deixa desligada só
-      // pra não quebrar o Swagger UI em /docs, que só existe fora de
-      // produção mesmo (ver `SwaggerModule.setup` abaixo).
-      contentSecurityPolicy: isProduction
-        ? {
-            directives: {
-              defaultSrc: ["'none'"],
-              frameAncestors: ["'none'"],
-            },
-          }
-        : false,
-    }),
-  );
+  const nodeEnv = configService.get<string>('NODE_ENV');
+  configureLogPiiKey(configService.get<string>('LOG_PII_HMAC_KEY'));
+  // CSP restritiva em todo ambiente; /docs (só development/test) tem CSP própria (#811).
+  app.use(createSecurityHeaders(nodeEnv));
   // Estático de uploads (avatares) DEPOIS do helmet, para receber os headers de segurança;
   // `nosniff` e CORP cross-origin ficam em config/static-assets.ts.
   app.useStaticAssets(join(process.cwd(), 'uploads'), uploadsStaticOptions);
@@ -63,6 +53,7 @@ async function bootstrap() {
       whitelist: true,
       transform: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 
@@ -74,8 +65,12 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
   });
 
-  // Documentação da API (desabilitada em produção por segurança)
-  if (configService.get('NODE_ENV') !== 'production') {
+  // Depois do helmet e do CORS: os 413/400/415 do parser saem com os headers de segurança e de CORS. Nada acima lê req.body
+  // (helmet, estático, cookie-parser, CORS); as rotas só são montadas no listen, depois de todos os app.use.
+  applyBodyParsers(app);
+
+  // Documentação da API: só em development/test (production, staging e valor inesperado ficam sem /docs)
+  if (isSwaggerEnabled(nodeEnv)) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Plataforma de Afiliados — API')
       .setDescription(

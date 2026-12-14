@@ -11,7 +11,7 @@ import { SalesPostStatus } from '../../../generated/prisma/client';
  */
 const SALES_POST_TRANSITIONS: Record<SalesPostStatus, readonly SalesPostStatus[]> = {
   DRAFT: ['SCHEDULED', 'CANCELED'],
-  SCHEDULED: ['ASSISTED', 'SENT', 'FAILED'],
+  SCHEDULED: ['ASSISTED', 'SENT', 'FAILED', 'CANCELED'],
   ASSISTED: ['SENT', 'FAILED'],
   FAILED: ['SENT', 'FAILED'],
   SENT: [],

@@ -1,3 +1,9 @@
+import {
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_USER_MAX_PER_DAY_CEILING,
+  CHAT_USER_MAX_PER_MINUTE_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 import { validateEnv } from './env.schema';
 
 // Valores sintéticos; só as variáveis obrigatórias.
@@ -5,10 +11,65 @@ const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   JWT_SECRET: 'synthetic-jwt-secret-0123456789',
   JWT_COOKIE_ENCRYPTION_KEY: 'synthetic-cookie-key-0123456789abcdef',
+  CREDENTIAL_ENCRYPTION_KEY: 'synthetic-credential-key-0123456789abcdef',
+  CANVAS_UPLOAD_URL_SECRET: 'synthetic-canvas-upload-secret-0123456789',
   NODE_ENV: 'test',
+  LOG_PII_HMAC_KEY: 'synthetic-log-pii-hmac-key-0123456789abcdef',
 };
 
 describe('validateEnv', () => {
+  describe('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS', () => {
+    it('vazia vira undefined e curta é recusada', () => {
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBeUndefined();
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
+      );
+    });
+  });
+
+  describe('CREDENTIAL_ENCRYPTION_KEY', () => {
+    it.each([undefined, ''])('ausente (%j) em produção falha citando a variável', (value) => {
+      const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };
+      if (value === undefined) delete env.CREDENTIAL_ENCRYPTION_KEY;
+      else env.CREDENTIAL_ENCRYPTION_KEY = value;
+      expect(() => validateEnv(env)).toThrow(/CREDENTIAL_ENCRYPTION_KEY/);
+    });
+    it('ausente ou vazia fora de produção é aceita', () => {
+      const env: Record<string, unknown> = { ...base, CREDENTIAL_ENCRYPTION_KEY: '' };
+      expect(validateEnv(env).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+    });
+    it('com menos de 32 caracteres falha, mesmo fora de produção', () => {
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY/,
+      );
+    });
+    it('o erro não vaza o valor da chave', () => {
+      const secret = 'curta-secreta';
+      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: secret })).toThrow(
+        expect.objectContaining({ message: expect.not.stringContaining(secret) }),
+      );
+    });
+  });
+
+  describe('LOG_PII_HMAC_KEY', () => {
+    it('ausente em produção falha o boot citando a variável', () => {
+      const env: Record<string, unknown> = { ...base, NODE_ENV: 'production' };
+      delete env.LOG_PII_HMAC_KEY;
+      expect(() => validateEnv(env)).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('ausente fora de produção é aceita (sem valor padrão)', () => {
+      const env: Record<string, unknown> = { ...base };
+      delete env.LOG_PII_HMAC_KEY;
+      expect(validateEnv(env).LOG_PII_HMAC_KEY).toBeUndefined();
+    });
+    it('com menos de 32 caracteres falha, mesmo fora de produção', () => {
+      expect(() => validateEnv({ ...base, LOG_PII_HMAC_KEY: 'curta' })).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+  });
+
   describe('NODE_ENV', () => {
     it('ausente falha o boot citando NODE_ENV (nao cai em development)', () => {
       const withoutNodeEnv: Record<string, unknown> = { ...base };
@@ -23,6 +84,77 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('LOG_PII_HMAC_KEY (#809)', () => {
+    const { LOG_PII_HMAC_KEY: _omit, ...withoutKey } = base;
+    const prod = { ...withoutKey, NODE_ENV: 'production' };
+    it('obrigatória em production', () => {
+      expect(() => validateEnv(prod)).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('curta (< 32 bytes) é recusada', () => {
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: 'curta' })).toThrow(/32 bytes/);
+    });
+    it('com 32 bytes passa em production', () => {
+      const key = 'k'.repeat(32);
+      expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: key }).LOG_PII_HMAC_KEY).toBe(key);
+    });
+    it('vazia (como no .env.example) vale como ausente: passa em dev, recusada em production', () => {
+      expect(() => validateEnv({ ...withoutKey, LOG_PII_HMAC_KEY: '' })).not.toThrow();
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: '' })).toThrow(/LOG_PII_HMAC_KEY/);
+    });
+    it('só espaços vale como ausente; chave não vazia mantém o valor original (sem trim)', () => {
+      expect(() => validateEnv({ ...prod, LOG_PII_HMAC_KEY: '   ' })).toThrow(/LOG_PII_HMAC_KEY/);
+      const padded = `${'k'.repeat(32)} `;
+      expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: padded }).LOG_PII_HMAC_KEY).toBe(padded);
+      const short = `${'k'.repeat(31)} `;
+      expect(validateEnv({ ...prod, LOG_PII_HMAC_KEY: short }).LOG_PII_HMAC_KEY).toBe(short);
+    });
+    it('opcional em test/development', () => {
+      expect(() => validateEnv({ ...base })).not.toThrow();
+    });
+  });
+
+  describe('CREDENTIAL_ENCRYPTION_KEY (#689)', () => {
+    const key = 'k'.repeat(32);
+    const { CREDENTIAL_ENCRYPTION_KEY: _omit, ...withoutKey } = base;
+    const prod = { ...withoutKey, NODE_ENV: 'production' };
+    it('obrigatória em production', () => {
+      expect(() => validateEnv(prod)).toThrow(/CREDENTIAL_ENCRYPTION_KEY/);
+      expect(() => validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: '' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY/,
+      );
+    });
+    it('com 32 caracteres passa em production', () => {
+      expect(
+        validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: key }).CREDENTIAL_ENCRYPTION_KEY,
+      ).toBe(key);
+    });
+    it('curta (< 32) é recusada em qualquer ambiente', () => {
+      expect(() => validateEnv({ ...withoutKey, CREDENTIAL_ENCRYPTION_KEY: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32/,
+      );
+      expect(() => validateEnv({ ...prod, CREDENTIAL_ENCRYPTION_KEY: 'k'.repeat(31) })).toThrow(
+        /pelo menos 32/,
+      );
+    });
+    it('opcional e vazia valem como ausente em test/development', () => {
+      expect(() => validateEnv({ ...base })).not.toThrow();
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: '' }).CREDENTIAL_ENCRYPTION_KEY,
+      ).toBe(undefined);
+    });
+    it('PREVIOUS é opcional, vazia vale como ausente e curta é recusada', () => {
+      const ok = { ...prod, CREDENTIAL_ENCRYPTION_KEY: key };
+      expect(validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })).toBeDefined();
+      expect(
+        validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'p'.repeat(32) })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBe('p'.repeat(32));
+      expect(() => validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
+        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
+      );
+    });
+  });
+
   describe('ANALYTICS_LOG_RETENTION_DAYS', () => {
     it('ausente vira 90', () => {
       expect(validateEnv({ ...base }).ANALYTICS_LOG_RETENTION_DAYS).toBe(90);
@@ -30,6 +162,73 @@ describe('validateEnv', () => {
     it.each(['0', '-1', 'abc', '3651'])('rejeita %j citando a variável', (raw) => {
       expect(() => validateEnv({ ...base, ANALYTICS_LOG_RETENTION_DAYS: raw })).toThrow(
         /ANALYTICS_LOG_RETENTION_DAYS/,
+      );
+    });
+  });
+
+  describe('CHAT_RETENTION_DAYS', () => {
+    it('ausente vira 90', () => {
+      expect(validateEnv({ ...base }).CHAT_RETENTION_DAYS).toBe(90);
+    });
+    it('converte string do .env em número', () => {
+      expect(validateEnv({ ...base, CHAT_RETENTION_DAYS: '30' }).CHAT_RETENTION_DAYS).toBe(30);
+    });
+    it.each(['0', '-1', 'abc', '1.5', '3651'])('rejeita %j citando a variável', (raw) => {
+      expect(() => validateEnv({ ...base, CHAT_RETENTION_DAYS: raw })).toThrow(
+        /CHAT_RETENTION_DAYS/,
+      );
+    });
+  });
+
+  describe('chat: flag, cota técnica e orçamento global', () => {
+    it('CHATBOT_ENABLED é false por padrão e aceita true', () => {
+      expect(validateEnv({ ...base }).CHATBOT_ENABLED).toBe(false);
+      expect(validateEnv({ ...base, CHATBOT_ENABLED: 'true' }).CHATBOT_ENABLED).toBe(true);
+      expect(() => validateEnv({ ...base, CHATBOT_ENABLED: 'sim' })).toThrow(/CHATBOT_ENABLED/);
+    });
+    it('CHATBOT_PAGE_READ_ENABLED é false por padrão e aceita true', () => {
+      expect(validateEnv({ ...base }).CHATBOT_PAGE_READ_ENABLED).toBe(false);
+      expect(
+        validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: '' }).CHATBOT_PAGE_READ_ENABLED,
+      ).toBe(false);
+      expect(
+        validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: 'true' }).CHATBOT_PAGE_READ_ENABLED,
+      ).toBe(true);
+      expect(() => validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: 'sim' })).toThrow(
+        /CHATBOT_PAGE_READ_ENABLED/,
+      );
+    });
+    it('chaves opcionais ausentes ou vazias ficam undefined', () => {
+      const env = validateEnv({ ...base, CHAT_USER_MAX_PER_DAY: '' });
+      expect(env.CHAT_USER_MAX_PER_MINUTE).toBeUndefined();
+      expect(env.CHAT_USER_MAX_PER_DAY).toBeUndefined();
+      expect(env.CHAT_GLOBAL_DAILY_COST_CENTS).toBeUndefined();
+      expect(env.CHAT_MAX_HISTORY_MESSAGES).toBeUndefined();
+    });
+    it('aceita o teto e recusa acima dele', () => {
+      const env = validateEnv({
+        ...base,
+        CHAT_USER_MAX_PER_MINUTE: String(CHAT_USER_MAX_PER_MINUTE_CEILING),
+        CHAT_USER_MAX_PER_DAY: '10',
+        CHAT_GLOBAL_DAILY_COST_CENTS: '500',
+      });
+      expect(env.CHAT_USER_MAX_PER_MINUTE).toBe(CHAT_USER_MAX_PER_MINUTE_CEILING);
+      expect(env.CHAT_USER_MAX_PER_DAY).toBe(10);
+      expect(env.CHAT_GLOBAL_DAILY_COST_CENTS).toBe(500);
+      expect(() =>
+        validateEnv({
+          ...base,
+          CHAT_USER_MAX_PER_MINUTE: String(CHAT_USER_MAX_PER_MINUTE_CEILING + 1),
+        }),
+      ).toThrow(/CHAT_USER_MAX_PER_MINUTE/);
+      expect(() =>
+        validateEnv({ ...base, CHAT_USER_MAX_PER_DAY: String(CHAT_USER_MAX_PER_DAY_CEILING + 1) }),
+      ).toThrow(/CHAT_USER_MAX_PER_DAY/);
+      expect(() => validateEnv({ ...base, CHAT_GLOBAL_DAILY_COST_CENTS: '0' })).toThrow(
+        /CHAT_GLOBAL_DAILY_COST_CENTS/,
+      );
+      expect(() => validateEnv({ ...base, CHAT_MAX_HISTORY_MESSAGES: '9999' })).toThrow(
+        /CHAT_MAX_HISTORY_MESSAGES/,
       );
     });
   });
@@ -92,6 +291,42 @@ describe('validateEnv', () => {
     it.each(['500', 'abc', '999999'])('rejeita %j citando a variavel', (raw) => {
       expect(() => validateEnv({ ...base, AI_TIMEOUT_MS: raw })).toThrow(/AI_TIMEOUT_MS/);
     });
+  });
+
+  describe('CHAT_MAX_STEPS e CHAT_RUN_TIMEOUT_MS (so baixam o teto tecnico)', () => {
+    it('ausentes ficam undefined (vale o teto)', () => {
+      const env = validateEnv({ ...base });
+      expect(env.CHAT_MAX_STEPS).toBeUndefined();
+      expect(env.CHAT_RUN_TIMEOUT_MS).toBeUndefined();
+    });
+    it('vazias contam como ausentes', () => {
+      const env = validateEnv({ ...base, CHAT_MAX_STEPS: '', CHAT_RUN_TIMEOUT_MS: ' ' });
+      expect(env.CHAT_MAX_STEPS).toBeUndefined();
+      expect(env.CHAT_RUN_TIMEOUT_MS).toBeUndefined();
+    });
+    it('aceitam o teto e valores abaixo dele', () => {
+      const env = validateEnv({
+        ...base,
+        CHAT_MAX_STEPS: String(CHAT_MAX_STEPS_CEILING),
+        CHAT_RUN_TIMEOUT_MS: '5000',
+      });
+      expect(env.CHAT_MAX_STEPS).toBe(CHAT_MAX_STEPS_CEILING);
+      expect(env.CHAT_RUN_TIMEOUT_MS).toBe(5000);
+    });
+    it.each([String(CHAT_MAX_STEPS_CEILING + 1), '0', '1.5', 'abc'])(
+      'CHAT_MAX_STEPS rejeita %j',
+      (raw) => {
+        expect(() => validateEnv({ ...base, CHAT_MAX_STEPS: raw })).toThrow(/CHAT_MAX_STEPS/);
+      },
+    );
+    it.each([String(CHAT_RUN_TIMEOUT_MS_CEILING + 1), '999', '-1', 'abc'])(
+      'CHAT_RUN_TIMEOUT_MS rejeita %j',
+      (raw) => {
+        expect(() => validateEnv({ ...base, CHAT_RUN_TIMEOUT_MS: raw })).toThrow(
+          /CHAT_RUN_TIMEOUT_MS/,
+        );
+      },
+    );
   });
 
   describe('AI_COST_CEILING_CENTS', () => {
@@ -438,5 +673,30 @@ describe('Stripe (stripe-pagamento-global)', () => {
       }),
     ).not.toThrow();
     expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc' })).not.toThrow();
+  });
+});
+
+describe('CANVAS_UPLOAD_URL_SECRET (#866)', () => {
+  const { CANVAS_UPLOAD_URL_SECRET: _omit, ...withoutSecret } = {
+    ...base,
+    NODE_ENV: 'production',
+  } as Record<string, string>;
+
+  it('é obrigatório em produção e aceita ausente fora dela', () => {
+    expect(() => validateEnv(withoutSecret)).toThrow('CANVAS_UPLOAD_URL_SECRET');
+    expect(() => validateEnv({ ...withoutSecret, NODE_ENV: 'development' })).not.toThrow();
+  });
+
+  it('valor vazio vale como ausente: erro em produção, ok fora dela', () => {
+    expect(() => validateEnv({ ...withoutSecret, CANVAS_UPLOAD_URL_SECRET: '' })).toThrow(
+      'CANVAS_UPLOAD_URL_SECRET',
+    );
+    expect(() =>
+      validateEnv({ ...withoutSecret, NODE_ENV: 'development', CANVAS_UPLOAD_URL_SECRET: '' }),
+    ).not.toThrow();
+  });
+
+  it('recusa segredo com menos de 32 caracteres', () => {
+    expect(() => validateEnv({ ...withoutSecret, CANVAS_UPLOAD_URL_SECRET: 'curto' })).toThrow();
   });
 });
