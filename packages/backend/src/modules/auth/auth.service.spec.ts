@@ -379,13 +379,17 @@ describe('AuthService', () => {
       twoFactorService.verifyCode.mockResolvedValue(false);
 
       await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow();
-      expect(redis.release).toHaveBeenCalledWith(expect.stringMatching(/^auth:2fa-pending:[0-9a-f]{64}$/));
+      expect(redis.release).toHaveBeenCalledWith(
+        expect.stringMatching(/^auth:2fa-pending:[0-9a-f]{64}$/),
+      );
     });
 
     it('verifyCode que lança também devolve a reserva do pendingToken', async () => {
       twoFactorService.verifyCode.mockRejectedValue(new Error('db fora'));
 
-      await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow('db fora');
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow(
+        'db fora',
+      );
       expect(redis.release).toHaveBeenCalledTimes(1);
     });
 
