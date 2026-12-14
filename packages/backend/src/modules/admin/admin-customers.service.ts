@@ -124,7 +124,7 @@ export class AdminCustomersService {
       this.prisma.user.findMany({
         where,
         select: CUSTOMER_LIST_SELECT,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),

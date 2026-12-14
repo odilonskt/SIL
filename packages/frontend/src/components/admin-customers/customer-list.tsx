@@ -88,6 +88,8 @@ export function CustomerListSection() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const query = searchParams.toString();
+  // Os campos de data mostram o intervalo já normalizado (invertido na URL = trocado na tela e na requisição).
+  const filters = sanitizeFilters(searchParams);
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const [data, setData] = useState<CustomerPage | null>(null);
   const [error, setError] = useState("");
@@ -185,7 +187,7 @@ export function CustomerListSection() {
           <Input
             type="date"
             className="h-11"
-            value={searchParams.get("signupFrom") ?? ""}
+            value={filters.signupFrom ?? ""}
             onChange={(e) => setFilter("signupFrom", e.target.value)}
           />
         </label>
@@ -194,7 +196,7 @@ export function CustomerListSection() {
           <Input
             type="date"
             className="h-11"
-            value={searchParams.get("signupTo") ?? ""}
+            value={filters.signupTo ?? ""}
             onChange={(e) => setFilter("signupTo", e.target.value)}
           />
         </label>
