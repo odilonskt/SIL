@@ -11,6 +11,7 @@ import {
   buildAgent,
   callReply,
   collect,
+  FakeBudget,
   fakeReadTool,
   FakeGemini,
   TEST_LIMITS,
@@ -315,5 +316,68 @@ describe('ChatAgent: teto técnico de chamadas externas por execução (BR-CHAT-
 
     expect(trends.execute).toHaveBeenCalledTimes(6);
     expect(search.execute).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('ChatAgent: prazo nas esperas por dependência', () => {
+  it('modelo volta em 900 ms e o orçamento leva mais 200 ms (prazo 1000): não publica o texto, tempo_esgotado', async () => {
+    let now = 0;
+    const gemini = new FakeGemini(textReply('Resposta tardia'));
+    const original = gemini.generate.bind(gemini);
+    gemini.generate = async (req) => {
+      const res = await original(req);
+      now += 900;
+      return res;
+    };
+    class SlowSettleBudget extends FakeBudget {
+      override async reserve(cents: number) {
+        const reservation = await super.reserve(cents);
+        return {
+          settle: async (actual: number) => {
+            now += 200;
+            await reservation.settle(actual);
+          },
+        };
+      }
+    }
+    const budget = new SlowSettleBudget();
+    const { agent } = buildAgent(gemini, [], {
+      clock: () => now,
+      budget,
+      limits: { ...TEST_LIMITS, runTimeoutMs: 1000 },
+    });
+
+    const events = await collect(agent);
+
+    expect(types(events)).toEqual(['error', 'end']);
+    expect(events[0]).toMatchObject({ code: 'tempo_esgotado' });
+    // O custo da chamada já feita continua contabilizado.
+    expect(budget.spent.length).toBe(1);
+  });
+
+  it('cota que nunca responde: nega no prazo (tempo_esgotado) sem chamar o modelo', async () => {
+    jest.useFakeTimers();
+    try {
+      const gemini = new FakeGemini(textReply('nunca'));
+      const { agent, quota } = buildAgent(gemini, [], {
+        limits: { ...TEST_LIMITS, runTimeoutMs: 1000 },
+      });
+      quota.assertCanChat = () => new Promise(() => undefined);
+      const running = collect(agent);
+      await jest.advanceTimersByTimeAsync(1100);
+      const events = await running;
+      expect(events[0]).toMatchObject({ type: 'error', code: 'tempo_esgotado' });
+      expect(gemini.requests).toHaveLength(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('orçamento global estourado pela reserva: nega antes de despachar o modelo', async () => {
+    const gemini = new FakeGemini(textReply('nunca'));
+    const { agent } = buildAgent(gemini, [], { budget: new FakeBudget(0) });
+    const events = await collect(agent);
+    expect(events[0]).toMatchObject({ type: 'error' });
+    expect(gemini.requests).toHaveLength(0);
   });
 });

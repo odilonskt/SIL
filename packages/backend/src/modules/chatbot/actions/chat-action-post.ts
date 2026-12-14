@@ -15,6 +15,8 @@ export const ACTION_POST_SELECT = {
   imageUrl: true,
   status: true,
   scheduledAt: true,
+  // Identidade de quem agendou (`chat-action:<id>`): a retomada só reconhece o agendamento da própria ação.
+  idempotencyKey: true,
   targets: {
     select: {
       connectionId: true,
@@ -31,6 +33,7 @@ export interface ActionPost {
   imageUrl: string | null;
   status: string;
   scheduledAt: Date | null;
+  idempotencyKey?: string | null;
   targets: {
     connectionId: string | null;
     message: string | null;

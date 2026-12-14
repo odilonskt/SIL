@@ -17,6 +17,7 @@ import { isActTool, type ChatTool, type ChatToolRegistry, type ReadChatTool } fr
 import { modelPartsSchema, type ModelPart } from './chat-model-response';
 import type {
   ChatGlobalBudget,
+  ChatBudgetReservation,
   ChatQuotaGuard,
   ChatRunSummary,
   ChatUsageRecorder,
@@ -294,15 +295,20 @@ export class ChatAgent {
     const message = textInput.safeParse(input.message);
     if (!message.success || !input.userId) return yield this.stop(STOPS.invalidInput);
 
+    const timeLeft = () => limits.runTimeoutMs - (this.clock() - startedAt);
+    // Toda espera por dependência (cota, orçamento, uso) respeita o prazo restante e o cancelamento.
+    const within = <T>(promise: Promise<T>) =>
+      withDeadline(promise, Math.max(1, timeLeft()), input.signal);
+
     // Cota antes de qualquer chamada ao modelo (BR-CHAT-008 aberta: o padrão só exige conta ativa e assinatura).
     try {
-      await this.deps.quota.assertCanChat(input.userId);
+      await within(Promise.resolve(this.deps.quota.assertCanChat(input.userId)));
     } catch (err) {
       this.deps.logger.warn(
         `chat_quota_refused promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} reason=${err instanceof Error ? err.name : typeof err}`,
       );
       if (cancelled()) return;
-      return yield this.stop(STOPS.notAllowed);
+      return yield this.stop(err instanceof ToolTimeoutError ? STOPS.timeout : STOPS.notAllowed);
     }
     if (cancelled()) return;
 
@@ -317,8 +323,6 @@ export class ChatAgent {
     let answerChars = 0;
     // Fontes vêm só das ferramentas executadas nesta execução, nunca do texto do modelo (BR-CHAT-015).
     const collector = new ChatSourceCollector();
-
-    const timeLeft = () => limits.runTimeoutMs - (this.clock() - startedAt);
 
     for (;;) {
       if (cancelled()) return;
@@ -339,18 +343,32 @@ export class ChatAgent {
       ) {
         return yield this.stop(STOPS.maxCost);
       }
-      // Orçamento global do dia (opcional); a porta lança quando acabou ou não pôde ser lido: nega.
+      // Orçamento global do dia (opcional): reserva atômica do custo projetado antes de despachar; a porta lança
+      // quando estouraria ou não pôde ser lida: nega. O custo real acerta a reserva depois da chamada.
+      let reservation: ChatBudgetReservation | undefined;
       if (this.deps.budget) {
         try {
-          await this.deps.budget.assertAvailable();
+          reservation = await within(
+            Promise.resolve(this.deps.budget.reserve(estimateCostCents(projected))),
+          );
         } catch (err) {
           if (cancelled()) return;
           this.deps.logger.warn(
             `chat_budget_refused promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} reason=${err instanceof Error ? err.name : typeof err}`,
           );
-          return yield this.stop(STOPS.globalBudget);
+          return yield this.stop(
+            err instanceof ToolTimeoutError ? STOPS.timeout : STOPS.globalBudget,
+          );
         }
-        if (cancelled()) return;
+        if (cancelled()) {
+          await this.settleSpend(reservation, 0, within);
+          return;
+        }
+      }
+      // As esperas acima podem ter consumido o prazo: sem tempo, nada é despachado.
+      if (timeLeft() <= 0) {
+        await this.settleSpend(reservation, 0, within);
+        return yield this.stop(STOPS.timeout);
       }
 
       // A tentativa conta ao despachar, não ao responder: cancelar ou o provedor falhar no meio da chamada
@@ -375,8 +393,9 @@ export class ChatAgent {
         // Sem chave configurada nada foi despachado: desfaz a contagem e não soma custo (estorna a cota).
         if (err instanceof GeminiError && err.kind === 'no_api_key') {
           state.attempts = stepsUsed;
+          await this.settleSpend(reservation, 0, within);
         } else {
-          await this.addGlobalSpend(estimateCostCents(projected));
+          await this.settleSpend(reservation, estimateCostCents(projected), within);
         }
         // Cancelamento não é falha do provedor: sem log de erro, sem `error` (e o cliente já não retenta).
         if (cancelled() || (err instanceof GeminiError && err.kind === 'aborted')) {
@@ -407,7 +426,7 @@ export class ChatAgent {
       const parsed = modelPartsSchema.safeParse(response.parts);
       const parts = parsed.success ? parsed.data : [];
       const calls = parts.filter((p) => p.functionCall !== undefined);
-      await this.recordUsage(input, {
+      await this.recordUsage(within, input, {
         step,
         attempts: response.attempts,
         inputTokens,
@@ -420,9 +439,10 @@ export class ChatAgent {
         ),
       });
 
-      await this.addGlobalSpend(stepCost);
-      // O custo do passo já foi contado e gravado; cancelado, a resposta não é usada.
+      await this.settleSpend(reservation, stepCost, within);
+      // O custo do passo já foi contado e gravado; cancelado ou sem prazo, a resposta não é usada.
       if (cancelled()) return;
+      if (timeLeft() <= 0) return yield this.stop(STOPS.timeout);
 
       if (response.blockReason) return yield this.stop(STOPS.blocked);
       if (!parsed.success) return yield this.stop(STOPS.invalidResponse);
@@ -625,11 +645,16 @@ export class ChatAgent {
     return { ok: true, value: { status: 'aguardando_confirmacao', actionId } };
   }
 
-  /** Soma o custo do passo no orçamento global. Falha aqui só é logada: o custo já foi feito. */
-  private async addGlobalSpend(cents: number): Promise<void> {
-    if (!this.deps.budget) return;
+  /** Acerta a reserva do passo com o custo real. Falha ou prazo aqui só é logado: o custo já foi feito. */
+  private async settleSpend(
+    reservation: ChatBudgetReservation | undefined,
+    cents: number,
+    within: <T>(promise: Promise<T>) => Promise<T>,
+  ): Promise<void> {
+    if (!reservation) return;
     try {
-      await this.deps.budget.addSpend(cents);
+      // Se a espera estourar, a escrita segue em segundo plano: a contabilidade não se perde.
+      await within(Promise.resolve(reservation.settle(cents)));
     } catch (err) {
       this.deps.logger.warn(
         `chat_budget_spend_failed promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} reason=${err instanceof Error ? err.name : typeof err}`,
@@ -638,6 +663,7 @@ export class ChatAgent {
   }
 
   private async recordUsage(
+    within: <T>(promise: Promise<T>) => Promise<T>,
     input: ChatRunInput,
     usage: Omit<
       Parameters<ChatUsageRecorder['record']>[0],
@@ -645,12 +671,16 @@ export class ChatAgent {
     >,
   ): Promise<void> {
     try {
-      await this.deps.usage.record({
-        userId: input.userId,
-        conversationId: input.conversationId,
-        promptVersion: CHAT_SYSTEM_PROMPT_VERSION,
-        ...usage,
-      });
+      await within(
+        Promise.resolve(
+          this.deps.usage.record({
+            userId: input.userId,
+            conversationId: input.conversationId,
+            promptVersion: CHAT_SYSTEM_PROMPT_VERSION,
+            ...usage,
+          }),
+        ),
+      );
     } catch (err) {
       this.deps.logger.warn(
         `chat_usage_record_failed promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} reason=${err instanceof Error ? err.name : typeof err}`,

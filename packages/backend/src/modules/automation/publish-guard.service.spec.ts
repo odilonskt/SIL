@@ -288,3 +288,40 @@ describe('PublishGuardService: ritmo por canal (#478)', () => {
     expect(blocked.size).toBe(0);
   });
 });
+
+describe('PublishGuardService.assertDailyCap com includeLater (reservas posteriores)', () => {
+  const T1 = [{ id: 'conn-a', label: 'A' }];
+  const params = (when: Date, max = 1) => ({
+    userId: U1,
+    targets: T1,
+    when,
+    maxPostsPerDay: max,
+    includeLater: true,
+  });
+
+  it('teto 1: já há 12:00 e agenda 10:00 -> 429 (a janela de 24h das 12:00 estouraria)', async () => {
+    const { guard, db, findMany } = build([slot('conn-a', at('12:00'))]);
+    const error = await caught(guard.assertDailyCap(db, params(at('10:00'))));
+    expect(error?.getStatus()).toBe(429);
+    expect(error?.getResponse()).toMatchObject({
+      code: 'DAILY_CAP_REACHED',
+      connectionIds: ['conn-a'],
+    });
+    expect(findMany.mock.calls[0][0].where.salesPost.userId).toBe(U1);
+  });
+
+  it('reserva posterior a mais de 24h do novo post não conta', async () => {
+    const later = new Date(at('10:00').getTime() + 25 * 3_600_000);
+    const { guard, db } = build([slot('conn-a', later)]);
+    await expect(guard.assertDailyCap(db, params(at('10:00')))).resolves.toBeUndefined();
+  });
+
+  it('teto 2 com uma reserva posterior: ainda cabe; com duas, não', async () => {
+    const one = build([slot('conn-a', at('12:00'))]);
+    await expect(one.guard.assertDailyCap(one.db, params(at('10:00'), 2))).resolves.toBeUndefined();
+    const two = build([slot('conn-a', at('12:00')), slot('conn-a', at('13:00'))]);
+    expect(
+      (await caught(two.guard.assertDailyCap(two.db, params(at('10:00'), 2))))?.getStatus(),
+    ).toBe(429);
+  });
+});

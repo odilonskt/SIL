@@ -107,14 +107,11 @@ describeWithRedis('chatbot (e2e em processo, Postgres e Redis reais)', () => {
           isGlobal: true,
           load: [() => ({ CHATBOT_ENABLED: true, CHAT_USER_MAX_PER_MINUTE: 3 })],
         }),
-        // ChatbotModule -> AutomationModule -> ProductsModule -> ApiKeysModule: o ApiKeyThrottlerGuard precisa dos
-        // mesmos dois throttlers nomeados do app.module.ts (storage em memória).
-        ThrottlerModule.forRoot({
-          throttlers: [
-            { name: 'default', ttl: 60000, limit: 120 },
-            { name: 'api-key', ttl: 60000, limit: 60 },
-          ],
-        }),
+        // O ApiKeyThrottlerGuard (ApiKeysModule, via ChatbotModule) pede as opções do throttler, que vêm do AppModule.
+        ThrottlerModule.forRoot([
+          { name: 'default', ttl: 60_000, limit: 1000 },
+          { name: 'api-key', ttl: 60_000, limit: 1000 },
+        ]),
         ChatbotModule,
       ],
       providers: [{ provide: APP_GUARD, useClass: HeaderAuthGuard }],

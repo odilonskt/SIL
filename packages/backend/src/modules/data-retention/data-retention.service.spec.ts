@@ -182,9 +182,11 @@ describe('DataRetentionService', () => {
       const where = prisma.chatPendingAction.findMany.mock.calls[0][0].where;
       expect(where.OR).toEqual([
         {
-          status: { in: ['CONFIRMED', 'CANCELED', 'EXPIRED', 'UNDONE', 'FAILED'] },
+          status: { in: ['CANCELED', 'EXPIRED', 'UNDONE', 'FAILED'] },
           createdAt: { lt: cutoff },
         },
+        // CONFIRMED ainda se desfaz até 60 s antes do envio (até 30 dias à frente): guarda além da retenção.
+        { status: 'CONFIRMED', createdAt: { lt: new Date(cutoff.getTime() - 31 * DAY) } },
         { status: { in: ['PENDING', 'CONFIRMING'] }, expiresAt: { lt: cutoff } },
       ]);
       // PENDING/CONFIRMING só saem pelo ramo de `expiresAt`: nunca pelo de idade (ação ainda válida fica).
