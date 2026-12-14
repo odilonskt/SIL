@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/ai/suggest",
+    "body": {
+      "productId": "00000000-0000-4000-8000-000000000020",
+      "format": "feed",
+      "variations": 2
+    }
+  },
+  "status": 400,
+  "body": {
+    "statusCode": 400,
+    "message": "Não foi possível gerar nenhuma variação válida para este produto. Tente novamente.",
+    "error": "Bad Request"
+  }
+}

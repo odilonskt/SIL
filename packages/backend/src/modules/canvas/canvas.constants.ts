@@ -81,3 +81,19 @@ export const CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE = 'CANVAS_TEMPLATE_TEXT_TOO_LONG
 // A lista de modelos leva o documento (a galeria mostra a prévia): página menor que a de artes.
 export const CANVAS_TEMPLATES_DEFAULT_PAGE_SIZE = 12;
 export const CANVAS_TEMPLATES_MAX_PAGE_SIZE = 24;
+
+// Sugestão de layout por IA (#870, BR-CANV-006/008/012).
+export const CANVAS_AI_MAX_VARIATIONS = 3;
+export const CANVAS_AI_DEFAULT_VARIATIONS = 2;
+// Camadas que a IA pode propor por variação (a arte ainda é editada pelo usuário depois).
+export const CANVAS_AI_MAX_LAYERS = 6;
+// Limites do que o modelo recebe do produto (nome e descrição são texto de terceiros).
+export const CANVAS_AI_PRODUCT_NAME_MAX_CHARS = 200;
+export const CANVAS_AI_PRODUCT_DESCRIPTION_MAX_CHARS = 800;
+// O JSON de camadas é maior que um texto promocional: teto próprio de saída do modelo.
+export const CANVAS_AI_MAX_OUTPUT_TOKENS = 2048;
+// Uma variação reprovada na validação é pedida de novo no máximo uma vez (2 chamadas no total, nunca configurável).
+export const CANVAS_AI_MAX_ATTEMPTS_PER_VARIATION = 2;
+export const CANVAS_AI_UNAVAILABLE_MESSAGE = 'Serviço de geração indisponível no momento';
+export const CANVAS_AI_NO_VALID_VARIATION_MESSAGE =
+  'Não foi possível gerar nenhuma variação válida para este produto. Tente novamente.';

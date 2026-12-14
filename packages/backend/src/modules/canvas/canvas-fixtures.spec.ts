@@ -43,6 +43,7 @@ const MATRIX: Record<string, string[]> = {
   'ai-suggest': [
     '200-ok',
     '400-invalid-input',
+    '400-no-valid-variation',
     '403-monthly-quota',
     '404-product-not-found',
     '429-ai-per-minute',
