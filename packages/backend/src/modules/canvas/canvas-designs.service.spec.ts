@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CANVAS_DESIGN_NAME_MAX_LENGTH, CANVAS_INVALID_CODE } from './canvas.constants';
 import { CanvasDesignsService } from './canvas-designs.service';
+import { CanvasExportsService } from './canvas-exports.service';
 import { CanvasUploadsService } from './canvas-uploads.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -23,6 +24,7 @@ describe('CanvasDesignsService', () => {
     $executeRaw: jest.Mock;
   };
   let uploads: { assertOwnedUploadIds: jest.Mock };
+  let exportsSvc: { deleteForDesign: jest.Mock; deleteFiles: jest.Mock };
   let planAccess: { assertCanCreateCanvasDesign: jest.Mock };
   let service: CanvasDesignsService;
 
@@ -42,10 +44,15 @@ describe('CanvasDesignsService', () => {
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));
     uploads = { assertOwnedUploadIds: jest.fn().mockResolvedValue(undefined) };
     planAccess = { assertCanCreateCanvasDesign: jest.fn().mockResolvedValue(undefined) };
+    exportsSvc = {
+      deleteForDesign: jest.fn().mockResolvedValue([]),
+      deleteFiles: jest.fn().mockResolvedValue(undefined),
+    };
     service = new CanvasDesignsService(
       db as unknown as PrismaService,
       planAccess as unknown as PlanAccessService,
       uploads as unknown as CanvasUploadsService,
+      exportsSvc as unknown as CanvasExportsService,
     );
   });
 
@@ -246,6 +253,25 @@ describe('CanvasDesignsService', () => {
       expect(db.canvasDesign.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { userId: 'A', isTemplate: false } }),
       );
+    });
+  });
+
+  describe('remove e os PNG de exportação (BR-CANV-013)', () => {
+    it('apaga os pedidos e a arte na mesma transação e só depois apaga os arquivos', async () => {
+      exportsSvc.deleteForDesign.mockResolvedValue(['a.png', 'b.png']);
+      await service.remove('A', ID);
+      expect(db.$transaction).toHaveBeenCalledTimes(1);
+      expect(exportsSvc.deleteForDesign).toHaveBeenCalledWith(db, 'A', ID);
+      expect(exportsSvc.deleteForDesign.mock.invocationCallOrder[0]).toBeLessThan(
+        db.canvasDesign.deleteMany.mock.invocationCallOrder[0],
+      );
+      expect(exportsSvc.deleteFiles).toHaveBeenCalledWith(['a.png', 'b.png']);
+    });
+
+    it('arte que não existe ou é de outro usuário: 404 e nenhum arquivo é apagado', async () => {
+      db.canvasDesign.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.remove('B', ID)).rejects.toBeInstanceOf(NotFoundException);
+      expect(exportsSvc.deleteFiles).not.toHaveBeenCalled();
     });
   });
 });

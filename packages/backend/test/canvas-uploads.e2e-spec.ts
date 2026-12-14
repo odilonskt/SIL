@@ -18,6 +18,7 @@ import { sealToken } from '../src/modules/auth/utils/cookie-token-crypto';
 import { signUpload } from '../src/modules/canvas/utils/signed-url.util';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
 import { PrismaService } from '../src/modules/shared/prisma/prisma.service';
+import { resetThrottle } from './helpers/reset-throttle';
 
 const UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'canvas-e2e-'));
 const SECRET = 'e2e-canvas-upload-url-secret-32-chars-min';
@@ -62,6 +63,7 @@ describe('Canvas uploads (e2e)', () => {
   let freePlanId: string | null = null;
 
   beforeAll(async () => {
+    await resetThrottle();
     const { AppModule } = await import('../src/app.module');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication({ bodyParser: false });
