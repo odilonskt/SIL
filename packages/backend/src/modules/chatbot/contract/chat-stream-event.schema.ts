@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { chatSourceSchema } from './chat-message.schema';
 import { chatToolNameSchema, refineToolParams } from './chat-tools';
 
 /** Eventos de stream fechados (BR-CHAT-006). O erro não carrega stack nem detalhe interno. */
@@ -20,6 +21,10 @@ export const chatStreamEventSchema = z.discriminatedUnion('type', [
     })
     .strict()
     .superRefine((ev, ctx) => refineToolParams(ev.tool, ev.params, ctx, ['params'])),
+  // Aditivo (BR-CHAT-015): fontes coletadas pelo servidor das ferramentas, uma vez, antes de `end`. Nunca vazio.
+  z
+    .object({ type: z.literal('sources'), sources: z.array(chatSourceSchema).min(1).max(20) })
+    .strict(),
   z.object({ type: z.literal('end') }).strict(),
   z
     .object({

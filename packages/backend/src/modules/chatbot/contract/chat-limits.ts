@@ -15,7 +15,27 @@ export const CHAT_MAX_RUN_TOKENS = 30_000;
 export const CHAT_MAX_OUTPUT_TOKENS_PER_CALL = 1024;
 /** Chamadas de ferramenta atendidas por passo; as demais recebem observação de erro. */
 export const CHAT_MAX_TOOL_CALLS_PER_STEP = 3;
+/**
+ * Chamadas a ferramentas externas (`external: true`, ex.: busca Shopee com a credencial do usuário) por execução:
+ * técnico, não comercial (BR-CHAT-009). Só constante, sem env. A chamada acima do teto recebe observação de erro e a
+ * execução segue (o modelo responde com o que já tem). Sem isso, passos x chamadas por passo = 18 buscas por execução.
+ */
+export const CHAT_MAX_EXTERNAL_TOOL_CALLS_PER_RUN = 3;
 /** Resultado de ferramenta serializado acima disso é recusado como observação de erro. */
 export const CHAT_MAX_TOOL_RESULT_CHARS = 8000;
 /** Mensagens anteriores enviadas ao modelo (as mais recentes). */
 export const CHAT_MAX_HISTORY_MESSAGES = 20;
+
+/**
+ * Tetos técnicos por usuário (BR-CHAT-011): técnico, não comercial. Protegem custo e infra; cota por plano é BR-CHAT-008
+ * (aberta). `CHAT_USER_MAX_PER_MINUTE` e `CHAT_USER_MAX_PER_DAY` (env) só podem baixá-los. Valores conservadores,
+ * a confirmar pelo dono: uma execução custa até 6 chamadas ao modelo e 30 mil tokens.
+ */
+export const CHAT_USER_MAX_PER_MINUTE_CEILING = 6;
+export const CHAT_USER_MAX_PER_DAY_CEILING = 100;
+/** Tamanho máximo de página nas listagens de conversas e mensagens. */
+export const CHAT_LIST_MAX_PAGE_SIZE = 50;
+/** Título da conversa, tirado da primeira mensagem. */
+export const CHAT_TITLE_MAX_LENGTH = 80;
+/** Comentário SSE de manutenção da conexão (proxies fecham conexão parada). */
+export const CHAT_SSE_PING_INTERVAL_MS = 15_000;
