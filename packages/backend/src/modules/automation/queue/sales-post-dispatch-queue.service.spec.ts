@@ -70,3 +70,26 @@ describe('SalesPostDispatchQueueService.enqueue', () => {
     },
   );
 });
+
+describe('SalesPostDispatchQueueService.remove', () => {
+  const build = (job: unknown) => {
+    const queue = { getJob: jest.fn().mockResolvedValue(job) };
+    return { queue, service: new SalesPostDispatchQueueService(queue as unknown as Queue) };
+  };
+
+  it('remove o job agendado pelo jobId determinístico', async () => {
+    const job = { getState: jest.fn().mockResolvedValue('delayed'), remove: jest.fn() };
+    const { queue, service } = build(job);
+
+    await expect(service.remove('post-1')).resolves.toBe(true);
+    expect(queue.getJob).toHaveBeenCalledWith('sales-post-dispatch-post-1');
+    expect(job.remove).toHaveBeenCalled();
+  });
+
+  it('não remove job ativo nem falha sem job', async () => {
+    const active = { getState: jest.fn().mockResolvedValue('active'), remove: jest.fn() };
+    await expect(build(active).service.remove('post-1')).resolves.toBe(false);
+    expect(active.remove).not.toHaveBeenCalled();
+    await expect(build(null).service.remove('post-1')).resolves.toBe(false);
+  });
+});

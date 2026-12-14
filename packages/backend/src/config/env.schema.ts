@@ -252,6 +252,15 @@ const envObjectSchema = z.object({
       .default('false')
       .transform((value) => value === 'true'),
   ),
+  // Leitura de página de produto pelo chat (BR-CHAT-012, emenda de BR-MON-006). Desligado por padrão: nenhuma página é lida.
+  // Mesmo ligado, só lê para quem aceitou o termo e em host da allowlist do chat (hoje vazia: recusa tudo).
+  CHATBOT_PAGE_READ_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
   // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
   // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
   AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),

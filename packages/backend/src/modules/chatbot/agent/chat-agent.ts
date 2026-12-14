@@ -22,6 +22,7 @@ import type {
   ChatUsageRecorder,
   PendingActionStore,
 } from './chat-ports';
+import { PendingActionRefusedError } from './chat-ports';
 import { estimateCostCents, type ChatRunLimits } from './chat-run-limits';
 import { ChatSourceCollector } from './chat-sources';
 import { CHAT_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT_VERSION } from './chat-system-prompt';
@@ -130,6 +131,7 @@ const TOOL_ERRORS = {
     message: 'Limite de buscas externas desta resposta atingido. Responda com o que já tem.',
   },
   timeout: { code: 'tempo_esgotado', message: 'A ferramenta demorou demais.' },
+  refusedAction: { code: 'acao_recusada', message: 'Não foi possível propor a ação' },
 } as const satisfies Record<string, Stop>;
 
 /** Observação de erro devolvida ao modelo: código e mensagem fixos, nunca stack nem mensagem interna. */
@@ -470,6 +472,7 @@ export class ChatAgent {
           collector,
           externalCalls,
           input.signal,
+          input.conversationId,
         );
         if (cancelled()) return;
         observations.push({
@@ -507,6 +510,7 @@ export class ChatAgent {
     collector: ChatSourceCollector,
     externalCalls: { used: number },
     signal?: AbortSignal,
+    conversationId?: string,
   ): AsyncGenerator<ChatStreamEvent, Record<string, unknown>> {
     const { limits, registry } = this.deps;
     const observe = (value: unknown) => ({ output: wrapToolData(value) });
@@ -535,7 +539,7 @@ export class ChatAgent {
     yield { type: 'tool', name: tool.name, status: 'started' };
     try {
       const result: ToolResult = isActTool(tool)
-        ? yield* this.proposeAction(userId, tool, params.data, timeLeft, signal)
+        ? yield* this.proposeAction(userId, tool, params.data, timeLeft, signal, conversationId)
         : await this.executeRead(userId, tool, params.data, timeLeft, signal);
       yield { type: 'tool', name: tool.name, status: 'done' };
       if ('stop' in result) return fail(result.stop);
@@ -544,6 +548,11 @@ export class ChatAgent {
     } catch (err) {
       // Cancelado durante a ferramenta: sem log de falha nem evento; o loop vê o sinal e termina.
       if (err instanceof ToolAbortError) return fail(TOOL_ERRORS.failed);
+      // Recusa prevista da proposta (BR-CHAT-016): o modelo recebe o motivo pt-BR seguro e explica ao usuário.
+      if (err instanceof PendingActionRefusedError) {
+        yield { type: 'tool', name: tool.name, status: 'done' };
+        return fail(TOOL_ERRORS.refusedAction, err.message);
+      }
       this.deps.logger.warn(
         `chat_tool_failed promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} tool=${tool.name} reason=${err instanceof Error ? err.name : typeof err}`,
       );
@@ -599,10 +608,15 @@ export class ChatAgent {
     params: Record<string, unknown>,
     timeLeft: () => number,
     signal?: AbortSignal,
+    conversationId?: string,
   ): AsyncGenerator<ChatStreamEvent, ToolResult> {
     // Mesmo prazo da leitura: um repositório que trava não prende a execução além do tempo total.
     const actionId = await withDeadline(
-      Promise.resolve(this.deps.pendingActions.create(userId, tool.name as ChatToolName, params)),
+      Promise.resolve(
+        this.deps.pendingActions.create(userId, tool.name as ChatToolName, params, {
+          conversationId,
+        }),
+      ),
       Math.max(1, timeLeft()),
       signal,
     );

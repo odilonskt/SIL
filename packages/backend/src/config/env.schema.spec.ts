@@ -134,6 +134,18 @@ describe('validateEnv', () => {
       expect(validateEnv({ ...base, CHATBOT_ENABLED: 'true' }).CHATBOT_ENABLED).toBe(true);
       expect(() => validateEnv({ ...base, CHATBOT_ENABLED: 'sim' })).toThrow(/CHATBOT_ENABLED/);
     });
+    it('CHATBOT_PAGE_READ_ENABLED é false por padrão e aceita true', () => {
+      expect(validateEnv({ ...base }).CHATBOT_PAGE_READ_ENABLED).toBe(false);
+      expect(
+        validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: '' }).CHATBOT_PAGE_READ_ENABLED,
+      ).toBe(false);
+      expect(
+        validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: 'true' }).CHATBOT_PAGE_READ_ENABLED,
+      ).toBe(true);
+      expect(() => validateEnv({ ...base, CHATBOT_PAGE_READ_ENABLED: 'sim' })).toThrow(
+        /CHATBOT_PAGE_READ_ENABLED/,
+      );
+    });
     it('chaves opcionais ausentes ou vazias ficam undefined', () => {
       const env = validateEnv({ ...base, CHAT_USER_MAX_PER_DAY: '' });
       expect(env.CHAT_USER_MAX_PER_MINUTE).toBeUndefined();
