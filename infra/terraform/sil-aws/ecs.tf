@@ -102,6 +102,10 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "TRUST_PROXY_HOPS", value = "1" },
       { name = "API_BASE_URL", value = "https://${var.api_domain}" },
       { name = "FRONTEND_URL", value = var.frontend_url },
+      # Chat do painel ligado. O teto diário (centavos de real, custo estimado de todos os usuários) segura o gasto
+      # dentro do orçamento de IA de R$ 50/mês; subir o valor é decisão do dono.
+      { name = "CHATBOT_ENABLED", value = "true" },
+      { name = "CHAT_GLOBAL_DAILY_COST_CENTS", value = "150" },
       # O navegador passa pelo Worker (mesma origem do cookie); o Worker repassa /api/v1 para a API.
       { name = "GOOGLE_CALLBACK_URL", value = "${var.frontend_url}/api/v1/auth/google/callback" },
     ]
