@@ -11,6 +11,8 @@ describe('DataRetentionService', () => {
     session: { deleteMany: jest.Mock };
     chatConversation: { findMany: jest.Mock; deleteMany: jest.Mock };
     chatPendingAction: { findMany: jest.Mock; deleteMany: jest.Mock };
+    chatUsage: { deleteMany: jest.Mock };
+    canvasAiSuggestionUsage: { deleteMany: jest.Mock };
   };
   let service: DataRetentionService;
   const newService = (chatDays?: number) =>
@@ -42,6 +44,8 @@ describe('DataRetentionService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
+      chatUsage: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      canvasAiSuggestionUsage: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
     };
     service = newService(90);
   });
@@ -69,6 +73,7 @@ describe('DataRetentionService', () => {
       expiredSessions: 4,
       chatConversations: 0,
       chatActions: 0,
+      chatUsage: 0,
     });
   });
 
@@ -84,6 +89,7 @@ describe('DataRetentionService', () => {
       expiredSessions: 0,
       chatConversations: 0,
       chatActions: 0,
+      chatUsage: 0,
     });
   });
 
@@ -195,6 +201,25 @@ describe('DataRetentionService', () => {
       expect(prisma.chatPendingAction.deleteMany.mock.calls[0][0].where.OR).toEqual(where.OR);
       expect(prisma.chatPendingAction.deleteMany).toHaveBeenCalledTimes(1);
       expect(result.chatActions).toBe(2);
+    });
+  });
+
+  describe('contadores de uso do chat (BR-CHAT-012)', () => {
+    it('apaga ChatUsage e CanvasAiSuggestionUsage além da retenção', async () => {
+      prisma.chatUsage.deleteMany.mockResolvedValueOnce({ count: 3 });
+      prisma.canvasAiSuggestionUsage.deleteMany.mockResolvedValueOnce({ count: 2 });
+      const result = await service.run();
+      const where = { createdAt: { lt: new Date(now.getTime() - 90 * DAY) } };
+      expect(prisma.chatUsage.deleteMany).toHaveBeenCalledWith({ where });
+      expect(prisma.canvasAiSuggestionUsage.deleteMany).toHaveBeenCalledWith({ where });
+      expect(result.chatUsage).toBe(5);
+    });
+
+    it('nunca corta antes de 62 dias (mês corrente e anterior), mesmo com retenção curta', async () => {
+      await newService(7).run();
+      const where = { createdAt: { lt: new Date(now.getTime() - 62 * DAY) } };
+      expect(prisma.chatUsage.deleteMany).toHaveBeenCalledWith({ where });
+      expect(prisma.canvasAiSuggestionUsage.deleteMany).toHaveBeenCalledWith({ where });
     });
   });
 });
