@@ -107,11 +107,12 @@ export class TwoFactorService {
       return false;
     }
 
-    await this.prisma.twoFactorBackupCode.update({
-      where: { id: backupCode.id },
+    // Consumo atômico: duas requisições paralelas com o mesmo código disputam o `usedAt: null`; só uma leva count 1.
+    const { count } = await this.prisma.twoFactorBackupCode.updateMany({
+      where: { id: backupCode.id, usedAt: null },
       data: { usedAt: new Date() },
     });
-    return true;
+    return count === 1;
   }
 
   /** TOTP do app autenticador; qualquer coisa fora do formato (ex.: código de backup) é só "não é TOTP". */

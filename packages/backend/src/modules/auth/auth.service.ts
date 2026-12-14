@@ -52,6 +52,12 @@ const EMAIL_VERIFY_RESEND_SECONDS = 5 * 60;
 const LOGIN_FAILURE_LIMIT = 10;
 const LOGIN_FAILURE_LIMIT_PER_EMAIL = 50;
 const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+// Tentativas de código 2FA (#809): mesmo desenho do login por senha, para o pendingToken não virar bruteforce de TOTP
+// (6 dígitos) dentro dos 5 min de vida. Trava principal por conta + IP (quem tem só a senha da vítima não a tranca);
+// teto por conta, bem mais alto, contra ataque distribuído.
+const TWO_FACTOR_FAILURE_LIMIT = LOGIN_FAILURE_LIMIT;
+const TWO_FACTOR_FAILURE_LIMIT_PER_ACCOUNT = LOGIN_FAILURE_LIMIT_PER_EMAIL;
+const TWO_FACTOR_EXPIRED_MESSAGE = 'Sessão de verificação expirada, faça login novamente';
 
 // Resposta única do cadastro, para e-mail novo e já cadastrado (sem enumeração).
 const REGISTER_MESSAGE =
@@ -227,11 +233,29 @@ export class AuthService {
         secret: this.configService.get('JWT_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
+      throw new UnauthorizedException(TWO_FACTOR_EXPIRED_MESSAGE);
     }
 
     if (payload.purpose !== '2fa-pending') {
       throw new UnauthorizedException('Token de verificação inválido');
+    }
+
+    // Conta a tentativa ANTES de conferir o código (INCR atômico): uma rajada paralela não passa do limite. Chaves só
+    // com hash do IP e id interno do usuário. O contador por conta (teto alto) cobre ataque distribuído.
+    const ipKey = `auth:2fa-failures:${payload.sub}:${this.hashToken(meta.ip ?? 'unknown')}`;
+    const accountKey = `auth:2fa-failures:${payload.sub}`;
+    const [ipAttempts, accountAttempts] = await Promise.all([
+      this.redis.incrementCounter(ipKey, LOGIN_FAILURE_WINDOW_SECONDS),
+      this.redis.incrementCounter(accountKey, LOGIN_FAILURE_WINDOW_SECONDS),
+    ]);
+    if (
+      ipAttempts > TWO_FACTOR_FAILURE_LIMIT ||
+      accountAttempts > TWO_FACTOR_FAILURE_LIMIT_PER_ACCOUNT
+    ) {
+      throw new HttpException(
+        'Muitas tentativas de verificação. Tente novamente em alguns minutos.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
@@ -244,6 +268,8 @@ export class AuthService {
     if (!(await this.redis.claimOnce(pendingKey, TWO_FACTOR_PENDING_TTL_SECONDS))) {
       throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
     }
+
+    await this.redis.deleteKeys(ipKey, accountKey);
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
