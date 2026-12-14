@@ -77,6 +77,8 @@ export type ChatQuota = z.infer<typeof chatQuotaSchema>;
 
 /** Código de erro do stream que significa cota esgotada (igual ao do backend: 429 antes do stream e evento de erro). */
 export const QUOTA_ERROR_CODE = "CHAT_QUOTA_EXCEEDED";
+/** Cota mensal do plano esgotada (403 do backend, BR-CHAT-008): só some quando o GET /state diz que renovou. */
+export const MONTHLY_QUOTA_ERROR_CODE = "CHAT_MONTHLY_QUOTA";
 
 /** Link do servidor só vale se for rota do próprio app (nunca URL externa nem "//host"). */
 const appHref = z.string().regex(/^\/(?!\/)[^\s\\]*$/);

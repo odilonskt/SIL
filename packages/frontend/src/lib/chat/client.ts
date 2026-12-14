@@ -5,6 +5,7 @@ import {
   chatAccessSchema,
   chatQuotaSchema,
   chatSourceSchema,
+  MONTHLY_QUOTA_ERROR_CODE,
   QUOTA_ERROR_CODE,
   chatStreamEventSchema,
   type ChatAccess,
@@ -26,8 +27,11 @@ export const CHAT_CONFIRM_URL = `${CHAT_BASE}/actions`;
 /** Cabeçalho em que o backend devolve a conversa da execução (o histórico continua nas próximas mensagens). */
 export const CONVERSATION_HEADER = "X-Chat-Conversation-Id";
 /** Erros do backend que significam cota ou orçamento do chat esgotado (chat-errors.ts). */
-/** Cota da própria pessoa (diária técnica e mensal do plano): some quando a cota renova ou o plano muda. */
-const QUOTA_CODES = new Set([QUOTA_ERROR_CODE, "CHAT_MONTHLY_QUOTA"]);
+/**
+ * Teto técnico da pessoa (por minuto e por dia, `CHAT_QUOTA_EXCEEDED`) e cota mensal do plano (`CHAT_MONTHLY_QUOTA`)
+ * chegam com código próprio: só a mensal é liberada pelo GET /state, que não conta o teto técnico.
+ */
+const QUOTA_CODES = new Set([QUOTA_ERROR_CODE, MONTHLY_QUOTA_ERROR_CODE]);
 /** Orçamento global do dia: não é da pessoa, o GET /state não diz quando volta; vira erro comum com "tentar de novo". */
 export const BUDGET_ERROR_CODE = "CHAT_BUDGET_EXHAUSTED";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -161,7 +165,7 @@ export const httpClient: ChatClient = {
     if (res.status === 429) {
       const body = await errorBody(res);
       if (body.code && QUOTA_CODES.has(body.code)) {
-        yield { type: "error", code: QUOTA_ERROR_CODE, message: "quota" };
+        yield { type: "error", code: body.code, message: "quota" };
         return;
       }
       if (body.code === BUDGET_ERROR_CODE) {
@@ -175,9 +179,9 @@ export const httpClient: ChatClient = {
     }
     if (!res.ok || !res.body) {
       const { code } = await errorBody(res);
-      // A cota mensal do plano responde 403 (não 429): mesmo tratamento da cota esgotada.
+      // A cota mensal do plano responde 403 (não 429).
       if (code && QUOTA_CODES.has(code)) {
-        yield { type: "error", code: QUOTA_ERROR_CODE, message: "quota" };
+        yield { type: "error", code, message: "quota" };
         return;
       }
       if (code === "CHAT_CONVERSATION_NOT_FOUND") {
@@ -199,8 +203,8 @@ export const httpClient: ChatClient = {
   async state() {
     const res = await fetch(CHAT_STATE_URL, { credentials: "include" });
     if (!res.ok) {
-      // Falha não é "cota liberada": quem chama mantém o estado que já tinha.
-      throw new Error("state_failed");
+      // Falha de leitura não é "cota renovada": quem chama decide ignorar e manter o estado atual.
+      throw new Error(`chat state ${res.status}`);
     }
     const json = (await res.json()) as { quota?: unknown; trial?: unknown; upgrade?: unknown };
     const quota = chatQuotaSchema.safeParse(json.quota);

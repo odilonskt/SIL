@@ -1373,8 +1373,8 @@
     "shortcutAd": "広告文を作る",
     "shortcutAdPrompt": "私の商品の広告文を作ってください",
     "thinking": "考え中",
-    "quotaLeft": "今日はあと{remaining}件（上限{limit}件）",
-    "quotaEmpty": "今日のメッセージを使い切りました。明日また使えます。ほかの画面は引き続き使えます。",
+    "quotaLeft": "今月の残り {remaining} / {limit} メッセージ",
+    "quotaEmpty": "現在のメッセージ上限に達しました。しばらくしてからもう一度お試しください。ダッシュボードのほかの機能は引き続き使えます。",
     "errorGeneric": "今は答えられませんでした。少し待ってからもう一度お試しください。",
     "retry": "もう一度試す",
     "stepsTitle": "アシスタントの手順",
@@ -1435,9 +1435,9 @@
       "whatsapp": "WhatsApp",
       "discord": "Discord"
     },
-    "quotaLine": "今日は{limit}件中{remaining}件 · {when}にリセット",
+    "quotaLine": "今月 {remaining} / {limit} · {when} に更新",
     "quotaLow": "残りわずか",
-    "quotaEmptyWhen": "今日のメッセージを使い切りました。{when}にリセットされます。ほかの画面は引き続き使えます。",
+    "quotaEmptyWhen": "今月のチャットメッセージを使い切りました。{when} に更新されます。ダッシュボードのほかの機能は引き続き使えます。",
     "waitNotice": "続けて送りすぎです。{seconds}秒待ってからもう一度送ってください。",
     "counterLabel": "使用文字数",
     "safetyNote": "AIが生成しました。公開前に確認してください。確認なしには何も送信されません。",
@@ -1533,7 +1533,8 @@
     "feedbackComment": "詳しく教えてください(任意)",
     "feedbackPrivacy": "ここに書いた文章は第三者には送信されません。",
     "feedbackSend": "理由を送信",
-    "feedbackSkip": "理由なしで送信"
+    "feedbackSkip": "理由なしで送信",
+    "quotaMonthEmpty": "今月のチャットメッセージを使い切りました。ダッシュボードのほかの機能は引き続き使えます。"
   },
   "ChannelSignature": {
     "title": "メッセージのブランド表記",

@@ -1,5 +1,5 @@
 import {
-  QUOTA_ERROR_CODE,
+  MONTHLY_QUOTA_ERROR_CODE,
   type ChatAccess,
   type ChatFunnel,
   type ChatPromo,
@@ -78,7 +78,7 @@ export function chatReducer(state: ChatState, a: ChatAction): ChatState {
       // Cota renovada (ou plano trocado em outro lugar): solta o bloqueio que veio do erro do stream. Só chega aqui
       // leitura bem-sucedida do servidor (falha não despacha); `quota` nula é plano sem limite.
       const freed =
-        state.errorCode === QUOTA_ERROR_CODE && (!a.quota || a.quota.used < a.quota.limit);
+        state.errorCode === MONTHLY_QUOTA_ERROR_CODE && (!a.quota || a.quota.used < a.quota.limit);
       return freed
         ? { ...state, quota: a.quota, status: "idle", errorCode: null }
         : { ...state, quota: a.quota };

@@ -79,7 +79,7 @@ describe("ChatWindow", () => {
       })
     ).toHaveLength(4);
     expect(screen.getByText(/Este assistente usa IA/)).toBeInTheDocument();
-    expect(await screen.findByText("10 de 10 mensagens restantes hoje")).toBeInTheDocument();
+    expect(await screen.findByText("10 de 10 mensagens restantes neste mês")).toBeInTheDocument();
   });
 
   it("Enter envia; texto do assistente é texto puro; cartões de fonte e ação aparecem", async () => {
@@ -140,9 +140,19 @@ describe("ChatWindow", () => {
     expect(client.stream).toHaveBeenLastCalledWith("oi", expect.anything());
   });
 
+  it("teto técnico (CHAT_QUOTA_EXCEEDED): aviso sem prazo e Tentar de novo, sem travar como a cota mensal", async () => {
+    const client = makeClient([[{ type: "error", code: "CHAT_QUOTA_EXCEEDED", message: "quota" }]]);
+    renderWithIntl(<ChatWindow client={client} />);
+    fireEvent.change(box(), { target: { value: "oi" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(await screen.findByText(/limite de mensagens por agora/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(box()).toBeEnabled();
+  });
+
   it("cota esgotada desabilita o campo e orienta", async () => {
     renderWithIntl(<ChatWindow client={makeClient([], { limit: 10, used: 10 })} />);
-    expect(await screen.findByText(/Você usou todas as mensagens de hoje/)).toBeInTheDocument();
+    expect(await screen.findByText(/Você usou as mensagens do chat deste mês/)).toBeInTheDocument();
     expect(box()).toBeDisabled();
   });
 
@@ -186,7 +196,9 @@ describe("ChatWindow", () => {
   it("mostra quanto resta e quando renova, com alerta quando resta pouco (valores do servidor)", async () => {
     const resetsAt = new Date(Date.now() + 3_600_000).toISOString();
     renderWithIntl(<ChatWindow client={makeClient([], { limit: 10, used: 8, resetsAt })} />);
-    expect(await screen.findByText(/2 de 10 hoje · renova .*restam poucas/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/2 de 10 neste mês · renova em .*restam poucas/)
+    ).toBeInTheDocument();
   });
 
   describe("cota que renova com a janela aberta", () => {
@@ -212,19 +224,21 @@ describe("ChatWindow", () => {
 
     it("relê a cota em resetsAt e libera o campo sem recarregar a página", async () => {
       const { client } = setup(60_000);
-      expect(await screen.findByText(/Você usou todas as mensagens de hoje/)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Você usou as mensagens do chat deste mês/)
+      ).toBeInTheDocument();
       expect(client.state).toHaveBeenCalledTimes(1);
       await act(async () => {
         await jest.advanceTimersByTimeAsync(60_000);
       });
       expect(client.state).toHaveBeenCalledTimes(2);
       expect(box()).toBeEnabled();
-      expect(screen.queryByText(/Você usou todas as mensagens de hoje/)).toBeNull();
+      expect(screen.queryByText(/Você usou as mensagens do chat deste mês/)).toBeNull();
     });
 
     it("relê ao voltar o foco da janela enquanto bloqueado", async () => {
       const { client } = setup(60_000);
-      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      await screen.findByText(/Você usou as mensagens do chat deste mês/);
       act(() => {
         window.dispatchEvent(new Event("focus"));
       });
@@ -232,47 +246,67 @@ describe("ChatWindow", () => {
       expect(client.state).toHaveBeenCalledTimes(2);
     });
 
-    it("passou da renovação e o servidor ainda diz cheia (relógio adiantado): tenta de novo em 1 minuto", async () => {
-      jest.useFakeTimers();
-      const resetsAt = new Date(Date.now() + 5_000).toISOString();
-      const client = makeClient([], { limit: 10, used: 10, resetsAt });
-      const full = { quota: { limit: 10, used: 10, resetsAt }, access: null };
-      (client.state as jest.Mock)
-        .mockResolvedValueOnce(full)
-        .mockResolvedValueOnce(full)
-        .mockResolvedValue({ quota: { limit: 10, used: 0 }, access: null });
-      renderWithIntl(<ChatWindow client={client} />);
-      await screen.findByText(/Você usou todas as mensagens de hoje/);
+    it("falha ao reler a cota não libera o bloqueio", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou as mensagens do chat deste mês/);
+      (client.state as jest.Mock).mockReset().mockRejectedValue(new Error("chat state 500"));
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(5_000);
+        await jest.advanceTimersByTimeAsync(60_000);
       });
-      expect(client.state).toHaveBeenCalledTimes(2);
+      expect(client.state).toHaveBeenCalledTimes(1);
+      expect(box()).toBeDisabled();
+    });
+
+    it("relógio adiantado: se o servidor ainda não renovou, tenta de novo a cada minuto", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou as mensagens do chat deste mês/);
+      const resetsAt = new Date(Date.now() + 60_000).toISOString();
+      (client.state as jest.Mock)
+        .mockReset()
+        .mockResolvedValueOnce({ quota: { limit: 10, used: 10, resetsAt }, access: null })
+        .mockResolvedValue({ quota: { limit: 10, used: 0 }, access: null });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(1);
       expect(box()).toBeDisabled();
       await act(async () => {
         await jest.advanceTimersByTimeAsync(60_000);
       });
-      expect(client.state).toHaveBeenCalledTimes(3);
+      expect(client.state).toHaveBeenCalledTimes(2);
       expect(box()).toBeEnabled();
     });
 
-    it("falha ao reler o estado não libera o campo", async () => {
+    it("resposta antiga, que termina por último, não restaura a cota esgotada", async () => {
       const { client } = setup(60_000);
-      (client.state as jest.Mock).mockReset().mockRejectedValue(new Error("state_failed"));
-      await screen.findByText(/Você usou todas as mensagens de hoje/);
-      await act(async () => {
-        await jest.advanceTimersByTimeAsync(60_000);
+      await screen.findByText(/Você usou as mensagens do chat deste mês/);
+      let finishOld: (v: unknown) => void = () => {};
+      (client.state as jest.Mock)
+        .mockReset()
+        .mockReturnValueOnce(new Promise((resolve) => (finishOld = resolve)))
+        .mockResolvedValueOnce({ quota: { limit: 10, used: 0 }, access: null });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
       });
-      expect(box()).toBeDisabled();
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => expect(box()).toBeEnabled());
+      await act(async () => {
+        finishOld({ quota: { limit: 10, used: 10 }, access: null });
+        await Promise.resolve();
+      });
+      expect(box()).toBeEnabled();
     });
 
     it("ignora renovação a mais de 24 h e limpa o timer ao desmontar", async () => {
       const far = setup(25 * 3_600_000);
-      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      await screen.findByText(/Você usou as mensagens do chat deste mês/);
       expect(jest.getTimerCount()).toBe(0);
       far.view.unmount();
 
       const near = setup(60_000);
-      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      await screen.findByText(/Você usou as mensagens do chat deste mês/);
       expect(jest.getTimerCount()).toBe(1);
       near.view.unmount();
       expect(jest.getTimerCount()).toBe(0);

@@ -127,8 +127,8 @@ describe('TelegramProductWizardService', () => {
         templateId: 'tpl-1',
         channelListId: 'l2',
         listChoices: [
-          { id: 'l1', label: 'A (1 canal)' },
-          { id: 'l2', label: 'B (3 canais)' },
+          { id: 'l1', label: 'A (1 canal)', name: 'A' },
+          { id: 'l2', label: 'B (3 canais)', name: 'B' },
         ],
         idempotencyKey: 'tg:abc',
       });
@@ -138,7 +138,7 @@ describe('TelegramProductWizardService', () => {
 
       expect(telegram.sendMessage).toHaveBeenCalledWith(
         'chat-1',
-        expect.stringContaining('na lista B (3 canais)'),
+        expect.stringMatching(/na lista B!/),
       );
     });
 
