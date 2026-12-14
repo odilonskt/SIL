@@ -24,6 +24,15 @@
           "name": "Status da API (health)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try { pm.cookies.jar().clear(pm.environment.get('baseUrl'), () => {}); } catch (e) {}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -87,9 +96,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"email\":\"{{qaEmail}}\",\"password\":\"senha-errada-123\"};",
-                  "b[\"email\"] = pm.environment.get('qaEmail');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"email\"] === \"{{qaEmail}}\") b[\"email\"] = pm.environment.get('qaEmail');",
+                  "  if (b[\"password\"] === \"{{qaPasswordErrada}}\") b[\"password\"] = (pm.environment.get('qaPassword') || '') + '-errada';",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -125,7 +137,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{qaEmail}}\",\n  \"password\": \"senha-errada-123\"\n}",
+              "raw": "{\n  \"email\": \"{{qaEmail}}\",\n  \"password\": \"{{qaPasswordErrada}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -186,10 +198,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"};",
-                  "b[\"email\"] = pm.environment.get('qaEmail');",
-                  "b[\"password\"] = pm.environment.get('qaPassword');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"email\"] === \"{{qaEmail}}\") b[\"email\"] = pm.environment.get('qaEmail');",
+                  "  if (b[\"password\"] === \"{{qaPassword}}\") b[\"password\"] = pm.environment.get('qaPassword');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -245,7 +259,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 com cookie', () => pm.response.to.have.status(200));",
-                  "const u = pm.response.json(); pm.test('e-mail confere', () => pm.expect((u.email || (u.user && u.user.email) || '').toLowerCase()).to.eql(pm.environment.get('qaEmail').toLowerCase()));",
+                  "const u = pm.response.json(); pm.test('e-mail confere', () => pm.expect((u.email || (u.user && u.user.email) || '').toLowerCase()).to.eql(pm.environment.get('qaEmail').trim().toLowerCase()));",
                   "pm.environment.set('userId', u.id || (u.user && u.user.id) || '');"
                 ]
               }
@@ -615,7 +629,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"code\": \"string\",\n  \"title\": \"string\",\n  \"kind\": \"<CouponKind>\",\n  \"targetUrl\": \"https://example.com/produto\",\n  \"startsAt\": \"2026-12-15T11:42:38.033Z\",\n  \"expiresAt\": \"2026-12-15T11:42:38.034Z\"\n}",
+              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"code\": \"string\",\n  \"title\": \"string\",\n  \"kind\": \"<CouponKind>\",\n  \"targetUrl\": \"https://example.com/produto\",\n  \"startsAt\": \"2026-12-15T12:23:08.362Z\",\n  \"expiresAt\": \"2026-12-15T12:23:08.369Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1547,10 +1561,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"name\":\"string\",\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"};",
-                  "b[\"email\"] = pm.environment.get('qaEmail');",
-                  "b[\"password\"] = pm.environment.get('qaPassword');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"email\"] === \"{{qaEmail}}\") b[\"email\"] = pm.environment.get('qaEmail');",
+                  "  if (b[\"password\"] === \"{{qaPassword}}\") b[\"password\"] = pm.environment.get('qaPassword');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -1560,8 +1576,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -1595,7 +1610,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: RegisterDto (corpo de exemplo gerado; ajuste valores e enums). Handler: register."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: RegisterDto (corpo de exemplo gerado; ajuste valores e enums). Handler: register."
           }
         },
         {
@@ -1607,8 +1622,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -1642,7 +1656,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: VerifyEmailDto (corpo de exemplo gerado; ajuste valores e enums). Handler: verifyEmail."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: VerifyEmailDto (corpo de exemplo gerado; ajuste valores e enums). Handler: verifyEmail."
           }
         },
         {
@@ -1653,10 +1667,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"};",
-                  "b[\"email\"] = pm.environment.get('qaEmail');",
-                  "b[\"password\"] = pm.environment.get('qaPassword');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"email\"] === \"{{qaEmail}}\") b[\"email\"] = pm.environment.get('qaEmail');",
+                  "  if (b[\"password\"] === \"{{qaPassword}}\") b[\"password\"] = pm.environment.get('qaPassword');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -1666,8 +1682,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -1701,7 +1716,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: LoginDto (corpo de exemplo gerado; ajuste valores e enums). Handler: login."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: LoginDto (corpo de exemplo gerado; ajuste valores e enums). Handler: login."
           }
         },
         {
@@ -1713,8 +1728,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -1749,7 +1763,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: ConfirmOAuthLinkDto (corpo de exemplo gerado; ajuste valores e enums). Handler: confirmOAuthLink."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: ConfirmOAuthLinkDto (corpo de exemplo gerado; ajuste valores e enums). Handler: confirmOAuthLink."
           }
         },
         {
@@ -1761,8 +1775,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -1797,7 +1810,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: VerifyTwoFactorLoginDto (corpo de exemplo gerado; ajuste valores e enums). Handler: verifyTwoFactorLogin."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: VerifyTwoFactorLoginDto (corpo de exemplo gerado; ajuste valores e enums). Handler: verifyTwoFactorLogin."
           }
         },
         {
@@ -1902,9 +1915,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"password\":\"{{qaPassword}}\"};",
-                  "b[\"password\"] = pm.environment.get('qaPassword');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"password\"] === \"{{qaPassword}}\") b[\"password\"] = pm.environment.get('qaPassword');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -1960,9 +1975,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"email\":\"{{qaEmail}}\"};",
-                  "b[\"email\"] = pm.environment.get('qaEmail');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"email\"] === \"{{qaEmail}}\") b[\"email\"] = pm.environment.get('qaEmail');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -1972,8 +1989,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -2007,7 +2023,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: ForgotPasswordDto (corpo de exemplo gerado; ajuste valores e enums). Handler: forgotPassword."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: ForgotPasswordDto (corpo de exemplo gerado; ajuste valores e enums). Handler: forgotPassword."
           }
         },
         {
@@ -2018,9 +2034,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"token\":\"string\",\"password\":\"{{qaPassword}}\"};",
-                  "b[\"password\"] = pm.environment.get('qaPassword');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"password\"] === \"{{qaPassword}}\") b[\"password\"] = pm.environment.get('qaPassword');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -2030,8 +2048,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -2065,7 +2082,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: ResetPasswordDto (corpo de exemplo gerado; ajuste valores e enums). Handler: resetPassword."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. DTO: ResetPasswordDto (corpo de exemplo gerado; ajuste valores e enums). Handler: resetPassword."
           }
         },
         {
@@ -2076,10 +2093,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"currentPassword\":\"{{qaPassword}}\",\"newPassword\":\"{{qaPassword}}\"};",
-                  "b[\"currentPassword\"] = pm.environment.get('qaPassword');",
-                  "b[\"newPassword\"] = pm.environment.get('qaPassword');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"currentPassword\"] === \"{{qaPassword}}\") b[\"currentPassword\"] = pm.environment.get('qaPassword');",
+                  "  if (b[\"newPassword\"] === \"{{qaPassword}}\") b[\"newPassword\"] = pm.environment.get('qaPassword');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -2135,8 +2154,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -2156,7 +2174,7 @@
                 "google"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: googleAuth."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. Handler: googleAuth."
           }
         },
         {
@@ -2168,8 +2186,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -2190,7 +2207,7 @@
                 "callback"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: googleAuthCallback."
+            "description": "Acesso: público. Teste manual: o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login. Handler: googleAuthCallback."
           }
         },
         {
@@ -2813,7 +2830,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -3230,7 +3247,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -3924,11 +3941,14 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('acesso anônimo (sem cookie): 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
           ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "GET",
             "header": [],
@@ -3943,7 +3963,7 @@
                 "categories"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: findAll."
+            "description": "Acesso: público. Teste manual: sem cookie responde 2xx. Handler: findAll."
           }
         },
         {
@@ -3956,7 +3976,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -5482,7 +5502,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -5549,7 +5569,7 @@
                 }
               }
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: notifyTermsUpdated."
+            "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. Handler: notifyTermsUpdated."
           }
         }
       ]
@@ -6290,7 +6310,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -6626,7 +6646,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -6680,7 +6700,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -6713,7 +6733,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7363,7 +7383,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7483,7 +7503,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7738,11 +7758,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test('acesso anônimo (sem cookie): 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
           ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "GET",
             "header": [],
@@ -7757,7 +7781,7 @@
                 "status"
               ]
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: check."
+            "description": "Acesso: público. Teste manual: sem cookie responde 2xx. Handler: check."
           }
         },
         {
@@ -7768,9 +7792,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const b = {\"email\":\"{{qaEmail}}\"};",
-                  "b[\"email\"] = pm.environment.get('qaEmail');",
-                  "pm.request.body.update(JSON.stringify(b));"
+                  "let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }",
+                  "if (b) {",
+                  "  if (b[\"email\"] === \"{{qaEmail}}\") b[\"email\"] = pm.environment.get('qaEmail');",
+                  "  pm.request.body.update(JSON.stringify(b));",
+                  "}"
                 ]
               }
             },
@@ -7781,7 +7807,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7828,7 +7854,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7875,7 +7901,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7922,7 +7948,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -7995,7 +8021,7 @@
                 }
               }
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: NotifyStatusDto (corpo de exemplo gerado; ajuste valores e enums). Handler: notify."
+            "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. DTO: NotifyStatusDto (corpo de exemplo gerado; ajuste valores e enums). Handler: notify."
           }
         },
         {
@@ -8008,7 +8034,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
                 ]
               }
             }
@@ -8074,7 +8100,7 @@
                 }
               }
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: CreateIncidentDto (corpo de exemplo gerado; ajuste valores e enums). Handler: createIncident."
+            "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. DTO: CreateIncidentDto (corpo de exemplo gerado; ajuste valores e enums). Handler: createIncident."
           }
         },
         {
@@ -9005,6 +9031,36 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "Após o logout: /auth/me responde 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('sessão encerrada (401)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
             }
           }
         }

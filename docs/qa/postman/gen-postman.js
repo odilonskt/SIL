@@ -138,6 +138,8 @@ function decoratorsFrom(src, pos) {
 }
 const HTTP = ['Get', 'Post', 'Put', 'Patch', 'Delete'];
 // Webhooks assinados: sem a assinatura a rota rejeita (código lido em cada controller).
+// Leituras públicas com fixture de sucesso conhecida: rodam sem o cookie jar e exigem 2xx.
+const ANON_OK = ['api/v1/categories', 'api/v1/status'];
 const SIGNED_WEBHOOKS = { 'discord-bot/interactions': [401], 'payments/webhooks/stripe': [400], 'telegram-bot/webhook': [403, 429] };
 const folders = [];
 let total = 0;
@@ -171,8 +173,9 @@ for (const file of controllers) {
     const params = rest.slice(parOpen + 1, parEnd - 1);
     // Decoradores do método ficam depois do `}` que fecha o método anterior (indentação do Nest).
     const region = rest.slice(prevEnd, m.index);
-    const cut = region.lastIndexOf('\n  }');
-    const before = cut >= 0 ? region.slice(cut + 4) : region;
+    // Só o `}` sozinho na linha fecha o método; `})` fecha um decorador Swagger de várias linhas.
+    const cuts = [...region.matchAll(/\n  \}\r?\n/g)];
+    const before = cuts.length ? region.slice(cuts[cuts.length - 1].index + 4) : region;
     prevEnd = parEnd;
     const verb = m[1];
     const fn = sm[1];
@@ -202,14 +205,17 @@ const stripRoles = (r) => (r ? r.replace(/['"\s]/g, '') : '');
 // Parâmetros de rota que terminam em "id" viram variável própria ({{targetId}}), editável no ambiente.
 const pathVars = new Set();
 // O corpo vira JSON no script (JSON.stringify): senha com aspas não quebra o JSON como numa troca de texto.
+const CRED = { '{{qaEmail}}': "pm.environment.get('qaEmail')", '{{qaPassword}}': "pm.environment.get('qaPassword')", '{{qaPasswordErrada}}': "(pm.environment.get('qaPassword') || '') + '-errada'" };
+// Lê o corpo atual (com as edições do QA), troca só os marcadores de credencial e reserializa com JSON.stringify.
 const credsPrereq = (body) => {
-  const keys = Object.keys(body || {}).filter((k) => body[k] === '{{qaEmail}}' || body[k] === '{{qaPassword}}');
+  const keys = Object.keys(body || {}).filter((k) => CRED[body[k]]);
   if (!keys.length) return [];
-  const env = (k) => (body[k] === '{{qaEmail}}' ? 'qaEmail' : 'qaPassword');
   return [{ listen: 'prerequest', script: { type: 'text/javascript', exec: [
-    `const b = ${JSON.stringify(body)};`,
-    ...keys.map((k) => `b[${JSON.stringify(k)}] = pm.environment.get('${env(k)}');`),
-    `pm.request.body.update(JSON.stringify(b));`,
+    `let b; try { b = JSON.parse(pm.request.body.raw); } catch (e) { b = null; }`,
+    `if (b) {`,
+    ...keys.map((k) => `  if (b[${JSON.stringify(k)}] === ${JSON.stringify(body[k])}) b[${JSON.stringify(k)}] = ${CRED[body[k]]};`),
+    `  pm.request.body.update(JSON.stringify(b));`,
+    `}`,
   ] } }];
 };
 function toRequest(it) {
@@ -224,22 +230,27 @@ function toRequest(it) {
   const body = hasBody ? it.body || {} : null;
   const webhook = Object.entries(SIGNED_WEBHOOKS).find(([p]) => it.path.endsWith(`/${p}`));
   const keyed = it.apiKey && it.verb === 'GET' && !it.path.includes('/:');
+  // Handlers de /auth são públicos mas respondem 401 por regra própria (ex.: sessão 2FA ausente).
+  const authHandler = it.path.startsWith('api/v1/auth/');
+  const anon = it.isPublic && it.verb === 'GET' && ANON_OK.includes(it.path);
   const tag = it.apiKey ? 'protegida por API key (header X-API-Key)' : it.isPublic ? 'público' : stripRoles(it.roles) ? `roles: ${stripRoles(it.roles)}` : 'autenticado';
   const expect = webhook
     ? `sem assinatura válida responde ${webhook[1].join(' ou ')}`
     : it.apiKey
       ? 'sem a key responde 401; com key válida e plano com acesso responde 2xx'
-      : it.isPublic ? 'não deve responder 401/403' : 'sem login responde 401';
+      : it.isPublic ? (authHandler ? 'o próprio handler decide o 401 (ex.: sessão de 2FA ausente); não deve exigir login' : anon ? 'sem cookie responde 2xx' : 'não deve responder 401/403') : 'sem login responde 401';
   const tests = [
     `pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));`,
     `pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));`,
     ...(webhook ? [`pm.test('sem assinatura: rejeitado (${webhook[1].join('/')})', () => pm.expect(pm.response.code).to.be.oneOf([${webhook[1].join(', ')}]));`] : []),
     ...(keyed ? [`if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));`] : []),
-    ...(it.isPublic && !it.apiKey && !webhook ? [`pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));`] : []),
+    ...(anon ? [`pm.test('acesso anônimo (sem cookie): 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));`] : []),
+    ...(it.isPublic && !anon && !authHandler && !it.apiKey && !webhook ? [`pm.test('rota pública: não exige login (nem 401 nem 403)', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));`] : []),
   ];
   const req = {
     name: `${it.verb} /${segs.slice(2).join('/')}`.trim(),
     event: [...credsPrereq(body), { listen: 'test', script: { type: 'text/javascript', exec: tests } }],
+    ...(anon ? { protocolProfileBehavior: { disableCookies: true } } : {}),
     request: {
       method: it.verb,
       header: hasBody ? [{ key: 'Content-Type', value: 'application/json' }] : [],
@@ -275,17 +286,20 @@ const get = (name, urlPath, test) => ({
   request: { method: 'GET', header: [], url: { raw: `{{baseUrl}}/${urlPath}`, host: ['{{baseUrl}}'], path: urlPath.split('/') } },
 });
 
+const withPre = (item, line) => ({ ...item, event: [{ listen: 'prerequest', script: js(line) }, ...item.event] });
+
 const flow = {
   name: '00 - Fluxo de QA (rodar em ordem)',
   description: 'Rode esta pasta primeiro (Run folder). O login grava o cookie access_token no cookie jar do Postman; as demais pastas reutilizam. Requer a conta de QA já confirmada (ver README).',
   item: [
-    get('Status da API (health)', 'api/v1/status', [
+    // Começa sem sessão de uma rodada anterior (o cookie jar do Postman ficaria com o access_token).
+    withPre(get('Status da API (health)', 'api/v1/status', [
       `pm.test('API no ar (200)', () => pm.response.to.have.status(200));`,
-    ]),
+    ]), `try { pm.cookies.jar().clear(pm.environment.get('baseUrl'), () => {}); } catch (e) {}`),
     get('Sem login: /auth/me responde 401', 'api/v1/auth/me', [
       `pm.test('401 sem cookie', () => pm.response.to.have.status(401));`,
     ]),
-    post('Login com senha errada: 401', 'api/v1/auth/login', { email: '{{qaEmail}}', password: 'senha-errada-123' }, [
+    post('Login com senha errada: 401', 'api/v1/auth/login', { email: '{{qaEmail}}', password: '{{qaPasswordErrada}}' }, [
       `pm.test('senha errada é rejeitada (401)', () => pm.response.to.have.status(401));`,
     ]),
     post('Login com corpo inválido: 400', 'api/v1/auth/login', { email: 'nao-e-email', password: 'x', extra: true }, [
@@ -298,7 +312,7 @@ const flow = {
     ]),
     get('Logado: /auth/me responde 200', 'api/v1/auth/me', [
       `pm.test('200 com cookie', () => pm.response.to.have.status(200));`,
-      `const u = pm.response.json(); pm.test('e-mail confere', () => pm.expect((u.email || (u.user && u.user.email) || '').toLowerCase()).to.eql(pm.environment.get('qaEmail').toLowerCase()));`,
+      `const u = pm.response.json(); pm.test('e-mail confere', () => pm.expect((u.email || (u.user && u.user.email) || '').toLowerCase()).to.eql(pm.environment.get('qaEmail').trim().toLowerCase()));`,
       `pm.environment.set('userId', u.id || (u.user && u.user.id) || '');`,
     ]),
     get('Rota de admin com usuário comum: 403', 'api/v1/analytics/dashboard', [
@@ -314,6 +328,9 @@ const cleanup = {
   item: [
     post('Logout', 'api/v1/auth/logout', {}, [
       `pm.test('logout ok', () => pm.expect(pm.response.code).to.be.below(300));`,
+    ]),
+    get('Após o logout: /auth/me responde 401', 'api/v1/auth/me', [
+      `pm.test('sessão encerrada (401)', () => pm.response.to.have.status(401));`,
     ]),
   ],
 };
