@@ -29,7 +29,7 @@ terraform output github_vars
    o `sil_admin` fica para esse passo único. A URL termina em `?sslmode=require`. Trocar a senha do role exige
    atualizar o `sil/prod/app` e forçar um novo deployment do serviço (o ECS lê o segredo só ao iniciar a tarefa).
 3. Rodar o workflow Deploy (AWS) à mão: sobe as imagens e roda a migração. Com o serviço em 0 tarefas a fumaça é
-   ignorada (não há alvo no ALB); o resultado do deploy ainda não prova nada sobre o app no ar.
+   ignorada (não há alvo no ALB); o resultado do deploy ainda não prova nada sobre o app no ar. Falha no passo "Migração" (por exemplo, chave de `app_secret_keys` ausente no JSON) não é esse caso esperado: o `update-service` não roda e o serviço fica na imagem `bootstrap`. Só siga para o passo 4 com o job Backend concluído (`update-service` e `services-stable`).
 4. Acrescentar `services_enabled = true` ao `terraform.tfvars` e `terraform apply`: liga 1 tarefa do backend. Reexecute
    o workflow Deploy (agora com a fumaça valendo); só então `DEPLOY_ENABLED=true`.
 
