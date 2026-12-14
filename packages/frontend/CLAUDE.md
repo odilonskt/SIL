@@ -17,7 +17,7 @@ yarn eslint <paths> # only the files you touched (one file: ~13 s, ~1 GB). `yarn
                     # `bash scripts/ci-frontend.sh lint` lints just the files changed against origin/develop
 ```
 
-Publishing: the manual `deploy.yml` workflow builds `Dockerfile` and updates the ECS Fargate service (`docs/DEPLOY_AWS.md`);
+Publishing: the `deploy.yml` workflow (job `frontend`, approval in environment `production-frontend`) builds with OpenNext and publishes the Cloudflare Worker `sil` (`docs/DEPLOY_CLOUDFLARE.md`);
 never part of a normal change. Validate locally with `yarn ci:frontend` from the repo root
 (`docs/PIPELINE_FRONTEND.md`).
 

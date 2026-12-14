@@ -46,6 +46,7 @@ model User {
   campaigns                 Campaign[]
   botTemplates              BotTemplate[]
   passwordResetTokens       PasswordResetToken[]
+  oauthLinkTokens           OAuthLinkToken[]
   notifications             Notification[]
   requestLogs               RequestLog[]
   ipSessions                UserIpSession[]
@@ -68,6 +69,7 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
+  canvasDesigns             CanvasDesign[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -91,6 +93,18 @@ model AiGeneration {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// Uso agregável de IA para o painel de custo do admin (#940): só modelo e tokens,
+// sem texto de prompt e sem userId (nada pessoal). Uma linha por chamada OK ao provedor.
+model AiUsage {
+  id           String   @id @default(uuid())
+  model        String
+  promptTokens Int
+  outputTokens Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // Uso de POST /marketplace/preview por usuário (#79, #209): cada chamada consome as
@@ -468,6 +482,12 @@ model Plan {
   // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
   maxMonitors               Int            @default(0)
   maxMonitorSources         Int            @default(0)
+  // Bot próprio (BR-CHAN-020): o padrão é o bot da plataforma; token/webhook do próprio usuário só com esta flag.
+  // Padrão false e a migration não libera nada: qual plano recebe é decisão do dono.
+  allowOwnBot               Boolean        @default(false)
+  // Designs salvos no editor de canvas (#864, épico #680). Nulo = ilimitado (mesmo padrão de maxContentTemplates);
+  // o dono define o teto por plano depois, então a migration não limita nem libera nada.
+  maxCanvasDesigns          Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -701,6 +721,30 @@ model StatusIncident {
   @@index([createdAt])
 }
 
+// Formatos do canvas (#864). Iguais a CANVAS_FORMAT_NAMES em modules/canvas/canvas.constants.ts.
+enum CanvasFormat {
+  feed
+  stories
+  status
+}
+
+// Design salvo do editor de canvas (#864, épico #680). `document` é o documento versionado e validado pelo
+// backend (canvas.constants.ts, até 256 KB). `thumbnailKey` é a chave do objeto da miniatura: nenhum fluxo grava ainda.
+model CanvasDesign {
+  id           String       @id @default(uuid())
+  userId       String
+  name         String
+  format       CanvasFormat
+  document     Json
+  isTemplate   Boolean      @default(false)
+  thumbnailKey String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
 model ApiKey {
   id            String             @id @default(uuid())
   userId        String
@@ -760,6 +804,8 @@ model ChannelSignature {
   connectionId String?
   platform     SocialPlatform?
   body         String
+  brandName    String?
+  brandLink    String?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -925,6 +971,22 @@ model OAuthAccount {
 
   @@unique([provider, providerAccountId])
   @@index([userId])
+}
+
+// Confirmação por e-mail do vínculo de um login social a uma conta local que nunca provou o e-mail. Só o hash do
+// token é guardado; uso único (usedAt) e expira em 30 min.
+model OAuthLinkToken {
+  id                String        @id @default(uuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String
+  tokenHash         String        @unique
+  expiresAt         DateTime
+  usedAt            DateTime?
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model SocialConnection {

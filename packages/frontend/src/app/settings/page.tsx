@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
+import { ChannelSignatureCard } from "@/components/settings/channel-signature-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PageTitles");
@@ -18,6 +19,7 @@ export default async function SettingsPage() {
   return (
     <DashboardShell title={t("settings")}>
       <ChangePasswordForm />
+      <ChannelSignatureCard />
     </DashboardShell>
   );
 }

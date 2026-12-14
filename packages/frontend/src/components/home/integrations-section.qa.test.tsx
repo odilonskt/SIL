@@ -68,7 +68,7 @@ describe("QA integracoes: nota de custo e cor renderizada", () => {
         ? CHANNEL_LABELS[id]
         : (pt.Integrations.stores as Record<string, string>)[id];
     const find = (label: string): HTMLElement | undefined =>
-      badges.find((b) => b.children[1].textContent?.replace("*", "") === label);
+      badges.find((b) => b.children[1].textContent?.replaceAll("*", "") === label);
 
     for (const [id, color] of Object.entries(BRAND_COLORS)) {
       const badge = find(labelOf(id));

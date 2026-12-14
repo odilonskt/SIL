@@ -7,6 +7,7 @@ import { TermsAdminNotice } from "@/components/legal/terms-admin-notice";
 export const metadata: Metadata = {
   title: "Termos de Uso | SIL",
   description: "Termos de uso da plataforma SIL",
+  alternates: { canonical: "/terms" },
 };
 
 const sections: LegalSection[] = [
