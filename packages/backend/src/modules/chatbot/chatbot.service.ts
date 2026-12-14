@@ -129,8 +129,11 @@ export class ChatbotService {
       return this.buildHandle(userId, conversationId, dto.text, history, signal, lock, ticket);
     } catch (error) {
       // Falhou antes de chamar o modelo: devolve a trava e a cota.
-      await ticket?.refund();
-      await lock?.release();
+      try {
+        await ticket?.refund();
+      } finally {
+        await lock?.release();
+      }
       throw error;
     }
   }
@@ -163,10 +166,14 @@ export class ChatbotService {
       const neverCalled = started
         ? summary !== undefined && summary.outcome !== 'completed' && summary.attempts === 0
         : true;
-      if (neverCalled) {
-        await ticket.refund();
+      try {
+        if (neverCalled) {
+          await ticket.refund();
+        }
+      } finally {
+        // A trava sai mesmo se o estorno falhar; senão a conversa ficaria bloqueada até a renovação expirar.
+        await lock.release();
       }
-      await lock.release();
     };
 
     let text = '';

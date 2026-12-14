@@ -29,7 +29,6 @@ import { ChatRunLockService } from './chat-run-lock.service';
 import { ChatbotController } from './chatbot.controller';
 import { ChatbotEnabledGuard } from './chatbot-enabled.guard';
 import { ChatbotService } from './chatbot.service';
-import { ChatTrialService } from './trial/chat-trial.service';
 import { ChatUserQuotaService } from './quota/chat-user-quota.service';
 import { ChatbotQuotaGuard } from './quota/chatbot-quota.guard';
 import { RedisChatGlobalBudget } from './quota/redis-chat-global-budget';
@@ -132,7 +131,6 @@ export function buildChatToolRegistry(
     { provide: ChatQuotaGuard, useExisting: ChatbotQuotaGuard },
     { provide: ChatGlobalBudget, useClass: RedisChatGlobalBudget },
     ChatUserQuotaService,
-    ChatTrialService,
     ChatRunLockService,
     ChatConversationRepository,
     ChatbotEnabledGuard,

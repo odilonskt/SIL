@@ -17,6 +17,7 @@ import { ParseUUIDPipe } from '../shared/validation/parse-uuid.pipe';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { ChatActionsService } from './actions/chat-actions.service';
 import { ChatbotEnabledGuard } from './chatbot-enabled.guard';
 import {
@@ -34,6 +35,11 @@ import {
 import { ChatConversationParamDto, ListChatQueryDto } from './dto/list-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 
+export interface ChatStateView {
+  quota: { limit: number; used: number; resetsAt: string } | null;
+  upgrade: { planName: string | null; href: string };
+}
+
 /** Tetos por IP além da cota técnica por usuário (que é a proteção de custo). */
 const SEND_THROTTLE = { limit: 20, ttl: 60_000 };
 /** Confirmar, cancelar e desfazer mudam estado (e agendam envio): teto por IP além da cota diária por usuário. */
@@ -46,6 +52,7 @@ export class ChatbotController {
   constructor(
     private readonly service: ChatbotService,
     private readonly actions: ChatActionsService,
+    private readonly planAccess: PlanAccessService,
   ) {}
 
   @Post('messages')
@@ -93,6 +100,23 @@ export class ChatbotController {
       await run.dispose();
       if (open()) res.end();
     }
+  }
+
+  @Get('state')
+  @ApiOperation({
+    summary: 'Cota mensal do chat e destino do upgrade (só leitura; BR-CHAT-008)',
+    description:
+      '`quota` é nulo quando o plano é ilimitado. `upgrade` aponta para a página de planos existente, sem nome de plano nem preço.',
+  })
+  async state(@CurrentUser() user: AuthenticatedUser): Promise<ChatStateView> {
+    const usage = await this.planAccess.getChatUsage(user.userId);
+    return {
+      quota:
+        usage.limit === null
+          ? null
+          : { limit: usage.limit, used: usage.used, resetsAt: usage.resetsAt.toISOString() },
+      upgrade: { planName: null, href: '/precos' },
+    };
   }
 
   @Get('conversations')
