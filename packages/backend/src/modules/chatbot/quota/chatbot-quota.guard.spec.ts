@@ -70,4 +70,12 @@ describe('ChatbotQuotaGuard', () => {
     await expect(guard.charge('u1')).rejects.toBe(err);
     expect(technical.refund).toHaveBeenCalledTimes(1);
   });
+
+  it('refund: falha no estorno mensal não impede o estorno técnico', async () => {
+    const { guard, technical, monthly } = build();
+    monthly.refund.mockRejectedValueOnce(new Error('banco fora'));
+    const ticket = await guard.charge('u1');
+    await expect(ticket.refund()).rejects.toThrow('banco fora');
+    expect(technical.refund).toHaveBeenCalledTimes(1);
+  });
 });

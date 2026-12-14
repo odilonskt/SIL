@@ -51,8 +51,12 @@ export class ChatbotQuotaGuard extends ChatQuotaGuard {
     }
     return {
       refund: async () => {
-        await monthly.refund();
-        await technical.refund();
+        // Uma falha no estorno mensal (banco) não pode impedir o estorno técnico (Redis).
+        try {
+          await monthly.refund();
+        } finally {
+          await technical.refund();
+        }
       },
     };
   }
