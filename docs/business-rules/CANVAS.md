@@ -135,8 +135,8 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-013 — Exportação em PNG
 
-- **Domínio:** Canvas · **Tipo:** técnica · **Status:** planejada (#872) · **Prioridade:** P1
-- **Descrição:** exportação em fila, na dimensão do formato, PNG de até 8 MB; imagens só do armazenamento do SIL; fontes
-  locais com licença OFL. Sem limite por plano por enquanto, só rate limit.
-- **Onde no código:** `canvas-export.processor.ts`, `canvas-export.service.ts`.
-- **Teste:** `canvas-export.service.spec.ts`; e2e (PNG com as dimensões do formato).
+- **Domínio:** Canvas · **Tipo:** técnica · **Status:** parcial (#872): fila, API e ciclo de vida implementados; o desenho do PNG depende de biblioteca ainda não instalada · **Prioridade:** P1
+- **Descrição:** `POST /canvas/designs/:id/export` cria um pedido (202) e enfileira (BullMQ, 1 job por vez por processo, 2 tentativas); se já há pedido recente em andamento da mesma arte, devolve o mesmo (200). Teto de 3 pedidos em andamento por usuário (429 `CANVAS_EXPORT_BUSY`). Só arte do próprio usuário (modelo não exporta; outro usuário = 404). O worker relê tudo do banco escopado pelo dono do pedido: arte, documento revalidado e imagens (só do armazenamento do SIL, nunca URL). PNG na dimensão do formato, de até 8 MB. `GET /canvas/exports/:id` devolve `queued`, `processing`, `done` (com `url` assinada e `expiresAt`), `failed` (com `errorCode` fixo, nunca a mensagem do erro) ou `expired`. O PNG e o link valem 10 minutos; depois o arquivo é apagado. Pedido sem andamento há mais de 5 minutos vira `failed` (`CANVAS_EXPORT_TIMEOUT`). O link usa assinatura com prefixo de domínio (um link de upload nunca vale como link de exportação). Fontes locais com licença OFL. Sem limite por plano por enquanto, só rate limit.
+- **Pendente:** o desenho em si (`CanvasRenderer`). Enquanto a biblioteca não entra, o renderizador provisório faz todo pedido terminar em `failed` com `CANVAS_RENDERER_UNAVAILABLE`, e nunca devolve um PNG falso.
+- **Onde no código:** `canvas-exports.service.ts`, `canvas-export.processor.ts`, `canvas-export-queue.service.ts`, `canvas-exports.controller.ts`, `canvas-renderer.ts`, `utils/canvas-export-link.util.ts`.
+- **Teste:** `canvas-exports.service.spec.ts`, `canvas-export.processor.spec.ts`, `canvas-export-link.util.spec.ts`; e2e `canvas-export.e2e-spec.ts` (fila simulada em processo).

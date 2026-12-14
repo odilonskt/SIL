@@ -97,3 +97,27 @@ export const CANVAS_AI_MAX_ATTEMPTS_PER_VARIATION = 2;
 export const CANVAS_AI_UNAVAILABLE_MESSAGE = 'Serviço de geração indisponível no momento';
 export const CANVAS_AI_NO_VALID_VARIATION_MESSAGE =
   'Não foi possível gerar nenhuma variação válida para este produto. Tente novamente.';
+
+// Exportação em PNG (#872, BR-CANV-013).
+export const CANVAS_EXPORT_QUEUE = 'canvas-export';
+export const CANVAS_EXPORT_MAX_BYTES = 8 * 1024 * 1024;
+// O PNG pronto e o link assinado valem o mesmo tempo; depois o pedido vira EXPIRED e o arquivo é apagado.
+export const CANVAS_EXPORT_TTL_SECONDS = 600;
+// QUEUED/PROCESSING mais velho que isto é tratado como travado (worker caiu): não bloqueia um pedido novo.
+export const CANVAS_EXPORT_PENDING_MAX_AGE_SECONDS = 300;
+// Teto de pedidos em andamento por usuário (custo de CPU do render): acima disso, 429.
+export const CANVAS_EXPORT_MAX_PENDING_PER_USER = 3;
+export const CANVAS_EXPORT_ATTEMPTS = 2;
+export const CANVAS_EXPORT_NOT_FOUND_MESSAGE = 'Exportação não encontrada';
+export const CANVAS_EXPORT_BUSY_CODE = 'CANVAS_EXPORT_BUSY';
+// Códigos fixos gravados em CanvasExport.errorCode (nunca a mensagem de um erro).
+export const CANVAS_EXPORT_ERROR_CODES = {
+  rendererUnavailable: 'CANVAS_RENDERER_UNAVAILABLE',
+  renderFailed: 'CANVAS_EXPORT_RENDER_FAILED',
+  tooLarge: 'CANVAS_EXPORT_TOO_LARGE',
+  imageMissing: 'CANVAS_EXPORT_IMAGE_MISSING',
+  designGone: 'CANVAS_EXPORT_DESIGN_GONE',
+  documentInvalid: 'CANVAS_EXPORT_DOCUMENT_INVALID',
+  enqueueFailed: 'CANVAS_EXPORT_ENQUEUE_FAILED',
+  timeout: 'CANVAS_EXPORT_TIMEOUT',
+} as const;
