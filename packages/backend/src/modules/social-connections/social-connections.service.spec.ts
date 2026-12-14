@@ -179,6 +179,7 @@ describe('SocialConnectionsService.delete (#70)', () => {
         json({ result: { status: 'administrator' } }),
       ]);
       await result;
+      expect(fetchMock.mock.invocationCallOrder[1]).toBeDefined();
       expect(fetchMock.mock.calls[1][0]).toContain('getChatMember?chat_id=-1001&user_id=99');
     });
 
