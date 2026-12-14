@@ -1,25 +1,112 @@
-# SIL
+# SIL — automação de marketing de afiliados
 
-SaaS de automação de marketing de afiliados (regras de negócio: [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md);
-backlog por versão: [`docs/MVP_BACKLOG.md`](docs/MVP_BACKLOG.md)). O usuário cadastra produtos de marketplaces, gera links de afiliado
-por integrações oficiais, cria campanhas e conteúdo, agenda posts automáticos em canais (Telegram, Discord e
-outros) e acompanha cliques, publicações e métricas.
+O SIL ajuda quem divulga produtos como afiliado a fazer em um painel só o que hoje se faz à mão em várias abas:
+**gerar o link de afiliado** pela integração oficial da loja, **montar o anúncio**, **publicar ou agendar** nos canais da
+pessoa (Telegram, Discord, grupos de WhatsApp) e **acompanhar os cliques** de cada link. O SIL não promete vendas nem
+comissão: a venda e a comissão ficam no painel de afiliados da própria loja.
 
-> O nome do repositório (`projeto-feedback-prod`) e alguns documentos antigos falam em "feedback". O produto
-> real é o de afiliados descrito aqui.
+> O nome antigo do repositório (`projeto-feedback-prod`) e alguns documentos falam em "feedback". O produto é o de afiliados descrito aqui.
+> Regras de negócio: [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) · backlog por versão: [`docs/MVP_BACKLOG.md`](docs/MVP_BACKLOG.md).
 
-## Estrutura
+## Como funciona
 
-Monorepo com Yarn workspaces e **Nx**.
+```mermaid
+flowchart LR
+  A["1. Credenciais<br/>ID de afiliado por loja"] --> B["2. Link de afiliado<br/>integração oficial da loja"]
+  B --> C["3. Compor<br/>modelo de texto + prévia por canal"]
+  C --> D["4. Publicar ou agendar<br/>Telegram · Discord · WhatsApp"]
+  D --> E["5. Clique no link curto<br/>/r/... registra canal e horário"]
+  E --> F["6. Relatórios e Análises<br/>cliques por link, canal e hora"]
+  C -.-> G["Campanhas automáticas<br/>intervalo, aprovação, limite do plano"]
+  G --> D
+```
+
+1. A pessoa cadastra o **ID de afiliado** (ou as chaves) de cada loja em *Configurações → Credenciais*.
+2. Em *Links de afiliado* cola o endereço do produto; o SIL detecta a loja e gera o link pelo adaptador oficial (`marketplace/providers`).
+3. Em *Compor* escolhe um modelo de texto e os destinos e vê a prévia de cada canal.
+4. Publica na hora ou agenda; as **campanhas** publicam sozinhas no intervalo escolhido, sempre dentro do limite do plano
+   e só depois de conferir conta ativa, assinatura e canal autorizado.
+5. Cada link vira um link curto do SIL; o clique é registrado com o canal de origem e redireciona para a loja.
+6. *Relatórios* e *Análises* mostram os cliques; o *Painel* resume tudo e mostra os primeiros passos que faltam.
+
+Além disso: **chat com IA** (pesquisa de produto e tendências com fonte, gera anúncio como rascunho, confirma e desfaz
+ações), **Canvas** (API de artes para anúncios, com upload e limite por plano), **bots prontos**, **cupons**, **indicação**,
+**monitor de ofertas** com opt-in e **API pública** com chave (`packages/mcp` expõe a mesma API como servidor MCP).
+
+### O que é nosso (e não de terceiros)
+
+- **Pagamento próprio**: planos e assinatura pela Stripe (checkout, webhook assinado, reembolso), com limites aplicados no
+  servidor pelo `PlanAccessService` ([`docs/PAYMENTS.md`](docs/PAYMENTS.md)).
+- **Bots próprios**: Telegram e Discord pelo **bot da plataforma** (`/conectar`, sem a pessoa criar bot), ou o bot da
+  própria pessoa quando o plano permite; WhatsApp em grupos pelo número da pessoa via QR Code, com termo de risco e limites
+  anti-banimento ([`docs/ZAPI_WHATSAPP_GRUPOS.md`](docs/ZAPI_WHATSAPP_GRUPOS.md)).
+- Comparação funcional com o concorrente de referência (sem copiar texto, marca ou preços):
+  [`docs/ANALISE_FUNCIONAL_DIVULGANINJA.md`](docs/ANALISE_FUNCIONAL_DIVULGANINJA.md).
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  U([Navegador]) -->|HTTPS| W["Cloudflare Worker<br/>Next.js 16 via OpenNext"]
+  W -->|"proxy /api/v1 e /uploads"| API["API NestJS 11<br/>AWS ECS Fargate"]
+  API --> PG[(PostgreSQL<br/>Prisma 7)]
+  API --> R[(Redis<br/>filas BullMQ, rate limit, cotas)]
+  API --> X["Externos<br/>lojas · Stripe · Telegram · Discord<br/>WhatsApp · Gemini · SMTP"]
+  X -->|webhooks assinados| API
+```
+
+- **Front** (`packages/frontend`): Next.js 16 App Router, React 19, Tailwind 4, next-intl com **7 idiomas** (pt, en, es, ja,
+  ko, zh, ar com RTL), documentação em Fumadocs (`/docs`). Publicado como Worker `sil` na Cloudflare.
+- **Back** (`packages/backend`): NestJS 11 com **34 módulos** em `src/modules/` (auth, products, marketplace, affiliate-links,
+  composer, campaigns, automation, social-connections, telegram-bot, discord-bot, zapi, offer-monitor, chatbot, canvas,
+  payments, analytics, coupons, referrals, support, data-retention, ...). Toda rota é autenticada e tem limite de taxa
+  por padrão; dono do recurso sempre no `where`.
+- **Dados**: PostgreSQL com Prisma (**80 migrations**), Redis para filas (BullMQ), throttling e cotas.
+- **Infra**: AWS (ECS Fargate, RDS, ElastiCache, ALB + WAF, Secrets Manager) com Terraform em `infra/terraform/sil-aws`;
+  detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+- **Qualidade**: CI no GitHub Actions (testes, type check, build, CodeQL, auditoria de dependências, revisão por IA);
+  na integração do Demo Day: **5.363 testes no back** e **1.455 no front** passando.
+- **Specs**: OpenSpec em `openspec/` (117 changes e specs de domínio); regras de negócio com ID (`BR-...`) em
+  [`docs/business-rules/`](docs/business-rules/).
+
+### Organização do monorepo
 
 | Pasta | O que é |
 |---|---|
 | `packages/backend` | API NestJS + Prisma + PostgreSQL (módulos em `src/modules/`) |
-| `packages/frontend` | Next.js (App Router) + React + Tailwind |
+| `packages/frontend` | Next.js (App Router) + React + Tailwind; conteúdo das docs e do blog em `content/` |
+| `packages/mcp` | Servidor MCP local (só leitura) sobre a API pública |
+| `openspec/` | Especificações (propostas, cenários e tarefas) |
 | `docs/` | Documentação; comece por [`docs/README.md`](docs/README.md) |
-| `scripts/` | Scripts de desenvolvimento, produção e deploy (`dev.sh`, `prod.sh`, ...) |
-| `openspec/` | Especificações (OpenSpec) |
-| `.github/workflows/` | CI/CD (testes, validação de PR, deploy) |
+| `infra/`, `scripts/`, `.github/workflows/` | Terraform, scripts de dev/deploy e CI/CD |
+
+## Telas
+
+| Área | Telas (rota) |
+|---|---|
+| Público | Início `/`, Preços `/precos`, Entrar `/login`, Cadastro `/register`, Documentação e Tutorial `/docs`, Blog `/blog`, Central de ajuda `/help`, Status `/status`, Privacidade e Termos |
+| Painel — Início | Painel `/dashboard` (métricas, plano, bots, primeiros passos, filtro de período) |
+| Encontrar ofertas | Produtos `/products` |
+| Divulgar | Links de afiliado `/affiliate-links`, Compor `/compose` (publica e agenda), Cupons `/dashboard/coupons` |
+| Automatizar | Automações `/automations` (canais, modelos, campanhas, linha do tempo), Bots `/bots` (Telegram, Discord, WhatsApp, prontos) |
+| Resultados | Relatórios `/reports`, Análises `/analytics`, Feedback `/feedback` |
+| Conta | Configurações `/settings` (Credenciais, Assinatura), Perfil, Notificações, Indicação |
+| Ajuda | Tutorial `/docs/tutorial`, Documentação `/docs`, Suporte `/support` (chamados) e chat com IA no painel |
+| Administração | `/admin` (usuários, clientes, produtos, bots, modelos de bot, cupons, monitoramento, suporte) e `/staff` |
+
+## Quem fez o quê (projeto final da Especialização em IA para Devs — PdA)
+
+| Pessoa | Papel | Principais entregas |
+|---|---|---|
+| Odilon de Campos | Dono do produto, arquitetura, back e infra | Arquitetura e deploy (AWS + Cloudflare), pagamentos (Stripe), bots da plataforma, WhatsApp em grupos, composer que publica e agenda, segurança, CI/CD |
+| Sérgio Santos | Back — chatbot | Núcleo do agente (loop de ferramentas, tetos), conversa com streaming e cota, pesquisa de produto com fonte, ações com confirmar e desfazer |
+| Stella | Front — chatbot | Janela do chat no painel (streaming, histórico, acessibilidade, RTL) |
+| Pedro Sousa Freitas | Back — Canvas | Contrato do documento, API de artes com limite por plano, upload com URL assinada |
+| Beatriz Nunes | Front — Canvas | Tipos, cliente da API e fixtures do Canvas no front |
+| Mateus Felipe | QA | Testes (unitários, API, integração front/back, responsividade em 5 larguras), issues `[qa]`, correções (429, mensagens de credencial e de id/loja inválidos, `__name` em produção), menu na ordem de uso, suporte no painel, tutorial e visual das docs, integração do Demo Day |
+
+Situação honesta no Demo Day: o **Canvas** tem back e cliente prontos e testados juntos (25/25 casos), mas ainda **não tem tela**
+no front; o **chat** precisa de `GEMINI_API_KEY` e `CHATBOT_ENABLED=true` para responder em produção.
 
 ## Pré-requisitos
 
