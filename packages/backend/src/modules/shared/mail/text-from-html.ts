@@ -109,7 +109,14 @@ export function textFromHtml(html: string): string {
     const name = lower.slice(nameStart, nameEnd);
     i = gt + 1;
 
-    if (!closing && (name === 'style' || name === 'script')) {
+    // <head> e o preheader escondido (`data-preheader`) só existem no HTML: não entram na parte texto.
+    const skip =
+      !closing &&
+      (name === 'style' ||
+        name === 'script' ||
+        name === 'head' ||
+        (name === 'span' && tag.includes('data-preheader')));
+    if (skip) {
       const close = lower.indexOf(`</${name}`, i);
       if (close === -1) {
         break; // `<style` sem fechar: o resto é conteúdo de estilo/script
