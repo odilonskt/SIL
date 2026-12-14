@@ -1,29 +1,132 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AutomationModule } from '../automation/automation.module';
+import { SalesPostsService } from '../automation/sales-posts.service';
+import { AnalyticsModule } from '../analytics/analytics.module';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { MarketplaceModule } from '../marketplace/marketplace.module';
+import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { MarketplaceSearchService } from '../marketplace/marketplace-search.service';
 import { GeminiClient } from '../shared/ai/gemini.client';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
+import { PrismaModule } from '../shared/prisma/prisma.module';
+import { PrismaService } from '../shared/prisma/prisma.service';
+import { RedisModule } from '../shared/redis/redis.module';
+import { ZapiModule } from '../zapi/zapi.module';
+import { ChatActionsService } from './actions/chat-actions.service';
+import { PrismaPendingActionStore } from './actions/prisma-pending-action.store';
 import { ChatAgent } from './agent/chat-agent';
-import { ChatQuotaGuard, ChatUsageRecorder, PendingActionStore } from './agent/chat-ports';
-import { resolveChatRunLimits } from './agent/chat-run-limits';
 import {
-  LoggerChatUsageRecorder,
-  PlanAccessChatQuotaGuard,
-  UnavailablePendingActionStore,
-} from './agent/default-chat-ports';
-import { ChatToolRegistry, DEFAULT_CHAT_TOOLS } from './tools';
+  ChatGlobalBudget,
+  ChatQuotaGuard,
+  ChatUsageRecorder,
+  PendingActionStore,
+} from './agent/chat-ports';
+import { resolveChatRunLimits } from './agent/chat-run-limits';
+import { LoggerChatUsageRecorder, PlanAccessChatQuotaGuard } from './agent/default-chat-ports';
+import { ChatConversationRepository } from './chat-conversation.repository';
+import { ChatRunLockService } from './chat-run-lock.service';
+import { ChatbotController } from './chatbot.controller';
+import { ChatbotEnabledGuard } from './chatbot-enabled.guard';
+import { ChatbotService } from './chatbot.service';
+import { ChatTrialService } from './trial/chat-trial.service';
+import { ChatUserQuotaService } from './quota/chat-user-quota.service';
+import { ChatbotQuotaGuard } from './quota/chatbot-quota.guard';
+import { RedisChatGlobalBudget } from './quota/redis-chat-global-budget';
+import { ChatToolRegistry, createDefaultChatToolRegistry } from './tools';
+
+export function buildChatToolRegistry(
+  search: MarketplaceSearchService,
+  providers: MarketplaceProviderRegistry,
+  analytics: AnalyticsService,
+  prisma: PrismaService,
+  salesPosts: SalesPostsService,
+): ChatToolRegistry {
+  return createDefaultChatToolRegistry({
+    productSearch: {
+      search: (userId, query, marketplace) => search.search(userId, query, marketplace),
+      supportedMarketplaces: () => providers.searchableMarketplaces(),
+    },
+    clicks: analytics,
+    drafts: {
+      findDrafts: (userId, take) =>
+        prisma.salesPost.findMany({
+          where: { userId, status: 'DRAFT' },
+          select: { id: true, message: true },
+          orderBy: { createdAt: 'desc' },
+          take,
+        }),
+    },
+    adDrafts: {
+      findAffiliateLink: async (userId, productId) => {
+        const link = await prisma.affiliateLink.findFirst({
+          where: { userId, productId },
+          select: { id: true, product: { select: { name: true } } },
+          orderBy: { createdAt: 'desc' },
+        });
+        return link?.product ? { id: link.id, productName: link.product.name } : null;
+      },
+      createDraft: (userId, input) => salesPosts.createChatDraft(userId, input),
+    },
+    myProducts: {
+      findMyProducts: async (userId, take) => {
+        const links = await prisma.affiliateLink.findMany({
+          where: { userId, productId: { not: null } },
+          distinct: ['productId'],
+          select: { product: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'desc' },
+          take,
+        });
+        return links.flatMap((link) => (link.product ? [link.product] : []));
+      },
+    },
+  });
+}
 
 /**
- * Núcleo do agente do chat (#909): só providers. Sem controller, rota nem SSE, e fora do `AppModule` até o #855
- * expor o endpoint. A persistência de ação pendente (#886) e o uso por plano (BR-CHAT-008) entram trocando as portas.
+ * Chat do painel (#880): agente (#909) + persistência, SSE, trava e cota que falha fechada. Está no `AppModule`, mas
+ * toda rota responde 404 enquanto `CHATBOT_ENABLED` não for `true`. Ação pendente (#886): `PrismaPendingActionStore` propõe e
+ * `ChatActionsService` confirma, cancela e desfaz. O uso por plano (BR-CHAT-008) entra trocando as portas.
  */
 @Module({
-  imports: [PlanAccessModule],
+  imports: [
+    PlanAccessModule,
+    PrismaModule,
+    RedisModule,
+    MarketplaceModule,
+    AnalyticsModule,
+    AutomationModule,
+    ZapiModule,
+  ],
+  controllers: [ChatbotController],
   providers: [
     GeminiClient,
-    { provide: ChatToolRegistry, useFactory: () => new ChatToolRegistry(DEFAULT_CHAT_TOOLS) },
-    { provide: PendingActionStore, useClass: UnavailablePendingActionStore },
+    // Fábrica DI: as ferramentas reais (#882) precisam da busca do marketplace e dos cliques do usuário.
+    {
+      provide: ChatToolRegistry,
+      inject: [
+        MarketplaceSearchService,
+        MarketplaceProviderRegistry,
+        AnalyticsService,
+        PrismaService,
+        SalesPostsService,
+      ],
+      useFactory: buildChatToolRegistry,
+    },
+    { provide: PendingActionStore, useClass: PrismaPendingActionStore },
+    ChatActionsService,
     { provide: ChatUsageRecorder, useClass: LoggerChatUsageRecorder },
-    { provide: ChatQuotaGuard, useClass: PlanAccessChatQuotaGuard },
+    // Pré-checagem e cobrança feitas pelo serviço antes do stream; o agente só repete conta/assinatura, sem cobrar.
+    PlanAccessChatQuotaGuard,
+    ChatbotQuotaGuard,
+    { provide: ChatQuotaGuard, useExisting: ChatbotQuotaGuard },
+    { provide: ChatGlobalBudget, useClass: RedisChatGlobalBudget },
+    ChatUserQuotaService,
+    ChatTrialService,
+    ChatRunLockService,
+    ChatConversationRepository,
+    ChatbotEnabledGuard,
+    ChatbotService,
     {
       provide: ChatAgent,
       inject: [
@@ -31,7 +134,8 @@ import { ChatToolRegistry, DEFAULT_CHAT_TOOLS } from './tools';
         ChatToolRegistry,
         PendingActionStore,
         ChatUsageRecorder,
-        ChatQuotaGuard,
+        PlanAccessChatQuotaGuard,
+        ChatGlobalBudget,
         ConfigService,
       ],
       useFactory: (
@@ -39,7 +143,8 @@ import { ChatToolRegistry, DEFAULT_CHAT_TOOLS } from './tools';
         registry: ChatToolRegistry,
         pendingActions: PendingActionStore,
         usage: ChatUsageRecorder,
-        quota: ChatQuotaGuard,
+        quota: PlanAccessChatQuotaGuard,
+        budget: ChatGlobalBudget,
         config: ConfigService,
       ) =>
         new ChatAgent({
@@ -48,6 +153,7 @@ import { ChatToolRegistry, DEFAULT_CHAT_TOOLS } from './tools';
           pendingActions,
           usage,
           quota,
+          budget,
           limits: resolveChatRunLimits(config),
           logger: new Logger(ChatAgent.name),
         }),

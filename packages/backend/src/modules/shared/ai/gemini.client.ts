@@ -57,6 +57,11 @@ export interface GeminiRequest {
   totalTimeoutMs?: number;
   /** Opt-in. Sem isso, nenhuma retentativa (retentativa é cobrada). Só o chat liga. */
   retry?: boolean;
+  /**
+   * Cancelamento do chamador (ex.: o cliente do chat desconectou). Combinado com o timeout de cada tentativa
+   * por `AbortSignal.any`. Abortar nunca é retentado e vira `GeminiError('aborted')`.
+   */
+  signal?: AbortSignal;
 }
 
 export interface GeminiUsage {
@@ -77,7 +82,8 @@ export interface GeminiResponse {
   attempts: number;
 }
 
-export type GeminiErrorKind = 'no_api_key' | 'http' | 'timeout' | 'network' | 'invalid_body';
+export type GeminiErrorKind =
+  'no_api_key' | 'http' | 'timeout' | 'network' | 'invalid_body' | 'aborted';
 
 /** Erro sem corpo nem mensagem do provedor: só o tipo e o status HTTP. */
 export class GeminiError extends Error {
@@ -137,13 +143,14 @@ function buildBody(req: GeminiRequest): string {
 /**
  * Chama `generateContent`. A chave vai no cabeçalho, nunca na URL. Com `retry`, no máximo
  * `GEMINI_MAX_EXTRA_ATTEMPTS` tentativa extra, só em 429, 408, 5xx ou timeout, com backoff e jitter;
- * 400, 402, 403 e 404 nunca são retentados.
+ * 400, 402, 403 e 404 nunca são retentados. `req.signal` aborta a chamada e a espera do backoff, sem retentativa.
  */
 export async function callGemini(
   req: GeminiRequest,
   deps: GeminiDeps = defaultDeps,
 ): Promise<GeminiResponse> {
   if (!req.apiKey) throw new GeminiError('no_api_key', undefined, 0);
+  if (req.signal?.aborted) throw new GeminiError('aborted', undefined, 0);
 
   const url = `${GEMINI_BASE_URL}/${encodeURIComponent(req.model)}:generateContent`;
   const body = buildBody(req);
@@ -163,7 +170,9 @@ export async function callGemini(
       const res = await deps.fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': req.apiKey },
-        signal: AbortSignal.timeout(attemptTimeoutMs),
+        signal: req.signal
+          ? AbortSignal.any([AbortSignal.timeout(attemptTimeoutMs), req.signal])
+          : AbortSignal.timeout(attemptTimeoutMs),
         body,
       });
       if (res.ok) {
@@ -183,6 +192,8 @@ export async function callGemini(
       }
       failure = new GeminiError('http', res.status, attempt);
     } catch (err) {
+      // Cancelamento do chamador vem antes de qualquer outra leitura: não é falha do provedor e nunca é retentado.
+      if (req.signal?.aborted) throw new GeminiError('aborted', undefined, attempt);
       if (err instanceof SyntaxError) failure = new GeminiError('invalid_body', undefined, attempt);
       else failure = new GeminiError(isTimeout(err) ? 'timeout' : 'network', undefined, attempt);
     }
@@ -196,6 +207,7 @@ export async function callGemini(
     // Sem tempo para o backoff mais uma tentativa útil: falha agora em vez de estourar o prazo total.
     if (deadline !== undefined && deadline - now() <= backoffMs) throw failure;
     await deps.sleep(backoffMs);
+    if (req.signal?.aborted) throw new GeminiError('aborted', undefined, attempt);
   }
 }
 

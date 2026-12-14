@@ -50,7 +50,7 @@ listava WhatsApp, Instagram, X, WeChat, Weibo, VK, LINE, Notion e Postiz como pu
 - **Objetivo de negócio:** um post enviado nunca volta a rascunho nem é reenviado por engano.
 - **Ator:** sistema e usuário (aprovar, rejeitar).
 - **Validações obrigatórias:** `assertValidSalesPostTransition` antes de toda mudança.
-- **Fluxos alternativos:** `SCHEDULED → CANCELED` **não** existe: post na fila não pode ser cancelado (#236).
+- **Fluxos alternativos:** `SCHEDULED → CANCELED` **implementada** (`add-chatbot-actions`, BR-CHAT-017): só por `cancelScheduled`, com CAS, sem alvo reivindicado ou enviado, `scheduledAt` a 60 s ou mais, removendo o job e com AuditLog; fora disso 409.
   `FAILED → SENT` está na tabela mas nunca acontece (dispatch só lê alvos `SCHEDULED`; o próprio código admite em
   `sales-post-transitions.ts:5-7`).
 - **Impacto no banco:** `SalesPost.status`, `SalesPostTarget.status`.

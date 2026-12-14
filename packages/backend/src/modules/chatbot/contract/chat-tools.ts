@@ -28,6 +28,16 @@ export const CHAT_TOOLS = {
     effect: 'read',
     params: z.object({ category: z.string().min(1).max(100).optional() }).strict(),
   },
+  // Ids e prévia curta dos rascunhos do usuário (DRAFT), para o modelo propor `agendar_post` com um id real (#886).
+  listar_rascunhos: {
+    effect: 'read',
+    params: z.object({}).strict(),
+  },
+  // Produtos dos links de afiliado do próprio usuário (id + nome curto).
+  listar_meus_produtos: {
+    effect: 'read',
+    params: z.object({}).strict(),
+  },
   gerar_anuncio: {
     effect: 'propose',
     params: z.object({ productId: id }).strict(),
