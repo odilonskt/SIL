@@ -13,3 +13,7 @@
 
 - [x] 3.1 No navegador: conta nova vê o tour; pular não volta depois de recarregar; "Rever a apresentação" abre de novo (capturas em `docs/pr-screenshots/tour/`).
 - [ ] 3.2 Conferir em produção depois do deploy da release #1025.
+
+## 4. Pendente (fora do escopo desta change)
+
+- [ ] 4.1 Traduzir o `HelpForm` (títulos, botões, validação e estados) nos 7 idiomas. Verificar com `yarn --cwd packages/frontend test --testPathPatterns=help-form`.

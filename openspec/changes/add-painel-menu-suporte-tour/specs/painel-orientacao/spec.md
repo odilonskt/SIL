@@ -45,9 +45,11 @@ Conta mais antiga SHALL NOT ver o tour sozinha. O texto SHALL NOT prometer venda
 - **WHEN** a pessoa clica em "Rever a apresentação" em `/support`
 - **THEN** o tour abre no passo 1, mesmo para conta antiga ou que já pulou
 
-### Requirement: Textos nos 7 idiomas com os nomes reais do menu
-Os textos do menu, do Suporte e do tour SHALL existir nos 7 idiomas (pt, en, es, ja, ko, zh, ar), e os nomes citados
-no tour SHALL ser os mesmos rótulos do menu em cada idioma.
+### Requirement: Textos do menu, dos atalhos do Suporte e do tour nos 7 idiomas
+Os rótulos do menu, os textos da página `/support` fora do formulário de chamados (título, introdução e atalhos) e os
+textos do tour SHALL existir nos 7 idiomas (pt, en, es, ja, ko, zh, ar), e os nomes citados no tour SHALL ser os mesmos
+rótulos do menu em cada idioma. O formulário de chamados (`HelpForm`) ainda é só em português e fica fora deste
+requisito até ser traduzido.
 
 #### Scenario: Chaves presentes em todos os idiomas
 - **WHEN** os testes de mensagens rodam

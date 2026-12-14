@@ -15,6 +15,7 @@ lista sem ordem de uso, a ajuda ficava fora do painel e quem acabava de criar a 
    com "Pular tutorial" em todos os passos; Esc e X também pulam; a escolha fica no navegador por pessoa; "Rever a
    apresentação" em Suporte abre de novo.
 4. Textos nos 7 idiomas (`messages/*.json`, namespaces `Nav`, `SupportPage`, `WelcomeTour`), sem prometer venda nem comissão.
+   O formulário de chamados (`HelpForm`) ainda tem os textos fixos em português: lacuna conhecida, fora desta change.
 
 Fora desta change: o guia de Primeiros passos do Painel (#840, change própria do Compor) e o conteúdo das páginas de
 documentação.
