@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/ai/suggest",
+    "body": {
+      "productId": "00000000-0000-4000-8000-000000000020",
+      "format": "feed",
+      "variations": 4
+    }
+  },
+  "status": 400,
+  "body": {
+    "message": ["variations must not be greater than 3"],
+    "error": "Bad Request",
+    "statusCode": 400
+  }
+}
