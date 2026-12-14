@@ -152,9 +152,54 @@ describe("httpClient (endpoints reais do backend)", () => {
     expect(await first()).toEqual({ type: "retry_after", seconds: 20 });
   });
 
-  it("429 QUOTA_EXCEEDED vira erro de cota, não espera", async () => {
-    fetchMock.mockResolvedValue(res(429, { statusCode: 429, code: "QUOTA_EXCEEDED" }));
-    expect(await first()).toMatchObject({ type: "error", code: "QUOTA_EXCEEDED" });
+  it("429 CHAT_QUOTA_EXCEEDED (código do backend) vira erro de cota, não espera", async () => {
+    fetchMock.mockResolvedValue(res(429, { statusCode: 429, code: "CHAT_QUOTA_EXCEEDED" }));
+    expect(await first()).toMatchObject({ type: "error", code: "CHAT_QUOTA_EXCEEDED" });
+  });
+
+  it("429 CHAT_BUDGET_EXHAUSTED também é cota, não espera", async () => {
+    fetchMock.mockResolvedValue(res(429, { statusCode: 429, code: "CHAT_BUDGET_EXHAUSTED" }));
+    expect(await first()).toMatchObject({ type: "error" });
+  });
+
+  it("guarda a conversa do cabeçalho e manda na próxima mensagem; reset começa outra", async () => {
+    Object.assign(globalThis, { TextDecoder: NodeTextDecoder });
+    const id = "123e4567-e89b-42d3-a456-426614174000";
+    const sse = () =>
+      new NodeReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(new Uint8Array(Buffer.from('data: {"type":"end"}\n\n')));
+          c.close();
+        },
+      }) as unknown as ReadableStream<Uint8Array>;
+    const ok = () => ({ ...res(200, {}, { "X-Chat-Conversation-Id": id }), body: sse() });
+    fetchMock.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok());
+    httpClient.resetConversation?.();
+    await first("primeira");
+    await first("segunda");
+    const calls = fetchMock.mock.calls as [string, { body: string }][];
+    const bodies = calls.map((c) => JSON.parse(c[1].body) as unknown);
+    expect(bodies[0]).toEqual({ text: "primeira" });
+    expect(bodies[1]).toEqual({ text: "segunda", conversationId: id });
+    httpClient.resetConversation?.();
+    await first("nova");
+    expect(JSON.parse(calls[2][1].body) as unknown).toEqual({
+      text: "nova",
+    });
+  });
+
+  it("confirmar e desfazer chamam as rotas de ação do backend", async () => {
+    fetchMock.mockResolvedValue(res(200, {}));
+    expect(httpClient.canConfirm).toBe(true);
+    await httpClient.confirm("a1", "confirm");
+    await httpClient.undo("a1");
+    const urls = (fetchMock.mock.calls as [string][]).map((c) => c[0]);
+    expect(urls).toEqual([
+      expect.stringMatching(/\/chatbot\/actions\/a1\/confirm$/),
+      expect.stringMatching(/\/chatbot\/actions\/a1\/undo$/),
+    ]);
+    fetchMock.mockResolvedValue(res(409, {}));
+    await expect(httpClient.undo("a1")).rejects.toThrow("undo_failed");
   });
 
   it("401 vira sessão expirada e 503 mantém o código do servidor", async () => {
@@ -177,6 +222,33 @@ describe("httpClient (endpoints reais do backend)", () => {
     expect(fetchMock).toHaveBeenCalledWith(CHAT_STATE_URL, expect.anything());
     expect(st.quota?.used).toBe(3);
     expect(st.access?.upgrade.href).toBe("/precos");
+  });
+
+  it("evento sources do backend vira um source por fonte (antes quebrava o stream)", async () => {
+    const backend = {
+      type: "sources",
+      sources: [
+        { kind: "product", id: "p1", label: "Fone" },
+        { kind: "link", id: "l1", label: "Link do fone" },
+      ],
+    };
+    const body = new NodeReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new Uint8Array(Buffer.from(`data: ${JSON.stringify(backend)}\n\n`)));
+        c.enqueue(new Uint8Array(Buffer.from('data: {"type":"end"}\n\n')));
+        c.close();
+      },
+    }) as unknown as ReadableStream<Uint8Array>;
+    Object.assign(globalThis, { TextDecoder: NodeTextDecoder });
+    const out: unknown[] = [];
+    for await (const e of parseSse(body)) {
+      out.push(e);
+    }
+    expect(out).toEqual([
+      { type: "source", source: backend.sources[0] },
+      { type: "source", source: backend.sources[1] },
+      { type: "end" },
+    ]);
   });
 
   it("stream com evento source é aceito", async () => {
