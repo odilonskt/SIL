@@ -10,7 +10,8 @@ type Layer = Record<string, unknown>;
 
 /** Pasta das fontes OFL do produto (Inter, Roboto, Montserrat, Open Sans), copiadas no build. Só arquivos locais. */
 export const CANVAS_FONTS_DIR = join(__dirname, 'fonts');
-const FALLBACK_FAMILY = 'sans-serif';
+// Inter e DejaVu Sans vêm da imagem (apk font-inter, font-dejavu); sem nenhuma fonte instalada o texto some.
+const FALLBACK_FAMILY = '"Inter", "DejaVu Sans", sans-serif';
 const BACKGROUND_WHITE = '#ffffff';
 
 const compact = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -215,17 +216,21 @@ export class NapiCanvasRenderer implements CanvasRenderer {
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, Math.min(w, h) * 0.2);
     ctx.fill();
-    // O texto encolhe até caber em uma linha dentro do selo (preço nunca é cortado).
-    let size = num(layer.fontSize, 16);
-    ctx.font = this.font(layer, size, true);
+    // O texto encolhe até caber em uma linha dentro do selo, na largura e na altura (preço nunca é cortado).
     const text = str(layer.text).slice(0, MAX_TEXT_CHARS);
-    while (size > 6 && ctx.measureText(text).width > w * 0.9) {
-      size -= 1;
+    const maxWidth = w * 0.9;
+    let size = Math.max(1, Math.min(num(layer.fontSize, 16), h * 0.8));
+    ctx.font = this.font(layer, size, true);
+    for (let i = 0; i < 8; i++) {
+      const width = ctx.measureText(text).width;
+      if (width <= maxWidth || size <= 1) break;
+      size = Math.max(1, Math.floor((size * maxWidth) / width));
       ctx.font = this.font(layer, size, true);
     }
     ctx.fillStyle = str(layer.textColor) || '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, w / 2, h / 2);
+    // maxWidth garante o limite mesmo no tamanho mínimo: o desenho comprime em vez de vazar do selo.
+    ctx.fillText(text, w / 2, h / 2, maxWidth);
   }
 }

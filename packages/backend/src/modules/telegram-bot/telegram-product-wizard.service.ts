@@ -618,11 +618,13 @@ export class TelegramProductWizardService {
       );
       return;
     }
+    // Diz a lista que foi usada de fato: com duas escolhas seguidas, a última pergunta na tela pode não ser a gravada.
+    const usedList = draft.listChoices?.find((l) => l.id === draft.channelListId)?.label;
     // A publicação já está na fila: falha só do aviso no Telegram não pode virar "não consegui divulgar".
     try {
       await this.telegram.sendMessage(
         replyChatId,
-        `Publicação agendada!${'affiliateLink' in result ? ` Seu link: ${result.affiliateLink.shortUrl}` : ''}\nAcompanhe em Automações no painel.`,
+        `Publicação agendada${usedList ? ` na lista ${usedList}` : ''}!${'affiliateLink' in result ? ` Seu link: ${result.affiliateLink.shortUrl}` : ''}\nAcompanhe em Automações no painel.`,
       );
     } catch (err) {
       this.logger.warn(`Publicação criada, mas o aviso no Telegram falhou: ${err}`);

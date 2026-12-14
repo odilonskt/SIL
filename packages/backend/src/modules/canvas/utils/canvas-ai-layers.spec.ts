@@ -95,6 +95,25 @@ describe('isSafeAiText', () => {
     expect(isSafeAiText('Super OFF')).toBe(false);
   });
 
+  it.each([
+    'Compre em ofertas.shop',
+    'Veja loja.store hoje',
+    'promo.app.br',
+    'Por BRL 99',
+    'Só US$ 5',
+    'Apenas € 9',
+    'Leve por 99$',
+  ])('recusa endereço ou preço escrito pelo modelo: %s', (t) => {
+    expect(isSafeAiText(t)).toBe(false);
+  });
+
+  it.each(['Oferta imperdível. Corra!', 'Só hoje: {{titulo}}', 'Frete grátis em {{loja}}'])(
+    'aceita frase com ponto final normal: %s',
+    (t) => {
+      expect(isSafeAiText(t)).toBe(true);
+    },
+  );
+
   it('aceita as três variáveis e chamada curta sem fato inventado', () => {
     expect(isSafeAiText('{{titulo}}')).toBe(true);
     expect(isSafeAiText('Oferta do dia: {{titulo}} por {{preco}} na {{loja}}')).toBe(true);

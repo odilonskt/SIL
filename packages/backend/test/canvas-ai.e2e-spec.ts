@@ -71,6 +71,8 @@ describe('Canvas IA (e2e)', () => {
   const productIds: string[] = [];
   let categoryId: string;
   let freePlanId: string | null = null;
+  // Seed real: o FREE tem 0 sugestões de IA por mês. O spec libera durante a execução e devolve o valor no fim.
+  let seededFreeQuotas: { id: string; maxCanvasAiSuggestionsPerMonth: number | null }[] = [];
 
   beforeAll(async () => {
     await resetThrottle();
@@ -89,12 +91,21 @@ describe('Canvas IA (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService, { strict: false });
     planAccess = app.get(PlanAccessService, { strict: false });
-    if (!(await prisma.plan.findFirst({ where: { tier: 'FREE', isActive: true } }))) {
+    seededFreeQuotas = await prisma.plan.findMany({
+      where: { tier: 'FREE', isActive: true },
+      select: { id: true, maxCanvasAiSuggestionsPerMonth: true },
+    });
+    if (seededFreeQuotas.length === 0) {
       freePlanId = (
         await prisma.plan.create({
           data: { tier: 'FREE', billingCycle: 'MONTHLY', name: 'E2E canvas free', priceInCents: 0 },
         })
       ).id;
+    } else {
+      await prisma.plan.updateMany({
+        where: { id: { in: seededFreeQuotas.map((p) => p.id) } },
+        data: { maxCanvasAiSuggestionsPerMonth: null },
+      });
     }
     jwt = new JwtService({ secret: process.env.JWT_SECRET });
     categoryId = (await prisma.category.create({ data: { name: `E2E modelos ${randomUUID()}` } }))
@@ -107,6 +118,12 @@ describe('Canvas IA (e2e)', () => {
       await prisma.product.deleteMany({ where: { id: { in: productIds } } });
       await prisma.category.deleteMany({ where: { id: categoryId } });
       if (freePlanId) await prisma.plan.deleteMany({ where: { id: freePlanId } });
+      for (const plan of seededFreeQuotas) {
+        await prisma.plan.update({
+          where: { id: plan.id },
+          data: { maxCanvasAiSuggestionsPerMonth: plan.maxCanvasAiSuggestionsPerMonth },
+        });
+      }
     }
     await app?.close();
     rmSync(UPLOAD_DIR, { recursive: true, force: true });

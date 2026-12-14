@@ -115,6 +115,10 @@ export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerato
       }
       const parsed = chatStreamEventSchema.safeParse(json);
       if (!parsed.success) {
+        // Passo de ferramenta que este front ainda não conhece: só não mostra o passo, a resposta segue.
+        if (type === "tool") {
+          continue;
+        }
         throw new Error("invalid_event");
       }
       yield parsed.data;

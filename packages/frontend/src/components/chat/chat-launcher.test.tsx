@@ -4,8 +4,28 @@ import { renderWithIntl } from "@/test-utils/intl";
 
 import { ChatLauncher } from "./chat-launcher";
 
-afterEach(() => {
+// As duas flags ligam o botão: o teste não depende do que o ambiente (ou um .env) já trouxe.
+const saved = {
+  enabled: process.env.NEXT_PUBLIC_CHATBOT_ENABLED,
+  mode: process.env.NEXT_PUBLIC_CHAT_MODE,
+};
+
+beforeEach(() => {
   delete process.env.NEXT_PUBLIC_CHATBOT_ENABLED;
+  delete process.env.NEXT_PUBLIC_CHAT_MODE;
+});
+
+afterAll(() => {
+  if (saved.enabled === undefined) {
+    delete process.env.NEXT_PUBLIC_CHATBOT_ENABLED;
+  } else {
+    process.env.NEXT_PUBLIC_CHATBOT_ENABLED = saved.enabled;
+  }
+  if (saved.mode === undefined) {
+    delete process.env.NEXT_PUBLIC_CHAT_MODE;
+  } else {
+    process.env.NEXT_PUBLIC_CHAT_MODE = saved.mode;
+  }
 });
 
 describe("ChatLauncher", () => {

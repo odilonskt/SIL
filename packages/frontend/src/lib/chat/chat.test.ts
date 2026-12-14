@@ -266,6 +266,28 @@ describe("httpClient (endpoints reais do backend)", () => {
     }
     expect(out).toEqual([src]);
   });
+
+  it("passo das ferramentas novas do backend é aceito; ferramenta desconhecida não quebra o stream", async () => {
+    const events = [
+      { type: "tool", name: "ofertas_dos_monitores", status: "started" },
+      { type: "tool", name: "ferramenta_do_futuro", status: "started" },
+      { type: "text", delta: "Oi" },
+    ];
+    const body = new NodeReadableStream<Uint8Array>({
+      start(c) {
+        for (const e of events) {
+          c.enqueue(new Uint8Array(Buffer.from(`data: ${JSON.stringify(e)}\n\n`)));
+        }
+        c.close();
+      },
+    }) as unknown as ReadableStream<Uint8Array>;
+    const out: unknown[] = [];
+    Object.assign(globalThis, { TextDecoder: NodeTextDecoder });
+    for await (const e of parseSse(body)) {
+      out.push(e);
+    }
+    expect(out).toEqual([events[0], events[2]]);
+  });
 });
 
 describe("extensões do contrato (#879)", () => {

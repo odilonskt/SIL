@@ -30,9 +30,11 @@ const ALLOWED_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
   price_badge: new Set([...COMMON_KEYS, 'backgroundColor', 'textColor']),
 };
 
-const URL_LIKE = /(?:https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|net|org|br|io|me|ly|co)\b)/i;
-// "R$ 10", "10,90", "50%", "30 reais": valor e desconto vêm do produto, nunca do modelo de linguagem.
-const HAND_WRITTEN_VALUE = /R\$|\d+[.,]\d{1,2}\b|\d\s*%|%\s*\d|\breais\b/i;
+// Qualquer `nome.dominio` (2 a 24 letras no fim), não só uma lista de sufixos: "ofertas.shop" e "loja.store" também.
+const URL_LIKE = /(?:https?:\/\/|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b)/i;
+// "R$ 10", "BRL 99", "US$ 5", "€ 9", "10,90", "50%", "30 reais": valor e desconto vêm do produto, nunca do modelo.
+const HAND_WRITTEN_VALUE =
+  /R\$|US\$|\$\s*\d|\d\s*\$|[€£¥]|\b(?:BRL|USD|EUR)\b|\d+[.,]\d{1,2}\b|\d\s*%|%\s*\d|\breais\b/i;
 // "OFF" em maiúsculas é desconto ("20 OFF"); a palavra comum "off" em minúsculas fica liberada.
 const OFF_DISCOUNT = /\bOFF\b/;
 const UNKNOWN_VARIABLE = /\{\{(?!(?:titulo|preco|loja)\}\})/;
