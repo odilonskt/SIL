@@ -11,8 +11,8 @@ import { resolveLogLevels } from './config/log-levels';
 import { createSecurityHeaders, isSwaggerEnabled } from './config/security-headers';
 import { configureLogPiiKey } from './modules/shared/mail/pii/hash-recipient';
 import { uploadsStaticOptions } from './config/static-assets';
-import { applyBodyParsers } from './config/canvas-body-parser';
 import { validationExceptionFactory } from './modules/shared/validation/validation-exception.factory';
+import { applyBodyParsers } from './config/canvas-body-parser';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
