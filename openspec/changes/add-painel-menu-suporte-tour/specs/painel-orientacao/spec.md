@@ -4,8 +4,8 @@
 O menu lateral do painel SHALL mostrar os itens em grupos, nesta ordem: Início, Encontrar ofertas, Divulgar,
 Automatizar, Resultados, Conta e Ajuda. Um item restrito a um papel SHALL ficar escondido do menu para quem não tem o
 papel. Esconder o item não protege nada: os dados SHALL continuar protegidos pela API, que checa o papel no servidor.
-Hoje a página `/users` em si abre para qualquer usuário logado (sem dados, porque a API responde 403); bloquear a
-página também fica como tarefa pendente.
+Hoje a página `/users` em si abre para qualquer usuário logado: a API de listagem aceita ADMIN e SUPPORT e recusa
+USER com 403, e a tela só pede a lista para ADMIN. Bloquear a página para quem não é ADMIN fica como tarefa pendente.
 
 #### Scenario: Ordem dos grupos
 - **WHEN** um USER abre qualquer tela do painel
