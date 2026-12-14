@@ -12,7 +12,7 @@ Nenhuma mudança é visível na interface; por isso o "antes e depois" é de com
 | 5 | E-mail do destinatário em log | HMAC-SHA-256 com `LOG_PII_HMAC_KEY` (obrigatória fora de dev/test), 12 hex. Em branches sem o #809 o hash é SHA-256 sem chave | `pii/hash-recipient.spec` |
 | 6 | Cookie `oauth_2fa_pending` em texto puro | Selado com `sealToken` (AES-GCM); o JWT em claro antigo ainda é aceito na transição (o pending token vale 5 min) | `auth.controller.oauth.spec` |
 | 7 | Conversão HTML→texto com regex sujeita a backtracking (ReDoS) | Em `develop`, passagem única sem regex (#810). **Não verificado neste PR**: em branches antigos o conversor ainda usa regex (`/<[^>]+>/g`) | `text-from-html.spec` |
-| 8 | Chave de criptografia de credenciais opcional em produção | Obrigatória em produção (32+ caracteres); formato `v1:iv:tag:dados`, o legado `iv:tag:dados` continua legível; `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` só decifra (rotação em `docs/DEPLOY_AWS.md`). Trocar a chave sem pôr a antiga em `_PREVIOUS` torna as credenciais ilegíveis | `credential-crypto.spec` (não verificado neste PR) |
+| 8 | Chave de criptografia de credenciais opcional em produção | Obrigatória em produção (32+ caracteres); formato `v1:iv:tag:dados`, o legado `iv:tag:dados` continua legível; `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` só decifra (procedimento: seção "Rotação da `CREDENTIAL_ENCRYPTION_KEY`" de `docs/DEPLOY_AWS.md` em `develop`; nesta branch o arquivo ainda não tem os passos). Trocar a chave sem pôr a antiga em `_PREVIOUS` torna as credenciais ilegíveis | `credential-crypto.spec` (não verificado neste PR) |
 | 9 | Login sem limite por conta | Contador por **hash do e-mail** (10 erros em 15 min, janela fixa), igual para e-mail existente ou não. **Não há** chave e-mail+IP nem teto de 50 por e-mail; o limite por IP é só o throttler global | `auth.service.spec` |
 | 10 | Token de 2FA reutilizável; contador de falhas fácil de burlar | Pending token com `jti` consumido uma vez (`claimOnce`) no login. **Ausente**: o código de backup é conferido com `findUnique` e marcado com `update` por id, sem escrita condicional (corrida possível entre duas requisições) | `modules/auth` |
 | 11 | Erro de destino bloqueado vazava detalhe | 400 genérico; detalhe só no log, com dados sensíveis mascarados | `global-exception.filter.spec` |
@@ -20,6 +20,8 @@ Nenhuma mudança é visível na interface; por isso o "antes e depois" é de com
 | 13 | Compose de produção sem endurecimento | **Só o nginx foi fixado** (`nginx:1.31-alpine` em `develop`). `read_only`, `tmpfs`, `cap_drop` e `no-new-privileges` **não** estão nos arquivos de compose de produção | não executado (ver abaixo) |
 
 ## Como reproduzir
+
+Rode a partir de `develop` com os PRs de segurança já mesclados (`git checkout develop && git pull`). Em outra branch, `shared/http/safe-fetch.spec`, `credential-crypto.spec`, `hash-recipient.spec` e `text-from-html.spec` podem não existir: as verificações listadas ficam indisponíveis.
 
 ```bash
 yarn --cwd packages/backend test --testPathPatterns="shared/http|shared/crypto|shared/mail|modules/auth|global-exception|config/security-headers"
