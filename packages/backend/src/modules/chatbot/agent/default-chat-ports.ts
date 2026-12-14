@@ -1,32 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ForbiddenException } from '@nestjs/common';
 import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
-import { ChatTrialService } from '../trial/chat-trial.service';
 import { ChatQuotaGuard, ChatUsageRecorder } from './chat-ports';
 import type { ChatUsageRecord } from './chat-ports';
 
 /**
- * Padrão da cota: conta ativa e assinatura válida, pelos métodos que já existem no `PlanAccessService`
- * (`getPlanTier` devolve `null` sem assinatura válida), ou o teste único em curso. Cota por plano é BR-CHAT-008 (aberta).
+ * Padrão da cota: só conta ativa. A cota mensal do plano (BR-CHAT-008) é cobrada UMA vez, antes do stream, por
+ * `ChatbotQuotaGuard.charge`; sem assinatura válida vale o plano FREE.
  */
 @Injectable()
 export class PlanAccessChatQuotaGuard extends ChatQuotaGuard {
-  constructor(
-    private readonly planAccess: PlanAccessService,
-    private readonly trial: ChatTrialService,
-  ) {
+  constructor(private readonly planAccess: PlanAccessService) {
     super();
   }
 
   async assertCanChat(userId: string): Promise<void> {
     await this.planAccess.assertUserActive(userId);
-    // Sem assinatura só roda quem acabou de consumir o teste único (BR-CHAT-021, marcado em `ChatbotQuotaGuard.charge`).
-    if (
-      (await this.planAccess.getPlanTier(userId)) === null &&
-      !(await this.trial.isUsed(userId))
-    ) {
-      throw new ForbiddenException('Assinatura ativa necessária para usar o chat');
-    }
   }
 }
 

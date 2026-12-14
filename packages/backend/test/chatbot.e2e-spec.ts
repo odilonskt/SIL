@@ -122,6 +122,13 @@ describeWithRedis('chatbot (e2e em processo, Postgres e Redis reais)', () => {
       .useValue({
         assertUserActive: jest.fn().mockResolvedValue(undefined),
         getPlanTier: jest.fn().mockResolvedValue('PRO'),
+        // Cota mensal do plano (BR-CHAT-008): este e2e testa o teto técnico, então a reserva sempre passa.
+        reserveChatMessage: jest
+          .fn()
+          .mockResolvedValue({ refund: jest.fn().mockResolvedValue(undefined) }),
+        getChatUsage: jest
+          .fn()
+          .mockResolvedValue({ used: 0, limit: 3, resetsAt: new Date('2027-01-01T00:00:00Z') }),
       })
       .compile();
     app = moduleRef.createNestApplication();
