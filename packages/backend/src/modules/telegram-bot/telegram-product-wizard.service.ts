@@ -514,7 +514,8 @@ export class TelegramProductWizardService {
       where: { userId, items: { some: {} } },
       select: { id: true, name: true, _count: { select: { items: true } } },
       orderBy: { createdAt: 'desc' },
-      take: 10,
+      // O plano Agência chega a 30 listas: o teto cobre todas, para nenhuma ficar fora das opções.
+      take: 30,
     });
     if (lists.length === 0) {
       await this.telegram.sendMessage(
@@ -594,8 +595,9 @@ export class TelegramProductWizardService {
       );
       return;
     }
+    let result: Awaited<ReturnType<ComposerService['compose']>>;
     try {
-      const result = await this.composer.compose(
+      result = await this.composer.compose(
         userId,
         {
           productUrl: draft.colarUrl,
@@ -604,10 +606,6 @@ export class TelegramProductWizardService {
           mode: 'publish',
         },
         draft.idempotencyKey,
-      );
-      await this.telegram.sendMessage(
-        replyChatId,
-        `Publicação agendada!${'affiliateLink' in result ? ` Seu link: ${result.affiliateLink.shortUrl}` : ''}\nAcompanhe em Automações no painel.`,
       );
     } catch (err) {
       this.logger.error(`Falha ao divulgar link colado via bot: ${err}`);
@@ -618,6 +616,16 @@ export class TelegramProductWizardService {
           'Não consegui divulgar agora. Tente pelo painel, em Compor.',
         ),
       );
+      return;
+    }
+    // A publicação já está na fila: falha só do aviso no Telegram não pode virar "não consegui divulgar".
+    try {
+      await this.telegram.sendMessage(
+        replyChatId,
+        `Publicação agendada!${'affiliateLink' in result ? ` Seu link: ${result.affiliateLink.shortUrl}` : ''}\nAcompanhe em Automações no painel.`,
+      );
+    } catch (err) {
+      this.logger.warn(`Publicação criada, mas o aviso no Telegram falhou: ${err}`);
     }
   }
 

@@ -143,6 +143,42 @@ describe('TelegramProductWizardService', () => {
       );
     });
 
+    it('falha só no aviso de sucesso não vira "não consegui divulgar"', async () => {
+      savedState({
+        colarUrl: URL_,
+        templateId: 'tpl-1',
+        channelListId: 'l1',
+        idempotencyKey: 'tg:abc',
+      });
+      composer.compose.mockResolvedValue({ affiliateLink: { shortUrl: 'https://s.io/x' } });
+      telegram.sendMessage.mockRejectedValueOnce(new Error('rede'));
+
+      await service.handleFreeText('user-1', 'chat-1', 'sim');
+
+      expect(composer.compose).toHaveBeenCalledTimes(1);
+      expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('lista todas as listas do usuário, até 30', async () => {
+      prisma.channelList.findMany.mockResolvedValue(
+        Array.from({ length: 12 }, (_, i) => ({
+          id: `l${i}`,
+          name: `L${i}`,
+          _count: { items: 1 },
+        })),
+      );
+
+      await service.startColarLink('user-1', 'chat-1', URL_);
+
+      expect(prisma.channelList.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 30 }),
+      );
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringContaining('12) L11'),
+      );
+    });
+
     it('qualquer outra resposta cancela sem publicar', async () => {
       savedState({
         colarUrl: URL_,
