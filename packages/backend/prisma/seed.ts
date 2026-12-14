@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { BillingCycle, PlanTier, PrismaClient } from '../generated/prisma/client';
+import { CHAT_CANVAS_QUOTAS } from './plan-quotas';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -24,9 +25,18 @@ interface PlanSeed {
   // Envios por dia pela Z-API (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
   maxZapiSendsPerDay: number;
   maxMarketplacePreviewsPerMonth: number;
+  // Cotas do chat e do canvas (null = ilimitado). Valores em prisma/plan-quotas.ts; artes salvas é PROPOSTA a confirmar pelo dono.
+  maxChatMessagesPerMonth: number | null;
+  maxCanvasAiSuggestionsPerMonth: number | null;
+  maxCanvasDesigns: number | null;
 }
 
-const plans: PlanSeed[] = [
+type PlanBase = Omit<
+  PlanSeed,
+  'maxChatMessagesPerMonth' | 'maxCanvasAiSuggestionsPerMonth' | 'maxCanvasDesigns'
+>;
+
+const planBases: PlanBase[] = [
   {
     tier: 'FREE',
     billingCycle: 'MONTHLY',
@@ -264,6 +274,16 @@ const plans: PlanSeed[] = [
     maxMarketplacePreviewsPerMonth: 200,
   },
 ];
+
+const plans: PlanSeed[] = planBases.map((plan) => {
+  const [chat, canvasAi, designs] = CHAT_CANVAS_QUOTAS[plan.tier];
+  return {
+    ...plan,
+    maxChatMessagesPerMonth: chat,
+    maxCanvasAiSuggestionsPerMonth: canvasAi,
+    maxCanvasDesigns: designs,
+  };
+});
 
 // Preços USD/EUR APROVADOS pelo dono em 2026-11-16 (menor unidade: centavos). Vieram do preço em BRL pelo câmbio de
 // referência do BCE do dia (1 EUR = 1,1014 USD = 6,2838 BRL), arredondado para cima até o próximo "x,99". Não é

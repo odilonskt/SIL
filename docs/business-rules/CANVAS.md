@@ -115,15 +115,14 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 - **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** implementada (#864) · **Prioridade:** P1
 - **Descrição:** coluna opcional `Plan.maxCanvasDesigns` (`null` = sem limite), lida por `PlanAccessService`. Modelos não
-  contam; usar um modelo conta como arte nova. **Valor por plano: a definir pelo dono (Odilon); não há número aqui.**
+  contam; usar um modelo conta como arte nova. Valores no seed (`prisma/seed.ts`): FREE 3; STARTER 20; PRO 100; BUSINESS 500; GRUPOS_START 20; GRUPOS_PLUS 50; GRUPOS_PRO 100; ENTERPRISE e GRUPOS_MASTER ilimitado.
 - **Onde no código:** `shared/plan-access/plan-access.service.ts`, `canvas-designs.service.ts`.
 - **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403 com `code` `CANVAS_PLAN_LIMIT`); `plan-access.service.spec.ts`; `test/canvas.e2e-spec.ts` (corrida: 1x201 + 1x403).
 
-### BR-CANV-012 — Sugestão de IA na mesma cota da IA de texto
+### BR-CANV-012 — Sugestão de IA do canvas com cota própria
 
-- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#870) · **Prioridade:** P1
-- **Descrição:** `POST /canvas/ai/suggest` chama `assertCanGenerateAi` antes e `recordAiGeneration` depois, na cota
-  mensal compartilhada com BR-CONT-002.
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** cota implementada em `PlanAccessService`; chamada no endpoint planejada (#870, PR6) · **Prioridade:** P1
+- **Descrição:** por decisão do dono em 2026-12-14, a sugestão de IA do canvas tem cota mensal própria (`Plan.maxCanvasAiSuggestionsPerMonth`, nulo = ilimitado, 0 = recusa), separada da IA de texto (BR-CONT-002); renova dia 1 (UTC), 403 `CANVAS_AI_QUOTA`. `POST /canvas/ai/suggest` chama `assertCanSuggestCanvasAi` antes do modelo e `recordCanvasAiSuggestion` só em sucesso. O limite por minuto da IA pode ser compartilhado. Valores (seed): FREE 0; STARTER 40; PRO 150; BUSINESS 500; ENTERPRISE 1500; GRUPOS_START 80; GRUPOS_PLUS 120; GRUPOS_PRO 150; GRUPOS_MASTER 300.
 - **Onde no código:** `canvas-ai.service.ts`, `content/ai-content.service.ts`.
 - **Teste:** `canvas-ai.service.spec.ts` (cota esgotada → 403 sem chamar o modelo).
 
