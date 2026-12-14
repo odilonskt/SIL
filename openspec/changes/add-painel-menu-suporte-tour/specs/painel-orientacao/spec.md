@@ -2,8 +2,10 @@
 
 ### Requirement: Menu do painel agrupado na ordem de uso
 O menu lateral do painel SHALL mostrar os itens em grupos, nesta ordem: Início, Encontrar ofertas, Divulgar,
-Automatizar, Resultados, Conta e Ajuda. Um item restrito a um papel SHALL ficar escondido para quem não tem o papel,
-e o acesso à rota SHALL continuar decidido pelo servidor.
+Automatizar, Resultados, Conta e Ajuda. Um item restrito a um papel SHALL ficar escondido do menu para quem não tem o
+papel. Esconder o item não protege nada: os dados SHALL continuar protegidos pela API, que checa o papel no servidor.
+Hoje a página `/users` em si abre para qualquer usuário logado (sem dados, porque a API responde 403); bloquear a
+página também fica como tarefa pendente.
 
 #### Scenario: Ordem dos grupos
 - **WHEN** um USER abre qualquer tela do painel
@@ -12,6 +14,10 @@ e o acesso à rota SHALL continuar decidido pelo servidor.
 #### Scenario: Item de ADMIN escondido
 - **WHEN** um USER abre o painel
 - **THEN** o item Usuários não aparece no menu
+
+#### Scenario: Dados de ADMIN protegidos pela API
+- **WHEN** um USER chama a API de usuários
+- **THEN** a resposta é 403
 
 ### Requirement: Suporte dentro do painel
 A rota `/support` SHALL mostrar atalhos para Tutorial, Documentação, Perguntas frequentes e Central de ajuda, e o
@@ -25,6 +31,8 @@ formulário para abrir e acompanhar chamados, sem sair do painel.
 Uma conta criada há até 14 dias SHALL ver, ao entrar no painel, um tour de 5 passos sobre como o SIL funciona, até
 concluir ou pular. Todos os passos SHALL ter "Pular tutorial"; fechar com Esc ou X SHALL contar como pular. A escolha
 SHALL ficar salva no navegador por usuário, e o tour SHALL NOT abrir sozinho de novo para quem concluiu ou pulou.
+Exceção aceita: se o navegador não deixar gravar (`localStorage` bloqueado, modo privado ou cota cheia), o tour pode
+abrir de novo na próxima visita; nada quebra e "Pular tutorial" continua disponível.
 Conta mais antiga SHALL NOT ver o tour sozinha. O texto SHALL NOT prometer venda nem comissão.
 
 #### Scenario: Conta nova vê o tour
@@ -35,6 +43,11 @@ Conta mais antiga SHALL NOT ver o tour sozinha. O texto SHALL NOT prometer venda
 #### Scenario: Pular não volta
 - **WHEN** a pessoa clica em "Pular tutorial" (ou aperta Esc) e depois recarrega a página
 - **THEN** o tour não abre de novo
+
+#### Scenario: Navegador sem armazenamento
+- **GIVEN** um navegador em que `localStorage.setItem` falha
+- **WHEN** a pessoa pula o tour e recarrega a página
+- **THEN** o tour pode abrir de novo, sem erro na tela
 
 #### Scenario: Conta antiga
 - **GIVEN** uma conta criada há 60 dias

@@ -17,3 +17,4 @@
 ## 4. Pendente (fora do escopo desta change)
 
 - [ ] 4.1 Traduzir o `HelpForm` (títulos, botões, validação e estados) nos 7 idiomas. Verificar com `yarn --cwd packages/frontend test --testPathPatterns=help-form`.
+- [ ] 4.2 Bloquear a página `/users` para quem não é ADMIN (hoje só o menu esconde e a API recusa). Verificar com `yarn --cwd packages/frontend test --testPathPatterns=users`.
