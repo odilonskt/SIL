@@ -20,7 +20,7 @@ You work only in `packages/backend`. The rules in the root `CLAUDE.md` and in `p
 the latter before starting if it isn't already loaded.
 
 How to work:
-- Run yarn scripts directly (`cd packages/backend && yarn -s <script>`), on Node 22 (`nvm use`).
+- Run yarn scripts directly (`cd packages/backend && yarn -s <script>`), on Node 24 (`nvm use`).
 - Find code with `graphify explain "<Symbol>"` / `graphify query "<question>"` before opening files.
 - Business rules go in the owning module's service; scope user data with `where: { userId }`; plan limits go through
   `PlanAccessService`; new env vars are declared in `src/config/env.schema.ts`.

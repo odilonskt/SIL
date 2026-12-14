@@ -7,7 +7,7 @@ Arte para publicação (feed, stories, status) montada em camadas, com sugestão
 Código: `modules/canvas/` (contrato na #862; o resto planejado). Modelos planejados: `CanvasDesign`, `CanvasUpload`, `CanvasExport`.
 Contrato do documento: `docs/CANVAS_CONTRATO.md` (entregue na #862).
 
-BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estão implementadas na parte do contrato
+BR-CANV-001, 002, 003, 007, 009 e 011 estão implementadas (#862, #864). BR-CANV-004 e 006 estão implementadas na parte do contrato
 (#862); a posse do upload (#866) e o `aiGenerated` forçado na IA (#870) seguem planejados. As demais são planejadas.
 
 ## Regras
@@ -80,10 +80,10 @@ BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estã
 
 ### BR-CANV-009 — Arte e modelo pertencem ao usuário
 
-- **Domínio:** Canvas · **Tipo:** segurança (ownership) · **Status:** planejada (#864) · **Prioridade:** P0
-- **Descrição:** toda consulta usa `where: { id, userId }`; recurso de outro usuário responde 404.
-- **Onde no código:** `canvas-designs.service.ts`, `canvas-templates.service.ts`.
-- **Teste:** `test/canvas.e2e-spec.ts` (B contra A = 404).
+- **Domínio:** Canvas · **Tipo:** segurança (ownership) · **Status:** implementada (#864) · **Prioridade:** P0
+- **Descrição:** toda consulta usa `where: { id, userId, isTemplate: false }`; recurso de outro usuário responde 404.
+- **Onde no código:** `canvas-designs.service.ts` (modelos: `canvas-templates.service.ts`, #874).
+- **Teste:** `test/canvas.e2e-spec.ts` e `canvas-designs.service.spec.ts` (B contra A = 404 em ler, atualizar, duplicar e apagar).
 
 ### BR-CANV-010 — Upload de imagem
 
@@ -96,11 +96,11 @@ BR-CANV-001, 002, 003 e 007 estão implementadas (#862). BR-CANV-004 e 006 estã
 
 ### BR-CANV-011 — Limite de artes por plano
 
-- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#864) · **Prioridade:** P1
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** implementada (#864) · **Prioridade:** P1
 - **Descrição:** coluna opcional `Plan.maxCanvasDesigns` (`null` = sem limite), lida por `PlanAccessService`. Modelos não
   contam; usar um modelo conta como arte nova. **Valor por plano: a definir pelo dono (Odilon); não há número aqui.**
 - **Onde no código:** `shared/plan-access/plan-access.service.ts`, `canvas-designs.service.ts`.
-- **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403; corrida em transação).
+- **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403 com `code` `CANVAS_PLAN_LIMIT`); `plan-access.service.spec.ts`; `test/canvas.e2e-spec.ts` (corrida: 1x201 + 1x403).
 
 ### BR-CANV-012 — Sugestão de IA na mesma cota da IA de texto
 

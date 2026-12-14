@@ -30,7 +30,7 @@ How to work:
   they guard (`packages/mcp/**` for `mcp.yml`, and so on).
 - Validate without side effects: `docker compose config -q`, `docker compose -f docker-compose.prod.yml config -q`,
   `docker build` of the single image you touched. YAML syntax: read it back; there is no local Actions runner.
-- Run yarn from the package directory on Node 22 (`nvm use`).
+- Run yarn from the package directory on Node 24 (`nvm use`).
 
 Quality bar (read `.claude/QUALITY_BAR.md`, "Delivery" and "Security"): reproducible and reversible (pinned versions,
 immutable image tags, migrations before the app, a rollback path written and rehearsed); least privilege (OIDC, no static
