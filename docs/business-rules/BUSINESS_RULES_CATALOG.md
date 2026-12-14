@@ -371,13 +371,10 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
 | BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
 | BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |
-| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-003 | `userId` só da sessão | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
-| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts` | P3 | sim |
-| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts` | P3 | sim |
-| BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
+| BR-CHAT-010 | Histórico no servidor, 404 em conversa alheia | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-011 | Cota técnica por usuário que falha fechada; trava por conversa | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-012 | Retenção de conversas e exclusão | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-013 | Flag `CHATBOT_ENABLED` e logs sem conteúdo | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
 
 ## Canvas ([CANVAS.md](CANVAS.md))
 

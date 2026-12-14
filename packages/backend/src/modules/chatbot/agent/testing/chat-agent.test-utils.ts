@@ -9,7 +9,12 @@ import { CHAT_TOOLS, type ChatStreamEvent } from '../../contract';
 import type { ActChatTool, ReadChatTool } from '../../tools';
 import { ChatToolRegistry } from '../../tools';
 import { ChatAgent, type ChatAgentDeps } from '../chat-agent';
-import { ChatQuotaGuard, ChatUsageRecorder, type ChatUsageRecord } from '../chat-ports';
+import {
+  ChatGlobalBudget,
+  ChatQuotaGuard,
+  ChatUsageRecorder,
+  type ChatUsageRecord,
+} from '../chat-ports';
 import type { ChatRunLimits } from '../chat-run-limits';
 import { InMemoryPendingActionStore } from './in-memory-pending-action.test-utils';
 
@@ -127,6 +132,28 @@ export class AllowAllQuota extends ChatQuotaGuard {
   async assertCanChat(userId: string): Promise<void> {
     this.calls.push(userId);
     if (this.refuse) throw this.refuse;
+  }
+}
+
+/** Orçamento global falso: `remainingCents` acaba quando o gasto somado o alcança; `failRead` simula Redis fora. */
+export class FakeBudget extends ChatGlobalBudget {
+  readonly spent: number[] = [];
+  constructor(
+    private readonly remainingCents = Infinity,
+    private readonly failRead = false,
+    private readonly failWrite = false,
+  ) {
+    super();
+  }
+  async assertAvailable(): Promise<void> {
+    if (this.failRead) throw new Error('redis fora');
+    if (this.spent.reduce((a, b) => a + b, 0) >= this.remainingCents) {
+      throw new Error('orcamento esgotado');
+    }
+  }
+  async addSpend(cents: number): Promise<void> {
+    if (this.failWrite) throw new Error('redis fora');
+    this.spent.push(cents);
   }
 }
 

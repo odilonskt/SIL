@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import {
+  CHAT_MAX_HISTORY_MESSAGES,
   CHAT_MAX_STEPS_CEILING,
   CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_USER_MAX_PER_DAY_CEILING,
+  CHAT_USER_MAX_PER_MINUTE_CEILING,
 } from '../modules/chatbot/contract/chat-limits';
 import { isLocalEnv } from './node-env';
 
@@ -223,6 +226,32 @@ const envObjectSchema = z.object({
     emptyToUndefined,
     z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
   ),
+  CHAT_MAX_HISTORY_MESSAGES: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_HISTORY_MESSAGES).optional(),
+  ),
+  // Cota técnica por usuário (BR-CHAT-011): só baixa os tetos de `chat-limits.ts`.
+  CHAT_USER_MAX_PER_MINUTE: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_MINUTE_CEILING).optional(),
+  ),
+  CHAT_USER_MAX_PER_DAY: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_DAY_CEILING).optional(),
+  ),
+  // Orçamento global diário do chat em centavos de real (custo estimado somado de todos os usuários). Sem valor, só vale o teto por execução.
+  CHAT_GLOBAL_DAILY_COST_CENTS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  // Liga as rotas /chatbot (BR-CHAT-012). Desligado por padrão: todas respondem 404.
+  CHATBOT_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
   // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
   // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
   AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
@@ -234,6 +263,9 @@ const envObjectSchema = z.object({
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+
+  // Retenção das conversas do chat por lastMessageAt (BR-CHAT-012). 90 é padrão a confirmar pelo dono.
+  CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
   // Dias de antecedencia para avisar que a assinatura vai vencer (job diario de
   // billing-email-scheduler). Inteiro positivo, padrao 3.
