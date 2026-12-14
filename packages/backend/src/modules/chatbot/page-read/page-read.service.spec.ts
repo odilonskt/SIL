@@ -132,13 +132,13 @@ describe('PageReadService (BR-CHAT-012: leitura de página pelo chat)', () => {
   it('redirect para o IP da nuvem: não segue (UNAVAILABLE) e não pede o destino', async () => {
     routes[PAGE] = respond(null, 302, { location: 'http://169.254.169.254/latest/meta-data' });
     expect(await service.read(USER, PAGE)).toEqual({ ok: false, code: 'UNAVAILABLE' });
-    expect(calls().some((u) => u.includes('169.254'))).toBe(false);
+    expect(calls().some((u) => new URL(u).hostname === '169.254.169.254')).toBe(false);
   });
 
   it('redirect para outro host: não segue', async () => {
     routes[PAGE] = respond(null, 301, { location: 'https://evil.example.com/p' });
     expect(await service.read(USER, PAGE)).toEqual({ ok: false, code: 'UNAVAILABLE' });
-    expect(calls().some((u) => u.includes('evil.example.com'))).toBe(false);
+    expect(calls().some((u) => new URL(u).hostname === 'evil.example.com')).toBe(false);
   });
 
   it('lê título, preço e moeda, com a fonte só o host (sem path, query nem hash), e só o dado: sem descrição', async () => {
