@@ -33,9 +33,12 @@ const MATRIX: Record<string, string[]> = {
     '201-created',
     '400-rights-not-confirmed',
     '400-type-not-allowed',
+    '403-upload-limit',
     '413-too-large',
     '429-throttled',
   ],
+  'uploads-url': ['200-ok', '404-not-found', '429-throttled'],
+  'uploads-delete': ['204-deleted', '404-not-found', '409-in-use', '429-throttled'],
   'uploads-file': ['403-expired-or-tampered', '429-throttled'],
   'ai-suggest': [
     '200-ok',
@@ -47,9 +50,18 @@ const MATRIX: Record<string, string[]> = {
   ],
   'exports-create': ['202-queued', '404-not-found', '429-throttled'],
   'exports-get': ['200-done', '200-failed', '200-queued', '404-not-found', '429-throttled'],
-  'templates-save': ['201-created', '404-not-found', '409-possible', '429-throttled'],
+  'templates-save': ['201-created', '404-not-found', '409-template-limit', '429-throttled'],
   'templates-list': ['200-ok', '400-invalid-format', '429-throttled'],
-  'templates-use': ['201-created', '403-plan-limit', '404-not-found', '429-throttled'],
+  'templates-delete': ['204-deleted', '404-not-found', '429-throttled'],
+  'templates-use': [
+    '201-created',
+    '400-text-too-long',
+    '400-variable-missing',
+    '403-plan-limit',
+    '404-not-found',
+    '404-product-not-found',
+    '429-throttled',
+  ],
 };
 
 interface Fixture {
@@ -219,20 +231,21 @@ describe('fixtures da API do canvas', () => {
     expect(del.data.body).toBeNull();
   });
 
-  it('sem mock em produção: nenhum controller e nenhum import das fixtures fora de spec', () => {
+  it('sem mock em produção: nenhum controller/rota com mock ou fixture e nenhum import das fixtures fora de spec', () => {
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((n) => {
         const p = join(dir, n);
         return statSync(p).isDirectory() ? files(p) : [p];
       });
     const ts = files(MODULE_DIR).filter((p) => p.endsWith('.ts'));
-    expect(ts.filter((p) => /\.controller\.ts$/.test(p))).toEqual([]);
-    for (const p of ts) {
-      const src = readFileSync(p, 'utf8');
-      if (!p.endsWith('.spec.ts')) {
-        expect(src).not.toMatch(/fixtures\/api/);
-        expect(src).not.toMatch(/@Controller\(/);
-      }
+    for (const p of ts.filter((f) => /\.controller\.ts$/.test(f))) {
+      expect(p).not.toMatch(/mock|fixture/i);
+      expect(readFileSync(p, 'utf8')).not.toMatch(
+        /@(Controller|Get|Post|Patch|Put|Delete)\([^)]*(mock|fixture)/i,
+      );
+    }
+    for (const p of ts.filter((f) => !f.endsWith('.spec.ts'))) {
+      expect(readFileSync(p, 'utf8')).not.toMatch(/fixtures\/api/);
     }
   });
 

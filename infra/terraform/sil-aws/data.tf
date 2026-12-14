@@ -1,4 +1,5 @@
 # ---- Postgres (a senha do admin fica no Secrets Manager, gerida pela RDS: não passa pelo state) ----
+# A RDS rotaciona essa senha sozinha: o app NÃO pode usá-la no DATABASE_URL (use um role próprio; README, passo 2).
 resource "aws_db_subnet_group" "sil" {
   name       = "sil"
   subnet_ids = data.aws_subnets.default.ids

@@ -26,5 +26,5 @@ exports-create, exports-get, templates-save, templates-list, templates-use.
 Só o **status** e o **`code`** (`CANVAS_DOCUMENT_INVALID`, `CANVAS_DOCUMENT_TOO_LARGE`). O texto de `message` pode mudar.
 Os erros de `CANVAS_*` não trazem `statusCode` (é assim que o filtro global devolve o corpo).
 `400-too-large` (documento > 256 KB) e `413` (corpo acima do limite do parser) são casos diferentes.
-`409-possible` só acontece em corrida. `429-throttled`: o corpo NÃO foi verificado contra o pacote do throttler.
+`409-template-limit` é o teto de modelos por usuário (BR-CANV-014). `429-throttled`: o corpo NÃO foi verificado contra o pacote do throttler.
 Lista paginada (`items, total, page, pageSize`) é provisória.

@@ -48,3 +48,36 @@ export const CANVAS_FONT_SIZE_MAX = 400;
 
 export const CANVAS_TOO_LARGE_CODE = 'CANVAS_DOCUMENT_TOO_LARGE';
 export const CANVAS_INVALID_CODE = 'CANVAS_DOCUMENT_INVALID';
+
+export const CANVAS_DESIGN_NAME_MAX_LENGTH = 80;
+export const CANVAS_DESIGN_NOT_FOUND_MESSAGE = 'Arte não encontrada';
+export const CANVAS_PLAN_LIMIT_CODE = 'CANVAS_PLAN_LIMIT';
+export const CANVAS_LIST_DEFAULT_PAGE_SIZE = 20;
+export const CANVAS_LIST_MAX_PAGE_SIZE = 50;
+// Teto de página: um skip astronômico (1e300) chegaria ao Prisma e viraria 500.
+export const CANVAS_LIST_MAX_PAGE = 100_000;
+// Folga do envelope JSON (`name`, chaves) sobre o documento no body parser das rotas de /canvas/designs.
+export const CANVAS_BODY_ENVELOPE_BYTES = 16 * 1024;
+
+// Upload de imagem (#866, BR-CANV-004).
+export const CANVAS_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+export const CANVAS_UPLOAD_MAX_DIMENSION = 4096;
+// Teto técnico por usuário (sem valor comercial; a confirmar com o dono): evita encher o disco.
+export const CANVAS_MAX_UPLOADS_PER_USER = 200;
+export const CANVAS_UPLOAD_LIMIT_CODE = 'CANVAS_UPLOAD_LIMIT';
+export const CANVAS_UPLOAD_IN_USE_CODE = 'CANVAS_UPLOAD_IN_USE';
+export const CANVAS_UPLOAD_NOT_FOUND_MESSAGE = 'Imagem não encontrada';
+export const CANVAS_UPLOAD_LINK_INVALID_MESSAGE = 'Link inválido ou expirado';
+export const CANVAS_UPLOAD_URL_TTL_SECONDS = 600;
+
+// Modelos (#874, BR-CANV-005 e BR-CANV-014). Os modelos são do usuário e não contam na vaga de artes do plano.
+export const CANVAS_TEMPLATE_NOT_FOUND_MESSAGE = 'Modelo não encontrado';
+export const CANVAS_PRODUCT_NOT_FOUND_MESSAGE = 'Produto não encontrado';
+// Teto técnico por usuário (sem valor comercial; a confirmar com o dono): cada modelo guarda até 256 KB de documento.
+export const CANVAS_MAX_TEMPLATES_PER_USER = 100;
+export const CANVAS_TEMPLATE_LIMIT_CODE = 'CANVAS_TEMPLATE_LIMIT';
+export const CANVAS_TEMPLATE_VARIABLE_MISSING_CODE = 'CANVAS_TEMPLATE_VARIABLE_MISSING';
+export const CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE = 'CANVAS_TEMPLATE_TEXT_TOO_LONG';
+// A lista de modelos leva o documento (a galeria mostra a prévia): página menor que a de artes.
+export const CANVAS_TEMPLATES_DEFAULT_PAGE_SIZE = 12;
+export const CANVAS_TEMPLATES_MAX_PAGE_SIZE = 24;

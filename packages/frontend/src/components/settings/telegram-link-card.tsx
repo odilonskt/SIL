@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { safeHttpsUrl } from "@/lib/safe-redirect";
 
 interface StatusResponse {
   linked: boolean;
@@ -58,6 +59,8 @@ export function TelegramLinkCard() {
     }
   };
 
+  const telegramHref = safeHttpsUrl(deepLink?.deepLink, ["t.me"]);
+
   return (
     <Card className="mt-6">
       <CardHeader>
@@ -83,14 +86,14 @@ export function TelegramLinkCard() {
           </>
         )}
 
-        {linked === false && deepLink && (
+        {linked === false && deepLink && telegramHref && (
           <>
             <p className="text-sm text-muted-foreground">
               Abra este link no Telegram pra conectar sua conta (expira em{" "}
               {deepLink.expiresInMinutes} minutos):
             </p>
             <a
-              href={deepLink.deepLink}
+              href={telegramHref}
               target="_blank"
               rel="noreferrer"
               className="block break-all text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"
@@ -100,8 +103,13 @@ export function TelegramLinkCard() {
           </>
         )}
 
-        {linked === false && !deepLink && (
+        {linked === false && (!deepLink || !telegramHref) && (
           <>
+            {deepLink && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Não foi possível gerar um link seguro. Tente gerar de novo.
+              </p>
+            )}
             <p className="text-sm text-muted-foreground">
               Conecte sua conta ao nosso bot do Telegram pra gerar links de afiliado e ver
               estatísticas direto no chat.

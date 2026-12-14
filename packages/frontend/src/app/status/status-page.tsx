@@ -35,7 +35,7 @@ export default function StatusPage() {
       // Um 503 também cai aqui (axios trata como erro), mas o corpo ainda
       // traz o relatório real de qual serviço está fora.
       const data = (err as { response?: { data?: HealthReport } }).response?.data;
-      if (data) {
+      if (data && typeof data === "object" && data.services) {
         setReport(data);
         setError(false);
       } else {
@@ -69,8 +69,8 @@ export default function StatusPage() {
         <h1 className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h1>
         <p className="mt-3 text-muted-foreground">
           {t.rich("description", {
-            endpoint: () => (
-              <code className="rounded bg-muted px-1.5 py-0.5 text-sm">/api/v1/status</code>
+            endpoint: (chunks) => (
+              <code className="rounded bg-muted px-1.5 py-0.5 text-sm">{chunks}</code>
             ),
           })}
         </p>
