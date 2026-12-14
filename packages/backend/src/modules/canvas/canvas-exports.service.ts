@@ -13,6 +13,7 @@ import { instanceToPlain } from 'class-transformer';
 import { randomBytes } from 'crypto';
 import { Readable } from 'stream';
 import { CanvasExportStatus } from '../../../generated/prisma/client';
+import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { collectUploadIds, parseCanvasDocument } from './canvas-document.validator';
 import { CanvasExportQueueService } from './canvas-export-queue.service';
@@ -105,10 +106,15 @@ export class CanvasExportsService {
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
-      const row = await tx.canvasExport.create({
-        data: { userId, designId },
-        select: { id: true, status: true },
-      });
+      // A arte pode ter sido apagada entre a checagem acima e este insert: a FK falha (P2003) e vira 404, não 500.
+      const row = await tx.canvasExport
+        .create({ data: { userId, designId }, select: { id: true, status: true } })
+        .catch((err: unknown) => {
+          if ((err as { code?: string })?.code === 'P2003') {
+            throw new NotFoundException(CANVAS_DESIGN_NOT_FOUND_MESSAGE);
+          }
+          throw err;
+        });
       return { id: row.id, status: row.status, created: true };
     });
 
@@ -280,14 +286,20 @@ export class CanvasExportsService {
   }
 
   /**
-   * Chaves dos PNG prontos de uma arte, lidas ANTES de apagar a arte: a FK em cascata apaga as linhas e, sem isto,
-   * os arquivos ficariam órfãos sem nada que os aponte. Só do dono.
+   * Apaga, na transação de quem apaga a arte, os pedidos dela e devolve as chaves dos PNG já gravados. O DELETE ...
+   * RETURNING trava a linha: se o worker já marcou DONE, a chave volta aqui; se marcar depois, o UPDATE dele não
+   * acha mais a linha e ele mesmo apaga o arquivo (ver `process`). Sem isto, apagar a arte no instante em que a
+   * exportação termina deixava o PNG órfão. Só do dono.
    */
-  async fileKeysOfDesign(userId: string, designId: string): Promise<string[]> {
-    const rows = await this.prisma.canvasExport.findMany({
-      where: { userId, designId, storageKey: { not: null } },
-      select: { storageKey: true },
-    });
+  async deleteForDesign(
+    tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+    userId: string,
+    designId: string,
+  ): Promise<string[]> {
+    const rows = await tx.$queryRaw<Array<{ storageKey: string | null }>>`
+      DELETE FROM "CanvasExport"
+      WHERE "designId" = ${designId} AND "userId" = ${userId}
+      RETURNING "storageKey"`;
     return rows.flatMap((r) => (r.storageKey ? [r.storageKey] : []));
   }
 

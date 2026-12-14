@@ -11,6 +11,7 @@ import { CanvasExportQueueService } from './canvas-export-queue.service';
 import { CanvasExportsController } from './canvas-exports.controller';
 import { CanvasExportsService } from './canvas-exports.service';
 import { CANVAS_RENDERER } from './canvas-renderer';
+import { NapiCanvasRenderer } from './napi-canvas-renderer';
 import { CanvasDesignsController } from './canvas-designs.controller';
 import { CanvasDesignsService } from './canvas-designs.service';
 import { CanvasTemplatesController } from './canvas-templates.controller';
@@ -18,7 +19,6 @@ import { CanvasTemplatesService } from './canvas-templates.service';
 import { CanvasUploadsController } from './canvas-uploads.controller';
 import { CanvasUploadsService } from './canvas-uploads.service';
 import { LocalCanvasStorage } from './local-canvas-storage';
-import { UnavailableCanvasRenderer } from './unavailable-canvas-renderer';
 import { CANVAS_EXPORT_QUEUE } from './canvas.constants';
 
 // Artes do canvas (BR-CANV-*): contrato do documento, API de artes (#864), upload de imagem (#866), modelos (#874), sugestão por IA (#870) e exportação em PNG (#872).
@@ -36,7 +36,7 @@ import { CANVAS_EXPORT_QUEUE } from './canvas.constants';
     CanvasExportProcessor,
     CanvasExportQueueService,
     CanvasExportsService,
-    { provide: CANVAS_RENDERER, useClass: UnavailableCanvasRenderer },
+    { provide: CANVAS_RENDERER, useClass: NapiCanvasRenderer },
     CanvasAiService,
     CanvasDesignsService,
     CanvasTemplatesService,

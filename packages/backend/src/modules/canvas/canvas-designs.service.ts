@@ -141,12 +141,14 @@ export class CanvasDesignsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    // As exportações caem em cascata com a arte; os PNG prontos são apagados do armazenamento depois (BR-CANV-013).
-    const files = await this.exports.fileKeysOfDesign(userId, id);
-    const result = await this.prisma.canvasDesign.deleteMany({
-      where: { id, userId, isTemplate: false },
+    // As exportações caem com a arte, na mesma transação, e os PNG prontos são apagados do armazenamento depois
+    // (BR-CANV-013). Arte que não é do usuário não apaga nada: a transação inteira volta e vira 404.
+    const files = await this.prisma.$transaction(async (tx) => {
+      const keys = await this.exports.deleteForDesign(tx, userId, id);
+      const result = await tx.canvasDesign.deleteMany({ where: { id, userId, isTemplate: false } });
+      if (result.count === 0) throw notFound();
+      return keys;
     });
-    if (result.count === 0) throw notFound();
     await this.exports.deleteFiles(files);
   }
 

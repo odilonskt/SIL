@@ -424,14 +424,22 @@ describe('CanvasExportsService', () => {
   });
 
   describe('arquivos de uma arte apagada', () => {
-    it('fileKeysOfDesign lê só os PNG do dono daquela arte', async () => {
-      db.canvasExport.findMany.mockResolvedValue([{ storageKey: 'a.png' }, { storageKey: null }]);
-      expect(await service.fileKeysOfDesign('A', DESIGN_ID)).toEqual(['a.png']);
-      expect(db.canvasExport.findMany.mock.calls[0][0].where).toEqual({
-        userId: 'A',
-        designId: DESIGN_ID,
-        storageKey: { not: null },
-      });
+    it('deleteForDesign apaga só os pedidos do dono daquela arte e devolve as chaves dos PNG gravados', async () => {
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ storageKey: 'a.png' }, { storageKey: null }]),
+      };
+      expect(await service.deleteForDesign(tx as never, 'A', DESIGN_ID)).toEqual(['a.png']);
+      const [strings, ...values] = tx.$queryRaw.mock.calls[0] as [
+        TemplateStringsArray,
+        ...string[],
+      ];
+      expect(strings.join('?')).toMatch(/DELETE FROM "CanvasExport"[\s\S]*RETURNING "storageKey"/);
+      expect(values).toEqual([DESIGN_ID, 'A']);
+    });
+
+    it('arte apagada entre a checagem e o pedido: FK quebrada vira 404, não 500', async () => {
+      db.canvasExport.create.mockRejectedValue(Object.assign(new Error('fk'), { code: 'P2003' }));
+      await expect(service.create('A', DESIGN_ID)).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('deleteFiles tenta todos mesmo se um falhar', async () => {
