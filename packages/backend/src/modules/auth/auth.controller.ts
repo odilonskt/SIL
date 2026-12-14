@@ -152,8 +152,8 @@ export class AuthController {
     // redirect); o login por senha continua mandando no corpo. Sem nenhum
     // dos dois, `completeTwoFactorLogin` recusa com a mesma mensagem de
     // sessão de verificação expirada.
-    // O cookie vai lacrado (`sealToken`); `?? cookie` aceita o formato antigo (JWT em claro, vale 5 min) na transição.
-    const pendingCookie: string | undefined = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
+    // O cookie vai lacrado (`sealToken`); cookie em claro (formato antigo) não abre e vira token vazio, recusado adiante.
+    const pendingCookie: unknown = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
     const pendingToken =
       dto.pendingToken ??
       openToken(pendingCookie, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')) ??
@@ -322,6 +322,7 @@ export class AuthController {
   }
 
   private setAuthCookie(res: Response, accessToken: string) {
+    // Alerta #21 (clear-text-storage): falso positivo, o valor gravado já é `sealToken` (AES-256-GCM; chave obrigatória em produção).
     res.cookie(
       'access_token',
       sealToken(accessToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),

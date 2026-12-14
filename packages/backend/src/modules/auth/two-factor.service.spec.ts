@@ -19,7 +19,7 @@ function build() {
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
       findUnique: jest.fn(),
-      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     $transaction: jest.fn().mockResolvedValue([]),
   };
@@ -204,7 +204,7 @@ describe('TwoFactorService', () => {
       ).resolves.toBe(true);
 
       expect(prisma.twoFactorBackupCode.findUnique).not.toHaveBeenCalled();
-      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.updateMany).not.toHaveBeenCalled();
     });
 
     it('TOTP com espaços nas pontas é aceito', async () => {
@@ -235,7 +235,7 @@ describe('TwoFactorService', () => {
 
       await expect(service.verifyCode('u1', wrongToken(valid))).resolves.toBe(false);
 
-      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.updateMany).not.toHaveBeenCalled();
     });
 
     it('código de backup válido do próprio usuário: true e fica marcado como usado', async () => {
@@ -251,9 +251,32 @@ describe('TwoFactorService', () => {
       expect(prisma.twoFactorBackupCode.findUnique.mock.calls[0][0].where).toEqual({
         codeHash: sha256('abcdef0123'),
       });
-      const update = prisma.twoFactorBackupCode.update.mock.calls[0][0];
-      expect(update.where).toEqual({ id: 'bc1' });
+      const update = prisma.twoFactorBackupCode.updateMany.mock.calls[0][0];
+      expect(update.where).toEqual({ id: 'bc1', usedAt: null });
       expect(update.data.usedAt).toBeInstanceOf(Date);
+    });
+
+    it('mesmo código de backup em duas requisições paralelas: só uma vale', async () => {
+      const { prisma, service } = withSecret();
+      // Ambas leem o código ainda livre; o banco deixa só a primeira gravação casar `usedAt: null`.
+      prisma.twoFactorBackupCode.findUnique.mockResolvedValue({
+        id: 'bc1',
+        userId: 'u1',
+        usedAt: null,
+      });
+      let used = false;
+      prisma.twoFactorBackupCode.updateMany.mockImplementation(async () => {
+        const count = used ? 0 : 1;
+        used = true;
+        return { count };
+      });
+
+      const results = await Promise.all([
+        service.verifyCode('u1', 'abcdef0123'),
+        service.verifyCode('u1', 'abcdef0123'),
+      ]);
+
+      expect(results.filter(Boolean)).toHaveLength(1);
     });
 
     it('código de backup já usado: false (uso único) e não é regravado', async () => {
@@ -266,7 +289,7 @@ describe('TwoFactorService', () => {
 
       await expect(service.verifyCode('u1', 'abcdef0123')).resolves.toBe(false);
 
-      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.updateMany).not.toHaveBeenCalled();
     });
 
     it('código de backup de OUTRO usuário: false e não é consumido', async () => {
@@ -279,7 +302,7 @@ describe('TwoFactorService', () => {
 
       await expect(service.verifyCode('u1', 'abcdef0123')).resolves.toBe(false);
 
-      expect(prisma.twoFactorBackupCode.update).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.updateMany).not.toHaveBeenCalled();
     });
 
     it('normaliza o código de backup (espaços e maiúsculas) antes de comparar o hash', async () => {

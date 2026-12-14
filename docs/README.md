@@ -30,6 +30,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
 | [DEPLOY_AWS.md](DEPLOY_AWS.md) | Produção na AWS (ECS Fargate, ECR, Route 53): workflow de deploy, OIDC, ALB, RDS, ElastiCache `noeviction`, EFS, migração do DNS |
+| [ARQUITETURA_AWS.md](ARQUITETURA_AWS.md) | Diagrama da hospedagem na AWS (ALB, ECS, RDS, Redis, EFS, NAT), regras do desenho e ordem de montagem |
 | [CI_AGENTES.md](CI_AGENTES.md) | Validação local para agentes (`yarn ci:agent`): conflitos, migrations, PR, tsc/ESLint/jest, e2e, fila e proteção de RAM |
 | [COPY_DETERMINISTICA.md](COPY_DETERMINISTICA.md) | Texto do anúncio por regras (sem IA): `POST /content-templates/auto-copy`, layouts, garantias e limite do canal |
 | [PIPELINE_FRONTEND.md](PIPELINE_FRONTEND.md) | Pipeline do frontend: etapas, onde rodam, `yarn ci:frontend` e lacunas |
