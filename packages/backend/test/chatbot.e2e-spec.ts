@@ -11,6 +11,7 @@ import { CanActivate, ExecutionContext, INestApplication, ValidationPipe } from 
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
 import { GeminiClient } from '../src/modules/shared/ai/gemini.client';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
@@ -106,6 +107,11 @@ describeWithRedis('chatbot (e2e em processo, Postgres e Redis reais)', () => {
           isGlobal: true,
           load: [() => ({ CHATBOT_ENABLED: true, CHAT_USER_MAX_PER_MINUTE: 3 })],
         }),
+        // O ApiKeyThrottlerGuard (ApiKeysModule, via ChatbotModule) pede as opções do throttler, que vêm do AppModule.
+        ThrottlerModule.forRoot([
+          { name: 'default', ttl: 60_000, limit: 1000 },
+          { name: 'api-key', ttl: 60_000, limit: 1000 },
+        ]),
         ChatbotModule,
       ],
       providers: [{ provide: APP_GUARD, useClass: HeaderAuthGuard }],
