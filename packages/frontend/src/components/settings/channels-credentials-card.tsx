@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PLATFORM_LABEL, type SocialPlatform } from "@/components/automations/types";
-import { BrandLabel, getChannelLogo } from "@/components/ui/brand-mark";
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -23,7 +23,7 @@ export function ChannelsCredentialsCard() {
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {PLATFORMS.map((platform) => (
             <li key={platform}>
-              <BrandLabel name={PLATFORM_LABEL[platform]} src={getChannelLogo(platform)} />
+              <ChannelLogo platform={platform} label={PLATFORM_LABEL[platform]} withName />
             </li>
           ))}
         </ul>

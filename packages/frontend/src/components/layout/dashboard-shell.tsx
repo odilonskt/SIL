@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
+import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Badge } from "@/components/ui/badge";
@@ -135,6 +136,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
         </main>
       </SidebarInset>
       {!sidebar && <MobileDock />}
+      {!sidebar && <ChatLauncher />}
     </SidebarProvider>
   );
 }

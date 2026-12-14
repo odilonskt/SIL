@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/templates?format=banner"
+  },
+  "status": 400,
+  "body": {
+    "message": ["format must be one of the following values: feed, stories, status"],
+    "error": "Bad Request",
+    "statusCode": 400
+  }
+}

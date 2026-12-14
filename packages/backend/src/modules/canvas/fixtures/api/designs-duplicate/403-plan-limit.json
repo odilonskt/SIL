@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010/duplicate"
+  },
+  "status": 403,
+  "body": {
+    "message": "Limite de N artes do seu plano atingido",
+    "error": "Forbidden",
+    "statusCode": 403
+  }
+}
