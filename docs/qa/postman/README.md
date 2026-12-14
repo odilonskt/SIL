@@ -4,17 +4,17 @@ Arquivos: `sil-api.postman_collection.json` (rotas e pastas conforme os controll
 
 ## Como usar
 1. Postman: **Import** nos dois arquivos e escolha o ambiente **SIL - local**.
-2. Suba o back-end (`yarn dev:backend`, porta 3001). Em outro host, troque `baseUrl`.
-3. Preencha `qaEmail` e `qaPassword` com uma conta de QA **já confirmada** (cadastre e confirme o e-mail antes; no dev o Mailpit mostra o link). Para as rotas `public-api/*`, crie uma API key no painel e ponha em `apiKey` (vai no header `X-API-Key`).
-4. Rode a pasta **00 - Fluxo de QA** (Run folder): health, 401 sem login, login errado, corpo inválido, login, `/auth/me`, 403 de admin com usuário comum, logout. O login grava o cookie `access_token` no cookie jar do Postman e as outras pastas reutilizam.
+2. Suba o back-end (`yarn dev:backend`, porta 3001). Em outro host, troque `baseUrl`: HTTP só vale para `localhost`/`127.0.0.1`; qualquer outro host exige `https://`, senão a senha de QA e o `X-API-Key` seguem sem criptografia.
+3. Preencha `qaEmail` e `qaPassword` com uma conta de QA comum, **já confirmada e sem 2FA** (com 2FA o login só devolve o desafio e a pasta 00 falha no cookie e no `/auth/me`; cadastre e confirme o e-mail antes; no dev o Mailpit mostra o link). Para as rotas `public-api/*`, crie uma API key no painel e ponha em `apiKey` (vai no header `X-API-Key`).
+4. Rode a pasta **00 - Fluxo de QA** (Run folder): health, 401 sem login, login errado, corpo inválido, login, `/auth/me`, 403 no dashboard com usuário comum. O login grava o cookie `access_token` no cookie jar do Postman e as outras pastas reutilizam. O logout fica na pasta **99 - Encerrar sessão**: rode por último (a pasta `auth` também tem `POST /auth/logout`, que derruba a sessão).
 5. Nas demais pastas cada request tem testes básicos (sem 5xx, menos de 2 s, rota pública não responde 401). A descrição diz se a rota é pública, autenticada ou restrita a um papel (`roles: ADMIN`).
 
 ## Cuidados
 - Os corpos são exemplos gerados dos DTOs: `string`, `1`, `<NomeDoEnum>` precisam ser trocados por valores reais. Sem isso a resposta esperada é 400, o que também vale como teste de validação.
-- Rotas com `:id` usam `{{id}}` (padrão `1`). DELETE/PUT/PATCH mexem em dados da conta de QA: use banco de dev, nunca produção.
+- Rotas com `:id` usam `{{id}}` (padrão `1`). POST, PUT, PATCH e DELETE alteram dados (alguns disparam efeitos, como `POST /status/notify`, que pede o envio de e-mails aos inscritos): use banco de dev, nunca produção, e rode essas rotas uma a uma, não a pasta inteira.
 - Rotas de admin só se testam com um usuário ADMIN (troque a conta no ambiente) e a pasta 00 espera 403 para usuário comum.
 - Não cobertos: webhooks assinados (Stripe, Telegram, Discord), OAuth Google e envio de arquivo (o campo `file` fica vazio, escolha um arquivo na hora).
-- O rate limit (120/min por IP) pode devolver 429 ao rodar a coleção inteira de uma vez: rode por pasta.
+- O rate limit pode devolver 429 ao rodar muitas requisições de uma vez; o limite varia por rota (há rotas com limite próprio ou isentas), então não conte com um número único.
 
 ## Atualizar quando as rotas mudarem
 `node docs/qa/postman/gen-postman.js packages/backend/src docs/qa/postman` relê os controllers e reescreve os dois JSON (os ajustes manuais nos requests se perdem).

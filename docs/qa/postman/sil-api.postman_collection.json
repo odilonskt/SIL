@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "SIL - API (QA do back-end)",
-    "description": "Gerada dos controllers do backend (195 rotas em 42 módulos). Base: {{baseUrl}} (prefixo api/v1). Autenticação por cookie access_token (login). Rotas /public/* usam o header X-API-Key ({{apiKey}}). Corpos de exemplo vêm dos DTOs: ajuste valores e enums antes de enviar.",
+    "description": "Gerada dos controllers do backend (198 rotas em 43 módulos). Base: {{baseUrl}} (prefixo api/v1). Autenticação por cookie access_token (login). Rotas /public/* usam o header X-API-Key ({{apiKey}}). Corpos de exemplo vêm dos DTOs: ajuste valores e enums antes de enviar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -83,11 +83,22 @@
           "name": "Login com senha errada: 401",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"email\":\"{{qaEmail}}\",\"password\":\"senha-errada-123\"};",
+                  "b[\"email\"] = pm.environment.get('qaEmail');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('credenciais inválidas não entram (400/401)', () => pm.expect(pm.response.code).to.be.oneOf([400, 401]));"
+                  "pm.test('senha errada é rejeitada (401)', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -171,6 +182,18 @@
           "name": "Login (conta QA)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"};",
+                  "b[\"email\"] = pm.environment.get('qaEmail');",
+                  "b[\"password\"] = pm.environment.get('qaPassword');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -253,7 +276,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('usuário comum não acessa admin (403/404)', () => pm.expect(pm.response.code).to.be.oneOf([403, 404]));"
+                  "pm.test('usuário comum não acessa o dashboard (403)', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -272,50 +295,6 @@
                 "analytics",
                 "dashboard"
               ]
-            }
-          }
-        },
-        {
-          "name": "Logout",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('logout ok', () => pm.expect(pm.response.code).to.be.below(300));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "logout"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         }
@@ -352,6 +331,18 @@
                 "v1",
                 "activity",
                 "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getMyActivity."
@@ -390,6 +381,23 @@
                 "v1",
                 "admin",
                 "bot-templates"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "isActive",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "minTier",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. Handler: list."
@@ -431,7 +439,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"string\",\n  \"description\": \"string\",\n  \"body\": \"string\",\n  \"categoryIds\": \"00000000-0000-4000-8000-000000000000\",\n  \"platforms\": \"<SocialPlatform>\",\n  \"minTier\": \"<PlanTier>\",\n  \"intervalMinutes\": 1\n}",
+              "raw": "{\n  \"name\": \"string\",\n  \"description\": \"string\",\n  \"body\": \"string\",\n  \"categoryIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"platforms\": [\n    \"<SocialPlatform>\"\n  ],\n  \"minTier\": \"<PlanTier>\",\n  \"intervalMinutes\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -607,7 +615,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"code\": \"string\",\n  \"title\": \"string\",\n  \"kind\": \"<CouponKind>\",\n  \"targetUrl\": \"string\",\n  \"startsAt\": \"2026-12-10T15:06:59.309Z\",\n  \"expiresAt\": \"2026-12-10T15:06:59.310Z\"\n}",
+              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"code\": \"string\",\n  \"title\": \"string\",\n  \"kind\": \"<CouponKind>\",\n  \"targetUrl\": \"https://example.com/produto\",\n  \"startsAt\": \"2026-12-15T11:42:38.033Z\",\n  \"expiresAt\": \"2026-12-15T11:42:38.034Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -712,6 +720,78 @@
       ]
     },
     {
+      "name": "admin/monitoring",
+      "description": "AdminMonitoringController",
+      "item": [
+        {
+          "name": "GET /admin/monitoring/ai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/monitoring/ai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "monitoring",
+                "ai"
+              ]
+            },
+            "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. Handler: ai."
+          }
+        },
+        {
+          "name": "GET /admin/monitoring/health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/monitoring/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "monitoring",
+                "health"
+              ]
+            },
+            "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. Handler: health."
+          }
+        }
+      ]
+    },
+    {
       "name": "affiliate-links",
       "description": "AffiliateLinksController",
       "item": [
@@ -750,7 +830,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"productUrl\": \"https://example.com/produto\"\n}",
+              "raw": "{\n  \"productUrl\": \"https://example.com/produto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1119,6 +1199,13 @@
                 "v1",
                 "analytics",
                 "channels"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getChannels."
@@ -1151,6 +1238,13 @@
                 "v1",
                 "analytics",
                 "audience"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getAudience."
@@ -1183,6 +1277,13 @@
                 "v1",
                 "analytics",
                 "correlations"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getCorrelations."
@@ -1215,6 +1316,13 @@
                 "v1",
                 "analytics",
                 "bots"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getBots."
@@ -1254,6 +1362,13 @@
                   "key": "id",
                   "value": "{{id}}"
                 }
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getBot."
@@ -1286,6 +1401,13 @@
                 "v1",
                 "analytics",
                 "channel-performance"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getChannelPerformance."
@@ -1421,6 +1543,18 @@
           "name": "POST /auth/register",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"name\":\"string\",\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"};",
+                  "b[\"email\"] = pm.environment.get('qaEmail');",
+                  "b[\"password\"] = pm.environment.get('qaPassword');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1515,6 +1649,18 @@
           "name": "POST /auth/login",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"email\":\"{{qaEmail}}\",\"password\":\"{{qaPassword}}\"};",
+                  "b[\"email\"] = pm.environment.get('qaEmail');",
+                  "b[\"password\"] = pm.environment.get('qaPassword');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1556,6 +1702,54 @@
               }
             },
             "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: LoginDto (corpo de exemplo gerado; ajuste valores e enums). Handler: login."
+          }
+        },
+        {
+          "name": "POST /auth/oauth/confirm-link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/oauth/confirm-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "oauth",
+                "confirm-link"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: ConfirmOAuthLinkDto (corpo de exemplo gerado; ajuste valores e enums). Handler: confirmOAuthLink."
           }
         },
         {
@@ -1704,6 +1898,17 @@
           "name": "POST /auth/2fa/disable",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"password\":\"{{qaPassword}}\"};",
+                  "b[\"password\"] = pm.environment.get('qaPassword');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1750,6 +1955,17 @@
         {
           "name": "POST /auth/forgot-password",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"email\":\"{{qaEmail}}\"};",
+                  "b[\"email\"] = pm.environment.get('qaEmail');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1798,6 +2014,17 @@
           "name": "POST /auth/reset-password",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"token\":\"string\",\"password\":\"{{qaPassword}}\"};",
+                  "b[\"password\"] = pm.environment.get('qaPassword');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1844,6 +2071,18 @@
         {
           "name": "POST /auth/change-password",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"currentPassword\":\"{{qaPassword}}\",\"newPassword\":\"{{qaPassword}}\"};",
+                  "b[\"currentPassword\"] = pm.environment.get('qaPassword');",
+                  "b[\"newPassword\"] = pm.environment.get('qaPassword');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2094,12 +2333,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/profile/avatar",
               "host": [
@@ -2114,15 +2348,16 @@
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": []
                 }
-              }
+              ]
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: s."
+            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: uploadAvatar."
           }
         },
         {
@@ -2192,6 +2427,23 @@
                 "automation",
                 "bots",
                 "logs"
+              ],
+              "query": [
+                {
+                  "key": "connectionId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "platform",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: logs."
@@ -2225,6 +2477,13 @@
                 "automation",
                 "bots",
                 "summary"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: summary."
@@ -2326,7 +2585,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"platform\": \"<SocialPlatform>\",\n  \"label\": \"string\",\n  \"credential\": \"string\"\n}",
+              "raw": "{\n  \"platform\": \"<SocialPlatform>\",\n  \"label\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2363,6 +2622,13 @@
                 "v1",
                 "automation",
                 "connections"
+              ],
+              "query": [
+                {
+                  "key": "platform",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: findAll."
@@ -2581,8 +2847,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -2602,9 +2867,21 @@
                 "posts",
                 "admin",
                 "logs"
+              ],
+              "query": [
+                {
+                  "key": "platform",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: findAllLogsForAdmin."
+            "description": "Acesso: roles: ADMIN,ANALYST. Teste manual: sem login responde 401. Handler: findAllLogsForAdmin."
           }
         },
         {
@@ -2643,7 +2920,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"string\",\n  \"connectionIds\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "raw": "{\n  \"message\": \"string\",\n  \"connectionIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2680,6 +2957,18 @@
                 "v1",
                 "automation",
                 "posts"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: findAll."
@@ -2822,7 +3111,7 @@
                 },
                 {
                   "key": "targetId",
-                  "value": "{{id}}"
+                  "value": "{{targetId}}"
                 }
               ]
             },
@@ -3011,7 +3300,7 @@
               "variable": [
                 {
                   "key": "connectionId",
-                  "value": "{{id}}"
+                  "value": "{{connectionId}}"
                 }
               ]
             },
@@ -3059,11 +3348,11 @@
               "variable": [
                 {
                   "key": "connectionId",
-                  "value": "{{id}}"
+                  "value": "{{connectionId}}"
                 },
                 {
                   "key": "productId",
-                  "value": "{{id}}"
+                  "value": "{{productId}}"
                 }
               ]
             },
@@ -3284,7 +3573,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"string\",\n  \"templateId\": \"00000000-0000-4000-8000-000000000000\",\n  \"intervalMinutes\": 1,\n  \"productIds\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "raw": "{\n  \"name\": \"string\",\n  \"templateId\": \"00000000-0000-4000-8000-000000000000\",\n  \"intervalMinutes\": 1,\n  \"productIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3705,8 +3994,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -3746,7 +4034,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: CreateCategoryDto (corpo de exemplo gerado; ajuste valores e enums). Handler: update."
+            "description": "Acesso: roles: ADMIN. Teste manual: sem login responde 401. DTO: CreateCategoryDto (corpo de exemplo gerado; ajuste valores e enums). Handler: update."
           }
         },
         {
@@ -3949,7 +4237,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4087,7 +4375,7 @@
                 },
                 {
                   "key": "connectionId",
-                  "value": "{{id}}"
+                  "value": "{{connectionId}}"
                 }
               ]
             },
@@ -4604,7 +4892,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"affiliateLinkId\": \"00000000-0000-4000-8000-000000000000\",\n  \"connectionId\": \"string\"\n}",
+              "raw": "{\n  \"affiliateLinkId\": \"00000000-0000-4000-8000-000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4646,6 +4934,18 @@
                 "api",
                 "v1",
                 "coupons"
+              ],
+              "query": [
+                {
+                  "key": "marketplace",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: list."
@@ -4720,7 +5020,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('sem assinatura: rejeitado (401)', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
                 ]
               }
             }
@@ -4754,7 +5054,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: DiscordInteraction (corpo de exemplo gerado; ajuste valores e enums). Handler: interactions."
+            "description": "Acesso: público. Teste manual: sem assinatura válida responde 401. DTO: DiscordInteraction (corpo de exemplo gerado; ajuste valores e enums). Handler: interactions."
           }
         },
         {
@@ -4958,6 +5258,28 @@
                 "api",
                 "v1",
                 "feedback"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "productId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "mine",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: findAll."
@@ -5439,7 +5761,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marketplace\": \"<Marketplace>\",\n  \"productUrl\": \"https://example.com/produto\"\n}",
+              "raw": "{\n  \"productUrl\": \"https://example.com/produto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5553,7 +5875,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"string\",\n  \"destinationConnectionId\": \"00000000-0000-4000-8000-000000000000\",\n  \"intervalSeconds\": 1,\n  \"windowStartHour\": 1,\n  \"windowEndHour\": 1,\n  \"sources\": []\n}",
+              "raw": "{\n  \"name\": \"string\",\n  \"destinationConnectionId\": \"00000000-0000-4000-8000-000000000000\",\n  \"intervalSeconds\": 1,\n  \"windowStartHour\": 1,\n  \"windowEndHour\": 1,\n  \"sources\": [\n    {\n      \"kind\": \"string\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5988,7 +6310,7 @@
                 "plans"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: n."
+            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: listPlans."
           }
         },
         {
@@ -6053,7 +6375,7 @@
                 "history"
               ]
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: n."
+            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: getMyPaymentHistory."
           }
         },
         {
@@ -6099,7 +6421,7 @@
                 }
               }
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: CreateCheckoutDto (corpo de exemplo gerado; ajuste valores e enums). Handler: n."
+            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: CreateCheckoutDto (corpo de exemplo gerado; ajuste valores e enums). Handler: createCheckout."
           }
         },
         {
@@ -6139,14 +6461,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"offerId\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: n."
+            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: CreatePublicationPackCheckoutDto (corpo de exemplo gerado; ajuste valores e enums). Handler: createPublicationPackCheckout."
           }
         },
         {
@@ -6159,7 +6481,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('sem assinatura: rejeitado (400)', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
                 ]
               }
             }
@@ -6194,7 +6516,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: n."
+            "description": "Acesso: público. Teste manual: sem assinatura válida responde 400. Handler: stripeWebhook."
           }
         }
       ]
@@ -6321,6 +6643,28 @@
                 "api",
                 "v1",
                 "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: findAll."
@@ -6663,7 +7007,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6683,7 +7027,7 @@
                 "affiliate-links"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: findAll."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: findAll."
           }
         }
       ]
@@ -6702,7 +7046,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6723,7 +7067,7 @@
                 "stats"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: getStats."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: getStats."
           }
         },
         {
@@ -6736,7 +7080,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6757,7 +7101,7 @@
                 "clicks-by-marketplace"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: getClicksByMarketplace."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: getClicksByMarketplace."
           }
         },
         {
@@ -6770,7 +7114,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6791,7 +7135,7 @@
                 "clicks-by-category"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: getClicksByCategory."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: getClicksByCategory."
           }
         },
         {
@@ -6804,7 +7148,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6825,7 +7169,7 @@
                 "top-products"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: getTopProducts."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: getTopProducts."
           }
         },
         {
@@ -6838,7 +7182,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6859,7 +7203,7 @@
                 "affiliate-links"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: getAffiliateLinks."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: getAffiliateLinks."
           }
         }
       ]
@@ -6878,7 +7222,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6920,7 +7264,7 @@
                 }
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: findAll."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: findAll."
           }
         },
         {
@@ -6933,7 +7277,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                 ]
               }
             }
@@ -6961,7 +7305,7 @@
                 }
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: random."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: random."
           }
         },
         {
@@ -6973,8 +7317,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -7001,7 +7344,7 @@
                 }
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: findOne."
+            "description": "Acesso: protegida por API key (header X-API-Key). Teste manual: sem a key responde 401; com key válida e plano com acesso responde 2xx. Handler: findOne."
           }
         }
       ]
@@ -7044,9 +7387,16 @@
                   "key": "id",
                   "value": "{{id}}"
                 }
+              ],
+              "query": [
+                {
+                  "key": "t",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: n."
+            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: redirect."
           }
         }
       ]
@@ -7205,14 +7555,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productUrl\": \"string\",\n  \"templateId\": \"00000000-0000-4000-8000-000000000000\",\n  \"channelListId\": \"00000000-0000-4000-8000-000000000000\",\n  \"targetIds\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "raw": "{\n  \"productUrl\": \"string\",\n  \"templateId\": \"00000000-0000-4000-8000-000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: ComposeSalesPostDto (corpo de exemplo gerado; ajuste valores e enums). Handler: r."
+            "description": "Acesso: autenticado. Teste manual: sem login responde 401. DTO: ComposeSalesPostDto (corpo de exemplo gerado; ajuste valores e enums). Handler: compose."
           }
         }
       ]
@@ -7283,7 +7633,7 @@
               "variable": [
                 {
                   "key": "provider",
-                  "value": "{{id}}"
+                  "value": "1"
                 }
               ]
             },
@@ -7325,7 +7675,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"platform\": \"<SocialPlatform>\",\n  \"label\": \"string\",\n  \"credential\": \"string\"\n}",
+              "raw": "{\n  \"provider\": \"string\",\n  \"credential\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7388,8 +7738,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
-                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
             }
@@ -7408,12 +7757,23 @@
                 "status"
               ]
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. Handler: check."
+            "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: check."
           }
         },
         {
           "name": "POST /status/subscribe",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = {\"email\":\"{{qaEmail}}\"};",
+                  "b[\"email\"] = pm.environment.get('qaEmail');",
+                  "pm.request.body.update(JSON.stringify(b));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -7965,7 +8325,7 @@
                 "exec": [
                   "pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));",
                   "pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));"
+                  "pm.test('sem assinatura: rejeitado (403/429)', () => pm.expect(pm.response.code).to.be.oneOf([403, 429]));"
                 ]
               }
             }
@@ -7999,7 +8359,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: não deve responder 401/403. DTO: TelegramUpdate (corpo de exemplo gerado; ajuste valores e enums). Handler: webhook."
+            "description": "Acesso: público. Teste manual: sem assinatura válida responde 403 ou 429. DTO: TelegramUpdate (corpo de exemplo gerado; ajuste valores e enums). Handler: webhook."
           }
         },
         {
@@ -8158,6 +8518,23 @@
                 "api",
                 "v1",
                 "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "Acesso: roles: ADMIN,SUPPORT. Teste manual: sem login responde 401. Handler: findAll."
@@ -8579,6 +8956,56 @@
               ]
             },
             "description": "Acesso: autenticado. Teste manual: sem login responde 401. Handler: remove."
+          }
+        }
+      ]
+    },
+    {
+      "name": "99 - Encerrar sessão (rodar por último)",
+      "description": "Faz logout da conta de QA. Rode só depois de terminar as outras pastas: sem a sessão, as rotas protegidas respondem 401.",
+      "item": [
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logout ok', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

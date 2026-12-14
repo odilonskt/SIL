@@ -16,57 +16,129 @@ function walk(dir, acc = []) {
 }
 const files = walk(SRC);
 const controllers = files.filter((f) => f.endsWith('.controller.ts'));
+// ---------- DTOs: resolvidos pelos imports do controller (dois módulos podem ter o mesmo nome de classe) ----------
 const dtoFiles = files.filter((f) => /dto.*\.ts$|\.dto\.ts$/.test(f) && !f.endsWith('.spec.ts'));
-const dtoSrc = dtoFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-
-// ---------- exemplo de corpo a partir do DTO (class-validator) ----------
-function classBody(name) {
-  const m = new RegExp(`class\\s+${name}\\b[^{]*\\{`).exec(dtoSrc);
-  if (!m) return null;
-  let i = m.index + m[0].length, depth = 1;
-  const start = i;
-  while (i < dtoSrc.length && depth) {
-    if (dtoSrc[i] === '{') depth++;
-    else if (dtoSrc[i] === '}') depth--;
+const fileCache = new Map();
+function braceBody(src, from) {
+  let i = from, depth = 1;
+  while (i < src.length && depth) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') depth--;
     i++;
   }
-  return dtoSrc.slice(start, i - 1);
+  return src.slice(from, i - 1);
 }
-function sample(name, seen = new Set()) {
-  if (seen.has(name)) return {};
-  seen.add(name);
-  const body = classBody(name);
-  if (!body) return {};
-  const out = {};
+function fileClasses(file) {
+  if (fileCache.has(file)) return fileCache.get(file);
+  const map = new Map();
+  fileCache.set(file, map);
+  const src = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  for (const m of src.matchAll(/class\s+(\w+)(?:\s+extends\s+(\w+))?[^{]*\{/g)) {
+    map.set(m[1], { name: m[1], file, parent: m[2], body: braceBody(src, m.index + m[0].length) });
+  }
+  return map;
+}
+function importedFile(file, name) {
+  const src = fs.readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'(\.[^']*)'/g)) {
+    if (!m[1].split(',').some((x) => x.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0] === name)) continue;
+    const base = path.resolve(path.dirname(file), m[2]);
+    return [`${base}.ts`, path.join(base, 'index.ts')].find((p) => fs.existsSync(p));
+  }
+  return undefined;
+}
+let globalClasses;
+function findClass(name, fromFile) {
+  const own = fileClasses(fromFile).get(name);
+  if (own) return own;
+  const imp = fromFile && importedFile(fromFile, name);
+  const viaImport = imp && fileClasses(imp).get(name);
+  if (viaImport) return viaImport;
+  globalClasses ??= new Map();
+  if (!globalClasses.size) {
+    for (const f of dtoFiles) for (const [n, c] of fileClasses(f)) if (!globalClasses.has(n)) globalClasses.set(n, c);
+  }
+  return globalClasses.get(name);
+}
+
+// Propriedades de uma classe de DTO, com as herdadas (a do filho vence). `chain` evita ciclo de herança.
+function props(entry, chain = new Set()) {
+  if (!entry || chain.has(entry)) return [];
+  chain.add(entry);
+  const out = new Map();
+  if (entry.parent) for (const p of props(findClass(entry.parent, entry.file), chain)) out.set(p.prop, p);
   // Lê linha a linha: decoradores se acumulam até a linha da propriedade (sem regex com backtracking).
   const propRe = /^\s*(?:readonly\s+)?(\w+)(\?)?!?\s*:\s*([^;=]+)[;=]/;
   let buf = '';
-  for (const line of body.split('\n')) {
+  for (const line of entry.body.split('\n')) {
     const pm = propRe.exec(line);
     if (!pm) { buf += line + '\n'; continue; }
-    const decos = buf;
+    out.set(pm[1], { prop: pm[1], optional: !!pm[2] || /@IsOptional\(/.test(buf), decos: buf, type: pm[3].trim(), file: entry.file });
     buf = '';
-    const [, prop, optional, type] = pm;
-    if ((optional && !decos.trim()) || /@IsOptional\(/.test(decos)) continue;
-    const t = type.trim();
-    let v = 'string';
-    if (/@IsEmail/.test(decos)) v = '{{qaEmail}}';
-    else if (/@IsUrl/.test(decos)) v = 'https://example.com/produto';
-    else if (/@IsUUID/.test(decos)) v = '00000000-0000-4000-8000-000000000000';
-    else if (/@IsEnum\(\s*(\w+)/.test(decos)) v = `<${/@IsEnum\(\s*(\w+)/.exec(decos)[1]}>`;
-    else if (/@IsBoolean/.test(decos) || t === 'boolean') v = true;
-    else if (/@IsInt|@IsNumber|@Min\(|@Max\(/.test(decos) || t === 'number') v = 1;
-    else if (/@IsArray|\[\]$/.test(decos + t)) v = [];
-    else if (/@IsDate|@IsISO8601/.test(decos)) v = new Date(Date.now() + 864e5).toISOString();
-    else if (/password/i.test(prop)) v = '{{qaPassword}}';
-    else if (/@ValidateNested/.test(decos) && /\w+/.test(t)) v = sample(t.replace(/\[\]$/, ''), seen);
-    out[prop] = v;
+  }
+  return [...out.values()];
+}
+
+// ---------- exemplo de corpo a partir do DTO (class-validator) ----------
+function scalar({ prop, decos, type }) {
+  if (/@IsEmail/.test(decos)) return '{{qaEmail}}';
+  if (/@IsUrl/.test(decos)) return 'https://example.com/produto';
+  if (/@IsUUID/.test(decos)) return '00000000-0000-4000-8000-000000000000';
+  const en = /@IsEnum\(\s*(\w+)/.exec(decos);
+  if (en) return `<${en[1]}>`;
+  if (/@IsBoolean/.test(decos) || type === 'boolean') return true;
+  if (/@IsInt|@IsNumber|@Min\(|@Max\(/.test(decos) || type === 'number') return 1;
+  if (/@IsDate|@IsISO8601/.test(decos)) return new Date(Date.now() + 864e5).toISOString();
+  if (/password/i.test(prop)) return '{{qaPassword}}';
+  return 'string';
+}
+function sample(name, file, seen = new Set()) {
+  const entry = findClass(name, file);
+  if (!entry || seen.has(entry)) return {};
+  seen.add(entry);
+  const out = {};
+  for (const p of props(entry)) {
+    if (p.optional) continue;
+    const isArr = /@IsArray\(/.test(p.decos) || /\[\]$/.test(p.type);
+    const base = { ...p, type: p.type.replace(/\[\]$/, '') };
+    const one = /@ValidateNested/.test(p.decos) && /^\w+$/.test(base.type) && findClass(base.type, p.file)
+      ? sample(base.type, p.file, seen)
+      : scalar(base);
+    out[p.prop] = isArr ? [one] : one;
   }
   return out;
 }
+// Campos de uma query: todos, inclusive os @IsOptional (a maioria dos filtros é opcional).
+const queryFields = (name, file) => props(findClass(name, file)).map((p) => p.prop);
 
 // ---------- parsing dos controllers ----------
+// `src[open]` é "(": devolve o índice logo depois do ")" correspondente (ignora parênteses dentro de strings).
+function balanced(src, open) {
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (c === "'" || c === '"' || c === '`') {
+      for (i++; i < src.length && src[i] !== c; i++) if (src[i] === '\\') i++;
+    } else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return i + 1;
+  }
+  return src.length;
+}
+// Decoradores `@Nome(...)` em sequência a partir de `pos`; devolve o texto e onde parou.
+function decoratorsFrom(src, pos) {
+  let text = '';
+  for (;;) {
+    const dm = /^\s*@(\w+)/.exec(src.slice(pos));
+    if (!dm) return { text, end: pos };
+    let p = pos + dm[0].length;
+    if (src[p] === '(') p = balanced(src, p);
+    text += src.slice(pos, p);
+    pos = p;
+  }
+}
 const HTTP = ['Get', 'Post', 'Put', 'Patch', 'Delete'];
+// Webhooks assinados: sem a assinatura a rota rejeita (código lido em cada controller).
+const SIGNED_WEBHOOKS = { 'discord-bot/interactions': [401], 'payments/webhooks/stripe': [400], 'telegram-bot/webhook': [403, 429] };
 const folders = [];
 let total = 0;
 for (const file of controllers) {
@@ -83,21 +155,40 @@ for (const file of controllers) {
   const classRoles = (/@Roles\(([^)]*)\)/.exec(classDecos) || [])[1];
   const bodyStart = cm.index + cm[0].length;
   const rest = src.slice(bodyStart, segEnd);
-  const re = new RegExp(`((?:\\s*@[\\w]+(?:\\([^)]*\\))?)*)\\s*@(${HTTP.join('|')})\\(\\s*(?:'([^']*)')?\\s*\\)((?:\\s*@\\w+(?:\\([^)]*\\))?)*)\\s*(?:async\\s+)?(\\w+)\\s*\\(([\\s\\S]*?)\\)\\s*(?::[^{]*)?\\{`, 'g');
   const items = [];
+  const verbRe = new RegExp(`@(${HTTP.join('|')})\\(`, 'g');
+  let prevEnd = 0;
   let m;
-  while ((m = re.exec(rest))) {
-    const [, before, verb, sub = '', after, fn, params] = m;
+  while ((m = verbRe.exec(rest))) {
+    const argsOpen = m.index + m[0].length - 1;
+    const argsEnd = balanced(rest, argsOpen);
+    const sub = (/^\(\s*'([^']*)'/.exec(rest.slice(argsOpen, argsEnd)) || [])[1] || '';
+    const { text: after, end } = decoratorsFrom(rest, argsEnd);
+    const sm = /^\s*(?:(?:public|private|protected)\s+)?(?:async\s+)?(\w+)\s*\(/.exec(rest.slice(end));
+    if (!sm) continue;
+    const parOpen = end + sm[0].length - 1;
+    const parEnd = balanced(rest, parOpen);
+    const params = rest.slice(parOpen + 1, parEnd - 1);
+    // Decoradores do método ficam depois do `}` que fecha o método anterior (indentação do Nest).
+    const region = rest.slice(prevEnd, m.index);
+    const cut = region.lastIndexOf('\n  }');
+    const before = cut >= 0 ? region.slice(cut + 4) : region;
+    prevEnd = parEnd;
+    const verb = m[1];
+    const fn = sm[1];
     const decos = before + after;
-    const isPublic = classPublic || /@Public\(/.test(decos) || /@Public\(/.test(rest.slice(Math.max(0, m.index - 120), m.index));
+    const isPublic = classPublic || /@Public\(/.test(decos);
+    const apiKey = /ApiKeyGuard/.test(classDecos + decos);
     const roles = (/@Roles\(([^)]*)\)/.exec(decos) || [])[1] || classRoles;
     const full = ['api/v1', prefix, sub].filter(Boolean).join('/').replace(/\/+/g, '/');
+    const fileField = (/File(?:s)?Interceptor\(\s*'(\w+)'/.exec(decos) || [])[1];
     const hasFile = /FileInterceptor|FilesInterceptor/.test(decos);
     const bodyType = (/@Body\(\)\s*\w+:\s*(\w+)/.exec(params) || [])[1];
     const queryNames = [...params.matchAll(/@Query\(\s*'(\w+)'/g)].map((x) => x[1]);
     const queryDto = (/@Query\(\)\s*\w+:\s*(\w+)/.exec(params) || [])[1];
-    const query = queryDto ? Object.keys(sample(queryDto)) : queryNames;
-    items.push({ verb: verb.toUpperCase(), path: full, fn, isPublic, roles, hasFile, bodyType, query });
+    const query = queryDto ? queryFields(queryDto, file) : queryNames;
+    const body = bodyType ? sample(bodyType, file) : null;
+    items.push({ verb: verb.toUpperCase(), path: full, fn, isPublic, apiKey, roles, hasFile, fileField: fileField || 'file', bodyType, body, query });
   }
   if (items.length) {
     folders.push({ name: prefix || 'raiz', cls, items });
@@ -108,23 +199,47 @@ for (const file of controllers) {
 
 // ---------- coleção ----------
 const stripRoles = (r) => (r ? r.replace(/['"\s]/g, '') : '');
+// Parâmetros de rota que terminam em "id" viram variável própria ({{targetId}}), editável no ambiente.
+const pathVars = new Set();
+// O corpo vira JSON no script (JSON.stringify): senha com aspas não quebra o JSON como numa troca de texto.
+const credsPrereq = (body) => {
+  const keys = Object.keys(body || {}).filter((k) => body[k] === '{{qaEmail}}' || body[k] === '{{qaPassword}}');
+  if (!keys.length) return [];
+  const env = (k) => (body[k] === '{{qaEmail}}' ? 'qaEmail' : 'qaPassword');
+  return [{ listen: 'prerequest', script: { type: 'text/javascript', exec: [
+    `const b = ${JSON.stringify(body)};`,
+    ...keys.map((k) => `b[${JSON.stringify(k)}] = pm.environment.get('${env(k)}');`),
+    `pm.request.body.update(JSON.stringify(b));`,
+  ] } }];
+};
 function toRequest(it) {
-  const segs = it.path.split('/').filter(Boolean).map((s) => (s.startsWith(':') ? `:${s.slice(1)}` : s));
-  const variable = segs.filter((s) => s.startsWith(':')).map((s) => ({ key: s.slice(1), value: s.slice(1).toLowerCase().includes('id') ? '{{id}}' : '1' }));
+  const segs = it.path.split('/').filter(Boolean);
+  const variable = segs.filter((s) => s.startsWith(':')).map((s) => {
+    const key = s.slice(1);
+    if (!/id$/i.test(key)) return { key, value: '1' };
+    if (key !== 'id') pathVars.add(key);
+    return { key, value: `{{${key}}}` };
+  });
   const hasBody = ['POST', 'PUT', 'PATCH'].includes(it.verb) && !it.hasFile;
-  const body = hasBody && it.bodyType ? sample(it.bodyType) : hasBody ? {} : null;
-  const tag = it.isPublic ? 'público' : stripRoles(it.roles) ? `roles: ${stripRoles(it.roles)}` : 'autenticado';
-  const expect = it.isPublic ? 'não deve responder 401/403' : 'sem login responde 401';
+  const body = hasBody ? it.body || {} : null;
+  const webhook = Object.entries(SIGNED_WEBHOOKS).find(([p]) => it.path.endsWith(`/${p}`));
+  const keyed = it.apiKey && it.verb === 'GET' && !it.path.includes('/:');
+  const tag = it.apiKey ? 'protegida por API key (header X-API-Key)' : it.isPublic ? 'público' : stripRoles(it.roles) ? `roles: ${stripRoles(it.roles)}` : 'autenticado';
+  const expect = webhook
+    ? `sem assinatura válida responde ${webhook[1].join(' ou ')}`
+    : it.apiKey
+      ? 'sem a key responde 401; com key válida e plano com acesso responde 2xx'
+      : it.isPublic ? 'não deve responder 401/403' : 'sem login responde 401';
+  const tests = [
+    `pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));`,
+    `pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));`,
+    ...(webhook ? [`pm.test('sem assinatura: rejeitado (${webhook[1].join('/')})', () => pm.expect(pm.response.code).to.be.oneOf([${webhook[1].join(', ')}]));`] : []),
+    ...(keyed ? [`if (pm.environment.get('apiKey')) pm.test('API key configurada: 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));`] : []),
+    ...(it.isPublic && !it.apiKey && !webhook ? [`pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));`] : []),
+  ];
   const req = {
     name: `${it.verb} /${segs.slice(2).join('/')}`.trim(),
-    event: [{
-      listen: 'test',
-      script: { type: 'text/javascript', exec: [
-        `pm.test('sem erro de servidor (5xx)', () => pm.expect(pm.response.code).to.be.below(500));`,
-        `pm.test('tempo < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));`,
-        ...(it.isPublic ? [`pm.test('rota pública: não exige login', () => pm.expect(pm.response.code).to.not.be.oneOf([401]));`] : []),
-      ] },
-    }],
+    event: [...credsPrereq(body), { listen: 'test', script: { type: 'text/javascript', exec: tests } }],
     request: {
       method: it.verb,
       header: hasBody ? [{ key: 'Content-Type', value: 'application/json' }] : [],
@@ -136,7 +251,7 @@ function toRequest(it) {
         ...(it.query.length ? { query: it.query.map((q) => ({ key: q, value: '', disabled: true })) } : {}),
       },
       ...(hasBody ? { body: { mode: 'raw', raw: JSON.stringify(body, null, 2), options: { raw: { language: 'json' } } } } : {}),
-      ...(it.hasFile ? { body: { mode: 'formdata', formdata: [{ key: 'file', type: 'file', src: [] }] } } : {}),
+      ...(it.hasFile ? { body: { mode: 'formdata', formdata: [{ key: it.fileField, type: 'file', src: [] }] } } : {}),
       description: `Acesso: ${tag}. Teste manual: ${expect}.${it.bodyType ? ` DTO: ${it.bodyType} (corpo de exemplo gerado; ajuste valores e enums).` : ''} Handler: ${it.fn}.`,
     },
   };
@@ -146,7 +261,7 @@ function toRequest(it) {
 const js = (...l) => ({ type: 'text/javascript', exec: l });
 const post = (name, urlPath, body, test) => ({
   name,
-  event: [{ listen: 'test', script: js(...test) }],
+  event: [...credsPrereq(body), { listen: 'test', script: js(...test) }],
   request: {
     method: 'POST',
     header: [{ key: 'Content-Type', value: 'application/json' }],
@@ -171,7 +286,7 @@ const flow = {
       `pm.test('401 sem cookie', () => pm.response.to.have.status(401));`,
     ]),
     post('Login com senha errada: 401', 'api/v1/auth/login', { email: '{{qaEmail}}', password: 'senha-errada-123' }, [
-      `pm.test('credenciais inválidas não entram (400/401)', () => pm.expect(pm.response.code).to.be.oneOf([400, 401]));`,
+      `pm.test('senha errada é rejeitada (401)', () => pm.response.to.have.status(401));`,
     ]),
     post('Login com corpo inválido: 400', 'api/v1/auth/login', { email: 'nao-e-email', password: 'x', extra: true }, [
       `pm.test('validação rejeita (400)', () => pm.response.to.have.status(400));`,
@@ -187,8 +302,16 @@ const flow = {
       `pm.environment.set('userId', u.id || (u.user && u.user.id) || '');`,
     ]),
     get('Rota de admin com usuário comum: 403', 'api/v1/analytics/dashboard', [
-      `pm.test('usuário comum não acessa admin (403/404)', () => pm.expect(pm.response.code).to.be.oneOf([403, 404]));`,
+      `pm.test('usuário comum não acessa o dashboard (403)', () => pm.response.to.have.status(403));`,
     ]),
+  ],
+};
+
+// O logout apaga a sessão: fica numa pasta à parte, para rodar por último (as outras pastas usam o login da pasta 00).
+const cleanup = {
+  name: '99 - Encerrar sessão (rodar por último)',
+  description: 'Faz logout da conta de QA. Rode só depois de terminar as outras pastas: sem a sessão, as rotas protegidas respondem 401.',
+  item: [
     post('Logout', 'api/v1/auth/logout', {}, [
       `pm.test('logout ok', () => pm.expect(pm.response.code).to.be.below(300));`,
     ]),
@@ -210,6 +333,7 @@ const collection = {
     ...folders
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((f) => ({ name: f.name, description: f.cls, item: f.items.map(toRequest) })),
+    cleanup,
   ],
 };
 
@@ -222,6 +346,7 @@ const env = {
     { key: 'apiKey', value: '', type: 'secret', enabled: true },
     { key: 'id', value: '1', enabled: true },
     { key: 'userId', value: '', enabled: true },
+    ...[...pathVars].sort().map((key) => ({ key, value: '1', enabled: true })),
   ],
   _postman_variable_scope: 'environment',
 };
