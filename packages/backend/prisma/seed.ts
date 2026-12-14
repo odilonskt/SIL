@@ -25,7 +25,7 @@ interface PlanSeed {
   // Envios por dia pela Z-API (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
   maxZapiSendsPerDay: number;
   maxMarketplacePreviewsPerMonth: number;
-  // Cotas do chat e do canvas (null = ilimitado). Valores em prisma/plan-quotas.ts; artes salvas é PROPOSTA a confirmar pelo dono.
+  // Cotas do chat e do canvas (null = ilimitado). Valores em prisma/plan-quotas.ts; artes salvas confirmadas pelo dono em 2026-12-14.
   maxChatMessagesPerMonth: number | null;
   maxCanvasAiSuggestionsPerMonth: number | null;
   maxCanvasDesigns: number | null;

@@ -60,9 +60,13 @@ function startOfCurrentMonth(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
-function startOfNextMonth(): Date {
+/** Janela do mês de calendário (UTC) lida UMA vez: contagem e renovação não podem ver meses diferentes na virada. */
+function currentMonthWindow(): { start: Date; end: Date } {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return {
+    start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
+    end: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),
+  };
 }
 
 function formatRenewalDate(date: Date): string {
@@ -848,28 +852,30 @@ export class PlanAccessService {
     if (limit == null) {
       return;
     }
+    const { start, end } = currentMonthWindow();
     const used =
       limit === 0
         ? 0
         : await monthlyUsageDelegate(db, kind).count({
-            where: { userId, createdAt: { gte: startOfCurrentMonth() } },
+            where: { userId, createdAt: { gte: start } },
           });
     if (limit === 0 || used >= limit) {
       throw new ForbiddenException({
         code: cfg.code,
-        message: cfg.message(limit, formatRenewalDate(startOfNextMonth())),
+        message: cfg.message(limit, formatRenewalDate(end)),
       });
     }
   }
 
   private async readMonthlyUsage(kind: MonthlyQuotaKind, userId: string): Promise<MonthlyUsage> {
+    const { start, end } = currentMonthWindow();
     const [limit, used] = await Promise.all([
       this.resolveMonthlyLimit(kind, userId, this.prisma),
       monthlyUsageDelegate(this.prisma, kind).count({
-        where: { userId, createdAt: { gte: startOfCurrentMonth() } },
+        where: { userId, createdAt: { gte: start } },
       }),
     ]);
-    return { used, limit, resetsAt: startOfNextMonth() };
+    return { used, limit, resetsAt: end };
   }
 
   /**
