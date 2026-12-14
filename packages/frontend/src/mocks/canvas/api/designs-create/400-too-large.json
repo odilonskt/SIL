@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs",
+    "body": {
+      "name": "Exemplo de arte feed",
+      "document": "(documento acima de 256 KB, omitido)"
+    }
+  },
+  "status": 400,
+  "body": {
+    "code": "CANVAS_DOCUMENT_TOO_LARGE",
+    "message": "O documento do canvas é grande demais. Remova camadas ou reduza os textos."
+  }
+}

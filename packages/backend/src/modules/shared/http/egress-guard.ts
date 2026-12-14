@@ -7,9 +7,9 @@ import { BlockList, isIP } from 'node:net';
  * cair em rede privada, loopback, link-local (inclui o metadata da nuvem, 169.254.169.254) ou faixa reservada.
  * Quem chama usa `redirect: 'manual'`, senão um 3xx levaria a requisição para dentro da rede.
  *
- * shortcut: o DNS é checado antes do `fetch`, que resolve de novo; um host com DNS de TTL zero pode trocar o IP entre
- * as duas consultas (rebinding). Fechar isso exige validar no `lookup` da própria conexão (agente `node:https` ou
- * `undici` declarado como dependência). Faça isso antes de abrir hosts arbitrários a mais integrações.
+ * Rebinding (#808): `assertSafeEgressUrl` é só uma checagem antecipada (ex.: ao salvar a fonte). Quem de fato busca
+ * a URL usa `fetchWithTimeout(..., { egress: 'public-only' })`, cujo `safe-fetch.ts` valida o IP no `lookup` da
+ * própria conexão: o IP que passou na validação é o IP em que o socket conecta.
  */
 export class EgressBlockedError extends Error {
   constructor(reason: string) {
@@ -56,7 +56,7 @@ export function isBlockedAddress(address: string): boolean {
 
 /** Ponto de troca para os testes (sem DNS real). */
 export const egressDns = {
-  lookup: async (host: string): Promise<{ address: string }[]> =>
+  lookup: async (host: string): Promise<{ address: string; family?: number }[]> =>
     lookup(host, { all: true, verbatim: true }),
 };
 
@@ -65,7 +65,8 @@ export interface EgressOptions {
   allowedHosts?: readonly string[];
 }
 
-export async function assertSafeEgressUrl(raw: string, options: EgressOptions = {}): Promise<URL> {
+/** Parte síncrona da barreira: URL válida, só `https` e sem credencial embutida. */
+export function parseHttpsUrl(raw: string | URL): URL {
   let url: URL;
   try {
     url = new URL(raw);
@@ -78,6 +79,11 @@ export async function assertSafeEgressUrl(raw: string, options: EgressOptions = 
   if (url.username || url.password) {
     throw new EgressBlockedError('credencial embutida na URL');
   }
+  return url;
+}
+
+export async function assertSafeEgressUrl(raw: string, options: EgressOptions = {}): Promise<URL> {
+  const url = parseHttpsUrl(raw);
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
 
   if (options.allowedHosts) {

@@ -248,7 +248,23 @@ describe('GlobalExceptionFilter nas rotas de #86', () => {
     expectNoPrismaLeak(res.body);
   });
 
-  it('POST /affiliate-links com productId inexistente -> 400 (P2003)', async () => {
+  it('POST /affiliate-links com productId inexistente -> 404 antes do provedor (#927)', async () => {
+    prisma.product.findUnique.mockResolvedValue(null);
+
+    const res = await request(app.getHttpServer()).post('/api/v1/affiliate-links').send({
+      marketplace: 'AMAZON',
+      productUrl: 'https://www.amazon.com.br/dp/B000000000',
+      productId: MISSING_ID,
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Produto não encontrado');
+    expect(prisma.affiliateLink.create).not.toHaveBeenCalled();
+  });
+
+  // Corrida: o produto some entre a checagem e o INSERT; o filtro ainda mapeia a FK (P2003) para 400.
+  it('POST /affiliate-links com produto removido durante o create -> 400 (P2003)', async () => {
+    prisma.product.findUnique.mockResolvedValue({ id: MISSING_ID });
     prisma.affiliateLink.create.mockRejectedValue(
       prismaError('P2003', { field_name: 'AffiliateLink_productId_fkey (index)' }),
     );
@@ -286,8 +302,8 @@ describe('GlobalExceptionFilter nas rotas de #86', () => {
       .mockRejectedValueOnce(prismaError('P2002', { target: ['userId', 'feedbackId'] }));
 
     const [a, b] = await Promise.all([
-      request(app.getHttpServer()).post('/api/v1/feedback/fb-1/like'),
-      request(app.getHttpServer()).post('/api/v1/feedback/fb-1/like'),
+      request(app.getHttpServer()).post(`/api/v1/feedback/${MISSING_ID}/like`),
+      request(app.getHttpServer()).post(`/api/v1/feedback/${MISSING_ID}/like`),
     ]);
 
     expect([a.status, b.status].sort()).toEqual([201, 409]);

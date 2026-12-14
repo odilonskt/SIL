@@ -21,6 +21,24 @@ const nextConfig: NextConfig = {
   // geoip-country lê seus dados via fs; empacotado pelo Turbopack o caminho quebra.
   serverExternalPackages: ["geoip-country"],
 
+  // Origem da API embutida no build, só para /healthz (src/app/healthz/route.ts). Não é segredo: é o host público da API.
+  env: { SIL_API_ORIGIN: process.env.API_ORIGIN?.replace(/\/$/, "") ?? "" },
+
+  // Na Cloudflare o navegador só fala com o Worker (mesma origem): o cookie de login é sameSite=strict e a API fica em
+  // outro site. API_ORIGIN (ex.: https://api.sil.odilon.luciano.sh) é lida no build; sem ela (dev, Docker) não há proxy.
+  rewrites: () => {
+    const apiOrigin = process.env.API_ORIGIN?.replace(/\/$/, "");
+    if (!apiOrigin) {
+      return Promise.resolve([]);
+    }
+    return Promise.resolve({
+      beforeFiles: [
+        { source: "/api/v1/:path*", destination: `${apiOrigin}/api/v1/:path*` },
+        { source: "/uploads/:path*", destination: `${apiOrigin}/uploads/:path*` },
+      ],
+    });
+  },
+
   headers: () =>
     Promise.resolve([
       { source: "/:path*", headers: securityHeaders },

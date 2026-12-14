@@ -288,7 +288,13 @@ export function AutomationsPage() {
       </div>
 
       <div className="mt-8 space-y-6">
-        <ConnectionsSection connections={connections} onChanged={() => void loadConnections()} />
+        <ConnectionsSection
+          connections={connections}
+          onChanged={() => {
+            void loadConnections();
+            void loadCampaigns();
+          }}
+        />
         <BotLogsSection connections={connections} />
         <TemplatesSection
           templates={templates}

@@ -475,6 +475,19 @@ export function AdminHomeSkeleton({ label }: PageSkeletonProps) {
   );
 }
 
+/** Monitoramento do admin: bloco de IA (custo, barra, números) e bloco de saúde. */
+export function MonitoringSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <SkeletonPageHeader action />
+      <div aria-hidden="true" className="mt-6 grid gap-4 lg:grid-cols-2">
+        <SkeletonCard lines={4} />
+        <SkeletonCard lines={3} />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
 /** Lista administrativa com busca/filtro e tabela (usuários). */
 export function UsersSkeleton({ label }: PageSkeletonProps) {
   return (
