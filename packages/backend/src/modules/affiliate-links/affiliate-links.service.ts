@@ -7,6 +7,7 @@ import {
   MarketplaceTagsService,
   missingAffiliateTagMessage,
 } from '../marketplace/marketplace-tags.service';
+import { parseHttpsUrl } from '../shared/http/parse-https-url';
 import { isBotUserAgent } from '../shared/http/is-bot-user-agent';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -53,6 +54,9 @@ export class AffiliateLinksService {
       });
       if (!product) throw new NotFoundException('Produto não encontrado');
     }
+
+    // Caminho único de criação (controller, bot do Telegram, cupons): sem https o redirect /r/:id devolveria 404.
+    parseHttpsUrl(dto.productUrl);
 
     const marketplace = this.providerRegistry.marketplaceFor(dto.productUrl, dto.marketplace);
     const affiliateTag = await this.marketplaceTags.getDecryptedTag(userId, marketplace);
@@ -129,7 +133,9 @@ export class AffiliateLinksService {
       select: { generatedUrl: true },
     });
 
-    if (!link) {
+    // Só https: defesa em profundidade contra esquema perigoso (javascript:, data:) se um
+    // generatedUrl ruim chegar ao banco; nada é gravado nem redirecionado.
+    if (!link || !/^https:\/\//i.test(link.generatedUrl)) {
       throw new NotFoundException('Link não encontrado');
     }
 

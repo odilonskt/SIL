@@ -31,6 +31,14 @@ export class AmazonProvider implements MarketplaceProvider {
     // Programa Amazon Associates: a tag de afiliado é acrescentada como
     // parâmetro de rastreio oficial da própria Amazon, sem precisar de
     // credenciais de API.
+    // Página de produto vira /dp/ASIN: some o rastreio da recomendação onde o link foi copiado
+    // (pd_rd_*, pf_rd_*, ref_, content-id), que não é do afiliado. Outras páginas (busca, lista) mantêm a URL.
+    const asin = /\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?]|$)/i.exec(url.pathname)?.[1];
+    if (asin) {
+      url.pathname = `/dp/${asin.toUpperCase()}`;
+      url.search = '';
+      url.hash = '';
+    }
     url.searchParams.set('tag', affiliateTag);
 
     return { generatedUrl: url.toString() };
@@ -39,12 +47,12 @@ export class AmazonProvider implements MarketplaceProvider {
   async validateProductUrl(productUrl: string): Promise<ProductData> {
     this.parseUrl(productUrl);
 
-    // A Amazon não expõe dados de produto publicamente sem a Product
-    // Advertising API (PA-API), que exige credenciais de parceiro
-    // aprovado e assinatura AWS Signature V4. Não fazemos scraping como
-    // substituto — registramos a limitação em vez de contornar a proteção.
+    // A Amazon só permite exibir preço e disponibilidade obtidos pela API oficial de
+    // produtos (Requisitos do Programa, cl. 2(b)). A PA-API 5 está sendo substituída
+    // pela Creators API, que pede vendas qualificadas recentes e inscrição no programa.
+    // Não fazemos scraping como substituto — registramos a limitação em vez de contornar.
     throw new NotImplementedException(
-      'Validação de produtos da Amazon requer credenciais da Product Advertising API (PA-API), ainda não configuradas nesta conta',
+      'A prévia de produtos da Amazon ainda não está disponível: depende da API oficial de produtos da Amazon, que exige conta de afiliado aprovada. O link de afiliado continua sendo gerado normalmente',
     );
   }
 

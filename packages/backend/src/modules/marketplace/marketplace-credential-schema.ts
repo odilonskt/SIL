@@ -79,6 +79,13 @@ const OWN_API_FIELDS: Partial<Record<Marketplace, CredentialField[]>> = {
     // Opcional: sem ele o link usa o rastreio 'default' do portal.
     idField('trackingId', 'Tracking ID', false, 64, false),
   ],
+  // tag = ID de afiliado (vai no link). clientId/clientSecret = aplicativo do próprio usuário no Mercado Livre,
+  // opcional: só liga a prévia de produto, que a API do ML exige autenticada.
+  [Marketplace.MERCADO_LIVRE]: [
+    idField('tag', 'ID de afiliado', false, 100),
+    idField('clientId', 'App ID (opcional)', false, 64, false),
+    idField('clientSecret', 'Secret Key (opcional)', true, 128, false),
+  ],
   [Marketplace.EBAY]: [
     idField('clientId', 'Client ID', false, 128),
     idField('clientSecret', 'Client Secret', true, 128),
@@ -103,7 +110,7 @@ const OWN_API_FIELDS: Partial<Record<Marketplace, CredentialField[]>> = {
 
 const COMING_SOON = new Set<Marketplace>([Marketplace.LAZADA]);
 
-const PLAIN = new Set<Marketplace>([Marketplace.MERCADO_LIVRE, Marketplace.AMAZON]);
+const PLAIN = new Set<Marketplace>([Marketplace.AMAZON]);
 
 /** Só a Awin tem verificação remota; as chaves próprias (Shopee, AliExpress, eBay, Rakuten, Etsy, JD) não chamam API ao salvar. */
 export function hasRemoteVerification(marketplace: Marketplace): boolean {
@@ -141,6 +148,10 @@ export function normalizeCredential(marketplace: Marketplace, raw: string): stri
   }
   if (schema.format === 'plain') {
     return checkField(schema.fields[0], raw.trim());
+  }
+  // Cliente antigo manda só a tag do Mercado Livre: vira { tag }.
+  if (marketplace === Marketplace.MERCADO_LIVRE && !raw.trim().startsWith('{')) {
+    raw = JSON.stringify({ tag: raw.trim() });
   }
   let parsed: unknown;
   try {
