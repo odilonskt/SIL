@@ -50,9 +50,9 @@ WORKDIR /app/packages/backend
 
 # O RDS assina com a CA da AWS, que nao vem no Node: sem isso o pg recusa a conexao ("self-signed certificate in
 # certificate chain") e /api/v1/status fica 503 com database down. NODE_EXTRA_CA_CERTS mantem a validacao ligada.
-# Fontes do PNG do canvas (BR-CANV-013): a imagem alpine não traz nenhuma, e sem fonte o texto some do desenho.
-# Inter e Roboto são famílias do editor; DejaVu é o fallback para as outras (Montserrat, Open Sans).
-RUN apk add --no-cache font-inter font-roboto font-dejavu
+# Fontes do PNG do canvas (BR-CANV-013, só OFL): a imagem alpine não traz nenhuma, e sem fonte o texto some do
+# desenho. Inter (OFL, família "Inter Variable") é a do editor; Liberation Sans (OFL) é o fallback das outras famílias.
+RUN apk add --no-cache font-inter font-liberation
 
 RUN wget -qO /etc/ssl/certs/rds-global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
     && test -s /etc/ssl/certs/rds-global-bundle.pem

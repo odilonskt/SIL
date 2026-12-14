@@ -1373,8 +1373,8 @@
     "shortcutAd": "Criar um anúncio",
     "shortcutAdPrompt": "Crie um anúncio para um produto meu",
     "thinking": "Pensando",
-    "quotaLeft": "{remaining} de {limit} mensagens restantes hoje",
-    "quotaEmpty": "Você usou todas as mensagens de hoje. Elas voltam amanhã; enquanto isso, o resto do painel continua disponível.",
+    "quotaLeft": "{remaining} de {limit} mensagens restantes neste mês",
+    "quotaEmpty": "Você chegou ao limite de mensagens por agora. Tente de novo mais tarde; enquanto isso, o resto do painel continua disponível.",
     "errorGeneric": "Não consegui responder agora. Tente de novo em instantes.",
     "retry": "Tentar de novo",
     "stepsTitle": "Passos do assistente",
@@ -1435,9 +1435,9 @@
       "whatsapp": "WhatsApp",
       "discord": "Discord"
     },
-    "quotaLine": "{remaining} de {limit} hoje · renova {when}",
+    "quotaLine": "{remaining} de {limit} neste mês · renova em {when}",
     "quotaLow": "restam poucas",
-    "quotaEmptyWhen": "Você usou todas as mensagens de hoje. Elas renovam {when}; enquanto isso, o resto do painel continua disponível.",
+    "quotaEmptyWhen": "Você usou as mensagens do chat deste mês. Elas renovam em {when}; enquanto isso, o resto do painel continua disponível.",
     "waitNotice": "Muitas mensagens seguidas. Aguarde {seconds} s para enviar de novo.",
     "counterLabel": "Caracteres usados",
     "safetyNote": "Gerado por IA, confira antes de publicar. Nada é enviado sem a sua confirmação.",
@@ -1533,7 +1533,8 @@
     "feedbackComment": "Quer contar mais? (opcional)",
     "feedbackPrivacy": "O texto que você escrever aqui não é enviado a terceiros.",
     "feedbackSend": "Enviar motivo",
-    "feedbackSkip": "Enviar sem motivo"
+    "feedbackSkip": "Enviar sem motivo",
+    "quotaMonthEmpty": "Você usou as mensagens do chat deste mês. Enquanto isso, o resto do painel continua disponível."
   },
   "ChannelSignature": {
     "title": "Marca nas mensagens",

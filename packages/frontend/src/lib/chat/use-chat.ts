@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { getChatClient, type ChatClient } from "./client";
-import { CHAT_MAX_MESSAGE_LENGTH, QUOTA_ERROR_CODE, type ChatFeedback } from "./contract";
+import { CHAT_MAX_MESSAGE_LENGTH, MONTHLY_QUOTA_ERROR_CODE, type ChatFeedback } from "./contract";
 import { chatReducer, initialChatState } from "./reducer";
 
 const MAX_WAIT_MS = 24 * 3_600_000;
@@ -77,7 +77,8 @@ export function useChat(client: ChatClient = getChatClient()) {
 
   const exhausted = state.quota !== null && state.quota.used >= state.quota.limit;
   const trialUsed = state.access?.trial?.used === true;
-  const blocked = exhausted || trialUsed || state.errorCode === QUOTA_ERROR_CODE;
+  // Só a cota mensal bloqueia até renovar; o teto técnico (minuto/dia) vira erro com "tentar de novo".
+  const blocked = exhausted || trialUsed || state.errorCode === MONTHLY_QUOTA_ERROR_CODE;
   const resetsAt = state.quota?.resetsAt;
   // Bloqueado pela cota: relê quando ela renova e quando a aba volta ao foco (plano trocado em outro lugar).
   useEffect(() => {

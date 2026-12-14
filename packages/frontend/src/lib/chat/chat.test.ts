@@ -12,6 +12,7 @@ import {
   chatSourceSchema,
   chatStreamEventSchema,
   FUNNEL_STAGES,
+  MONTHLY_QUOTA_ERROR_CODE,
   QUOTA_ERROR_CODE,
 } from "./contract";
 import { chatReducer, initialChatState, type ChatState } from "./reducer";
@@ -50,12 +51,18 @@ describe("chatReducer", () => {
     expect(sent.status).toBe("thinking");
   });
 
-  it("erro de cota solta o bloqueio quando a cota relida tem espaço, e só então", () => {
-    const blocked = chatReducer(sent, { type: "failed", code: QUOTA_ERROR_CODE });
+  it("cota mensal esgotada solta o bloqueio quando a cota relida tem espaço, e só então", () => {
+    const blocked = chatReducer(sent, { type: "failed", code: MONTHLY_QUOTA_ERROR_CODE });
     const still = chatReducer(blocked, { type: "quota", quota: { limit: 10, used: 10 } });
-    expect(still.errorCode).toBe(QUOTA_ERROR_CODE);
+    expect(still.errorCode).toBe(MONTHLY_QUOTA_ERROR_CODE);
     const freed = chatReducer(blocked, { type: "quota", quota: { limit: 10, used: 0 } });
     expect(freed).toMatchObject({ errorCode: null, status: "idle" });
+  });
+
+  it("teto técnico (CHAT_QUOTA_EXCEEDED) não é liberado pela cota mensal relida", () => {
+    const blocked = chatReducer(sent, { type: "failed", code: QUOTA_ERROR_CODE });
+    const after = chatReducer(blocked, { type: "quota", quota: null });
+    expect(after.errorCode).toBe(QUOTA_ERROR_CODE);
   });
 
   it("junta o stream: passos, texto, ação proposta, fim e cota", () => {
@@ -171,9 +178,9 @@ describe("httpClient (endpoints reais do backend)", () => {
     expect(await first()).toMatchObject({ type: "error", code: "CHAT_BUDGET_EXHAUSTED" });
   });
 
-  it("403 CHAT_MONTHLY_QUOTA (cota mensal do plano) vira erro de cota", async () => {
+  it("403 CHAT_MONTHLY_QUOTA (cota mensal do plano) chega com o código da cota mensal", async () => {
     fetchMock.mockResolvedValue(res(403, { statusCode: 403, code: "CHAT_MONTHLY_QUOTA" }));
-    expect(await first()).toMatchObject({ type: "error", code: QUOTA_ERROR_CODE });
+    expect(await first()).toMatchObject({ type: "error", code: MONTHLY_QUOTA_ERROR_CODE });
   });
 
   it("GET /chatbot/state com falha rejeita (falha não é cota liberada)", async () => {
