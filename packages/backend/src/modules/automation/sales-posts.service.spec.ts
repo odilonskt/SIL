@@ -144,7 +144,11 @@ describe('SalesPostsService', () => {
       const where = prisma.salesPost.findMany.mock.calls[0][0].where;
       expect(where).toEqual({
         userId: 'user-1',
-        targets: { some: { connection: { platform: 'WHATSAPP_ZAPI' } } },
+        targets: {
+          some: {
+            OR: [{ connection: { platform: 'WHATSAPP_ZAPI' } }, { platform: 'WHATSAPP_ZAPI' }],
+          },
+        },
       });
     });
   });

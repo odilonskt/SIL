@@ -271,7 +271,8 @@ export class SalesPostsService {
               targets: {
                 some: {
                   ...(connectionId ? { connectionId } : {}),
-                  ...(platform ? { connection: { platform } } : {}),
+                  // `platform` do alvo cobre a conexão removida (connectionId nulo, #70).
+                  ...(platform ? { OR: [{ connection: { platform } }, { platform }] } : {}),
                 },
               },
             }
