@@ -1,19 +1,25 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PLATFORM_LABEL, type SocialPlatform } from "@/components/automations/types";
 import { formatPrice } from "@/components/products/product-format";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
 import { LiveRegion } from "@/components/ui/live-region";
-import type { ComposeResult } from "@/lib/api";
+import type { ComposeInput, ComposeResult } from "@/lib/api";
 import { safeImageUrl } from "@/lib/image-url";
+
+import { ComposePublish } from "./compose-publish";
 
 interface ComposePreviewProps {
   readonly result: ComposeResult;
+  /** O mesmo pedido que gerou a prévia: publicar e agendar o reenviam com `mode`. */
+  readonly input: ComposeInput;
   readonly onReset: () => void;
 }
 
@@ -23,12 +29,14 @@ function platformName(platform: string): string {
 
 /**
  * Resultado do compose: tudo vem da API (produto oficial, link e texto por canal). A tela não calcula preço,
- * desconto nem limite. Publicar e agendar ficam desabilitados até a issue #208; nada aqui publica.
+ * desconto nem limite. Publicar e agendar reenviam o pedido com `mode` (#208); só depois da confirmação.
  */
-export function ComposePreview({ result, onReset }: ComposePreviewProps) {
+export function ComposePreview({ result, input, onReset }: ComposePreviewProps) {
   const t = useTranslations("Composer");
   const { product, affiliateLink, previews, warnings } = result;
   const image = safeImageUrl(product.imageUrl);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), []);
 
   return (
     <section aria-labelledby="compose-result-heading" className="space-y-6">
@@ -44,7 +52,12 @@ export function ComposePreview({ result, onReset }: ComposePreviewProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle id="compose-result-heading" className="text-lg">
+          <CardTitle
+            id="compose-result-heading"
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-lg focus-visible:outline-none"
+          >
             {t("result.productHeading")}
           </CardTitle>
         </CardHeader>
@@ -79,6 +92,12 @@ export function ComposePreview({ result, onReset }: ComposePreviewProps) {
               <span className="text-muted-foreground">{t("result.affiliateLink")}: </span>
               <span className="text-foreground">{affiliateLink.shortUrl}</span>
             </p>
+            <CopyButton
+              value={affiliateLink.shortUrl}
+              label={t("result.copy")}
+              copiedText={t("result.copied")}
+              failedText={t("result.copyFailed")}
+            />
           </div>
         </CardContent>
       </Card>
@@ -130,22 +149,11 @@ export function ComposePreview({ result, onReset }: ComposePreviewProps) {
       </div>
 
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled aria-describedby="compose-publish-help">
-            {t("publish.now")}
-            <span className="ms-2 text-xs font-normal">({t("publish.soon")})</span>
-          </Button>
-          <Button type="button" variant="outline" disabled aria-describedby="compose-publish-help">
-            {t("publish.schedule")}
-            <span className="ms-2 text-xs font-normal">({t("publish.soon")})</span>
-          </Button>
-          <Button type="button" variant="ghost" onClick={onReset}>
-            {t("result.another")}
-          </Button>
-        </div>
-        <p id="compose-publish-help" className="text-sm text-muted-foreground">
-          {t("publish.help")}
-        </p>
+        <ComposePublish
+          input={input}
+          channelLabels={previews.map((preview) => preview.label)}
+          onReset={onReset}
+        />
         <Link
           href="/automations"
           className="inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline"

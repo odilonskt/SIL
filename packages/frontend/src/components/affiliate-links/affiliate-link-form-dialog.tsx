@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -72,6 +73,8 @@ interface AffiliateLinkFormDialogProps {
   tags: MarketplaceTag[];
   products: ProductOption[];
   onCreated: () => void;
+  /** Sem ID de afiliado: leva direto para a configuração (do #1020). */
+  onConfigureCredentials?: () => void;
 }
 
 export function AffiliateLinkFormDialog({
@@ -80,7 +83,9 @@ export function AffiliateLinkFormDialog({
   tags,
   products,
   onCreated,
+  onConfigureCredentials,
 }: Readonly<AffiliateLinkFormDialogProps>) {
+  const t = useTranslations("AffiliateLinks");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<ProductPreview | null>(null);
@@ -223,8 +228,21 @@ export function AffiliateLinkFormDialog({
 
         {configuredMarketplaces.length === 0 ? (
           <Alert>
-            <AlertDescription>
-              Configure um ID de afiliado acima antes de gerar links.
+            <AlertDescription className="space-y-2">
+              <p>{t("dialog.noTag")}</p>
+              {onConfigureCredentials && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onConfigureCredentials();
+                  }}
+                >
+                  {t("dialog.noTagCta")}
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         ) : (
