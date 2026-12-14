@@ -41,7 +41,7 @@ describe('mensagens de credencial que falta (#926)', () => {
 
   it('loja de ID simples pede o ID de afiliado', () => {
     expect(missingAffiliateTagMessage(Marketplace.MERCADO_LIVRE)).toBe(
-      'Para gerar links da loja Mercado Livre, cadastre seu ID de afiliado em Credenciais.',
+      'Para usar a loja Mercado Livre, cadastre suas chaves em Credenciais.',
     );
   });
 
