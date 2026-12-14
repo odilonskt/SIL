@@ -19,6 +19,7 @@ import { applyBodyParsers } from '../src/config/canvas-body-parser';
 import { sealToken } from '../src/modules/auth/utils/cookie-token-crypto';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
 import { PrismaService } from '../src/modules/shared/prisma/prisma.service';
+import { resetThrottle } from './helpers/reset-throttle';
 
 process.env.NODE_ENV = 'test';
 // O .env local pode não ter estas (a validação de env roda ao importar o AppModule): valores só de teste.
@@ -42,6 +43,7 @@ describe('Canvas designs (e2e)', () => {
   let freePlanId: string | null = null;
 
   beforeAll(async () => {
+    await resetThrottle();
     const { AppModule } = await import('../src/app.module');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication({ bodyParser: false });

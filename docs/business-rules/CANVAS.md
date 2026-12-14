@@ -71,12 +71,12 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-006 — `aiGenerated` por camada
 
-- **Domínio:** Canvas · **Tipo:** transparência · **Status:** parcial: contrato implementado (#862);
-  forçado na IA planejado (#870) · **Prioridade:** P1
+- **Domínio:** Canvas · **Tipo:** transparência · **Status:** implementada (#862 contrato, #870 IA) · **Prioridade:** P1
 - **Descrição:** `aiGenerated` é obrigatório em cada camada; o servidor força `true` em toda camada gerada por IA,
-  ignorando o que o modelo de linguagem devolver.
-- **Onde no código:** `dto/canvas-layer.dto.ts`; forçado em `canvas-ai.service.ts` (#870).
-- **Teste:** `canvas-document.validator.spec.ts` (sem o campo → 400); `canvas-ai.service.spec.ts`.
+  ignorando o que o modelo de linguagem devolver (e recusa a saída em que o modelo tenta mandar `aiGenerated`, `id`,
+  `zIndex`, `rotation` ou `opacity`).
+- **Onde no código:** `dto/canvas-layer.dto.ts`; forçado em `utils/canvas-ai-layers.ts` (`buildDocumentFromAiOutput`), usado por `canvas-ai.service.ts`.
+- **Teste:** `canvas-document.validator.spec.ts` (sem o campo → 400); `canvas-ai-layers.spec.ts`; `canvas-ai.service.spec.ts`.
 
 ### BR-CANV-007 — Propriedade desconhecida é recusada
 
@@ -88,11 +88,16 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-008 — Saída da IA passa pelo mesmo DTO; IA não cria imagem nem logo
 
-- **Domínio:** Canvas · **Tipo:** segurança (prompt injection) · **Status:** planejada (#870) · **Prioridade:** P0
-- **Descrição:** o JSON devolvido pela IA é validado pelo mesmo DTO do documento (uma nova tentativa se inválido). A IA
-  só cria camadas `text` e `price_badge`.
-- **Onde no código:** `canvas-ai.service.ts`.
-- **Teste:** `canvas-ai.service.spec.ts` (saída com `image`/`logo`, com `url` ou inválida duas vezes → erro).
+- **Domínio:** Canvas · **Tipo:** segurança (prompt injection) · **Status:** implementada (#870) · **Prioridade:** P0
+- **Descrição:** o JSON devolvido pela IA é validado pelo mesmo DTO do documento (`parseCanvasDocument`), com uma
+  nova tentativa se inválido (no máximo 2 chamadas por variação, nunca configurável). A IA só cria camadas `text` e
+  `price_badge`; qualquer propriedade fora da lista do tipo (`url`, `src`, `uploadId`...) reprova a saída em vez de
+  ser descartada em silêncio. Texto com link, preço ou desconto escritos à mão (`R$`, `99,90`, `50%`) ou variável
+  desconhecida também reprova: o preço só aparece pela variável `{{preco}}` (BR-CANV-005). Ao modelo só vão nome e
+  descrição do produto, sanitizados e delimitados como dado em `<produto>`, sem preço, link ou dado do usuário.
+  Se nenhuma variação passar: 400 `Não foi possível gerar nenhuma variação válida`; o documento inválido nunca sai. Se a cota ou o provedor falharem no meio de um pedido com várias variações, as já geradas (e cobradas) são devolvidas; o erro só sobe quando não há nenhuma. As variações são geradas em sequência, de propósito: limita o custo por requisição.
+- **Onde no código:** `canvas-ai.service.ts`, `utils/canvas-ai-layers.ts`, `canvas-ai.provider.ts` (única saída para o Gemini).
+- **Teste:** `canvas-ai-layers.spec.ts`, `canvas-ai.service.spec.ts` (saída com `image`/`logo`, com `url` ou inválida duas vezes → erro); `canvas-ai.provider.spec.ts`.
 
 ### BR-CANV-009 — Arte e modelo pertencem ao usuário
 
@@ -115,22 +120,21 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 - **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** implementada (#864) · **Prioridade:** P1
 - **Descrição:** coluna opcional `Plan.maxCanvasDesigns` (`null` = sem limite), lida por `PlanAccessService`. Modelos não
-  contam; usar um modelo conta como arte nova. **Valor por plano: a definir pelo dono (Odilon); não há número aqui.**
+  contam; usar um modelo conta como arte nova. Valores no seed (`prisma/seed.ts`, mapa em `prisma/plan-quotas.ts`), **confirmados pelo dono em 2026-12-14**: FREE 3; STARTER 20; PRO 100; BUSINESS 500; GRUPOS_START 20; GRUPOS_PLUS 50; GRUPOS_PRO 100; ENTERPRISE e GRUPOS_MASTER ilimitado.
 - **Onde no código:** `shared/plan-access/plan-access.service.ts`, `canvas-designs.service.ts`.
 - **Teste:** `canvas-designs.service.spec.ts` (limite atingido → 403 com `code` `CANVAS_PLAN_LIMIT`); `plan-access.service.spec.ts`; `test/canvas.e2e-spec.ts` (corrida: 1x201 + 1x403).
 
-### BR-CANV-012 — Sugestão de IA na mesma cota da IA de texto
+### BR-CANV-012 — Sugestão de IA do canvas com cota própria
 
-- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#870) · **Prioridade:** P1
-- **Descrição:** `POST /canvas/ai/suggest` chama `assertCanGenerateAi` antes e `recordAiGeneration` depois, na cota
-  mensal compartilhada com BR-CONT-002.
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** implementada (#870): cota em `PlanAccessService` e chamada no endpoint · **Prioridade:** P1
+- **Descrição:** por decisão do dono em 2026-12-14, a sugestão de IA do canvas tem cota mensal própria (`Plan.maxCanvasAiSuggestionsPerMonth`, nulo = ilimitado, 0 = recusa), separada da IA de texto (BR-CONT-002); renova dia 1 (UTC), 403 `CANVAS_AI_QUOTA`. `POST /canvas/ai/suggest` chama `assertCanSuggestCanvasAi` antes do modelo e `recordCanvasAiSuggestion` só em sucesso (ao menos uma variação válida devolvida): **um pedido consome uma sugestão, qualquer que seja o número de variações (1 a 3)**; erro do provedor sem resultado, ou nenhuma variação válida, não consome. Os dois métodos devem rodar na MESMA `$transaction`: o lock advisory (`pg_advisory_xact_lock`) só vale dentro dela; fora dela, duas requisições com uma vaga restante podem passar. A transação fica aberta durante as chamadas ao modelo (timeout de 150 s, `CANVAS_AI_TRANSACTION_TIMEOUT_MS`); o limite por minuto da rota (10) e o throttler global protegem o pool de conexões. Valores (seed): FREE 0; STARTER 40; PRO 150; BUSINESS 500; ENTERPRISE 1500; GRUPOS_START 80; GRUPOS_PLUS 120; GRUPOS_PRO 150; GRUPOS_MASTER 300.
 - **Onde no código:** `canvas-ai.service.ts`, `content/ai-content.service.ts`.
-- **Teste:** `canvas-ai.service.spec.ts` (cota esgotada → 403 sem chamar o modelo).
+- **Teste:** `plan-access.service.spec.ts` (limite exato, 0, nulo, virada de mês, ordem assert → record); `canvas-ai.service.spec.ts` (cota esgotada → 403 sem chamar o modelo, assert e record na mesma transação, só sucesso consome); `test/canvas-ai.e2e-spec.ts` (403 `CANVAS_AI_QUOTA`, 0 recusa, nulo ilimitado, corrida com uma vaga = 1 sucesso + 1 403).
 
 ### BR-CANV-013 — Exportação em PNG
 
-- **Domínio:** Canvas · **Tipo:** técnica · **Status:** planejada (#872) · **Prioridade:** P1
-- **Descrição:** exportação em fila, na dimensão do formato, PNG de até 8 MB; imagens só do armazenamento do SIL; fontes
-  locais com licença OFL. Sem limite por plano por enquanto, só rate limit.
-- **Onde no código:** `canvas-export.processor.ts`, `canvas-export.service.ts`.
-- **Teste:** `canvas-export.service.spec.ts`; e2e (PNG com as dimensões do formato).
+- **Domínio:** Canvas · **Tipo:** técnica · **Status:** parcial (#872): fila, API e ciclo de vida implementados; o desenho do PNG depende de biblioteca ainda não instalada · **Prioridade:** P1
+- **Descrição:** `POST /canvas/designs/:id/export` cria um pedido (202) e enfileira (BullMQ, 1 job por vez por processo, 2 tentativas); se já há pedido recente em andamento da mesma arte, devolve o mesmo (200). Teto de 3 pedidos em andamento por usuário (429 `CANVAS_EXPORT_BUSY`). Só arte do próprio usuário (modelo não exporta; outro usuário = 404). O worker relê tudo do banco escopado pelo dono do pedido: arte, documento revalidado e imagens (só do armazenamento do SIL, nunca URL). PNG na dimensão do formato, de até 8 MB. `GET /canvas/exports/:id` devolve `queued`, `processing`, `done` (com `url` assinada e `expiresAt`), `failed` (com `errorCode` fixo, nunca a mensagem do erro) ou `expired`. O PNG e o link valem 10 minutos; depois o arquivo é apagado. Pedido sem andamento há mais de 5 minutos vira `failed` (`CANVAS_EXPORT_TIMEOUT`). O link usa assinatura com prefixo de domínio (um link de upload nunca vale como link de exportação). Fontes locais com licença OFL. Sem limite por plano por enquanto, só rate limit.
+- **Desenho:** `napi-canvas-renderer.ts` (`@napi-rs/canvas`): fundo branco, camadas por `zIndex`, imagem (cover) e logo (contain) só a partir dos bytes do próprio usuário (nunca URL), texto com quebra por palavra e selo de preço que encolhe a fonte para caber. Fontes OFL lidas de `canvas/fonts/` (copiadas no build; o nome do arquivo começa pela família, ex. `OpenSans-Bold.ttf`; só famílias de `CANVAS_FONTS`). A biblioteca nativa é carregada no primeiro desenho: se não carregar na plataforma, o pedido termina em `CANVAS_RENDERER_UNAVAILABLE` e a API sobe normalmente; **enquanto os arquivos de fonte não entram no repositório, o texto sai na fonte padrão do sistema**.
+- **Onde no código:** `canvas-exports.service.ts`, `canvas-export.processor.ts`, `canvas-export-queue.service.ts`, `canvas-exports.controller.ts`, `canvas-renderer.ts`, `utils/canvas-export-link.util.ts`.
+- **Teste:** `canvas-exports.service.spec.ts`, `canvas-export.processor.spec.ts`, `canvas-export-link.util.spec.ts`; e2e `canvas-export.e2e-spec.ts` (fila simulada em processo).

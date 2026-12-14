@@ -2,6 +2,10 @@ import { CHAT_TOOLS } from '../contract';
 import type { ChatTool } from './chat-tool';
 import { createGerarAnuncioTool, type AdDraftPort } from './gerar-anuncio.tool';
 import { createListarMeusProdutosTool, type MyProductsPort } from './listar-meus-produtos.tool';
+import {
+  createOfertasDosMonitoresTool,
+  type MonitorOffersPort,
+} from './ofertas-dos-monitores.tool';
 import { createListarRascunhosTool, type DraftsPort } from './listar-rascunhos.tool';
 import { createPesquisarProdutoTool, type ProductSearchPort } from './pesquisar-produto.tool';
 import { ChatToolRegistry } from './tool-registry';
@@ -12,6 +16,7 @@ export interface DefaultChatToolDeps {
   clicks: ClicksByCategoryPort;
   drafts: DraftsPort;
   myProducts: MyProductsPort;
+  monitorOffers: MonitorOffersPort;
   adDrafts: AdDraftPort;
 }
 
@@ -23,6 +28,7 @@ export function createDefaultChatTools(deps: DefaultChatToolDeps): ChatTool[] {
   return [
     createPesquisarProdutoTool(deps.productSearch),
     createTendenciasMercadoTool(deps.clicks),
+    createOfertasDosMonitoresTool(deps.monitorOffers),
     createListarRascunhosTool(deps.drafts),
     createListarMeusProdutosTool(deps.myProducts),
     createGerarAnuncioTool(deps.adDrafts),

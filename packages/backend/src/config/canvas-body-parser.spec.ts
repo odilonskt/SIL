@@ -3,7 +3,11 @@ import { Test } from '@nestjs/testing';
 import { createHash } from 'crypto';
 import request from 'supertest';
 import { CANVAS_MAX_DOCUMENT_BYTES } from '../modules/canvas/canvas.constants';
-import { applyBodyParsers, CANVAS_BODY_LIMIT_BYTES } from './canvas-body-parser';
+import {
+  applyBodyParsers,
+  CANVAS_BODY_LIMIT_BYTES,
+  INVALID_JSON_MESSAGE,
+} from './canvas-body-parser';
 
 const DEFAULT_LIMIT_BYTES = 100 * 1024;
 
@@ -54,6 +58,31 @@ describe('applyBodyParsers', () => {
 
   it('o limite do canvas é o documento máximo mais a folga do envelope', () => {
     expect(CANVAS_BODY_LIMIT_BYTES).toBeGreaterThan(CANVAS_MAX_DOCUMENT_BYTES);
+  });
+
+  describe('JSON malformado', () => {
+    it.each(['/api/v1/webhook', '/api/v1/canvas/designs'])(
+      '%s responde 400 com texto próprio, sem repetir o corpo',
+      async (path) => {
+        const res = await http()
+          .post(path)
+          .set('Content-Type', 'application/json')
+          .send('{"senha":"abc\u0001def"');
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe(INVALID_JSON_MESSAGE);
+        expect(JSON.stringify(res.body)).not.toContain('senha');
+      },
+    );
+
+    it('canvas aninhado demais mantém a mensagem própria', async () => {
+      const deep = `{"document":${'['.repeat(5000)}${']'.repeat(5000)}}`;
+      const res = await http()
+        .post('/api/v1/canvas/designs')
+        .set('Content-Type', 'application/json')
+        .send(deep);
+      expect(res.status).toBe(400);
+      expect(res.body.message).not.toBe(INVALID_JSON_MESSAGE);
+    });
   });
 
   describe('charset no prefixo do canvas', () => {

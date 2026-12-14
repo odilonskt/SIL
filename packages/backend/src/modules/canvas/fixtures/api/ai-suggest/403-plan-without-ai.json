@@ -8,9 +8,9 @@
       "variations": 2
     }
   },
-  "status": 429,
+  "status": 403,
   "body": {
-    "statusCode": 429,
-    "message": "Muitas gerações por IA em pouco tempo. Aguarde um minuto."
+    "code": "CANVAS_AI_QUOTA",
+    "message": "Seu plano não inclui sugestões de IA no canvas. A cota renova dia 1 (01/01/2027)."
   }
 }

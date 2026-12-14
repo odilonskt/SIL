@@ -11,18 +11,18 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { isChatDemo } from "@/lib/chat/client";
+import { isChatDemo, isChatEnabled } from "@/lib/chat/client";
 
 import { ChatWindow } from "./chat-window";
 
 /**
- * Botão flutuante que abre o chat com 1 clique. Só aparece em modo demo (NEXT_PUBLIC_CHAT_MODE=demo)
- * até existir o endpoint real. (#855) trocar a condição por um flag do servidor.
+ * Botão flutuante que abre o chat com 1 clique. Aparece em modo demo (NEXT_PUBLIC_CHAT_MODE=demo) ou com o
+ * chat real ligado (NEXT_PUBLIC_CHATBOT_ENABLED=true, par do CHATBOT_ENABLED do backend). (#855) trocar por um flag do servidor.
  */
 export function ChatLauncher() {
   const t = useTranslations("Chat");
   const locale = useLocale();
-  if (!isChatDemo()) {
+  if (!isChatDemo() && !isChatEnabled()) {
     return null;
   }
   return (

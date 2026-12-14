@@ -379,7 +379,7 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
 | BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (transporte SSE: #855) | P3 | sim |
 | BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
-| BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
+| BR-CHAT-008 | Cota mensal de chat por plano, renova dia 1 (valores no seed) | implementada (ligação ao guard no PR3) | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:776` (`assertCanChatThisMonth`), `:790` (`reserveChatMessage`); teste `plan-access.service.spec.ts` | P3 | sim |
 | BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa; no máx. 3 chamadas a ferramentas externas por execução (constante, sem env) | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |
 | BR-CHAT-010 | Histórico no servidor, 404 em conversa alheia | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
 | BR-CHAT-011 | Cota técnica por usuário que falha fechada; trava por conversa | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
@@ -391,8 +391,8 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
-| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | implementada no backend (elegibilidade por plano aberta) | `modules/chatbot/trial/` | P3 | |
-| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | implementada no backend; front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
+| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | parcial (será substituído pela cota do FREE no PR3; o teste único segue ativo) | `modules/chatbot/trial/` | P3 | |
+| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | parcial (substituição planejada no PR3); front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
 
 ## Canvas ([CANVAS.md](CANVAS.md))
 
@@ -405,18 +405,18 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 | BR-CANV-003 | Documento até 256 KB (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
 | BR-CANV-004 | Imagem e logo só por `uploadId` do usuário (#862/#866) | implementada | `canvas/dto/canvas-layer.dto.ts`, `canvas/canvas-uploads.service.ts` | P0 | sim |
 | BR-CANV-005 | Variáveis do modelo só com dado real do produto (#874) | implementada | `canvas/utils/resolve-template-variables.ts` | P0 | |
-| BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | parcial | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
+| BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | implementada | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
 | BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
-| BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | planejada | `canvas/canvas-ai.service.ts` | P0 | |
+| BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | implementada | `canvas/canvas-ai.service.ts` | P0 | |
 | BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | implementada | `canvas/canvas-designs.service.ts` | P0 | |
 | BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada, teto de 200 por usuário (#866) | implementada | `canvas/canvas-uploads.service.ts` | P0 | |
-| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
-| BR-CANV-012 | Sugestão de IA na cota mensal da IA de texto (#870) | planejada | `canvas/canvas-ai.service.ts` | P1 | |
-| BR-CANV-013 | Exportação PNG em fila (#872) | planejada | `canvas/canvas-export.service.ts` | P1 | |
+| BR-CANV-011 | Limite de artes por plano (#864); valores no seed confirmados pelo dono em 2026-12-14 | implementada | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:746` (`assertCanCreateCanvasDesign`) | P1 | |
+| BR-CANV-012 | Sugestão de IA do canvas com cota própria (decisão do dono, 2026-12-14) (#870) | implementada | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:803` (`assertCanSuggestCanvasAi`) e `canvas/canvas-ai.service.ts` | P1 | |
+| BR-CANV-013 | Exportação PNG em fila (#872) | implementada | `canvas/canvas-exports.service.ts` | P1 | |
 | BR-CANV-014 | Modelos são cópias do usuário (404), teto de 100 por usuário (#874) | implementada | `canvas/canvas-templates.service.ts` | P1 | |
 | BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
-| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | implementada no backend (elegibilidade por plano aberta) | `modules/chatbot/trial/` | P3 | |
-| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | implementada no backend; front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
+| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | parcial (será substituído pela cota do FREE no PR3; o teste único segue ativo) | `modules/chatbot/trial/` | P3 | |
+| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | parcial (substituição planejada no PR3); front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |

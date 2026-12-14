@@ -57,7 +57,7 @@ describe('ChatbotModule', () => {
       {} as never,
       {} as never,
     );
-    expect(registry.size).toBe(6);
+    expect(registry.size).toBe(7);
     const search = registry.get('pesquisar_produto');
     const trends = registry.get('tendencias_mercado');
     expect(search?.params).toBe(CHAT_TOOLS.pesquisar_produto.params);
@@ -66,6 +66,7 @@ describe('ChatbotModule', () => {
     expect(registry.declarations().map((d) => d.name)).toEqual([
       'pesquisar_produto',
       'tendencias_mercado',
+      'ofertas_dos_monitores',
       'listar_rascunhos',
       'listar_meus_produtos',
       'gerar_anuncio',
