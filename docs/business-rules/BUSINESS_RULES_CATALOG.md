@@ -363,13 +363,20 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
 | BR-CHAT-001 | Forma da mensagem e limite técnico de tamanho | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `chat-limits.ts` | P3 | sim |
-| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-003 | `userId` só da sessão | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
-| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
+| BR-CHAT-003 | `userId` só da sessão | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
+| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (confirmação e persistência: #886) | P3 | sim |
 | BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
-| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts` | P3 | sim |
-| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts` | P3 | sim |
+| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (transporte SSE: #855) | P3 | sim |
+| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
 | BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
+| BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa; no máx. 3 chamadas a ferramentas externas por execução (constante, sem env) | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |
+| BR-CHAT-010 | Histórico no servidor, 404 em conversa alheia | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-011 | Cota técnica por usuário que falha fechada; trava por conversa | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-012 | Retenção de conversas e exclusão | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-013 | Flag `CHATBOT_ENABLED` e logs sem conteúdo | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-014 | Pesquisa de produto oficial e tendências só do usuário | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
+| BR-CHAT-015 | Resultado externo é dado; resposta com fonte do servidor | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
 
 ## Canvas ([CANVAS.md](CANVAS.md))
 
@@ -377,16 +384,17 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
-| BR-CANV-001 | Formatos fechados; largura e altura vêm do formato (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | |
-| BR-CANV-002 | Tipos de camada e até 30 camadas (#862) | implementada | `canvas/canvas.constants.ts` | P0 | |
-| BR-CANV-003 | Documento até 256 KB (#862) | implementada | `canvas/canvas.constants.ts` | P0 | |
-| BR-CANV-004 | Imagem e logo só por `uploadId` do usuário (#862/#866) | parcial | `canvas/dto/canvas-layer.dto.ts` | P0 | sim |
-| BR-CANV-005 | Variáveis do modelo só com dado real do produto (#874) | planejada | `canvas/utils/resolve-template-variables.ts` | P0 | |
+| BR-CANV-001 | Formatos fechados; largura e altura vêm do formato (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-002 | Tipos de camada e até 30 camadas (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-003 | Documento até 256 KB (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-004 | Imagem e logo só por `uploadId` do usuário (#862/#866) | implementada | `canvas/dto/canvas-layer.dto.ts`, `canvas/canvas-uploads.service.ts` | P0 | sim |
+| BR-CANV-005 | Variáveis do modelo só com dado real do produto (#874) | implementada | `canvas/utils/resolve-template-variables.ts` | P0 | |
 | BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | parcial | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
-| BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | |
+| BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
 | BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | planejada | `canvas/canvas-ai.service.ts` | P0 | |
-| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | planejada | `canvas/canvas-designs.service.ts` | P0 | |
-| BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada (#866) | planejada | `canvas/canvas-uploads.service.ts` | P0 | |
-| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | planejada | `shared/plan-access/plan-access.service.ts` | P1 | |
+| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | implementada | `canvas/canvas-designs.service.ts` | P0 | |
+| BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada, teto de 200 por usuário (#866) | implementada | `canvas/canvas-uploads.service.ts` | P0 | |
+| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
 | BR-CANV-012 | Sugestão de IA na cota mensal da IA de texto (#870) | planejada | `canvas/canvas-ai.service.ts` | P1 | |
 | BR-CANV-013 | Exportação PNG em fila (#872) | planejada | `canvas/canvas-export.service.ts` | P1 | |
+| BR-CANV-014 | Modelos são cópias do usuário (404), teto de 100 por usuário (#874) | implementada | `canvas/canvas-templates.service.ts` | P1 | |
