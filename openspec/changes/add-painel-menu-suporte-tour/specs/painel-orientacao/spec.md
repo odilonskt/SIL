@@ -3,9 +3,7 @@
 ### Requirement: Menu do painel agrupado na ordem de uso
 O menu lateral do painel SHALL mostrar os itens em grupos, nesta ordem: Início, Encontrar ofertas, Divulgar,
 Automatizar, Resultados, Conta e Ajuda. Um item restrito a um papel SHALL ficar escondido do menu para quem não tem o
-papel. Esconder o item não protege nada: os dados SHALL continuar protegidos pela API, que checa o papel no servidor.
-Hoje a página `/users` em si abre para qualquer usuário logado: a API de listagem aceita ADMIN e SUPPORT e recusa
-USER com 403, e a tela só pede a lista para ADMIN. Bloquear a página para quem não é ADMIN fica como tarefa pendente.
+papel.
 
 #### Scenario: Ordem dos grupos
 - **WHEN** um USER abre qualquer tela do painel
@@ -15,8 +13,13 @@ USER com 403, e a tela só pede a lista para ADMIN. Bloquear a página para quem
 - **WHEN** um USER abre o painel
 - **THEN** o item Usuários não aparece no menu
 
-#### Scenario: Dados de ADMIN protegidos pela API
-- **WHEN** um USER chama a API de usuários
+### Requirement: Esconder o item do menu não substitui a checagem do servidor
+Os dados de uma área restrita SHALL continuar protegidos pela API, que checa o papel no servidor. A API de listagem de
+usuários aceita ADMIN e SUPPORT e recusa USER. Hoje a página `/users` abre para qualquer usuário logado e só carrega a
+lista para ADMIN; bloquear a página para quem não é ADMIN é tarefa pendente.
+
+#### Scenario: USER não lista usuários pela API
+- **WHEN** um USER chama a API de listagem de usuários
 - **THEN** a resposta é 403
 
 ### Requirement: Suporte dentro do painel
