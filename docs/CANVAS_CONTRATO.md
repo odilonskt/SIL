@@ -8,53 +8,53 @@ validadores de classe, então os dois caminhos não divergem).
 
 ## Documento
 
-| Campo | Tipo | Regra |
-|---|---|---|
-| version | inteiro | somente `1` |
-| format | texto | `feed`, `stories` ou `status` |
-| width | inteiro | obrigatório; igual ao do formato (feed 1080, stories 1080, status 1080) |
-| height | inteiro | obrigatório; igual ao do formato (feed 1080, stories 1920, status 1920) |
-| layers | lista | 0 a 30 camadas; `id` único no documento |
+| Campo   | Tipo    | Regra                                                                   |
+| ------- | ------- | ----------------------------------------------------------------------- |
+| version | inteiro | somente `1`                                                             |
+| format  | texto   | `feed`, `stories` ou `status`                                           |
+| width   | inteiro | obrigatório; igual ao do formato (feed 1080, stories 1080, status 1080) |
+| height  | inteiro | obrigatório; igual ao do formato (feed 1080, stories 1920, status 1920) |
+| layers  | lista   | 0 a 30 camadas; `id` único no documento                                 |
 
 Documento inteiro: no máximo 256 KB (JSON em UTF-8). Acima disso: 400 com `code: CANVAS_DOCUMENT_TOO_LARGE`.
 Propriedade desconhecida em qualquer nível: 400.
 
 ## Camada (base, todas)
 
-| Campo | Tipo | Faixa |
-|---|---|---|
-| id | texto | `^[A-Za-z0-9_-]{1,36}$`, nunca um nome de `Object.prototype` (`constructor`, `toString`...) nem começado por `__` |
-| type | texto | `image`, `logo`, `text`, `price_badge` (outro valor: 400) |
-| x, y | inteiro | -3840 a 3840 |
-| width, height | inteiro | 1 a 3840 |
-| rotation | número | -360 a 360 |
-| opacity | número | 0 a 1 |
-| zIndex | inteiro | 0 a 999 |
-| aiGenerated | booleano | obrigatório |
+| Campo         | Tipo     | Faixa                                                                                                             |
+| ------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| id            | texto    | `^[A-Za-z0-9_-]{1,36}$`, nunca um nome de `Object.prototype` (`constructor`, `toString`...) nem começado por `__` |
+| type          | texto    | `image`, `logo`, `text`, `price_badge` (outro valor: 400)                                                         |
+| x, y          | inteiro  | -3840 a 3840                                                                                                      |
+| width, height | inteiro  | 1 a 3840                                                                                                          |
+| rotation      | número   | -360 a 360                                                                                                        |
+| opacity       | número   | 0 a 1                                                                                                             |
+| zIndex        | inteiro  | 0 a 999                                                                                                           |
+| aiGenerated   | booleano | obrigatório                                                                                                       |
 
 ### image e logo
 
-| Campo | Tipo | Regra |
-|---|---|---|
+| Campo    | Tipo | Regra                                                                             |
+| -------- | ---- | --------------------------------------------------------------------------------- |
 | uploadId | UUID | único campo de origem. `url`, `src`, `base64` são propriedades desconhecidas: 400 |
 
 ### text
 
-| Campo | Tipo | Regra |
-|---|---|---|
-| text | texto | 1 a 280 caracteres, texto puro (ver "Texto puro"); `\n` é permitido |
-| fontFamily | texto | Inter, Roboto, Montserrat, Open Sans |
-| fontSize | inteiro | 8 a 400 |
-| color | texto | `#RRGGBB` |
-| align | texto | left, center, right |
+| Campo      | Tipo    | Regra                                                               |
+| ---------- | ------- | ------------------------------------------------------------------- |
+| text       | texto   | 1 a 280 caracteres, texto puro (ver "Texto puro"); `\n` é permitido |
+| fontFamily | texto   | Inter, Roboto, Montserrat, Open Sans                                |
+| fontSize   | inteiro | 8 a 400                                                             |
+| color      | texto   | `#RRGGBB`                                                           |
+| align      | texto   | left, center, right                                                 |
 
 ### price_badge
 
-| Campo | Tipo | Regra |
-|---|---|---|
-| text | texto | 1 a 40 caracteres, texto puro, uma linha (sem `\n`) |
-| backgroundColor, textColor | texto | `#RRGGBB` |
-| fontFamily, fontSize | | como no `text` (decisão: o selo é texto desenhado, então segue as mesmas faixas; a confirmar) |
+| Campo                      | Tipo  | Regra                                                                                         |
+| -------------------------- | ----- | --------------------------------------------------------------------------------------------- |
+| text                       | texto | 1 a 40 caracteres, texto puro, uma linha (sem `\n`)                                           |
+| backgroundColor, textColor | texto | `#RRGGBB`                                                                                     |
+| fontFamily, fontSize       |       | como no `text` (decisão: o selo é texto desenhado, então segue as mesmas faixas; a confirmar) |
 
 ## Variáveis
 
@@ -67,6 +67,7 @@ O texto é puro: nunca é HTML nem Markdown, o front o desenha como texto. São 
 caracteres de controle (inclusive tab e CR), DEL e C1, soft hyphen, zero-width (U+200B, U+200C, U+200E, U+200F),
 separadores de linha e parágrafo, controles bidi e invisíveis (U+2028 a U+202E, U+2060 a U+206F), BOM (U+FEFF),
 surrogate solto (o `jsonb` do Postgres o recusa) e texto só com espaços. Decisões:
+
 - `\n` é permitido no `text` (quebra de linha), não no `price_badge` (uma linha).
 - U+200D (ZWJ) e U+FE0F ficam permitidos só dentro de emoji composto (ZWJ entre dois caracteres não ASCII);
   ZWJ solto é recusado.
@@ -276,25 +277,25 @@ Status:
 
 ## Exemplos inválidos (todos viram 400, `code: CANVAS_DOCUMENT_INVALID` salvo indicação)
 
-| Regra | Exemplo | Erro esperado |
-|---|---|---|
-| Formato fora da lista | `"format": "banner"` | 400, regra `isIn` em `format` |
-| Largura errada | `"format": "feed", "width": 1920` | 400, `canvasDimensionMatchesFormat` em `width` |
-| Mais de 30 camadas | 31 itens em `layers` | 400, `arrayMaxSize` em `layers` |
-| Mais de 256 KB | documento de 300 KB | 400, `CANVAS_DOCUMENT_TOO_LARGE` |
-| Origem por URL | `{"type":"image","url":"https://x.com/a.png", ...}` | 400, `whitelistValidation` em `layers.0.*` (o nome da propriedade desconhecida não volta na resposta) |
-| Chave de protótipo | `"__proto__"`, `"constructor"` ou `"prototype"` em qualquer nível | 400, `details: []` |
-| Texto com controle ou zero-width | `"text": "a<U+200B>b"` | 400, `canvasPlainText` |
-| Número não finito, ou como texto | `NaN`, `Infinity`, `"100"` | 400, `isInt` ou `isNumber` |
-| Estrutura fora do orçamento | 1 milhão de camadas, aninhamento fundo, referência circular | 400, `details: []` |
-| Origem por base64 ou src | `"base64": "AAAA"` ou `"src": "..."` | 400, idem |
-| uploadId inválido | `"uploadId": "123"` | 400, `isUuid` |
-| Sem aiGenerated | camada sem o campo, ou `"aiGenerated": "false"` | 400, `isBoolean` |
-| Tipo desconhecido | `"type": "video"` | 400, `isIn` em `layers.N.type` |
-| Propriedade extra | `"extra": 1` na raiz ou na camada | 400, `whitelistValidation` |
-| Cor inválida | `"color": "red"` | 400, `matches` |
-| Fonte fora da lista | `"fontFamily": "Comic Sans"` | 400, `isIn` |
-| id duplicado | duas camadas com o mesmo `id` | 400, `canvasUniqueLayerIds` em `layers` |
+| Regra                            | Exemplo                                                           | Erro esperado                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Formato fora da lista            | `"format": "banner"`                                              | 400, regra `isIn` em `format`                                                                         |
+| Largura errada                   | `"format": "feed", "width": 1920`                                 | 400, `canvasDimensionMatchesFormat` em `width`                                                        |
+| Mais de 30 camadas               | 31 itens em `layers`                                              | 400, `arrayMaxSize` em `layers`                                                                       |
+| Mais de 256 KB                   | documento de 300 KB                                               | 400, `CANVAS_DOCUMENT_TOO_LARGE`                                                                      |
+| Origem por URL                   | `{"type":"image","url":"https://x.com/a.png", ...}`               | 400, `whitelistValidation` em `layers.0.*` (o nome da propriedade desconhecida não volta na resposta) |
+| Chave de protótipo               | `"__proto__"`, `"constructor"` ou `"prototype"` em qualquer nível | 400, `details: []`                                                                                    |
+| Texto com controle ou zero-width | `"text": "a<U+200B>b"`                                            | 400, `canvasPlainText`                                                                                |
+| Número não finito, ou como texto | `NaN`, `Infinity`, `"100"`                                        | 400, `isInt` ou `isNumber`                                                                            |
+| Estrutura fora do orçamento      | 1 milhão de camadas, aninhamento fundo, referência circular       | 400, `details: []`                                                                                    |
+| Origem por base64 ou src         | `"base64": "AAAA"` ou `"src": "..."`                              | 400, idem                                                                                             |
+| uploadId inválido                | `"uploadId": "123"`                                               | 400, `isUuid`                                                                                         |
+| Sem aiGenerated                  | camada sem o campo, ou `"aiGenerated": "false"`                   | 400, `isBoolean`                                                                                      |
+| Tipo desconhecido                | `"type": "video"`                                                 | 400, `isIn` em `layers.N.type`                                                                        |
+| Propriedade extra                | `"extra": 1` na raiz ou na camada                                 | 400, `whitelistValidation`                                                                            |
+| Cor inválida                     | `"color": "red"`                                                  | 400, `matches`                                                                                        |
+| Fonte fora da lista              | `"fontFamily": "Comic Sans"`                                      | 400, `isIn`                                                                                           |
+| id duplicado                     | duas camadas com o mesmo `id`                                     | 400, `canvasUniqueLayerIds` em `layers`                                                               |
 
 A resposta traz `details: [{ path, rules }]` com o caminho e o nome das regras, sem eco do valor enviado nem do nome
 de propriedade desconhecida (vira `*`). Não há `target`, mensagem do class-validator nem nome de classe.
@@ -336,25 +337,25 @@ teste `canvas-fixtures.spec.ts` confere que cada operação abaixo tem sua pasta
 vêm das specs em `openspec/changes/add-canvas-backend/`. `provisório` = pode mudar na implementação; `decidido` = vem da
 spec; `possível` = só acontece em corrida ou caso raro.
 
-| Operação (pasta) | Método e caminho | Corpo | Resposta | Erros | Estado |
-|---|---|---|---|---|---|
-| `designs-list` (#864) | GET `/canvas/designs?format=&page=&pageSize=` | | 200 `{ items, total, page, pageSize }`, itens em resumo `{ id, name, format, createdAt, updatedAt }` (sem `document`) | 400 formato inválido, 429 | decidido (page >= 1, pageSize 1 a 50, padrão 20; ordem por updatedAt desc) |
-| `designs-create` (#864) | POST `/canvas/designs` | `{ name, document }` | 201 `{ id, name, format, document, createdAt, updatedAt }` | 400 `CANVAS_DOCUMENT_INVALID` / `CANVAS_DOCUMENT_TOO_LARGE`, 403 `CANVAS_PLAN_LIMIT`, 404 `uploadId` de outro usuário (a partir da #866), 413, 429 | decidido |
-| `designs-get` (#864) | GET `/canvas/designs/:id` | | 200 arte | 400 id inválido, 404, 429 | decidido |
-| `designs-update` (#864) | PATCH `/canvas/designs/:id` | `{ name?, document? }` | 200 arte | 400 (documento), 404, 413, 429 | decidido |
-| `designs-delete` (#864) | DELETE `/canvas/designs/:id` | | 204 sem corpo (a fixture tem `body: null`) | 404, 429 | decidido |
-| `designs-duplicate` (#864) | POST `/canvas/designs/:id/duplicate` | | 201 arte nova | 403 `CANVAS_PLAN_LIMIT`, 404, 429 | decidido |
-| `uploads-create` (#866) | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) | | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }` | 400 tipo não permitido, acima de 4096x4096 ou direitos não confirmados, 403 `CANVAS_UPLOAD_LIMIT` (teto de 200 por usuário, a confirmar), 413 acima de 10 MB, 429 (10/min) | decidido |
-| `uploads-url` (#866) | GET `/canvas/uploads/:id/url` | | 200 `{ url, expiresAt }` (a URL vence em 10 min; renove ao reabrir a arte) | 404 upload de outro usuário, 429 | decidido |
-| `uploads-delete` (#866) | DELETE `/canvas/uploads/:id` | | 204 | 404 de outro usuário, 409 `CANVAS_UPLOAD_IN_USE` (citado por arte ou modelo), 429 | decidido |
-| `uploads-file` (#866) | GET `/canvas/uploads/:id/file?expires=&signature=` | | binário (sem fixture de sucesso) | 403 URL expirada, adulterada ou upload inexistente (mesma resposta), 429 (120/min) | decidido |
-| `ai-suggest` (#870) | POST `/canvas/ai/suggest` | `{ productId, format, variations }` (1 a 3) | 200 `{ variations: [{ document }] }` só `text` e `price_badge`, `aiGenerated: true` | 400 (corpo inválido ou nenhuma variação válida), 403 cota mensal, 404 produto inexistente ou não aprovado, 429 (throttler global e cota por minuto da IA) | implementado; o texto usa só `{{titulo}}`, `{{preco}}`, `{{loja}}` (a IA nunca escreve preço, desconto ou link) |
-| `exports-create` (#872) | POST `/canvas/designs/:id/export` | | 202 `{ id, status: "queued" }`; 200 com o pedido em andamento da mesma arte | 404, 429 `CANVAS_EXPORT_BUSY` (3 em andamento) e do throttler | implementado  |
-| `exports-get` (#872) | GET `/canvas/exports/:id` | | 200 `{ id, status }` (`queued`, `processing`, `done`, `failed`, `expired`); `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429 | implementado |
-| `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo novo (cópia, `isTemplate: true`) | 404, 409 `CANVAS_TEMPLATE_LIMIT`, 429 | implementado |
-| `templates-list` (#874) | GET `/canvas/templates?format=&page=&pageSize=` | | 200 `{ items (com `document`), total, page, pageSize }` (página padrão 12, máx. 24) | 400 formato inválido, 429 | implementado |
-| `templates-delete` (#874) | DELETE `/canvas/templates/:id` | | 204 | 404 (modelo de outro usuário ou arte comum), 429 | implementado |
-| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova com as variáveis trocadas | 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`, 400 `CANVAS_TEMPLATE_TEXT_TOO_LONG`, 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429 | implementado |
+| Operação (pasta)           | Método e caminho                                                   | Corpo                                       | Resposta                                                                                                                               | Erros                                                                                                                                                                      | Estado                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `designs-list` (#864)      | GET `/canvas/designs?format=&page=&pageSize=`                      |                                             | 200 `{ items, total, page, pageSize }`, itens em resumo `{ id, name, format, createdAt, updatedAt }` (sem `document`)                  | 400 formato inválido, 429                                                                                                                                                  | decidido (page >= 1, pageSize 1 a 50, padrão 20; ordem por updatedAt desc)                                      |
+| `designs-create` (#864)    | POST `/canvas/designs`                                             | `{ name, document }`                        | 201 `{ id, name, format, document, createdAt, updatedAt }`                                                                             | 400 `CANVAS_DOCUMENT_INVALID` / `CANVAS_DOCUMENT_TOO_LARGE`, 403 `CANVAS_PLAN_LIMIT`, 404 `uploadId` de outro usuário (a partir da #866), 413, 429                         | decidido                                                                                                        |
+| `designs-get` (#864)       | GET `/canvas/designs/:id`                                          |                                             | 200 arte                                                                                                                               | 400 id inválido, 404, 429                                                                                                                                                  | decidido                                                                                                        |
+| `designs-update` (#864)    | PATCH `/canvas/designs/:id`                                        | `{ name?, document? }`                      | 200 arte                                                                                                                               | 400 (documento), 404, 413, 429                                                                                                                                             | decidido                                                                                                        |
+| `designs-delete` (#864)    | DELETE `/canvas/designs/:id`                                       |                                             | 204 sem corpo (a fixture tem `body: null`)                                                                                             | 404, 429                                                                                                                                                                   | decidido                                                                                                        |
+| `designs-duplicate` (#864) | POST `/canvas/designs/:id/duplicate`                               |                                             | 201 arte nova                                                                                                                          | 403 `CANVAS_PLAN_LIMIT`, 404, 429                                                                                                                                          | decidido                                                                                                        |
+| `uploads-create` (#866)    | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) |                                             | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }`                                                                       | 400 tipo não permitido, acima de 4096x4096 ou direitos não confirmados, 403 `CANVAS_UPLOAD_LIMIT` (teto de 200 por usuário, a confirmar), 413 acima de 10 MB, 429 (10/min) | decidido                                                                                                        |
+| `uploads-url` (#866)       | GET `/canvas/uploads/:id/url`                                      |                                             | 200 `{ url, expiresAt }` (a URL vence em 10 min; renove ao reabrir a arte)                                                             | 404 upload de outro usuário, 429                                                                                                                                           | decidido                                                                                                        |
+| `uploads-delete` (#866)    | DELETE `/canvas/uploads/:id`                                       |                                             | 204                                                                                                                                    | 404 de outro usuário, 409 `CANVAS_UPLOAD_IN_USE` (citado por arte ou modelo), 429                                                                                          | decidido                                                                                                        |
+| `uploads-file` (#866)      | GET `/canvas/uploads/:id/file?expires=&signature=`                 |                                             | binário (sem fixture de sucesso)                                                                                                       | 403 URL expirada, adulterada ou upload inexistente (mesma resposta), 429 (120/min)                                                                                         | decidido                                                                                                        |
+| `ai-suggest` (#870)        | POST `/canvas/ai/suggest`                                          | `{ productId, format, variations }` (1 a 3) | 200 `{ variations: [{ document }] }` só `text` e `price_badge`, `aiGenerated: true`                                                    | 400 (corpo inválido ou nenhuma variação válida), 403 cota mensal, 404 produto inexistente ou não aprovado, 429 (throttler global e cota por minuto da IA)                  | implementado; o texto usa só `{{titulo}}`, `{{preco}}`, `{{loja}}` (a IA nunca escreve preço, desconto ou link) |
+| `exports-create` (#872)    | POST `/canvas/designs/:id/export`                                  |                                             | 202 `{ id, status: "queued" }`; 200 com o pedido em andamento da mesma arte                                                            | 404, 429 `CANVAS_EXPORT_BUSY` (3 em andamento) e do throttler                                                                                                              | implementado                                                                                                    |
+| `exports-get` (#872)       | GET `/canvas/exports/:id`                                          |                                             | 200 `{ id, status }` (`queued`, `processing`, `done`, `failed`, `expired`); `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429                                                                                                                                                                   | implementado                                                                                                    |
+| `templates-save` (#874)    | POST `/canvas/designs/:id/save-as-template`                        | `{ name? }`                                 | 201 modelo novo (cópia, `isTemplate: true`)                                                                                            | 404, 409 `CANVAS_TEMPLATE_LIMIT`, 429                                                                                                                                      | implementado                                                                                                    |
+| `templates-list` (#874)    | GET `/canvas/templates?format=&page=&pageSize=`                    |                                             | 200 `{ items (com `document`), total, page, pageSize }` (página padrão 12, máx. 24)                                                    | 400 formato inválido, 429                                                                                                                                                  | implementado                                                                                                    |
+| `templates-delete` (#874)  | DELETE `/canvas/templates/:id`                                     |                                             | 204                                                                                                                                    | 404 (modelo de outro usuário ou arte comum), 429                                                                                                                           | implementado                                                                                                    |
+| `templates-use` (#874)     | POST `/canvas/templates/:id/use`                                   | `{ productId }`                             | 201 arte nova com as variáveis trocadas                                                                                                | 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`, 400 `CANVAS_TEMPLATE_TEXT_TOO_LONG`, 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429                                         | implementado                                                                                                    |
 
 Notas:
 

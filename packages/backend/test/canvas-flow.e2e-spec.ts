@@ -1,7 +1,7 @@
 /**
  * #876: fluxo completo do canvas de ponta a ponta e isolamento entre usuários (BR-CANV-004/005/009/011/014).
  * Upload → arte → editar → duplicar → modelo → usar com dado do produto → sugestão da IA (provedor SEMPRE mockado) →
- * salvar a sugestão → apagar. Depois o usuário B tenta tudo isso sobre os recursos do A e só recebe 404.
+ * salvar a sugestão → exportar (#872) → apagar. Depois o usuário B tenta tudo isso sobre os recursos do A e só recebe 404.
  * Roda o AppModule com Postgres e Redis do .env.
  *   npx jest --config ./test/jest-e2e.json --runInBand canvas-flow
  */
@@ -297,7 +297,21 @@ describe('Canvas fluxo completo e isolamento (e2e)', () => {
     // 5) a imagem em uso não pode ser apagada
     await http().delete(`${BASE}/uploads/${uploadId}`).set('Cookie', a.cookie).expect(409);
 
+    // 5b) exportação em PNG (#872): A pede e acompanha; a fila é o mock do @nestjs/bullmq, então fica "queued"
+    const exp = await http()
+      .post(`${BASE}/designs/${designId}/export`)
+      .set('Cookie', a.cookie)
+      .expect(202);
+    const exportId = exp.body.id as string;
+    const expGet = await http()
+      .get(`${BASE}/exports/${exportId}`)
+      .set('Cookie', a.cookie)
+      .expect(200);
+    expect(expGet.body).toEqual({ id: exportId, status: 'queued' });
+
     // 6) isolamento: B recebe 404 (nunca 403) em tudo que é do A e não cria nada
+    await http().post(`${BASE}/designs/${designId}/export`).set('Cookie', b.cookie).expect(404);
+    await http().get(`${BASE}/exports/${exportId}`).set('Cookie', b.cookie).expect(404);
     const aDesigns = await prisma.canvasDesign.count({ where: { userId: a.id } });
     await http().get(`${BASE}/designs/${designId}`).set('Cookie', b.cookie).expect(404);
     await http()
@@ -332,6 +346,7 @@ describe('Canvas fluxo completo e isolamento (e2e)', () => {
     expect(await prisma.canvasDesign.count({ where: { userId: b.id } })).toBe(0);
     expect(await prisma.canvasDesign.count({ where: { userId: a.id } })).toBe(aDesigns);
     expect(await prisma.canvasUpload.count({ where: { id: uploadId } })).toBe(1);
+    expect(await prisma.canvasExport.count({ where: { userId: b.id } })).toBe(0);
   });
 
   it('sem login, todas as rotas autenticadas respondem 401', async () => {
@@ -351,6 +366,8 @@ describe('Canvas fluxo completo e isolamento (e2e)', () => {
       ['get', `${BASE}/uploads/${id}/url`],
       ['delete', `${BASE}/uploads/${id}`],
       ['post', `${BASE}/ai/suggest`],
+      ['post', `${BASE}/designs/${id}/export`],
+      ['get', `${BASE}/exports/${id}`],
     ];
     for (const [method, path] of routes) {
       await (http() as unknown as Record<string, (p: string) => request.Test>)
