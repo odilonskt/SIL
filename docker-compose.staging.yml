@@ -116,7 +116,7 @@ services:
     restart: unless-stopped
     healthcheck:
       # wget (busybox) em vez do utilitário HTTP que só o estágio de desenvolvimento da imagem instala
-      # (ver Dockerfile do backend): o estágio `production` (node:22-alpine) não o tem, só wget.
+      # (ver Dockerfile do backend): o estágio `production` (node:24-alpine) não o tem, só wget.
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/api/v1/status']
       interval: 30s
       timeout: 10s
@@ -165,7 +165,7 @@ services:
 
   # ============ NGINX (opcional; HTTP só, sem TLS — ver design.md D5) ============
   nginx:
-    image: nginx:latest
+    image: nginx:1.31-alpine # pinada (#689, item #31); validada com nginx -t em 1.31.11
     container_name: feedback-staging-nginx
     ports:
       - '${STAGING_HTTP_PORT:-8080}:80'

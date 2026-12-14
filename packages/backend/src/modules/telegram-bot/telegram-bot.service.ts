@@ -188,10 +188,15 @@ export class TelegramBotService {
     } catch (err) {
       // Só a mensagem: o objeto de erro inteiro pode carregar URL/corpo de requisição.
       this.logger.error(`Erro processando update do Telegram: ${(err as Error).message}`);
-      await this.telegram.sendMessage(
-        replyChatId,
-        'Ocorreu um erro inesperado. Tente novamente em instantes.',
-      );
+      try {
+        await this.telegram.sendMessage(
+          replyChatId,
+          'Ocorreu um erro inesperado. Tente novamente em instantes.',
+        );
+      } catch {
+        // A falha que importa para o controller é a original (trabalho x resposta), não a do aviso de erro.
+        throw err;
+      }
     }
   }
 

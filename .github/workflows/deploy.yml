@@ -65,10 +65,15 @@ jobs:
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
           echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
 
+      # A tag é imutável no ECR: reexecutar o deploy do mesmo commit reaproveita a imagem já enviada.
       - name: Imagem (build e push)
         run: |
-          docker build -f packages/backend/Dockerfile --target production -t "$REGISTRY/sil-backend:$TAG" .
-          docker push "$REGISTRY/sil-backend:$TAG"
+          if [ -n "$(aws ecr batch-get-image --repository-name sil-backend --image-ids imageTag="$TAG" --query 'images[0].imageId.imageDigest' --output text 2>/dev/null | grep -v '^None$')" ]; then
+            echo "Imagem $TAG já existe no ECR; build e push ignorados."
+          else
+            docker build -f packages/backend/Dockerfile --target production -t "$REGISTRY/sil-backend:$TAG" .
+            docker push "$REGISTRY/sil-backend:$TAG"
+          fi
 
       # Gera uma revisão da task definition atual trocando só a imagem; o resto (secrets, role, logs) vem da AWS.
       - name: Task definitions novas
@@ -147,7 +152,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '24'
           cache: yarn
       # Sem scripts de pacotes de terceiros (postinstall): o job guarda o token da Cloudflare mais adiante.
       - run: yarn install --frozen-lockfile --ignore-scripts

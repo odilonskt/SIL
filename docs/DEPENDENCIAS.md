@@ -6,7 +6,7 @@ O **Dependabot** (`.github/dependabot.yml`) abre PR toda semana contra a `develo
 
 - **npm** (workspaces, `yarn.lock` na raiz): um PR agrupado de `minor` e `patch` (até 5 abertos), prefixo `chore(deps)`.
 - **GitHub Actions**: um PR agrupado, prefixo `chore(ci)`, mantendo as actions pinadas por SHA.
-- **Major fica de fora de propósito** (`ignore: version-update:semver-major`): `@types/node` 26 com runtime Node 22, ou
+- **Major fica de fora de propósito** (`ignore: version-update:semver-major`): `@types/node` 26 com runtime Node 24, ou
   `@nestjs/testing` 12 com o resto do Nest em 11, quebram o build e só geram PR vermelho. Major é decisão manual, em
   branch própria (ver "Major" abaixo).
 
@@ -46,5 +46,5 @@ foi verificado** (não declara "limpo").
 ## Major
 
 Faça numa branch própria (`chore/<pacote>-<versão>`): atualize o pacote e tudo que depende dele junto (o Nest e seus
-plugins sobem juntos), rode `tsc`, lint e a suíte inteira, e só então abra o PR. Confira `engines.node` (`>=22 <23`) antes
+plugins sobem juntos), rode `tsc`, lint e a suíte inteira, e só então abra o PR. Confira `engines.node` (`>=24 <25`) antes
 de aceitar uma major de `@types/node`, de ferramenta de build ou de runtime.

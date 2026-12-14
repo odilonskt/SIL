@@ -69,6 +69,9 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
+  canvasDesigns             CanvasDesign[]
+  chatConversations         ChatConversation[]
+  chatMessages              ChatMessage[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -92,6 +95,18 @@ model AiGeneration {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// Uso agregável de IA para o painel de custo do admin (#940): só modelo e tokens,
+// sem texto de prompt e sem userId (nada pessoal). Uma linha por chamada OK ao provedor.
+model AiUsage {
+  id           String   @id @default(uuid())
+  model        String
+  promptTokens Int
+  outputTokens Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // Uso de POST /marketplace/preview por usuário (#79, #209): cada chamada consome as
@@ -469,6 +484,12 @@ model Plan {
   // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
   maxMonitors               Int            @default(0)
   maxMonitorSources         Int            @default(0)
+  // Bot próprio (BR-CHAN-020): o padrão é o bot da plataforma; token/webhook do próprio usuário só com esta flag.
+  // Padrão false e a migration não libera nada: qual plano recebe é decisão do dono.
+  allowOwnBot               Boolean        @default(false)
+  // Designs salvos no editor de canvas (#864, épico #680). Nulo = ilimitado (mesmo padrão de maxContentTemplates);
+  // o dono define o teto por plano depois, então a migration não limita nem libera nada.
+  maxCanvasDesigns          Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -702,6 +723,30 @@ model StatusIncident {
   @@index([createdAt])
 }
 
+// Formatos do canvas (#864). Iguais a CANVAS_FORMAT_NAMES em modules/canvas/canvas.constants.ts.
+enum CanvasFormat {
+  feed
+  stories
+  status
+}
+
+// Design salvo do editor de canvas (#864, épico #680). `document` é o documento versionado e validado pelo
+// backend (canvas.constants.ts, até 256 KB). `thumbnailKey` é a chave do objeto da miniatura: nenhum fluxo grava ainda.
+model CanvasDesign {
+  id           String       @id @default(uuid())
+  userId       String
+  name         String
+  format       CanvasFormat
+  document     Json
+  isTemplate   Boolean      @default(false)
+  thumbnailKey String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
 model ApiKey {
   id            String             @id @default(uuid())
   userId        String
@@ -761,6 +806,8 @@ model ChannelSignature {
   connectionId String?
   platform     SocialPlatform?
   body         String
+  brandName    String?
+  brandLink    String?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1395,3 +1442,44 @@ model MonitorOffer {
   @@index([createdAt])
 }
 
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+// Conversa do chatbot do painel (issue #880). Todo acesso filtra por userId.
+// Guarda só texto e metadados: sem partes do modelo, thoughtSignature nem eventos de ferramenta.
+model ChatConversation {
+  id            String        @id @default(uuid())
+  userId        String
+  // Até 80 caracteres; definido pelo service a partir da primeira mensagem.
+  title         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  lastMessageAt DateTime
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages      ChatMessage[]
+
+  @@index([userId, lastMessageAt])
+}
+
+model ChatMessage {
+  id                 String           @id @default(uuid())
+  conversationId     String
+  // Denormalizado de ChatConversation.userId para toda consulta usar where: { userId }.
+  userId             String
+  role               ChatRole
+  text               String           @db.Text
+  // Fontes citadas pela resposta (lista JSON), quando houver.
+  sources            Json?
+  inputTokens        Int?
+  outputTokens       Int?
+  // Custo estimado em centavos; fracionário (uma resposta custa frações de centavo).
+  estimatedCostCents Decimal?         @db.Decimal(12, 6)
+  createdAt          DateTime         @default(now())
+  conversation       ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([userId, createdAt])
+}

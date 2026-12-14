@@ -17,10 +17,13 @@ describe('TelegramApiClient.sendMessage', () => {
 
   afterEach(() => fetchSpy.mockRestore());
 
-  it('falha de rede não rejeita nem vaza a URL com o token no log', async () => {
+  it('falha de rede rejeita com erro sem token e não vaza a URL no log', async () => {
     fetchSpy.mockRejectedValue(new Error(`fetch failed https://api.telegram.org/bot${TOKEN}/x`));
 
-    await expect(client.sendMessage('1', 'oi')).resolves.toBeUndefined();
+    const failure = await client.sendMessage('1', 'oi').catch((e: Error) => e);
+
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).not.toContain('SEGREDO');
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('SEGREDO');

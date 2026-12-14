@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  CHAT_MAX_HISTORY_MESSAGES,
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_USER_MAX_PER_DAY_CEILING,
+  CHAT_USER_MAX_PER_MINUTE_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 import { isLocalEnv } from './node-env';
 
 const emptyToUndefined = (value: unknown) =>
@@ -28,13 +35,18 @@ const envObjectSchema = z.object({
     .optional(),
   // Chave do HMAC que pseudonimiza e-mail em log e em jobId da fila (`hashRecipient`, #809). Separada das demais:
   // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
-  LOG_PII_HMAC_KEY: z
-    .string()
-    .refine(
-      (v) => Buffer.byteLength(v, 'utf8') >= 32,
-      'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
-    )
-    .optional(),
+  // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
+  LOG_PII_HMAC_KEY: z.preprocess(
+    // Só em branco = ausente; chave não vazia mantém o valor original (sem trim, o hash não muda).
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .refine(
+        (v) => Buffer.byteLength(v, 'utf8') >= 32,
+        'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
+      )
+      .optional(),
+  ),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -172,7 +184,20 @@ const envObjectSchema = z.object({
   MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
-  CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  // Chave que cifra as credenciais de canais em repouso (AES-256-GCM). Mínimo de 32 caracteres; obrigatória em
+  // produção (superRefine). Vazia (como no .env.example) vale como ausente. A PREVIOUS só serve para decifrar durante
+  // a rotação (docs/DEPLOY_AWS.md); gere com: openssl rand -hex 32
+  CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(32, 'CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
+  CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .min(32, 'CREDENTIAL_ENCRYPTION_KEY_PREVIOUS deve ter pelo menos 32 caracteres')
+      .optional(),
+  ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -192,11 +217,55 @@ const envObjectSchema = z.object({
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Chat (BR-CHAT-009): só baixam os tetos técnicos de `chat-limits.ts`; sem a env, vale o teto.
+  CHAT_MAX_STEPS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_STEPS_CEILING).optional(),
+  ),
+  CHAT_RUN_TIMEOUT_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
+  ),
+  CHAT_MAX_HISTORY_MESSAGES: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_HISTORY_MESSAGES).optional(),
+  ),
+  // Cota técnica por usuário (BR-CHAT-011): só baixa os tetos de `chat-limits.ts`.
+  CHAT_USER_MAX_PER_MINUTE: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_MINUTE_CEILING).optional(),
+  ),
+  CHAT_USER_MAX_PER_DAY: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_DAY_CEILING).optional(),
+  ),
+  // Orçamento global diário do chat em centavos de real (custo estimado somado de todos os usuários). Sem valor, só vale o teto por execução.
+  CHAT_GLOBAL_DAILY_COST_CENTS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  // Liga as rotas /chatbot (BR-CHAT-012). Desligado por padrão: todas respondem 404.
+  CHATBOT_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
+  // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
+  // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
+  AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
+  AI_USD_BRL_RATE: z.coerce.number().positive().default(5.5),
+  // Versão exibida no painel admin de saúde (#940); sem ela, usa a versão do package.json.
+  GIT_SHA: z.string().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+
+  // Retenção das conversas do chat por lastMessageAt (BR-CHAT-012). 90 é padrão a confirmar pelo dono.
+  CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
   // Dias de antecedencia para avisar que a assinatura vai vencer (job diario de
   // billing-email-scheduler). Inteiro positivo, padrao 3.
@@ -263,6 +332,13 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['JWT_COOKIE_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
+  if (env.NODE_ENV === 'production' && !env.CREDENTIAL_ENCRYPTION_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CREDENTIAL_ENCRYPTION_KEY'],
       message: 'obrigatório em produção',
     });
   }
