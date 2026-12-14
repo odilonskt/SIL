@@ -94,6 +94,7 @@ import { TikTokShopService } from './tiktok-shop/tiktok-shop.service';
     WhatsAppAssistedPublisher,
   ],
   exports: [
+    SocialConnectionsService,
     PublisherRegistryService,
     SalesPostsService,
     SalesPostDispatchQueueService,

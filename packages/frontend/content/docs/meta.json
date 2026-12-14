@@ -1,13 +1,18 @@
 {
   "title": "Documentação",
   "pages": [
+    "---Comece aqui---",
     "index",
+    "tutorial",
     "primeiros-passos",
+    "---Divulgar---",
     "links-de-afiliado",
     "canais-sociais",
     "automacoes-e-campanhas",
     "bot-do-telegram",
+    "---Para desenvolvedores---",
     "chaves-de-api",
+    "---Ajuda---",
     "perguntas-frequentes"
   ]
 }

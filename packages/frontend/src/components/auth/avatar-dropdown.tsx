@@ -109,7 +109,7 @@ export function AvatarDropdown(): React.JSX.Element | null {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => router.push("/help")} className="cursor-pointer">
+        <DropdownMenuItem onClick={() => router.push("/support")} className="cursor-pointer">
           <HelpCircle className="mr-2 h-4 w-4" />
           <span>Ajuda</span>
         </DropdownMenuItem>

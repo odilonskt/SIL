@@ -22,7 +22,12 @@ import { demoConfirm, demoPublish, demoState, demoStream } from "./demo";
 const CHAT_BASE = `${API_BASE_URL}/api/v1/chatbot`;
 export const CHAT_MESSAGES_URL = `${CHAT_BASE}/messages`;
 export const CHAT_STATE_URL = `${CHAT_BASE}/state`;
-export const CHAT_CONFIRM_URL = `${CHAT_BASE}/actions`; // TODO #855: o backend ainda não tem confirmar ação
+export const CHAT_CONFIRM_URL = `${CHAT_BASE}/actions`;
+/** Cabeçalho em que o backend devolve a conversa da execução (o histórico continua nas próximas mensagens). */
+export const CONVERSATION_HEADER = "X-Chat-Conversation-Id";
+/** Erros do backend que significam cota ou orçamento do chat esgotado (chat-errors.ts). */
+const QUOTA_CODES = new Set([QUOTA_ERROR_CODE, "CHAT_BUDGET_EXHAUSTED"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Demo local: só liga com NEXT_PUBLIC_CHAT_MODE=demo (desligado por padrão, nunca em produção). */
 export const isChatDemo = () => process.env.NEXT_PUBLIC_CHAT_MODE === "demo";
@@ -47,7 +52,7 @@ export interface ChatClient {
   stream(text: string, signal: AbortSignal): AsyncIterable<ChatClientEvent>;
   /** Uma única chamada (GET /chatbot/state) devolve cota e acesso. */
   state(): Promise<ChatState>;
-  /** Sem endpoint real de confirmar ação ainda: só o demo mostra Confirmar/Cancelar. */
+  /** O backend tem confirmar/cancelar/desfazer (`/chatbot/actions/:id/...`). */
   readonly canConfirm: boolean;
   confirm(actionId: string, decision: "confirm" | "cancel"): Promise<void>;
   feedback(turnId: string, feedback: ChatFeedback): Promise<void>;
@@ -60,6 +65,8 @@ export interface ChatClient {
     mode: "now" | "schedule",
     text: string
   ): Promise<PromoResult[]>;
+  /** Começa uma conversa nova (a próxima mensagem não leva o histórico anterior). */
+  resetConversation?(): void;
 }
 
 /** Lê `data: {json}` do SSE e valida cada evento; evento fora do contrato vira erro genérico. */
@@ -86,8 +93,20 @@ export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerato
       } catch {
         throw new Error("invalid_event");
       }
+      const type = (json as { type?: unknown })?.type;
+      // O backend manda as fontes de uma vez (`sources`, BR-CHAT-015); o demo manda uma por evento (`source`).
+      if (type === "sources") {
+        const list = chatSourceSchema.array().safeParse((json as { sources?: unknown }).sources);
+        if (!list.success) {
+          throw new Error("invalid_event");
+        }
+        for (const item of list.data) {
+          yield { type: "source", source: item };
+        }
+        continue;
+      }
       const source = chatSourceSchema.safeParse((json as { source?: unknown })?.source);
-      if ((json as { type?: unknown })?.type === "source" && source.success) {
+      if (type === "source" && source.success) {
         yield { type: "source", source: source.data };
         continue;
       }
@@ -113,19 +132,25 @@ async function errorBody(res: Response): Promise<{ code?: string; retryAfter?: n
   }
 }
 
+/** Conversa atual do cliente HTTP: o backend cria na primeira mensagem e devolve no cabeçalho. */
+let conversationId: string | null = null;
+
 export const httpClient: ChatClient = {
-  canConfirm: false,
+  canConfirm: true,
+  resetConversation() {
+    conversationId = null;
+  },
   async *stream(text, signal) {
     const res = await fetch(CHAT_MESSAGES_URL, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(conversationId ? { text, conversationId } : { text }),
       signal,
     });
     if (res.status === 429) {
       const body = await errorBody(res);
-      if (body.code === QUOTA_ERROR_CODE) {
+      if (body.code && QUOTA_CODES.has(body.code)) {
         yield { type: "error", code: QUOTA_ERROR_CODE, message: "quota" };
         return;
       }
@@ -136,12 +161,19 @@ export const httpClient: ChatClient = {
     }
     if (!res.ok || !res.body) {
       const { code } = await errorBody(res);
+      if (code === "CHAT_CONVERSATION_NOT_FOUND") {
+        conversationId = null; // conversa apagada ou expirada: a próxima mensagem abre outra
+      }
       yield {
         type: "error",
         code: res.status === 401 ? "session_expired" : (code ?? "http_error"),
         message: "erro",
       };
       return;
+    }
+    const id = res.headers.get(CONVERSATION_HEADER);
+    if (id && UUID.test(id)) {
+      conversationId = id;
     }
     yield* parseSse(res.body);
   },
@@ -170,8 +202,14 @@ export const httpClient: ChatClient = {
   async feedback() {
     // TODO #855: sem endpoint de feedback ainda; não inventamos um.
   },
-  undo() {
-    return Promise.reject(new Error("undo_unavailable")); // TODO #855
+  async undo(actionId) {
+    const res = await fetch(`${CHAT_CONFIRM_URL}/${encodeURIComponent(actionId)}/undo`, {
+      method: "POST",
+      credentials: "include",
+    });
+    if (!res.ok) {
+      throw new Error("undo_failed");
+    }
   },
   publish() {
     return Promise.reject(new Error("publish_unavailable")); // TODO #855

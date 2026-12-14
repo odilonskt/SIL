@@ -80,6 +80,7 @@ describe('TelegramBotService', () => {
       {} as never,
       { hasActiveState: jest.fn() } as never,
       { client: redis } as never,
+      {} as never,
     );
   }
 
@@ -389,6 +390,7 @@ describe('TelegramBotService', () => {
         analytics as never,
         wizard as never,
         { client: redis } as never,
+        {} as never,
       );
     });
 

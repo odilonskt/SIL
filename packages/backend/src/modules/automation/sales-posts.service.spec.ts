@@ -1548,6 +1548,24 @@ describe('SalesPostsService', () => {
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('WHATSAPP_ASSISTED');
       });
 
+      it('repassa ao publisher a coluna viaPlatformBot da conexão (BR-CHAN-019)', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        const t = target('conn-t', 'TELEGRAM');
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...t, connection: { ...t.connection, viaPlatformBot: true } }]),
+        );
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publish).toHaveBeenCalledWith('decrypted', expect.anything(), {
+          connectionId: 'conn-t',
+          userId: 'owner-1',
+          viaPlatformBot: true,
+        });
+      });
+
       it('sem destino assistido o comportamento não muda: SENT e post SENT via update', async () => {
         prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-t', 'TELEGRAM')]));
         publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });

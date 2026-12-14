@@ -47,9 +47,14 @@ ou pelo último deploy) e troca só a imagem.
 Consequências:
 
 - **Segredo novo** (uma chave nova em `app_secret_keys`): `terraform apply` registra a revisão com o mapeamento; o próximo
-  deploy parte dela e o serviço recebe a chave. Sem deploy, o serviço segue na revisão antiga.
+  deploy parte dela e o serviço recebe a chave. Sem deploy, o serviço segue na revisão antiga. Se a variável é
+  obrigatória (o backend recusa subir sem ela), o health check falha e o circuit breaker reverte. Se é opcional
+  (ex.: `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`), a task passa no health check sem ela e **não reverte**: só deixa de
+  decifrar as credenciais antigas. Antes de rotacionar uma chave, confirme que a revisão em execução tem o mapeamento.
 - **`terraform apply` completo**: registra uma revisão com a imagem `bootstrap`. O serviço não muda na hora
   (`ignore_changes`) e o deploy seguinte troca a imagem. Não aponte o serviço para essa revisão à mão.
 - **Revisão registrada à mão** (CLI/console) some do próximo deploy se um `apply` registrar outra depois: leve a mudança para o Terraform.
 - **Antes de aplicar**, confira com `terraform plan -state=<estado real>` e use `-target` para mudanças de IAM, WAF e
-  similares.
+  similares. No WAF, aplicar só a ACL (`aws_wafv2_web_acl.sil`) pode não anexá-la ao ALB: o plano precisa incluir
+  `aws_wafv2_web_acl_association.alb`, e depois do apply verifique o anexo
+  (`aws wafv2 get-web-acl-for-resource --resource-arn <arn do ALB>` deve devolver a ACL).

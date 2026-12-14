@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TELEGRAM_PHOTO_CAPTION_LIMIT } from '../../content/channel-char-limits';
 import {
   hasId,
@@ -11,14 +12,17 @@ import {
   unconfirmedFailure,
 } from './publisher-errors';
 import {
+  SocialPublishContext,
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
 } from './social-publisher.interface';
 
 interface TelegramCredential {
-  botToken: string;
+  // Ausente quando a conexão foi feita pelo bot da plataforma (BR-CHAN-019): o token vem do ambiente.
+  botToken?: string;
   chatId: string;
+  viaPlatformBot?: boolean;
 }
 
 interface TelegramResponse {
@@ -46,13 +50,32 @@ async function isCaptionTooLong(response: Response): Promise<boolean> {
 
 @Injectable()
 export class TelegramPublisher implements SocialPublisher {
-  async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
+  // Opcional para os specs que montam o publisher sem Nest; em produção o ConfigService é global.
+  constructor(@Optional() private readonly config?: ConfigService) {}
+
+  async publish(
+    credential: string,
+    payload: SocialPublishPayload,
+    context?: SocialPublishContext,
+  ): Promise<SocialPublishResult> {
     const cred = parseCredential<TelegramCredential>(credential);
     if (!cred) {
       return invalidCredentialFailure(LABEL);
     }
 
-    const { botToken, chatId } = cred;
+    const { chatId } = cred;
+    // Só a coluna da conexão autoriza o token do SIL; a chave no JSON (linha antiga forjada) é credencial inválida.
+    const viaPlatformBot = context?.viaPlatformBot === true;
+    if (!viaPlatformBot && 'viaPlatformBot' in cred) {
+      return invalidCredentialFailure(LABEL);
+    }
+    // Conexão pelo bot da plataforma: o token nunca é gravado na conexão, vem do ambiente.
+    const botToken = viaPlatformBot
+      ? this.config?.get<string>('TELEGRAM_BOT_TOKEN')
+      : cred.botToken;
+    if (viaPlatformBot && !botToken) {
+      return { success: false, errorMessage: 'Bot do SIL no Telegram não está configurado' };
+    }
     if (!botToken || !chatId) {
       return {
         success: false,

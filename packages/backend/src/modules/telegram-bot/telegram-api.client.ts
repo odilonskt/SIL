@@ -54,4 +54,30 @@ export class TelegramApiClient {
       );
     }
   }
+
+  /**
+   * Status de um usuário num chat (`creator`, `administrator`, `member`, `left`, ...) ou `null` quando o Telegram não
+   * responde ou recusa. Quem chama trata `null` como "não é administrador": falha fechada.
+   */
+  async getChatMemberStatus(chatId: string, userId: string): Promise<string | null> {
+    const token = this.config.get<string>('TELEGRAM_BOT_TOKEN');
+    if (!token) return null;
+    try {
+      const response = await fetchWithTimeout(
+        `https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${encodeURIComponent(userId)}`,
+      );
+      if (!response.ok) return null;
+      const body = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        result?: { status?: unknown };
+      };
+      return body.ok === true && typeof body.result?.status === 'string'
+        ? body.result.status
+        : null;
+    } catch {
+      // Mensagem fixa: o erro do fetch pode trazer a URL com o token do bot.
+      this.logger.error(`Falha de rede ao consultar membro do chat ${chatId} no Telegram.`);
+      return null;
+    }
+  }
 }
