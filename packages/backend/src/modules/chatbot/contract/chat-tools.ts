@@ -28,6 +28,11 @@ export const CHAT_TOOLS = {
     effect: 'read',
     params: z.object({ category: z.string().min(1).max(100).optional() }).strict(),
   },
+  // Contagem por loja das ofertas que chegaram aos monitores do usuário (grupos e páginas), sem texto de terceiros.
+  ofertas_dos_monitores: {
+    effect: 'read',
+    params: z.object({ days: z.number().int().min(1).max(30).optional() }).strict(),
+  },
   // Ids e prévia curta dos rascunhos do usuário (DRAFT), para o modelo propor `agendar_post` com um id real (#886).
   listar_rascunhos: {
     effect: 'read',

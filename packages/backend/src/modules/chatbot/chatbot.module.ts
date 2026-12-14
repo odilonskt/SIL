@@ -69,6 +69,15 @@ export function buildChatToolRegistry(
       },
       createDraft: (userId, input) => salesPosts.createChatDraft(userId, input),
     },
+    monitorOffers: {
+      findRecentOffers: (userId, since, take) =>
+        prisma.monitorOffer.findMany({
+          where: { monitor: { userId }, createdAt: { gte: since } },
+          select: { url: true, status: true },
+          orderBy: { createdAt: 'desc' },
+          take,
+        }),
+    },
     myProducts: {
       findMyProducts: async (userId, take) => {
         const links = await prisma.affiliateLink.findMany({
