@@ -19,6 +19,8 @@ export interface SocialPublishResult {
 export interface SocialPublishContext {
   userId: string;
   connectionId: string;
+  /** Coluna da conexão (BR-CHAN-019): só ela autoriza o token do SIL; o JSON da credencial não vale. */
+  viaPlatformBot?: boolean;
 }
 
 export interface SocialPublisher {

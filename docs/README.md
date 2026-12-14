@@ -30,6 +30,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
 | [DEPLOY_AWS.md](DEPLOY_AWS.md) | Produção na AWS (ECS Fargate, ECR, Route 53): workflow de deploy, OIDC, ALB, RDS, ElastiCache `noeviction`, EFS, migração do DNS |
+| [ARQUITETURA_AWS.md](ARQUITETURA_AWS.md) | Diagrama da hospedagem na AWS (ALB, ECS, RDS, Redis, EFS, NAT), regras do desenho e ordem de montagem |
 | [CI_AGENTES.md](CI_AGENTES.md) | Validação local para agentes (`yarn ci:agent`): conflitos, migrations, PR, tsc/ESLint/jest, e2e, fila e proteção de RAM |
 | [COPY_DETERMINISTICA.md](COPY_DETERMINISTICA.md) | Texto do anúncio por regras (sem IA): `POST /content-templates/auto-copy`, layouts, garantias e limite do canal |
 | [PIPELINE_FRONTEND.md](PIPELINE_FRONTEND.md) | Pipeline do frontend: etapas, onde rodam, `yarn ci:frontend` e lacunas |
@@ -43,6 +44,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [BOT_TEMPLATES.md](BOT_TEMPLATES.md) | Bots prontos por plano (#578): modelo do admin, rotas `/bots/templates` e `/admin/bot-templates`, ativação, teto `maxActiveBots` |
 | [MIGRACAO_MONITOR.md](MIGRACAO_MONITOR.md) | Monitor de ofertas (leitura de grupos e páginas): migration, ordem de deploy, verificação, rollback, tetos por plano, teste ao vivo, trocar de provedor, extração para microsserviço |
 | [LGPD_MONITOR.md](LGPD_MONITOR.md) | LGPD do monitor: papéis, dados tratados e não tratados, base legal, teste de balanceamento, retenção (rascunho para advogado) |
+| [LGPD_CHATBOT.md](LGPD_CHATBOT.md) | LGPD do chat: registro do tratamento, retenção, Gemini como operador, lacunas e perguntas ao dono (rascunho para advogado) |
 | [ANALISE_FUNCIONAL_DIVULGANINJA.md](ANALISE_FUNCIONAL_DIVULGANINJA.md) | Análise funcional de um concorrente a partir de fontes públicas (COMPROVADO/INFERIDO/NÃO CONFIRMADO), comparação com o SIL e roadmap |
 | [WHATSAPP_LIMITES.md](WHATSAPP_LIMITES.md) | WhatsApp: o que a API oficial permite (um número, grupos, canais), o modo assistido (`wa.me`) e a regra de nenhuma automação não oficial |
 
@@ -53,6 +55,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [ARQUITETURA_MODELO_DE_VENDA.md](ARQUITETURA_MODELO_DE_VENDA.md) | Proposta: o cliente modela a venda uma vez e o SIL executa (assistente, arte, policy, vendas, comissão e lucro) em 3 fases |
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | Padrão de código |
 | [TESTING.md](TESTING.md) | Guia de testes (Jest) |
+| [qa/postman/README.md](qa/postman/README.md) | Coleção Postman do back-end para o QA (ambiente local e gerador a partir dos controllers) |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Design system "Apple clean": cores, espaço, raios, movimento, estados e fluxo do WhatsApp (tokens em `packages/frontend/src/design-system/`) |
 | [FRONTEND_UI.md](FRONTEND_UI.md) | Padrões de UI: respiro, responsividade, foco, contraste e auditoria em navegador |
 | [PERFORMANCE.md](PERFORMANCE.md) | Guia de performance |
@@ -63,6 +66,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [WORKFLOW.md#coordenação-entre-sessões-simultâneas](WORKFLOW.md#coordenação-entre-sessões-simultâneas) | Mais de uma sessão/agente no mesmo repo ao mesmo tempo: como evitar duplicar trabalho |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
 | [ISSUES.md](ISSUES.md) | Labels, milestones e triagem das issues (e por que `ai-task` não é label de organização) |
+| [TRABALHO_EM_EQUIPE.md](TRABALHO_EM_EQUIPE.md) | Como o time pega issue: MVP primeiro, duplas, labels, filtros prontos e fluxo até o merge |
 
 ## API pública e MCP
 
@@ -107,3 +111,4 @@ que precise do histórico.
 | [archive/NX_GUIDE.md](archive/NX_GUIDE.md) | Guia do monorepo. **Incorreto:** descrevia Turborepo |
 | [archive/DOCUMENTATION.md](archive/DOCUMENTATION.md) | Visão geral antiga, substituída por este índice |
 | [archive/tasks-2026-10/](archive/tasks-2026-10/) | Plano, todo e baselines de uma rodada anterior de agentes |
+| [SEGURANCA_ANTES_DEPOIS.md](SEGURANCA_ANTES_DEPOIS.md) | Antes e depois do lote de segurança (#913 a #916), com testes e o que não foi verificado |

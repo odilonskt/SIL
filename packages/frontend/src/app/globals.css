@@ -277,6 +277,30 @@
   --color-fd-accent-foreground: var(--foreground);
 }
 
+/* Visual da documentação: passos numerados na cor da marca, cartões com o mesmo raio e hover dos atalhos do
+   painel, títulos com a mesma hierarquia do app. Só tokens semânticos, então claro e escuro ficam iguais. */
+.fd-step::before {
+  background-color: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+  font-weight: 600;
+}
+.fd-steps {
+  border-color: var(--border);
+}
+#nd-page [data-card] {
+  border-radius: 1rem;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+#nd-page [data-card]:hover {
+  border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
+  background-color: color-mix(in oklab, var(--accent) 40%, var(--background));
+}
+#nd-page :is(h1, h2, h3) {
+  letter-spacing: -0.015em;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -385,6 +409,43 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
 @media (prefers-reduced-motion: reduce) {
   .glow-primary {
     box-shadow: none;
+  }
+}
+
+/* Tela de carregamento: o logo flutua devagar e um brilho percorre a barra; ambos param com movimento reduzido. */
+@keyframes loader-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes loader-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility loader-float {
+  animation: loader-float 2.4s ease-in-out infinite;
+}
+@utility loader-shine {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--primary-foreground) 45%, transparent),
+    transparent
+  );
+  animation: loader-shine 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-float,
+  .loader-shine {
+    animation: none;
   }
 }
 

@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "Features",
+    "howItWorks": "How it works",
     "integrations": "Marketplaces & channels",
     "login": "Log in",
     "register": "Sign up",
@@ -20,7 +21,10 @@
       "offers": "Find offers",
       "operation": "My operation",
       "account": "Account",
-      "help": "Help"
+      "help": "Help",
+      "start": "Start",
+      "automate": "Automate",
+      "results": "Results"
     },
     "navItems": {
       "dashboard": "Dashboard",
@@ -35,7 +39,10 @@
       "users": "Users",
       "settings": "Settings",
       "help": "Help",
-      "channelAnalytics": "Analytics"
+      "channelAnalytics": "Analytics",
+      "tutorial": "Tutorial",
+      "docs": "Documentation",
+      "support": "Support"
     },
     "more": "More",
     "mobileNav": "Mobile main",
@@ -45,7 +52,11 @@
     "themeLabel": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "searchLabel": "Search products, feedback...",
+    "searchPlaceholder": "Search...",
+    "notifications": "Notifications",
+    "notificationsUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",
@@ -254,7 +265,7 @@
     "heading": "Platform status",
     "metaDescription": "Check whether SIL's API, database and Redis are up right now.",
     "checking": "Checking...",
-    "description": "Refreshes every 30 seconds. You can also check directly at {endpoint}.",
+    "description": "Refreshes every 30 seconds. You can also check directly at <endpoint>/api/v1/status</endpoint>.",
     "errorTitle": "Couldn't check status",
     "errorDescription": "The API itself didn't respond. Try again shortly.",
     "allOk": "All systems operating normally",
@@ -303,12 +314,71 @@
     "errorTitle": "Something went wrong",
     "errorDescription": "We couldn't load this page. Try again.",
     "retry": "Try again",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "loadingStep1": "Finding the best deals…",
+    "loadingStep2": "Generating your affiliate links…",
+    "loadingStep3": "Getting your bots ready…",
+    "loadingStep4": "Almost there…"
   },
   "Forms": {
     "emailInvalid": "Invalid email",
     "passwordMismatch": "Passwords do not match",
     "passwordRequired": "Password is required"
+  },
+  "AdminCustomers": {
+    "title": "Customers",
+    "subtitle": "Track the customer base and growth. Each number shows how it is calculated.",
+    "metricsTitle": "Metrics",
+    "metricsError": "Could not load the metrics.",
+    "listError": "Could not load the customer list.",
+    "unavailable": "unavailable",
+    "loading": "Loading",
+    "period": "Period",
+    "periodDays": "Last {days} days",
+    "total": "Total customers",
+    "totalDef": "Customer accounts, with no date filter.",
+    "newSignups": "New sign-ups",
+    "newSignupsDef": "Accounts created in the last {days} days.",
+    "active": "Active",
+    "activeDef": "Enabled accounts. Does not measure product usage.",
+    "inactive": "Inactive",
+    "inactiveDef": "Disabled accounts.",
+    "canceled": "Canceled",
+    "canceledDef": "Unavailable until the cancellation rule is defined.",
+    "trialConversion": "Trial-to-paid conversion",
+    "trialConversionDef": "Unavailable until the conversion rule is defined.",
+    "byPlan": "Customers by plan",
+    "byPlanDef": "Active, non-expired subscriptions grouped by plan.",
+    "plan": "Plan",
+    "customers": "Customers",
+    "noPlan": "No active plan",
+    "listTitle": "Customer list",
+    "search": "Search by name or email",
+    "searchPlaceholder": "Name or email",
+    "searchButton": "Search",
+    "all": "All",
+    "status": "Status",
+    "signupFrom": "Signed up from",
+    "signupTo": "Signed up until",
+    "empty": "There are no customers yet.",
+    "emptyFiltered": "No customers found with these filters.",
+    "clearFilters": "Clear filters",
+    "retry": "Try again",
+    "planNames": {
+      "FREE": "Free",
+      "STARTER": "Starter",
+      "PRO": "Pro",
+      "BUSINESS": "Business",
+      "ENTERPRISE": "Enterprise",
+      "GRUPOS_START": "Groups Start",
+      "GRUPOS_PLUS": "Groups Plus",
+      "GRUPOS_PRO": "Groups Pro",
+      "GRUPOS_MASTER": "Groups Master"
+    },
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {total}"
   },
   "Live": {
     "loading": "Loading...",
@@ -342,7 +412,12 @@
       "generic": "We could not generate the preview right now. Try again.",
       "loadFailed": "We could not load your channels, lists and templates.",
       "retry": "Try again",
-      "plans": "See plans"
+      "plans": "See plans",
+      "urlInvalid": "Enter a full address starting with http:// or https://.",
+      "urlTooLong": "The link is too long (2048 characters at most).",
+      "unprocessable": "This request could not be processed. Check the details and generate the preview again.",
+      "rateLimited": "Too many attempts in a short time. Wait about 1 minute and try again.",
+      "network": "Cannot reach the server. Check your internet and try again; what you typed is still here."
     },
     "empty": {
       "channelsTitle": "No connected channels",
@@ -365,13 +440,37 @@
       "chars": "{count} characters",
       "imageAlt": "Product image",
       "another": "New post",
-      "generated": "{count, plural, one {Preview generated for # channel.} other {Preview generated for # channels.}}"
+      "generated": "{count, plural, one {Preview generated for # channel.} other {Preview generated for # channels.}}",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Could not copy. Select the link and copy it manually."
     },
     "publish": {
       "now": "Publish now",
       "schedule": "Schedule",
       "soon": "coming soon",
-      "help": "Publishing and scheduling are not available yet. The draft stays saved for you to review."
+      "help": "Publish sends the post now; schedule lets you pick the day and time. The draft stays saved for you to review.",
+      "confirmTitle": "{count, plural, one {Publish to # group?} other {Publish to # groups?}}",
+      "confirmBody": "The post goes out now to: {channels}. Once published it cannot be undone from here.",
+      "confirm": "Publish",
+      "sending": "Sending...",
+      "published": "{count, plural, one {Post sent for publishing to # channel.} other {Post sent for publishing to # channels.}}",
+      "scheduled": "Scheduled for {when}.",
+      "seeHistory": "Follow it in Automations",
+      "scheduleTitle": "{count, plural, one {Schedule for # group} other {Schedule for # groups}}",
+      "scheduleHint": "Pick a time between 1 minute and 30 days from now.",
+      "scheduleLabel": "Date and time (dd/mm/yyyy hh:mm)",
+      "schedulePlaceholder": "dd/mm/yyyy hh:mm",
+      "scheduleConfirm": "Schedule",
+      "duplicateConfirm": "Publish anyway",
+      "errors": {
+        "duplicate": "This product was already published or scheduled on this channel recently. Repeating it may bother the group members.",
+        "cadence": "Another post is too close to this time on this channel. Pick another time or try later.",
+        "cadenceAt": "Another post is too close on this channel. The next free time is {time}: schedule for after that.",
+        "generic": "Could not publish right now. Try again in a moment; the draft is still saved.",
+        "scheduleFormat": "Use the format dd/mm/yyyy hh:mm, for example 25/12/2026 18:30.",
+        "scheduleRange": "Pick a time between 1 minute and 30 days from now."
+      }
     },
     "lists": {
       "title": "Channel lists",
@@ -404,6 +503,12 @@
       "renameLabel": "New name for {name}",
       "noItems": "No channels in this list.",
       "close": "Close"
+    },
+    "selectAll": "Select all",
+    "clearAll": "Clear selection",
+    "help": {
+      "noTemplates": "To generate the preview, create a text template in Automations.",
+      "noTargets": "To generate the preview, pick a list with channels or tick at least one active channel."
     }
   },
   "Dashboard": {
@@ -805,7 +910,8 @@
     "settings": "Settings",
     "billing": "Subscription and payments",
     "credentials": "Credentials",
-    "users": "Users"
+    "users": "Users",
+    "support": "Support"
   },
   "PageDescriptions": {
     "analytics": "Where your link clicks come from, by channel, audience and time",
@@ -821,7 +927,32 @@
     "settings": "Manage your account settings",
     "billing": "Manage your plan and see your payment history",
     "credentials": "Manage your API keys and affiliate IDs",
-    "users": "Manage accounts, roles and platform access"
+    "users": "Manage accounts, roles and platform access",
+    "support": "Open tickets, follow their status and find the tutorial and documentation"
+  },
+  "GettingStarted": {
+    "title": "Getting started",
+    "subtitle": "Three short steps to your first promotion.",
+    "dismiss": "Dismiss",
+    "progress": "{done} of {total} steps done",
+    "done": "Done",
+    "error": "We could not load your steps.",
+    "retry": "Try again",
+    "affiliate": {
+      "title": "Set up your affiliate ID",
+      "hint": "Add your ID for at least one store so your links are yours.",
+      "cta": "Set up ID"
+    },
+    "channel": {
+      "title": "Connect a channel",
+      "hint": "Link Telegram, Discord or WhatsApp to publish there.",
+      "cta": "Connect channel"
+    },
+    "promotion": {
+      "title": "Paste a link and create your first promotion",
+      "hint": "Paste a product link and see the message ready.",
+      "cta": "Create promotion"
+    }
   },
   "DashboardHome": {
     "greeting": "Hello, {name}",
@@ -852,7 +983,22 @@
     "botsSafety": "Sending limits protect your number; they reduce the risk but do not guarantee safety.",
     "botsError": "We could not check the WhatsApp connection. Try again.",
     "firstLink": "Generate your first link",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "periodLabel": "Period",
+    "periodAll": "All time",
+    "periodDays": "{days} days",
+    "navLabel": "Jump to a section",
+    "navMetrics": "Metrics",
+    "navPlan": "Plan",
+    "navBots": "Bots",
+    "navMarketplaces": "Marketplaces",
+    "navTopProducts": "Top products",
+    "navAutomation": "Automation",
+    "quickLabel": "Shortcuts",
+    "quickConnectBot": "Connect a bot",
+    "quickNewLink": "Create affiliate link",
+    "quickCompose": "Create a post",
+    "quickPlans": "Plans and billing"
   },
   "Auth": {
     "common": {
@@ -1032,6 +1178,7 @@
     "openWhatsapp": "Open in WhatsApp",
     "copied": "Copied",
     "copy": "Copy",
+    "linkUnavailable": "The WhatsApp link is not available. Copy the text and send it manually.",
     "sent": "I sent it",
     "loadError": "Error loading assisted sends",
     "copyError": "Could not copy. Select the text and copy it manually.",
@@ -1208,6 +1355,183 @@
       "content": "The same text is not sent twice to the same group within {hours} hours, nor to more than {groups} groups within {minutes} minutes. Vary your message."
     }
   },
+  "Chat": {
+    "title": "Assistant",
+    "subtitle": "Ask in plain words. I suggest, you decide.",
+    "open": "Open the assistant",
+    "close": "Close the assistant",
+    "placeholder": "Type your question",
+    "send": "Send",
+    "hint": "Enter sends, Shift+Enter adds a new line.",
+    "aiNotice": "Generated by AI. Check before using.",
+    "welcomeTitle": "Where should we start?",
+    "welcomeBody": "Pick an idea below or type what you need.",
+    "shortcutSearch": "Find a product to promote",
+    "shortcutSearchPrompt": "Find a product for me to promote",
+    "shortcutTrends": "See what is trending",
+    "shortcutTrendsPrompt": "Show me current trends",
+    "shortcutAd": "Create an ad",
+    "shortcutAdPrompt": "Create an ad for one of my products",
+    "thinking": "Thinking",
+    "quotaLeft": "{remaining} of {limit} messages left today",
+    "quotaEmpty": "You used all of today's messages. They come back tomorrow; the rest of the dashboard is still available.",
+    "errorGeneric": "I could not answer right now. Please try again in a moment.",
+    "retry": "Try again",
+    "stepsTitle": "Assistant steps",
+    "stepStarted": "in progress",
+    "stepDone": "done",
+    "sourcesTitle": "Results",
+    "source": "Source",
+    "sourceKind": {
+      "product": "your products",
+      "link": "your links",
+      "post": "your posts"
+    },
+    "actionTitle": "Suggested action",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "actionFailed": "That did not work. Try confirming again.",
+    "actionStatus": {
+      "confirming": "Sending...",
+      "confirmed": "Confirmed.",
+      "cancelled": "Cancelled. Nothing was done.",
+      "undoing": "Undoing...",
+      "undone": "Undone. Back to how it was."
+    },
+    "feedbackUp": "Helpful answer",
+    "feedbackDown": "Unhelpful answer",
+    "feedbackThanks": "Thanks!",
+    "you": "You",
+    "assistant": "Assistant",
+    "tool": {
+      "pesquisar_produto": "Search product",
+      "tendencias_mercado": "See trends",
+      "gerar_anuncio": "Create ad",
+      "abrir_no_canvas": "Open in the art editor",
+      "agendar_post": "Schedule post"
+    },
+    "param": {
+      "query": "Search",
+      "marketplace": "Store",
+      "category": "Category",
+      "productId": "Product",
+      "postId": "Post",
+      "scheduledAt": "Date and time"
+    },
+    "trialTitle": "Liked it? Want to activate a plan that includes this?",
+    "trialBody": "Your free assistant trial is over. Paid plans include the assistant. No rush: the rest of the dashboard is still available.",
+    "viewPlans": "View plans",
+    "notNow": "Not now",
+    "trialDismissed": "No problem. You can see the plans whenever you like.",
+    "botsStepsTitle": "If you activate, these are the next steps",
+    "botsStep1": "Pick a plan and finish the activation.",
+    "botsStep2": "Connect a channel:",
+    "botsStep3": "Come back here and ask for your first ad.",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "{remaining} of {limit} today · renews {when}",
+    "quotaLow": "only a few left",
+    "quotaEmptyWhen": "You used all of today's messages. They renew {when}; the rest of the dashboard is still available.",
+    "waitNotice": "Too many messages in a row. Wait {seconds} s to send again.",
+    "counterLabel": "Characters used",
+    "safetyNote": "Generated by AI, check before publishing. Nothing is sent without your confirmation.",
+    "newChat": "New chat",
+    "answerReady": "Answer ready.",
+    "errorSession": "Your session expired. Sign in again to continue.",
+    "counterNear": "{count} of {max} characters used.",
+    "pasteTruncated": "The pasted text was over {max} characters and was cut.",
+    "aiFirstNotice": "This assistant uses AI. AI-generated, check it before you promote.",
+    "step": {
+      "started": "in progress",
+      "done": "done",
+      "error": "did not work"
+    },
+    "stepDuration": "{seconds} s",
+    "stepErrorMsg": "This step did not work. Try again.",
+    "stepDetail": "See details",
+    "useProduct": "Use this product",
+    "useProductPrompt": "Create an ad for the product {name}",
+    "actionSummaryAsk": "I will do this only after you press Confirm:",
+    "actionSummary": "Done. If you change your mind, you can undo it.",
+    "undo": "Undo",
+    "undoFailed": "I could not undo it now. Try again.",
+    "funnelTitle": "Your product funnel",
+    "funnelEmpty": "You have no products in the funnel yet. The first step is to search for a product to promote.",
+    "funnelNoData": "no data yet",
+    "funnelNote": "Real numbers from your account, no estimates. This is not a sales promise.",
+    "funnelFirst": "Search my first product",
+    "funnelStage": {
+      "pesquisado": "Searched",
+      "anuncio_criado": "Ad created",
+      "arte_criada": "Art created",
+      "agendado": "Scheduled",
+      "publicado": "Published",
+      "com_cliques": "With clicks"
+    },
+    "promoTitle": "Promote",
+    "promoScript": "Promotion text (you can edit it)",
+    "promoDestinations": "Choose destinations",
+    "promoPreview": "Preview",
+    "promoSendNow": "Send now",
+    "promoSchedule": "Schedule",
+    "promoCancelled": "Cancelled. Nothing was sent.",
+    "promoResultTitle": "Result by destination",
+    "promoStatus": {
+      "sent": "Sent",
+      "failed": "Not sent. Try again.",
+      "scheduled": "Scheduled"
+    },
+    "promoRetryFailed": "Retry only the ones that failed",
+    "promoFailed": "I could not send now. Nothing was sent.",
+    "stepOf": "Step {current} of {total}",
+    "scriptExit": "Leave guide",
+    "scriptBack": "Back",
+    "scriptNext": "Next",
+    "scriptStart": "Start",
+    "scriptNoAccess": "Your current plan does not include this guide.",
+    "scriptStep1Title": "Understand the guide",
+    "scriptStep1Body": "I do the heavy lifting and you only confirm.",
+    "scriptStep2Title": "You decide",
+    "scriptStep2Body": "Nothing is published or scheduled without your Confirm, and you can undo it.",
+    "scriptStep3Title": "Ready to start?",
+    "scriptStep3Body": "I will send the request to the assistant. The answer is AI-generated, check it before you promote.",
+    "script": {
+      "search": {
+        "name": "Search a product",
+        "about": "Find a product to promote",
+        "prompt": "Search a product for me to promote"
+      },
+      "trends": {
+        "name": "See trends",
+        "about": "See what is trending",
+        "prompt": "Show me the current trends"
+      },
+      "ad": {
+        "name": "Create an ad",
+        "about": "Write the ad text",
+        "prompt": "Create an ad for one of my products"
+      },
+      "promote": {
+        "name": "Promote",
+        "about": "Send or schedule to your channels",
+        "prompt": "I want to promote a product on my channels"
+      }
+    },
+    "feedbackReasonTitle": "Why did it not help? (optional)",
+    "feedbackReason": {
+      "wrong": "It was wrong",
+      "unclear": "I did not understand",
+      "outdated": "It is out of date",
+      "other": "Another reason"
+    },
+    "feedbackComment": "Want to tell us more? (optional)",
+    "feedbackPrivacy": "The text you write here is not sent to third parties.",
+    "feedbackSend": "Send reason",
+    "feedbackSkip": "Send without a reason"
+  },
   "ChannelSignature": {
     "title": "Brand on messages",
     "description": "Name, link and footer shown at the end of messages published to the chosen channel. Do not use the affiliate link or prices here: they come from the post.",
@@ -1240,6 +1564,179 @@
       "linkInvalid": "Use a valid https:// link, with no spaces and up to 200 characters.",
       "linkCredentials": "The link cannot contain a user or password.",
       "forbiddenVariable": "The footer cannot contain '{link}' or price variables."
+    }
+  },
+  "AdminMonitoring": {
+    "title": "Monitoring",
+    "subtitle": "Estimated AI cost this month and service health. Refreshes automatically every 60 seconds.",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "ai": {
+      "title": "AI (current month)",
+      "loadError": "Couldn't load AI usage.",
+      "progressLabel": "Monthly AI budget usage",
+      "progressText": "{percent}% of the budget",
+      "budget": "{percent}% of the {budget} budget",
+      "calls": "Calls",
+      "promptTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "estimateNote": "Estimate, not Google's invoice. Month {month}.",
+      "alert": {
+        "ok": "Within budget.",
+        "warning": "Warning: {percent}% of the monthly AI budget has been used.",
+        "exceeded": "Budget exceeded: {percent}% of the monthly AI budget. Generation keeps working."
+      }
+    },
+    "health": {
+      "title": "Health",
+      "loadError": "Couldn't load service health.",
+      "up": "Up",
+      "down": "Down",
+      "database": "Database",
+      "redis": "Redis",
+      "version": "Version",
+      "uptime": "Uptime",
+      "uptimeValue": "{days}d {hours}h {minutes}min",
+      "instanceNote": "Uptime is for the instance that answered; with more than one, it can change on each refresh."
+    }
+  },
+  "PendingPosts": {
+    "title": "Posts awaiting approval",
+    "empty": "No posts awaiting approval right now.",
+    "loadFailed": "Error loading pending posts",
+    "actionFailed": "Error processing the post",
+    "approve": "Approve and publish",
+    "reject": "Reject",
+    "approveTitle": "Approve and publish this post?",
+    "approveBody": "The post goes out now to: {channels}. Once published it cannot be undone from here.",
+    "rejectTitle": "Reject this post?",
+    "rejectBody": "This post will not be published."
+  },
+  "AffiliateLinks": {
+    "heading": "Affiliate links",
+    "subtitle": "Generate and track your affiliate links by marketplace",
+    "generate": "Generate link",
+    "sessionRequired": "You need to be signed in to see your affiliate links.",
+    "loadFailed": "Error loading affiliate links",
+    "emptyTitle": "You have not generated any link yet",
+    "emptyBody": "Paste a product address and SIL creates your affiliate link, using your store account.",
+    "emptyCta": "Generate your first link",
+    "clicks": "{count, plural, one {# click} other {# clicks}}",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "copyFailed": "Could not copy automatically: select the link above.",
+    "noTagWarning": "You have not set up any affiliate ID yet. Set one up below before generating links.",
+    "totalLinks": "Links generated",
+    "totalClicks": "Total clicks",
+    "dialog": {
+      "title": "Generate affiliate link",
+      "description": "Choose the marketplace and the product to generate an affiliate link.",
+      "marketplaceLabel": "Marketplace",
+      "marketplaceRequired": "Select a marketplace",
+      "urlLabel": "Product URL",
+      "urlInvalid": "Enter a valid URL",
+      "fetch": "Fetch details",
+      "fetching": "Fetching...",
+      "previewFailed": "Could not fetch the product details",
+      "catalogLabel": "Catalog product (optional)",
+      "none": "None",
+      "generate": "Generate link",
+      "generating": "Generating...",
+      "createFailed": "Error generating the affiliate link",
+      "noTag": "Set up an affiliate ID before generating links.",
+      "noTagCta": "Set up affiliate ID"
+    }
+  },
+  "Onboarding": {
+    "title": "Getting started",
+    "subtitle": "Follow these steps to publish your first offer.",
+    "progress": "{done} of {total} done",
+    "hide": "Hide getting started",
+    "open": "Open",
+    "markDone": "Mark as done",
+    "undo": "Undo",
+    "doneLabel": "Done",
+    "autoHint": "This step is checked automatically when the dashboard finds your data.",
+    "allDone": "All set: you have gone through every step.",
+    "tutorial": "See the full tutorial",
+    "steps": {
+      "credentials": {
+        "title": "Add your affiliate ID",
+        "description": "In Settings → Credentials, enter the ID or keys for each store you promote."
+      },
+      "link": {
+        "title": "Create your first affiliate link",
+        "description": "In Affiliate links, paste the product address and create the link through the store's official integration."
+      },
+      "channel": {
+        "title": "Connect a channel",
+        "description": "In Automations, connect the Telegram or Discord where offers will be published."
+      },
+      "compose": {
+        "title": "Build the post",
+        "description": "In Compose, paste the product link, choose a text template and preview each channel."
+      },
+      "automation": {
+        "title": "Create an automation",
+        "description": "Choose what to publish, on which channel and how often, within your plan's limit."
+      },
+      "clicks": {
+        "title": "Track your clicks",
+        "description": "See in Reports and Analytics how many clicks each link received."
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "How can we help?",
+    "intro": "Learn to use SIL in the tutorial, read the documentation or contact support by opening a ticket.",
+    "linksLabel": "Help shortcuts",
+    "tutorial": {
+      "title": "Tutorial",
+      "description": "From sign-up to the first click, step by step."
+    },
+    "docs": {
+      "title": "Documentation",
+      "description": "Guides for every part of the platform."
+    },
+    "faq": {
+      "title": "FAQ",
+      "description": "Quick answers to the most common questions."
+    },
+    "helpCenter": {
+      "title": "Help center",
+      "description": "Search by topic: integrations, billing, automations and account."
+    }
+  },
+  "WelcomeTour": {
+    "progress": "Step {current} of {total}",
+    "skip": "Skip tutorial",
+    "close": "Close and skip the tutorial",
+    "back": "Back",
+    "next": "Next",
+    "start": "Start using SIL",
+    "helpHint": "To see it again: Help → Support → Replay the introduction.",
+    "replay": "Replay the introduction",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to SIL",
+        "body": "SIL creates your affiliate links through the stores' official integrations, publishes offers to the channels you connect and shows the clicks on each link. It takes less than a minute to see how it works."
+      },
+      "menu": {
+        "title": "The menu follows your workflow",
+        "body": "Start shows the summary. Then come Find offers, Promote, Automate and Results. Help has the tutorial, the documentation and support."
+      },
+      "link": {
+        "title": "1. Create your affiliate link",
+        "body": "In Settings → Credentials, add your affiliate ID for each store. Then, in Affiliate links, paste the product address and create the link."
+      },
+      "publish": {
+        "title": "2. Publish to your channels",
+        "body": "In Automations, connect Telegram or Discord and create a text template. Compose shows a preview of the post, and the campaign publishes at the interval you choose, within your plan's limit."
+      },
+      "results": {
+        "title": "3. Track the results",
+        "body": "Reports and Analytics show the clicks on each link, by channel and time. On the Dashboard, Getting started shows what is left to do. SIL does not promise sales: commissions stay in the store's own dashboard."
+      }
     }
   }
 }

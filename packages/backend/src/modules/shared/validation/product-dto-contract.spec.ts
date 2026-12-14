@@ -1,4 +1,5 @@
-import { BadRequestException, ParseUUIDPipe, Type, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Type, ValidationPipe } from '@nestjs/common';
+import { ParseUUIDPipe } from './parse-uuid.pipe';
 import { CreateApiKeyDto } from '../../api-keys/dto/create-api-key.dto';
 import { CreateCampaignDto } from '../../campaigns/dto/create-campaign.dto';
 import { CreateCouponDto } from '../../coupons/dto/coupon.dto';

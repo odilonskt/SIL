@@ -26,6 +26,9 @@ export class SocialConnectionsService {
 
   async createOrUpdate(userId: string, dto: CreateSocialConnectionDto) {
     this.validateCredential(dto.provider, dto.credential);
+    // Token de bot ou webhook do próprio usuário: só com `Plan.allowOwnBot` (BR-CHAN-020), antes de qualquer chamada
+    // de rede e de qualquer gravação.
+    await this.planAccess.assertCanUseOwnBot(userId);
 
     // Test connection antes de salvar
     const testResult = await this.testConnection(dto.provider, dto.credential);
@@ -38,10 +41,14 @@ export class SocialConnectionsService {
       throw new BadRequestException(`Provedor desconhecido: ${dto.provider}`);
     }
 
-    const encryptedCredential = this.cryptoService.encrypt(JSON.stringify(dto.credential));
+    // Só os campos conhecidos são gravados: `viaPlatformBot` é do /conectar e faria o publisher usar o token do SIL.
+    const { viaPlatformBot: _ignored, ...ownCredential } = dto.credential;
+    void _ignored;
+    const encryptedCredential = this.cryptoService.encrypt(JSON.stringify(ownCredential));
 
     const existing = await this.prisma.socialConnection.findFirst({
-      where: { userId, platform },
+      // Nunca reaproveita a conexão do bot do SIL (chat verificado pelo /conectar): ela não se edita por aqui.
+      where: { userId, platform, viaPlatformBot: false },
     });
 
     if (existing) {

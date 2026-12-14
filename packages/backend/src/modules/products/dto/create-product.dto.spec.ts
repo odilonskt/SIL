@@ -29,6 +29,14 @@ describe.each([
     });
   });
 
+  it('imageUrl: aceita 2048 caracteres e rejeita 2049 (#808)', async () => {
+    const url = (n: number) => `https://x.example/${'a'.repeat(n - 'https://x.example/'.length)}`;
+    await expect(check(Dto, { ...base, imageUrl: url(2048) })).resolves.toBeDefined();
+    await expect(check(Dto, { ...base, imageUrl: url(2049) })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
   it('rejeita description com um caractere a mais', async () => {
     await expect(
       check(Dto, { ...base, description: 'd'.repeat(DESCRIPTION_MAX + 1) }),

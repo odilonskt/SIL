@@ -89,6 +89,11 @@ export class PrismaZapiConnectionRepository extends ZapiConnectionRepository {
     }
     await assertConnectionNotInUse(this.prisma, userId, connectionId);
     await this.prisma.$transaction(async (tx) => {
+      // O histórico sobrevive (#70): a FK vira NULL, então o canal fica gravado no alvo antes de apagar.
+      await tx.salesPostTarget.updateMany({
+        where: { connectionId },
+        data: { platform: PLATFORM },
+      });
       await promoteCampaignPrimary(tx, userId, connectionId);
       await deleteOwned(tx.socialConnection, {
         id: connectionId,

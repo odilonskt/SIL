@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "Recursos",
+    "howItWorks": "Como funciona",
     "integrations": "Marketplaces e canais",
     "login": "Entrar",
     "register": "Cadastrar",
@@ -20,7 +21,10 @@
       "offers": "Encontrar ofertas",
       "operation": "Minha operação",
       "account": "Conta",
-      "help": "Ajuda"
+      "help": "Ajuda",
+      "start": "Início",
+      "automate": "Automatizar",
+      "results": "Resultados"
     },
     "navItems": {
       "dashboard": "Painel",
@@ -35,7 +39,10 @@
       "users": "Usuários",
       "settings": "Configurações",
       "help": "Ajuda",
-      "channelAnalytics": "Análises"
+      "channelAnalytics": "Análises",
+      "tutorial": "Tutorial",
+      "docs": "Documentação",
+      "support": "Suporte"
     },
     "more": "Mais",
     "mobileNav": "Principal móvel",
@@ -45,7 +52,11 @@
     "themeLabel": "Tema",
     "themeSystem": "Sistema",
     "themeLight": "Claro",
-    "themeDark": "Escuro"
+    "themeDark": "Escuro",
+    "searchLabel": "Buscar produtos, feedbacks...",
+    "searchPlaceholder": "Buscar...",
+    "notifications": "Notificações",
+    "notificationsUnread": "{count, plural, one {Notificações, # não lida} other {Notificações, # não lidas}}"
   },
   "Hero": {
     "eyebrow": "Links de afiliado, automação e analytics num só painel",
@@ -254,7 +265,7 @@
     "heading": "Status da plataforma",
     "metaDescription": "Veja se a API, o banco de dados e o Redis do SIL estão funcionando agora.",
     "checking": "Verificando...",
-    "description": "Atualiza a cada 30 segundos. Você também pode consultar direto em {endpoint}.",
+    "description": "Atualiza a cada 30 segundos. Você também pode consultar direto em <endpoint>/api/v1/status</endpoint>.",
     "errorTitle": "Não foi possível consultar o status",
     "errorDescription": "A própria API não respondeu. Tente novamente em instantes.",
     "allOk": "Todos os sistemas operando normalmente",
@@ -303,12 +314,71 @@
     "errorTitle": "Algo deu errado",
     "errorDescription": "Não foi possível carregar esta página. Tente novamente.",
     "retry": "Tentar novamente",
-    "loading": "Carregando..."
+    "loading": "Carregando...",
+    "loadingStep1": "Buscando as melhores ofertas…",
+    "loadingStep2": "Gerando seus links de afiliado…",
+    "loadingStep3": "Preparando seus bots…",
+    "loadingStep4": "Quase pronto…"
   },
   "Forms": {
     "emailInvalid": "E-mail inválido",
     "passwordMismatch": "As senhas não coincidem",
     "passwordRequired": "Senha obrigatória"
+  },
+  "AdminCustomers": {
+    "title": "Clientes",
+    "subtitle": "Acompanhe a base de clientes e o crescimento. Cada número mostra como é calculado.",
+    "metricsTitle": "Métricas",
+    "metricsError": "Não foi possível carregar as métricas.",
+    "listError": "Não foi possível carregar a lista de clientes.",
+    "unavailable": "indisponível",
+    "loading": "Carregando",
+    "period": "Período",
+    "periodDays": "Últimos {days} dias",
+    "total": "Total de clientes",
+    "totalDef": "Contas de clientes, sem filtro de data.",
+    "newSignups": "Novos cadastros",
+    "newSignupsDef": "Contas criadas nos últimos {days} dias.",
+    "active": "Ativos",
+    "activeDef": "Contas ativadas. Não mede uso do produto.",
+    "inactive": "Inativos",
+    "inactiveDef": "Contas desativadas.",
+    "canceled": "Cancelados",
+    "canceledDef": "Indisponível até a regra de cancelamento ser definida.",
+    "trialConversion": "Conversão do teste para pago",
+    "trialConversionDef": "Indisponível até a regra de conversão ser definida.",
+    "byPlan": "Clientes por plano",
+    "byPlanDef": "Assinaturas ativas e não vencidas, agrupadas por plano.",
+    "plan": "Plano",
+    "customers": "Clientes",
+    "noPlan": "Sem plano ativo",
+    "listTitle": "Lista de clientes",
+    "search": "Buscar por nome ou e-mail",
+    "searchPlaceholder": "Nome ou e-mail",
+    "searchButton": "Buscar",
+    "all": "Todos",
+    "status": "Situação",
+    "signupFrom": "Cadastro a partir de",
+    "signupTo": "Cadastro até",
+    "empty": "Ainda não há clientes cadastrados.",
+    "emptyFiltered": "Nenhum cliente encontrado com esses filtros.",
+    "clearFilters": "Limpar filtros",
+    "retry": "Tentar de novo",
+    "planNames": {
+      "FREE": "Gratuito",
+      "STARTER": "Starter",
+      "PRO": "Pro",
+      "BUSINESS": "Business",
+      "ENTERPRISE": "Enterprise",
+      "GRUPOS_START": "Grupos Start",
+      "GRUPOS_PLUS": "Grupos Plus",
+      "GRUPOS_PRO": "Grupos Pro",
+      "GRUPOS_MASTER": "Grupos Master"
+    },
+    "pagination": "Paginação",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "pageOf": "Página {page} de {total}"
   },
   "Live": {
     "loading": "Carregando...",
@@ -342,7 +412,12 @@
       "generic": "Não foi possível gerar a prévia agora. Tente novamente.",
       "loadFailed": "Não foi possível carregar seus canais, listas e modelos.",
       "retry": "Tentar novamente",
-      "plans": "Ver planos"
+      "plans": "Ver planos",
+      "urlInvalid": "Informe um endereço completo, começando com http:// ou https://.",
+      "urlTooLong": "O endereço é longo demais (máximo de 2048 caracteres).",
+      "unprocessable": "Não foi possível processar este pedido. Confira os dados e gere a prévia de novo.",
+      "rateLimited": "Muitas tentativas em pouco tempo. Aguarde cerca de 1 minuto e tente de novo.",
+      "network": "Sem conexão com o servidor. Verifique sua internet e tente de novo; o que você digitou continua aqui."
     },
     "empty": {
       "channelsTitle": "Nenhum canal conectado",
@@ -365,13 +440,37 @@
       "chars": "{count} caracteres",
       "imageAlt": "Imagem do produto",
       "another": "Novo anúncio",
-      "generated": "{count, plural, one {Prévia gerada para # canal.} other {Prévia gerada para # canais.}}"
+      "generated": "{count, plural, one {Prévia gerada para # canal.} other {Prévia gerada para # canais.}}",
+      "copy": "Copiar link",
+      "copied": "Link copiado.",
+      "copyFailed": "Não foi possível copiar. Selecione o link e copie manualmente."
     },
     "publish": {
       "now": "Publicar agora",
       "schedule": "Agendar",
       "soon": "em breve",
-      "help": "Publicar e agendar ainda não estão disponíveis. O rascunho fica salvo para você revisar."
+      "help": "Publicar envia o anúncio agora; agendar escolhe o dia e a hora. O rascunho continua salvo para você revisar.",
+      "confirmTitle": "{count, plural, one {Publicar em # grupo?} other {Publicar em # grupos?}}",
+      "confirmBody": "O anúncio sai agora em: {channels}. Depois de publicado não dá para desfazer por aqui.",
+      "confirm": "Publicar",
+      "sending": "Enviando...",
+      "published": "{count, plural, one {Anúncio enviado para publicação em # canal.} other {Anúncio enviado para publicação em # canais.}}",
+      "scheduled": "Agendado para {when}.",
+      "seeHistory": "Acompanhar em Automações",
+      "scheduleTitle": "{count, plural, one {Agendar para # grupo} other {Agendar para # grupos}}",
+      "scheduleHint": "Escolha um horário entre 1 minuto e 30 dias a partir de agora.",
+      "scheduleLabel": "Data e hora (dd/mm/aaaa hh:mm)",
+      "schedulePlaceholder": "dd/mm/aaaa hh:mm",
+      "scheduleConfirm": "Agendar",
+      "duplicateConfirm": "Publicar mesmo assim",
+      "errors": {
+        "duplicate": "Este produto já foi publicado ou agendado nesse canal há pouco tempo. Repetir pode incomodar quem acompanha o grupo.",
+        "cadence": "Já existe outra publicação muito próxima neste canal. Escolha outro horário ou tente mais tarde.",
+        "cadenceAt": "Já existe outra publicação muito próxima neste canal. O próximo horário livre é {time}: agende para depois disso.",
+        "generic": "Não foi possível publicar agora. Tente novamente em instantes; o rascunho continua salvo.",
+        "scheduleFormat": "Use o formato dd/mm/aaaa hh:mm, por exemplo 25/12/2026 18:30.",
+        "scheduleRange": "Escolha um horário entre 1 minuto e 30 dias a partir de agora."
+      }
     },
     "lists": {
       "title": "Listas de canais",
@@ -404,6 +503,12 @@
       "renameLabel": "Novo nome de {name}",
       "noItems": "Nenhum canal nesta lista.",
       "close": "Fechar"
+    },
+    "selectAll": "Selecionar todos",
+    "clearAll": "Limpar seleção",
+    "help": {
+      "noTemplates": "Para gerar a prévia, crie um modelo de texto em Automações.",
+      "noTargets": "Para gerar a prévia, escolha uma lista com canais ou marque ao menos um canal ativo."
     }
   },
   "Dashboard": {
@@ -805,7 +910,8 @@
     "settings": "Configurações",
     "billing": "Assinatura e pagamentos",
     "credentials": "Credenciais",
-    "users": "Usuários"
+    "users": "Usuários",
+    "support": "Suporte"
   },
   "PageDescriptions": {
     "analytics": "De onde vêm os cliques dos seus links, por canal, público e horário",
@@ -821,7 +927,32 @@
     "settings": "Gerencie as configurações da sua conta",
     "billing": "Gerencie seu plano e veja seu histórico de pagamentos",
     "credentials": "Gerencie suas chaves de API e IDs de afiliado",
-    "users": "Gerencie contas, papéis e acesso à plataforma"
+    "users": "Gerencie contas, papéis e acesso à plataforma",
+    "support": "Abra chamados, acompanhe o status e encontre o tutorial e a documentação"
+  },
+  "GettingStarted": {
+    "title": "Primeiros passos",
+    "subtitle": "Três passos curtos para sua primeira promoção.",
+    "dismiss": "Dispensar",
+    "progress": "{done} de {total} passos feitos",
+    "done": "Feito",
+    "error": "Não deu para carregar seus passos.",
+    "retry": "Tentar de novo",
+    "affiliate": {
+      "title": "Configure seu ID de afiliado",
+      "hint": "Cadastre seu ID em pelo menos uma loja para seus links serem seus.",
+      "cta": "Configurar ID"
+    },
+    "channel": {
+      "title": "Conecte um canal",
+      "hint": "Ligue Telegram, Discord ou WhatsApp para publicar por lá.",
+      "cta": "Conectar canal"
+    },
+    "promotion": {
+      "title": "Cole um link e gere sua primeira promoção",
+      "hint": "Cole o link de um produto e veja a mensagem pronta.",
+      "cta": "Criar promoção"
+    }
   },
   "DashboardHome": {
     "greeting": "Olá, {name}",
@@ -852,7 +983,22 @@
     "botsSafety": "Limites de envio protegem seu número; reduzem o risco, não garantem.",
     "botsError": "Não foi possível verificar a conexão do WhatsApp. Tente de novo.",
     "firstLink": "Gerar primeiro link",
-    "refresh": "Atualizar"
+    "refresh": "Atualizar",
+    "periodLabel": "Período",
+    "periodAll": "Tudo",
+    "periodDays": "{days} dias",
+    "navLabel": "Ir para um bloco",
+    "navMetrics": "Métricas",
+    "navPlan": "Plano",
+    "navBots": "Bots",
+    "navMarketplaces": "Marketplaces",
+    "navTopProducts": "Top produtos",
+    "navAutomation": "Automação",
+    "quickLabel": "Atalhos",
+    "quickConnectBot": "Conectar um bot",
+    "quickNewLink": "Gerar link de afiliado",
+    "quickCompose": "Criar publicação",
+    "quickPlans": "Ver planos e pagamentos"
   },
   "Auth": {
     "common": {
@@ -1032,6 +1178,7 @@
     "openWhatsapp": "Abrir no WhatsApp",
     "copied": "Copiado",
     "copy": "Copiar",
+    "linkUnavailable": "O link do WhatsApp não está disponível. Copie o texto e envie manualmente.",
     "sent": "Já enviei",
     "loadError": "Erro ao carregar os envios assistidos",
     "copyError": "Não foi possível copiar. Selecione o texto e copie manualmente.",
@@ -1208,6 +1355,183 @@
       "content": "O mesmo texto não vai duas vezes ao mesmo grupo em {hours} horas, nem a mais de {groups} grupos em {minutes} minutos. Varie a mensagem."
     }
   },
+  "Chat": {
+    "title": "Assistente",
+    "subtitle": "Pergunte em palavras simples. Eu sugiro, você decide.",
+    "open": "Abrir o assistente",
+    "close": "Fechar o assistente",
+    "placeholder": "Escreva sua pergunta",
+    "send": "Enviar",
+    "hint": "Enter envia, Shift+Enter quebra a linha.",
+    "aiNotice": "Gerado por IA. Confira antes de usar.",
+    "welcomeTitle": "Por onde começamos?",
+    "welcomeBody": "Escolha uma ideia abaixo ou escreva o que você precisa.",
+    "shortcutSearch": "Pesquisar um produto para divulgar",
+    "shortcutSearchPrompt": "Pesquise um produto para eu divulgar",
+    "shortcutTrends": "Ver o que está em alta",
+    "shortcutTrendsPrompt": "Mostre as tendências do momento",
+    "shortcutAd": "Criar um anúncio",
+    "shortcutAdPrompt": "Crie um anúncio para um produto meu",
+    "thinking": "Pensando",
+    "quotaLeft": "{remaining} de {limit} mensagens restantes hoje",
+    "quotaEmpty": "Você usou todas as mensagens de hoje. Elas voltam amanhã; enquanto isso, o resto do painel continua disponível.",
+    "errorGeneric": "Não consegui responder agora. Tente de novo em instantes.",
+    "retry": "Tentar de novo",
+    "stepsTitle": "Passos do assistente",
+    "stepStarted": "em andamento",
+    "stepDone": "pronto",
+    "sourcesTitle": "Resultados",
+    "source": "Fonte",
+    "sourceKind": {
+      "product": "seus produtos",
+      "link": "seus links",
+      "post": "seus posts"
+    },
+    "actionTitle": "Ação sugerida",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "actionFailed": "Não deu certo. Tente confirmar de novo.",
+    "actionStatus": {
+      "confirming": "Enviando...",
+      "confirmed": "Confirmado.",
+      "cancelled": "Cancelado. Nada foi feito.",
+      "undoing": "Desfazendo...",
+      "undone": "Desfeita. Voltou ao que era antes."
+    },
+    "feedbackUp": "Resposta útil",
+    "feedbackDown": "Resposta ruim",
+    "feedbackThanks": "Obrigado!",
+    "you": "Você",
+    "assistant": "Assistente",
+    "tool": {
+      "pesquisar_produto": "Pesquisar produto",
+      "tendencias_mercado": "Ver tendências",
+      "gerar_anuncio": "Criar anúncio",
+      "abrir_no_canvas": "Abrir no editor de arte",
+      "agendar_post": "Agendar post"
+    },
+    "param": {
+      "query": "Busca",
+      "marketplace": "Loja",
+      "category": "Categoria",
+      "productId": "Produto",
+      "postId": "Post",
+      "scheduledAt": "Data e hora"
+    },
+    "trialTitle": "Gostou? Quer ativar um plano que inclui isso?",
+    "trialBody": "Seu teste gratuito do assistente terminou. Os planos pagos incluem o assistente. Sem pressa: o resto do painel segue disponível.",
+    "viewPlans": "Ver planos",
+    "notNow": "Agora não",
+    "trialDismissed": "Tudo bem. Você pode ver os planos quando quiser.",
+    "botsStepsTitle": "Se ativar, estes são os próximos passos",
+    "botsStep1": "Escolha o plano e conclua a ativação.",
+    "botsStep2": "Conecte um canal:",
+    "botsStep3": "Volte aqui e peça seu primeiro anúncio.",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "{remaining} de {limit} hoje · renova {when}",
+    "quotaLow": "restam poucas",
+    "quotaEmptyWhen": "Você usou todas as mensagens de hoje. Elas renovam {when}; enquanto isso, o resto do painel continua disponível.",
+    "waitNotice": "Muitas mensagens seguidas. Aguarde {seconds} s para enviar de novo.",
+    "counterLabel": "Caracteres usados",
+    "safetyNote": "Gerado por IA, confira antes de publicar. Nada é enviado sem a sua confirmação.",
+    "newChat": "Nova conversa",
+    "answerReady": "Resposta pronta.",
+    "errorSession": "Sua sessão expirou. Entre de novo para continuar.",
+    "counterNear": "{count} de {max} caracteres usados.",
+    "pasteTruncated": "O texto colado passou de {max} caracteres e foi cortado.",
+    "aiFirstNotice": "Este assistente usa IA. Gerado por IA, confira antes de divulgar.",
+    "step": {
+      "started": "em andamento",
+      "done": "pronto",
+      "error": "não funcionou"
+    },
+    "stepDuration": "{seconds} s",
+    "stepErrorMsg": "Este passo não funcionou. Tente de novo.",
+    "stepDetail": "Ver detalhe",
+    "useProduct": "Usar este produto",
+    "useProductPrompt": "Crie um anúncio para o produto {name}",
+    "actionSummaryAsk": "Vou fazer isto só depois do seu Confirmar:",
+    "actionSummary": "Pronto, isto foi feito. Se mudar de ideia, dá para desfazer.",
+    "undo": "Desfazer",
+    "undoFailed": "Não consegui desfazer agora. Tente de novo.",
+    "funnelTitle": "Seu funil de produtos",
+    "funnelEmpty": "Você ainda não tem produtos no funil. O primeiro passo é pesquisar um produto para divulgar.",
+    "funnelNoData": "sem dado ainda",
+    "funnelNote": "Números reais da sua conta, sem estimativa. Não é promessa de venda.",
+    "funnelFirst": "Pesquisar meu primeiro produto",
+    "funnelStage": {
+      "pesquisado": "Pesquisados",
+      "anuncio_criado": "Anúncio criado",
+      "arte_criada": "Arte criada",
+      "agendado": "Agendados",
+      "publicado": "Publicados",
+      "com_cliques": "Com cliques"
+    },
+    "promoTitle": "Divulgar",
+    "promoScript": "Texto da divulgação (você pode editar)",
+    "promoDestinations": "Escolha os destinos",
+    "promoPreview": "Prévia",
+    "promoSendNow": "Enviar agora",
+    "promoSchedule": "Agendar",
+    "promoCancelled": "Cancelado. Nada foi enviado.",
+    "promoResultTitle": "Resultado por destino",
+    "promoStatus": {
+      "sent": "Enviado",
+      "failed": "Não enviou. Tente de novo.",
+      "scheduled": "Agendado"
+    },
+    "promoRetryFailed": "Tentar de novo só os que falharam",
+    "promoFailed": "Não consegui enviar agora. Nada foi enviado.",
+    "stepOf": "Passo {current} de {total}",
+    "scriptExit": "Sair do roteiro",
+    "scriptBack": "Voltar",
+    "scriptNext": "Próximo",
+    "scriptStart": "Começar",
+    "scriptNoAccess": "Seu plano atual não inclui este roteiro.",
+    "scriptStep1Title": "Entenda o roteiro",
+    "scriptStep1Body": "Eu faço o trabalho pesado e você só confirma.",
+    "scriptStep2Title": "Você decide",
+    "scriptStep2Body": "Nada é publicado nem agendado sem o seu Confirmar, e dá para desfazer.",
+    "scriptStep3Title": "Pronto para começar?",
+    "scriptStep3Body": "Vou enviar o pedido ao assistente. A resposta é gerada por IA, confira antes de divulgar.",
+    "script": {
+      "search": {
+        "name": "Pesquisar produto",
+        "about": "Encontrar um produto para divulgar",
+        "prompt": "Pesquise um produto para eu divulgar"
+      },
+      "trends": {
+        "name": "Ver tendências",
+        "about": "Ver o que está em alta",
+        "prompt": "Mostre as tendências do momento"
+      },
+      "ad": {
+        "name": "Criar anúncio",
+        "about": "Escrever o texto do anúncio",
+        "prompt": "Crie um anúncio para um produto meu"
+      },
+      "promote": {
+        "name": "Divulgar",
+        "about": "Enviar ou agendar para seus canais",
+        "prompt": "Quero divulgar um produto nos meus canais"
+      }
+    },
+    "feedbackReasonTitle": "Por que não ajudou? (opcional)",
+    "feedbackReason": {
+      "wrong": "Estava errado",
+      "unclear": "Não entendi",
+      "outdated": "Está desatualizado",
+      "other": "Outro motivo"
+    },
+    "feedbackComment": "Quer contar mais? (opcional)",
+    "feedbackPrivacy": "O texto que você escrever aqui não é enviado a terceiros.",
+    "feedbackSend": "Enviar motivo",
+    "feedbackSkip": "Enviar sem motivo"
+  },
   "ChannelSignature": {
     "title": "Marca nas mensagens",
     "description": "Nome, link e rodapé que aparecem no fim das mensagens publicadas no canal escolhido. Não use o link de afiliado nem preço aqui: eles vêm do post.",
@@ -1240,6 +1564,179 @@
       "linkInvalid": "Use um link https:// válido, sem espaços e com até 200 caracteres.",
       "linkCredentials": "O link não pode ter usuário ou senha.",
       "forbiddenVariable": "O rodapé não pode ter '{link}' nem variáveis de preço."
+    }
+  },
+  "AdminMonitoring": {
+    "title": "Monitoramento",
+    "subtitle": "Custo estimado da IA no mês e saúde do serviço. Atualiza sozinho a cada 60 segundos.",
+    "refresh": "Atualizar",
+    "retry": "Tentar novamente",
+    "ai": {
+      "title": "IA (mês atual)",
+      "loadError": "Erro ao carregar o uso de IA.",
+      "progressLabel": "Uso do orçamento mensal de IA",
+      "progressText": "{percent}% do orçamento",
+      "budget": "{percent}% do orçamento de {budget}",
+      "calls": "Chamadas",
+      "promptTokens": "Tokens de entrada",
+      "outputTokens": "Tokens de saída",
+      "estimateNote": "Estimativa, não é a fatura do Google. Mês {month}.",
+      "alert": {
+        "ok": "Dentro do orçamento.",
+        "warning": "Atenção: {percent}% do orçamento mensal de IA já foi usado.",
+        "exceeded": "Orçamento estourado: {percent}% do orçamento mensal de IA. A geração continua funcionando."
+      }
+    },
+    "health": {
+      "title": "Saúde",
+      "loadError": "Erro ao carregar a saúde do serviço.",
+      "up": "Ativo",
+      "down": "Fora do ar",
+      "database": "Banco de dados",
+      "redis": "Redis",
+      "version": "Versão",
+      "uptime": "Tempo no ar",
+      "uptimeValue": "{days}d {hours}h {minutes}min",
+      "instanceNote": "O tempo no ar vale para a instância que respondeu; com mais de uma, pode variar a cada atualização."
+    }
+  },
+  "PendingPosts": {
+    "title": "Posts aguardando aprovação",
+    "empty": "Nenhum post aguardando aprovação no momento.",
+    "loadFailed": "Erro ao carregar posts pendentes",
+    "actionFailed": "Erro ao processar o post",
+    "approve": "Aprovar e publicar",
+    "reject": "Rejeitar",
+    "approveTitle": "Aprovar e publicar este post?",
+    "approveBody": "O post sai agora em: {channels}. Depois de publicado não dá para desfazer por aqui.",
+    "rejectTitle": "Rejeitar este post?",
+    "rejectBody": "Este post não será publicado."
+  },
+  "AffiliateLinks": {
+    "heading": "Links de Afiliado",
+    "subtitle": "Gere e acompanhe seus links de afiliado por marketplace",
+    "generate": "Gerar link",
+    "sessionRequired": "Você precisa estar logado para ver seus links de afiliado.",
+    "loadFailed": "Erro ao carregar os links de afiliado",
+    "emptyTitle": "Você ainda não gerou nenhum link",
+    "emptyBody": "Cole o endereço de um produto e o SIL cria seu link de afiliado, com a sua conta da loja.",
+    "emptyCta": "Gerar o primeiro link",
+    "clicks": "{count, plural, one {# clique} other {# cliques}}",
+    "copy": "Copiar",
+    "copied": "Copiado!",
+    "copyFailed": "Não foi possível copiar automaticamente: selecione o link acima.",
+    "noTagWarning": "Você ainda não configurou nenhum ID de afiliado. Configure abaixo antes de gerar links.",
+    "totalLinks": "Links gerados",
+    "totalClicks": "Cliques totais",
+    "dialog": {
+      "title": "Gerar link de afiliado",
+      "description": "Escolha o marketplace e o produto para gerar um link de afiliado.",
+      "marketplaceLabel": "Marketplace",
+      "marketplaceRequired": "Selecione um marketplace",
+      "urlLabel": "URL do produto",
+      "urlInvalid": "Informe uma URL válida",
+      "fetch": "Buscar dados",
+      "fetching": "Buscando...",
+      "previewFailed": "Não foi possível buscar os dados do produto",
+      "catalogLabel": "Produto do catálogo (opcional)",
+      "none": "Nenhum",
+      "generate": "Gerar link",
+      "generating": "Gerando...",
+      "createFailed": "Erro ao gerar o link de afiliado",
+      "noTag": "Configure um ID de afiliado antes de gerar links.",
+      "noTagCta": "Configurar ID de afiliado"
+    }
+  },
+  "Onboarding": {
+    "title": "Primeiros passos",
+    "subtitle": "Siga esta ordem para publicar sua primeira oferta.",
+    "progress": "{done} de {total} concluídos",
+    "hide": "Ocultar primeiros passos",
+    "open": "Abrir",
+    "markDone": "Marcar como feito",
+    "undo": "Desfazer",
+    "doneLabel": "Concluído",
+    "autoHint": "Este passo é marcado sozinho quando o painel encontra seus dados.",
+    "allDone": "Tudo pronto: você passou por todos os passos.",
+    "tutorial": "Ver o tutorial completo",
+    "steps": {
+      "credentials": {
+        "title": "Cadastre seu ID de afiliado",
+        "description": "Em Configurações → Credenciais, informe o ID ou as chaves de cada loja que você divulga."
+      },
+      "link": {
+        "title": "Gere seu primeiro link de afiliado",
+        "description": "Em Links de afiliado, cole o endereço do produto e gere o link pela integração oficial da loja."
+      },
+      "channel": {
+        "title": "Conecte um canal",
+        "description": "Em Automações, conecte o Telegram ou o Discord onde as ofertas serão publicadas."
+      },
+      "compose": {
+        "title": "Monte o anúncio",
+        "description": "Em Compor, cole o link do produto, escolha o modelo de texto e veja a prévia de cada canal."
+      },
+      "automation": {
+        "title": "Crie uma automação",
+        "description": "Defina o que publicar, em qual canal e com que frequência, dentro do limite do seu plano."
+      },
+      "clicks": {
+        "title": "Acompanhe os cliques",
+        "description": "Veja em Relatórios e Análises quantos cliques cada link recebeu."
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "Como podemos ajudar?",
+    "intro": "Aprenda a usar o SIL no tutorial, consulte a documentação ou fale com o suporte abrindo um chamado.",
+    "linksLabel": "Atalhos de ajuda",
+    "tutorial": {
+      "title": "Tutorial",
+      "description": "Do cadastro ao primeiro clique, passo a passo."
+    },
+    "docs": {
+      "title": "Documentação",
+      "description": "Guias de cada parte da plataforma."
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "description": "Respostas rápidas para as dúvidas mais comuns."
+    },
+    "helpCenter": {
+      "title": "Central de ajuda",
+      "description": "Busque por assunto: integrações, cobrança, automações e conta."
+    }
+  },
+  "WelcomeTour": {
+    "progress": "Passo {current} de {total}",
+    "skip": "Pular tutorial",
+    "close": "Fechar e pular o tutorial",
+    "back": "Voltar",
+    "next": "Próximo",
+    "start": "Começar a usar",
+    "helpHint": "Para rever depois: Ajuda → Suporte → Rever a apresentação.",
+    "replay": "Rever a apresentação",
+    "steps": {
+      "welcome": {
+        "title": "Boas-vindas ao SIL",
+        "body": "O SIL gera seus links de afiliado pelas integrações oficiais das lojas, publica as ofertas nos canais que você conectar e mostra os cliques de cada link. Leva menos de um minuto para ver como funciona."
+      },
+      "menu": {
+        "title": "O menu segue a ordem do trabalho",
+        "body": "Início mostra o resumo. Depois vêm Encontrar ofertas, Divulgar, Automatizar e Resultados. Em Ajuda ficam o tutorial, a documentação e o suporte."
+      },
+      "link": {
+        "title": "1. Gere seu link de afiliado",
+        "body": "Em Configurações → Credenciais, cadastre seu ID de afiliado de cada loja. Depois, em Links de afiliado, cole o endereço do produto e gere o link."
+      },
+      "publish": {
+        "title": "2. Publique nos seus canais",
+        "body": "Em Automações, conecte o Telegram ou o Discord e crie um modelo de texto. Em Compor você vê a prévia do anúncio, e a campanha publica no intervalo que você escolher, dentro do limite do plano."
+      },
+      "results": {
+        "title": "3. Acompanhe os resultados",
+        "body": "Relatórios e Análises mostram os cliques de cada link, por canal e horário. No Painel, os Primeiros passos indicam o que falta fazer. O SIL não promete vendas: as comissões ficam no painel da própria loja."
+      }
     }
   }
 }

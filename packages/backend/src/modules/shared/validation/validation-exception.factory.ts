@@ -80,12 +80,16 @@ function flatten(errors: ValidationError[], parent = ''): FieldError[] {
  * pt-BR (mesmo formato string[] que o front já lê) e `errors` com { campo, mensagem }.
  */
 export function validationExceptionFactory(errors: ValidationError[]): BadRequestException {
-  const list = flatten(errors);
+  return new BadRequestException(validationErrorResponse(flatten(errors)));
+}
+
+/** Corpo do 400 de validação; também usado pelo ParseUUIDPipe compartilhado (#956). */
+export function validationErrorResponse(list: FieldError[]) {
   const messages = [...new Set(list.map((e) => e.mensagem))];
-  return new BadRequestException({
+  return {
     statusCode: 400,
-    code: 'VALIDATION_ERROR',
+    code: 'VALIDATION_ERROR' as const,
     message: messages.length ? messages : ['Dados inválidos.'],
     errors: list,
-  });
+  };
 }

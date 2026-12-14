@@ -5,6 +5,9 @@
   // Worker próprio que envolve o do OpenNext (.open-next/worker.js) para mandar o IP real ao backend.
   "main": "worker.js",
   "compatibility_date": "2026-10-01",
+  // Sem isto o esbuild do Wrangler põe __name() nos scripts inline (ex.: o do tema, next-themes) e o navegador
+  // dá "ReferenceError: __name is not defined" antes de pintar a página. Ver opennext.js.org/cloudflare/howtos/keep_names
+  "keep_names": false,
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",

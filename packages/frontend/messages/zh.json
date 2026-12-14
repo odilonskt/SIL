@@ -2,6 +2,7 @@
   "Nav": {
     "brand": "SIL",
     "features": "功能",
+    "howItWorks": "使用方法",
     "integrations": "电商平台与渠道",
     "login": "登录",
     "register": "注册",
@@ -20,7 +21,10 @@
       "offers": "寻找优惠",
       "operation": "我的运营",
       "account": "账户",
-      "help": "帮助"
+      "help": "帮助",
+      "start": "开始",
+      "automate": "自动化",
+      "results": "成果"
     },
     "navItems": {
       "dashboard": "仪表盘",
@@ -35,7 +39,10 @@
       "users": "用户",
       "settings": "设置",
       "help": "帮助",
-      "channelAnalytics": "分析"
+      "channelAnalytics": "分析",
+      "tutorial": "教程",
+      "docs": "文档",
+      "support": "支持"
     },
     "more": "更多",
     "mobileNav": "移动主导航",
@@ -45,7 +52,11 @@
     "themeLabel": "主题",
     "themeSystem": "跟随系统",
     "themeLight": "浅色",
-    "themeDark": "深色"
+    "themeDark": "深色",
+    "searchLabel": "搜索商品、反馈...",
+    "searchPlaceholder": "搜索...",
+    "notifications": "通知",
+    "notificationsUnread": "{count, plural, other {通知，# 条未读}}"
   },
   "Hero": {
     "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
@@ -193,7 +204,7 @@
     "heading": "平台状态",
     "metaDescription": "查看 SIL 的 API、数据库和 Redis 当前是否正常运行。",
     "checking": "检查中...",
-    "description": "每 30 秒刷新一次。你也可以直接访问 {endpoint} 查询。",
+    "description": "每 30 秒刷新一次。你也可以直接访问 <endpoint>/api/v1/status</endpoint> 查询。",
     "errorTitle": "无法查询状态",
     "errorDescription": "API 本身没有响应。请稍后重试。",
     "allOk": "所有系统运行正常",
@@ -242,12 +253,71 @@
     "errorTitle": "出了点问题",
     "errorDescription": "无法加载此页面。请重试。",
     "retry": "重试",
-    "loading": "加载中..."
+    "loading": "加载中...",
+    "loadingStep1": "正在寻找最优惠的商品…",
+    "loadingStep2": "正在生成联盟链接…",
+    "loadingStep3": "正在准备机器人…",
+    "loadingStep4": "马上就好…"
   },
   "Forms": {
     "emailInvalid": "电子邮件无效",
     "passwordMismatch": "两次输入的密码不一致",
     "passwordRequired": "密码为必填项"
+  },
+  "AdminCustomers": {
+    "title": "客户",
+    "subtitle": "查看客户规模与增长。每个数字都会说明计算方式。",
+    "metricsTitle": "指标",
+    "metricsError": "无法加载指标。",
+    "listError": "无法加载客户列表。",
+    "unavailable": "不可用",
+    "loading": "加载中",
+    "period": "周期",
+    "periodDays": "最近 {days} 天",
+    "total": "客户总数",
+    "totalDef": "客户账户数，不按日期筛选。",
+    "newSignups": "新注册",
+    "newSignupsDef": "最近 {days} 天创建的账户。",
+    "active": "启用",
+    "activeDef": "已启用的账户。不衡量产品使用情况。",
+    "inactive": "停用",
+    "inactiveDef": "已停用的账户。",
+    "canceled": "已取消",
+    "canceledDef": "在取消规则确定前不可用。",
+    "trialConversion": "试用转付费",
+    "trialConversionDef": "在转化规则确定前不可用。",
+    "byPlan": "按套餐的客户数",
+    "byPlanDef": "有效且未过期的订阅，按套餐分组。",
+    "plan": "套餐",
+    "customers": "客户",
+    "noPlan": "无有效套餐",
+    "listTitle": "客户列表",
+    "search": "按姓名或邮箱搜索",
+    "searchPlaceholder": "姓名或邮箱",
+    "searchButton": "搜索",
+    "all": "全部",
+    "status": "状态",
+    "signupFrom": "注册起始日期",
+    "signupTo": "注册截止日期",
+    "empty": "还没有客户。",
+    "emptyFiltered": "没有符合这些筛选条件的客户。",
+    "clearFilters": "清除筛选",
+    "retry": "重试",
+    "planNames": {
+      "FREE": "免费版",
+      "STARTER": "入门版",
+      "PRO": "专业版",
+      "BUSINESS": "商业版",
+      "ENTERPRISE": "企业版",
+      "GRUPOS_START": "群组入门版",
+      "GRUPOS_PLUS": "群组加强版",
+      "GRUPOS_PRO": "群组专业版",
+      "GRUPOS_MASTER": "群组大师版"
+    },
+    "pagination": "分页",
+    "previous": "上一页",
+    "next": "下一页",
+    "pageOf": "第 {page} 页，共 {total} 页"
   },
   "Live": {
     "loading": "加载中...",
@@ -281,7 +351,12 @@
       "generic": "暂时无法生成预览,请重试。",
       "loadFailed": "无法加载您的渠道、列表和模板。",
       "retry": "重试",
-      "plans": "查看套餐"
+      "plans": "查看套餐",
+      "urlInvalid": "请输入以 http:// 或 https:// 开头的完整地址。",
+      "urlTooLong": "链接太长（最多 2048 个字符）。",
+      "unprocessable": "无法处理此请求。请检查内容后重新生成预览。",
+      "rateLimited": "短时间内尝试次数过多。请等待约 1 分钟后重试。",
+      "network": "无法连接服务器。请检查网络后重试，您输入的内容仍然保留。"
     },
     "empty": {
       "channelsTitle": "没有已连接的渠道",
@@ -304,13 +379,37 @@
       "chars": "{count} 个字符",
       "imageAlt": "商品图片",
       "another": "新帖子",
-      "generated": "已为 {count} 个渠道生成预览。"
+      "generated": "已为 {count} 个渠道生成预览。",
+      "copy": "复制链接",
+      "copied": "链接已复制。",
+      "copyFailed": "无法复制。请选中链接后手动复制。"
     },
     "publish": {
       "now": "立即发布",
       "schedule": "定时发布",
       "soon": "即将推出",
-      "help": "发布和定时发布暂不可用。草稿已保存,可供您审阅。"
+      "help": "“发布”会立即发送；“定时”可选择日期和时间。草稿仍会保存，方便您查看。",
+      "confirmTitle": "发布到 {count} 个群组？",
+      "confirmBody": "将立即发布到：{channels}。发布后无法在此撤销。",
+      "confirm": "发布",
+      "sending": "发送中...",
+      "published": "已提交发布到 {count} 个渠道。",
+      "scheduled": "已定时：{when}。",
+      "seeHistory": "在“自动化”中查看",
+      "scheduleTitle": "为 {count} 个群组设置定时发布",
+      "scheduleHint": "请选择从现在起 1 分钟到 30 天之间的时间。",
+      "scheduleLabel": "日期和时间（日/月/年 时:分）",
+      "schedulePlaceholder": "dd/mm/yyyy hh:mm",
+      "scheduleConfirm": "设置定时",
+      "duplicateConfirm": "仍然发布",
+      "errors": {
+        "duplicate": "该商品最近已在此渠道发布或定时过。重复发布可能会打扰群成员。",
+        "cadence": "此渠道在该时间附近已有其他发布。请换个时间或稍后再试。",
+        "cadenceAt": "此渠道已有临近的发布。下一个空闲时间是 {time}，请定在这之后。",
+        "generic": "暂时无法发布。请稍后重试，草稿仍已保存。",
+        "scheduleFormat": "请使用 日/月/年 时:分 格式，例如 25/12/2026 18:30。",
+        "scheduleRange": "请选择从现在起 1 分钟到 30 天之间的时间。"
+      }
     },
     "lists": {
       "title": "渠道列表",
@@ -343,6 +442,12 @@
       "renameLabel": "{name} 的新名称",
       "noItems": "此列表中没有渠道。",
       "close": "关闭"
+    },
+    "selectAll": "全选",
+    "clearAll": "清除选择",
+    "help": {
+      "noTemplates": "要生成预览，请先在“自动化”中创建文本模板。",
+      "noTargets": "要生成预览，请选择包含渠道的列表，或至少勾选一个有效渠道。"
     }
   },
   "FAQ": {
@@ -805,7 +910,8 @@
     "settings": "设置",
     "billing": "订阅与付款",
     "credentials": "凭据",
-    "users": "用户"
+    "users": "用户",
+    "support": "支持"
   },
   "PageDescriptions": {
     "analytics": "查看链接点击来自哪里：按渠道、受众和时段",
@@ -821,7 +927,32 @@
     "settings": "管理您的账户设置",
     "billing": "管理您的套餐并查看付款记录",
     "credentials": "管理您的 API 密钥和联盟 ID",
-    "users": "管理账户、角色和平台访问权限"
+    "users": "管理账户、角色和平台访问权限",
+    "support": "提交工单、查看进度，并找到教程和文档"
+  },
+  "GettingStarted": {
+    "title": "开始使用",
+    "subtitle": "三个简短步骤，完成你的第一个推广。",
+    "dismiss": "关闭",
+    "progress": "已完成 {done}/{total} 步",
+    "done": "已完成",
+    "error": "无法加载你的步骤。",
+    "retry": "重试",
+    "affiliate": {
+      "title": "设置联盟 ID",
+      "hint": "至少为一家商店添加你的 ID，让链接归你所有。",
+      "cta": "设置 ID"
+    },
+    "channel": {
+      "title": "连接渠道",
+      "hint": "连接 Telegram、Discord 或 WhatsApp 来发布内容。",
+      "cta": "连接渠道"
+    },
+    "promotion": {
+      "title": "粘贴链接，创建第一个推广",
+      "hint": "粘贴商品链接，即可看到现成的消息。",
+      "cta": "创建推广"
+    }
   },
   "DashboardHome": {
     "greeting": "你好，{name}",
@@ -852,7 +983,22 @@
     "botsSafety": "发送限制可保护您的号码；它能降低风险，但不能保证安全。",
     "botsError": "无法检查 WhatsApp 连接。请重试。",
     "firstLink": "生成第一个链接",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "periodLabel": "时间范围",
+    "periodAll": "全部",
+    "periodDays": "{days}天",
+    "navLabel": "跳转到区块",
+    "navMetrics": "指标",
+    "navPlan": "套餐",
+    "navBots": "机器人",
+    "navMarketplaces": "市场平台",
+    "navTopProducts": "热门商品",
+    "navAutomation": "自动化",
+    "quickLabel": "快捷操作",
+    "quickConnectBot": "连接机器人",
+    "quickNewLink": "生成联盟链接",
+    "quickCompose": "创建发布内容",
+    "quickPlans": "套餐与支付"
   },
   "Auth": {
     "common": {
@@ -1032,6 +1178,7 @@
     "openWhatsapp": "在 WhatsApp 中打开",
     "copied": "已复制",
     "copy": "复制",
+    "linkUnavailable": "WhatsApp 链接不可用。请复制文本后手动发送。",
     "sent": "我已发送",
     "loadError": "加载辅助发送时出错",
     "copyError": "无法复制。请选中文本后手动复制。",
@@ -1208,6 +1355,183 @@
       "content": "相同的文字在 {hours} 小时内不会重复发送到同一个群,{minutes} 分钟内也不会发送到超过 {groups} 个群。请变换消息内容。"
     }
   },
+  "Chat": {
+    "title": "助手",
+    "subtitle": "用简单的话提问。我来建议，由你决定。",
+    "open": "打开助手",
+    "close": "关闭助手",
+    "placeholder": "输入你的问题",
+    "send": "发送",
+    "hint": "Enter 发送，Shift+Enter 换行。",
+    "aiNotice": "由 AI 生成，使用前请核对。",
+    "welcomeTitle": "从哪里开始？",
+    "welcomeBody": "选择下面的想法，或输入你的需求。",
+    "shortcutSearch": "找一个要推广的商品",
+    "shortcutSearchPrompt": "帮我找一个要推广的商品",
+    "shortcutTrends": "看看现在的热门",
+    "shortcutTrendsPrompt": "给我看看当前的趋势",
+    "shortcutAd": "创建广告",
+    "shortcutAdPrompt": "为我的一个商品创建广告",
+    "thinking": "思考中",
+    "quotaLeft": "今天还剩 {remaining} 条（共 {limit} 条）",
+    "quotaEmpty": "你已用完今天的消息，明天恢复；面板的其他功能仍可使用。",
+    "errorGeneric": "现在无法回答，请稍后再试。",
+    "retry": "重试",
+    "stepsTitle": "助手步骤",
+    "stepStarted": "进行中",
+    "stepDone": "完成",
+    "sourcesTitle": "结果",
+    "source": "来源",
+    "sourceKind": {
+      "product": "你的商品",
+      "link": "你的链接",
+      "post": "你的帖子"
+    },
+    "actionTitle": "建议的操作",
+    "confirm": "确认",
+    "cancel": "取消",
+    "actionFailed": "没有成功，请再确认一次。",
+    "actionStatus": {
+      "confirming": "发送中...",
+      "confirmed": "已确认。",
+      "cancelled": "已取消，什么也没做。",
+      "undoing": "正在撤销...",
+      "undone": "已撤销,恢复到之前的状态。"
+    },
+    "feedbackUp": "回答有用",
+    "feedbackDown": "回答没用",
+    "feedbackThanks": "谢谢！",
+    "you": "你",
+    "assistant": "助手",
+    "tool": {
+      "pesquisar_produto": "搜索商品",
+      "tendencias_mercado": "查看趋势",
+      "gerar_anuncio": "创建广告",
+      "abrir_no_canvas": "在美术编辑器中打开",
+      "agendar_post": "预约发布"
+    },
+    "param": {
+      "query": "搜索",
+      "marketplace": "商店",
+      "category": "类别",
+      "productId": "商品",
+      "postId": "帖子",
+      "scheduledAt": "日期和时间"
+    },
+    "trialTitle": "喜欢吗？想开通包含此功能的套餐吗？",
+    "trialBody": "你的助手免费试用已结束。付费套餐包含助手。不用着急，面板的其他功能仍可使用。",
+    "viewPlans": "查看套餐",
+    "notNow": "暂不",
+    "trialDismissed": "没关系，你随时可以查看套餐。",
+    "botsStepsTitle": "如果开通，接下来的步骤",
+    "botsStep1": "选择套餐并完成开通。",
+    "botsStep2": "连接一个渠道：",
+    "botsStep3": "回到这里，请求你的第一个广告。",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "今天 {remaining}/{limit} 条 · {when}刷新",
+    "quotaLow": "所剩不多",
+    "quotaEmptyWhen": "你已用完今天的消息，将在{when}刷新；面板的其他功能仍可使用。",
+    "waitNotice": "连续发送过多。请等待 {seconds} 秒后再发送。",
+    "counterLabel": "已用字数",
+    "safetyNote": "由 AI 生成，发布前请核对。未经你确认不会发送任何内容。",
+    "newChat": "新对话",
+    "answerReady": "回答已就绪。",
+    "errorSession": "登录已过期，请重新登录后继续。",
+    "counterNear": "已使用 {count}/{max} 个字符。",
+    "pasteTruncated": "粘贴的文本超过 {max} 个字符，已被截断。",
+    "aiFirstNotice": "此助手使用 AI。内容由 AI 生成,推广前请先核对。",
+    "step": {
+      "started": "进行中",
+      "done": "完成",
+      "error": "未成功"
+    },
+    "stepDuration": "{seconds} 秒",
+    "stepErrorMsg": "这一步未成功,请重试。",
+    "stepDetail": "查看详情",
+    "useProduct": "使用这个商品",
+    "useProductPrompt": "为商品 {name} 创建广告",
+    "actionSummaryAsk": "只有在你点击确认后我才会执行:",
+    "actionSummary": "完成了。如果你改主意,可以撤销。",
+    "undo": "撤销",
+    "undoFailed": "现在无法撤销,请重试。",
+    "funnelTitle": "你的商品漏斗",
+    "funnelEmpty": "漏斗里还没有商品。第一步是搜索要推广的商品。",
+    "funnelNoData": "暂无数据",
+    "funnelNote": "来自你账户的真实数字,不是估算,也不是销量承诺。",
+    "funnelFirst": "搜索我的第一个商品",
+    "funnelStage": {
+      "pesquisado": "已搜索",
+      "anuncio_criado": "已创建广告",
+      "arte_criada": "已创建图片",
+      "agendado": "已排期",
+      "publicado": "已发布",
+      "com_cliques": "有点击"
+    },
+    "promoTitle": "推广",
+    "promoScript": "推广文案(可编辑)",
+    "promoDestinations": "选择发送目标",
+    "promoPreview": "预览",
+    "promoSendNow": "立即发送",
+    "promoSchedule": "排期",
+    "promoCancelled": "已取消,未发送任何内容。",
+    "promoResultTitle": "各目标的结果",
+    "promoStatus": {
+      "sent": "已发送",
+      "failed": "未发送,请重试。",
+      "scheduled": "已排期"
+    },
+    "promoRetryFailed": "只重试失败的",
+    "promoFailed": "现在无法发送,未发送任何内容。",
+    "stepOf": "第 {current} 步,共 {total} 步",
+    "scriptExit": "退出引导",
+    "scriptBack": "返回",
+    "scriptNext": "下一步",
+    "scriptStart": "开始",
+    "scriptNoAccess": "你当前的套餐不包含此引导。",
+    "scriptStep1Title": "了解引导",
+    "scriptStep1Body": "繁重的工作由我来做,你只需确认。",
+    "scriptStep2Title": "由你决定",
+    "scriptStep2Body": "没有你的确认,不会发布也不会排期,并且可以撤销。",
+    "scriptStep3Title": "准备好开始了吗?",
+    "scriptStep3Body": "我会把请求发给助手。回答由 AI 生成,推广前请先核对。",
+    "script": {
+      "search": {
+        "name": "搜索商品",
+        "about": "找到要推广的商品",
+        "prompt": "帮我搜索一个要推广的商品"
+      },
+      "trends": {
+        "name": "查看趋势",
+        "about": "看看什么正在流行",
+        "prompt": "给我看看当前的趋势"
+      },
+      "ad": {
+        "name": "创建广告",
+        "about": "撰写广告文案",
+        "prompt": "为我的一个商品创建广告"
+      },
+      "promote": {
+        "name": "推广",
+        "about": "发送或排期到你的渠道",
+        "prompt": "我想在我的渠道推广一个商品"
+      }
+    },
+    "feedbackReasonTitle": "为什么没帮到你?(可选)",
+    "feedbackReason": {
+      "wrong": "答案有误",
+      "unclear": "没看懂",
+      "outdated": "信息过时",
+      "other": "其他原因"
+    },
+    "feedbackComment": "想多说几句吗?(可选)",
+    "feedbackPrivacy": "你在这里写的文字不会发送给第三方。",
+    "feedbackSend": "发送原因",
+    "feedbackSkip": "不填原因直接发送"
+  },
   "ChannelSignature": {
     "title": "消息中的品牌",
     "description": "显示在所选渠道已发布消息末尾的名称、链接和页脚。请勿在此使用联盟链接或价格,它们来自帖子本身。",
@@ -1240,6 +1564,179 @@
       "linkInvalid": "请使用有效的 https:// 链接,不含空格,最多 200 个字符。",
       "linkCredentials": "链接不能包含用户名或密码。",
       "forbiddenVariable": "页脚不能包含 '{link}' 或价格变量。"
+    }
+  },
+  "AdminMonitoring": {
+    "title": "监控",
+    "subtitle": "本月 AI 预估费用和服务状态。每 60 秒自动刷新。",
+    "refresh": "刷新",
+    "retry": "重试",
+    "ai": {
+      "title": "AI(本月)",
+      "loadError": "无法加载 AI 用量。",
+      "progressLabel": "AI 月度预算使用情况",
+      "progressText": "已用预算的 {percent}%",
+      "budget": "已用 {budget} 预算的 {percent}%",
+      "calls": "调用次数",
+      "promptTokens": "输入 Token",
+      "outputTokens": "输出 Token",
+      "estimateNote": "仅为估算,并非 Google 的账单。月份:{month}。",
+      "alert": {
+        "ok": "在预算范围内。",
+        "warning": "注意:已使用 AI 月度预算的 {percent}%。",
+        "exceeded": "预算已超出:已达 AI 月度预算的 {percent}%。生成功能仍可继续使用。"
+      }
+    },
+    "health": {
+      "title": "状态",
+      "loadError": "无法加载服务状态。",
+      "up": "正常",
+      "down": "已停止",
+      "database": "数据库",
+      "redis": "Redis",
+      "version": "版本",
+      "uptime": "运行时间",
+      "uptimeValue": "{days}天 {hours}小时 {minutes}分钟",
+      "instanceNote": "运行时间针对响应请求的实例;有多个实例时,每次刷新可能不同。"
+    }
+  },
+  "PendingPosts": {
+    "title": "待审批的帖子",
+    "empty": "目前没有待审批的帖子。",
+    "loadFailed": "加载待审批帖子时出错",
+    "actionFailed": "处理帖子时出错",
+    "approve": "批准并发布",
+    "reject": "拒绝",
+    "approveTitle": "批准并发布此帖子？",
+    "approveBody": "将立即发布到：{channels}。发布后无法在此撤销。",
+    "rejectTitle": "拒绝此帖子？",
+    "rejectBody": "此帖子不会被发布。"
+  },
+  "AffiliateLinks": {
+    "heading": "联盟链接",
+    "subtitle": "按电商平台生成并跟踪您的联盟链接",
+    "generate": "生成链接",
+    "sessionRequired": "请先登录后查看您的联盟链接。",
+    "loadFailed": "加载联盟链接时出错",
+    "emptyTitle": "您还没有生成任何链接",
+    "emptyBody": "粘贴商品地址，SIL 会用您的店铺账号为您创建联盟链接。",
+    "emptyCta": "生成第一个链接",
+    "clicks": "{count} 次点击",
+    "copy": "复制",
+    "copied": "已复制！",
+    "copyFailed": "无法自动复制：请选中上方链接。",
+    "noTagWarning": "您还没有配置任何联盟 ID。请先在下方配置再生成链接。",
+    "totalLinks": "已生成链接",
+    "totalClicks": "总点击数",
+    "dialog": {
+      "title": "生成联盟链接",
+      "description": "选择电商平台和商品以生成联盟链接。",
+      "marketplaceLabel": "电商平台",
+      "marketplaceRequired": "请选择电商平台",
+      "urlLabel": "商品网址",
+      "urlInvalid": "请输入有效的网址",
+      "fetch": "获取信息",
+      "fetching": "获取中...",
+      "previewFailed": "无法获取商品信息",
+      "catalogLabel": "目录商品（可选）",
+      "none": "无",
+      "generate": "生成链接",
+      "generating": "生成中...",
+      "createFailed": "生成联盟链接时出错",
+      "noTag": "生成链接前请先配置联盟 ID。",
+      "noTagCta": "配置联盟 ID"
+    }
+  },
+  "Onboarding": {
+    "title": "入门步骤",
+    "subtitle": "按此顺序操作，即可发布你的第一个优惠。",
+    "progress": "已完成 {done}/{total}",
+    "hide": "隐藏入门步骤",
+    "open": "打开",
+    "markDone": "标记为完成",
+    "undo": "撤销",
+    "doneLabel": "已完成",
+    "autoHint": "当面板找到你的数据时，此步骤会自动标记。",
+    "allDone": "全部就绪：你已完成所有步骤。",
+    "tutorial": "查看完整教程",
+    "steps": {
+      "credentials": {
+        "title": "填写你的联盟 ID",
+        "description": "在 设置 → 凭据 中，填写你推广的每个商店的 ID 或密钥。"
+      },
+      "link": {
+        "title": "生成第一个联盟链接",
+        "description": "在 联盟链接 中粘贴商品地址，通过商店的官方集成生成链接。"
+      },
+      "channel": {
+        "title": "连接一个频道",
+        "description": "在 自动化 中，连接用来发布优惠的 Telegram 或 Discord。"
+      },
+      "compose": {
+        "title": "制作帖子",
+        "description": "在 撰写 中粘贴商品链接，选择文本模板，并预览每个频道的效果。"
+      },
+      "automation": {
+        "title": "创建自动化",
+        "description": "在套餐限额内，决定发布什么、发到哪个频道以及发布频率。"
+      },
+      "clicks": {
+        "title": "查看点击",
+        "description": "在 报表 和 分析 中查看每个链接获得的点击数。"
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "我们能帮你什么？",
+    "intro": "通过教程学习使用 SIL，查阅文档，或提交工单联系支持团队。",
+    "linksLabel": "帮助快捷入口",
+    "tutorial": {
+      "title": "教程",
+      "description": "从注册到第一次点击，一步步来。"
+    },
+    "docs": {
+      "title": "文档",
+      "description": "平台各部分的使用指南。"
+    },
+    "faq": {
+      "title": "常见问题",
+      "description": "最常见问题的简短解答。"
+    },
+    "helpCenter": {
+      "title": "帮助中心",
+      "description": "按主题搜索：集成、计费、自动化和账户。"
+    }
+  },
+  "WelcomeTour": {
+    "progress": "第 {current} 步，共 {total} 步",
+    "skip": "跳过教程",
+    "close": "关闭并跳过教程",
+    "back": "上一步",
+    "next": "下一步",
+    "start": "开始使用",
+    "helpHint": "想再看一遍：帮助 → 支持 → 重新观看介绍。",
+    "replay": "重新观看介绍",
+    "steps": {
+      "welcome": {
+        "title": "欢迎使用 SIL",
+        "body": "SIL 通过商店的官方集成生成你的联盟链接，把优惠发布到你连接的频道，并显示每个链接的点击数。不到一分钟就能了解它的用法。"
+      },
+      "menu": {
+        "title": "菜单按工作顺序排列",
+        "body": "开始 显示概览，接着是 寻找优惠、推广、自动化 和 成果。帮助 中有教程、文档和支持。"
+      },
+      "link": {
+        "title": "1. 生成联盟链接",
+        "body": "在 设置 → 凭据 中填写每个商店的联盟 ID。然后在 联盟链接 中粘贴商品地址并生成链接。"
+      },
+      "publish": {
+        "title": "2. 发布到你的频道",
+        "body": "在 自动化 中连接 Telegram 或 Discord，并创建文本模板。在 撰写 中可以预览帖子，活动会在套餐限额内按你选择的间隔发布。"
+      },
+      "results": {
+        "title": "3. 查看结果",
+        "body": "报表 和 分析 按频道和时段显示每个链接的点击数。在仪表盘的 入门步骤 中可以看到还剩哪些事。SIL 不承诺销量：佣金在商店自己的后台查看。"
+      }
     }
   }
 }

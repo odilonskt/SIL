@@ -6,7 +6,10 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
-import { MarketplaceProvider } from './interfaces/marketplace-provider.interface';
+import {
+  isOfferSearchProvider,
+  MarketplaceProvider,
+} from './interfaces/marketplace-provider.interface';
 import { MARKETPLACE_PROVIDERS } from './marketplace-provider.tokens';
 
 interface MarketplaceProviderClass {
@@ -113,6 +116,13 @@ export class MarketplaceProviderRegistry implements OnModuleInit {
       throw new BadRequestException('Não reconhecemos a loja deste link. Escolha a loja na lista.');
     }
     return marketplace;
+  }
+
+  /** Marketplaces cujo provider sabe buscar ofertas (ex.: SHOPEE). */
+  searchableMarketplaces(): Marketplace[] {
+    return [...this.byMarketplace.entries()]
+      .filter(([, provider]) => isOfferSearchProvider(provider))
+      .map(([marketplace]) => marketplace);
   }
 
   resolve(marketplace: Marketplace): MarketplaceProvider {

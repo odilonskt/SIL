@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/ai/suggest",
+    "body": {
+      "productId": "00000000-0000-4000-8000-000000000020",
+      "format": "feed",
+      "variations": 2
+    }
+  },
+  "status": 429,
+  "body": {
+    "statusCode": 429,
+    "message": "Muitas gerações por IA em pouco tempo. Aguarde um minuto."
+  }
+}

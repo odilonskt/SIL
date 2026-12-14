@@ -75,21 +75,19 @@ jobs:
             docker push "$REGISTRY/sil-backend:$TAG"
           fi
 
-      # Gera uma revisão da task definition atual trocando só a imagem; o resto (secrets, role, logs) vem da AWS.
+      # Parte da revisão MAIS NOVA da família `sil-backend` (a que o Terraform registrou, com chaves de segredo novas, ou
+      # a do último deploy) e troca só a imagem; o resto (secrets, role, logs) vem da AWS. O serviço tem
+      # `ignore_changes = [task_definition]`: só este passo o move de revisão.
       - name: Task definitions novas
-        env:
-          BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
         run: |
-          revise() { # $1 serviço, $2 imagem → imprime o ARN da revisão nova
-            local cur
-            cur="$(aws ecs describe-services --cluster "$CLUSTER" --services "$1" --query 'services[0].taskDefinition' --output text)"
-            aws ecs describe-task-definition --task-definition "$cur" --query taskDefinition \
+          revise() { # $1 família, $2 imagem → imprime o ARN da revisão nova (família sem número = a mais nova ativa)
+            aws ecs describe-task-definition --task-definition "$1" --query taskDefinition \
               | jq --arg img "$2" '.containerDefinitions[0].image = $img
                   | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
               > td.json
             aws ecs register-task-definition --cli-input-json file://td.json --query taskDefinition.taskDefinitionArn --output text
           }
-          echo "BACKEND_TD=$(revise "$BACKEND_SERVICE" "$REGISTRY/sil-backend:$TAG")" >> "$GITHUB_ENV"
+          echo "BACKEND_TD=$(revise sil-backend "$REGISTRY/sil-backend:$TAG")" >> "$GITHUB_ENV"
           rm -f td.json
 
       - name: Snapshot do RDS
@@ -127,7 +125,15 @@ jobs:
       - name: Fumaça pós-deploy
         env:
           API_ORIGIN: ${{ vars.API_ORIGIN }}
-        run: curl -fsS --max-time 20 --retry 3 --retry-delay 5 "${API_ORIGIN%/}/api/v1/status"
+          SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+        run: |
+          # Bootstrap (README do Terraform, passo 3): com `services_enabled=false` não há tarefa e o ALB responde 503.
+          DESIRED="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].desiredCount' --output text)"
+          if [[ "$DESIRED" == "0" ]]; then
+            echo "::notice::Serviço com 0 tarefas (bootstrap): fumaça ignorada; ligue services_enabled e reexecute o deploy."
+            exit 0
+          fi
+          curl -fsS --max-time 20 --retry 3 --retry-delay 5 "${API_ORIGIN%/}/api/v1/status"
 
   frontend:
     name: Frontend (Cloudflare Worker)
@@ -150,9 +156,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
           cache: yarn
       # Sem scripts de pacotes de terceiros (postinstall): o job guarda o token da Cloudflare mais adiante.
       - run: yarn install --frozen-lockfile --ignore-scripts

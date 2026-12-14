@@ -46,8 +46,18 @@ const EMAIL_VERIFY_TTL = '24h';
 const EMAIL_VERIFY_RESEND_SECONDS = 5 * 60;
 // Limite de erros de senha por e-mail (#40). Vale para qualquer e-mail digitado, exista ou não, para a resposta não
 // revelar contas. Janela fixa: depois de 15 min sem estourar o contador, volta a zero.
+// A trava principal é por e-mail + IP: quem erra a senha bloqueia só a si mesmo, e um atacante não consegue trancar a
+// conta da vítima. O contador só por e-mail (chave antiga) fica como teto contra ataque distribuído, bem mais alto:
+// um único IP para em LOGIN_FAILURE_LIMIT e nunca o alcança sozinho.
 const LOGIN_FAILURE_LIMIT = 10;
+const LOGIN_FAILURE_LIMIT_PER_EMAIL = 50;
 const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+// Tentativas de código 2FA (#809): mesmo desenho do login por senha, para o pendingToken não virar bruteforce de TOTP
+// (6 dígitos) dentro dos 5 min de vida. Trava principal por conta + IP (quem tem só a senha da vítima não a tranca);
+// teto por conta, bem mais alto, contra ataque distribuído.
+const TWO_FACTOR_FAILURE_LIMIT = LOGIN_FAILURE_LIMIT;
+const TWO_FACTOR_FAILURE_LIMIT_PER_ACCOUNT = LOGIN_FAILURE_LIMIT_PER_EMAIL;
+const TWO_FACTOR_EXPIRED_MESSAGE = 'Sessão de verificação expirada, faça login novamente';
 
 // Resposta única do cadastro, para e-mail novo e já cadastrado (sem enumeração).
 const REGISTER_MESSAGE =
@@ -81,8 +91,13 @@ export class AuthService {
   async login(loginDto: LoginDto, meta: RequestMeta = {}) {
     const { email, password } = loginDto;
 
-    const failureKey = this.loginFailureKey(email);
-    if ((await this.redis.getCounter(failureKey)) >= LOGIN_FAILURE_LIMIT) {
+    const emailKey = this.loginFailureKey(email);
+    const ipKey = this.loginFailureKey(email, meta.ip ?? 'unknown');
+    const [ipFailures, emailFailures] = await Promise.all([
+      this.redis.getCounter(ipKey),
+      this.redis.getCounter(emailKey),
+    ]);
+    if (ipFailures >= LOGIN_FAILURE_LIMIT || emailFailures >= LOGIN_FAILURE_LIMIT_PER_EMAIL) {
       throw new HttpException(
         'Muitas tentativas de login. Tente novamente em alguns minutos.',
         HttpStatus.TOO_MANY_REQUESTS,
@@ -98,16 +113,16 @@ export class AuthService {
       // Gasta o mesmo tempo de um hash de verdade: sem isso, "e-mail não existe" responde mais rápido que
       // "senha errada" e a diferença enumera contas (#40).
       await verifyPassword(await this.getDummyHash(), password);
-      await this.registerLoginFailure(failureKey);
+      await this.registerLoginFailure(ipKey, emailKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
     const passwordMatch = await verifyPassword(user.password, password);
     if (!passwordMatch) {
-      await this.registerLoginFailure(failureKey);
+      await this.registerLoginFailure(ipKey, emailKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
-    await this.redis.deleteKeys(failureKey);
+    await this.redis.deleteKeys(ipKey, emailKey);
 
     if (isLegacyHash(user.password)) {
       const upgradedHash = await hashPassword(password);
@@ -130,13 +145,17 @@ export class AuthService {
     return this.finishLogin(user, meta);
   }
 
-  // Chave do contador de erros: o e-mail entra só como hash, para não ficar legível no Redis.
-  private loginFailureKey(email: string): string {
-    return `auth:login-failures:${this.hashToken(email)}`;
+  // Chave do contador de erros: e-mail (e IP, se vier) entram só como hash, para não ficar legíveis no Redis.
+  // Sem IP é a chave antiga, só por e-mail.
+  private loginFailureKey(email: string, ip?: string): string {
+    const base = `auth:login-failures:${this.hashToken(email)}`;
+    return ip === undefined ? base : `${base}:${this.hashToken(ip)}`;
   }
 
-  private async registerLoginFailure(key: string): Promise<void> {
-    await this.redis.incrementCounter(key, LOGIN_FAILURE_WINDOW_SECONDS);
+  private async registerLoginFailure(...keys: string[]): Promise<void> {
+    await Promise.all(
+      keys.map((k) => this.redis.incrementCounter(k, LOGIN_FAILURE_WINDOW_SECONDS)),
+    );
   }
 
   private dummyHash?: Promise<string>;
@@ -214,23 +233,52 @@ export class AuthService {
         secret: this.configService.get('JWT_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
+      throw new UnauthorizedException(TWO_FACTOR_EXPIRED_MESSAGE);
     }
 
     if (payload.purpose !== '2fa-pending') {
       throw new UnauthorizedException('Token de verificação inválido');
     }
 
-    const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
-    if (!isValidCode) {
-      throw new UnauthorizedException('Código de verificação inválido');
+    // Conta a tentativa ANTES de conferir o código (INCR atômico): uma rajada paralela não passa do limite. Chaves só
+    // com hash do IP e id interno do usuário. O contador por conta (teto alto) cobre ataque distribuído.
+    const ipKey = `auth:2fa-failures:${payload.sub}:${this.hashToken(meta.ip ?? 'unknown')}`;
+    const accountKey = `auth:2fa-failures:${payload.sub}`;
+    const [ipAttempts, accountAttempts] = await Promise.all([
+      this.redis.incrementCounter(ipKey, LOGIN_FAILURE_WINDOW_SECONDS),
+      this.redis.incrementCounter(accountKey, LOGIN_FAILURE_WINDOW_SECONDS),
+    ]);
+    if (
+      ipAttempts > TWO_FACTOR_FAILURE_LIMIT ||
+      accountAttempts > TWO_FACTOR_FAILURE_LIMIT_PER_ACCOUNT
+    ) {
+      throw new HttpException(
+        'Muitas tentativas de verificação. Tente novamente em alguns minutos.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
-    // Uso único (#809): o mesmo pendingToken não conclui dois logins nos 5 min de validade. Só é gasto com o código
-    // certo, para um erro de digitação não obrigar a refazer o login. Redis fora = falha aberta (ver `claimOnce`).
+
+    // Uso único (#809): o mesmo pendingToken não conclui dois logins nos 5 min de validade. A reserva vem ANTES de
+    // `verifyCode`, que gasta o código de backup: um token já resgatado (ou uma requisição concorrente) é recusado sem
+    // consumir outro código. Código errado devolve a reserva, para um erro de digitação não obrigar a refazer o login.
+    // Redis fora = falha aberta (ver `claimOnce`).
     const pendingKey = `auth:2fa-pending:${createHash('sha256').update(pendingToken).digest('hex')}`;
     if (!(await this.redis.claimOnce(pendingKey, TWO_FACTOR_PENDING_TTL_SECONDS))) {
       throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
     }
+
+    let isValidCode = false;
+    try {
+      isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
+    } finally {
+      if (!isValidCode) {
+        await this.redis.release(pendingKey);
+      }
+    }
+    if (!isValidCode) {
+      throw new UnauthorizedException('Código de verificação inválido');
+    }
+    await this.redis.deleteKeys(ipKey, accountKey);
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },

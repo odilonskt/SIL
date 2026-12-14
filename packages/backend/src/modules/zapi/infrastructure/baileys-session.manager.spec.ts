@@ -20,6 +20,17 @@ describe('BaileysSessionManager: ouvintes de mensagens', () => {
     expect(listener).toHaveBeenCalledWith(event);
   });
 
+  it('evento fora do formato (sem messages) é ignorado', () => {
+    const manager = make();
+    const listener = jest.fn();
+    manager.messageListeners.set('u1', listener);
+
+    manager.dispatchMessages('u1', undefined as never);
+    manager.dispatchMessages('u1', { type: 'x' } as never);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('valor que não é função no mapa é ignorado, sem lançar', () => {
     const manager = make();
     manager.messageListeners.set('u1', 'não sou função');

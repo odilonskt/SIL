@@ -118,3 +118,84 @@ describe('TelegramPublisher: legenda de foto longa demais', () => {
     expect(result).toMatchObject({ success: false, retryable: true });
   });
 });
+
+describe('TelegramPublisher: conexão pelo bot da plataforma (BR-CHAN-019)', () => {
+  const credential = JSON.stringify({ viaPlatformBot: true, chatId: '-100' });
+  const config = (token?: string) => ({ get: jest.fn().mockReturnValue(token) }) as never;
+  let fetchSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response('{"ok":true,"result":{"message_id":1}}', { status: 200 }));
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  const viaColumn = { userId: 'u1', connectionId: 'c1', viaPlatformBot: true };
+
+  it('publica com o token do ambiente, sem token na credencial (coluna true)', async () => {
+    const result = await new TelegramPublisher(config('PLATFORM_TOKEN')).publish(
+      credential,
+      { message: 'oferta' },
+      viaColumn,
+    );
+
+    expect(result).toEqual({ success: true });
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.telegram.org/botPLATFORM_TOKEN/sendMessage');
+    expect(JSON.parse(init.body as string)).toMatchObject({ chat_id: '-100' });
+  });
+
+  it('sem TELEGRAM_BOT_TOKEN no ambiente falha com mensagem clara e não chama a rede', async () => {
+    const result = await new TelegramPublisher(config(undefined)).publish(
+      credential,
+      { message: 'oferta' },
+      viaColumn,
+    );
+
+    expect(result).toMatchObject({ success: false });
+    expect(result.errorMessage).toContain('Bot do SIL');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['sem contexto', undefined],
+    ['coluna false', { userId: 'u1', connectionId: 'c1', viaPlatformBot: false }],
+  ])(
+    'JSON forjado com %s: credencial inválida, sem usar o token do SIL nem chamar a API',
+    async (_n, ctx) => {
+      const result = await new TelegramPublisher(config('PLATFORM_TOKEN')).publish(
+        credential,
+        { message: 'oferta' },
+        ctx,
+      );
+
+      expect(result).toEqual({ success: false, errorMessage: 'Credencial de Telegram inválida' });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('bot próprio (coluna false, sem a chave) segue com o próprio token', async () => {
+    const result = await new TelegramPublisher(config('PLATFORM_TOKEN')).publish(
+      JSON.stringify({ botToken: 'MEU', chatId: '1' }),
+      { message: 'oferta' },
+      { userId: 'u1', connectionId: 'c1', viaPlatformBot: false },
+    );
+
+    expect(result).toEqual({ success: true });
+    expect((fetchSpy.mock.calls[0] as [string])[0]).toContain('/botMEU/');
+  });
+
+  it('o token do ambiente não vale para credencial de bot próprio sem marca', async () => {
+    const result = await new TelegramPublisher(config('PLATFORM_TOKEN')).publish(
+      JSON.stringify({ chatId: '-100' }),
+      { message: 'oferta' },
+    );
+
+    expect(result).toMatchObject({ success: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});

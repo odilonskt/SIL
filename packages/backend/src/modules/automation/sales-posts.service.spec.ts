@@ -26,6 +26,7 @@ interface PrismaMock {
   salesPost: {
     create: jest.Mock;
     findFirst: jest.Mock;
+    findMany: jest.Mock;
     findUnique: jest.Mock;
     update: jest.Mock;
     updateMany: jest.Mock;
@@ -61,6 +62,7 @@ describe('SalesPostsService', () => {
       salesPost: {
         create: jest.fn(),
         findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn(),
         update: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -115,6 +117,40 @@ describe('SalesPostsService', () => {
     }).compile();
 
     service = module.get<SalesPostsService>(SalesPostsService);
+  });
+
+  describe('findAll (histórico por destino)', () => {
+    it('sem connectionId lista só os posts do usuário', async () => {
+      await service.findAll('user-1');
+
+      const where = prisma.salesPost.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ userId: 'user-1' });
+    });
+
+    it('com connectionId filtra no banco, sempre dentro dos posts do próprio usuário', async () => {
+      await service.findAll('user-1', 'SENT', 20, 'conn-1');
+
+      const where = prisma.salesPost.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({
+        userId: 'user-1',
+        status: 'SENT',
+        targets: { some: { connectionId: 'conn-1' } },
+      });
+    });
+
+    it('com platform filtra no banco (antes do take), dentro dos posts do usuário', async () => {
+      await service.findAll('user-1', undefined, undefined, undefined, 'WHATSAPP_ZAPI');
+
+      const where = prisma.salesPost.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({
+        userId: 'user-1',
+        targets: {
+          some: {
+            OR: [{ connection: { platform: 'WHATSAPP_ZAPI' } }, { platform: 'WHATSAPP_ZAPI' }],
+          },
+        },
+      });
+    });
   });
 
   describe('create (ownership do affiliateLinkId)', () => {
@@ -1512,6 +1548,24 @@ describe('SalesPostsService', () => {
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('WHATSAPP_ASSISTED');
       });
 
+      it('repassa ao publisher a coluna viaPlatformBot da conexão (BR-CHAN-019)', async () => {
+        const publish = jest.fn().mockResolvedValue({ success: true });
+        const t = target('conn-t', 'TELEGRAM');
+        prisma.salesPost.findUnique.mockResolvedValue(
+          post([{ ...t, connection: { ...t.connection, viaPlatformBot: true } }]),
+        );
+        publishers({ TELEGRAM: publish });
+        prisma.salesPostTarget.findMany.mockResolvedValue([{ status: 'SENT' }]);
+
+        await service.dispatch('post-1', 'job-1');
+
+        expect(publish).toHaveBeenCalledWith('decrypted', expect.anything(), {
+          connectionId: 'conn-t',
+          userId: 'owner-1',
+          viaPlatformBot: true,
+        });
+      });
+
       it('sem destino assistido o comportamento não muda: SENT e post SENT via update', async () => {
         prisma.salesPost.findUnique.mockResolvedValue(post([target('conn-t', 'TELEGRAM')]));
         publishers({ TELEGRAM: jest.fn().mockResolvedValue({ success: true }) });
@@ -1688,6 +1742,225 @@ describe('SalesPostsService', () => {
         for (const id of connectionIds) {
           expect(writtenFor(id).data).toMatchObject({ status: 'SENT' });
         }
+      });
+    });
+  });
+  describe('scheduleDraft / cancelScheduled (chat)', () => {
+    const future = () => new Date(Date.now() + 2 * 60 * 60 * 1000);
+    const draft = {
+      id: 'post-1',
+      message: 'oferta',
+      status: 'DRAFT',
+      scheduledAt: null,
+      affiliateLinkId: null,
+      targets: [{ connectionId: 'conn-1', message: null }],
+    };
+    const mockOwnedDraft = () => {
+      prisma.salesPost.findFirst.mockResolvedValue(draft);
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', platform: 'TELEGRAM' }]);
+    };
+
+    it('agenda: CAS em DRAFT, persiste scheduledAt, avalia cadência/teto no horário e enfileira com runAt', async () => {
+      mockOwnedDraft();
+      const at = future();
+
+      const result = await service.scheduleDraft('user-1', 'post-1', at);
+
+      expect(result).toEqual({ id: 'post-1', status: 'SCHEDULED', scheduledAt: at });
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'DRAFT' },
+        data: { status: 'SCHEDULED', scheduledAt: at },
+      });
+      expect(publishGuard.assertCadence).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ when: at, userId: 'user-1' }),
+      );
+      expect(publishGuard.assertDailyCap).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ when: at }),
+      );
+      expect(planAccess.assertCanUsePlatforms).toHaveBeenCalledWith('user-1', ['TELEGRAM']);
+      expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1', at);
+    });
+
+    it('cadência ou teto diário estourado em scheduledAt: 429 e nada é gravado nem enfileirado', async () => {
+      mockOwnedDraft();
+      publishGuard.assertCadence.mockRejectedValue(
+        new HttpException({ code: 'CADENCE_TOO_SOON' }, HttpStatus.TOO_MANY_REQUESTS),
+      );
+      await expect(service.scheduleDraft('user-1', 'post-1', future())).rejects.toThrow(
+        HttpException,
+      );
+      publishGuard.assertCadence.mockResolvedValue(undefined);
+      publishGuard.assertDailyCap.mockRejectedValue(
+        new HttpException({ code: 'DAILY_CAP_REACHED' }, HttpStatus.TOO_MANY_REQUESTS),
+      );
+      await expect(service.scheduleDraft('user-1', 'post-1', future())).rejects.toThrow(
+        HttpException,
+      );
+
+      expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('post de outro usuário (ou inexistente): 404', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue(null);
+
+      await expect(service.scheduleDraft('user-2', 'post-1', future())).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.salesPost.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'post-1', userId: 'user-2' } }),
+      );
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('post fora de DRAFT (ou horário diferente): 409 SALES_POST_NOT_DRAFT', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue({
+        ...draft,
+        status: 'SCHEDULED',
+        scheduledAt: new Date(Date.now() + 5 * 60 * 60 * 1000),
+      });
+
+      await expect(service.scheduleDraft('user-1', 'post-1', future())).rejects.toMatchObject({
+        status: 409,
+        response: expect.objectContaining({ code: 'SALES_POST_NOT_DRAFT' }),
+      });
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('perder a corrida do CAS: 409 e nada enfileirado', async () => {
+      mockOwnedDraft();
+      prisma.salesPost.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.scheduleDraft('user-1', 'post-1', future())).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('horário fora de 1 min a 30 dias: 400', async () => {
+      mockOwnedDraft();
+      await expect(
+        service.scheduleDraft('user-1', 'post-1', new Date(Date.now() + 10_000)),
+      ).rejects.toThrow('scheduledAt deve estar entre');
+    });
+
+    it('chamada dupla = um enfileiramento (replay com o mesmo scheduledAt devolve sucesso)', async () => {
+      mockOwnedDraft();
+      const at = future();
+      await service.scheduleDraft('user-1', 'post-1', at);
+      prisma.salesPost.findFirst.mockResolvedValue({
+        ...draft,
+        status: 'SCHEDULED',
+        scheduledAt: new Date(at.getTime()),
+      });
+
+      const again = await service.scheduleDraft('user-1', 'post-1', at);
+
+      expect(again).toEqual({ id: 'post-1', status: 'SCHEDULED', scheduledAt: at });
+      // O replay repõe o job (a fila mantém o existente: dedupe por jobId) e não regrava o post.
+      expect(dispatchQueue.enqueue).toHaveBeenCalledTimes(2);
+      expect(dispatchQueue.enqueue).toHaveBeenLastCalledWith('post-1', at);
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('commitRef: grava a identidade no mesmo CAS, valida o teto também nas reservas posteriores', async () => {
+      mockOwnedDraft();
+      const at = future();
+      await service.scheduleDraft('user-1', 'post-1', at, 'chat-action:a1');
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'DRAFT' },
+        data: { status: 'SCHEDULED', scheduledAt: at, idempotencyKey: 'chat-action:a1' },
+      });
+      expect(publishGuard.assertDailyCap).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ includeLater: true }),
+      );
+    });
+
+    it('commitRef: post agendado por OUTRA identidade no mesmo horário é 409, não sucesso', async () => {
+      const at = future();
+      prisma.salesPost.findFirst.mockResolvedValue({
+        ...draft,
+        status: 'SCHEDULED',
+        scheduledAt: at,
+        idempotencyKey: 'chat-action:a1',
+      });
+      await expect(
+        service.scheduleDraft('user-1', 'post-1', at, 'chat-action:a2'),
+      ).rejects.toMatchObject({ response: { code: 'SALES_POST_NOT_DRAFT' } });
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+      // A própria identidade repete com sucesso.
+      await expect(
+        service.scheduleDraft('user-1', 'post-1', at, 'chat-action:a1'),
+      ).resolves.toMatchObject({ status: 'SCHEDULED' });
+    });
+
+    describe('cancelScheduled', () => {
+      const scheduled = () => ({
+        id: 'post-1',
+        status: 'SCHEDULED',
+        scheduledAt: new Date(Date.now() + 10 * 60 * 1000),
+      });
+      let dq: { enqueue: jest.Mock; remove: jest.Mock };
+      beforeEach(() => {
+        dq = Object.assign(dispatchQueue, { remove: jest.fn().mockResolvedValue(true) });
+      });
+
+      it('antes do despacho: CAS, alvos CANCELED, AuditLog e job removido', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(scheduled());
+
+        const result = await service.cancelScheduled('user-1', 'post-1');
+
+        expect(result.status).toBe('CANCELED');
+        const where = prisma.salesPost.updateMany.mock.calls[0][0].where;
+        expect(where).toMatchObject({ id: 'post-1', userId: 'user-1', status: 'SCHEDULED' });
+        expect(where.targets.none.OR).toEqual(
+          expect.arrayContaining([{ claimedAt: { not: null } }, { sentAt: { not: null } }]),
+        );
+        expect(prisma.salesPostTarget.updateMany).toHaveBeenCalledWith({
+          where: { salesPostId: 'post-1', status: 'SCHEDULED' },
+          data: { status: 'CANCELED' },
+        });
+        expect(prisma.auditLog.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ action: 'SALES_POST_CANCELED', entityId: 'post-1' }),
+        });
+        expect(dq.remove).toHaveBeenCalledWith('post-1');
+      });
+
+      it('alvo já reivindicado/enviado (CAS count 0): 409 SALES_POST_NOT_CANCELABLE, job intacto', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue(scheduled());
+        prisma.salesPost.updateMany.mockResolvedValue({ count: 0 });
+
+        await expect(service.cancelScheduled('user-1', 'post-1')).rejects.toMatchObject({
+          status: 409,
+          response: expect.objectContaining({ code: 'SALES_POST_NOT_CANCELABLE' }),
+        });
+        expect(dq.remove).not.toHaveBeenCalled();
+      });
+
+      it('faltando menos de 60 s: 409 SALES_POST_CANCEL_TOO_LATE', async () => {
+        prisma.salesPost.findFirst.mockResolvedValue({
+          ...scheduled(),
+          scheduledAt: new Date(Date.now() + 30_000),
+        });
+
+        await expect(service.cancelScheduled('user-1', 'post-1')).rejects.toMatchObject({
+          status: 409,
+          response: expect.objectContaining({ code: 'SALES_POST_CANCEL_TOO_LATE' }),
+        });
+        expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('post já enviado: 409; de outro usuário: 404', async () => {
+        prisma.salesPost.findFirst.mockResolvedValueOnce({ ...scheduled(), status: 'SENT' });
+        await expect(service.cancelScheduled('user-1', 'post-1')).rejects.toBeInstanceOf(Error);
+        prisma.salesPost.findFirst.mockResolvedValueOnce(null);
+        await expect(service.cancelScheduled('user-2', 'post-1')).rejects.toThrow(
+          NotFoundException,
+        );
+        expect(dq.remove).not.toHaveBeenCalled();
       });
     });
   });

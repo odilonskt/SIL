@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
@@ -20,7 +20,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
@@ -28,19 +27,14 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { parsePlanTier } from "@/lib/plan-tier";
 import { safeExternalRedirect } from "@/lib/safe-redirect";
 
+import { PlansSection } from "./plans-section";
 import {
-  BILLING_CYCLE_LABEL,
   PAYMENT_BADGE,
   PAYMENT_STATUS_LABEL,
-  PLAN_TIER_LABEL,
   SUBSCRIPTION_STATUS_LABEL,
   type MySubscriptionResponse,
   type Plan,
 } from "./types";
-
-function formatCentsToBRL(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
-}
 
 function formatAmountToBRL(amount: number): string {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
@@ -209,55 +203,16 @@ export function BillingPage() {
               {plans.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum plano disponível no momento.</p>
               ) : (
-                <ul className="grid gap-4 sm:grid-cols-2">
-                  {plans.map((plan) => (
-                    <li
-                      key={plan.id}
-                      className={`rounded-lg border p-4 ${plan.tier === chosenTier ? "border-primary" : "border-border"}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium">
-                          {PLAN_TIER_LABEL[plan.tier]}
-                          {plan.tier === chosenTier && " (plano escolhido)"}
-                        </span>
-                        <Badge variant="secondary">{BILLING_CYCLE_LABEL[plan.billingCycle]}</Badge>
-                      </div>
-                      <p className="mt-2 text-2xl font-bold">
-                        {formatCentsToBRL(plan.priceInCents)}
-                      </p>
-                      <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                        <li>
-                          {plan.maxAffiliateLinksPerMonth
-                            ? `${plan.maxAffiliateLinksPerMonth} links de afiliado/mês`
-                            : "Links de afiliado ilimitados"}
-                        </li>
-                        <li>{plan.apiEnabled ? "Acesso à API" : "Sem acesso à API"}</li>
-                        {plan.apiEnabled && (
-                          <li>
-                            {plan.maxPublicationsPerMonth
-                              ? `${plan.maxPublicationsPerMonth} publicações de automação/mês`
-                              : "Publicações de automação ilimitadas"}
-                          </li>
-                        )}
-                        <li>
-                          {plan.maxTeamMembers > 1
-                            ? `Até ${plan.maxTeamMembers} membros de equipe`
-                            : "1 usuário"}
-                        </li>
-                      </ul>
-                      <Button
-                        className="mt-4 w-full"
-                        variant={currentPlanId === plan.id ? "outline" : "default"}
-                        disabled={currentPlanId === plan.id || checkingOutPlanId === plan.id}
-                        onClick={() => {
-                          void handleSubscribe(plan.id);
-                        }}
-                      >
-                        {getPlanButtonLabel(plan.id, currentPlanId, checkingOutPlanId)}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+                <PlansSection
+                  plans={plans}
+                  currentPlanId={currentPlanId}
+                  checkingOutPlanId={checkingOutPlanId}
+                  chosenTier={chosenTier}
+                  getButtonLabel={(id) => getPlanButtonLabel(id, currentPlanId, checkingOutPlanId)}
+                  onSubscribe={(id) => {
+                    void handleSubscribe(id);
+                  }}
+                />
               )}
             </CardContent>
           </Card>

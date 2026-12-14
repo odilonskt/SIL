@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 
 WORKDIR /app
 
@@ -28,12 +28,12 @@ ENV NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}
 
 COPY . .
 
-RUN yarn install && \
+RUN yarn install --frozen-lockfile && \
     cd packages/frontend && \
     yarn build
 
 # Production stage: roda como `node` (uid 1000), nunca root; .next fica gravável para o cache de imagens do Next.
-FROM node:22-alpine AS production
+FROM node:24-alpine AS production
 
 WORKDIR /app/packages/frontend
 

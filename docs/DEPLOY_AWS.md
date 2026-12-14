@@ -8,11 +8,19 @@ environment `production` pede aprovação de um revisor antes de qualquer passo.
 
 ## O que o workflow faz
 
-1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
+1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit. A tag é
+   imutável: se ela já existe (reexecução do mesmo commit), o build e o push são pulados e a imagem existente é usada.
 2. Cria uma revisão da task definition atual trocando **só a imagem** (secrets, roles e logs ficam na AWS).
 3. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
    migração falhar, nada é publicado.
 4. Atualiza o backend, espera ficar estável e confere `GET /api/v1/status`. O job `frontend` (Cloudflare) só começa depois.
+
+**O verde do workflow não prova que a revisão nova está no ar.** Se o container novo cair, o circuit breaker do ECS volta
+sozinho para a revisão anterior, e o `GET /api/v1/status` do passo 4 passa batendo na revisão antiga. Depois de cada deploy,
+confira que o serviço está na revisão que o workflow registrou (o log mostra `BACKEND_TD`):
+`aws ecs describe-services --cluster sil --services sil-backend --query 'services[0].[taskDefinition,deployments[].rolloutState]'`.
+Se voltou, leia o motivo em `/sil/backend` (CloudWatch). Caso conhecido: segredo novo no código sem mapeamento na task
+definition (`LOG_PII_HMAC_KEY` derrubou a revisão 14).
 
 Rollback: `aws ecs update-service --task-definition <revisão anterior>` (as revisões e as imagens antigas ficam).
 Migração que estragou dado: restaurar o snapshot do passo 4.
@@ -49,7 +57,10 @@ revisões). No serviço: `deploymentCircuitBreaker` com `rollback: true`, mínim
 - Backend: porta `3001`, health check do target group em `GET /api/v1/status`.
 
 **ALB**: listener 443 com certificado do ACM (`api.<dominio>`), regra por host `api.*` → backend (o resto responde 404); listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
-Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
+Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP. Criar a ACL não a anexa: o plano precisa
+incluir `aws_wafv2_web_acl_association.alb` e, depois do apply, confirme com `aws wafv2 get-web-acl-for-resource --resource-arn <arn do ALB>`.
+**Idle timeout do ALB**: no mínimo 60 s (o padrão), idealmente 120 s, por causa da rota SSE do chat (`/chatbot`, resposta em
+streaming que pode ficar sem bytes enquanto o modelo pensa; o teto da execução é 60 s). Custo: nenhum. Desfazer: voltar a 60 s.
 
 **Security groups**: ALB aceita 80/443 da internet; tarefas aceitam só do SG do ALB (3000/3001); RDS (5432) e Redis
 (6379) aceitam só do SG das tarefas do backend (a tarefa de migração usa o mesmo).
@@ -85,18 +96,53 @@ Variáveis **não secretas** vão direto na task definition do backend: `NODE_EN
 
 Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; Stripe live e test nunca se misturam
 (o webhook secret é do endpoint live); chave Stripe restrita ao que o app usa; rotacione tokens de bot e chaves da Stripe
-se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` **não** rotaciona sem migrar as credenciais já salvas).
+se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` rotaciona pelo procedimento abaixo, sem perder as credenciais já salvas).
 O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem deixar o valor em disco nem na linha de comando.
+
+### Rotação da `CREDENTIAL_ENCRYPTION_KEY` (BR-SEC-009)
+
+Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. **Atenção:** a build anterior não lê o `v1`
+(trata `v1` como IV). No deploy que introduz o formato, tasks antigas que convivem com as novas e um rollback para a revisão
+anterior não decifram o que as novas gravaram: reconecte esses canais, ou faça antes um deploy só com o leitor dos dois
+formatos e ligue a gravação `v1` num deploy seguinte. O backend cifra só com a chave
+atual e decifra com a atual e, se ela não abrir, com a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`.
+
+Inventário do que a rotação precisa cobrir (toda a lista, não só os canais): credenciais de canal
+(`SocialConnection.credential`), `User.twoFactorSecret` (`auth/two-factor.service.ts`), `MarketplaceTag.affiliateTag`
+(`marketplace/marketplace-tags.service.ts`) e o estado de autenticação do WhatsApp (Baileys) guardado no Redis. Confirme no
+código quais deles usam o `CredentialCryptoService` antes de começar e inclua qualquer armazém cifrado novo na lista.
+
+1. Gere a nova chave (`openssl rand -hex 32`, 32+ caracteres) sem colar o valor em chat, issue ou log.
+2. Antes de rotacionar, verifique que a revisão em execução da task tem o mapeamento da `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`
+   (é opcional: sem ele a task passa no health check mas não decifra as credenciais antigas).
+   No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
+   `CREDENTIAL_ENCRYPTION_KEY` = a nova. A `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` não está em `app_secret_keys`
+   (`infra/terraform/sil-aws/variables.tf`): inclua-a na lista **depois** de criá-la no segredo, senão a task não sobe;
+   só o Secrets Manager não injeta a variável no container. Faça o deploy (nova revisão da task definition). Daqui em diante tudo o que é
+   gravado já usa a chave nova e as credenciais antigas continuam legíveis.
+3. Regrave as credenciais antigas (`CredentialCryptoService.needsReencrypt` diz quais; não há job de migração ainda:
+   cada canal se regrava ao ser reconectado, ou por script pontual revisado). Só depois disso a chave antiga pode sair.
+4. Só remova a chave antiga depois de uma verificação completa de migração: todo armazém do inventário acima lido e sem
+   nenhum valor que ainda dependa dela (`needsReencrypt` falso para todas as linhas; 2FA, tags e estado do WhatsApp
+   decifrando só com a chave nova). Quando isso estiver confirmado, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
+   Guarde a chave antiga até confirmar que nada falha ao decifrar; um erro "não pôde ser decifrada" nos logs de conexão
+   de canal indica uma credencial que ainda dependia dela (recoloque a chave em `PREVIOUS`).
+
+Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis: os usuários precisam reconectar os canais.
 
 ## Dados
 
-- **RDS PostgreSQL 15** (a mesma versão do CI e do compose), Multi-AZ, criptografado (KMS), sem acesso público,
-  backup automático ligado e deletion protection. `DATABASE_POOL_MAX` (padrão 10) × número de tarefas abaixo do
+- **RDS PostgreSQL 15** (a mesma versão do CI e do compose), **instância única (Single-AZ)**, criptografado (KMS), sem
+  acesso público, backup automático ligado e deletion protection. Multi-AZ fica para quando houver receita
+  (`multi_az` em `data.tf`): hoje uma falha da zona derruba o banco até a restauração. A retenção do backup automático é
+  de 1 dia enquanto a conta AWS está no plano gratuito (a AWS recusa mais com `FreeTierRestrictionError`); fora dele, use 7
+  (`db_backup_retention_days` no `terraform.tfvars`). O snapshot `pre-deploy-*` do workflow não expira sozinho. `DATABASE_POOL_MAX` (padrão 10) × número de tarefas abaixo do
   `max_connections`.
 - **ElastiCache Redis** com parameter group `maxmemory-policy noeviction` (o padrão `volatile-lru` pode apagar jobs do
   BullMQ), criptografia em trânsito (URL `rediss://`) e AUTH token.
 - **Avatares** vão para `/app/packages/backend/uploads`, que some a cada deploy no Fargate: monte um **EFS**
   criptografado ali (access point com uid/gid 1000, o usuário `node` da imagem).
+- **Artes do canvas** ficam em `/app/packages/backend/storage/canvas-uploads` (`CANVAS_UPLOAD_DIR`, privado): antes de uso real, monte um EFS (uid 1000) ali ou troque para S3 via `CanvasStorage`; sem isso somem a cada deploy.
 
 ## DNS: Cloudflare → Route 53
 
@@ -116,6 +162,39 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 - Alarmes no CloudWatch: health check dos dois target groups, 5xx do ALB, CPU/memória dos serviços, armazenamento do
   RDS. GuardDuty e CloudTrail ligados na conta; billing alarm.
 - Fumaça manual: login, `GET /api/v1/auth/me`, uma listagem e uma publicação de teste em canal próprio.
+
+## Variáveis de ambiente de produção, por grupo (backend)
+
+Fonte: `packages/backend/src/config/env.schema.ts` (Zod). Valores reais só no cofre (AWS Secrets Manager) e nunca no repositório, em issue ou em log.
+"Obrigatória" quer dizer que o backend não sobe em `NODE_ENV=production` sem ela.
+
+| Grupo | Variável | Produção | Observação |
+|---|---|---|---|
+| Base | `NODE_ENV` | Obrigatória | `production` |
+| Base | `FRONTEND_URL`, `API_BASE_URL` | Recomendada | URLs públicas (links, CORS, redirecionamentos) |
+| Base | `PORT`, `LOG_LEVEL`, `JWT_EXPIRATION` | Opcional | Têm padrão |
+| Banco | `DATABASE_URL` | Obrigatória | Conexão com TLS (RDS). `DATABASE_POOL_*` são opcionais |
+| Banco | `REDIS_URL` | Recomendada | Filas (BullMQ), bloqueio de login e limites. Sem ela, nada disso funciona entre instâncias |
+| Segurança | `JWT_SECRET` | Obrigatória | 16 ou mais caracteres; use 32+ |
+| Segurança | `JWT_COOKIE_ENCRYPTION_KEY` | Obrigatória | Sela os cookies de sessão |
+| Segurança | `CREDENTIAL_ENCRYPTION_KEY` | Obrigatória | 32 ou mais caracteres. Cifra credenciais de canais, TOTP, tag de afiliado e sessão do Baileys |
+| Segurança | `LOG_PII_HMAC_KEY` | Obrigatória | 32 ou mais caracteres (`openssl rand -hex 32`). Hash do e-mail nos logs e na fila |
+| Segurança | `TRUST_PROXY_HOPS` | Recomendada | `1` atrás do nginx ou do ALB, com a porta 3001 fechada ao público |
+| Google OAuth2 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Opcionais no schema | Sem elas o login com Google fica desligado. Se o produto oferece esse login, defina as três |
+| Stripe | `STRIPE_SECRET_KEY` | Opcional | Sem ela não há cobrança |
+| Stripe | `STRIPE_WEBHOOK_SECRET` | Obrigatória se houver `STRIPE_SECRET_KEY` | Valida a assinatura do webhook |
+| Stripe | `STRIPE_ENABLED_CURRENCIES`, `STRIPE_TAX_ENABLED`, `STRIPE_CHECKOUT_TTL_MINUTES`, `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Opcionais | Têm padrão |
+| IA | `GEMINI_API_KEY` | Opcional | Sem ela a geração de texto com IA fica desligada |
+| IA | `GEMINI_CONTENT_MODEL`, `AI_*` (limite por minuto, cache, tokens, prazo, teto de custo) | Opcionais | Têm padrão; `AI_COST_CEILING_CENTS` não tem teto se faltar |
+| Bots | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opcionais | Sem o token, o canal Telegram fica desligado |
+| Bots | `TELEGRAM_WEBHOOK_SECRET` | Obrigatória se houver `TELEGRAM_BOT_TOKEN` | Mínimo definido no schema |
+| Bots | `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_INVITE_URL` | Opcionais | Sem o token, o canal Discord fica desligado |
+| Bots | `ZAPI_*` (horário, intervalos e tetos anti-banimento do WhatsApp por Baileys) | Opcionais | Têm padrão (`docs/ZAPI_WHATSAPP_GRUPOS.md`) |
+| E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM*` | Opcionais no schema | Sem SMTP não saem e-mails de verificação nem recuperação de senha |
+| Deploy | Variáveis do GitHub Actions (`DEPLOY_ENABLED` e as da AWS) | Fora do backend | Ver "O que o workflow faz" acima; o deploy automático fica desligado sem `DEPLOY_ENABLED` |
+
+As demais variáveis (`MONITOR_*`, `SCAN_*`, `COMPOSER_*`, `ANALYTICS_*`, `BILLING_*`, `PRODUCT_*`, `HTTP_FETCH_TIMEOUT_MS`) são ajustes finos com padrão e não precisam ir ao cofre.
+Lista completa e exemplos: `docs/ENVIRONMENT_VARIABLES.md`.
 
 ## Depois de um `terraform apply` que muda env ou secrets do backend
 
