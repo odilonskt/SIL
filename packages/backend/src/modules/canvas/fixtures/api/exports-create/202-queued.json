@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010/export"
+  },
+  "status": 202,
+  "body": {
+    "id": "00000000-0000-4000-8000-000000000030",
+    "status": "queued"
+  }
+}

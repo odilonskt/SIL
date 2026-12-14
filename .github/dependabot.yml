@@ -26,8 +26,8 @@ updates:
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]
-    # Major é decisão manual, numa branch própria: @types/node 26 com runtime Node 22 ou @nestjs/testing 12 com o resto do
-    # Nest em 11 quebram o build e só geram PR vermelho.
+    # Major é decisão manual, numa branch própria: runtime Node 24, então 24.x é o major de @types/node acompanhado (majors
+    # acima de 24 ficam ignorados); @nestjs/testing 12 com o resto do Nest em 11 quebra o build e só gera PR vermelho.
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
