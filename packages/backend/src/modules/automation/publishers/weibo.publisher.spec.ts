@@ -1,5 +1,6 @@
 import { describePublisherContract } from '../../../__mocks__/publisher-contract';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { WeiboPublisher } from './weibo.publisher';
 
 describePublisherContract(
@@ -27,6 +28,12 @@ describe('WeiboPublisher: imagem do post (#28)', () => {
   beforeEach(() => {
     fetchSpy = jest.spyOn(global, 'fetch');
     lookupSpy = jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
   });
 
   afterEach(() => {

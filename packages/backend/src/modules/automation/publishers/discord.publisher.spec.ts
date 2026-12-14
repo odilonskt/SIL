@@ -118,6 +118,12 @@ describe('DiscordPublisher — escape de canal (#72), gap conhecido', () => {
     expect(sentBody().allowed_mentions).toEqual({ parse: [] });
   });
 
+  it('corta a descrição do embed em 4096 caracteres (limite do Discord)', async () => {
+    await new DiscordPublisher().publish(credential, { message: 'a'.repeat(5000) });
+
+    expect(sentBody().embeds[0].description).toHaveLength(4096);
+  });
+
   // Sem escape de HTML aqui, senão "AT&T" apareceria como "AT&amp;T" no Discord.
   it("não escapa HTML: AT&T e Men's chegam intactos, markdown incluído", async () => {
     await new DiscordPublisher().publish(credential, { message: "AT&T Men's **oferta** <b>x</b>" });
