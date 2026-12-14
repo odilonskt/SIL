@@ -99,7 +99,10 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 
 ### Rotação da `CREDENTIAL_ENCRYPTION_KEY` (BR-SEC-009)
 
-Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. O backend cifra só com a chave
+Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. **Atenção:** a build anterior não lê o `v1`
+(trata `v1` como IV). No deploy que introduz o formato, tasks antigas que convivem com as novas e um rollback para a revisão
+anterior não decifram o que as novas gravaram: reconecte esses canais, ou faça antes um deploy só com o leitor dos dois
+formatos e ligue a gravação `v1` num deploy seguinte. O backend cifra só com a chave
 atual e decifra com a atual e, se ela não abrir, com a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`.
 
 Inventário do que a rotação precisa cobrir (toda a lista, não só os canais): credenciais de canal

@@ -83,16 +83,17 @@ describe('validateEnv', () => {
         validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: '' }).CREDENTIAL_ENCRYPTION_KEY,
       ).toBe(undefined);
     });
-    it('PREVIOUS é opcional, vazia vale como ausente e curta é recusada', () => {
+    it('PREVIOUS é opcional, vazia vale como ausente e chave legada curta é aceita', () => {
       const ok = { ...prod, CREDENTIAL_ENCRYPTION_KEY: key };
       expect(validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })).toBeDefined();
       expect(
         validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'p'.repeat(32) })
           .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
       ).toBe('p'.repeat(32));
-      expect(() => validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
-        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
-      );
+      expect(
+        validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'legacy-secret' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBe('legacy-secret');
     });
   });
 
