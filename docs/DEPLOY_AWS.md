@@ -173,7 +173,7 @@ Fonte: `packages/backend/src/config/env.schema.ts` (Zod). Valores reais só no c
 | Bots | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opcionais | Sem o token, o canal Telegram fica desligado |
 | Bots | `TELEGRAM_WEBHOOK_SECRET` | Obrigatória se houver `TELEGRAM_BOT_TOKEN` | Mínimo definido no schema |
 | Bots | `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_INVITE_URL` | Opcionais | Sem o token, o canal Discord fica desligado |
-| Bots | `ZAPI_*` (horário, intervalos e tetos anti-banimento do WhatsApp por Baileys) | Opcionais | Têm padrão (`docs/ZAPI_WHATSAPP_GROUPS.md`) |
+| Bots | `ZAPI_*` (horário, intervalos e tetos anti-banimento do WhatsApp por Baileys) | Opcionais | Têm padrão (`docs/ZAPI_WHATSAPP_GRUPOS.md`) |
 | E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM*` | Opcionais no schema | Sem SMTP não saem e-mails de verificação nem recuperação de senha |
 | Deploy | Variáveis do GitHub Actions (`DEPLOY_ENABLED` e as da AWS) | Fora do backend | Ver "O que o workflow faz" acima; o deploy automático fica desligado sem `DEPLOY_ENABLED` |
 
