@@ -32,6 +32,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Demo local: só liga com NEXT_PUBLIC_CHAT_MODE=demo (desligado por padrão, nunca em produção). */
 export const isChatDemo = () => process.env.NEXT_PUBLIC_CHAT_MODE === "demo";
 
+/** Chat real: espelha CHATBOT_ENABLED do backend (build-time). Desligado, o botão nem aparece. */
+export const isChatEnabled = () => process.env.NEXT_PUBLIC_CHATBOT_ENABLED === "true";
+
 /** O contrato do stream não traz fontes; até o #855 decidir, o cliente aceita este evento extra. */
 export type ChatClientEvent =
   | ChatStreamEvent
