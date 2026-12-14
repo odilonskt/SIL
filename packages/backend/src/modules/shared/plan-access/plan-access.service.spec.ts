@@ -644,9 +644,19 @@ describe('PlanAccessService', () => {
     });
 
     it.each([
-      ['2026-12-31T23:59:59.999Z', '2026-12-01T00:00:00.000Z', '01/01/2027'],
-      ['2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', '01/02/2027'],
-    ])('meia-noite UTC em %s: janela começa em %s e renova %s', async (now, start, renews) => {
+      [
+        '2026-12-31T23:59:59.999Z',
+        '2026-12-01T00:00:00.000Z',
+        '01/01/2027',
+        '2027-01-01T00:00:00.000Z',
+      ],
+      [
+        '2027-01-01T00:00:00.000Z',
+        '2027-01-01T00:00:00.000Z',
+        '01/02/2027',
+        '2027-02-01T00:00:00.000Z',
+      ],
+    ])('meia-noite UTC em %s: janela começa em %s e renova %s', async (now, start, renews, end) => {
       jest.useFakeTimers({ now: new Date(now) });
       try {
         const d = makeDb({ limit: 1 }, [new Date(now), new Date(now)]);
@@ -654,7 +664,7 @@ describe('PlanAccessService', () => {
           response: { message: expect.stringContaining(renews) },
         });
         expect(d.chatUsage.count).toHaveBeenCalledWith({
-          where: { userId: 'user-1', createdAt: { gte: new Date(start) } },
+          where: { userId: 'user-1', createdAt: { gte: new Date(start), lt: new Date(end) } },
         });
       } finally {
         jest.useRealTimers();
