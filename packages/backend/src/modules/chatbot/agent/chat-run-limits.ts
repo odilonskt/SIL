@@ -46,7 +46,10 @@ export function resolveChatRunLimits(config: ConfigReader): ChatRunLimits {
     maxOutputTokensPerCall: CHAT_MAX_OUTPUT_TOKENS_PER_CALL,
     maxToolCallsPerStep: CHAT_MAX_TOOL_CALLS_PER_STEP,
     maxToolResultChars: CHAT_MAX_TOOL_RESULT_CHARS,
-    maxHistoryMessages: CHAT_MAX_HISTORY_MESSAGES,
+    maxHistoryMessages: lowerOnly(
+      config.get('CHAT_MAX_HISTORY_MESSAGES'),
+      CHAT_MAX_HISTORY_MESSAGES,
+    ),
     callTimeoutMs:
       typeof timeout === 'number' && timeout >= 1000 ? timeout : DEFAULT_CALL_TIMEOUT_MS,
     costCeilingCents:
@@ -54,6 +57,15 @@ export function resolveChatRunLimits(config: ConfigReader): ChatRunLimits {
         ? ceiling
         : undefined,
   };
+}
+
+/**
+ * `CHAT_GLOBAL_DAILY_COST_CENTS` (opcional): teto do custo estimado somado de todos os usuários no dia.
+ * Sem valor válido devolve `undefined` (só vale o teto por execução). Quem lê é a implementação de `ChatGlobalBudget`.
+ */
+export function resolveGlobalDailyBudgetCents(config: ConfigReader): number | undefined {
+  const value = config.get<unknown>('CHAT_GLOBAL_DAILY_COST_CENTS');
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : undefined;
 }
 
 // Preço Standard do gemini-3.5-flash-lite, US$ por milhão de tokens (https://aistudio.google.com/docs/pricing,
