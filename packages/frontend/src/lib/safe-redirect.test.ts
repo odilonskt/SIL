@@ -31,6 +31,7 @@ describe("safeHttpsUrl", () => {
   it.each([
     "javascript:alert(1)",
     "data:text/html,x",
+    // eslint-disable-next-line sonarjs/no-clear-text-protocols -- fixture negativo: http deve ser recusado
     "http://wa.me/1",
     "/relativo",
     "",

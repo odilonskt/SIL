@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { TelegramLinkCard } from "./telegram-link-card";
-
 import api from "@/lib/api";
+
+import { TelegramLinkCard } from "./telegram-link-card";
 
 jest.mock("@/lib/api", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 

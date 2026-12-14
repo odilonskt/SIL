@@ -60,6 +60,7 @@ describe("AssistedPostsSection", () => {
             ? [{ id: "p1" }]
             : {
                 ...post,
+                // eslint-disable-next-line sonarjs/no-clear-text-protocols -- fixture negativo: http deve ser recusado
                 imageUrl: "http://img/x.png",
                 targets: [
                   { ...post.targets[0], assisted: { text: "t", waMeUrl: "javascript:alert(1)" } },

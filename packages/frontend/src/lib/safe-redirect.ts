@@ -21,7 +21,7 @@ export function safeExternalRedirect(url: string | null | undefined): string {
 /** href vindo da API: só `https:` (e, se `hosts` for dado, só esses hosts); inválido vira `null` e o link não é renderizado. */
 export function safeHttpsUrl(
   url: string | null | undefined,
-  hosts?: readonly string[],
+  hosts?: readonly string[]
 ): string | null {
   try {
     const u = new URL(url ?? "");

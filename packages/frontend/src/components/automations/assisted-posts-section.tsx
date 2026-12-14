@@ -49,7 +49,7 @@ export function AssistedPostsSection(): React.JSX.Element {
         params: { status: "ASSISTED" },
       });
       const details = await Promise.all(
-        list.data.map(async (p) => (await api.get<AssistedPost>(`/automation/posts/${p.id}`)).data),
+        list.data.map(async (p) => (await api.get<AssistedPost>(`/automation/posts/${p.id}`)).data)
       );
       setPosts(details);
     } catch (err) {
@@ -85,7 +85,7 @@ export function AssistedPostsSection(): React.JSX.Element {
       const status = getApiErrorStatus(err);
       setError(
         (status === undefined ? undefined : confirmErrors[status]) ??
-          getApiErrorMessage(err, t("confirmError")),
+          getApiErrorMessage(err, t("confirmError"))
       );
       if (status === 404 || status === 409) {
         await load();
