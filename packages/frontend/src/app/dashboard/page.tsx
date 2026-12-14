@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AutomationSummary } from "@/components/dashboard/automation-summary";
 import { BotsCard } from "@/components/dashboard/bots-card";
+import { GettingStarted } from "@/components/dashboard/getting-started";
 import { MarketplaceBreakdown } from "@/components/dashboard/marketplace-breakdown";
 import { PeriodFilter, parseDays } from "@/components/dashboard/period-filter";
 import { PlanCard } from "@/components/dashboard/plan-card";
@@ -75,6 +76,7 @@ function DashboardContent() {
         </div>
       </div>
 
+      <GettingStarted />
       <QuickActions />
       <SectionNav />
 

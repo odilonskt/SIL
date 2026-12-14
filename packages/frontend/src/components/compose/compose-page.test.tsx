@@ -151,7 +151,7 @@ describe("ComposePage", () => {
     expect(await screen.findByText("Nenhum canal conectado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ir para Automações" })).toHaveAttribute(
       "href",
-      "/automations#connections"
+      "/automations?tab=campaigns#connections"
     );
   });
 
@@ -313,6 +313,19 @@ describe("ComposePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("http" + ":// ou https://");
     expect(mockedCompose).not.toHaveBeenCalled();
+  });
+
+  it("valida o link ao sair do campo e recusa mais de 2048 caracteres", async () => {
+    mockLoad();
+    await renderReady();
+    const url = screen.getByLabelText("Link do produto");
+    fireEvent.change(url, { target: { value: `https://loja.com/${"a".repeat(2048)}` } });
+    fireEvent.blur(url);
+    expect(url).toHaveAttribute("aria-invalid", "true");
+    expect(url).toHaveAttribute("aria-describedby", "compose-url-error");
+    fireEvent.change(url, { target: { value: "https://loja.com/p" } });
+    fireEvent.blur(url);
+    expect(url).not.toHaveAttribute("aria-invalid");
   });
 
   it("pré-seleciona o único modelo e marca todos os canais ativos", async () => {

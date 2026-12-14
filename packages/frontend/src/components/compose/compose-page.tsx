@@ -29,9 +29,12 @@ type Mode = "list" | "targets";
 type FieldName = "url" | "template" | "list" | "targets";
 type SubmitProblem = { readonly message: string; readonly plans: boolean };
 
+/** Mesmo teto do backend (`PRODUCT_URL_MAX_LENGTH`): não aceita na tela o que a API recusa. */
+const URL_MAX_LENGTH = 2048;
+
 function isHttpUrl(value: string): boolean {
   try {
-    return ["http:", "https:"].includes(new URL(value).protocol);
+    return value.length <= URL_MAX_LENGTH && ["http:", "https:"].includes(new URL(value).protocol);
   } catch {
     return false;
   }
@@ -90,7 +93,7 @@ export function ComposePage() {
         <CardContent className="space-y-3 p-6">
           <h2 className="text-lg font-semibold text-foreground">{t("empty.channelsTitle")}</h2>
           <p className="text-sm text-muted-foreground">{t("empty.channelsBody")}</p>
-          <Link href="/automations#connections" className={LINK_CLASS}>
+          <Link href="/automations?tab=campaigns#connections" className={LINK_CLASS}>
             {t("empty.channelsCta")}
           </Link>
         </CardContent>
@@ -110,6 +113,8 @@ export function ComposePage() {
     const errors: Partial<Record<FieldName, string>> = {};
     if (!url.trim()) {
       errors.url = t("errors.urlRequired");
+    } else if (url.trim().length > URL_MAX_LENGTH) {
+      errors.url = t("errors.urlTooLong");
     } else if (!isHttpUrl(url.trim())) {
       errors.url = t("errors.urlInvalid");
     }
@@ -229,6 +234,16 @@ export function ComposePage() {
               placeholder="https://"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
+              onBlur={() => {
+                const value = url.trim();
+                let urlProblem: string | undefined;
+                if (value.length > URL_MAX_LENGTH) {
+                  urlProblem = t("errors.urlTooLong");
+                } else if (value && !isHttpUrl(value)) {
+                  urlProblem = t("errors.urlInvalid");
+                }
+                setFieldErrors((current) => ({ ...current, url: urlProblem }));
+              }}
               {...fieldProps("url")}
             />
             <p className="text-xs text-muted-foreground">{t("urlHint")}</p>
