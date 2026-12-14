@@ -338,20 +338,23 @@ spec; `possível` = só acontece em corrida ou caso raro.
 
 | Operação (pasta) | Método e caminho | Corpo | Resposta | Erros | Estado |
 |---|---|---|---|---|---|
-| `designs-list` (#864) | GET `/canvas/designs?format=&page=&pageSize=` | | 200 `{ items, total, page, pageSize }` | 400 formato inválido, 429 | provisório (paginação) |
-| `designs-create` (#864) | POST `/canvas/designs` | `{ name, document }` | 201 `{ id, name, format, document, createdAt, updatedAt }` | 400 `CANVAS_DOCUMENT_INVALID` / `CANVAS_DOCUMENT_TOO_LARGE`, 403 limite do plano, 404 `uploadId` de outro usuário, 413, 429 | decidido |
+| `designs-list` (#864) | GET `/canvas/designs?format=&page=&pageSize=` | | 200 `{ items, total, page, pageSize }`, itens em resumo `{ id, name, format, createdAt, updatedAt }` (sem `document`) | 400 formato inválido, 429 | decidido (page >= 1, pageSize 1 a 50, padrão 20; ordem por updatedAt desc) |
+| `designs-create` (#864) | POST `/canvas/designs` | `{ name, document }` | 201 `{ id, name, format, document, createdAt, updatedAt }` | 400 `CANVAS_DOCUMENT_INVALID` / `CANVAS_DOCUMENT_TOO_LARGE`, 403 `CANVAS_PLAN_LIMIT`, 404 `uploadId` de outro usuário (a partir da #866), 413, 429 | decidido |
 | `designs-get` (#864) | GET `/canvas/designs/:id` | | 200 arte | 400 id inválido, 404, 429 | decidido |
 | `designs-update` (#864) | PATCH `/canvas/designs/:id` | `{ name?, document? }` | 200 arte | 400 (documento), 404, 413, 429 | decidido |
 | `designs-delete` (#864) | DELETE `/canvas/designs/:id` | | 204 sem corpo (a fixture tem `body: null`) | 404, 429 | decidido |
-| `designs-duplicate` (#864) | POST `/canvas/designs/:id/duplicate` | | 201 arte nova | 403 limite do plano, 404, 429 | decidido |
-| `uploads-create` (#866) | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) | | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }` | 400 tipo não permitido ou direitos não confirmados, 413 acima de 10 MB, 429 | decidido (formato do corpo provisório) |
-| `uploads-file` (#866) | GET `/canvas/uploads/:id/file?expires=&signature=` | | binário (sem fixture de sucesso) | 403 URL expirada ou adulterada (mesma resposta), 429 | provisório (caminho) |
+| `designs-duplicate` (#864) | POST `/canvas/designs/:id/duplicate` | | 201 arte nova | 403 `CANVAS_PLAN_LIMIT`, 404, 429 | decidido |
+| `uploads-create` (#866) | POST `/canvas/uploads` (multipart: `file`, `rightsConfirmed=true`) | | 201 `{ id, mimeType, width, height, sizeBytes, url, expiresAt }` | 400 tipo não permitido, acima de 4096x4096 ou direitos não confirmados, 403 `CANVAS_UPLOAD_LIMIT` (teto de 200 por usuário, a confirmar), 413 acima de 10 MB, 429 (10/min) | decidido |
+| `uploads-url` (#866) | GET `/canvas/uploads/:id/url` | | 200 `{ url, expiresAt }` (a URL vence em 10 min; renove ao reabrir a arte) | 404 upload de outro usuário, 429 | decidido |
+| `uploads-delete` (#866) | DELETE `/canvas/uploads/:id` | | 204 | 404 de outro usuário, 409 `CANVAS_UPLOAD_IN_USE` (citado por arte ou modelo), 429 | decidido |
+| `uploads-file` (#866) | GET `/canvas/uploads/:id/file?expires=&signature=` | | binário (sem fixture de sucesso) | 403 URL expirada, adulterada ou upload inexistente (mesma resposta), 429 (120/min) | decidido |
 | `ai-suggest` (#870) | POST `/canvas/ai/suggest` | `{ productId, format, variations }` (1 a 3) | 200 `{ variations: [{ document }] }` só `text` e `price_badge`, `aiGenerated: true` | 400, 403 cota mensal, 404 produto de outro usuário, 429 (throttler global e cota por minuto da IA) | provisório |
 | `exports-create` (#872) | POST `/canvas/designs/:id/export` | | 202 `{ id, status: "queued" }` | 404, 429 | provisório (200 se já houver pedido pendente) |
 | `exports-get` (#872) | GET `/canvas/exports/:id` | | 200 `{ id, status }`; `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429 | provisório |
-| `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo (`isTemplate: true`) | 404, 409, 429 | 409 possível; resto provisório |
-| `templates-list` (#874) | GET `/canvas/templates?format=` | | 200 `{ items, total, page, pageSize }` | 400 formato inválido, 429 | provisório |
-| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova | 403 limite do plano, 404 (modelo ou produto), 429 | decidido |
+| `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo novo (cópia, `isTemplate: true`) | 404, 409 `CANVAS_TEMPLATE_LIMIT`, 429 | implementado |
+| `templates-list` (#874) | GET `/canvas/templates?format=&page=&pageSize=` | | 200 `{ items (com `document`), total, page, pageSize }` (página padrão 12, máx. 24) | 400 formato inválido, 429 | implementado |
+| `templates-delete` (#874) | DELETE `/canvas/templates/:id` | | 204 | 404 (modelo de outro usuário ou arte comum), 429 | implementado |
+| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova com as variáveis trocadas | 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`, 400 `CANVAS_TEMPLATE_TEXT_TOO_LONG`, 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429 | implementado |
 
 Notas:
 
@@ -360,8 +363,12 @@ Notas:
   grande demais".
 - **D2 (o que o front pode usar).** O contrato é o status e, quando existir, o `code`; o texto de `message` é pt-BR mas
   pode mudar. Hoje só os erros de documento têm `code` (`CANVAS_DOCUMENT_INVALID`, `CANVAS_DOCUMENT_TOO_LARGE`) e vêm
-  sem `statusCode` (é o corpo da `BadRequestException` com objeto, devolvido como está pelo filtro global). 403 e 429
-  ainda não têm `code`: proposta para a #864 e a #870, `CANVAS_PLAN_LIMIT` e `CANVAS_RATE_LIMITED`.
+  sem `statusCode` (é o corpo da `BadRequestException` com objeto, devolvido como está pelo filtro global). O 403 de limite
+  do plano também tem `code` (`CANVAS_PLAN_LIMIT`, sem `statusCode`). O 429 vem do throttler global e não tem `code` (não existe `CANVAS_RATE_LIMITED`).
+- **Lista sem documento (#864).** `GET /canvas/designs` devolve só o resumo de cada arte; o `document` vem em `GET /canvas/designs/:id`. Motivo: até 50 x 256 KB por resposta.
+- **Body parser (#864).** Só o prefixo `/api/v1/canvas/designs` aceita corpo até `CANVAS_MAX_DOCUMENT_BYTES` + 16 KB
+  (`config/canvas-body-parser.ts`); o resto da API segue com 100 KB. O Nest sobe com `bodyParser: false` e `main.ts` registra
+  os parsers (inclusive o `rawBody` dos webhooks). Criar e duplicar: 10 por minuto (`default` e `api-key`).
 - **404 igual para inexistente e de outro usuário** (BR-CANV-009): mesmo corpo, para não revelar que o id existe. Vale
   também para `uploadId` de outro usuário ao salvar arte (404, spec `canvas-uploads`).
 - **429.** O corpo `ThrottlerException: Too Many Requests` das fixtures `429-throttled` NÃO foi verificado contra o

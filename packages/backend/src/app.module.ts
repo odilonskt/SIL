@@ -14,6 +14,7 @@ import { AffiliateLinksModule } from './modules/affiliate-links/affiliate-links.
 import { AutomationModule } from './modules/automation/automation.module';
 import { OfferMonitorModule } from './modules/offer-monitor/offer-monitor.module';
 import { BillingEmailSchedulerModule } from './modules/payments/billing-email-scheduler/billing-email-scheduler.module';
+import { ChatbotModule } from './modules/chatbot/chatbot.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { AdminMonitoringModule } from './modules/admin-monitoring/admin-monitoring.module';
 import { BotTemplatesModule } from './modules/bot-templates/bot-templates.module';
@@ -132,6 +133,7 @@ import { THROTTLER_ERROR_MESSAGE } from './config/throttler-message';
     SocialConnectionsModule,
     ReferralsModule,
     DataRetentionModule,
+    ChatbotModule,
   ],
   providers: [
     {

@@ -482,6 +482,67 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('assertCanCreateCanvasDesign (limite de artes por plano, BR-CANV-011)', () => {
+    const txWith = (
+      maxCanvasDesigns: number | null,
+      used = 0,
+      subscription: object | null = {},
+    ) => ({
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      subscription: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue(
+            subscription === null
+              ? null
+              : { status: 'ACTIVE', expiresAt: null, plan: { maxCanvasDesigns }, ...subscription },
+          ),
+      },
+      canvasDesign: { count: jest.fn().mockResolvedValue(used) },
+    });
+    const run = (tx: ReturnType<typeof txWith>) =>
+      service.assertCanCreateCanvasDesign('user-1', tx as unknown as PrismaService);
+
+    it('pega a trava por usuário antes de contar', async () => {
+      const tx = txWith(3, 0);
+      const order: string[] = [];
+      tx.$executeRaw.mockImplementation(async () => order.push('trava'));
+      tx.canvasDesign.count.mockImplementation(async () => {
+        order.push('conta');
+        return 0;
+      });
+      await run(tx);
+      expect(order).toEqual(['trava', 'conta']);
+    });
+
+    it('sem assinatura válida: 403 e não conta', async () => {
+      const tx = txWith(3, 0, null);
+      await expect(run(tx)).rejects.toThrow('Assinatura ativa necessária');
+      expect(tx.canvasDesign.count).not.toHaveBeenCalled();
+    });
+
+    it('nulo = sem limite: libera sem contar', async () => {
+      const tx = txWith(null, 999);
+      await expect(run(tx)).resolves.toBeUndefined();
+      expect(tx.canvasDesign.count).not.toHaveBeenCalled();
+    });
+
+    it('no teto: 403 com code CANVAS_PLAN_LIMIT; abaixo libera', async () => {
+      await expect(run(txWith(3, 2))).resolves.toBeUndefined();
+      await expect(run(txWith(3, 3))).rejects.toMatchObject({
+        response: { code: 'CANVAS_PLAN_LIMIT', message: 'Limite de 3 artes do seu plano atingido' },
+      });
+    });
+
+    it('conta só artes do usuário e não conta modelos', async () => {
+      const tx = txWith(3, 0);
+      await run(tx);
+      expect(tx.canvasDesign.count).toHaveBeenCalledWith({
+        where: { userId: 'user-1', isTemplate: false },
+      });
+    });
+  });
+
   describe('assertCanGenerateAffiliateLink com transação (#63)', () => {
     it('usa o cliente da transação quando informado (recontagem sob a trava dos links)', async () => {
       const tx = {

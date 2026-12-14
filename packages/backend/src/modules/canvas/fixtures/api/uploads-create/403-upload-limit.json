@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/uploads",
+    "body": {
+      "contentType": "multipart/form-data",
+      "fields": {
+        "rightsConfirmed": "true",
+        "file": "(arquivo exemplo.png)"
+      }
+    }
+  },
+  "status": 403,
+  "body": {
+    "code": "CANVAS_UPLOAD_LIMIT",
+    "message": "Você atingiu o limite de imagens enviadas. Apague alguma para enviar outra."
+  }
+}
