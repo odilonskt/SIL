@@ -26,19 +26,19 @@ Cada épico tem issues pai (feature) e, dentro delas, uma issue **back** e uma *
 | `v1.1`, `v2`, `v3` | Depois do lançamento |
 | `tipo:epic` | Épico; agrupa as filhas |
 | `tipo:sub` | Filha de um épico (back ou front) |
-| `tipo:qa` | Roteiro de teste de uma entrega (não é trabalho de código) |
+| `tipo:qa` | Defeito achado no teste de aceite (é trabalho de código: entra na fila do MVP) |
 | `tipo:tracking` | Painel de acompanhamento |
 | `area:*`, `equipe:*` | Onde mexe e quem faz |
 | `prioridade:P0..P3` | P0 trava o lançamento |
 
 ## Filtros prontos (GitHub → Issues → barra de busca)
 
-- Trabalho do MVP, sem QA: `is:open label:mvp -label:tipo:qa -label:tipo:epic`
-- QA do MVP: `is:open label:mvp label:tipo:qa`
+- Trabalho do MVP (inclui defeitos de QA): `is:open label:mvp -label:tipo:epic`
+- Defeitos de QA do MVP: `is:open label:mvp label:tipo:qa`
 - Só o que trava o lançamento: `is:open label:mvp label:prioridade:P0`
 - Minha fila (back): `is:open label:equipe:back label:tipo:sub assignee:@me`
 - Minha fila (front): `is:open label:equipe:front label:tipo:sub assignee:@me`
-- Pós-MVP: `is:open -label:mvp`
+- Pós-MVP: `is:open (label:v1.1 OR label:v2 OR label:v3)` (issue nova sem label ainda espera triagem: `is:open no:label`)
 
 ## Fluxo de uma issue
 
@@ -46,9 +46,9 @@ Cada épico tem issues pai (feature) e, dentro delas, uma issue **back** e uma *
 2. Branch `feat/…`, `fix/…`, `chore/…` a partir de `develop`.
 3. Implemente e rode os testes do que mexeu (`teste-leve`: um passo pesado de cada vez).
 4. PR para `develop` com o modelo preenchido, **Verificado / Não verificado** honestos e `Refs #N`.
-5. QA testa pelo roteiro da issue `[qa]`; Mateus revisa; só então merge.
+5. QA testa pelos **Critérios de aceite** da issue original (e abre uma issue `[qa]` por defeito achado; texto, estilo e mudança só de teste seguem as exceções de `docs/WORKFLOW.md`); Mateus revisa; só então merge.
 6. A issue fecha à mão só quando a mudança chegar na `main` (o PR para `develop` usa `Refs`, que não fecha).
 
 ## Antes do deploy (lembrete)
 
-Segurança P0 (#689) → deploy AWS (#894) → e-mail (#691) → planos (#688). Etapas e donos em #894.
+Segurança P0 (#689) → e-mail real testado (#691, bloqueador antes do deploy: `docs/GO_LIVE.md` seção 4) → deploy AWS (#894) → planos (#688). Etapas e donos em #894.
