@@ -292,6 +292,23 @@ export class PlanAccessService {
     };
   }
 
+  /**
+   * Bot próprio (BR-CHAN-020): token de bot do Telegram ou webhook do Discord do próprio usuário só com
+   * `Plan.allowOwnBot`. O padrão é o bot da plataforma. Sem assinatura válida também recusa: quem não tem plano não
+   * traz credencial própria (e `assertCanCreateConnection` já recusaria a conexão).
+   */
+  async assertCanUseOwnBot(userId: string): Promise<void> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true, expiresAt: true, plan: { select: { allowOwnBot: true } } },
+    });
+    if (!isSubscriptionValid(subscription) || !subscription?.plan.allowOwnBot) {
+      throw new ForbiddenException(
+        'Seu plano usa o bot do SIL: adicione o bot ao grupo ou canal. Bot próprio exige um plano com esse recurso',
+      );
+    }
+  }
+
   /** 403 quando o plano do usuário não inclui a plataforma. Sem assinatura válida não decide (ver `getEnabledPlatforms`). */
   async assertCanUsePlatform(userId: string, platform: SocialPlatform): Promise<void> {
     await this.assertCanUsePlatforms(userId, [platform]);

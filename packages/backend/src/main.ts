@@ -4,12 +4,15 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { forwardedClientIp } from './config/forwarded-client-ip';
 import { resolveLogLevels } from './config/log-levels';
+import { createSecurityHeaders, isSwaggerEnabled } from './config/security-headers';
+import { configureLogPiiKey } from './modules/shared/mail/pii/hash-recipient';
 import { uploadsStaticOptions } from './config/static-assets';
 import { applyBodyParsers } from './config/canvas-body-parser';
+import { validationExceptionFactory } from './modules/shared/validation/validation-exception.factory';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
@@ -27,28 +30,14 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
+  app.use(forwardedClientIp(configService.get<string>('FRONTEND_PROXY_SECRET')));
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
   // Middleware
-  const isProduction = configService.get('NODE_ENV') === 'production';
-  app.use(
-    helmet({
-      // A API não serve HTML/scripts pro navegador (é consumida via
-      // fetch/axios pelo frontend Next.js, que roda em outra origem e tem
-      // sua própria CSP) — em produção liga uma CSP restritiva (a API não
-      // deveria carregar nenhum recurso externo). Em dev deixa desligada só
-      // pra não quebrar o Swagger UI em /docs, que só existe fora de
-      // produção mesmo (ver `SwaggerModule.setup` abaixo).
-      contentSecurityPolicy: isProduction
-        ? {
-            directives: {
-              defaultSrc: ["'none'"],
-              frameAncestors: ["'none'"],
-            },
-          }
-        : false,
-    }),
-  );
+  const nodeEnv = configService.get<string>('NODE_ENV');
+  configureLogPiiKey(configService.get<string>('LOG_PII_HMAC_KEY'));
+  // CSP restritiva em todo ambiente; /docs (só development/test) tem CSP própria (#811).
+  app.use(createSecurityHeaders(nodeEnv));
   // Estático de uploads (avatares) DEPOIS do helmet, para receber os headers de segurança;
   // `nosniff` e CORP cross-origin ficam em config/static-assets.ts.
   app.useStaticAssets(join(process.cwd(), 'uploads'), uploadsStaticOptions);
@@ -64,6 +53,7 @@ async function bootstrap() {
       whitelist: true,
       transform: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 
@@ -79,8 +69,8 @@ async function bootstrap() {
   // (helmet, estático, cookie-parser, CORS); as rotas só são montadas no listen, depois de todos os app.use.
   applyBodyParsers(app);
 
-  // Documentação da API (desabilitada em produção por segurança)
-  if (configService.get('NODE_ENV') !== 'production') {
+  // Documentação da API: só em development/test (production, staging e valor inesperado ficam sem /docs)
+  if (isSwaggerEnabled(nodeEnv)) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Plataforma de Afiliados — API')
       .setDescription(

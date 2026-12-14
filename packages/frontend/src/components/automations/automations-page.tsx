@@ -226,8 +226,9 @@ export function AutomationsPage() {
                           <ChannelLogo
                             platform={campaign.connection.platform}
                             label={PLATFORM_LABEL[campaign.connection.platform]}
-                            size={16}
+                            size={24}
                             withName
+                            muted={!campaign.connection.isActive}
                           />
                         </Badge>
                       </div>
@@ -287,7 +288,13 @@ export function AutomationsPage() {
       </div>
 
       <div className="mt-8 space-y-6">
-        <ConnectionsSection connections={connections} onChanged={() => void loadConnections()} />
+        <ConnectionsSection
+          connections={connections}
+          onChanged={() => {
+            void loadConnections();
+            void loadCampaigns();
+          }}
+        />
         <BotLogsSection connections={connections} />
         <TemplatesSection
           templates={templates}
