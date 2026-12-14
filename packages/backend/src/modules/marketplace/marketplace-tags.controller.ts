@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseEnumPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { ParseEnumPipe } from '../shared/validation/parse-enum.pipe';
 import { Throttle } from '@nestjs/throttler';
 import { Marketplace } from '../../../generated/prisma/client';
 import { ApiTags } from '@nestjs/swagger';
