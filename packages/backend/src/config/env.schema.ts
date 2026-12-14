@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 import { isLocalEnv } from './node-env';
 
 const emptyToUndefined = (value: unknown) =>
@@ -210,6 +214,15 @@ const envObjectSchema = z.object({
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Chat (BR-CHAT-009): só baixam os tetos técnicos de `chat-limits.ts`; sem a env, vale o teto.
+  CHAT_MAX_STEPS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_STEPS_CEILING).optional(),
+  ),
+  CHAT_RUN_TIMEOUT_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
+  ),
   // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
   // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
   AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
