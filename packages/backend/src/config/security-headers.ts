@@ -1,11 +1,13 @@
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { RequestHandler } from 'express';
 import helmet from 'helmet';
+import { isLocalEnv } from './node-env';
 
 /**
- * Cabeçalhos de segurança da API (alerta #20). Falha fechado: a CSP restritiva vale em qualquer ambiente, inclusive com
- * `NODE_ENV` ausente ou desconhecido; só `/docs` (Swagger UI) ganha uma política própria, e só fora de produção.
- * `useDefaults: false` evita herdar `script-src 'self'`/`style-src 'unsafe-inline'` do helmet numa API que só devolve JSON.
+ * Cabeçalhos de segurança da API (#811). A CSP restritiva vale para TODO ambiente; só `development`/`test` ganham
+ * uma CSP própria e mais larga, e apenas na rota `/docs` (Swagger UI). `NODE_ENV` ausente, `staging` ou qualquer
+ * valor inesperado cai no caso fechado, sem `/docs`.
  */
+// `base-uri` e `form-action` não herdam de `default-src`: ficam explícitos (alerta #20 do code scanning).
 export const API_CSP_DIRECTIVES = {
   defaultSrc: ["'none'"],
   baseUri: ["'none'"],
@@ -13,12 +15,13 @@ export const API_CSP_DIRECTIVES = {
   frameAncestors: ["'none'"],
 };
 
-const apiHeaders = helmet({
+const apiHelmet = helmet({
   contentSecurityPolicy: { useDefaults: false, directives: API_CSP_DIRECTIVES },
 });
 
-// Swagger UI precisa de script e estilo próprios (mesma origem) e de imagens `data:`; sem `unsafe-eval`.
-const docsHeaders = helmet({
+// Swagger UI: scripts e estilos do próprio servidor (estilo inline do tema), imagens `data:`. Sem
+// upgrade-insecure-requests (quebraria o http://localhost) e sem nada de terceiros.
+const docsHelmet = helmet({
   contentSecurityPolicy: {
     useDefaults: false,
     directives: {
@@ -26,7 +29,9 @@ const docsHeaders = helmet({
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:'],
+      fontSrc: ["'self'", 'data:'],
       connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
       baseUri: ["'none'"],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
@@ -34,10 +39,12 @@ const docsHeaders = helmet({
   },
 });
 
-export function securityHeaders(nodeEnv: string | undefined): RequestHandler {
-  const docsAllowed = nodeEnv !== undefined && nodeEnv !== 'production';
-  return (req: Request, res: Response, next: NextFunction) => {
-    const isDocs = req.path === '/docs' || req.path.startsWith('/docs/');
-    (docsAllowed && isDocs ? docsHeaders : apiHeaders)(req, res, next);
-  };
+export const isSwaggerEnabled = (nodeEnv: string | undefined): boolean => isLocalEnv(nodeEnv);
+
+export function createSecurityHeaders(nodeEnv: string | undefined): RequestHandler {
+  const docsAllowed = isSwaggerEnabled(nodeEnv);
+  return (req, res, next) =>
+    (docsAllowed && (req.path === '/docs' || req.path.startsWith('/docs/'))
+      ? docsHelmet
+      : apiHelmet)(req, res, next);
 }

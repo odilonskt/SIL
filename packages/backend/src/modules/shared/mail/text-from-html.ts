@@ -1,128 +1,150 @@
-/** Limite da entrada: os templates são pequenos; acima disso o excesso é descartado. */
-const MAX_HTML_LENGTH = 200_000;
+/**
+ * Gera a parte `text` do e-mail a partir do `html` montado por `MailService` (nunca omitida: ver spec "Toda mensagem
+ * enviada tem parte texto e Message-ID próprio"). Conversor de UMA passada, sem regex sobre o HTML (#810): cada
+ * caractere é lido no máximo uma vez (os `indexOf` só avançam), então o custo é linear mesmo em entrada hostil.
+ *
+ * Etapas: (1) tags e o conteúdo de `<style>`/`<script>` saem; tag sem `>` final descarta o resto; (2) `<br>`, fim de
+ * bloco e `<li>` viram quebra de linha/marcador; `<a href>` vira `texto (url)`; (3) as entidades são decodificadas
+ * UMA vez, por último, de modo que `&amp;lt;` vira `&lt;` (texto) e nunca `<`, e o que foi decodificado não é
+ * reprocessado como marcação.
+ */
+export const MAX_HTML_CHARS = 500_000;
 
-const ENTITIES: Record<string, string> = {
-  nbsp: ' ',
+const BLOCK_END = new Set([
+  'p',
+  'div',
+  'tr',
+  'table',
+  'ul',
+  'ol',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+]);
+const NAMED: Record<string, string> = {
   amp: '&',
   lt: '<',
   gt: '>',
   quot: '"',
-  '#39': "'",
+  apos: "'",
+  nbsp: ' ',
 };
 
-/** Tags que quebram linha ao abrir (`<br>`) ou ao fechar (`</p>`, `</li>`...). */
-const BREAK_ON_OPEN = new Set(['br']);
-const BREAK_ON_CLOSE = new Set(['p', 'td', 'tr', 'table', 'div', 'li']);
-/** Tags cujo conteúdo não é texto para o leitor: some junto com a tag. */
-const DROP_CONTENT = new Set(['style', 'script']);
-
-function isLetter(code: number): boolean {
-  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+function decodeEntities(text: string): string {
+  // Cada alternativa tem tamanho limitado e a regex não tem repetição aninhada: custo linear.
+  return text.replace(
+    /&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]{2,6}));/g,
+    (whole, dec, hex, name) => {
+      if (name !== undefined) {
+        return NAMED[name.toLowerCase()] ?? whole;
+      }
+      const code = dec !== undefined ? Number(dec) : parseInt(hex, 16);
+      const invalid = code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff);
+      return invalid ? whole : String.fromCodePoint(code);
+    },
+  );
 }
 
-function isNameChar(code: number): boolean {
-  return isLetter(code) || (code >= 48 && code <= 57);
-}
-
-/** Compara sem `toLowerCase()` na string toda (que pode mudar o tamanho e deslocar índices). */
-function startsWithIgnoreCase(s: string, at: number, word: string): boolean {
-  if (at + word.length > s.length) return false;
-  for (let k = 0; k < word.length; k++) {
-    if ((s.charCodeAt(at + k) | 0x20) !== word.charCodeAt(k)) return false;
+/** Valor do atributo `href` de uma tag já isolada (`<a ... href="x">`); só http(s). */
+function hrefOf(tag: string): string {
+  const at = tag.replace(/[A-Z]+/g, (m) => m.toLowerCase()).indexOf('href=');
+  if (at === -1) {
+    return '';
   }
-  return true;
+  const quote = tag[at + 5];
+  const start = quote === '"' || quote === "'" ? at + 6 : at + 5;
+  const end = quote === '"' || quote === "'" ? tag.indexOf(quote, start) : tag.search(/[\s>]/);
+  const value = tag.slice(start, end === -1 ? undefined : end);
+  return /^https?:\/\//i.test(value) ? value : '';
 }
 
-/** Posição logo após o `</nome` de fechamento (qualquer caixa), ou -1. */
-function findClosingTag(s: string, from: number, name: string): number {
-  let at = s.indexOf('</', from);
-  while (at !== -1) {
-    if (startsWithIgnoreCase(s, at + 2, name)) return at + 2 + name.length;
-    at = s.indexOf('</', at + 2);
-  }
-  return -1;
-}
-
-/**
- * Gera uma parte `text` simples a partir do `html` já montado por `MailService` — nunca
- * omitida (ver spec, "Toda mensagem enviada tem parte texto e Message-ID próprio"). Não tenta
- * ser um conversor completo: só remove tags e decodifica as entidades já usadas pelos
- * templates atuais (`escape()` em `MailService`), o suficiente para um e-mail HTML simples.
- *
- * Uma única passada, sem regex sobre a entrada (alertas #1, #6, #7 e #8 do code scanning):
- * tempo linear mesmo com milhares de `<` seguidos; a tag termina no primeiro `>` e o que sobra
- * (`<scr<script>ipt>` vira `ipt>`) é só texto, nunca reinterpretado; cada entidade é decodificada
- * uma vez, na saída (`&amp;lt;` vira `&lt;`, não `<`).
- */
 export function textFromHtml(html: string): string {
-  const s = html.length > MAX_HTML_LENGTH ? html.slice(0, MAX_HTML_LENGTH) : html;
-  const lastGt = s.lastIndexOf('>');
-  // Sem fechamento depois de uma posição, não procurar de novo (mantém o tempo linear).
-  const noClose = new Set<string>();
-  let out = '';
+  if (typeof html !== 'string' || html.length === 0) {
+    return '';
+  }
+  const source = html.length > MAX_HTML_CHARS ? html.slice(0, MAX_HTML_CHARS) : html;
+  // Só ASCII: `toLowerCase()` completo pode mudar o comprimento (ex.: 'İ') e desalinhar os índices.
+  const lower = source.replace(/[A-Z]+/g, (m) => m.toLowerCase());
+  const out: string[] = [];
+  let linkText = '';
+  let href = '';
   let i = 0;
 
-  while (i < s.length) {
-    const ch = s[i];
+  const push = (piece: string) => {
+    out.push(piece);
+    if (href) {
+      linkText += piece;
+    }
+  };
 
-    if (ch === '&') {
-      // Janela curta: procurar o `;` na string toda seria quadrático com muitos `&`.
-      const window = s.slice(i + 1, i + 6);
-      const semi = window.indexOf(';');
-      const entity = semi !== -1 ? ENTITIES[window.slice(0, semi)] : undefined;
-      if (entity !== undefined) {
-        out += entity;
-        i += semi + 2;
-      } else {
-        out += ch;
-        i++;
-      }
+  while (i < source.length) {
+    const lt = source.indexOf('<', i);
+    if (lt === -1) {
+      push(source.slice(i));
+      break;
+    }
+    if (lt > i) {
+      push(source.slice(i, lt));
+    }
+    const next = source[lt + 1] ?? '';
+    if (!/[a-zA-Z/!?]/.test(next)) {
+      push('<'); // `<` solto (ex.: "a < b"), não abre tag
+      i = lt + 1;
       continue;
     }
-
-    const next = s.charCodeAt(i + 1);
-    const opensTag = ch === '<' && i < lastGt && (isLetter(next) || next === 47 || next === 33);
-    if (!opensTag) {
-      out += ch;
-      i++;
-      continue;
+    const gt = source.indexOf('>', lt + 1);
+    if (gt === -1) {
+      break; // tag sem fechar: descarta o resto em vez de vazá-lo
     }
-
-    if (startsWithIgnoreCase(s, i, '<!--') && !noClose.has('-->')) {
-      const end = s.indexOf('-->', i + 4);
-      if (end !== -1) {
-        i = end + 3;
-        continue;
-      }
-      noClose.add('-->');
+    const tag = source.slice(lt, gt + 1);
+    const closing = next === '/';
+    const nameStart = lt + (closing ? 2 : 1);
+    let nameEnd = nameStart;
+    while (nameEnd < gt && /[a-z0-9]/.test(lower[nameEnd]!)) {
+      nameEnd += 1;
     }
-
-    const gt = s.indexOf('>', i + 1);
-    const closing = next === 47;
-    let nameEnd = i + (closing ? 2 : 1);
-    while (nameEnd < gt && isNameChar(s.charCodeAt(nameEnd))) nameEnd++;
-    const name = s.slice(i + (closing ? 2 : 1), nameEnd).toLowerCase();
+    const name = lower.slice(nameStart, nameEnd);
     i = gt + 1;
 
-    if (closing ? BREAK_ON_CLOSE.has(name) : BREAK_ON_OPEN.has(name)) out += '\n';
-
-    if (!closing && DROP_CONTENT.has(name) && !noClose.has(name)) {
-      const end = findClosingTag(s, i, name);
-      if (end === -1) {
-        noClose.add(name);
-      } else {
-        const close = s.indexOf('>', end);
-        i = close === -1 ? s.length : close + 1;
+    if (!closing && (name === 'style' || name === 'script')) {
+      const close = lower.indexOf(`</${name}`, i);
+      if (close === -1) {
+        break; // `<style` sem fechar: o resto é conteúdo de estilo/script
       }
+      const closeEnd = source.indexOf('>', close);
+      i = closeEnd === -1 ? source.length : closeEnd + 1;
+    } else if (name === 'br') {
+      push('\n');
+    } else if (name === 'li' && !closing) {
+      push('\n- ');
+    } else if (closing && name === 'a') {
+      if (href && linkText.trim() !== href) {
+        out.push(` (${href})`);
+      }
+      href = '';
+      linkText = '';
+    } else if (!closing && name === 'a') {
+      href = hrefOf(tag);
+      linkText = '';
+    } else if (closing && BLOCK_END.has(name)) {
+      push('\n');
+    } else if (closing && name === 'td') {
+      push(' ');
     }
   }
 
-  const lines: string[] = [];
-  let blank = 0;
-  for (const line of out.split('\n')) {
-    const trimmed = line.trimEnd();
-    blank = trimmed === '' ? blank + 1 : 0;
-    if (blank <= 1) lines.push(trimmed);
+  const lines = decodeEntities(out.join(''))
+    .split('\n')
+    .map((line) => line.trimEnd());
+  const kept: string[] = [];
+  for (const line of lines) {
+    if (line === '' && kept.length > 0 && kept[kept.length - 1] === '') {
+      continue; // no máximo uma linha em branco seguida
+    }
+    kept.push(line);
   }
-  return lines.join('\n').trim();
+  return kept.join('\n').trim();
 }

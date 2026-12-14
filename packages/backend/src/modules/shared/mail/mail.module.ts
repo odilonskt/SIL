@@ -1,7 +1,5 @@
 import { BullModule } from '@nestjs/bullmq';
-import { Module, OnModuleInit } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { setRecipientHashKey } from './pii/hash-recipient';
+import { Module } from '@nestjs/common';
 import { QueueModule } from '../queue/queue.module';
 import { EmailProvider } from './interfaces/email-provider.interface';
 import { EmailProviderRegistry } from './email-provider.registry';
@@ -33,10 +31,4 @@ export const EMAIL_PROVIDER_CLASSES = [SmtpEmailProvider] as const;
   ],
   exports: [MailService],
 })
-export class MailModule implements OnModuleInit {
-  constructor(private readonly config: ConfigService) {}
-
-  onModuleInit(): void {
-    setRecipientHashKey(this.config.get<string>('LOG_PII_HMAC_KEY'));
-  }
-}
+export class MailModule {}

@@ -1,5 +1,4 @@
-import { fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
-import { PublicFetchOptions, fetchPublic } from '../../shared/http/public-fetch';
+import { FetchWithTimeoutInit, fetchWithTimeout } from '../../shared/http/fetch-with-timeout';
 import { SocialPublishResult } from './social-publisher.interface';
 
 /** 429 e 5xx são transitórios; os demais 4xx (credencial, payload) não adianta repetir. */
@@ -66,21 +65,14 @@ export function parseCredential<T>(credential: string): T | null {
   }
 }
 
-/** Igual a `safeFetch`, para URL do usuário: só host público, IP validado na conexão, sem seguir redirecionamento. */
-export async function safeFetchPublic(
+/**
+ * `fetch` que nunca rejeita: `null` significa erro de rede. Sem `egress`, só host oficial fixo no código; URL do
+ * usuário passa `{ egress: 'public-only' }`.
+ */
+export async function safeFetch(
   input: string | URL,
-  init?: RequestInit,
-  options?: PublicFetchOptions,
+  init?: FetchWithTimeoutInit,
 ): Promise<Response | null> {
-  try {
-    return await fetchPublic(input, init, options);
-  } catch {
-    return null;
-  }
-}
-
-/** `fetch` para as APIs oficiais (host fixo no código) que nunca rejeita: `null` significa erro de rede. */
-export async function safeFetch(input: string | URL, init?: RequestInit): Promise<Response | null> {
   try {
     return await fetchWithTimeout(input, init);
   } catch {

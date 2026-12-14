@@ -17,7 +17,9 @@ jest.mock("@/lib/api", () => ({
 jest.mock("recharts", () => {
   const Passthrough = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
   return {
-    BarChart: Passthrough,
+    BarChart: ({ children }: { children?: React.ReactNode }) => (
+      <div data-testid="grafico-marketplace">{children}</div>
+    ),
     ResponsiveContainer: Passthrough,
     Bar: () => null,
     XAxis: () => null,
@@ -66,6 +68,8 @@ describe("blocos de analytics do dashboard", () => {
 
     expect(await screen.findByText("Fone X", { selector: "p" })).toBeInTheDocument();
     expect(screen.getAllByText("100.0%").length).toBeGreaterThan(0);
+    // O gráfico vem de um import dinâmico: aparece depois que o arquivo do recharts carrega.
+    expect(await screen.findByTestId("grafico-marketplace")).toBeInTheDocument();
     expect(screen.queryByText(/Produto p1|ID:/)).toBeNull();
     expect(container).not.toHaveTextContent(/neste mês|this month/i);
     await expectNoA11yViolations(container);

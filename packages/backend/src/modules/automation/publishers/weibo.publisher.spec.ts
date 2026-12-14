@@ -1,6 +1,6 @@
-import { publicTransport } from '../../shared/http/public-fetch';
 import { describePublisherContract } from '../../../__mocks__/publisher-contract';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { WeiboPublisher } from './weibo.publisher';
 
 describePublisherContract(
@@ -23,18 +23,21 @@ describe('WeiboPublisher: imagem do post (#28)', () => {
     });
   const shareOk = () => new Response('{"idstr":"1"}', { status: 200 });
   let fetchSpy: jest.SpyInstance;
-  let imageSpy: jest.SpyInstance;
   let lookupSpy: jest.SpyInstance;
 
   beforeEach(() => {
     fetchSpy = jest.spyOn(global, 'fetch');
-    imageSpy = jest.spyOn(publicTransport, 'fetch');
     lookupSpy = jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
   });
 
   afterEach(() => {
     fetchSpy.mockRestore();
-    imageSpy.mockRestore();
     lookupSpy.mockRestore();
   });
 
@@ -50,7 +53,6 @@ describe('WeiboPublisher: imagem do post (#28)', () => {
     await expect(publish(imageUrl)).resolves.toEqual({ success: true });
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(imageSpy).not.toHaveBeenCalled();
     expect(sentPic()).toBeNull();
   });
 
@@ -61,18 +63,18 @@ describe('WeiboPublisher: imagem do post (#28)', () => {
     await publish('https://img.example/a.png');
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(imageSpy).not.toHaveBeenCalled();
   });
 
   it('image/png público entra como pic, sem seguir redirecionamento', async () => {
-    imageSpy.mockResolvedValueOnce(
-      new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } }),
-    );
-    fetchSpy.mockResolvedValueOnce(shareOk());
+    fetchSpy
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } }),
+      )
+      .mockResolvedValueOnce(shareOk());
 
     await expect(publish('https://img.example/a.png')).resolves.toEqual({ success: true });
 
-    expect(imageSpy.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
+    expect(fetchSpy.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
     expect(sentPic()).toBeInstanceOf(Blob);
   });
 
@@ -86,8 +88,7 @@ describe('WeiboPublisher: imagem do post (#28)', () => {
     ],
     ['3xx', new Response(null, { status: 302, headers: { location: 'http://10.0.0.1/' } })],
   ])('resposta %s: publica sem imagem', async (_caso, imageResponse) => {
-    imageSpy.mockResolvedValueOnce(imageResponse);
-    fetchSpy.mockResolvedValueOnce(shareOk());
+    fetchSpy.mockResolvedValueOnce(imageResponse).mockResolvedValueOnce(shareOk());
 
     await expect(publish('https://img.example/a.png')).resolves.toEqual({ success: true });
 

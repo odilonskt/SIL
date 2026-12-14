@@ -7,7 +7,6 @@ import {
   networkFailure,
   parseCredential,
   safeFetch,
-  safeFetchPublic,
   readJson,
   unconfirmedFailure,
 } from './publisher-errors';
@@ -68,8 +67,8 @@ export class PostizPublisher implements SocialPublisher {
     }
 
     // Nuvem do Postiz: host oficial. Self-hosted: host do usuário, conexão com IP validado.
-    const send = cred.baseUrl === undefined ? safeFetch : safeFetchPublic;
-    const response = await send(`${baseUrl}/posts`, {
+    const response = await safeFetch(`${baseUrl}/posts`, {
+      egress: cred.baseUrl !== undefined ? 'public-only' : undefined,
       method: 'POST',
       redirect: 'manual',
       headers: {

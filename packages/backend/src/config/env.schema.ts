@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isLocalEnv } from './node-env';
 
 const emptyToUndefined = (value: unknown) =>
   typeof value === 'string' ? value.trim() || undefined : value;
@@ -25,11 +26,19 @@ const envObjectSchema = z.object({
     .string()
     .min(32, 'JWT_COOKIE_ENCRYPTION_KEY deve ter pelo menos 32 caracteres')
     .optional(),
-  // Chave do HMAC que pseudonimiza o destinatário em log/jobId de e-mail. Obrigatória em produção;
-  // gere com: openssl rand -hex 32. Girar a chave só muda os hashes (nada os persiste).
+  // Chave do HMAC que pseudonimiza e-mail em log e em jobId da fila (`hashRecipient`, #809). Separada das demais:
+  // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
+  // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
   LOG_PII_HMAC_KEY: z.preprocess(
-    emptyToUndefined,
-    z.string().min(32, 'LOG_PII_HMAC_KEY deve ter pelo menos 32 caracteres').optional(),
+    // Só em branco = ausente; chave não vazia mantém o valor original (sem trim, o hash não muda).
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .refine(
+        (v) => Buffer.byteLength(v, 'utf8') >= 32,
+        'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
+      )
+      .optional(),
   ),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
@@ -134,6 +143,10 @@ const envObjectSchema = z.object({
   // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
+  // Segredo que o Worker do front (Cloudflare) envia em x-sil-proxy-secret junto com o IP real em x-sil-client-ip.
+  // Vazio = desligado (req.ip continua o do ALB). Nunca logar. Ver config/forwarded-client-ip.ts.
+  FRONTEND_PROXY_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+
   REDIS_URL: z.string().url().optional(),
 
   SMTP_HOST: z.string().optional(),
@@ -164,11 +177,19 @@ const envObjectSchema = z.object({
   MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
-  // Cifra credenciais de canais, tag de afiliado e segredo TOTP em repouso. Obrigatória em produção;
-  // gere com: openssl rand -hex 32. Sem versão: trocar a chave invalida o que já foi gravado (BR-SEC-009).
+  // Chave que cifra as credenciais de canais em repouso (AES-256-GCM). Mínimo de 32 caracteres; obrigatória em
+  // produção (superRefine). Vazia (como no .env.example) vale como ausente. A PREVIOUS só serve para decifrar durante
+  // a rotação (docs/DEPLOY_AWS.md); gere com: openssl rand -hex 32
   CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
-    emptyToUndefined,
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().min(32, 'CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
+  CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .min(32, 'CREDENTIAL_ENCRYPTION_KEY_PREVIOUS deve ter pelo menos 32 caracteres')
+      .optional(),
   ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
@@ -189,6 +210,12 @@ const envObjectSchema = z.object({
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
+  // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
+  AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
+  AI_USD_BRL_RATE: z.coerce.number().positive().default(5.5),
+  // Versão exibida no painel admin de saúde (#940); sem ela, usa a versão do package.json.
+  GIT_SHA: z.string().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
@@ -249,17 +276,17 @@ const envObjectSchema = z.object({
 export const TELEGRAM_WEBHOOK_SECRET_MIN_LENGTH = 32;
 
 const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  if (!isLocalEnv(env.NODE_ENV) && !env.LOG_PII_HMAC_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['LOG_PII_HMAC_KEY'],
+      message: 'obrigatório fora de development/test',
+    });
+  }
   if (env.NODE_ENV === 'production' && !env.JWT_COOKIE_ENCRYPTION_KEY) {
     ctx.addIssue({
       code: 'custom',
       path: ['JWT_COOKIE_ENCRYPTION_KEY'],
-      message: 'obrigatório em produção',
-    });
-  }
-  if (env.NODE_ENV === 'production' && !env.LOG_PII_HMAC_KEY) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['LOG_PII_HMAC_KEY'],
       message: 'obrigatório em produção',
     });
   }
@@ -269,6 +296,18 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
       path: ['CREDENTIAL_ENCRYPTION_KEY'],
       message: 'obrigatório em produção',
     });
+  }
+  // SMTP configurado em produção sem credenciais ou remetente: o envio falharia só em runtime.
+  if (env.NODE_ENV === 'production' && env.SMTP_HOST) {
+    for (const key of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'] as const) {
+      if (!env[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'obrigatório em produção quando SMTP_HOST está definido',
+        });
+      }
+    }
   }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {

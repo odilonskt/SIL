@@ -23,6 +23,7 @@ const GROUPS_CACHE_MS = 10_000;
 /** Lote de mensagens do WhatsApp (`messages.upsert`), como o Baileys entrega. */
 export type MessagesUpsert = BaileysEventMap['messages.upsert'];
 export type MessagesListener = (event: MessagesUpsert) => void;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** Sem sessão aberta para este usuário (nunca pareou, saiu ou ainda conectando). */
 export class NotConnectedError extends Error {}
@@ -79,12 +80,29 @@ export class BaileysSessionManager {
 
   /** Registra (troca, se já houver) o ouvinte de mensagens do usuário. `false` se a sessão não está conectada. */
   async addMessageListener(userId: string, listener: MessagesListener): Promise<boolean> {
+    if (FORBIDDEN_KEYS.has(userId) || typeof listener !== 'function') {
+      return false;
+    }
     if (!(await this.status(userId)).connected) {
       this.messageListeners.delete(userId);
       return false;
     }
     this.messageListeners.set(userId, listener);
     return true;
+  }
+
+  /**
+   * Só chama o que é de fato uma função registrada para este `userId` (#811); chave de protótipo nunca vale e evento
+   * fora do formato (sem `messages`) é ignorado.
+   */
+  private dispatchMessages(userId: string, event: MessagesUpsert): void {
+    if (FORBIDDEN_KEYS.has(userId) || !Array.isArray(event?.messages)) {
+      return;
+    }
+    const listener: unknown = this.messageListeners.get(userId);
+    if (typeof listener === 'function') {
+      (listener as MessagesListener)(event);
+    }
   }
 
   removeMessageListener(userId: string): void {
@@ -172,17 +190,6 @@ export class BaileysSessionManager {
         this.redis.setJson(key, { v: this.crypto.encrypt(blob) }, SESSION_TTL_SECONDS),
       remove: () => this.redis.deleteKeys(key),
     };
-  }
-
-  /** Entrega o evento ao ouvinte do usuário: ouvinte tipado do mapa (nunca método por nome); evento fora do formato é ignorado. */
-  dispatchMessages(userId: string, event: MessagesUpsert): void {
-    if (!Array.isArray(event?.messages)) {
-      return;
-    }
-    const listener = this.messageListeners.get(userId);
-    if (typeof listener === 'function') {
-      listener(event);
-    }
   }
 
   private async open(userId: string, session: Session): Promise<void> {

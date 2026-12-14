@@ -1,27 +1,26 @@
 import { createHmac, randomBytes } from 'crypto';
 
-// Chave do HMAC (`LOG_PII_HMAC_KEY`, validada no Zod; obrigatória em produção). Sem ela (dev/teste),
-// vale uma chave aleatória do processo: nunca um valor conhecido, só que o hash muda a cada boot.
-let hmacKey: string | Buffer = randomBytes(32);
+/**
+ * HMAC-SHA-256 truncado (12 hex chars) de um valor normalizado (trim + minúsculo), com a chave `LOG_PII_HMAC_KEY`.
+ * Usado para logar o destinatário de um e-mail sem gravar o endereço em claro, e para derivar o `jobId`
+ * determinístico da fila `email-outbound`. Com chave, o espaço de e-mails não é reversível por dicionário (#809).
+ *
+ * Dois valores iguais (ignorando caixa/espaços) e a mesma chave sempre produzem o mesmo hash; trocar a chave muda
+ * todos. A saída nunca contém `@` nem parte literal do valor de entrada.
+ */
+// Sem chave configurada (só dev/test: o schema a exige fora deles) usa uma chave aleatória por processo,
+// nunca uma constante no código.
+let configuredKey: string | undefined;
+const processKey = randomBytes(32).toString('hex');
 
-/** Chamada uma vez no boot pelo `MailModule` com o valor já validado do ambiente. */
-export function setRecipientHashKey(key: string | undefined): void {
-  if (key) hmacKey = key;
+/** Chamado uma vez no bootstrap (`main.ts`) com o valor validado de `LOG_PII_HMAC_KEY`. */
+export function configureLogPiiKey(key: string | undefined): void {
+  // ConfigService cai no process.env cru quando o validado é undefined: em branco vale como ausente.
+  configuredKey = key?.trim() ? key : undefined;
 }
 
-/**
- * HMAC-SHA-256 truncado (12 hex chars) de um valor normalizado (trim + minúsculo). Usado para
- * logar o destinatário de um e-mail sem nunca gravar o endereço em claro, e para derivar o `jobId`
- * determinístico da fila `email-outbound` a partir de conteúdo que não é dado pessoal.
- *
- * Com chave, o hash não se reverte por dicionário de e-mails sem o segredo (alerta #13 do code
- * scanning: SHA-256 sem chave). Dois valores iguais (ignorando caixa/espaços) sempre produzem o
- * mesmo hash; a saída nunca contém `@` nem parte literal da entrada. Girar a chave muda todos os
- * hashes: nada os persiste além de `jobId` e log (não há lista de supressão), então não há migração,
- * só a deduplicação de jobs em voo na troca.
- */
 export function hashRecipient(value: string): string {
-  return createHmac('sha256', hmacKey)
+  return createHmac('sha256', configuredKey ?? processKey)
     .update(value.trim().toLowerCase())
     .digest('hex')
     .slice(0, 12);

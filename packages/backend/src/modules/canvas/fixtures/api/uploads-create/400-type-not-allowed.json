@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/uploads",
+    "body": {
+      "contentType": "multipart/form-data",
+      "fields": {
+        "rightsConfirmed": "true",
+        "file": "(arquivo exemplo.svg)"
+      }
+    }
+  },
+  "status": 400,
+  "body": {
+    "message": "Tipo de arquivo não permitido. Envie JPEG, PNG ou WebP.",
+    "error": "Bad Request",
+    "statusCode": 400
+  }
+}

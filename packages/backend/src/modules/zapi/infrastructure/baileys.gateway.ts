@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { toDataURL } from 'qrcode';
-import { safeFetchPublic } from '../../automation/publishers/publisher-errors';
+import { safeFetch } from '../../automation/publishers/publisher-errors';
 import { ZapiGateway } from '../domain/zapi.ports';
 import {
   ZapiChannelAuth,
@@ -29,7 +29,7 @@ async function downloadImage(url: string): Promise<Buffer | null> {
   if (parsed.protocol !== 'https:' || FORBIDDEN_HOST.test(parsed.hostname)) {
     return null;
   }
-  const response = await safeFetchPublic(parsed, undefined, { maxBytes: MAX_IMAGE_BYTES });
+  const response = await safeFetch(parsed, { egress: 'public-only', maxBytes: MAX_IMAGE_BYTES });
   if (!response?.ok || !response.headers.get('content-type')?.startsWith('image/')) {
     return null;
   }

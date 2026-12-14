@@ -1,6 +1,6 @@
 import { describePublisherContract } from '../../../__mocks__/publisher-contract';
-import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { PostizPublisher } from './postiz.publisher';
 
 describePublisherContract(
@@ -19,7 +19,7 @@ describe('PostizPublisher (baseUrl inválida)', () => {
   it.each(['nao-e-url', 'localhost:3000', 'ftp://x.example'])(
     'baseUrl %j: falha permanente sem chamar fetch',
     async (baseUrl) => {
-      const fetchSpy = jest.spyOn(publicTransport, 'fetch');
+      const fetchSpy = jest.spyOn(global, 'fetch');
 
       const result = await new PostizPublisher().publish(
         JSON.stringify({ apiKey: 'k', integrationId: 'i', type: 'x', baseUrl }),
@@ -44,8 +44,14 @@ describe('PostizPublisher: baseUrl self-hosted (#28)', () => {
   let lookupSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    fetchSpy = jest.spyOn(publicTransport, 'fetch');
+    fetchSpy = jest.spyOn(global, 'fetch');
     lookupSpy = jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
   });
 
   afterEach(() => {

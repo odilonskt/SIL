@@ -1,8 +1,8 @@
 import { Plus } from "lucide-react";
 import { Controller, type Control, type FieldErrors } from "react-hook-form";
 
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { Badge } from "@/components/ui/badge";
-import { BrandMark, getChannelLogo } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 
 import { PLATFORM_LABEL, type SocialConnection } from "../types";
@@ -47,11 +47,7 @@ export function StepChannel({
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <BrandMark
-                        name={PLATFORM_LABEL[connection.platform]}
-                        src={getChannelLogo(connection.platform)}
-                        size={24}
-                      />
+                      <ChannelLogo platform={connection.platform} size={24} decorative />
                       <span className="truncate font-medium">{connection.label}</span>
                     </span>
                     <Badge variant="outline">{PLATFORM_LABEL[connection.platform]}</Badge>
