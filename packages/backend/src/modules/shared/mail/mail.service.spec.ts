@@ -588,6 +588,14 @@ describe('MailService — estrutura do e-mail (título, preheader, texto simples
       expect(html).toContain(label);
     });
 
+    it.each(cases)('%s: a parte texto mantém o destino do botão', async (_n, path, label, send) => {
+      const { service, enqueue } = build('https://app.sil.example/');
+      await send(service);
+      expect(textFromHtml(enqueue.mock.calls[0][0].html)).toContain(
+        `${label} (https://app.sil.example${path})`,
+      );
+    });
+
     it.each(cases)('%s: sem FRONTEND_URL não há link quebrado', async (_n, _p, label, send) => {
       const { service, enqueue } = build();
       await send(service);
