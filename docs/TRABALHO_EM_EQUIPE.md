@@ -34,7 +34,7 @@ Cada épico tem issues pai (feature) e, dentro delas, uma issue **back** e uma *
 ## Filtros prontos (GitHub → Issues → barra de busca)
 
 - Trabalho do MVP (inclui defeitos de QA): `is:open label:mvp -label:tipo:epic`
-- Defeitos de QA do MVP: `is:open label:mvp label:tipo:qa`
+- Defeitos de QA do MVP: `is:open label:mvp label:tipo:qa` (o agente `qa` cria o defeito só com `bug`: a triagem precisa adicionar `mvp` e `tipo:qa`, senão ele não aparece aqui)
 - Só o que trava o lançamento: `is:open label:mvp label:prioridade:P0`
 - Minha fila (back): `is:open label:equipe:back label:tipo:sub assignee:@me`
 - Minha fila (front): `is:open label:equipe:front label:tipo:sub assignee:@me`
@@ -46,7 +46,7 @@ Cada épico tem issues pai (feature) e, dentro delas, uma issue **back** e uma *
 2. Branch `feat/…`, `fix/…`, `chore/…` a partir de `develop`.
 3. Implemente e rode os testes do que mexeu (`teste-leve`: um passo pesado de cada vez).
 4. PR para `develop` com o modelo preenchido, **Verificado / Não verificado** honestos e `Refs #N`.
-5. QA testa pelos **Critérios de aceite** da issue original (e abre uma issue `[qa]` por defeito achado; texto, estilo e mudança só de teste seguem as exceções de `docs/WORKFLOW.md`); Mateus revisa; só então merge.
+5. QA testa pelos **Critérios de aceite** da issue original (texto, estilo e mudança só de teste seguem as exceções de `docs/WORKFLOW.md`). Se achar defeito, abre uma issue `[qa]` por defeito e a mudança volta para quem a fez, que corrige e o QA reteste antes do merge (`docs/WORKFLOW.md`, etapa 5). Na triagem do defeito, adicione `mvp` e `tipo:qa` (o agente `qa` só aplica `bug`). Passando no QA, Mateus revisa; só então merge.
 6. A issue fecha à mão só quando a mudança chegar na `main` (o PR para `develop` usa `Refs`, que não fecha).
 
 ## Antes do deploy (lembrete)
