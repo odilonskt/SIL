@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { BadRequestException, type INestApplication } from '@nestjs/common';
 import type { IncomingMessage } from 'http';
 import { json, urlencoded } from 'express';
 import {
@@ -9,6 +9,8 @@ import {
 
 export const CANVAS_DESIGNS_BASE_PATH = '/api/v1/canvas/designs';
 export const CANVAS_BODY_LIMIT_BYTES = CANVAS_MAX_DOCUMENT_BYTES + CANVAS_BODY_ENVELOPE_BYTES;
+/** JSON malformado no corpo: o texto do JSON.parse vem em inglês e pode repetir trechos do que foi enviado. */
+export const INVALID_JSON_MESSAGE = 'O corpo da requisição não é um JSON válido';
 
 // Guarda os bytes exatos do corpo (assinatura Ed25519 do Discord, webhooks), como o `rawBody: true` do Nest fazia.
 function keepRawBody(req: IncomingMessage, _res: unknown, buf: Buffer): void {
@@ -87,4 +89,21 @@ export function applyBodyParsers(app: INestApplication): void {
   );
   app.use(json({ verify: keepRawBody }));
   app.use(urlencoded({ extended: true, verify: keepRawBody }));
+  app.use(translateJsonSyntaxError);
+}
+
+/**
+ * O Nest transforma o SyntaxError do body-parser em BadRequestException com o texto original (em inglês, com posição e
+ * às vezes trecho do corpo) antes de qualquer filtro. Aqui ele vira um 400 com texto nosso. Só o SyntaxError com
+ * `type: 'entity.parse.failed'` muda: erros nossos com o mesmo `type` (canvas aninhado demais), 413 e 415 seguem iguais.
+ */
+function translateJsonSyntaxError(
+  err: unknown,
+  _req: unknown,
+  _res: unknown,
+  next: (err?: unknown) => void,
+): void {
+  const isJsonSyntax =
+    err instanceof SyntaxError && (err as { type?: unknown }).type === 'entity.parse.failed';
+  next(isJsonSyntax ? new BadRequestException(INVALID_JSON_MESSAGE) : err);
 }

@@ -33,8 +33,6 @@ export const PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE = 'Operação inválida: há reg
 export const PRISMA_NOT_FOUND_MESSAGE = 'Registro não encontrado';
 export const INTERNAL_ERROR_MESSAGE = 'Erro interno do servidor';
 export const EGRESS_BLOCKED_MESSAGE = 'Endereço de destino não permitido';
-/** JSON malformado no corpo: o texto do body-parser vem em inglês e repete trechos do que foi enviado. */
-export const INVALID_JSON_MESSAGE = 'O corpo da requisição não é um JSON válido';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
@@ -97,16 +95,6 @@ function isHttpErrorLike(error: unknown): error is HttpErrorLike {
   );
 }
 
-/**
- * Erro de sintaxe do JSON.parse que o body-parser repassa (`type: 'entity.parse.failed'`). Só o SyntaxError: erros
- * nossos com o mesmo `type` (ex.: documento do canvas aninhado demais) já trazem texto próprio em português.
- */
-function isJsonSyntaxError(error: HttpErrorLike): boolean {
-  return (
-    error instanceof SyntaxError && (error as { type?: unknown }).type === 'entity.parse.failed'
-  );
-}
-
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
@@ -153,9 +141,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     // grande) já tinham status próprio no comportamento padrão do Nest; mantém.
     // Qualquer outro erro de biblioteca cai no 500 genérico abaixo.
     if (isHttpErrorLike(exception)) {
-      if (isJsonSyntaxError(exception)) {
-        return { status: 400, body: { statusCode: 400, message: INVALID_JSON_MESSAGE } };
-      }
       const message =
         exception.statusCode >= 500
           ? (STATUS_CODES[exception.statusCode] ?? INTERNAL_ERROR_MESSAGE)

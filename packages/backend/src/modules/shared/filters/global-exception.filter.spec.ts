@@ -18,7 +18,6 @@ import {
   GlobalExceptionFilter,
   globalExceptionFilterProviders,
   INTERNAL_ERROR_MESSAGE,
-  INVALID_JSON_MESSAGE,
   PRISMA_FOREIGN_KEY_DELETE_MESSAGE,
   PRISMA_FOREIGN_KEY_MESSAGE,
   PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE,
@@ -259,40 +258,6 @@ describe('GlobalExceptionFilter', () => {
 
       expect(sent().status).toBe(400);
       expect(sent().body).toMatchObject({ statusCode: 400 });
-    });
-
-    it('JSON malformado (body-parser) -> 400 com mensagem em português, sem repetir o corpo enviado', () => {
-      const { run, sent } = setup();
-
-      run(
-        Object.assign(
-          new SyntaxError('Bad control character in string literal in JSON at position 12: "senha'),
-          {
-            statusCode: 400,
-            status: 400,
-            expose: true,
-            type: 'entity.parse.failed',
-          },
-        ),
-      );
-
-      expect(sent().status).toBe(400);
-      expect(sent().body).toEqual({ statusCode: 400, message: INVALID_JSON_MESSAGE });
-      expect(JSON.stringify(sent().body)).not.toContain('senha');
-    });
-
-    it('erro nosso com type entity.parse.failed (não SyntaxError) mantém o texto próprio', () => {
-      const { run, sent } = setup();
-
-      run(
-        Object.assign(new Error('Documento aninhado demais'), {
-          statusCode: 400,
-          expose: true,
-          type: 'entity.parse.failed',
-        }),
-      );
-
-      expect(sent().body).toEqual({ statusCode: 400, message: 'Documento aninhado demais' });
     });
 
     it('erro 4xx de biblioteca SEM expose (ex.: Stripe 401/429) -> 500 genérico, sem status nem texto da API externa', () => {
