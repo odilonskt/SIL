@@ -21,10 +21,19 @@ terraform output github_vars
 1. GitHub: environment `production` (required reviewers, só `main`) e as variáveis de `github_vars` (nenhuma é segredo).
 2. Preencher o segredo `sil/prod/app` com `scripts/wizard-aws-migracao.sh` (chaves em `app_secret_keys`; o
    `DATABASE_URL` usa a senha do segredo `db_admin_secret_arn` e termina em `?sslmode=require`).
-3. Rodar o workflow Deploy (AWS) à mão: sobe as imagens e roda a migração.
-4. `terraform apply -var='services_enabled=true'` liga 1 tarefa do backend; só então `DEPLOY_ENABLED=true`.
+   Quando o wizard perguntar "Gravar as 10 variáveis agora?", responda `n`: as de `github_vars` já foram definidas no
+   passo 1, e a gravação trocaria `FRONTEND_URL` por `https://app.$DOMINIO`, host que esta stack não serve.
+   **Rotação da senha do RDS:** com `manage_master_user_password` a RDS troca a senha a cada 7 dias, e a cópia em
+   `DATABASE_URL` fica velha (novas conexões falham). Depois de cada rotação, regrave `DATABASE_URL` com a senha vigente de
+   `db_admin_secret_arn` e force novo deploy das tarefas (`aws ecs update-service ... --force-new-deployment`). Para
+   eliminar essa rotina, troque para usuário próprio da aplicação (pendência).
+3. Rodar o workflow Deploy (AWS) à mão: sobe a imagem, roda a migração e atualiza o serviço. Com `desired_count=0` o ALB
+   responde 503 e o último passo ("Fumaça pós-deploy", `/api/v1/status`) falha: é esperado neste bootstrap, a imagem e a
+   revisão já foram publicadas. A fumaça só vale depois do passo 4 (confira com `curl https://api.<dominio>/api/v1/status`).
+4. Persista `services_enabled = true` em `terraform.tfvars` (`-var` vale só para uma execução; o default é `false` e o
+   próximo apply derrubaria o backend) e rode `terraform apply`. Liga 1 tarefa do backend; só então `DEPLOY_ENABLED=true`.
 
-Novo segredo no backend: acrescente a chave em `app_secret_keys`, grave no `sil/prod/app` e aplique (o deploy só troca a imagem).
+Novo segredo no backend: acrescente a chave em `app_secret_keys`, grave no `sil/prod/app` e aplique e rode o `update-service` manual de `docs/DEPLOY_AWS.md` ("Depois de um `terraform apply`..."); o deploy só troca a imagem.
 O state local guarda o token do Redis: não commite nem compartilhe. O ALB e o RDS têm proteção contra exclusão.
 
 ## Task definition: o Terraform não é a fonte da verdade do backend em produção
