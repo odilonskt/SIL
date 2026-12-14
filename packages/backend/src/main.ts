@@ -63,6 +63,8 @@ async function bootstrap() {
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+    // O front lê a conversa do chat e a espera do 429 quando a API está em outra origem (dev, Docker).
+    exposedHeaders: ['X-Chat-Conversation-Id', 'Retry-After'],
   });
 
   // Depois do helmet e do CORS: os 413/400/415 do parser saem com os headers de segurança e de CORS. Nada acima lê req.body

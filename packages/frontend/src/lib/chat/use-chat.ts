@@ -129,11 +129,12 @@ export function useChat(client: ChatClient = getChatClient()) {
   );
 
   const reset = useCallback(() => {
+    client.resetConversation?.();
     abort.current?.abort();
     setRetryAt(null);
     setUndoFailed(null);
     dispatch({ type: "reset" });
-  }, []);
+  }, [client]);
 
   const rate = useCallback(
     (id: string, feedback: ChatFeedback) => {
