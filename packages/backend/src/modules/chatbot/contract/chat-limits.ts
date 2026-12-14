@@ -15,6 +15,12 @@ export const CHAT_MAX_RUN_TOKENS = 30_000;
 export const CHAT_MAX_OUTPUT_TOKENS_PER_CALL = 1024;
 /** Chamadas de ferramenta atendidas por passo; as demais recebem observação de erro. */
 export const CHAT_MAX_TOOL_CALLS_PER_STEP = 3;
+/**
+ * Chamadas a ferramentas externas (`external: true`, ex.: busca Shopee com a credencial do usuário) por execução:
+ * técnico, não comercial (BR-CHAT-009). Só constante, sem env. A chamada acima do teto recebe observação de erro e a
+ * execução segue (o modelo responde com o que já tem). Sem isso, passos x chamadas por passo = 18 buscas por execução.
+ */
+export const CHAT_MAX_EXTERNAL_TOOL_CALLS_PER_RUN = 3;
 /** Resultado de ferramenta serializado acima disso é recusado como observação de erro. */
 export const CHAT_MAX_TOOL_RESULT_CHARS = 8000;
 /** Mensagens anteriores enviadas ao modelo (as mais recentes). */

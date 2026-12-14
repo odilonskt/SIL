@@ -67,7 +67,7 @@ export class ChatToolRegistry {
     return this.tools.size;
   }
 
-  /** Declarações enviadas ao Gemini; vazio com o registry padrão (nenhuma ferramenta real ainda). */
+  /** Declarações enviadas ao Gemini; vazio só se nenhuma ferramenta foi registrada (o modelo então não recebe `tools`). */
   declarations(): GeminiFunctionDeclaration[] {
     return [...this.tools.values()].map(toFunctionDeclaration);
   }

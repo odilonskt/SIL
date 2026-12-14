@@ -142,6 +142,7 @@ Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis:
   BullMQ), criptografia em trânsito (URL `rediss://`) e AUTH token.
 - **Avatares** vão para `/app/packages/backend/uploads`, que some a cada deploy no Fargate: monte um **EFS**
   criptografado ali (access point com uid/gid 1000, o usuário `node` da imagem).
+- **Artes do canvas** ficam em `/app/packages/backend/storage/canvas-uploads` (`CANVAS_UPLOAD_DIR`, privado): antes de uso real, monte um EFS (uid 1000) ali ou troque para S3 via `CanvasStorage`; sem isso somem a cada deploy.
 
 ## DNS: Cloudflare → Route 53
 

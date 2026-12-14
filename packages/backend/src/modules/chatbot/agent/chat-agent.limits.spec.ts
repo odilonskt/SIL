@@ -1,8 +1,10 @@
 import { GeminiError } from '../../shared/ai/gemini.client';
 import {
+  CHAT_MAX_EXTERNAL_TOOL_CALLS_PER_RUN,
   CHAT_MAX_RUN_TOKENS,
   CHAT_MAX_STEPS_CEILING,
   CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_TOOLS,
 } from '../contract';
 import { resolveChatRunLimits } from './chat-run-limits';
 import {
@@ -239,5 +241,79 @@ describe('resolveChatRunLimits: env só baixa o teto', () => {
 
   it('AI_COST_CEILING_CENTS definida é lida pelo agente', () => {
     expect(resolveChatRunLimits(read({ AI_COST_CEILING_CENTS: 25 })).costCeilingCents).toBe(25);
+  });
+});
+
+describe('ChatAgent: teto técnico de chamadas externas por execução (BR-CHAT-009)', () => {
+  const searchCall = (n: number) => ({
+    functionCall: { name: 'pesquisar_produto', args: { query: `q${n}` } },
+  });
+  const externalTool = () => ({ ...fakeReadTool(), external: true });
+
+  it('o teto é uma constante técnica de 3 e vale em resolveChatRunLimits (sem env)', () => {
+    expect(CHAT_MAX_EXTERNAL_TOOL_CALLS_PER_RUN).toBe(3);
+    expect(resolveChatRunLimits({ get: () => undefined }).maxExternalToolCallsPerRun).toBe(3);
+  });
+
+  it('a 4a busca da execução (entre passos) é recusada sem chamar o serviço; a execução segue e responde', async () => {
+    const tool = externalTool();
+    const gemini = new FakeGemini(
+      { parts: [searchCall(1), searchCall(2)] },
+      { parts: [searchCall(3), searchCall(4)] },
+      textReply('Com o que achei: Fone.'),
+    );
+    const { agent } = buildAgent(gemini, [tool], { limits: { ...TEST_LIMITS, maxSteps: 6 } });
+
+    const events = await collect(agent);
+
+    expect(tool.execute).toHaveBeenCalledTimes(3);
+    const refused = gemini.requests[2].contents[4].parts;
+    expect(refused).toHaveLength(2);
+    expect(JSON.stringify(refused[0])).not.toContain('limite_buscas');
+    expect(JSON.stringify(refused[1])).toContain('limite_buscas');
+    expect(events.some((e) => e.type === 'error')).toBe(false);
+    expect(events[events.length - 1]).toEqual({ type: 'end' });
+    expect(events).toContainEqual({ type: 'text', delta: 'Com o que achei: Fone.' });
+  });
+
+  it('recusada, a chamada nem emite evento de ferramenta', async () => {
+    const tool = externalTool();
+    const gemini = new FakeGemini(
+      { parts: [searchCall(1), searchCall(2), searchCall(3)] },
+      { parts: [searchCall(4)] },
+      textReply('Ok.'),
+    );
+    const { agent } = buildAgent(gemini, [tool], { limits: { ...TEST_LIMITS, maxSteps: 6 } });
+
+    const events = await collect(agent);
+
+    const started = events.filter((e) => e.type === 'tool' && e.status === 'started');
+    expect(started).toHaveLength(3);
+    expect(tool.execute).toHaveBeenCalledTimes(3);
+  });
+
+  it('ferramenta que não é externa (tendencias_mercado) não conta para o teto', async () => {
+    const trends = {
+      ...fakeReadTool(async () => ({ items: [{ id: 't', name: 'Moda' }] })),
+      name: 'tendencias_mercado' as const,
+      params: CHAT_TOOLS.tendencias_mercado.params,
+      costWeight: 1,
+    };
+    const search = externalTool();
+    const trendCall = { functionCall: { name: 'tendencias_mercado', args: {} } };
+    const gemini = new FakeGemini(
+      { parts: [trendCall, trendCall, trendCall] },
+      { parts: [trendCall, trendCall, trendCall] },
+      { parts: [searchCall(1), searchCall(2), searchCall(3)] },
+      textReply('Pronto.'),
+    );
+    const { agent } = buildAgent(gemini, [trends, search], {
+      limits: { ...TEST_LIMITS, maxSteps: 6 },
+    });
+
+    await collect(agent);
+
+    expect(trends.execute).toHaveBeenCalledTimes(6);
+    expect(search.execute).toHaveBeenCalledTimes(3);
   });
 });
