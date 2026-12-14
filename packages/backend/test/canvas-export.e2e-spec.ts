@@ -17,6 +17,7 @@ import { sealToken } from '../src/modules/auth/utils/cookie-token-crypto';
 import { CanvasExportQueueService } from '../src/modules/canvas/canvas-export-queue.service';
 import { CanvasExportsService } from '../src/modules/canvas/canvas-exports.service';
 import { CANVAS_RENDERER, CanvasRenderError } from '../src/modules/canvas/canvas-renderer';
+import { NapiCanvasRenderer } from '../src/modules/canvas/napi-canvas-renderer';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
 import { PrismaService } from '../src/modules/shared/prisma/prisma.service';
 import { resetThrottle } from './helpers/reset-throttle';
@@ -210,7 +211,32 @@ describe('Canvas exportação PNG (e2e)', () => {
     expect(readdirSync(UPLOAD_DIR).filter((f) => f.endsWith('.png'))).not.toContain(`${id}.png`);
   });
 
-  it('renderizador indisponível (o provisório): o pedido termina em failed com código fixo, sem PNG', async () => {
+  it('com o renderizador real, o arquivo baixado é um PNG de verdade na dimensão da arte', async () => {
+    const a = await createUser('a');
+    const design = await designFor(a.id);
+    const real = new NapiCanvasRenderer();
+    rendererMock.render.mockImplementation((input) => real.render(input));
+    const { body } = await http()
+      .post(`${BASE}/designs/${design.id}/export`)
+      .set('Cookie', a.cookie)
+      .expect(202);
+    const done = await waitFor(a.cookie, body.id, 'done');
+    const file = await http()
+      .get(local(done.url))
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    const png = file.body as Buffer;
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    // Cabeçalho IHDR: largura e altura nos bytes 16..24.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080]);
+  });
+
+  it('renderizador indisponível: o pedido termina em failed com código fixo, sem PNG', async () => {
     const a = await createUser('a');
     const design = await designFor(a.id);
     rendererMock.render.mockRejectedValue(new CanvasRenderError('CANVAS_RENDERER_UNAVAILABLE'));
