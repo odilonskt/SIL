@@ -69,6 +69,8 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
+  canvasDesigns             CanvasDesign[]
+  canvasUploads             CanvasUpload[]
   chatConversations         ChatConversation[]
   chatMessages              ChatMessage[]
   chatPendingActions        ChatPendingAction[]
@@ -487,6 +489,9 @@ model Plan {
   // Bot próprio (BR-CHAN-020): o padrão é o bot da plataforma; token/webhook do próprio usuário só com esta flag.
   // Padrão false e a migration não libera nada: qual plano recebe é decisão do dono.
   allowOwnBot               Boolean        @default(false)
+  // Designs salvos no editor de canvas (#864, épico #680). Nulo = ilimitado (mesmo padrão de maxContentTemplates);
+  // o dono define o teto por plano depois, então a migration não limita nem libera nada.
+  maxCanvasDesigns          Int?
   apiEnabled                Boolean        @default(false)
   automaticModeEnabled      Boolean        @default(false)
   maxApiRequestsPerMonth    Int?
@@ -718,6 +723,48 @@ model StatusIncident {
   updatedAt  DateTime         @updatedAt
 
   @@index([createdAt])
+}
+
+// Formatos do canvas (#864). Iguais a CANVAS_FORMAT_NAMES em modules/canvas/canvas.constants.ts.
+enum CanvasFormat {
+  feed
+  stories
+  status
+}
+
+// Design salvo do editor de canvas (#864, épico #680). `document` é o documento versionado e validado pelo
+// backend (canvas.constants.ts, até 256 KB). `thumbnailKey` é a chave do objeto da miniatura: nenhum fluxo grava ainda.
+model CanvasDesign {
+  id           String       @id @default(uuid())
+  userId       String
+  name         String
+  format       CanvasFormat
+  document     Json
+  isTemplate   Boolean      @default(false)
+  thumbnailKey String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
+// Imagem enviada ao editor de canvas (#866, épico #680). O arquivo fica no CanvasStorage sob `storageKey`
+// (<uuid>.<ext>, nunca o nome original). `rightsConfirmedAt` registra quando o usuário declarou ter direito de uso.
+// Exclusão é física (sem deletedAt); a FK em cascata apaga as linhas, não os arquivos.
+model CanvasUpload {
+  id                String   @id @default(uuid())
+  userId            String
+  storageKey        String   @unique
+  mimeType          String
+  sizeBytes         Int
+  width             Int
+  height            Int
+  rightsConfirmedAt DateTime
+  createdAt         DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model ApiKey {

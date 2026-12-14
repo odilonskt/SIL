@@ -201,7 +201,7 @@ Spec em `openspec/changes/infra-observability-hardening/specs/docker/spec.md` + 
 ### 5.1. Dockerfile backend (`packages/backend/Dockerfile`)
 
 Multi-stage: `base` → `deps` → `build` → `runner`. Produção:
-- `FROM node:22-alpine AS runner` (ou distroless — decidir com o dono).
+- `FROM node:24-alpine AS runner` (ou distroless — decidir com o dono).
 - `USER node`, `WORKDIR /app`, `COPY --chown=node:node` só do necessário.
 - `ENV NODE_ENV=production`.
 - `HEALTHCHECK CMD wget -q -O- http://127.0.0.1:3001/api/v1/status || exit 1`.

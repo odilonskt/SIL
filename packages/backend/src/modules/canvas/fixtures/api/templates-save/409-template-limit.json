@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010/save-as-template",
+    "body": {
+      "name": "Exemplo de modelo"
+    }
+  },
+  "status": 409,
+  "body": {
+    "code": "CANVAS_TEMPLATE_LIMIT",
+    "message": "Limite de 100 modelos atingido. Apague um modelo para salvar outro."
+  }
+}
