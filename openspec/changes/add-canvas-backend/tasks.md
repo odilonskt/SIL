@@ -5,8 +5,8 @@
 
 ## 2. #868 Mock da API (backend)
 
-- [ ] 2.1 Teste que valida cada fixture contra os DTOs e confere que não há controller de mock. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas-fixtures`
-- [ ] 2.2 Fixtures de sucesso e 400/403/404/409/413/429 por rota; tabela de rotas em `docs/CANVAS_CONTRATO.md`. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas`
+- [x] 2.1 Teste que valida cada fixture contra os DTOs e confere que não há controller de mock. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas-fixtures`
+- [x] 2.2 Fixtures de sucesso e 400/403/404/409/413/429 por rota; tabela de rotas em `docs/CANVAS_CONTRATO.md`. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas`
 
 ## 3. #864 API de artes (backend)
 
