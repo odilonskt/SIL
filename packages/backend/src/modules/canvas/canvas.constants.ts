@@ -81,3 +81,50 @@ export const CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE = 'CANVAS_TEMPLATE_TEXT_TOO_LONG
 // A lista de modelos leva o documento (a galeria mostra a prévia): página menor que a de artes.
 export const CANVAS_TEMPLATES_DEFAULT_PAGE_SIZE = 12;
 export const CANVAS_TEMPLATES_MAX_PAGE_SIZE = 24;
+
+// Sugestão de layout por IA (#870, BR-CANV-006/008/012).
+export const CANVAS_AI_MAX_VARIATIONS = 3;
+export const CANVAS_AI_DEFAULT_VARIATIONS = 2;
+// Camadas que a IA pode propor por variação (a arte ainda é editada pelo usuário depois).
+// Transação aberta durante as chamadas ao modelo (cota atômica, BR-CANV-012): até 3 variações x 2 tentativas x AI_TIMEOUT_MS (20 s) + folga.
+export const CANVAS_AI_TRANSACTION_TIMEOUT_MS = 150_000;
+export const CANVAS_AI_MAX_LAYERS = 6;
+// Limites do que o modelo recebe do produto (nome e descrição são texto de terceiros).
+export const CANVAS_AI_PRODUCT_NAME_MAX_CHARS = 200;
+export const CANVAS_AI_PRODUCT_DESCRIPTION_MAX_CHARS = 800;
+// O JSON de camadas é maior que um texto promocional: teto próprio de saída do modelo.
+export const CANVAS_AI_MAX_OUTPUT_TOKENS = 2048;
+// Uma variação reprovada na validação é pedida de novo no máximo uma vez (2 chamadas no total, nunca configurável).
+export const CANVAS_AI_MAX_ATTEMPTS_PER_VARIATION = 2;
+export const CANVAS_AI_UNAVAILABLE_MESSAGE = 'Serviço de geração indisponível no momento';
+export const CANVAS_AI_NO_VALID_VARIATION_MESSAGE =
+  'Não foi possível gerar nenhuma variação válida para este produto. Tente novamente.';
+
+// Exportação em PNG (#872, BR-CANV-013).
+export const CANVAS_EXPORT_QUEUE = 'canvas-export';
+export const CANVAS_EXPORT_MAX_BYTES = 8 * 1024 * 1024;
+// O PNG pronto e o link assinado valem o mesmo tempo; depois o pedido vira EXPIRED e o arquivo é apagado.
+export const CANVAS_EXPORT_TTL_SECONDS = 600;
+// QUEUED/PROCESSING mais velho que isto é tratado como travado (worker caiu): não bloqueia um pedido novo. Folga larga
+// sobre o pior caso de fila (1 render por vez) mais uma repetição, para não marcar como falho um pedido só demorado.
+export const CANVAS_EXPORT_PENDING_MAX_AGE_SECONDS = 900;
+// Teto de pedidos em andamento por usuário (custo de CPU do render): acima disso, 429.
+export const CANVAS_EXPORT_MAX_PENDING_PER_USER = 3;
+export const CANVAS_EXPORT_ATTEMPTS = 2;
+export const CANVAS_EXPORT_NOT_FOUND_MESSAGE = 'Exportação não encontrada';
+export const CANVAS_EXPORT_BUSY_CODE = 'CANVAS_EXPORT_BUSY';
+// Códigos fixos gravados em CanvasExport.errorCode (nunca a mensagem de um erro).
+export const CANVAS_EXPORT_ERROR_CODES = {
+  rendererUnavailable: 'CANVAS_RENDERER_UNAVAILABLE',
+  renderFailed: 'CANVAS_EXPORT_RENDER_FAILED',
+  tooLarge: 'CANVAS_EXPORT_TOO_LARGE',
+  imageMissing: 'CANVAS_EXPORT_IMAGE_MISSING',
+  designGone: 'CANVAS_EXPORT_DESIGN_GONE',
+  documentInvalid: 'CANVAS_EXPORT_DOCUMENT_INVALID',
+  enqueueFailed: 'CANVAS_EXPORT_ENQUEUE_FAILED',
+  timeout: 'CANVAS_EXPORT_TIMEOUT',
+} as const;
+// Varredura periódica: apaga o PNG de quem não consultou depois de vencer e limpa pedidos velhos do banco.
+export const CANVAS_EXPORT_SWEEP_EVERY_MS = 5 * 60_000;
+export const CANVAS_EXPORT_SWEEP_BATCH = 100;
+export const CANVAS_EXPORT_ROW_RETENTION_MS = 24 * 60 * 60_000;
