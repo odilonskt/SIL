@@ -19,12 +19,25 @@ const MAX_STORES = 10;
 // shortcut: agrega só as 500 ofertas mais recentes da janela, sobe o teto se o volume passar disso.
 const MAX_ROWS = 500;
 
+// A ingestão grava a URL original: encurtador de loja conhecida volta à loja; os genéricos viram um grupo à parte.
+const STORE_SHORTENERS: Record<string, string> = {
+  'amzn.to': 'amazon.com.br',
+  'a.co': 'amazon.com.br',
+  'shope.ee': 'shopee.com.br',
+  'meli.la': 'mercadolivre.com.br',
+};
+const GENERIC_SHORTENERS = new Set(['bit.ly', 'tinyurl.com', 't.ly', 'is.gd', 'cutt.ly', 'rb.gy']);
+const UNKNOWN_STORE = 'link encurtado (loja não identificada)';
+
 const outputSchema = z.union([
   z.object({
     available: z.literal(true),
     window: z.string().min(1).max(40),
     total: z.number().int().positive(),
-    published: z.number().int().nonnegative(),
+    // Ofertas que viraram post (agendado ou já enviado): o monitor marca PUBLISHED ao criar o post, antes do envio.
+    turnedIntoPosts: z.number().int().nonnegative(),
+    // true quando a janela tem mais ofertas que o teto da amostra: as contagens cobrem só as mais recentes.
+    partial: z.boolean(),
     stores: z
       .array(z.object({ store: z.string().min(1).max(80), offers: z.number().int().positive() }))
       .min(1)
@@ -36,7 +49,9 @@ const outputSchema = z.union([
 
 function storeOf(url: string): string | null {
   try {
-    return cleanExternalText(new URL(url).hostname.replace(/^www\./, ''), 80) || null;
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    if (GENERIC_SHORTENERS.has(host)) return UNKNOWN_STORE;
+    return cleanExternalText(STORE_SHORTENERS[host] ?? host, 80) || null;
   } catch {
     return null;
   }
@@ -44,13 +59,13 @@ function storeOf(url: string): string | null {
 
 /**
  * `ofertas_dos_monitores {days?}`: quantas ofertas cada loja trouxe aos monitores do usuário e quantas foram
- * publicadas. Não é mercado nem venda: sem oferta devolve `available:false`, nunca número inventado.
+ * viraram post. Não é mercado nem venda: sem oferta devolve `available:false`, nunca número inventado.
  */
 export function createOfertasDosMonitoresTool(offers: MonitorOffersPort): ReadChatTool {
   return {
     name: 'ofertas_dos_monitores',
     description:
-      'Conta, por loja, as ofertas que chegaram aos monitores do próprio usuário nos últimos dias (days, padrão 7). São seus dados, não do mercado. Se available for false, diga que não há dados; nunca invente números.',
+      'Conta, por loja, as ofertas dos monitores do próprio usuário nos últimos dias (days, padrão 7) e quantas viraram post. São seus dados, não do mercado. Se partial for true, diga que cobre só as mais recentes. Sem dados, não invente números.',
     effect: 'read',
     costWeight: 1,
     params: CHAT_TOOLS.ofertas_dos_monitores.params,
@@ -62,13 +77,13 @@ export function createOfertasDosMonitoresTool(offers: MonitorOffersPort): ReadCh
       const rows = await offers.findRecentOffers(ctx.userId, since, MAX_ROWS);
 
       const perStore = new Map<string, number>();
-      let published = 0;
+      let turnedIntoPosts = 0;
       let total = 0;
       for (const row of rows) {
         const store = storeOf(row.url);
         if (!store) continue;
         total += 1;
-        if (row.status === 'PUBLISHED') published += 1;
+        if (row.status === 'PUBLISHED') turnedIntoPosts += 1;
         perStore.set(store, (perStore.get(store) ?? 0) + 1);
       }
 
@@ -86,7 +101,8 @@ export function createOfertasDosMonitoresTool(offers: MonitorOffersPort): ReadCh
         available: true,
         window: `últimos ${days} dias`,
         total,
-        published,
+        turnedIntoPosts,
+        partial: rows.length >= MAX_ROWS,
         stores,
         note: MONITOR_OFFERS_NOTE,
       };

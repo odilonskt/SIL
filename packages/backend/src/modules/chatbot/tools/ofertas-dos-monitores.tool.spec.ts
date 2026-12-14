@@ -33,13 +33,40 @@ describe('ofertas_dos_monitores', () => {
       available: true,
       window: 'últimos 3 dias',
       total: 4,
-      published: 2,
+      turnedIntoPosts: 2,
+      partial: false,
       stores: [
         { store: 'amazon.com.br', offers: 3 },
         { store: 'shopee.com.br', offers: 1 },
       ],
       note: MONITOR_OFFERS_NOTE,
     });
+  });
+
+  it('encurtador de loja conhecida volta à loja; genérico vira grupo à parte', async () => {
+    const { tool } = build([
+      { url: 'https://amzn.to/abc', status: 'QUEUED' },
+      { url: 'https://amazon.com.br/dp/2', status: 'QUEUED' },
+      { url: 'https://bit.ly/x', status: 'QUEUED' },
+      { url: 'https://bit.ly/y', status: 'QUEUED' },
+    ]);
+    const { shown } = await run(tool);
+
+    expect(shown.stores).toEqual([
+      { store: 'amazon.com.br', offers: 2 },
+      { store: 'link encurtado (loja não identificada)', offers: 2 },
+    ]);
+  });
+
+  it('marca partial quando a amostra bate o teto de 500', async () => {
+    const rows = Array.from({ length: 500 }, (_, i) => ({
+      url: `https://shopee.com.br/p/${i}`,
+      status: 'QUEUED',
+    }));
+    const { shown } = await run(build(rows).tool);
+
+    expect(shown.partial).toBe(true);
+    expect(shown.total).toBe(500);
   });
 
   it('janela padrão de 7 dias', async () => {
