@@ -389,5 +389,5 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 | BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada, teto de 200 por usuário (#866) | implementada | `canvas/canvas-uploads.service.ts` | P0 | |
 | BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | implementada | `shared/plan-access/plan-access.service.ts` | P1 | |
 | BR-CANV-012 | Sugestão de IA na cota mensal da IA de texto (#870) | implementada | `canvas/canvas-ai.service.ts` | P1 | |
-| BR-CANV-013 | Exportação PNG em fila (#872) | planejada | `canvas/canvas-export.service.ts` | P1 | |
+| BR-CANV-013 | Exportação PNG em fila (#872) | parcial | `canvas/canvas-exports.service.ts` | P1 | |
 | BR-CANV-014 | Modelos são cópias do usuário (404), teto de 100 por usuário (#874) | implementada | `canvas/canvas-templates.service.ts` | P1 | |

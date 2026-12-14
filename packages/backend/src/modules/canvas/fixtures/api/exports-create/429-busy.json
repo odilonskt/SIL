@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010/export"
+  },
+  "status": 429,
+  "body": {
+    "code": "CANVAS_EXPORT_BUSY",
+    "message": "Você já tem exportações em andamento. Aguarde terminarem para pedir outra."
+  }
+}

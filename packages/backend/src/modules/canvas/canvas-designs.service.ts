@@ -4,6 +4,7 @@ import { Prisma } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { collectUploadIds, parseCanvasDocument } from './canvas-document.validator';
+import { CanvasExportsService } from './canvas-exports.service';
 import { CanvasUploadsService } from './canvas-uploads.service';
 import { CANVAS_DESIGN_NAME_MAX_LENGTH, CANVAS_DESIGN_NOT_FOUND_MESSAGE } from './canvas.constants';
 import { lockCanvasUserData } from './utils/canvas-lock.util';
@@ -43,6 +44,7 @@ export class CanvasDesignsService {
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
     private readonly uploads: CanvasUploadsService,
+    private readonly exports: CanvasExportsService,
   ) {}
 
   async create(userId: string, dto: CreateCanvasDesignDto): Promise<CanvasDesignResponse> {
@@ -139,10 +141,13 @@ export class CanvasDesignsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
+    // As exportações caem em cascata com a arte; os PNG prontos são apagados do armazenamento depois (BR-CANV-013).
+    const files = await this.exports.fileKeysOfDesign(userId, id);
     const result = await this.prisma.canvasDesign.deleteMany({
       where: { id, userId, isTemplate: false },
     });
     if (result.count === 0) throw notFound();
+    await this.exports.deleteFiles(files);
   }
 
   /** Valida o documento e devolve o que se grava: o resultado do parse (não o corpo cru) e o format dele. */

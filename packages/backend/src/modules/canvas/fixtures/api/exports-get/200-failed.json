@@ -7,6 +7,6 @@
   "body": {
     "id": "00000000-0000-4000-8000-000000000030",
     "status": "failed",
-    "errorCode": "RENDER_FAILED"
+    "errorCode": "CANVAS_EXPORT_RENDER_FAILED"
   }
 }

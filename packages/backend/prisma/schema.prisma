@@ -71,6 +71,7 @@ model User {
   offerMonitors             OfferMonitor[]
   canvasDesigns             CanvasDesign[]
   canvasUploads             CanvasUpload[]
+  canvasExports             CanvasExport[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
@@ -742,6 +743,7 @@ model CanvasDesign {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exports      CanvasExport[]
 
   @@index([userId, updatedAt])
 }
@@ -762,6 +764,35 @@ model CanvasUpload {
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// Pedido de exportação de uma arte em PNG (#872, épico #680, BR-CANV-013). O PNG fica no CanvasStorage sob
+// `storageKey` (<uuid>.png) e vale até `expiresAt`; depois o pedido vira EXPIRED e o arquivo é apagado.
+// `errorCode` é um código fixo (nunca a mensagem do erro). A FK em cascata apaga as linhas, não os arquivos.
+enum CanvasExportStatus {
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+  EXPIRED
+}
+
+model CanvasExport {
+  id         String             @id @default(uuid())
+  userId     String
+  designId   String
+  status     CanvasExportStatus @default(QUEUED)
+  storageKey String?            @unique
+  sizeBytes  Int?
+  errorCode  String?
+  expiresAt  DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  design     CanvasDesign       @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([designId, status])
 }
 
 model ApiKey {
