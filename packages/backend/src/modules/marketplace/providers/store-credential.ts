@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { missingStoreKeysMessage } from '../marketplace-messages';
 
 /**
  * Lê a credencial do usuário (JSON gravado por marketplace-credential-schema) e exige todas as chaves.
@@ -9,8 +10,7 @@ export function parseStoreCredential<K extends string>(
   credential: string | undefined,
   keys: readonly K[],
 ): Record<K, string> {
-  const fail = () =>
-    new BadRequestException(`Cadastre as chaves de ${store} em Credenciais para usar esta loja`);
+  const fail = () => new BadRequestException(missingStoreKeysMessage(store));
   if (!credential) throw fail();
   let parsed: unknown;
   try {

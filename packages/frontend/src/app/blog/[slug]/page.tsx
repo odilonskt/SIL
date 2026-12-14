@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -14,6 +15,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { blogSource, getBlogPosts } from "@/lib/source";
+import { breadcrumbList } from "@/lib/structured-data";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -61,6 +63,14 @@ export default async function BlogPostPage({ params }: Readonly<BlogPostPageProp
         tabIndex={-1}
         className="mx-auto max-w-2xl px-4 py-16 focus:outline-none sm:px-6"
       >
+        {/* Mesmos rótulos e ordem do breadcrumb visível logo abaixo. */}
+        <JsonLdScript
+          data={breadcrumbList([
+            { name: "Início", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: page.data.title, path: page.url },
+          ])}
+        />
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>

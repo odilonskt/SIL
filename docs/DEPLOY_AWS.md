@@ -8,11 +8,19 @@ environment `production` pede aprovação de um revisor antes de qualquer passo.
 
 ## O que o workflow faz
 
-1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit.
+1. Builda a imagem (`packages/backend/Dockerfile`, alvo `production`) e publica no ECR com a tag = SHA do commit. A tag é
+   imutável: se ela já existe (reexecução do mesmo commit), o build e o push são pulados e a imagem existente é usada.
 2. Cria uma revisão da task definition atual trocando **só a imagem** (secrets, roles e logs ficam na AWS).
 3. Snapshot do RDS (`pre-deploy-<sha>-<epoch>`), depois uma tarefa avulsa com `npx prisma migrate deploy`. Se a
    migração falhar, nada é publicado.
 4. Atualiza o backend, espera ficar estável e confere `GET /api/v1/status`. O job `frontend` (Cloudflare) só começa depois.
+
+**O verde do workflow não prova que a revisão nova está no ar.** Se o container novo cair, o circuit breaker do ECS volta
+sozinho para a revisão anterior, e o `GET /api/v1/status` do passo 4 passa batendo na revisão antiga. Depois de cada deploy,
+confira que o serviço está na revisão que o workflow registrou (o log mostra `BACKEND_TD`):
+`aws ecs describe-services --cluster sil --services sil-backend --query 'services[0].[taskDefinition,deployments[].rolloutState]'`.
+Se voltou, leia o motivo em `/sil/backend` (CloudWatch). Caso conhecido: segredo novo no código sem mapeamento na task
+definition (`LOG_PII_HMAC_KEY` derrubou a revisão 14).
 
 Rollback: `aws ecs update-service --task-definition <revisão anterior>` (as revisões e as imagens antigas ficam).
 Migração que estragou dado: restaurar o snapshot do passo 4.
@@ -85,13 +93,35 @@ Variáveis **não secretas** vão direto na task definition do backend: `NODE_EN
 
 Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; Stripe live e test nunca se misturam
 (o webhook secret é do endpoint live); chave Stripe restrita ao que o app usa; rotacione tokens de bot e chaves da Stripe
-se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` **não** rotaciona sem migrar as credenciais já salvas).
+se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` rotaciona pelo procedimento abaixo, sem perder as credenciais já salvas).
 O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem deixar o valor em disco nem na linha de comando.
+
+### Rotação da `CREDENTIAL_ENCRYPTION_KEY` (BR-SEC-009)
+
+Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. O backend cifra só com a chave
+atual e decifra com a atual e, se ela não abrir, com a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`.
+
+1. Gere a nova chave (`openssl rand -hex 32`, 32+ caracteres) sem colar o valor em chat, issue ou log.
+2. No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
+   `CREDENTIAL_ENCRYPTION_KEY` = a nova. A `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` não está em `app_secret_keys`
+   (`infra/terraform/sil-aws/variables.tf`): inclua-a na lista **depois** de criá-la no segredo, senão a task não sobe;
+   só o Secrets Manager não injeta a variável no container. Faça o deploy (nova revisão da task definition). Daqui em diante tudo o que é
+   gravado já usa a chave nova e as credenciais antigas continuam legíveis.
+3. Regrave as credenciais antigas (`CredentialCryptoService.needsReencrypt` diz quais; não há job de migração ainda:
+   cada canal se regrava ao ser reconectado, ou por script pontual revisado). Só depois disso a chave antiga pode sair.
+4. Quando nenhuma credencial precisar de re-cifragem, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
+   Guarde a chave antiga até confirmar que nada falha ao decifrar; um erro "não pôde ser decifrada" nos logs de conexão
+   de canal indica uma credencial que ainda dependia dela (recoloque a chave em `PREVIOUS`).
+
+Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis: os usuários precisam reconectar os canais.
 
 ## Dados
 
-- **RDS PostgreSQL 15** (a mesma versão do CI e do compose), Multi-AZ, criptografado (KMS), sem acesso público,
-  backup automático ligado e deletion protection. `DATABASE_POOL_MAX` (padrão 10) × número de tarefas abaixo do
+- **RDS PostgreSQL 15** (a mesma versão do CI e do compose), **instância única (Single-AZ)**, criptografado (KMS), sem
+  acesso público, backup automático ligado e deletion protection. Multi-AZ fica para quando houver receita
+  (`multi_az` em `data.tf`): hoje uma falha da zona derruba o banco até a restauração. A retenção do backup automático é
+  de 1 dia enquanto a conta AWS está no plano gratuito (a AWS recusa mais com `FreeTierRestrictionError`); fora dele, use 7
+  (`db_backup_retention_days` no `terraform.tfvars`). O snapshot `pre-deploy-*` do workflow não expira sozinho. `DATABASE_POOL_MAX` (padrão 10) × número de tarefas abaixo do
   `max_connections`.
 - **ElastiCache Redis** com parameter group `maxmemory-policy noeviction` (o padrão `volatile-lru` pode apagar jobs do
   BullMQ), criptografia em trânsito (URL `rediss://`) e AUTH token.

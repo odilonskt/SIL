@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/ai/suggest",
+    "body": {
+      "productId": "00000000-0000-4000-8000-000000000020",
+      "format": "feed",
+      "variations": 2
+    }
+  },
+  "status": 403,
+  "body": {
+    "message": "Limite de N gerações por IA por mês do seu plano atingido",
+    "error": "Forbidden",
+    "statusCode": 403
+  }
+}

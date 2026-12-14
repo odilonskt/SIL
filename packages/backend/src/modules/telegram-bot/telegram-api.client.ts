@@ -6,6 +6,9 @@ interface TelegramSendMessageError {
   description?: string;
 }
 
+/** Falha ao ENVIAR a resposta (o trabalho do comando já pode ter sido feito); mensagem fixa, sem token. */
+export class TelegramReplyError extends Error {}
+
 /**
  * Client fino pra API do Bot do Telegram — só o método usado hoje
  * (sendMessage). Sem SDK externo: são dois campos de payload e um fetch.
@@ -41,7 +44,7 @@ export class TelegramApiClient {
     } catch {
       // Mensagem fixa: o erro do fetch pode trazer a URL com o token do bot.
       this.logger.error(`Falha de rede ao enviar mensagem pro Telegram (chat ${chatId}).`);
-      return;
+      throw new TelegramReplyError('Falha de rede ao enviar mensagem pro Telegram');
     }
 
     if (!response.ok) {

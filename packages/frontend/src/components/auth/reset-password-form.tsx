@@ -28,6 +28,8 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
+import { checkPasswordStrength, getPasswordStrengthColor } from "./password-strength";
+
 interface ResetPasswordMessages {
   mismatch: string;
   passwordMin: string;
@@ -42,7 +44,7 @@ const buildResetPasswordSchema = (m: ResetPasswordMessages) =>
     .object({
       password: z
         .string()
-        .min(8, m.passwordMin)
+        .min(10, m.passwordMin)
         .regex(/[A-Z]/, m.mustUppercase)
         .regex(/[a-z]/, m.mustLowercase)
         .regex(/\d/, m.mustNumber)
@@ -55,39 +57,6 @@ const buildResetPasswordSchema = (m: ResetPasswordMessages) =>
     });
 
 type ResetPasswordFormData = { password: string; confirmPassword: string };
-
-function checkPasswordStrength(password: string): number {
-  if (!password) {
-    return 0;
-  }
-  let score = 0;
-  if (password.length >= 8) {
-    score += 20;
-  }
-  if (/[A-Z]/.test(password)) {
-    score += 20;
-  }
-  if (/[a-z]/.test(password)) {
-    score += 20;
-  }
-  if (/\d/.test(password)) {
-    score += 20;
-  }
-  if (/[!@#$%^&*]/.test(password)) {
-    score += 20;
-  }
-  return score;
-}
-
-function getPasswordStrengthColor(score: number): string {
-  if (score < 40) {
-    return "bg-destructive";
-  }
-  if (score < 80) {
-    return "bg-warning";
-  }
-  return "bg-success";
-}
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();

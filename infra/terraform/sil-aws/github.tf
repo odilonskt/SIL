@@ -75,7 +75,7 @@ resource "aws_iam_role_policy" "deploy" {
       },
       {
         Effect   = "Allow"
-        Action   = "rds:CreateDBSnapshot"
+        Action   = ["rds:CreateDBSnapshot", "rds:AddTagsToResource"] # o snapshot copia as tags da instância
         Resource = [aws_db_instance.sil.arn, "arn:aws:rds:${var.aws_region}:${local.acct}:snapshot:pre-deploy-*"]
       },
       { Effect = "Allow", Action = "rds:DescribeDBSnapshots", Resource = "*" },
