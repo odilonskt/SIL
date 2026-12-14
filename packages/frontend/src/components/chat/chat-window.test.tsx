@@ -232,6 +232,39 @@ describe("ChatWindow", () => {
       expect(client.state).toHaveBeenCalledTimes(2);
     });
 
+    it("passou da renovação e o servidor ainda diz cheia (relógio adiantado): tenta de novo em 1 minuto", async () => {
+      jest.useFakeTimers();
+      const resetsAt = new Date(Date.now() + 5_000).toISOString();
+      const client = makeClient([], { limit: 10, used: 10, resetsAt });
+      const full = { quota: { limit: 10, used: 10, resetsAt }, access: null };
+      (client.state as jest.Mock)
+        .mockResolvedValueOnce(full)
+        .mockResolvedValueOnce(full)
+        .mockResolvedValue({ quota: { limit: 10, used: 0 }, access: null });
+      renderWithIntl(<ChatWindow client={client} />);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(2);
+      expect(box()).toBeDisabled();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(3);
+      expect(box()).toBeEnabled();
+    });
+
+    it("falha ao reler o estado não libera o campo", async () => {
+      const { client } = setup(60_000);
+      (client.state as jest.Mock).mockReset().mockRejectedValue(new Error("state_failed"));
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(box()).toBeDisabled();
+    });
+
     it("ignora renovação a mais de 24 h e limpa o timer ao desmontar", async () => {
       const far = setup(25 * 3_600_000);
       await screen.findByText(/Você usou todas as mensagens de hoje/);
