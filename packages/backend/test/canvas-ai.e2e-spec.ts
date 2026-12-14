@@ -17,6 +17,7 @@ import { sealToken } from '../src/modules/auth/utils/cookie-token-crypto';
 import { CanvasAiProvider } from '../src/modules/canvas/canvas-ai.provider';
 import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access.service';
 import { PrismaService } from '../src/modules/shared/prisma/prisma.service';
+import { resetThrottle } from './helpers/reset-throttle';
 
 const UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'canvas-e2e-'));
 const SECRET = 'e2e-canvas-upload-url-secret-32-chars-min';
@@ -72,6 +73,7 @@ describe('Canvas IA (e2e)', () => {
   let freePlanId: string | null = null;
 
   beforeAll(async () => {
+    await resetThrottle();
     const { AppModule } = await import('../src/app.module');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(CanvasAiProvider)
