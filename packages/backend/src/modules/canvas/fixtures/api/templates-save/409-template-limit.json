@@ -8,8 +8,7 @@
   },
   "status": 409,
   "body": {
-    "statusCode": 409,
-    "message": "Já existe um registro com estes dados",
-    "error": "Conflict"
+    "code": "CANVAS_TEMPLATE_LIMIT",
+    "message": "Limite de 100 modelos atingido. Apague um modelo para salvar outro."
   }
 }

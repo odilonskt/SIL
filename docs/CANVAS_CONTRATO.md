@@ -351,9 +351,10 @@ spec; `possível` = só acontece em corrida ou caso raro.
 | `ai-suggest` (#870) | POST `/canvas/ai/suggest` | `{ productId, format, variations }` (1 a 3) | 200 `{ variations: [{ document }] }` só `text` e `price_badge`, `aiGenerated: true` | 400, 403 cota mensal, 404 produto de outro usuário, 429 (throttler global e cota por minuto da IA) | provisório |
 | `exports-create` (#872) | POST `/canvas/designs/:id/export` | | 202 `{ id, status: "queued" }` | 404, 429 | provisório (200 se já houver pedido pendente) |
 | `exports-get` (#872) | GET `/canvas/exports/:id` | | 200 `{ id, status }`; `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429 | provisório |
-| `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo (`isTemplate: true`) | 404, 409, 429 | 409 possível; resto provisório |
-| `templates-list` (#874) | GET `/canvas/templates?format=` | | 200 `{ items, total, page, pageSize }` | 400 formato inválido, 429 | provisório |
-| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova | 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429 | decidido |
+| `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo novo (cópia, `isTemplate: true`) | 404, 409 `CANVAS_TEMPLATE_LIMIT`, 429 | implementado |
+| `templates-list` (#874) | GET `/canvas/templates?format=&page=&pageSize=` | | 200 `{ items (com `document`), total, page, pageSize }` (página padrão 12, máx. 24) | 400 formato inválido, 429 | implementado |
+| `templates-delete` (#874) | DELETE `/canvas/templates/:id` | | 204 | 404 (modelo de outro usuário ou arte comum), 429 | implementado |
+| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova com as variáveis trocadas | 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`, 400 `CANVAS_TEMPLATE_TEXT_TOO_LONG`, 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429 | implementado |
 
 Notas:
 

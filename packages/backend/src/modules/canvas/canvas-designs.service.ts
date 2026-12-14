@@ -16,7 +16,7 @@ import {
 } from './dto/canvas-design.dto';
 
 // Select explícito: userId, isTemplate e thumbnailKey nunca saem na resposta.
-const DESIGN_SELECT = {
+export const DESIGN_SELECT = {
   id: true,
   name: true,
   format: true,

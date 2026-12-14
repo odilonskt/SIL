@@ -45,12 +45,29 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-005 — Variáveis do modelo só com dado real do produto
 
-- **Domínio:** Canvas · **Tipo:** comercial (honestidade, CDC) · **Status:** planejada (#874) · **Prioridade:** P0
-- **Descrição:** `{{titulo}}`, `{{preco}}`, `{{loja}}` são preenchidas só com dados reais do produto do usuário (ver
-  BR-CONT-001). Variável desconhecida permanece como texto. O resultado nunca é salvo no modelo. É um sistema distinto
+- **Domínio:** Canvas · **Tipo:** comercial (honestidade, CDC) · **Status:** implementada (#874) · **Prioridade:** P0
+- **Descrição:** `{{titulo}}`, `{{preco}}`, `{{loja}}` são preenchidas só com dados reais: título e preço do produto
+  aprovado do catálogo (preço maior que zero) e a loja do link de afiliado do próprio usuário (ver BR-CONT-001).
+  Variável desconhecida permanece como texto literal. Variável conhecida sem dado (produto sem preço, sem link) recusa
+  o uso com 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`: nunca grava `{{preco}}` numa arte. O valor do produto vira texto
+  puro de uma linha (controles e invisíveis removidos). Se o texto passa do limite da camada (280 texto, 40 selo), só o
+  título é encurtado, com reticências; preço e loja nunca são cortados. Se nem assim cabe: 400
+  `CANVAS_TEMPLATE_TEXT_TOO_LONG`. A loja é a do link de afiliado mais antigo do usuário para o produto. O resultado nunca é salvo no modelo: vira uma arte nova com o texto já trocado. É um sistema distinto
   das variáveis `{x}` dos templates de texto (BR-CONT-004).
-- **Onde no código:** `modules/canvas/utils/resolve-template-variables.ts` (função pura).
-- **Teste:** `resolve-template-variables.spec.ts`.
+- **Onde no código:** `modules/canvas/utils/resolve-template-variables.ts` (função pura, reutilizável pela exportação #872);
+  `canvas-templates.service.ts` (`use`).
+- **Teste:** `resolve-template-variables.spec.ts`; `canvas-templates.service.spec.ts`.
+
+### BR-CANV-014 — Modelos são cópias do usuário, com teto
+
+- **Domínio:** Canvas · **Tipo:** segurança (ownership) e técnica · **Status:** implementada (#874) · **Prioridade:** P1
+- **Descrição:** salvar como modelo e usar um modelo sempre COPIAM: editar a arte não muda o modelo e usar o modelo
+  não o altera. Modelo de outro usuário, ou arte de outro usuário, responde 404. Modelo não ocupa vaga de artes do plano
+  (BR-CANV-011); usar um modelo ocupa, pois cria uma arte. Teto técnico de 100 modelos por usuário (409
+  `CANVAS_TEMPLATE_LIMIT`; `DELETE /canvas/templates/:id` libera vaga), sem valor comercial, **a confirmar com o dono**. A lista de modelos leva o `document`
+  (prévia da galeria), por isso a página é menor (padrão 12, máximo 24).
+- **Onde no código:** `canvas-templates.service.ts`, `canvas-templates.controller.ts`.
+- **Teste:** `canvas-templates.service.spec.ts`; e2e `canvas-templates.e2e-spec.ts`.
 
 ### BR-CANV-006 — `aiGenerated` por camada
 
