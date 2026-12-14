@@ -24,7 +24,7 @@ describe('CanvasDesignsService', () => {
     $executeRaw: jest.Mock;
   };
   let uploads: { assertOwnedUploadIds: jest.Mock };
-  let exportsSvc: { fileKeysOfDesign: jest.Mock; deleteFiles: jest.Mock };
+  let exportsSvc: { deleteForDesign: jest.Mock; deleteFiles: jest.Mock };
   let planAccess: { assertCanCreateCanvasDesign: jest.Mock };
   let service: CanvasDesignsService;
 
@@ -45,7 +45,7 @@ describe('CanvasDesignsService', () => {
     uploads = { assertOwnedUploadIds: jest.fn().mockResolvedValue(undefined) };
     planAccess = { assertCanCreateCanvasDesign: jest.fn().mockResolvedValue(undefined) };
     exportsSvc = {
-      fileKeysOfDesign: jest.fn().mockResolvedValue([]),
+      deleteForDesign: jest.fn().mockResolvedValue([]),
       deleteFiles: jest.fn().mockResolvedValue(undefined),
     };
     service = new CanvasDesignsService(
@@ -257,18 +257,18 @@ describe('CanvasDesignsService', () => {
   });
 
   describe('remove e os PNG de exportação (BR-CANV-013)', () => {
-    it('lê as chaves dos PNG do dono antes de apagar a arte e apaga os arquivos depois', async () => {
-      exportsSvc.fileKeysOfDesign.mockResolvedValue(['a.png', 'b.png']);
+    it('apaga os pedidos e a arte na mesma transação e só depois apaga os arquivos', async () => {
+      exportsSvc.deleteForDesign.mockResolvedValue(['a.png', 'b.png']);
       await service.remove('A', ID);
-      expect(exportsSvc.fileKeysOfDesign).toHaveBeenCalledWith('A', ID);
-      expect(exportsSvc.fileKeysOfDesign.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(db.$transaction).toHaveBeenCalledTimes(1);
+      expect(exportsSvc.deleteForDesign).toHaveBeenCalledWith(db, 'A', ID);
+      expect(exportsSvc.deleteForDesign.mock.invocationCallOrder[0]).toBeLessThan(
         db.canvasDesign.deleteMany.mock.invocationCallOrder[0],
       );
       expect(exportsSvc.deleteFiles).toHaveBeenCalledWith(['a.png', 'b.png']);
     });
 
     it('arte que não existe ou é de outro usuário: 404 e nenhum arquivo é apagado', async () => {
-      exportsSvc.fileKeysOfDesign.mockResolvedValue([]);
       db.canvasDesign.deleteMany.mockResolvedValue({ count: 0 });
       await expect(service.remove('B', ID)).rejects.toBeInstanceOf(NotFoundException);
       expect(exportsSvc.deleteFiles).not.toHaveBeenCalled();
