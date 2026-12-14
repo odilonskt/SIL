@@ -7,9 +7,13 @@ import { z } from "zod";
  */
 export const CHAT_MAX_MESSAGE_LENGTH = 2000;
 
+/** Mesma lista do backend (`chatbot/contract/chat-tools.ts`); ferramenta nova sem rótulo aqui é ignorada no stream. */
 export const chatToolNameSchema = z.enum([
   "pesquisar_produto",
   "tendencias_mercado",
+  "ofertas_dos_monitores",
+  "listar_rascunhos",
+  "listar_meus_produtos",
   "gerar_anuncio",
   "abrir_no_canvas",
   "agendar_post",
@@ -79,7 +83,8 @@ const appHref = z.string().regex(/^\/(?!\/)[^\s\\]*$/);
 
 /** Teste único: o servidor diz se já foi usado e para onde levar quem quer um plano. Nada de plano/preço no front. */
 export const chatAccessSchema = z.object({
-  trial: z.object({ used: z.boolean() }),
+  /** Legado: o teste único foi removido (cota mensal); o backend não envia mais. */
+  trial: z.object({ used: z.boolean() }).optional(),
   upgrade: z.object({ planName: z.string().min(1).max(60).nullable(), href: appHref }),
   /** Roteiros que o plano não inclui (#907); o servidor decide, o front só explica e leva ao upgrade. */
   blockedScripts: z.array(z.enum(["search", "trends", "ad", "promote"])).optional(),

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/unbound-method -- asserções sobre jest.fn */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
 import type { ChatClient, ChatClientEvent } from "@/lib/chat/client";
 import type { ChatAccess, ChatQuota } from "@/lib/chat/contract";
@@ -187,6 +187,116 @@ describe("ChatWindow", () => {
     const resetsAt = new Date(Date.now() + 3_600_000).toISOString();
     renderWithIntl(<ChatWindow client={makeClient([], { limit: 10, used: 8, resetsAt })} />);
     expect(await screen.findByText(/2 de 10 hoje · renova .*restam poucas/)).toBeInTheDocument();
+  });
+
+  describe("cota que renova com a janela aberta", () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function setup(resetsInMs: number) {
+      jest.useFakeTimers();
+      const resetsAt = new Date(Date.now() + resetsInMs).toISOString();
+      const client = makeClient([], { limit: 10, used: 10, resetsAt });
+      (client.state as jest.Mock).mockResolvedValueOnce({
+        quota: { limit: 10, used: 10, resetsAt },
+        access: null,
+      });
+      (client.state as jest.Mock).mockResolvedValue({
+        quota: { limit: 10, used: 0 },
+        access: null,
+      });
+      const view = renderWithIntl(<ChatWindow client={client} />);
+      return { client, view };
+    }
+
+    it("relê a cota em resetsAt e libera o campo sem recarregar a página", async () => {
+      const { client } = setup(60_000);
+      expect(await screen.findByText(/Você usou todas as mensagens de hoje/)).toBeInTheDocument();
+      expect(client.state).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(2);
+      expect(box()).toBeEnabled();
+      expect(screen.queryByText(/Você usou todas as mensagens de hoje/)).toBeNull();
+    });
+
+    it("relê ao voltar o foco da janela enquanto bloqueado", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => expect(box()).toBeEnabled());
+      expect(client.state).toHaveBeenCalledTimes(2);
+    });
+
+    it("falha ao reler a cota não libera o bloqueio", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      (client.state as jest.Mock).mockReset().mockRejectedValue(new Error("chat state 500"));
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(1);
+      expect(box()).toBeDisabled();
+    });
+
+    it("relógio adiantado: se o servidor ainda não renovou, tenta de novo a cada minuto", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      const resetsAt = new Date(Date.now() + 60_000).toISOString();
+      (client.state as jest.Mock)
+        .mockReset()
+        .mockResolvedValueOnce({ quota: { limit: 10, used: 10, resetsAt }, access: null })
+        .mockResolvedValue({ quota: { limit: 10, used: 0 }, access: null });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(1);
+      expect(box()).toBeDisabled();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(2);
+      expect(box()).toBeEnabled();
+    });
+
+    it("resposta antiga, que termina por último, não restaura a cota esgotada", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      let finishOld: (v: unknown) => void = () => {};
+      (client.state as jest.Mock)
+        .mockReset()
+        .mockReturnValueOnce(new Promise((resolve) => (finishOld = resolve)))
+        .mockResolvedValueOnce({ quota: { limit: 10, used: 0 }, access: null });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => expect(box()).toBeEnabled());
+      await act(async () => {
+        finishOld({ quota: { limit: 10, used: 10 }, access: null });
+        await Promise.resolve();
+      });
+      expect(box()).toBeEnabled();
+    });
+
+    it("ignora renovação a mais de 24 h e limpa o timer ao desmontar", async () => {
+      const far = setup(25 * 3_600_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      expect(jest.getTimerCount()).toBe(0);
+      far.view.unmount();
+
+      const near = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      expect(jest.getTimerCount()).toBe(1);
+      near.view.unmount();
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 
   it("429: avisa a espera, desabilita o envio e conta regressivamente", async () => {

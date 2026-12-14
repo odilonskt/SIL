@@ -26,6 +26,26 @@ async function pixelAt(png: Buffer, x: number, y: number): Promise<number[]> {
   return Array.from(ctx.getImageData(x, y, 1, 1).data);
 }
 
+async function darkPixels(
+  png: Buffer,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  below = 200,
+): Promise<number> {
+  if (w <= 0 || h <= 0) return 0;
+  const { loadImage } = await import('@napi-rs/canvas');
+  const img = await loadImage(png);
+  const c = createCanvas(img.width, img.height);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(x, y, w, h).data;
+  let dark = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] < below) dark++;
+  return dark;
+}
+
 describe('NapiCanvasRenderer (BR-CANV-013)', () => {
   const renderer = new NapiCanvasRenderer();
 
@@ -100,6 +120,37 @@ describe('NapiCanvasRenderer (BR-CANV-013)', () => {
       images: new Map(),
     });
     expect(await pixelAt(png, 50, 3)).toEqual([0, 255, 0, 255]);
+  });
+
+  it.each([
+    ['baixo e largo (cabe na largura, não na altura)', 300, 20, 'R$ 9'],
+    ['pequeno com texto longo', 50, 20, 'W'.repeat(12)],
+  ])('selo %s: o texto não vaza para fora do selo', async (_c, width, height, text) => {
+    const top = 40;
+    const layers = [
+      {
+        ...base,
+        id: 'p',
+        type: 'price_badge',
+        x: 0,
+        y: top,
+        width,
+        height,
+        text,
+        backgroundColor: '#ffffff',
+        textColor: '#000000',
+        fontFamily: 'Roboto',
+        fontSize: 400,
+      },
+    ];
+    const png = await renderer.render({
+      document: { width: 300, height: 100, layers },
+      images: new Map(),
+    });
+    expect(await darkPixels(png, 0, 0, 300, top)).toBe(0);
+    expect(await darkPixels(png, 0, top + height, 300, 100 - top - height)).toBe(0);
+    expect(await darkPixels(png, width, 0, 300 - width, 100)).toBe(0);
+    expect(await darkPixels(png, 0, top, width, height, 250)).toBeGreaterThan(0);
   });
 
   it('opacidade 0 não deixa marca', async () => {

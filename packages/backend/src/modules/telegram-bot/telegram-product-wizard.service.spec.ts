@@ -121,6 +121,27 @@ describe('TelegramProductWizardService', () => {
       expect(prisma.contentTemplate.findFirst).not.toHaveBeenCalled();
     });
 
+    it('"sim" responde com a lista gravada (não a última pergunta mostrada)', async () => {
+      savedState({
+        colarUrl: URL_,
+        templateId: 'tpl-1',
+        channelListId: 'l2',
+        listChoices: [
+          { id: 'l1', label: 'A (1 canal)' },
+          { id: 'l2', label: 'B (3 canais)' },
+        ],
+        idempotencyKey: 'tg:abc',
+      });
+      composer.compose.mockResolvedValue({ affiliateLink: { shortUrl: 'https://s.io/x' } });
+
+      await service.handleFreeText('user-1', 'chat-1', 'sim');
+
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringContaining('na lista B (3 canais)'),
+      );
+    });
+
     it('"sim" publica pelo compose com a chave de idempotência do rascunho', async () => {
       savedState({
         colarUrl: URL_,

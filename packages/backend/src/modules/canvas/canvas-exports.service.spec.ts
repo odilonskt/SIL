@@ -201,6 +201,22 @@ describe('CanvasExportsService', () => {
       failedWith(ERR.timeout);
     });
 
+    it('corrida: o worker grava DONE antes da falha -> não diz failed, relê e devolve o estado real', async () => {
+      const old = new Date(Date.now() - 3_600_000);
+      db.canvasExport.findFirst
+        .mockResolvedValueOnce(row({ status: 'PROCESSING', createdAt: old }))
+        .mockResolvedValueOnce(
+          row({ status: 'FAILED', errorCode: ERR.renderFailed, createdAt: old }),
+        );
+      db.canvasExport.updateMany.mockResolvedValueOnce({ count: 0 });
+      expect(await service.get('A', EXPORT_ID)).toEqual({
+        id: EXPORT_ID,
+        status: 'failed',
+        errorCode: ERR.renderFailed,
+      });
+      expect(db.canvasExport.findFirst).toHaveBeenCalledTimes(2);
+    });
+
     it('failed traz só o código fixo', async () => {
       db.canvasExport.findFirst.mockResolvedValue(
         row({ status: 'FAILED', errorCode: ERR.tooLarge }),

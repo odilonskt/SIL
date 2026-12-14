@@ -35,6 +35,7 @@ describe('ofertas_dos_monitores', () => {
       total: 4,
       turnedIntoPosts: 2,
       partial: false,
+      storesOmitted: 0,
       stores: [
         { store: 'amazon.com.br', offers: 3 },
         { store: 'shopee.com.br', offers: 1 },
@@ -56,6 +57,35 @@ describe('ofertas_dos_monitores', () => {
       { store: 'amazon.com.br', offers: 2 },
       { store: 'link encurtado (loja não identificada)', offers: 2 },
     ]);
+  });
+
+  it('subdomínio e encurtador da mesma loja entram num grupo só', async () => {
+    const { tool } = build([
+      { url: 'https://s.shopee.com.br/abc', status: 'QUEUED' },
+      { url: 'https://shp.ee/x', status: 'QUEUED' },
+      { url: 'https://shopee.com.br/p/1', status: 'QUEUED' },
+      { url: 'https://produto.mercadolivre.com.br/MLB-1', status: 'QUEUED' },
+      { url: 'https://meli.la/z', status: 'QUEUED' },
+    ]);
+    const { shown } = await run(tool);
+
+    expect(shown.stores).toEqual([
+      { store: 'shopee.com.br', offers: 3 },
+      { store: 'mercadolivre.com.br', offers: 2 },
+    ]);
+  });
+
+  it('mais lojas que o teto da lista: partial e storesOmitted dizem que faltou loja', async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => ({
+      url: `https://loja${i}.com.br/p/1`,
+      status: 'QUEUED',
+    }));
+    const { shown } = await run(build(rows).tool);
+
+    expect(shown.total).toBe(11);
+    expect((shown.stores as unknown[]).length).toBe(10);
+    expect(shown.storesOmitted).toBe(1);
+    expect(shown.partial).toBe(true);
   });
 
   it('marca partial quando a amostra bate o teto de 500', async () => {

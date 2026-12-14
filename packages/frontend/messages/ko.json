@@ -1408,7 +1408,10 @@
       "tendencias_mercado": "트렌드 보기",
       "gerar_anuncio": "광고 만들기",
       "abrir_no_canvas": "아트 편집기에서 열기",
-      "agendar_post": "게시물 예약"
+      "agendar_post": "게시물 예약",
+      "ofertas_dos_monitores": "모니터 오퍼 보기",
+      "listar_rascunhos": "임시 저장 목록 보기",
+      "listar_meus_produtos": "내 상품 목록 보기"
     },
     "param": {
       "query": "검색",

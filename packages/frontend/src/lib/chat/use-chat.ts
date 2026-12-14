@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { getChatClient, type ChatClient } from "./client";
-import { CHAT_MAX_MESSAGE_LENGTH, type ChatFeedback } from "./contract";
+import { CHAT_MAX_MESSAGE_LENGTH, QUOTA_ERROR_CODE, type ChatFeedback } from "./contract";
 import { chatReducer, initialChatState } from "./reducer";
+
+const MAX_WAIT_MS = 24 * 3_600_000;
+const RECHECK_MS = 60_000;
 
 export function useChat(client: ChatClient = getChatClient()) {
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
@@ -13,16 +16,27 @@ export function useChat(client: ChatClient = getChatClient()) {
   const [retryAt, setRetryAt] = useState<number | null>(null);
   const [undoFailed, setUndoFailed] = useState<string | null>(null);
 
-  useEffect(() => {
-    void client.state().then(
+  const loadSeq = useRef(0);
+  const [reload, setReload] = useState(0);
+
+  // Só a leitura mais recente vale: uma resposta antiga que termina por último não restaura a cota esgotada.
+  const load = useCallback(() => {
+    const seq = ++loadSeq.current;
+    return client.state().then(
       ({ quota, access }) => {
-        dispatch({ type: "quota", quota });
-        dispatch({ type: "access", access });
+        if (seq === loadSeq.current) {
+          dispatch({ type: "quota", quota });
+          dispatch({ type: "access", access });
+        }
       },
       () => {}
     );
-    return () => abort.current?.abort();
   }, [client]);
+
+  useEffect(() => {
+    void load();
+    return () => abort.current?.abort();
+  }, [load]);
 
   const run = useCallback(
     async (text: string) => {
@@ -51,22 +65,41 @@ export function useChat(client: ChatClient = getChatClient()) {
           return;
         }
         // O servidor decide quando o teste único acabou: relê o estado depois de cada resposta.
-        const next = await client.state().catch(() => undefined);
-        if (next !== undefined) {
-          dispatch({ type: "quota", quota: next.quota });
-          dispatch({ type: "access", access: next.access });
-        }
+        await load();
       } catch {
         if (!ctl.signal.aborted) {
           dispatch({ type: "failed", code: "network" });
         }
       }
     },
-    [client]
+    [client, load]
   );
 
   const exhausted = state.quota !== null && state.quota.used >= state.quota.limit;
-  const trialUsed = state.access?.trial.used === true;
+  const trialUsed = state.access?.trial?.used === true;
+  const blocked = exhausted || trialUsed || state.errorCode === QUOTA_ERROR_CODE;
+  const resetsAt = state.quota?.resetsAt;
+  // Bloqueado pela cota: relê quando ela renova e quando a aba volta ao foco (plano trocado em outro lugar).
+  useEffect(() => {
+    if (!blocked) {
+      return;
+    }
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    const wait = resetsAt ? Date.parse(resetsAt) - Date.now() : NaN;
+    // Relógio do navegador adiantado: a leitura pode chegar antes da renovação no servidor e devolver o mesmo
+    // estado; `reload` muda e o efeito rearma o timer (a cada minuto depois do resetsAt) enquanto seguir bloqueado.
+    // shortcut: ignora renovação a mais de 24h (setTimeout estoura em ~24,8 dias); sem resetsAt só o foco relê.
+    const delay = wait > 0 ? wait : RECHECK_MS;
+    const timer =
+      wait <= MAX_WAIT_MS
+        ? setTimeout(() => void load().then(() => setReload((n) => n + 1)), delay)
+        : undefined;
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearTimeout(timer);
+    };
+  }, [blocked, resetsAt, load, reload]);
   const busy = state.status === "thinking" || state.status === "streaming";
 
   const send = useCallback(

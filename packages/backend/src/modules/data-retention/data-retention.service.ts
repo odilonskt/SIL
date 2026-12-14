@@ -6,6 +6,8 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 
 const DAY_MS = 86_400_000;
 const PENDING_SUBSCRIBER_DAYS = 7;
+// A cota lê só o mês UTC corrente; 62 dias cobrem o mês atual e o anterior inteiros.
+const CHAT_USAGE_MIN_DAYS = 62;
 // Lotes curtos: uma purga grande não segura uma transação longa; o teto de lotes limita um run.
 const CHAT_PURGE_BATCH = 500;
 const CHAT_PURGE_MAX_BATCHES = 200;
@@ -52,6 +54,7 @@ export class DataRetentionService {
 
     const chatConversations = await this.purgeChats(now);
     const chatActions = await this.purgeChatActions(now);
+    const chatUsage = await this.purgeChatUsage(now);
 
     return {
       views: views.count,
@@ -60,6 +63,7 @@ export class DataRetentionService {
       expiredSessions: sessions.count,
       chatConversations,
       chatActions,
+      chatUsage,
     };
   }
 
@@ -118,5 +122,20 @@ export class DataRetentionService {
       if (batch.length < CHAT_PURGE_BATCH) break;
     }
     return total;
+  }
+
+  // BR-CHAT-012: contadores de uso mensal (só userId + createdAt) também são metadado de atividade do chat.
+  // Apaga o que passou de max(CHAT_RETENTION_DAYS, 62 dias): a cota nunca lê além do mês corrente. Idempotente.
+  private async purgeChatUsage(now: number): Promise<number> {
+    const days = Math.max(
+      this.config.get<number>('CHAT_RETENTION_DAYS') ?? 90,
+      CHAT_USAGE_MIN_DAYS,
+    );
+    const where = { createdAt: { lt: new Date(now - days * DAY_MS) } };
+    const [chat, canvas] = await Promise.all([
+      this.prisma.chatUsage.deleteMany({ where }),
+      this.prisma.canvasAiSuggestionUsage.deleteMany({ where }),
+    ]);
+    return chat.count + canvas.count;
   }
 }
