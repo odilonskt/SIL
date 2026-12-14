@@ -12,6 +12,7 @@ import {
   chatSourceSchema,
   chatStreamEventSchema,
   FUNNEL_STAGES,
+  QUOTA_ERROR_CODE,
 } from "./contract";
 import { chatReducer, initialChatState, type ChatState } from "./reducer";
 
@@ -47,6 +48,14 @@ describe("chatReducer", () => {
 
   it("pensando depois de enviar", () => {
     expect(sent.status).toBe("thinking");
+  });
+
+  it("erro de cota solta o bloqueio quando a cota relida tem espaço, e só então", () => {
+    const blocked = chatReducer(sent, { type: "failed", code: QUOTA_ERROR_CODE });
+    const still = chatReducer(blocked, { type: "quota", quota: { limit: 10, used: 10 } });
+    expect(still.errorCode).toBe(QUOTA_ERROR_CODE);
+    const freed = chatReducer(blocked, { type: "quota", quota: { limit: 10, used: 0 } });
+    expect(freed).toMatchObject({ errorCode: null, status: "idle" });
   });
 
   it("junta o stream: passos, texto, ação proposta, fim e cota", () => {
