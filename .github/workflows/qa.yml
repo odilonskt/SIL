@@ -67,6 +67,9 @@ jobs:
           cache: 'yarn'
       - run: yarn install --frozen-lockfile
       - run: yarn --cwd packages/backend prisma:generate
+      - name: 🗄️ Aplicar migrations no banco de teste
+        working-directory: packages/backend
+        run: yarn prisma migrate deploy
       - name: ✅ Rodar e2e
         working-directory: packages/backend
         env:
