@@ -3,6 +3,7 @@ import { TelegramProductWizardService } from './telegram-product-wizard.service'
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
 import { CategoriesService } from '../categories/categories.service';
+import { ComposerService } from '../composer/composer.service';
 import { ProductsService } from '../products/products.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -16,6 +17,8 @@ interface PrismaMock {
   };
   affiliateLink: { findMany: jest.Mock };
   socialConnection: { findMany: jest.Mock };
+  contentTemplate: { findFirst: jest.Mock };
+  channelList: { findMany: jest.Mock };
 }
 
 describe('TelegramProductWizardService', () => {
@@ -27,6 +30,7 @@ describe('TelegramProductWizardService', () => {
   let salesPosts: { create: jest.Mock };
   let products: { suggest: jest.Mock };
   let planAccess: { hasAutomationAccess: jest.Mock };
+  let composer: { compose: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -37,6 +41,8 @@ describe('TelegramProductWizardService', () => {
       },
       affiliateLink: { findMany: jest.fn() },
       socialConnection: { findMany: jest.fn() },
+      contentTemplate: { findFirst: jest.fn() },
+      channelList: { findMany: jest.fn() },
     };
     telegram = { sendMessage: jest.fn().mockResolvedValue(undefined) };
     categories = { findAll: jest.fn() };
@@ -44,6 +50,7 @@ describe('TelegramProductWizardService', () => {
     salesPosts = { create: jest.fn() };
     products = { suggest: jest.fn() };
     planAccess = { hasAutomationAccess: jest.fn().mockResolvedValue(true) };
+    composer = { compose: jest.fn() };
 
     service = new TelegramProductWizardService(
       prisma as unknown as PrismaService,
@@ -53,7 +60,154 @@ describe('TelegramProductWizardService', () => {
       salesPosts as unknown as SalesPostsService,
       products as unknown as ProductsService,
       planAccess as unknown as PlanAccessService,
+      composer as unknown as ComposerService,
     );
+  });
+
+  describe('colar o link no privado', () => {
+    const URL_ = 'https://www.amazon.com.br/dp/B0TEST';
+    const savedState = (draft: object, step = 'COLAR_CONFIRMA') =>
+      prisma.telegramConversationState.findUnique.mockResolvedValue({ step, draft });
+
+    beforeEach(() => {
+      prisma.contentTemplate.findFirst.mockResolvedValue({ id: 'tpl-1' });
+    });
+
+    it('com uma só lista, pede confirmação sem publicar', async () => {
+      prisma.channelList.findMany.mockResolvedValue([
+        { id: 'l1', name: 'Ofertas', _count: { items: 2 } },
+      ]);
+
+      await service.startColarLink('user-1', 'chat-1', URL_);
+
+      expect(prisma.telegramConversationState.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ step: 'COLAR_CONFIRMA' }),
+        }),
+      );
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringContaining('Ofertas'),
+      );
+      expect(composer.compose).not.toHaveBeenCalled();
+    });
+
+    it('com várias listas, pergunta qual', async () => {
+      prisma.channelList.findMany.mockResolvedValue([
+        { id: 'l1', name: 'A', _count: { items: 1 } },
+        { id: 'l2', name: 'B', _count: { items: 3 } },
+      ]);
+
+      await service.startColarLink('user-1', 'chat-1', URL_);
+
+      expect(telegram.sendMessage).toHaveBeenCalledWith('chat-1', expect.stringContaining('1) A'));
+      expect(composer.compose).not.toHaveBeenCalled();
+    });
+
+    it('sem modelo com {link}, avisa e não segue', async () => {
+      prisma.contentTemplate.findFirst.mockResolvedValue(null);
+
+      await service.startColarLink('user-1', 'chat-1', URL_);
+
+      expect(telegram.sendMessage).toHaveBeenCalledWith('chat-1', expect.stringMatching(/modelo/i));
+      expect(prisma.channelList.findMany).not.toHaveBeenCalled();
+    });
+
+    it('sem plano de automação, recusa antes de consultar o banco', async () => {
+      planAccess.hasAutomationAccess.mockResolvedValue(false);
+
+      await service.startColarLink('user-1', 'chat-1', URL_);
+
+      expect(prisma.contentTemplate.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('"sim" publica pelo compose com a chave de idempotência do rascunho', async () => {
+      savedState({
+        colarUrl: URL_,
+        templateId: 'tpl-1',
+        channelListId: 'l1',
+        idempotencyKey: 'tg:abc',
+      });
+      composer.compose.mockResolvedValue({ affiliateLink: { shortUrl: 'https://s.io/x' } });
+
+      await service.handleFreeText('user-1', 'chat-1', 'sim');
+
+      expect(composer.compose).toHaveBeenCalledWith(
+        'user-1',
+        { productUrl: URL_, templateId: 'tpl-1', channelListId: 'l1', mode: 'publish' },
+        'tg:abc',
+      );
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringContaining('https://s.io/x'),
+      );
+    });
+
+    it('falha só no aviso de sucesso não vira "não consegui divulgar"', async () => {
+      savedState({
+        colarUrl: URL_,
+        templateId: 'tpl-1',
+        channelListId: 'l1',
+        idempotencyKey: 'tg:abc',
+      });
+      composer.compose.mockResolvedValue({ affiliateLink: { shortUrl: 'https://s.io/x' } });
+      telegram.sendMessage.mockRejectedValueOnce(new Error('rede'));
+
+      await service.handleFreeText('user-1', 'chat-1', 'sim');
+
+      expect(composer.compose).toHaveBeenCalledTimes(1);
+      expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('lista todas as listas do usuário, até 30', async () => {
+      prisma.channelList.findMany.mockResolvedValue(
+        Array.from({ length: 12 }, (_, i) => ({
+          id: `l${i}`,
+          name: `L${i}`,
+          _count: { items: 1 },
+        })),
+      );
+
+      await service.startColarLink('user-1', 'chat-1', URL_);
+
+      expect(prisma.channelList.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 30 }),
+      );
+      expect(telegram.sendMessage).toHaveBeenCalledWith(
+        'chat-1',
+        expect.stringContaining('12) L11'),
+      );
+    });
+
+    it('qualquer outra resposta cancela sem publicar', async () => {
+      savedState({
+        colarUrl: URL_,
+        templateId: 'tpl-1',
+        channelListId: 'l1',
+        idempotencyKey: 'tg:abc',
+      });
+
+      await service.handleFreeText('user-1', 'chat-1', 'não');
+
+      expect(composer.compose).not.toHaveBeenCalled();
+      expect(prisma.telegramConversationState.deleteMany).toHaveBeenCalled();
+    });
+
+    it('erro do compose vira mensagem amigável', async () => {
+      savedState({
+        colarUrl: URL_,
+        templateId: 'tpl-1',
+        channelListId: 'l1',
+        idempotencyKey: 'tg:abc',
+      });
+      composer.compose.mockRejectedValue(
+        new HttpException('Loja não suportada', HttpStatus.BAD_REQUEST),
+      );
+
+      await service.handleFreeText('user-1', 'chat-1', 'sim');
+
+      expect(telegram.sendMessage).toHaveBeenCalledWith('chat-1', 'Loja não suportada');
+    });
   });
 
   describe('cancel', () => {

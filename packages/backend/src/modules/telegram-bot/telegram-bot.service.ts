@@ -47,6 +47,7 @@ const HELP_TEXT = [
   '/conectar CODIGO — no grupo ou canal, conecta o chat à sua conta (o código vem do painel)',
   '/montarproduto — assistente pra sugerir um produto novo e gerar o link de afiliado',
   '/divulgar — publica um post de divulgação de um produto já aprovado',
+  'Ou cole aqui a URL de um produto: eu gero o link de afiliado e divulgo na sua lista de canais, depois que você confirmar',
   '/gerarlink MARKETPLACE https://... — gera um link de afiliado',
   '/stats — resumo dos seus links de afiliado',
   '/cancelar — cancela o assistente em andamento',
@@ -142,6 +143,12 @@ export class TelegramBotService {
       const linkedUserId = await this.findLinkedUserId(userTelegramId);
       if (linkedUserId && (await this.productWizard.hasActiveState(linkedUserId))) {
         await this.productWizard.handleFreeText(linkedUserId, replyChatId, text);
+        return;
+      }
+      // Sem conversa em andamento: um link de produto colado no privado vira divulgação (com confirmação).
+      const pasted = extractFirstUrl(text);
+      if (linkedUserId && pasted) {
+        await this.productWizard.startColarLink(linkedUserId, replyChatId, pasted.toString());
       }
       return;
     }
