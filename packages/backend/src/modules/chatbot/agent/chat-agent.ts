@@ -9,6 +9,7 @@ import {
 import {
   CHAT_MAX_MESSAGE_LENGTH,
   chatStreamEventSchema,
+  type ChatSource,
   type ChatStreamEvent,
   type ChatToolName,
 } from '../contract';
@@ -22,6 +23,7 @@ import type {
   PendingActionStore,
 } from './chat-ports';
 import { estimateCostCents, type ChatRunLimits } from './chat-run-limits';
+import { ChatSourceCollector } from './chat-sources';
 import { CHAT_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT_VERSION } from './chat-system-prompt';
 import { promisesSalesOrCommission, sanitizeChatText, wrapToolData } from './chat-text';
 
@@ -123,6 +125,10 @@ const TOOL_ERRORS = {
   },
   tooLarge: { code: 'resultado_grande', message: 'O resultado da ferramenta é grande demais.' },
   tooMany: { code: 'limite_chamadas', message: 'Chamadas de ferramenta demais neste passo.' },
+  tooManyExternal: {
+    code: 'limite_buscas',
+    message: 'Limite de buscas externas desta resposta atingido. Responda com o que já tem.',
+  },
   timeout: { code: 'tempo_esgotado', message: 'A ferramenta demorou demais.' },
 } as const satisfies Record<string, Stop>;
 
@@ -142,7 +148,7 @@ function describeIssues(error: z.ZodError): string {
     .slice(0, 300);
 }
 
-type ToolResult = { ok: true; value: unknown } | { ok: false; stop: Stop };
+type ToolResult = { ok: true; value: unknown; sources?: ChatSource[] } | { ok: false; stop: Stop };
 
 class ToolTimeoutError extends Error {}
 class ToolAbortError extends Error {}
@@ -197,7 +203,7 @@ function estimateInputTokens(
  * Loop do agente: modelo -> tool call -> execução validada -> observação -> modelo (BR-CHAT-002 a 004, 006, 009).
  *
  * Falha fechada: qualquer teto, bloqueio, resposta inválida ou erro vira um evento `error` e o `end` vem sempre por último.
- * O modelo nunca recebe tool, userId, e-mail ou segredo; recebe só as declarações do registry (vazio neste PR).
+ * O modelo nunca recebe tool, userId, e-mail ou segredo; recebe só as declarações do registry.
  * O núcleo não conhece Prisma: o que toca dado do usuário é a ferramenta, com `where: { userId }`.
  */
 export class ChatAgent {
@@ -304,7 +310,11 @@ export class ChatAgent {
     let step = 0;
     let tokensUsed = 0;
     let costUsed = 0;
+    // Chamadas externas despachadas nesta execução (vale entre passos; BR-CHAT-009).
+    const externalCalls = { used: 0 };
     let answerChars = 0;
+    // Fontes vêm só das ferramentas executadas nesta execução, nunca do texto do modelo (BR-CHAT-015).
+    const collector = new ChatSourceCollector();
 
     const timeLeft = () => limits.runTimeoutMs - (this.clock() - startedAt);
 
@@ -433,6 +443,8 @@ export class ChatAgent {
       if (text) yield { type: 'text', delta: text };
 
       if (calls.length === 0) {
+        const sources = collector.list();
+        if (sources.length > 0) yield { type: 'sources', sources };
         this.deps.logger.log(
           `chat_run_done promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} steps=${step} attempts=${stepsUsed} tokens=${tokensUsed}`,
         );
@@ -450,7 +462,15 @@ export class ChatAgent {
       for (let i = 0; i < calls.length; i++) {
         if (cancelled()) return;
         const call = calls[i].functionCall!;
-        const outcome = yield* this.runToolCall(input.userId, call, i, timeLeft, input.signal);
+        const outcome = yield* this.runToolCall(
+          input.userId,
+          call,
+          i,
+          timeLeft,
+          collector,
+          externalCalls,
+          input.signal,
+        );
         if (cancelled()) return;
         observations.push({
           functionResponse: {
@@ -484,6 +504,8 @@ export class ChatAgent {
     call: NonNullable<ModelPart['functionCall']>,
     index: number,
     timeLeft: () => number,
+    collector: ChatSourceCollector,
+    externalCalls: { used: number },
     signal?: AbortSignal,
   ): AsyncGenerator<ChatStreamEvent, Record<string, unknown>> {
     const { limits, registry } = this.deps;
@@ -502,13 +524,23 @@ export class ChatAgent {
       return fail(TOOL_ERRORS.invalidParams, describeIssues(params.error));
     }
 
+    // Teto técnico de chamadas externas por execução: recusa sem chamar o serviço; o modelo responde com o que tem.
+    if (tool.external === true) {
+      if (externalCalls.used >= limits.maxExternalToolCallsPerRun) {
+        return fail(TOOL_ERRORS.tooManyExternal);
+      }
+      externalCalls.used += 1;
+    }
+
     yield { type: 'tool', name: tool.name, status: 'started' };
     try {
       const result: ToolResult = isActTool(tool)
         ? yield* this.proposeAction(userId, tool, params.data, timeLeft, signal)
         : await this.executeRead(userId, tool, params.data, timeLeft, signal);
       yield { type: 'tool', name: tool.name, status: 'done' };
-      return 'stop' in result ? fail(result.stop) : observe(result.value);
+      if ('stop' in result) return fail(result.stop);
+      if (result.sources) collector.add(result.sources);
+      return observe(result.value);
     } catch (err) {
       // Cancelado durante a ferramenta: sem log de falha nem evento; o loop vê o sinal e termina.
       if (err instanceof ToolAbortError) return fail(TOOL_ERRORS.failed);
@@ -544,7 +576,20 @@ export class ChatAgent {
     const size = (JSON.stringify(output.data) ?? '').length;
     if (size > this.deps.limits.maxToolResultChars)
       return { ok: false, stop: TOOL_ERRORS.tooLarge };
-    return { ok: true, value: output.data };
+    return { ok: true, value: output.data, sources: this.toolSources(tool, output.data, raw) };
+  }
+
+  /** Fontes declaradas pela ferramenta (servidor, nunca o modelo). Falha aqui só é logada: a resposta segue sem fonte. */
+  private toolSources(tool: ReadChatTool, output: unknown, raw: unknown): ChatSource[] {
+    if (!tool.toSources) return [];
+    try {
+      return tool.toSources(output, raw);
+    } catch (err) {
+      this.deps.logger.warn(
+        `chat_tool_sources_failed promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} tool=${tool.name} reason=${err instanceof Error ? err.name : typeof err}`,
+      );
+      return [];
+    }
   }
 
   /** `act` só cria a ação pendente com o userId da sessão; o efeito real é da confirmação do usuário (#886). */

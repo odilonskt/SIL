@@ -112,6 +112,7 @@ export const TEST_LIMITS: ChatRunLimits = {
   maxRunTokens: 30_000,
   maxOutputTokensPerCall: 1024,
   maxToolCallsPerStep: 3,
+  maxExternalToolCallsPerRun: 3,
   maxToolResultChars: 2000,
   maxHistoryMessages: 20,
   callTimeoutMs: 20_000,

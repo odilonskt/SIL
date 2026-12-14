@@ -170,13 +170,15 @@ export class ChatbotService {
     };
 
     let text = '';
+    // Mesmo conjunto que o cliente recebeu no evento `sources` (BR-CHAT-015); nunca do texto do modelo.
+    let sources: ChatSource[] = [];
     const agent = this.agent;
     const persist = async (): Promise<void> => {
       if (summary?.outcome !== 'completed' || text.length === 0) return;
       try {
         await this.repo.addAssistantMessage(userId, conversationId, {
           text,
-          sources: [],
+          sources,
           inputTokens: summary.inputTokens,
           outputTokens: summary.outputTokens,
           estimatedCostCents: summary.estimatedCostCents,
@@ -202,6 +204,7 @@ export class ChatbotService {
           },
         })) {
           if (event.type === 'text') text += event.delta;
+          if (event.type === 'sources') sources = event.sources;
           // A linha do assistente existe antes de o cliente ver `end`.
           if (event.type === 'end') await persist();
           yield event;

@@ -20,6 +20,16 @@ describe('CHAT_SYSTEM_PROMPT', () => {
     expect(CHAT_SYSTEM_PROMPT).toMatch(/nunca invente preço/);
   });
 
+  it('só cita o que veio de ferramenta, lista vazia é "não encontrei" e tendência é só do usuário', () => {
+    expect(CHAT_SYSTEM_PROMPT_VERSION).toBe('chat-prompt-v2');
+    expect(CHAT_SYSTEM_PROMPT).toMatch(
+      /Só cite produto, preço, desconto ou número que veio de uma ferramenta/,
+    );
+    expect(CHAT_SYSTEM_PROMPT).toMatch(/diga que não encontrou, sem afirmar produto nem preço/);
+    expect(CHAT_SYSTEM_PROMPT).toMatch(/fontes são anexadas pelo servidor/);
+    expect(CHAT_SYSTEM_PROMPT).toMatch(/cliques dos links do próprio usuário/);
+  });
+
   it('não carrega segredo, chave nem identificador', () => {
     expect(CHAT_SYSTEM_PROMPT).not.toMatch(/AIza|sk-|[0-9a-f]{8}-[0-9a-f]{4}-/i);
   });
