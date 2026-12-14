@@ -47,7 +47,7 @@ Cada épico tem issues pai (feature) e, dentro delas, uma issue **back** e uma *
 3. Implemente e rode os testes do que mexeu (`teste-leve`: um passo pesado de cada vez).
 4. PR para `develop` com o modelo preenchido, **Verificado / Não verificado** honestos e `Refs #N`.
 5. QA testa pelo roteiro da issue `[qa]`; Mateus revisa; só então merge.
-6. A issue fecha à mão depois do merge (o PR usa `Refs`).
+6. A issue fecha à mão só quando a mudança chegar na `main` (o PR para `develop` usa `Refs`, que não fecha).
 
 ## Antes do deploy (lembrete)
 
