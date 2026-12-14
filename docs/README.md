@@ -66,6 +66,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [WORKFLOW.md#coordenação-entre-sessões-simultâneas](WORKFLOW.md#coordenação-entre-sessões-simultâneas) | Mais de uma sessão/agente no mesmo repo ao mesmo tempo: como evitar duplicar trabalho |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
 | [ISSUES.md](ISSUES.md) | Labels, milestones e triagem das issues (e por que `ai-task` não é label de organização) |
+| [TRABALHO_EM_EQUIPE.md](TRABALHO_EM_EQUIPE.md) | Como o time pega issue: MVP primeiro, duplas, labels, filtros prontos e fluxo até o merge |
 
 ## API pública e MCP
 
