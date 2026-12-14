@@ -12,6 +12,7 @@ import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -144,6 +145,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
       </SidebarInset>
       {!sidebar && <MobileDock />}
       {!sidebar && <ChatLauncher />}
+      {!sidebar && <WelcomeTour />}
     </SidebarProvider>
   );
 }
