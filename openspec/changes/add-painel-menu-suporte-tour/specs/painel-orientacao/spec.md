@@ -31,8 +31,6 @@ formulário para abrir e acompanhar chamados, sem sair do painel.
 Uma conta criada há até 14 dias SHALL ver, ao entrar no painel, um tour de 5 passos sobre como o SIL funciona, até
 concluir ou pular. Todos os passos SHALL ter "Pular tutorial"; fechar com Esc ou X SHALL contar como pular. A escolha
 SHALL ficar salva no navegador por usuário, e o tour SHALL NOT abrir sozinho de novo para quem concluiu ou pulou.
-Exceção aceita: se o navegador não deixar gravar (`localStorage` bloqueado, modo privado ou cota cheia), o tour pode
-abrir de novo na próxima visita; nada quebra e "Pular tutorial" continua disponível.
 Conta mais antiga SHALL NOT ver o tour sozinha. O texto SHALL NOT prometer venda nem comissão.
 
 #### Scenario: Conta nova vê o tour
@@ -44,11 +42,6 @@ Conta mais antiga SHALL NOT ver o tour sozinha. O texto SHALL NOT prometer venda
 - **WHEN** a pessoa clica em "Pular tutorial" (ou aperta Esc) e depois recarrega a página
 - **THEN** o tour não abre de novo
 
-#### Scenario: Navegador sem armazenamento
-- **GIVEN** um navegador em que `localStorage.setItem` falha
-- **WHEN** a pessoa pula o tour e recarrega a página
-- **THEN** o tour pode abrir de novo, sem erro na tela
-
 #### Scenario: Conta antiga
 - **GIVEN** uma conta criada há 60 dias
 - **WHEN** ela abre o Painel
@@ -57,6 +50,15 @@ Conta mais antiga SHALL NOT ver o tour sozinha. O texto SHALL NOT prometer venda
 #### Scenario: Rever pelo Suporte
 - **WHEN** a pessoa clica em "Rever a apresentação" em `/support`
 - **THEN** o tour abre no passo 1, mesmo para conta antiga ou que já pulou
+
+### Requirement: Tour sem armazenamento no navegador
+Quando o navegador não deixar gravar a escolha (`localStorage` bloqueado, modo privado ou cota cheia), o tour SHALL
+seguir funcionando sem erro na tela, e MAY abrir de novo na próxima visita. Essa é uma exceção aceita.
+
+#### Scenario: Navegador sem armazenamento
+- **GIVEN** um navegador em que `localStorage.setItem` falha
+- **WHEN** a pessoa pula o tour e recarrega a página
+- **THEN** o tour pode abrir de novo, sem erro na tela
 
 ### Requirement: Textos do menu, dos atalhos do Suporte e do tour nos 7 idiomas
 Os rótulos do menu, os textos da página `/support` fora do formulário de chamados (título, introdução e atalhos) e os
