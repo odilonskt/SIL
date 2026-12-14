@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/uploads/00000000-0000-4000-8000-000000000001/url"
+  },
+  "status": 404,
+  "body": {
+    "statusCode": 404,
+    "message": "Imagem não encontrada",
+    "error": "Not Found"
+  }
+}

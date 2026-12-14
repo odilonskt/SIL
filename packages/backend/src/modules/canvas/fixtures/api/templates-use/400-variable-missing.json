@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/templates/00000000-0000-4000-8000-000000000040/use",
+    "body": {
+      "productId": "00000000-0000-4000-8000-000000000020"
+    }
+  },
+  "status": 400,
+  "body": {
+    "code": "CANVAS_TEMPLATE_VARIABLE_MISSING",
+    "message": "O produto não tem o dado para preencher {{preco}}. Edite o modelo ou escolha outro produto.",
+    "variables": ["preco"]
+  }
+}

@@ -3,8 +3,10 @@ import { instanceToPlain } from 'class-transformer';
 import { Prisma } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
-import { parseCanvasDocument } from './canvas-document.validator';
+import { collectUploadIds, parseCanvasDocument } from './canvas-document.validator';
+import { CanvasUploadsService } from './canvas-uploads.service';
 import { CANVAS_DESIGN_NAME_MAX_LENGTH, CANVAS_DESIGN_NOT_FOUND_MESSAGE } from './canvas.constants';
+import { lockCanvasUserData } from './utils/canvas-lock.util';
 import {
   CanvasDesignPage,
   CanvasDesignResponse,
@@ -14,7 +16,7 @@ import {
 } from './dto/canvas-design.dto';
 
 // Select explícito: userId, isTemplate e thumbnailKey nunca saem na resposta.
-const DESIGN_SELECT = {
+export const DESIGN_SELECT = {
   id: true,
   name: true,
   format: true,
@@ -40,12 +42,14 @@ export class CanvasDesignsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
+    private readonly uploads: CanvasUploadsService,
   ) {}
 
   async create(userId: string, dto: CreateCanvasDesignDto): Promise<CanvasDesignResponse> {
     const { document, format } = await this.parse(dto.document);
     return this.prisma.$transaction(async (tx) => {
       await this.planAccess.assertCanCreateCanvasDesign(userId, tx);
+      await this.uploads.assertOwnedUploadIds(userId, collectUploadIds(document), tx);
       return tx.canvasDesign.create({
         data: { userId, name: dto.name, format, document },
         select: DESIGN_SELECT,
@@ -91,15 +95,22 @@ export class CanvasDesignsService {
       throw new BadRequestException('Informe o nome ou o documento da arte');
     }
     const data: Prisma.CanvasDesignUpdateManyMutationInput = {};
+    let uploadIds: string[] | undefined;
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.document !== undefined) {
       const parsed = await this.parse(dto.document);
+      uploadIds = collectUploadIds(parsed.document);
       data.document = parsed.document;
       data.format = parsed.format;
     }
-    const result = await this.prisma.canvasDesign.updateMany({
-      where: { id, userId, isTemplate: false },
-      data,
+    // Com documento novo, a posse dos uploads e a gravação ficam na mesma transação e sob a trava do usuário,
+    // que o DELETE de upload também toma: a imagem não some entre a conferência e a gravação.
+    const result = await this.prisma.$transaction(async (tx) => {
+      if (uploadIds) {
+        await lockCanvasUserData(tx, userId);
+        await this.uploads.assertOwnedUploadIds(userId, uploadIds, tx);
+      }
+      return tx.canvasDesign.updateMany({ where: { id, userId, isTemplate: false }, data });
     });
     if (result.count === 0) throw notFound();
     return this.findOne(userId, id);
@@ -114,6 +125,7 @@ export class CanvasDesignsService {
     const name = `${COPY_PREFIX}${original.name}`.slice(0, CANVAS_DESIGN_NAME_MAX_LENGTH);
     return this.prisma.$transaction(async (tx) => {
       await this.planAccess.assertCanCreateCanvasDesign(userId, tx);
+      await this.uploads.assertOwnedUploadIds(userId, collectUploadIds(original.document), tx);
       return tx.canvasDesign.create({
         data: {
           userId,

@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 
 WORKDIR /app
 
@@ -28,7 +28,7 @@ RUN yarn install --frozen-lockfile && \
     yarn build
 
 # Production stage
-FROM node:22-alpine AS production
+FROM node:24-alpine AS production
 
 WORKDIR /app
 
@@ -57,7 +57,7 @@ ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/rds-global-bundle.pem
 # Sem root no container (#31): o código fica do root, só leitura para o app; só uploads/ (avatares) é do `node`.
 # Volume nomeado novo herda esse dono na primeira montagem; volume ou disco já criado como root precisa de
 # `chown -R 1000:1000` uma vez (EFS na AWS: access point com uid/gid 1000).
-RUN mkdir -p uploads/avatars && chown -R node:node uploads
+RUN mkdir -p uploads/avatars storage/canvas-uploads && chown -R node:node uploads storage
 USER node
 
 EXPOSE 3001
