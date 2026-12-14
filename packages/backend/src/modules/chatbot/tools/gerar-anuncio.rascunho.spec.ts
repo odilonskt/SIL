@@ -24,6 +24,12 @@ describe('gerar_anuncio (rascunho, BR-CHAT-014)', () => {
     expect(tool.output.safeParse(out).success).toBe(true);
   });
 
+  it('a descrição não manda agendar o postId recém-criado (o rascunho nasce sem destino)', () => {
+    const tool = createGerarAnuncioTool({ findAffiliateLink: jest.fn(), createDraft: jest.fn() });
+    expect(tool.description).toMatch(/SEM canais de destino/);
+    expect(tool.description.length).toBeLessThanOrEqual(300);
+  });
+
   it('menções no título (@everyone, @here, <@id>, <#canal>) saem quebradas do texto do rascunho', async () => {
     const createDraft = jest.fn().mockResolvedValue({ id: POST, message: 'm', created: true });
     const tool = createGerarAnuncioTool({

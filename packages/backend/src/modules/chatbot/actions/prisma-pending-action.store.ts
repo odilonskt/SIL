@@ -67,6 +67,12 @@ export class PrismaPendingActionStore extends PendingActionStore {
         'Rascunho não encontrado. Use listar_rascunhos para ver os ids válidos.',
       );
     }
+    if (post.targets.length === 0) {
+      throw new PendingActionRefusedError(
+        REFUSALS.post,
+        'Este rascunho ainda não tem canal de destino. Peça ao usuário para escolher os canais no rascunho antes de agendar.',
+      );
+    }
     if (zapiWouldBeQuiet(post, scheduledAt, this.zapiPolicy.get())) {
       throw new PendingActionRefusedError(
         REFUSALS.quiet,

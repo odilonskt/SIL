@@ -11,6 +11,7 @@ import { ChatToolRegistry } from '../../tools';
 import { ChatAgent, type ChatAgentDeps } from '../chat-agent';
 import {
   ChatGlobalBudget,
+  type ChatBudgetReservation,
   ChatQuotaGuard,
   ChatUsageRecorder,
   type ChatUsageRecord,
@@ -152,9 +153,15 @@ export class FakeBudget extends ChatGlobalBudget {
       throw new Error('orcamento esgotado');
     }
   }
-  async addSpend(cents: number): Promise<void> {
-    if (this.failWrite) throw new Error('redis fora');
-    this.spent.push(cents);
+  /** Reserva atômica falsa: confere o saldo e só grava o gasto real em `settle` (0 = nada despachado). */
+  async reserve(_cents: number): Promise<ChatBudgetReservation> {
+    await this.assertAvailable();
+    return {
+      settle: async (actual: number) => {
+        if (this.failWrite) throw new Error('redis fora');
+        if (actual > 0) this.spent.push(actual);
+      },
+    };
   }
 }
 

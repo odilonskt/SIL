@@ -16,6 +16,14 @@ function matches(row: Row, where: Where): boolean {
     const value = row[key];
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
       const c = cond as Record<string, unknown>;
+      // Filtro de caminho em coluna Json (`{ path: ['attempt'], equals: token }`).
+      if ('path' in c) {
+        const nested = (c.path as string[]).reduce<unknown>(
+          (acc, k) => (acc && typeof acc === 'object' ? (acc as Row)[k] : undefined),
+          value,
+        );
+        return nested === c.equals;
+      }
       const cmp = (x: unknown) => (x instanceof Date ? x.getTime() : (x as number));
       if ('in' in c) return (c.in as unknown[]).includes(value);
       if ('gt' in c && !(cmp(value) > cmp(c.gt))) return false;

@@ -488,9 +488,16 @@ export class SalesPostsService {
   /**
    * Agenda um rascunho para `scheduledAt` (chat, BR-CHAT-016): mesmas checagens do `approve` (dono, plano, plataformas,
    * cota, conexões, cupom) mais cadência e teto diário avaliados em `scheduledAt`. CAS em DRAFT; o job entra com
-   * `runAt`. Repetir com o mesmo `scheduledAt` num post já SCHEDULED devolve sucesso sem enfileirar de novo.
+   * `runAt`. Repetir com o mesmo `scheduledAt` num post já SCHEDULED devolve sucesso e garante o job de despacho
+   * (o `enqueue` mantém o job existente). `commitRef` (opcional) é a identidade de quem agenda, gravada em
+   * `idempotencyKey` no mesmo CAS: com ela, só o replay do mesmo agendador conta como sucesso.
    */
-  async scheduleDraft(userId: string, id: string, scheduledAt: Date): Promise<ScheduledPostView> {
+  async scheduleDraft(
+    userId: string,
+    id: string,
+    scheduledAt: Date,
+    commitRef?: string,
+  ): Promise<ScheduledPostView> {
     await this.planAccess.assertUserActive(userId);
     const post = await this.prisma.salesPost.findFirst({
       where: { id, userId },
@@ -499,6 +506,7 @@ export class SalesPostsService {
         message: true,
         status: true,
         scheduledAt: true,
+        idempotencyKey: true,
         affiliateLinkId: true,
         targets: { select: { connectionId: true, message: true } },
       },
@@ -506,7 +514,13 @@ export class SalesPostsService {
     if (!post) {
       throw new NotFoundException('Post não encontrado');
     }
-    if (post.status === 'SCHEDULED' && post.scheduledAt?.getTime() === scheduledAt.getTime()) {
+    if (
+      post.status === 'SCHEDULED' &&
+      post.scheduledAt?.getTime() === scheduledAt.getTime() &&
+      (commitRef === undefined || post.idempotencyKey === commitRef)
+    ) {
+      // O commit pode ter saído sem o job (queda entre a transação e o enqueue): repõe antes de confirmar.
+      await this.enqueueOrFail(id, post.scheduledAt);
       return { id: post.id, status: 'SCHEDULED', scheduledAt: post.scheduledAt };
     }
     if (post.status !== 'DRAFT') {
@@ -548,10 +562,15 @@ export class SalesPostsService {
         targets: connections,
         when: scheduledAt,
         maxPostsPerDay: pacing.maxPostsPerDay,
+        includeLater: true,
       });
       const { count } = await tx.salesPost.updateMany({
         where: { id, userId, status: 'DRAFT' },
-        data: { status: 'SCHEDULED', scheduledAt },
+        data: {
+          status: 'SCHEDULED',
+          scheduledAt,
+          ...(commitRef ? { idempotencyKey: commitRef } : {}),
+        },
       });
       if (count !== 1) {
         throw this.conflict('SALES_POST_NOT_DRAFT', POST_ALREADY_HANDLED_MESSAGE);

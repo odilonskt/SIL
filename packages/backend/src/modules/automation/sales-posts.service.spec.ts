@@ -1805,8 +1805,42 @@ describe('SalesPostsService', () => {
       const again = await service.scheduleDraft('user-1', 'post-1', at);
 
       expect(again).toEqual({ id: 'post-1', status: 'SCHEDULED', scheduledAt: at });
-      expect(dispatchQueue.enqueue).toHaveBeenCalledTimes(1);
+      // O replay repõe o job (a fila mantém o existente: dedupe por jobId) e não regrava o post.
+      expect(dispatchQueue.enqueue).toHaveBeenCalledTimes(2);
+      expect(dispatchQueue.enqueue).toHaveBeenLastCalledWith('post-1', at);
       expect(prisma.salesPost.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('commitRef: grava a identidade no mesmo CAS, valida o teto também nas reservas posteriores', async () => {
+      mockOwnedDraft();
+      const at = future();
+      await service.scheduleDraft('user-1', 'post-1', at, 'chat-action:a1');
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith({
+        where: { id: 'post-1', userId: 'user-1', status: 'DRAFT' },
+        data: { status: 'SCHEDULED', scheduledAt: at, idempotencyKey: 'chat-action:a1' },
+      });
+      expect(publishGuard.assertDailyCap).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ includeLater: true }),
+      );
+    });
+
+    it('commitRef: post agendado por OUTRA identidade no mesmo horário é 409, não sucesso', async () => {
+      const at = future();
+      prisma.salesPost.findFirst.mockResolvedValue({
+        ...draft,
+        status: 'SCHEDULED',
+        scheduledAt: at,
+        idempotencyKey: 'chat-action:a1',
+      });
+      await expect(
+        service.scheduleDraft('user-1', 'post-1', at, 'chat-action:a2'),
+      ).rejects.toMatchObject({ response: { code: 'SALES_POST_NOT_DRAFT' } });
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+      // A própria identidade repete com sucesso.
+      await expect(
+        service.scheduleDraft('user-1', 'post-1', at, 'chat-action:a1'),
+      ).resolves.toMatchObject({ status: 'SCHEDULED' });
     });
 
     describe('cancelScheduled', () => {

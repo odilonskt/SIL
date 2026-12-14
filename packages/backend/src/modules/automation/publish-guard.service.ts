@@ -184,10 +184,20 @@ export class PublishGuardService {
     );
   }
 
-  /** Canais que já têm `maxPostsPerDay` posts nas 24h até `when` (#478). `null` = sem teto. Só lê. */
+  /**
+   * Canais que já têm `maxPostsPerDay` posts nas 24h até `when` (#478). `null` = sem teto. Só lê. Com `includeLater`,
+   * bloqueia também o canal em que o novo post faria estourar a janela de 24h de uma reserva POSTERIOR a `when`
+   * (agendar 10:00 depois de já haver 12:00 com teto 1).
+   */
   private async dailyCapBlocks(
     db: PublishGuardDb,
-    params: { userId: string; targets: GuardTarget[]; when: Date; maxPostsPerDay: number | null },
+    params: {
+      userId: string;
+      targets: GuardTarget[];
+      when: Date;
+      maxPostsPerDay: number | null;
+      includeLater?: boolean;
+    },
   ): Promise<string[]> {
     if (params.maxPostsPerDay == null) {
       return [];
@@ -195,6 +205,9 @@ export class PublishGuardService {
     // O groupBy só devolve canais com linha: com teto 0 todo alvo está bloqueado, tenha post ou não.
     if (params.maxPostsPerDay <= 0) {
       return params.targets.map((target) => target.id);
+    }
+    if (params.includeLater) {
+      return this.dailyCapBlocksWithLater(db, { ...params, maxPostsPerDay: params.maxPostsPerDay });
     }
     const since = new Date(params.when.getTime() - 24 * HOUR_MS);
     const counts = await db.salesPostTarget.groupBy({
@@ -217,10 +230,57 @@ export class PublishGuardService {
       .map((row) => row.connectionId as string);
   }
 
+  /** Lê os posts de [when-24h, when+24h] por canal e confere a janela de 24h do novo post e de cada reserva posterior. */
+  private async dailyCapBlocksWithLater(
+    db: PublishGuardDb,
+    params: { userId: string; targets: GuardTarget[]; when: Date; maxPostsPerDay: number },
+  ): Promise<string[]> {
+    const when = params.when.getTime();
+    const from = new Date(when - 24 * HOUR_MS);
+    const to = new Date(when + 24 * HOUR_MS);
+    const rows = await db.salesPostTarget.findMany({
+      where: {
+        connectionId: { in: params.targets.map((target) => target.id) },
+        status: { in: [...OCCUPYING_STATUSES] },
+        salesPost: {
+          userId: params.userId,
+          OR: [
+            { scheduledAt: { gte: from, lte: to } },
+            { scheduledAt: null, createdAt: { gte: from, lte: to } },
+          ],
+        },
+      },
+      select: { connectionId: true, salesPost: { select: { scheduledAt: true, createdAt: true } } },
+      take: MAX_SLOTS_READ,
+    });
+    const slots = new Map<string, number[]>();
+    for (const row of rows) {
+      const at = (row.salesPost.scheduledAt ?? row.salesPost.createdAt).getTime();
+      slots.set(row.connectionId as string, [...(slots.get(row.connectionId as string) ?? []), at]);
+    }
+    const blocked: string[] = [];
+    for (const [connectionId, times] of slots) {
+      // Janelas afetadas: a do próprio `when` e a de cada reserva posterior (o novo post cai dentro dela).
+      const ends = [when, ...times.filter((t) => t > when && t <= when + 24 * HOUR_MS)];
+      const full = ends.some(
+        (end) =>
+          times.filter((t) => t >= end - 24 * HOUR_MS && t <= end).length >= params.maxPostsPerDay,
+      );
+      if (full) blocked.push(connectionId);
+    }
+    return blocked;
+  }
+
   /** 429 `DAILY_CAP_REACHED` quando algum canal bateu o teto de posts do dia (#478). */
   async assertDailyCap(
     db: PublishGuardDb,
-    params: { userId: string; targets: GuardTarget[]; when: Date; maxPostsPerDay: number | null },
+    params: {
+      userId: string;
+      targets: GuardTarget[];
+      when: Date;
+      maxPostsPerDay: number | null;
+      includeLater?: boolean;
+    },
   ): Promise<void> {
     const blocked = await this.dailyCapBlocks(db, params);
     if (blocked.length === 0) {

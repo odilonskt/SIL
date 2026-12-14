@@ -51,7 +51,8 @@ export function buildChatToolRegistry(
     drafts: {
       findDrafts: (userId, take) =>
         prisma.salesPost.findMany({
-          where: { userId, status: 'DRAFT' },
+          // Só rascunho com destino: é o único que `agendar_post` consegue confirmar.
+          where: { userId, status: 'DRAFT', targets: { some: {} } },
           select: { id: true, message: true },
           orderBy: { createdAt: 'desc' },
           take,

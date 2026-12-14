@@ -78,6 +78,14 @@ describe('PrismaPendingActionStore (BR-CHAT-016)', () => {
     );
   });
 
+  it('rascunho sem canal de destino: recusa (o usuário escolhe os canais antes) e nada é criado', async () => {
+    const { store, table } = setup({ ...defaultPost(), targets: [] });
+    await expect(
+      store.create(USER, 'agendar_post', { postId: POST, scheduledAt: atBrtHour(12) }),
+    ).rejects.toBeInstanceOf(PendingActionRefusedError);
+    expect(table.rows).toHaveLength(0);
+  });
+
   it('post de outro usuário ou inexistente: recusa genérica e nada é criado', async () => {
     const { store, table } = setup();
     await expect(

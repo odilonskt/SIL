@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -44,6 +45,11 @@ import {
 } from './chat-action-post';
 
 const DAY_TTL_SECONDS = 25 * 60 * 60;
+
+/** Identidade do agendamento gravada no post (`idempotencyKey`): só a ação que o gravou o reconhece como seu. */
+const scheduleRef = (actionId: string) => `chat-action:${actionId}`;
+/** Marcador da cobrança da cota: uma cobrança por ação, qualquer que seja o número de tentativas. */
+const chargeMarker = (actionId: string) => `chat:action:confirm:charged:${actionId}`;
 
 interface ActionRow {
   id: string;
@@ -95,14 +101,17 @@ export class ChatActionsService {
       case 'CANCELED':
       case 'UNDONE':
         throw chatActionNotPending();
-      case 'CONFIRMING':
-        if (!(await this.takeOverStuck(row))) return this.loserResult(userId, id);
-        break;
-      case 'PENDING':
-        if (!(await this.claim(row))) return this.loserResult(userId, id);
-        break;
+      case 'CONFIRMING': {
+        const attempt = await this.takeOverStuck(row);
+        if (!attempt) return this.loserResult(userId, id);
+        return this.execute(row, attempt);
+      }
+      case 'PENDING': {
+        const attempt = await this.claim(row);
+        if (!attempt) return this.loserResult(userId, id);
+        return this.execute(row, attempt);
+      }
     }
-    return this.execute(row);
   }
 
   async cancel(userId: string, id: string): Promise<ChatActionView> {
@@ -155,23 +164,43 @@ export class ChatActionsService {
 
   // --- confirmação ---
 
-  /** PENDING -> CONFIRMING: `count == 1` vence. Quem perde não executa nada. */
-  private async claim(row: ActionRow): Promise<boolean> {
+  /**
+   * PENDING -> CONFIRMING: `count == 1` vence e recebe o token da tentativa (guardado em `result.attempt`). Toda
+   * transição seguinte exige esse token: uma tentativa superada não solta nem conclui a claim da nova.
+   */
+  private async claim(row: ActionRow): Promise<string | null> {
+    const attempt = randomUUID();
     const { count } = await this.prisma.chatPendingAction.updateMany({
       where: { id: row.id, userId: row.userId, status: 'PENDING', expiresAt: { gt: new Date() } },
-      data: { status: 'CONFIRMING' },
+      data: { status: 'CONFIRMING', result: this.withAttempt(row, attempt) },
     });
-    return count === 1;
+    return count === 1 ? attempt : null;
   }
 
-  /** CONFIRMING preso (> 60 s sem mexer): quem renova o `updatedAt` primeiro retoma. */
-  private async takeOverStuck(row: ActionRow): Promise<boolean> {
+  /** CONFIRMING preso (> 60 s sem mexer): quem renova o `updatedAt` primeiro retoma, com token novo. */
+  private async takeOverStuck(row: ActionRow): Promise<string | null> {
+    const attempt = randomUUID();
     const stale = new Date(Date.now() - CHAT_ACTION_CONFIRMING_STALE_MS);
     const { count } = await this.prisma.chatPendingAction.updateMany({
       where: { id: row.id, userId: row.userId, status: 'CONFIRMING', updatedAt: { lt: stale } },
-      data: { status: 'CONFIRMING' },
+      data: { status: 'CONFIRMING', result: this.withAttempt(row, attempt) },
     });
-    return count === 1;
+    return count === 1 ? attempt : null;
+  }
+
+  private withAttempt(row: ActionRow, attempt: string) {
+    const base = row.result && typeof row.result === 'object' ? (row.result as object) : {};
+    return { ...base, attempt };
+  }
+
+  /** CAS da tentativa: só vale se a linha ainda está em CONFIRMING e com o NOSSO token. */
+  private mine(row: ActionRow, attempt: string) {
+    return {
+      id: row.id,
+      userId: row.userId,
+      status: 'CONFIRMING' as const,
+      result: { path: ['attempt'], equals: attempt },
+    };
   }
 
   /** Perdeu o CAS: devolve o resultado guardado se já terminou; senão há outra confirmação em andamento. */
@@ -193,77 +222,88 @@ export class ChatActionsService {
     }
   }
 
-  /** Só roda com a linha em CONFIRMING e já nossa. */
-  private async execute(row: ActionRow): Promise<ChatActionView> {
+  /** Só roda com a linha em CONFIRMING e já nossa (`attempt` é o token da claim). */
+  private async execute(row: ActionRow, attempt: string): Promise<ChatActionView> {
     const { userId, id } = row;
     // Reparseia com o schema do contrato: a coluna é Json e nunca é confiada.
     const params = this.parseParams(row);
-    if (!params) return this.fail(row, CHAT_ACTION_ERROR_CODES.stale);
+    if (!params) return this.fail(row, attempt, CHAT_ACTION_ERROR_CODES.stale);
 
     const post = (await this.prisma.salesPost.findFirst({
       where: { id: params.postId, userId },
       select: ACTION_POST_SELECT,
     })) as ActionPost | null;
 
-    // Retomada: o efeito já aconteceu na tentativa anterior (mesmo horário), só falta gravar CONFIRMED.
-    if (
+    // Retomada: SÓ vale se o agendamento foi gravado por esta ação (mesma identidade e horário). O post agendado por
+    // outra ação não é sucesso desta. Não pede permissão nova (expiração, cota, silêncio): só garante o job e fecha.
+    const recovered =
       post?.status === 'SCHEDULED' &&
-      post.scheduledAt?.getTime() === params.scheduledAt.getTime()
-    ) {
-      return this.finish(row, params, post.status);
-    }
-    if (
-      !post ||
-      post.status !== 'DRAFT' ||
-      params.scheduledAt.getTime() - Date.now() < MIN_SCHEDULE_LEAD_MS ||
-      post.targets.length === 0
-    ) {
-      return this.fail(row, CHAT_ACTION_ERROR_CODES.stale);
-    }
-    // O post mudou desde a proposta (outra aba): o usuário não viu este conteúdo. Sem impressão guardada, nega.
-    if (this.storedFingerprint(row) !== postContentFingerprint(post)) {
-      return this.fail(row, CHAT_ACTION_ERROR_CODES.stale);
-    }
-    if (zapiWouldBeQuiet(post, params.scheduledAt, this.zapiPolicy.get())) {
-      return this.fail(row, CHAT_ACTION_ERROR_CODES.quietHours);
+      post.scheduledAt?.getTime() === params.scheduledAt.getTime() &&
+      post.idempotencyKey === scheduleRef(id);
+
+    if (!recovered) {
+      // Começar um agendamento novo exige a ação ainda válida, também na retomada de um CONFIRMING preso.
+      if (row.expiresAt.getTime() <= Date.now()) return this.expire(row, attempt);
+      if (
+        !post ||
+        post.status !== 'DRAFT' ||
+        params.scheduledAt.getTime() - Date.now() < MIN_SCHEDULE_LEAD_MS ||
+        post.targets.length === 0
+      ) {
+        return this.fail(row, attempt, CHAT_ACTION_ERROR_CODES.stale);
+      }
+      // O post mudou desde a proposta (outra aba): o usuário não viu este conteúdo. Sem impressão guardada, nega.
+      if (this.storedFingerprint(row) !== postContentFingerprint(post)) {
+        return this.fail(row, attempt, CHAT_ACTION_ERROR_CODES.stale);
+      }
+      if (zapiWouldBeQuiet(post, params.scheduledAt, this.zapiPolicy.get())) {
+        return this.fail(row, attempt, CHAT_ACTION_ERROR_CODES.quietHours);
+      }
+      await this.chargeDailyCap(row, attempt);
     }
 
-    const dayKey = await this.chargeDailyCap(userId, id);
     try {
-      await this.salesPosts.scheduleDraft(userId, params.postId, params.scheduledAt);
+      // Idempotente: no replay só garante o job de despacho (mesma identidade `scheduleRef`).
+      await this.salesPosts.scheduleDraft(
+        userId,
+        params.postId,
+        params.scheduledAt,
+        scheduleRef(id),
+      );
     } catch (error) {
-      await this.refund(dayKey);
-      if (this.isStale(error)) return this.fail(row, CHAT_ACTION_ERROR_CODES.stale);
+      if (this.isStale(error)) return this.fail(row, attempt, CHAT_ACTION_ERROR_CODES.stale);
       // Plano, cadência, teto diário, conexão: nada foi agendado; volta a PENDING para tentar de novo até expirar.
-      await this.release(userId, id);
+      await this.release(row, attempt);
       throw error;
     }
-    return this.finish(row, params, 'SCHEDULED');
+    return this.finish(row, attempt, params, 'SCHEDULED');
   }
 
   /** Teto técnico de confirmações por dia (BR-CHAT-018). Redis fora nega (503) e devolve a ação a PENDING. */
-  private async chargeDailyCap(userId: string, id: string): Promise<string> {
-    const key = `chat:action:confirm:day:${userId}:${new Date().toISOString().slice(0, 10)}`;
-    let used: number;
+  private async chargeDailyCap(row: ActionRow, attempt: string): Promise<void> {
+    const key = `chat:action:confirm:day:${row.userId}:${new Date().toISOString().slice(0, 10)}`;
+    let used: number | null;
     try {
-      [used] = await this.counter.incrementAll([{ key, ttlSeconds: DAY_TTL_SECONDS }]);
+      // Idempotente por ação: uma retomada não cobra de novo (null = esta ação já foi cobrada).
+      used = await this.counter.chargeOnce(chargeMarker(row.id), {
+        key,
+        ttlSeconds: DAY_TTL_SECONDS,
+      });
     } catch (error) {
-      await this.release(userId, id);
+      await this.release(row, attempt);
       if (error instanceof StrictCounterUnavailableError) throw chatUnavailable();
       throw error;
     }
-    if (used > CHAT_ACTION_MAX_CONFIRMS_PER_DAY) {
-      await this.refund(key);
-      await this.release(userId, id);
+    if (used !== null && used > CHAT_ACTION_MAX_CONFIRMS_PER_DAY) {
+      await this.release(row, attempt);
       throw chatActionDailyLimit();
     }
-    return key;
   }
 
-  /** Devolve a cota. Redis fora não pode mascarar o erro original nem deixar a ação em CONFIRMING: só registra o nome. */
-  private async refund(key: string): Promise<void> {
+  /** Devolve a cota da ação (idempotente). Redis fora não mascara o erro original: só registra o nome. */
+  private async refund(id: string): Promise<void> {
     try {
-      await this.counter.decrementAll([key]);
+      await this.counter.refundOnce(chargeMarker(id));
     } catch (error) {
       this.logger.warn(`refund falhou: ${error instanceof Error ? error.name : 'erro'}`);
     }
@@ -271,6 +311,7 @@ export class ChatActionsService {
 
   private async finish(
     row: ActionRow,
+    attempt: string,
     params: ScheduleParams,
     postStatus: string,
   ): Promise<ChatActionView> {
@@ -281,7 +322,7 @@ export class ChatActionsService {
     };
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.chatPendingAction.updateMany({
-        where: { id: row.id, userId: row.userId, status: 'CONFIRMING' },
+        where: this.mine(row, attempt),
         data: { status: 'CONFIRMED', confirmedAt: new Date(), result },
       });
       if (count === 1) {
@@ -299,20 +340,35 @@ export class ChatActionsService {
     return this.toView(await this.load(row.userId, row.id));
   }
 
-  private async fail(row: ActionRow, code: string): Promise<never> {
-    await this.prisma.chatPendingAction.updateMany({
-      where: { id: row.id, userId: row.userId, status: 'CONFIRMING' },
+  private async fail(row: ActionRow, attempt: string, code: string): Promise<never> {
+    const { count } = await this.prisma.chatPendingAction.updateMany({
+      where: this.mine(row, attempt),
       data: { status: 'FAILED', errorCode: code },
     });
-    await this.audit('CHAT_ACTION_FAILED', row.userId, row.id);
+    if (count === 1) {
+      await this.refund(row.id);
+      await this.audit('CHAT_ACTION_FAILED', row.userId, row.id);
+    }
     throw this.failureFor(code);
   }
 
-  private release(userId: string, id: string): Promise<unknown> {
-    return this.prisma.chatPendingAction.updateMany({
-      where: { id, userId, status: 'CONFIRMING' },
+  /** Vence antes de começar um agendamento novo (retomada de CONFIRMING depois de `expiresAt`): 410. */
+  private async expire(row: ActionRow, attempt: string): Promise<never> {
+    const { count } = await this.prisma.chatPendingAction.updateMany({
+      where: this.mine(row, attempt),
+      data: { status: 'EXPIRED' },
+    });
+    if (count === 1) await this.refund(row.id);
+    throw chatActionExpired();
+  }
+
+  /** CONFIRMING -> PENDING só para a tentativa dona; a cota da ação volta junto. */
+  private async release(row: ActionRow, attempt: string): Promise<void> {
+    const { count } = await this.prisma.chatPendingAction.updateMany({
+      where: this.mine(row, attempt),
       data: { status: 'PENDING' },
     });
+    if (count === 1) await this.refund(row.id);
   }
 
   private failureFor(code: string | null) {
