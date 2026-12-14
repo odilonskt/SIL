@@ -1,11 +1,12 @@
-import type {
-  ChatAccess,
-  ChatFunnel,
-  ChatPromo,
-  ChatQuota,
-  ChatSource,
-  ChatStreamEvent,
-  ChatToolName,
+import {
+  QUOTA_ERROR_CODE,
+  type ChatAccess,
+  type ChatFunnel,
+  type ChatPromo,
+  type ChatQuota,
+  type ChatSource,
+  type ChatStreamEvent,
+  type ChatToolName,
 } from "./contract";
 
 export interface ProposedAction {
@@ -73,8 +74,14 @@ function patchLast(s: ChatState, fn: (t: ChatTurn) => ChatTurn): ChatState {
 
 export function chatReducer(state: ChatState, a: ChatAction): ChatState {
   switch (a.type) {
-    case "quota":
-      return { ...state, quota: a.quota };
+    case "quota": {
+      // Cota renovada (ou plano trocado em outro lugar): solta o bloqueio que veio do erro do stream.
+      const freed =
+        state.errorCode === QUOTA_ERROR_CODE && (!a.quota || a.quota.used < a.quota.limit);
+      return freed
+        ? { ...state, quota: a.quota, status: "idle", errorCode: null }
+        : { ...state, quota: a.quota };
+    }
     case "reset":
       return { ...initialChatState, quota: state.quota, access: state.access };
     case "access":
