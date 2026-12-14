@@ -133,14 +133,18 @@ Além de publicar, o SIL recebe comandos do Telegram (`/vincular`, `/gerarlink`,
 
 1. Defina `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` e `TELEGRAM_WEBHOOK_SECRET` (`openssl rand -hex 32`; o
    Telegram só aceita os caracteres `A-Z a-z 0-9 _ -`, de 1 a 256).
-2. Registre o webhook com o **mesmo** segredo e receba só mensagens (o SIL só trata `message`):
+2. Registre o webhook com o **mesmo** segredo e receba só os três tipos que o SIL trata (`message`, `channel_post` e `my_chat_member`):
 
    ```bash
    curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
      --data-urlencode "url=https://SEU_DOMINIO/api/v1/telegram-bot/webhook" \
      --data-urlencode "secret_token=${TELEGRAM_WEBHOOK_SECRET}" \
-     --data-urlencode 'allowed_updates=["message"]'
+     --data-urlencode 'allowed_updates=["message","channel_post","my_chat_member"]'
    ```
+
+   Instalações que já registraram o webhook só com `message` precisam rodar este `setWebhook` de novo (é idempotente);
+   sem isso o canal não conecta e a remoção do bot de um grupo não pausa a conexão. Confira com `getWebhookInfo`
+   (`allowed_updates`).
 
 3. Sem o cabeçalho `X-Telegram-Bot-Api-Secret-Token` igual ao segredo, o SIL responde 403 (e 429 depois de 10
    tentativas inválidas do mesmo IP em 15 min).

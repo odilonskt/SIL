@@ -193,10 +193,8 @@ const envObjectSchema = z.object({
   ),
   CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-    z
-      .string()
-      .min(32, 'CREDENTIAL_ENCRYPTION_KEY_PREVIOUS deve ter pelo menos 32 caracteres')
-      .optional(),
+    // Só decifra: aceita chave legada curta (o schema antigo aceitava qualquer string); a atual exige 32+.
+    z.string().min(1).optional(),
   ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),

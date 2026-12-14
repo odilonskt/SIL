@@ -41,10 +41,14 @@ export class SocialConnectionsService {
       throw new BadRequestException(`Provedor desconhecido: ${dto.provider}`);
     }
 
-    const encryptedCredential = this.cryptoService.encrypt(JSON.stringify(dto.credential));
+    // Só os campos conhecidos são gravados: `viaPlatformBot` é do /conectar e faria o publisher usar o token do SIL.
+    const { viaPlatformBot: _ignored, ...ownCredential } = dto.credential;
+    void _ignored;
+    const encryptedCredential = this.cryptoService.encrypt(JSON.stringify(ownCredential));
 
     const existing = await this.prisma.socialConnection.findFirst({
-      where: { userId, platform },
+      // Nunca reaproveita a conexão do bot do SIL (chat verificado pelo /conectar): ela não se edita por aqui.
+      where: { userId, platform, viaPlatformBot: false },
     });
 
     if (existing) {

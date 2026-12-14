@@ -59,5 +59,6 @@ export const NOINDEX_PREFIXES = [
   "/status/confirm",
   "/status/unsubscribe",
   "/story-backgrounds",
+  "/support",
   "/users",
 ] as const;

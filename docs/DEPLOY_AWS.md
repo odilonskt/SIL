@@ -57,7 +57,8 @@ revisões). No serviço: `deploymentCircuitBreaker` com `rollback: true`, mínim
 - Backend: porta `3001`, health check do target group em `GET /api/v1/status`.
 
 **ALB**: listener 443 com certificado do ACM (`api.<dominio>`), regra por host `api.*` → backend (o resto responde 404); listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
-Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP.
+Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP. Criar a ACL não a anexa: o plano precisa
+incluir `aws_wafv2_web_acl_association.alb` e, depois do apply, confirme com `aws wafv2 get-web-acl-for-resource --resource-arn <arn do ALB>`.
 **Idle timeout do ALB**: no mínimo 60 s (o padrão), idealmente 120 s, por causa da rota SSE do chat (`/chatbot`, resposta em
 streaming que pode ficar sem bytes enquanto o modelo pensa; o teto da execução é 60 s). Custo: nenhum. Desfazer: voltar a 60 s.
 
@@ -100,18 +101,30 @@ O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem 
 
 ### Rotação da `CREDENTIAL_ENCRYPTION_KEY` (BR-SEC-009)
 
-Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. O backend cifra só com a chave
+Os valores novos saem no formato `v1:iv:tag:dados`; o legado `iv:tag:dados` ainda abre. **Atenção:** a build anterior não lê o `v1`
+(trata `v1` como IV). No deploy que introduz o formato, tasks antigas que convivem com as novas e um rollback para a revisão
+anterior não decifram o que as novas gravaram: reconecte esses canais, ou faça antes um deploy só com o leitor dos dois
+formatos e ligue a gravação `v1` num deploy seguinte. O backend cifra só com a chave
 atual e decifra com a atual e, se ela não abrir, com a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`.
 
+Inventário do que a rotação precisa cobrir (toda a lista, não só os canais): credenciais de canal
+(`SocialConnection.credential`), `User.twoFactorSecret` (`auth/two-factor.service.ts`), `MarketplaceTag.affiliateTag`
+(`marketplace/marketplace-tags.service.ts`) e o estado de autenticação do WhatsApp (Baileys) guardado no Redis. Confirme no
+código quais deles usam o `CredentialCryptoService` antes de começar e inclua qualquer armazém cifrado novo na lista.
+
 1. Gere a nova chave (`openssl rand -hex 32`, 32+ caracteres) sem colar o valor em chat, issue ou log.
-2. No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
+2. Antes de rotacionar, verifique que a revisão em execução da task tem o mapeamento da `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS`
+   (é opcional: sem ele a task passa no health check mas não decifra as credenciais antigas).
+   No Secrets Manager (`sil/prod/app`): `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` = a chave que estava em uso;
    `CREDENTIAL_ENCRYPTION_KEY` = a nova. A `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` não está em `app_secret_keys`
    (`infra/terraform/sil-aws/variables.tf`): inclua-a na lista **depois** de criá-la no segredo, senão a task não sobe;
    só o Secrets Manager não injeta a variável no container. Faça o deploy (nova revisão da task definition). Daqui em diante tudo o que é
    gravado já usa a chave nova e as credenciais antigas continuam legíveis.
 3. Regrave as credenciais antigas (`CredentialCryptoService.needsReencrypt` diz quais; não há job de migração ainda:
    cada canal se regrava ao ser reconectado, ou por script pontual revisado). Só depois disso a chave antiga pode sair.
-4. Quando nenhuma credencial precisar de re-cifragem, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
+4. Só remova a chave antiga depois de uma verificação completa de migração: todo armazém do inventário acima lido e sem
+   nenhum valor que ainda dependa dela (`needsReencrypt` falso para todas as linhas; 2FA, tags e estado do WhatsApp
+   decifrando só com a chave nova). Quando isso estiver confirmado, esvazie a `CREDENTIAL_ENCRYPTION_KEY_PREVIOUS` e faça novo deploy.
    Guarde a chave antiga até confirmar que nada falha ao decifrar; um erro "não pôde ser decifrada" nos logs de conexão
    de canal indica uma credencial que ainda dependia dela (recoloque a chave em `PREVIOUS`).
 

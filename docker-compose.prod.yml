@@ -101,6 +101,8 @@ services:
       # Obrigatórias em produção (env.schema.ts): sem elas o backend recusa subir.
       JWT_COOKIE_ENCRYPTION_KEY: ${JWT_COOKIE_ENCRYPTION_KEY}
       LOG_PII_HMAC_KEY: ${LOG_PII_HMAC_KEY}
+      # Cifra das credenciais de canal (obrigatória em produção). A PREVIOUS é opcional, só durante a rotação
+      # (docs/DEPLOY_AWS.md); vazia vale como ausente.
       CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY}
       CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: ${CREDENTIAL_ENCRYPTION_KEY_PREVIOUS:-}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}

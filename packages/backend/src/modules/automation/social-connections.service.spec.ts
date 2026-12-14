@@ -20,7 +20,7 @@ interface PrismaMock {
   salesPostTarget: { count: jest.Mock; updateMany: jest.Mock };
   campaign: { count: jest.Mock; findMany: jest.Mock; update: jest.Mock };
   offerMonitor: { count: jest.Mock };
-  auditLog: { create: jest.Mock };
+  auditLog: { create: jest.Mock; findFirst: jest.Mock };
   $transaction: jest.Mock;
 }
 
@@ -53,7 +53,7 @@ describe('SocialConnectionsService', () => {
         update: jest.fn(),
       },
       offerMonitor: { count: jest.fn().mockResolvedValue(0) },
-      auditLog: { create: jest.fn().mockResolvedValue({}) },
+      auditLog: { create: jest.fn().mockResolvedValue({}), findFirst: jest.fn() },
       // O próprio mock faz o papel do `tx`: operação e auditoria passam pelos mesmos jest.fn.
       $transaction: jest.fn((callback: (tx: unknown) => unknown) => callback(prisma)),
     };
@@ -272,6 +272,91 @@ describe('SocialConnectionsService', () => {
           data: expect.objectContaining({ credential: `enc(${credential})` }),
         }),
       );
+    });
+  });
+
+  describe('viaPlatformBot não vem do cliente (BR-CHAN-019)', () => {
+    const forged = JSON.stringify({ viaPlatformBot: true, chatId: '-100' });
+
+    it('create com viaPlatformBot na credencial: 400 sem gravar', async () => {
+      await expect(
+        service.create('user-1', { platform: 'TELEGRAM', label: 't', credential: forged }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
+    it('update com viaPlatformBot na credencial: 400 sem gravar', async () => {
+      await expect(service.update('user-1', 'c1', { credential: forged })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.socialConnection.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('trocar a credencial de conexão do bot do SIL (chat verificado): 400 sem gravar', async () => {
+      prisma.socialConnection.findFirst.mockResolvedValue({
+        platform: 'TELEGRAM',
+        viaPlatformBot: true,
+      });
+
+      await expect(
+        service.update('user-1', 'c1', { credential: '{"botToken":"x","chatId":"-1"}' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.socialConnection.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('só rótulo ou isActive:false em conexão do bot do SIL continua permitido', async () => {
+      prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+      prisma.socialConnection.findFirst.mockResolvedValue({
+        platform: 'TELEGRAM',
+        viaPlatformBot: true,
+        isActive: true,
+      });
+
+      await service.update('user-1', 'c1', { label: 'novo' });
+      await service.update('user-1', 'c1', { isActive: false });
+
+      expect(prisma.socialConnection.updateMany).toHaveBeenCalledTimes(2);
+    });
+
+    describe('reativar conexão pausada por revogação (bot saiu do chat)', () => {
+      beforeEach(() => {
+        prisma.socialConnection.updateMany.mockResolvedValue({ count: 1 });
+        prisma.socialConnection.findFirst.mockResolvedValue({
+          platform: 'TELEGRAM',
+          viaPlatformBot: true,
+          isActive: false,
+        });
+      });
+
+      it('isActive:true com a última auditoria REVOKED: 400 sem gravar', async () => {
+        prisma.auditLog.findFirst.mockResolvedValue({ action: 'SOCIAL_CONNECTION_REVOKED' });
+
+        await expect(service.update('user-1', 'c1', { isActive: true })).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+        expect(prisma.socialConnection.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('pausa feita pelo usuário (última auditoria UPDATED): reativa', async () => {
+        prisma.auditLog.findFirst.mockResolvedValue({ action: 'SOCIAL_CONNECTION_UPDATED' });
+
+        await service.update('user-1', 'c1', { isActive: true });
+
+        expect(prisma.socialConnection.updateMany).toHaveBeenCalled();
+      });
+
+      it('bot próprio (viaPlatformBot=false) reativa sem consultar a auditoria', async () => {
+        prisma.socialConnection.findFirst.mockResolvedValue({
+          platform: 'TELEGRAM',
+          viaPlatformBot: false,
+          isActive: false,
+        });
+
+        await service.update('user-1', 'c1', { isActive: true });
+
+        expect(prisma.auditLog.findFirst).not.toHaveBeenCalled();
+        expect(prisma.socialConnection.updateMany).toHaveBeenCalled();
+      });
     });
   });
 

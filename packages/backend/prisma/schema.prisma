@@ -1027,8 +1027,13 @@ model SocialConnection {
   channelSignatures ChannelSignature[]
   channelListItems  ChannelListItem[]
   offerMonitors     OfferMonitor[]
+  // Conexão feita pelo bot da plataforma (BR-CHAN-019): a credencial guarda só o chat, o token fica no ambiente.
+  viaPlatformBot    Boolean           @default(false)
+  // Id do chat/canal na plataforma, só quando viaPlatformBot. Único por plataforma: um chat, um dono. Nulo não colide.
+  platformChatId    String?
 
   @@index([userId])
+  @@unique([platform, platformChatId])
 }
 
 model SalesPost {

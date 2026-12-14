@@ -613,7 +613,7 @@ export class CampaignsService {
         id: { in: targets.flatMap((target) => target.connectionId ?? []) },
         userId,
       },
-      select: { id: true, platform: true, credential: true },
+      select: { id: true, platform: true, credential: true, viaPlatformBot: true },
     });
     const byId = new Map(connections.map((connection) => [connection.id, connection]));
 
@@ -676,7 +676,12 @@ export class CampaignsService {
 
   private async sendToChannel(
     userId: string,
-    connection: { id: string; platform: SocialPlatform; credential: string },
+    connection: {
+      id: string;
+      platform: SocialPlatform;
+      credential: string;
+      viaPlatformBot: boolean;
+    },
     message: string,
   ): Promise<SocialPublishResult> {
     try {
@@ -686,7 +691,7 @@ export class CampaignsService {
       return await publisher.publish(
         credential,
         { message },
-        { userId, connectionId: connection.id },
+        { userId, connectionId: connection.id, viaPlatformBot: connection.viaPlatformBot },
       );
     } catch {
       return { success: false, errorMessage: 'Erro inesperado ao publicar' };

@@ -16,14 +16,14 @@ const DOCK_KEYS = ["dashboard", "products", "affiliateLinks", "automations"];
 const itemClass =
   "flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Dock fixo no rodapé (só abaixo de lg): 4 rotas principais + "Mais", que abre a sidebar. */
+/** Dock fixo no rodapé (só abaixo de md, onde a sidebar vira gaveta): 4 rotas principais + "Mais", que abre a sidebar. */
 export function MobileDock() {
   const pathname = usePathname();
   const t = useTranslations("Nav");
   const { setOpenMobile } = useSidebar();
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
       <Dock aria-label={t("mobileNav")}>
         {navigation.filter((item) => DOCK_KEYS.includes(item.key)).map((item) => {
           const active = pathname === item.href;

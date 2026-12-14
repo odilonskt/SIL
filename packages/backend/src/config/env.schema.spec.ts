@@ -19,14 +19,17 @@ const base = {
 
 describe('validateEnv', () => {
   describe('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS', () => {
-    it('vazia vira undefined e curta é recusada', () => {
+    // #989: a PREVIOUS só decifra dado antigo, então aceita a chave legada curta (recusar travaria a subida em
+    // produção durante a rotação). A chave atual continua exigindo 32+ caracteres.
+    it('vazia vira undefined e a chave legada curta é aceita', () => {
       expect(
         validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })
           .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
       ).toBeUndefined();
-      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
-        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
-      );
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBe('curta');
     });
   });
 
@@ -142,16 +145,17 @@ describe('validateEnv', () => {
         validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY: '' }).CREDENTIAL_ENCRYPTION_KEY,
       ).toBe(undefined);
     });
-    it('PREVIOUS é opcional, vazia vale como ausente e curta é recusada', () => {
+    it('PREVIOUS é opcional, vazia vale como ausente e chave legada curta é aceita', () => {
       const ok = { ...prod, CREDENTIAL_ENCRYPTION_KEY: key };
       expect(validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })).toBeDefined();
       expect(
         validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'p'.repeat(32) })
           .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
       ).toBe('p'.repeat(32));
-      expect(() => validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
-        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
-      );
+      expect(
+        validateEnv({ ...ok, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'legacy-secret' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBe('legacy-secret');
     });
   });
 

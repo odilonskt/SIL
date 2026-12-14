@@ -12,6 +12,7 @@ import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,20 +62,24 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
   };
 
   // O badge é só visual: a contagem real vai no nome acessível.
-  let unreadLabel = "Notificações";
-  if (unreadCount > 0) {
-    unreadLabel += `, ${unreadCount} ${unreadCount === 1 ? "não lida" : "não lidas"}`;
-  }
+  const unreadLabel =
+    unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications");
 
   const searchForm = (className: string, inputClassName: string) => (
     <form onSubmit={handleSearch} className={className}>
-      <Search className="absolute start-3 h-4 w-4 text-muted-foreground" />
-      <Input
-        name="search"
-        aria-label="Buscar produtos, feedbacks..."
-        placeholder="Buscar..."
-        className={inputClassName}
-      />
+      {/* A lupa fica presa à caixa (não ao formulário): o padding do formulário no celular a jogava para fora da borda. */}
+      <div className="relative w-full">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          name="search"
+          aria-label={t("searchLabel")}
+          placeholder={t("searchPlaceholder")}
+          className={inputClassName}
+        />
+      </div>
     </form>
   );
 
@@ -99,8 +104,11 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               {searchForm("relative hidden items-center lg:flex", "w-72 ps-10")}
 
-              <LanguageSwitcher />
-              <ThemeToggleButton />
+              {/* Abaixo de sm, idioma e tema vão para o rodapé do menu: o título da tela fica legível no celular. */}
+              <div className="hidden items-center gap-1 sm:flex sm:gap-2">
+                <LanguageSwitcher />
+                <ThemeToggleButton />
+              </div>
 
               <Link
                 href="/notifications"
@@ -130,13 +138,14 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
         <main
           id="conteudo-principal"
           tabIndex={-1}
-          className="flex-1 overflow-y-auto p-gutter pb-24 focus:outline-none lg:pb-0"
+          className="flex-1 overflow-y-auto p-gutter pb-24 focus:outline-none md:pb-gutter"
         >
           <div className="motion-safe:animate-page-in">{children}</div>
         </main>
       </SidebarInset>
       {!sidebar && <MobileDock />}
       {!sidebar && <ChatLauncher />}
+      {!sidebar && <WelcomeTour />}
     </SidebarProvider>
   );
 }

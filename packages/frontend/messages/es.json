@@ -21,7 +21,10 @@
       "offers": "Encontrar ofertas",
       "operation": "Mi operación",
       "account": "Cuenta",
-      "help": "Ayuda"
+      "help": "Ayuda",
+      "start": "Inicio",
+      "automate": "Automatizar",
+      "results": "Resultados"
     },
     "navItems": {
       "dashboard": "Panel",
@@ -36,7 +39,10 @@
       "users": "Usuarios",
       "settings": "Configuración",
       "help": "Ayuda",
-      "channelAnalytics": "Análisis"
+      "channelAnalytics": "Análisis",
+      "tutorial": "Tutorial",
+      "docs": "Documentación",
+      "support": "Soporte"
     },
     "more": "Más",
     "mobileNav": "Principal móvil",
@@ -46,7 +52,11 @@
     "themeLabel": "Tema",
     "themeSystem": "Sistema",
     "themeLight": "Claro",
-    "themeDark": "Oscuro"
+    "themeDark": "Oscuro",
+    "searchLabel": "Buscar productos, comentarios...",
+    "searchPlaceholder": "Buscar...",
+    "notifications": "Notificaciones",
+    "notificationsUnread": "{count, plural, one {Notificaciones, # sin leer} other {Notificaciones, # sin leer}}"
   },
   "Hero": {
     "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
@@ -341,7 +351,12 @@
       "generic": "No se pudo generar la vista previa ahora. Inténtalo de nuevo.",
       "loadFailed": "No se pudieron cargar tus canales, listas y plantillas.",
       "retry": "Intentar de nuevo",
-      "plans": "Ver planes"
+      "plans": "Ver planes",
+      "urlInvalid": "Introduce una dirección completa que empiece por http:// o https://.",
+      "urlTooLong": "El enlace es demasiado largo (máximo 2048 caracteres).",
+      "unprocessable": "No se pudo procesar esta solicitud. Revisa los datos y genera la vista previa de nuevo.",
+      "rateLimited": "Demasiados intentos en poco tiempo. Espera cerca de 1 minuto e inténtalo de nuevo.",
+      "network": "Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo; lo que escribiste sigue aquí."
     },
     "empty": {
       "channelsTitle": "Ningún canal conectado",
@@ -364,13 +379,37 @@
       "chars": "{count} caracteres",
       "imageAlt": "Imagen del producto",
       "another": "Nuevo anuncio",
-      "generated": "{count, plural, one {Vista previa generada para # canal.} other {Vista previa generada para # canales.}}"
+      "generated": "{count, plural, one {Vista previa generada para # canal.} other {Vista previa generada para # canales.}}",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado.",
+      "copyFailed": "No se pudo copiar. Selecciona el enlace y cópialo manualmente."
     },
     "publish": {
       "now": "Publicar ahora",
       "schedule": "Programar",
       "soon": "próximamente",
-      "help": "Publicar y programar aún no están disponibles. El borrador queda guardado para que lo revises."
+      "help": "Publicar envía el anuncio ahora; programar permite elegir día y hora. El borrador queda guardado para revisarlo.",
+      "confirmTitle": "{count, plural, one {¿Publicar en # grupo?} other {¿Publicar en # grupos?}}",
+      "confirmBody": "El anuncio sale ahora en: {channels}. Una vez publicado no se puede deshacer desde aquí.",
+      "confirm": "Publicar",
+      "sending": "Enviando...",
+      "published": "{count, plural, one {Anuncio enviado a publicación en # canal.} other {Anuncio enviado a publicación en # canales.}}",
+      "scheduled": "Programado para {when}.",
+      "seeHistory": "Seguir en Automatizaciones",
+      "scheduleTitle": "{count, plural, one {Programar para # grupo} other {Programar para # grupos}}",
+      "scheduleHint": "Elige una hora entre 1 minuto y 30 días a partir de ahora.",
+      "scheduleLabel": "Fecha y hora (dd/mm/aaaa hh:mm)",
+      "schedulePlaceholder": "dd/mm/aaaa hh:mm",
+      "scheduleConfirm": "Programar",
+      "duplicateConfirm": "Publicar de todos modos",
+      "errors": {
+        "duplicate": "Este producto ya se publicó o programó en ese canal hace poco. Repetirlo puede molestar a quien sigue el grupo.",
+        "cadence": "Ya hay otra publicación muy cercana en este canal. Elige otra hora o inténtalo más tarde.",
+        "cadenceAt": "Ya hay otra publicación muy cercana en este canal. La próxima hora libre es {time}: programa para después.",
+        "generic": "No se pudo publicar ahora. Inténtalo de nuevo en un momento; el borrador sigue guardado.",
+        "scheduleFormat": "Usa el formato dd/mm/aaaa hh:mm, por ejemplo 25/12/2026 18:30.",
+        "scheduleRange": "Elige una hora entre 1 minuto y 30 días a partir de ahora."
+      }
     },
     "lists": {
       "title": "Listas de canales",
@@ -403,6 +442,12 @@
       "renameLabel": "Nuevo nombre de {name}",
       "noItems": "Ningún canal en esta lista.",
       "close": "Cerrar"
+    },
+    "selectAll": "Seleccionar todos",
+    "clearAll": "Borrar selección",
+    "help": {
+      "noTemplates": "Para generar la vista previa, crea una plantilla de texto en Automatizaciones.",
+      "noTargets": "Para generar la vista previa, elige una lista con canales o marca al menos un canal activo."
     }
   },
   "FAQ": {
@@ -865,7 +910,8 @@
     "settings": "Configuración",
     "billing": "Suscripción y pagos",
     "credentials": "Credenciales",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "support": "Soporte"
   },
   "PageDescriptions": {
     "analytics": "De dónde vienen los clics de tus enlaces, por canal, público y horario",
@@ -881,7 +927,32 @@
     "settings": "Gestiona la configuración de tu cuenta",
     "billing": "Gestiona tu plan y consulta tu historial de pagos",
     "credentials": "Gestiona tus claves de API e IDs de afiliado",
-    "users": "Gestiona cuentas, roles y acceso a la plataforma"
+    "users": "Gestiona cuentas, roles y acceso a la plataforma",
+    "support": "Abre tickets, sigue su estado y encuentra el tutorial y la documentación"
+  },
+  "GettingStarted": {
+    "title": "Primeros pasos",
+    "subtitle": "Tres pasos cortos hacia tu primera promoción.",
+    "dismiss": "Descartar",
+    "progress": "{done} de {total} pasos hechos",
+    "done": "Hecho",
+    "error": "No pudimos cargar tus pasos.",
+    "retry": "Intentar de nuevo",
+    "affiliate": {
+      "title": "Configura tu ID de afiliado",
+      "hint": "Agrega tu ID en al menos una tienda para que tus enlaces sean tuyos.",
+      "cta": "Configurar ID"
+    },
+    "channel": {
+      "title": "Conecta un canal",
+      "hint": "Vincula Telegram, Discord o WhatsApp para publicar allí.",
+      "cta": "Conectar canal"
+    },
+    "promotion": {
+      "title": "Pega un enlace y crea tu primera promoción",
+      "hint": "Pega el enlace de un producto y mira el mensaje listo.",
+      "cta": "Crear promoción"
+    }
   },
   "DashboardHome": {
     "greeting": "Hola, {name}",
@@ -1527,6 +1598,145 @@
       "uptime": "Tiempo activo",
       "uptimeValue": "{days}d {hours}h {minutes}min",
       "instanceNote": "El tiempo activo corresponde a la instancia que respondió; con más de una, puede cambiar en cada actualización."
+    }
+  },
+  "PendingPosts": {
+    "title": "Publicaciones pendientes de aprobación",
+    "empty": "No hay publicaciones pendientes de aprobación ahora.",
+    "loadFailed": "Error al cargar las publicaciones pendientes",
+    "actionFailed": "Error al procesar la publicación",
+    "approve": "Aprobar y publicar",
+    "reject": "Rechazar",
+    "approveTitle": "¿Aprobar y publicar esta publicación?",
+    "approveBody": "La publicación sale ahora en: {channels}. Una vez publicada no se puede deshacer desde aquí.",
+    "rejectTitle": "¿Rechazar esta publicación?",
+    "rejectBody": "Esta publicación no se publicará."
+  },
+  "AffiliateLinks": {
+    "heading": "Enlaces de afiliado",
+    "subtitle": "Genera y sigue tus enlaces de afiliado por marketplace",
+    "generate": "Generar enlace",
+    "sessionRequired": "Debes iniciar sesión para ver tus enlaces de afiliado.",
+    "loadFailed": "Error al cargar los enlaces de afiliado",
+    "emptyTitle": "Aún no has generado ningún enlace",
+    "emptyBody": "Pega la dirección de un producto y SIL crea tu enlace de afiliado, con tu cuenta de la tienda.",
+    "emptyCta": "Generar el primer enlace",
+    "clicks": "{count, plural, one {# clic} other {# clics}}",
+    "copy": "Copiar",
+    "copied": "¡Copiado!",
+    "copyFailed": "No se pudo copiar automáticamente: selecciona el enlace de arriba.",
+    "noTagWarning": "Aún no has configurado ningún ID de afiliado. Configúralo abajo antes de generar enlaces.",
+    "totalLinks": "Enlaces generados",
+    "totalClicks": "Clics totales",
+    "dialog": {
+      "title": "Generar enlace de afiliado",
+      "description": "Elige el marketplace y el producto para generar un enlace de afiliado.",
+      "marketplaceLabel": "Marketplace",
+      "marketplaceRequired": "Selecciona un marketplace",
+      "urlLabel": "URL del producto",
+      "urlInvalid": "Introduce una URL válida",
+      "fetch": "Buscar datos",
+      "fetching": "Buscando...",
+      "previewFailed": "No se pudieron obtener los datos del producto",
+      "catalogLabel": "Producto del catálogo (opcional)",
+      "none": "Ninguno",
+      "generate": "Generar enlace",
+      "generating": "Generando...",
+      "createFailed": "Error al generar el enlace de afiliado",
+      "noTag": "Configura un ID de afiliado antes de generar enlaces.",
+      "noTagCta": "Configurar ID de afiliado"
+    }
+  },
+  "Onboarding": {
+    "title": "Primeros pasos",
+    "subtitle": "Sigue este orden para publicar tu primera oferta.",
+    "progress": "{done} de {total} completados",
+    "hide": "Ocultar primeros pasos",
+    "open": "Abrir",
+    "markDone": "Marcar como hecho",
+    "undo": "Deshacer",
+    "doneLabel": "Completado",
+    "autoHint": "Este paso se marca solo cuando el panel encuentra tus datos.",
+    "allDone": "Todo listo: completaste todos los pasos.",
+    "tutorial": "Ver el tutorial completo",
+    "steps": {
+      "credentials": {
+        "title": "Registra tu ID de afiliado",
+        "description": "En Configuración → Credenciales, informa el ID o las claves de cada tienda que promocionas."
+      },
+      "link": {
+        "title": "Genera tu primer enlace de afiliado",
+        "description": "En Enlaces de afiliado, pega la dirección del producto y genera el enlace con la integración oficial de la tienda."
+      },
+      "channel": {
+        "title": "Conecta un canal",
+        "description": "En Automatizaciones, conecta el Telegram o el Discord donde se publicarán las ofertas."
+      },
+      "compose": {
+        "title": "Arma el anuncio",
+        "description": "En Componer, pega el enlace del producto, elige la plantilla de texto y mira la vista previa de cada canal."
+      },
+      "automation": {
+        "title": "Crea una automatización",
+        "description": "Define qué publicar, en qué canal y con qué frecuencia, dentro del límite de tu plan."
+      },
+      "clicks": {
+        "title": "Sigue los clics",
+        "description": "Mira en Informes y Análisis cuántos clics recibió cada enlace."
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "¿Cómo podemos ayudarte?",
+    "intro": "Aprende a usar SIL con el tutorial, consulta la documentación o habla con soporte abriendo un ticket.",
+    "linksLabel": "Atajos de ayuda",
+    "tutorial": {
+      "title": "Tutorial",
+      "description": "Del registro al primer clic, paso a paso."
+    },
+    "docs": {
+      "title": "Documentación",
+      "description": "Guías de cada parte de la plataforma."
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "description": "Respuestas rápidas a las dudas más comunes."
+    },
+    "helpCenter": {
+      "title": "Centro de ayuda",
+      "description": "Busca por tema: integraciones, cobros, automatizaciones y cuenta."
+    }
+  },
+  "WelcomeTour": {
+    "progress": "Paso {current} de {total}",
+    "skip": "Saltar tutorial",
+    "close": "Cerrar y saltar el tutorial",
+    "back": "Volver",
+    "next": "Siguiente",
+    "start": "Empezar a usar",
+    "helpHint": "Para verlo de nuevo: Ayuda → Soporte → Ver la presentación de nuevo.",
+    "replay": "Ver la presentación de nuevo",
+    "steps": {
+      "welcome": {
+        "title": "Te damos la bienvenida a SIL",
+        "body": "SIL genera tus enlaces de afiliado con las integraciones oficiales de las tiendas, publica las ofertas en los canales que conectes y muestra los clics de cada enlace. En menos de un minuto verás cómo funciona."
+      },
+      "menu": {
+        "title": "El menú sigue el orden del trabajo",
+        "body": "Inicio muestra el resumen. Después vienen Encontrar ofertas, Promocionar, Automatizar y Resultados. En Ayuda están el tutorial, la documentación y el soporte."
+      },
+      "link": {
+        "title": "1. Genera tu enlace de afiliado",
+        "body": "En Configuración → Credenciales, registra tu ID de afiliado de cada tienda. Luego, en Enlaces de afiliado, pega la dirección del producto y genera el enlace."
+      },
+      "publish": {
+        "title": "2. Publica en tus canales",
+        "body": "En Automatizaciones, conecta Telegram o Discord y crea una plantilla de texto. En Componer ves la vista previa del anuncio, y la campaña publica en el intervalo que elijas, dentro del límite del plan."
+      },
+      "results": {
+        "title": "3. Sigue los resultados",
+        "body": "Informes y Análisis muestran los clics de cada enlace, por canal y horario. En el Panel, Primeros pasos indica lo que falta. SIL no promete ventas: las comisiones quedan en el panel de la propia tienda."
+      }
     }
   }
 }

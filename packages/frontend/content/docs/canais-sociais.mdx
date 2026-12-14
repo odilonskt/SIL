@@ -8,3 +8,18 @@ Cada canal é conectado uma vez em **Automações → Canais**, com as credencia
 O Postiz é um agregador: uma vez conectado (um Integration ID por rede), ele publica em qualquer rede que você já tenha ligado na conta Postiz — LinkedIn, Facebook, YouTube, Reddit, Pinterest, Threads, Bluesky, Mastodon e outras — sem precisar de uma integração dedicada pra cada uma.
 
 O Notion não é uma rede social: conectá-lo cria uma página nova (dentro da página que você compartilhar com a integração) a cada publicação, útil pra manter um registro do que foi divulgado.
+
+## WhatsApp
+
+<Tabs items={["Envio assistido", "Grupos (QR Code)"]}>
+  <Tab value="Envio assistido">
+    A plataforma monta o texto e abre o WhatsApp com a mensagem pronta (link `wa.me`); quem envia é você. Não pede credencial nem usa automação não oficial.
+  </Tab>
+  <Tab value="Grupos (QR Code)">
+    Publicação em grupos pelo seu próprio número, conectado por QR Code em **Bots → WhatsApp**. É um caminho **não oficial**: só funciona depois que você aceita o termo de risco, com o bot como administrador de um grupo em que só administradores enviam mensagens, e dentro de limites de envio que protegem o seu número.
+  </Tab>
+</Tabs>
+
+<Callout type="warn" title="Risco dos grupos por QR Code">
+  O WhatsApp pode restringir ou banir números que usam conexões não oficiais. Use um número que você aceita arriscar e respeite os limites mostrados na tela.
+</Callout>

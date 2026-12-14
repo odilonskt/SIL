@@ -113,7 +113,12 @@ describe('CampaignsService', () => {
         // Dono das conexões pedidas e, no envio, a credencial cifrada de cada uma.
         findMany: jest.fn((args: { where: { id: { in: string[] } } }) =>
           Promise.resolve(
-            args.where.id.in.map((id) => ({ id, platform: 'TELEGRAM', credential: 'enc' })),
+            args.where.id.in.map((id) => ({
+              id,
+              platform: 'TELEGRAM',
+              credential: 'enc',
+              viaPlatformBot: true,
+            })),
           ),
         ),
       },
@@ -1338,7 +1343,7 @@ describe('CampaignsService', () => {
 
         expect(prisma.socialConnection.findMany).toHaveBeenCalledWith({
           where: { id: { in: ['conn-1'] }, userId: 'user-1' },
-          select: { id: true, platform: true, credential: true },
+          select: { id: true, platform: true, credential: true, viaPlatformBot: true },
         });
         expect(credentialCrypto.decrypt).toHaveBeenCalledWith('enc');
         expect(publisherRegistry.resolve).toHaveBeenCalledWith('TELEGRAM');
@@ -1346,7 +1351,7 @@ describe('CampaignsService', () => {
         expect(publisher.publish).toHaveBeenCalledWith(
           'decrypted',
           { message: expect.any(String) },
-          { userId: 'user-1', connectionId: 'conn-1' },
+          { userId: 'user-1', connectionId: 'conn-1', viaPlatformBot: true },
         );
       });
 
