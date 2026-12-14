@@ -12,6 +12,7 @@ import {
   chatSourceSchema,
   chatStreamEventSchema,
   FUNNEL_STAGES,
+  QUOTA_ERROR_CODE,
 } from "./contract";
 import { chatReducer, initialChatState, type ChatState } from "./reducer";
 
@@ -47,6 +48,14 @@ describe("chatReducer", () => {
 
   it("pensando depois de enviar", () => {
     expect(sent.status).toBe("thinking");
+  });
+
+  it("erro de cota solta o bloqueio quando a cota relida tem espaço, e só então", () => {
+    const blocked = chatReducer(sent, { type: "failed", code: QUOTA_ERROR_CODE });
+    const still = chatReducer(blocked, { type: "quota", quota: { limit: 10, used: 10 } });
+    expect(still.errorCode).toBe(QUOTA_ERROR_CODE);
+    const freed = chatReducer(blocked, { type: "quota", quota: { limit: 10, used: 0 } });
+    expect(freed).toMatchObject({ errorCode: null, status: "idle" });
   });
 
   it("junta o stream: passos, texto, ação proposta, fim e cota", () => {
@@ -157,9 +166,19 @@ describe("httpClient (endpoints reais do backend)", () => {
     expect(await first()).toMatchObject({ type: "error", code: "CHAT_QUOTA_EXCEEDED" });
   });
 
-  it("429 CHAT_BUDGET_EXHAUSTED também é cota, não espera", async () => {
+  it("429 CHAT_BUDGET_EXHAUSTED é erro próprio (orçamento global), não cota da pessoa nem espera", async () => {
     fetchMock.mockResolvedValue(res(429, { statusCode: 429, code: "CHAT_BUDGET_EXHAUSTED" }));
-    expect(await first()).toMatchObject({ type: "error" });
+    expect(await first()).toMatchObject({ type: "error", code: "CHAT_BUDGET_EXHAUSTED" });
+  });
+
+  it("403 CHAT_MONTHLY_QUOTA (cota mensal do plano) vira erro de cota", async () => {
+    fetchMock.mockResolvedValue(res(403, { statusCode: 403, code: "CHAT_MONTHLY_QUOTA" }));
+    expect(await first()).toMatchObject({ type: "error", code: QUOTA_ERROR_CODE });
+  });
+
+  it("GET /chatbot/state com falha rejeita (falha não é cota liberada)", async () => {
+    fetchMock.mockResolvedValue(res(500, {}));
+    await expect(httpClient.state()).rejects.toThrow("state_failed");
   });
 
   it("guarda a conversa do cabeçalho e manda na próxima mensagem; reset começa outra", async () => {

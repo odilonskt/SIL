@@ -26,7 +26,10 @@ export const CHAT_CONFIRM_URL = `${CHAT_BASE}/actions`;
 /** Cabeçalho em que o backend devolve a conversa da execução (o histórico continua nas próximas mensagens). */
 export const CONVERSATION_HEADER = "X-Chat-Conversation-Id";
 /** Erros do backend que significam cota ou orçamento do chat esgotado (chat-errors.ts). */
-const QUOTA_CODES = new Set([QUOTA_ERROR_CODE, "CHAT_BUDGET_EXHAUSTED"]);
+/** Cota da própria pessoa (diária técnica e mensal do plano): some quando a cota renova ou o plano muda. */
+const QUOTA_CODES = new Set([QUOTA_ERROR_CODE, "CHAT_MONTHLY_QUOTA"]);
+/** Orçamento global do dia: não é da pessoa, o GET /state não diz quando volta; vira erro comum com "tentar de novo". */
+export const BUDGET_ERROR_CODE = "CHAT_BUDGET_EXHAUSTED";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Demo local: só liga com NEXT_PUBLIC_CHAT_MODE=demo (desligado por padrão, nunca em produção). */
@@ -161,6 +164,10 @@ export const httpClient: ChatClient = {
         yield { type: "error", code: QUOTA_ERROR_CODE, message: "quota" };
         return;
       }
+      if (body.code === BUDGET_ERROR_CODE) {
+        yield { type: "error", code: BUDGET_ERROR_CODE, message: "budget" };
+        return;
+      }
       const header = Number(res.headers.get("Retry-After"));
       const seconds = [header, body.retryAfter].find((n) => Number.isFinite(n) && (n ?? 0) > 0);
       yield { type: "retry_after", seconds: seconds ?? 30 };
@@ -168,6 +175,11 @@ export const httpClient: ChatClient = {
     }
     if (!res.ok || !res.body) {
       const { code } = await errorBody(res);
+      // A cota mensal do plano responde 403 (não 429): mesmo tratamento da cota esgotada.
+      if (code && QUOTA_CODES.has(code)) {
+        yield { type: "error", code: QUOTA_ERROR_CODE, message: "quota" };
+        return;
+      }
       if (code === "CHAT_CONVERSATION_NOT_FOUND") {
         conversationId = null; // conversa apagada ou expirada: a próxima mensagem abre outra
       }
@@ -187,7 +199,8 @@ export const httpClient: ChatClient = {
   async state() {
     const res = await fetch(CHAT_STATE_URL, { credentials: "include" });
     if (!res.ok) {
-      return { quota: null, access: null };
+      // Falha não é "cota liberada": quem chama mantém o estado que já tinha.
+      throw new Error("state_failed");
     }
     const json = (await res.json()) as { quota?: unknown; trial?: unknown; upgrade?: unknown };
     const quota = chatQuotaSchema.safeParse(json.quota);
