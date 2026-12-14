@@ -7,8 +7,16 @@ import { isLocalEnv } from './node-env';
  * uma CSP própria e mais larga, e apenas na rota `/docs` (Swagger UI). `NODE_ENV` ausente, `staging` ou qualquer
  * valor inesperado cai no caso fechado, sem `/docs`.
  */
+// `base-uri` e `form-action` não herdam de `default-src`: ficam explícitos (alerta #20 do code scanning).
+export const API_CSP_DIRECTIVES = {
+  defaultSrc: ["'none'"],
+  baseUri: ["'none'"],
+  formAction: ["'none'"],
+  frameAncestors: ["'none'"],
+};
+
 const apiHelmet = helmet({
-  contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+  contentSecurityPolicy: { useDefaults: false, directives: API_CSP_DIRECTIVES },
 });
 
 // Swagger UI: scripts e estilos do próprio servidor (estilo inline do tema), imagens `data:`. Sem
@@ -24,7 +32,8 @@ const docsHelmet = helmet({
       fontSrc: ["'self'", 'data:'],
       connectSrc: ["'self'"],
       objectSrc: ["'none'"],
-      baseUri: ["'self'"],
+      baseUri: ["'none'"],
+      formAction: ["'self'"],
       frameAncestors: ["'none'"],
     },
   },

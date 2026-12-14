@@ -11,12 +11,12 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 | Status | Quantidade |
 |---|---|
 | implementada | 82 |
-| parcial | 48 |
-| ausente | 31 |
+| parcial | 49 |
+| ausente | 30 |
 | contraditória | 16 |
 | **Total** | **177** |
 
-Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -67,7 +67,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-MKT-004 | Um ID de afiliado por usuário e loja, cifrado | implementada | `marketplace/marketplace-tags.service.ts:6-47` | P1 | |
 | BR-MKT-005 | Validação do ID de afiliado | parcial | `marketplace/dto/set-marketplace-tag.dto.ts:5-10` | P2 | |
 | BR-MKT-006 | Prévia de produto com plano, cota e timeout | parcial | `marketplace/marketplace-preview.controller.ts:11-14` | P1 | sim |
-| BR-MKT-007 | Timeout em chamadas de loja | ausente | `modules/marketplace/` | P1 | sim |
+| BR-MKT-007 | Timeout em chamadas de loja | parcial | `marketplace/awin/awin-link-builder.service.ts`; `marketplace/providers/aliexpress.provider.ts`; `marketplace/providers/ebay.provider.ts` | P2 | sim |
 | BR-MKT-008 | Catálogo compartilhado e curado pelo ADMIN | implementada | `products/products.service.ts:46,351-360` | P1 | |
 | BR-MKT-009 | Sugestão de produto pelo usuário | implementada | `products/products.service.ts:79-99` | P2 | |
 | BR-MKT-010 | Só produto aprovado é visível | implementada | `products/products.service.ts:104,175` | P1 | |
@@ -377,6 +377,12 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-013 | Flag `CHATBOT_ENABLED` e logs sem conteúdo | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
 | BR-CHAT-014 | Pesquisa de produto oficial e tendências só do usuário | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
 | BR-CHAT-015 | Resultado externo é dado; resposta com fonte do servidor | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
+| BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
+| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | implementada no backend (elegibilidade por plano aberta) | `modules/chatbot/trial/` | P3 | |
+| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | implementada no backend; front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
 
 ## Canvas ([CANVAS.md](CANVAS.md))
 

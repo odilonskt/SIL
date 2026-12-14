@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { APP_FILTER, HttpAdapterHost } from '@nestjs/core';
 import { Prisma } from '../../../../generated/prisma/client';
+import { EgressBlockedError } from '../http/egress-guard';
 
 /**
  * Filtro global de exceções (#224, #86).
@@ -31,6 +32,7 @@ export const PRISMA_FOREIGN_KEY_DELETE_MESSAGE =
 export const PRISMA_FOREIGN_KEY_NEUTRAL_MESSAGE = 'Operação inválida: há registros relacionados';
 export const PRISMA_NOT_FOUND_MESSAGE = 'Registro não encontrado';
 export const INTERNAL_ERROR_MESSAGE = 'Erro interno do servidor';
+export const EGRESS_BLOCKED_MESSAGE = 'Endereço de destino não permitido';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
@@ -121,6 +123,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     // Erro de domínio já escolhido por quem lançou: status e corpo intactos.
     if (exception instanceof HttpException) {
       return { status: exception.getStatus(), body: this.httpExceptionBody(exception) };
+    }
+
+    // Barreira de SSRF (#808): o motivo (host, IP, regra) fica só no log; o cliente recebe um 400 genérico.
+    if (exception instanceof EgressBlockedError) {
+      return { status: 400, body: { statusCode: 400, message: EGRESS_BLOCKED_MESSAGE } };
     }
 
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {

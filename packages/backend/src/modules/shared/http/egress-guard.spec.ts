@@ -79,6 +79,14 @@ describe('egress-guard (#28)', () => {
   it('isBlockedAddress: público passa, faixas internas não', () => {
     expect(isBlockedAddress('8.8.8.8')).toBe(false);
     expect(isBlockedAddress('2606:4700:4700::1111')).toBe(false);
+    // 6to4 (2002::/16) e Teredo (2001::/32) embutem IPv4 arbitrário (inclusive interno).
+    for (const ip of [
+      '2002:7f00:1::1',
+      '2002:a9fe:a9fe::1',
+      '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+    ]) {
+      expect(isBlockedAddress(ip)).toBe(true);
+    }
     for (const ip of ['0.0.0.0', '100.64.0.1', '172.31.255.255', '224.0.0.1', 'fe80::1', '::']) {
       expect(isBlockedAddress(ip)).toBe(true);
     }

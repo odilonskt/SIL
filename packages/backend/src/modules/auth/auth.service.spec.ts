@@ -131,6 +131,88 @@ describe('AuthService', () => {
       expect(prisma.session.create).not.toHaveBeenCalled();
     });
 
+    describe('trava por erros de senha (e-mail + IP)', () => {
+      const ATTACKER = { ip: '198.51.100.7' };
+      const VICTIM = { ip: '203.0.113.9' };
+      const store = new Map<string, number>();
+
+      beforeEach(() => {
+        store.clear();
+        redis.getCounter.mockImplementation(async (k: string) => store.get(k) ?? 0);
+        redis.incrementCounter.mockImplementation(async (k: string) => {
+          store.set(k, (store.get(k) ?? 0) + 1);
+          return store.get(k);
+        });
+        redis.deleteKeys.mockImplementation(async (...ks: string[]) =>
+          ks.forEach((k) => store.delete(k)),
+        );
+      });
+
+      it('um IP que erra a senha 10 vezes é bloqueado, mas a vítima em outro IP ainda entra', async () => {
+        const passwordHash = await hashPassword('senha-correta');
+        prisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          email: 'user@example.com',
+          password: passwordHash,
+          emailVerifiedAt: new Date(),
+          role: 'USER',
+          name: 'User',
+        });
+        const wrong = { email: 'user@example.com', password: 'senha-errada' };
+        for (let i = 0; i < 10; i++) {
+          await expect(service.login(wrong, ATTACKER)).rejects.toThrow(UnauthorizedException);
+        }
+        // 11ª tentativa do atacante: travada antes de consultar o usuário
+        prisma.user.findUnique.mockClear();
+        await expect(service.login(wrong, ATTACKER)).rejects.toMatchObject({ status: 429 });
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        // mesmo com a senha certa o atacante segue travado; a vítima (outro IP) entra normalmente
+        await expect(
+          service.login({ email: 'user@example.com', password: 'senha-correta' }, ATTACKER),
+        ).rejects.toMatchObject({ status: 429 });
+        const ok = await service.login(
+          { email: 'user@example.com', password: 'senha-correta' },
+          VICTIM,
+        );
+        expect(ok).toHaveProperty('access_token');
+      });
+
+      it('e-mail inexistente e senha errada gastam o mesmo contador e dão a mesma resposta (sem enumeração)', async () => {
+        prisma.user.findUnique.mockResolvedValue(null);
+        await expect(
+          service.login({ email: 'ghost@example.com', password: 'x' }, ATTACKER),
+        ).rejects.toMatchObject({ message: 'Credenciais inválidas' });
+        // dois contadores (e-mail+IP e o teto só por e-mail), nenhum com e-mail ou IP em claro
+        const keys = [...store.keys()];
+        expect(keys).toHaveLength(2);
+        keys.forEach((k) => expect(k).not.toMatch(/ghost|198\.51/));
+        expect(keys.some((k) => k.split(':').length === 3)).toBe(true); // chave antiga (só e-mail) preservada
+      });
+
+      it('teto só por e-mail (ataque distribuído) trava qualquer IP e sucesso zera os dois contadores', async () => {
+        const passwordHash = await hashPassword('senha-correta');
+        prisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          email: 'user@example.com',
+          password: passwordHash,
+          emailVerifiedAt: new Date(),
+          role: 'USER',
+          name: 'User',
+        });
+        await service
+          .login({ email: 'user@example.com', password: 'senha-errada' }, VICTIM)
+          .catch(() => undefined);
+        const [legacyKey] = [...store.keys()].filter((k) => k.split(':').length === 3);
+        store.set(legacyKey, 50);
+        await expect(
+          service.login({ email: 'user@example.com', password: 'senha-correta' }, VICTIM),
+        ).rejects.toMatchObject({ status: 429 });
+        store.set(legacyKey, 3);
+        await service.login({ email: 'user@example.com', password: 'senha-correta' }, VICTIM);
+        expect([...store.keys()]).toHaveLength(0);
+      });
+    });
+
     it('nunca retorna o hash de senha nem o segredo de 2FA no resultado de um login válido', async () => {
       const passwordHash = await hashPassword('senha-correta');
       prisma.user.findUnique.mockResolvedValue({
@@ -405,6 +487,113 @@ describe('AuthService', () => {
 
       await service.completeTwoFactorLogin('signed.jwt.token', '123456');
       expect(redis.release).not.toHaveBeenCalled();
+    });
+
+    describe('limite de tentativas do código (#809)', () => {
+      const verifiedUser = () => ({
+        id: 'user-1',
+        email: 'user@example.com',
+        password: 'x',
+        emailVerifiedAt: new Date(),
+        role: 'USER',
+        name: 'User',
+      });
+
+      it('conta a tentativa por conta + IP (hash do IP, nunca em claro)', async () => {
+        twoFactorService.verifyCode.mockResolvedValue(false);
+
+        await expect(service.completeTwoFactorLogin('t', '000000')).rejects.toThrow(
+          UnauthorizedException,
+        );
+        const keys = redis.incrementCounter.mock.calls.map(([k]) => k as string);
+        expect(keys).toContain('auth:2fa-failures:user-1');
+        expect(keys.some((k) => /^auth:2fa-failures:user-1:[0-9a-f]{64}$/.test(k))).toBe(true);
+        expect(keys.join('')).not.toContain('unknown');
+      });
+
+      // Redis em memória só para estes testes: INCR com contador real e DEL.
+      const statefulCounters = () => {
+        const counts = new Map<string, number>();
+        redis.incrementCounter.mockImplementation(async (k: string) => {
+          counts.set(k, (counts.get(k) ?? 0) + 1);
+          return counts.get(k);
+        });
+        redis.deleteKeys.mockImplementation(async (...ks: string[]) => {
+          ks.forEach((k) => counts.delete(k));
+        });
+        return counts;
+      };
+
+      it('bloqueia com 429 o IP que passou de 10 tentativas, sem conferir o código', async () => {
+        redis.incrementCounter.mockImplementation(async (k: string) =>
+          k === 'auth:2fa-failures:user-1' ? 1 : 11,
+        );
+
+        await expect(
+          service.completeTwoFactorLogin('t', '123456', { ip: '1.1.1.1' }),
+        ).rejects.toMatchObject({ status: 429 });
+        expect(twoFactorService.verifyCode).not.toHaveBeenCalled();
+      });
+
+      it('bloqueia com 429 qualquer IP quando o teto por conta (50) estoura', async () => {
+        redis.incrementCounter.mockImplementation(async (k: string) =>
+          k === 'auth:2fa-failures:user-1' ? 51 : 1,
+        );
+
+        await expect(
+          service.completeTwoFactorLogin('t', '123456', { ip: '9.9.9.9' }),
+        ).rejects.toMatchObject({ status: 429 });
+        expect(twoFactorService.verifyCode).not.toHaveBeenCalled();
+      });
+
+      it('IP atacante bloqueado não impede a vítima, em outro IP, de entrar', async () => {
+        statefulCounters();
+        twoFactorService.verifyCode.mockImplementation(
+          async (_u: string, code: string) => code === '123456',
+        );
+        prisma.user.findUnique.mockResolvedValue(verifiedUser());
+        const attacker = { ip: '6.6.6.6' };
+
+        for (let i = 0; i < 10; i++) {
+          await expect(service.completeTwoFactorLogin('t', '000000', attacker)).rejects.toThrow(
+            UnauthorizedException,
+          );
+        }
+        await expect(service.completeTwoFactorLogin('t', '000000', attacker)).rejects.toMatchObject(
+          {
+            status: 429,
+          },
+        );
+
+        const result = await service.completeTwoFactorLogin('t', '123456', { ip: '2.2.2.2' });
+        expect('access_token' in result).toBe(true);
+      });
+
+      it('rajada paralela de códigos errados não confere mais do que o limite', async () => {
+        statefulCounters();
+        twoFactorService.verifyCode.mockResolvedValue(false);
+
+        const results = await Promise.allSettled(
+          Array.from({ length: 30 }, () =>
+            service.completeTwoFactorLogin('t', '000000', { ip: '6.6.6.6' }),
+          ),
+        );
+
+        expect(twoFactorService.verifyCode).toHaveBeenCalledTimes(10);
+        expect(
+          results.filter((r) => r.status === 'rejected' && r.reason.status === 429),
+        ).toHaveLength(20);
+      });
+
+      it('sucesso zera os dois contadores', async () => {
+        const counts = statefulCounters();
+        twoFactorService.verifyCode.mockResolvedValue(true);
+        prisma.user.findUnique.mockResolvedValue(verifiedUser());
+
+        await service.completeTwoFactorLogin('t', '123456', { ip: '2.2.2.2' });
+
+        expect(counts.size).toBe(0);
+      });
     });
   });
 

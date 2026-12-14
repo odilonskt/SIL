@@ -69,7 +69,8 @@ function MarketplaceKeyForm({ marketplace, onSaved }: Readonly<MarketplaceKeyFor
     const secretField = ownFields?.find((f) => f.secret);
     let mask: string | null = null;
     if (secretField) {
-      mask = maskSecret(ownValues[secretField.key] ?? "");
+      // Segredo opcional em branco (Mercado Livre sem app): não há o que mascarar.
+      mask = ownValues[secretField.key]?.trim() ? maskSecret(ownValues[secretField.key]) : null;
     } else if (isAwin) {
       mask = maskSecret(awinApiToken);
     }
