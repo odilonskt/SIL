@@ -1706,5 +1706,37 @@
       "title": "Help center",
       "description": "Search by topic: integrations, billing, automations and account."
     }
+  },
+  "WelcomeTour": {
+    "progress": "Step {current} of {total}",
+    "skip": "Skip tutorial",
+    "close": "Close and skip the tutorial",
+    "back": "Back",
+    "next": "Next",
+    "start": "Start using SIL",
+    "helpHint": "To see it again: Help → Support → Replay the introduction.",
+    "replay": "Replay the introduction",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to SIL",
+        "body": "SIL creates your affiliate links through the stores' official integrations, publishes offers to the channels you connect and shows the clicks on each link. It takes less than a minute to see how it works."
+      },
+      "menu": {
+        "title": "The menu follows your workflow",
+        "body": "Start shows the summary. Then come Find offers, Promote, Automate and Results. Help has the tutorial, the documentation and support."
+      },
+      "link": {
+        "title": "1. Create your affiliate link",
+        "body": "In Settings → Credentials, add your affiliate ID for each store. Then, in Affiliate links, paste the product address and create the link."
+      },
+      "publish": {
+        "title": "2. Publish to your channels",
+        "body": "In Automations, connect Telegram or Discord and create a text template. Compose shows a preview of the post, and the campaign publishes at the interval you choose, within your plan's limit."
+      },
+      "results": {
+        "title": "3. Track the results",
+        "body": "Reports and Analytics show the clicks on each link, by channel and time. On the Dashboard, Getting started shows what is left to do. SIL does not promise sales: commissions stay in the store's own dashboard."
+      }
+    }
   }
 }

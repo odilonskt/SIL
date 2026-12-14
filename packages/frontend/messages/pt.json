@@ -1706,5 +1706,37 @@
       "title": "Central de ajuda",
       "description": "Busque por assunto: integrações, cobrança, automações e conta."
     }
+  },
+  "WelcomeTour": {
+    "progress": "Passo {current} de {total}",
+    "skip": "Pular tutorial",
+    "close": "Fechar e pular o tutorial",
+    "back": "Voltar",
+    "next": "Próximo",
+    "start": "Começar a usar",
+    "helpHint": "Para rever depois: Ajuda → Suporte → Rever a apresentação.",
+    "replay": "Rever a apresentação",
+    "steps": {
+      "welcome": {
+        "title": "Boas-vindas ao SIL",
+        "body": "O SIL gera seus links de afiliado pelas integrações oficiais das lojas, publica as ofertas nos canais que você conectar e mostra os cliques de cada link. Leva menos de um minuto para ver como funciona."
+      },
+      "menu": {
+        "title": "O menu segue a ordem do trabalho",
+        "body": "Início mostra o resumo. Depois vêm Encontrar ofertas, Divulgar, Automatizar e Resultados. Em Ajuda ficam o tutorial, a documentação e o suporte."
+      },
+      "link": {
+        "title": "1. Gere seu link de afiliado",
+        "body": "Em Configurações → Credenciais, cadastre seu ID de afiliado de cada loja. Depois, em Links de afiliado, cole o endereço do produto e gere o link."
+      },
+      "publish": {
+        "title": "2. Publique nos seus canais",
+        "body": "Em Automações, conecte o Telegram ou o Discord e crie um modelo de texto. Em Compor você vê a prévia do anúncio, e a campanha publica no intervalo que você escolher, dentro do limite do plano."
+      },
+      "results": {
+        "title": "3. Acompanhe os resultados",
+        "body": "Relatórios e Análises mostram os cliques de cada link, por canal e horário. No Painel, os Primeiros passos indicam o que falta fazer. O SIL não promete vendas: as comissões ficam no painel da própria loja."
+      }
+    }
   }
 }

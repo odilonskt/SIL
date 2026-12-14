@@ -5,13 +5,16 @@ import {
   GraduationCap,
   LifeBuoy,
   MessageCircleQuestion,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { openWelcomeTour } from "@/components/onboarding/welcome-tour";
 import { HelpForm } from "@/components/support/help-form";
+import { Button } from "@/components/ui/button";
 
 type ShortcutKey = "tutorial" | "docs" | "faq" | "helpCenter";
 
@@ -26,6 +29,7 @@ const SHORTCUTS: readonly { key: ShortcutKey; href: string; icon: LucideIcon }[]
 export default function SupportPage() {
   const tTitle = useTranslations("PageTitles");
   const t = useTranslations("SupportPage");
+  const tTour = useTranslations("WelcomeTour");
 
   return (
     <DashboardShell title={tTitle("support")}>
@@ -33,6 +37,10 @@ export default function SupportPage() {
         <header>
           <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("heading")}</h2>
           <p className="mt-2 max-w-prose text-muted-foreground">{t("intro")}</p>
+          <Button type="button" variant="outline" className="mt-4" onClick={openWelcomeTour}>
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            {tTour("replay")}
+          </Button>
         </header>
 
         <nav aria-label={t("linksLabel")} className="mt-8">
