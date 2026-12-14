@@ -15,6 +15,7 @@ import type { ChatStreamEvent } from './contract';
 import { ChatActionsService } from './actions/chat-actions.service';
 import { ChatbotController } from './chatbot.controller';
 import { ChatbotEnabledGuard } from './chatbot-enabled.guard';
+import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { ChatbotService, type ChatRunHandle } from './chatbot.service';
 
 const USER = '11111111-1111-4111-8111-111111111111';
@@ -36,7 +37,15 @@ async function* events(list: ChatStreamEvent[]): AsyncGenerator<ChatStreamEvent>
   for (const e of list) yield e;
 }
 
-async function setup(enabled: boolean) {
+async function setup(
+  enabled: boolean,
+  usage: { used: number; limit: number | null } = { used: 1, limit: 3 },
+) {
+  const planAccess = {
+    getChatUsage: jest
+      .fn()
+      .mockResolvedValue({ ...usage, resetsAt: new Date('2027-01-01T00:00:00Z') }),
+  };
   const service = {
     startRun: jest.fn(),
     listConversations: jest.fn().mockResolvedValue({ items: [] }),
@@ -49,6 +58,7 @@ async function setup(enabled: boolean) {
     providers: [
       { provide: ChatbotService, useValue: service },
       { provide: ChatActionsService, useValue: actions },
+      { provide: PlanAccessService, useValue: planAccess },
       ChatbotEnabledGuard,
       { provide: ConfigService, useValue: { get: () => enabled } },
       { provide: APP_GUARD, useClass: FakeAuthGuard },
@@ -71,10 +81,35 @@ describe('ChatbotController', () => {
     app = undefined;
   });
 
+  describe('GET /chatbot/state', () => {
+    it('devolve a cota mensal do usuário da sessão e o link de planos', async () => {
+      const ctx = await setup(true);
+      app = ctx.app;
+      const res = await request(app.getHttpServer()).get('/chatbot/state').set(auth);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        quota: { limit: 3, used: 1, resetsAt: '2027-01-01T00:00:00.000Z' },
+        upgrade: { planName: null, href: '/precos' },
+      });
+    });
+    it('plano ilimitado: quota nula', async () => {
+      const ctx = await setup(true, { used: 5, limit: null });
+      app = ctx.app;
+      const res = await request(app.getHttpServer()).get('/chatbot/state').set(auth);
+      expect(res.body.quota).toBeNull();
+    });
+    it('sem login: 401', async () => {
+      const ctx = await setup(true);
+      app = ctx.app;
+      expect((await request(app.getHttpServer()).get('/chatbot/state')).status).toBe(401);
+    });
+  });
+
   describe('flag desligada', () => {
     it.each([
       ['post', '/chatbot/messages'],
       ['get', '/chatbot/conversations'],
+      ['get', '/chatbot/state'],
       ['get', `/chatbot/conversations/${CONV}/messages`],
       ['get', `/chatbot/actions/${CONV}`],
       ['post', `/chatbot/actions/${CONV}/confirm`],

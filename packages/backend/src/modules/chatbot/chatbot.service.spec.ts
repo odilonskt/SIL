@@ -212,6 +212,14 @@ describe('ChatbotService.startRun', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
+  it('estorno que falha não deixa a trava presa: o erro original some, a trava é liberada', async () => {
+    const { service, repo, refund, release } = build();
+    repo.addUserMessage.mockRejectedValue(new Error('db'));
+    refund.mockRejectedValueOnce(new Error('estorno'));
+    await expect(service.startRun(USER, dto('oi', CONV), signal())).rejects.toThrow('estorno');
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
   it('histórico vem só do banco (últimas N, escopo userId) e alterna os papéis', async () => {
     const { service, repo, inputs } = build(undefined, { CHAT_MAX_HISTORY_MESSAGES: 4 });
     repo.lastMessages.mockResolvedValue([

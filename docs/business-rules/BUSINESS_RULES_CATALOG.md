@@ -379,7 +379,7 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
 | BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (transporte SSE: #855) | P3 | sim |
 | BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
-| BR-CHAT-008 | Cota mensal de chat por plano, renova dia 1 (valores no seed) | implementada (ligação ao guard no PR3) | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:776` (`assertCanChatThisMonth`), `:790` (`reserveChatMessage`); teste `plan-access.service.spec.ts` | P3 | sim |
+| BR-CHAT-008 | Cota mensal de chat por plano, renova dia 1 (valores no seed) | implementada (ligada ao `ChatbotQuotaGuard.charge`) | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:776` (`assertCanChatThisMonth`), `:790` (`reserveChatMessage`); teste `plan-access.service.spec.ts` | P3 | sim |
 | BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa; no máx. 3 chamadas a ferramentas externas por execução (constante, sem env) | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |
 | BR-CHAT-010 | Histórico no servidor, 404 em conversa alheia | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
 | BR-CHAT-011 | Cota técnica por usuário que falha fechada; trava por conversa | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
@@ -391,8 +391,8 @@ Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resu
 | BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
-| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | parcial (será substituído pela cota do FREE no PR3; o teste único segue ativo) | `modules/chatbot/trial/` | P3 | |
-| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | parcial (substituição planejada no PR3); front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
+| BR-CHAT-021 | Teste único (removido): sem assinatura vale o plano FREE e a cota de BR-CHAT-008 | removida (substituída por BR-CHAT-008) | `modules/chatbot/quota/chatbot-quota.guard.ts` | P3 | |
+| BR-CHAT-022 | Oferta pós-teste (removida): cota esgotada é 403 `CHAT_MONTHLY_QUOTA`; `GET /chatbot/state` traz cota e link de planos | removida (substituída por BR-CHAT-008) | `modules/chatbot/chatbot.controller.ts` | P3 | |
 
 ## Canvas ([CANVAS.md](CANVAS.md))
 
@@ -418,5 +418,5 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 | BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
-| BR-CHAT-021 | Teste único atômico por usuário para quem não tem assinatura válida | parcial (será substituído pela cota do FREE no PR3; o teste único segue ativo) | `modules/chatbot/trial/` | P3 | |
-| BR-CHAT-022 | Oferta de plano depois do teste único (403 `CHAT_TRIAL_USED` com `planOffer`) | parcial (substituição planejada no PR3); front pendente | `modules/chatbot/trial/chat-plan-offer.ts` | P3 | |
+| BR-CHAT-021 | Teste único (removido): sem assinatura vale o plano FREE e a cota de BR-CHAT-008 | removida (substituída por BR-CHAT-008) | `modules/chatbot/quota/chatbot-quota.guard.ts` | P3 | |
+| BR-CHAT-022 | Oferta pós-teste (removida): cota esgotada é 403 `CHAT_MONTHLY_QUOTA`; `GET /chatbot/state` traz cota e link de planos | removida (substituída por BR-CHAT-008) | `modules/chatbot/chatbot.controller.ts` | P3 | |
