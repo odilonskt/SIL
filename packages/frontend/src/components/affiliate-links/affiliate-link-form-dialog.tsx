@@ -62,7 +62,11 @@ const makeLinkSchema = (t: Translate) =>
       SUPPORTED_MARKETPLACES as [SupportedMarketplace, ...SupportedMarketplace[]],
       { error: t("dialog.marketplaceRequired") }
     ),
-    productUrl: z.url(t("dialog.urlInvalid")),
+    // Só http(s) e até 2048 caracteres: o mesmo que a API aceita (`z.url` sozinho deixa passar javascript: e ftp:).
+    productUrl: z
+      .string()
+      .max(2048, t("dialog.urlInvalid"))
+      .pipe(z.url({ protocol: /^https?$/, error: t("dialog.urlInvalid") })),
     productId: z.string().optional(),
   });
 
@@ -155,7 +159,7 @@ export function AffiliateLinkFormDialog({
       await api.post("/affiliate-links", {
         marketplace: data.marketplace,
         productUrl: data.productUrl,
-        productId: data.productId ?? undefined,
+        productId: data.productId === "" ? undefined : data.productId,
       });
       onCreated();
       onOpenChange(false);

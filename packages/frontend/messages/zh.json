@@ -287,6 +287,7 @@
       "retry": "重试",
       "plans": "查看套餐",
       "urlInvalid": "请输入以 http:// 或 https:// 开头的完整地址。",
+      "urlTooLong": "链接太长（最多 2048 个字符）。",
       "unprocessable": "无法处理此请求。请检查内容后重新生成预览。",
       "rateLimited": "短时间内尝试次数过多。请等待约 1 分钟后重试。",
       "network": "无法连接服务器。请检查网络后重试，您输入的内容仍然保留。"
@@ -859,6 +860,30 @@
     "billing": "管理您的套餐并查看付款记录",
     "credentials": "管理您的 API 密钥和联盟 ID",
     "users": "管理账户、角色和平台访问权限"
+  },
+  "GettingStarted": {
+    "title": "开始使用",
+    "subtitle": "三个简短步骤，完成你的第一个推广。",
+    "dismiss": "关闭",
+    "progress": "已完成 {done}/{total} 步",
+    "done": "已完成",
+    "error": "无法加载你的步骤。",
+    "retry": "重试",
+    "affiliate": {
+      "title": "设置联盟 ID",
+      "hint": "至少为一家商店添加你的 ID，让链接归你所有。",
+      "cta": "设置 ID"
+    },
+    "channel": {
+      "title": "连接渠道",
+      "hint": "连接 Telegram、Discord 或 WhatsApp 来发布内容。",
+      "cta": "连接渠道"
+    },
+    "promotion": {
+      "title": "粘贴链接，创建第一个推广",
+      "hint": "粘贴商品链接，即可看到现成的消息。",
+      "cta": "创建推广"
+    }
   },
   "DashboardHome": {
     "greeting": "你好，{name}",

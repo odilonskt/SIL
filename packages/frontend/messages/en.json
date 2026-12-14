@@ -348,6 +348,7 @@
       "retry": "Try again",
       "plans": "See plans",
       "urlInvalid": "Enter a full address starting with http:// or https://.",
+      "urlTooLong": "The link is too long (2048 characters at most).",
       "unprocessable": "This request could not be processed. Check the details and generate the preview again.",
       "rateLimited": "Too many attempts in a short time. Wait about 1 minute and try again.",
       "network": "Cannot reach the server. Check your internet and try again; what you typed is still here."
@@ -859,6 +860,30 @@
     "billing": "Manage your plan and see your payment history",
     "credentials": "Manage your API keys and affiliate IDs",
     "users": "Manage accounts, roles and platform access"
+  },
+  "GettingStarted": {
+    "title": "Getting started",
+    "subtitle": "Three short steps to your first promotion.",
+    "dismiss": "Dismiss",
+    "progress": "{done} of {total} steps done",
+    "done": "Done",
+    "error": "We could not load your steps.",
+    "retry": "Try again",
+    "affiliate": {
+      "title": "Set up your affiliate ID",
+      "hint": "Add your ID for at least one store so your links are yours.",
+      "cta": "Set up ID"
+    },
+    "channel": {
+      "title": "Connect a channel",
+      "hint": "Link Telegram, Discord or WhatsApp to publish there.",
+      "cta": "Connect channel"
+    },
+    "promotion": {
+      "title": "Paste a link and create your first promotion",
+      "hint": "Paste a product link and see the message ready.",
+      "cta": "Create promotion"
+    }
   },
   "DashboardHome": {
     "greeting": "Hello, {name}",
