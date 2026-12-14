@@ -152,8 +152,11 @@ export class CanvasExportsService {
     if (PENDING.includes(row.status)) {
       // Travado (worker caiu antes de terminar): vira falha em vez de "processando" eterno.
       if (now - row.createdAt.getTime() > CANVAS_EXPORT_PENDING_MAX_AGE_SECONDS * 1000) {
-        await this.fail(row.id, ERR.timeout);
-        return { id: row.id, status: 'failed', errorCode: ERR.timeout };
+        if (await this.markFailed(row.id, ERR.timeout)) {
+          return { id: row.id, status: 'failed', errorCode: ERR.timeout };
+        }
+        // O worker terminou entre a leitura e a falha (DONE ou FAILED gravado): responde o estado real.
+        return this.get(userId, id);
       }
       return { id: row.id, status: API_STATUS[row.status] };
     }
@@ -318,10 +321,16 @@ export class CanvasExportsService {
 
   /** Falha definitiva (só sai de QUEUED/PROCESSING): usada pelo serviço e pelo processador na última tentativa. */
   async fail(exportId: string, errorCode: string): Promise<void> {
-    await this.prisma.canvasExport.updateMany({
+    await this.markFailed(exportId, errorCode);
+  }
+
+  /** Marca como falha só se ainda estiver pendente. Devolve se a transição aconteceu. */
+  private async markFailed(exportId: string, errorCode: string): Promise<boolean> {
+    const { count } = await this.prisma.canvasExport.updateMany({
       where: { id: exportId, status: { in: PENDING } },
       data: { status: 'FAILED', errorCode },
     });
+    return count > 0;
   }
 
   private async expire(id: string, storageKey: string | null): Promise<void> {

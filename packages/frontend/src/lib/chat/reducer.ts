@@ -75,7 +75,8 @@ function patchLast(s: ChatState, fn: (t: ChatTurn) => ChatTurn): ChatState {
 export function chatReducer(state: ChatState, a: ChatAction): ChatState {
   switch (a.type) {
     case "quota": {
-      // Cota renovada (ou plano trocado em outro lugar): solta o bloqueio que veio do erro do stream.
+      // Cota renovada (ou plano trocado em outro lugar): solta o bloqueio que veio do erro do stream. Só chega aqui
+      // leitura bem-sucedida do servidor (falha não despacha); `quota` nula é plano sem limite.
       const freed =
         state.errorCode === QUOTA_ERROR_CODE && (!a.quota || a.quota.used < a.quota.limit);
       return freed

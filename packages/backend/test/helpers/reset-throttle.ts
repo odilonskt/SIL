@@ -1,3 +1,5 @@
+// Os specs chamam isto antes de importar o AppModule (que é quem lê o .env): sem isto o REDIS_URL do .env não vale aqui.
+import 'dotenv/config';
 import Redis from 'ioredis';
 
 /**

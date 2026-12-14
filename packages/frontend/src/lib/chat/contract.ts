@@ -7,9 +7,13 @@ import { z } from "zod";
  */
 export const CHAT_MAX_MESSAGE_LENGTH = 2000;
 
+/** Mesma lista do backend (`chatbot/contract/chat-tools.ts`); ferramenta nova sem rótulo aqui é ignorada no stream. */
 export const chatToolNameSchema = z.enum([
   "pesquisar_produto",
   "tendencias_mercado",
+  "ofertas_dos_monitores",
+  "listar_rascunhos",
+  "listar_meus_produtos",
   "gerar_anuncio",
   "abrir_no_canvas",
   "agendar_post",

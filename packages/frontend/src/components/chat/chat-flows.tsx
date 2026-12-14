@@ -26,6 +26,7 @@ export function FunnelCard({
   const counts = new Map(funnel.stages.map((s) => [s.stage, s.count]));
   const empty = funnel.stages.every((s) => !s.count);
   const next = funnel.next;
+  const nextPrompt = next ? nextPromptFor(next.tool) : undefined;
   return (
     <section aria-label={t("funnelTitle")} className={CARD}>
       <p className="font-medium text-foreground">{t("funnelTitle")}</p>
@@ -47,8 +48,8 @@ export function FunnelCard({
         </ol>
       )}
       <p className="text-xs text-muted-foreground">{t("funnelNote")}</p>
-      {next && (
-        <Button size="sm" className="h-11 sm:h-9" onClick={() => onNext(t(NEXT_PROMPT[next.tool]))}>
+      {next && nextPrompt && (
+        <Button size="sm" className="h-11 sm:h-9" onClick={() => onNext(t(nextPrompt))}>
           {empty ? t("funnelFirst") : t(`tool.${next.tool}`)}
         </Button>
       )}
@@ -200,6 +201,7 @@ export function PromoCard({ promo, publish }: Readonly<{ promo: ChatPromo; publi
   );
 }
 
+/** Só as ferramentas que são próximo passo do funil têm roteiro; as de leitura (ofertas, listas) ficam de fora. */
 const NEXT_PROMPT = {
   pesquisar_produto: "script.search.prompt",
   tendencias_mercado: "script.trends.prompt",
@@ -207,6 +209,10 @@ const NEXT_PROMPT = {
   abrir_no_canvas: "script.ad.prompt",
   agendar_post: "script.promote.prompt",
 } as const;
+
+function nextPromptFor(tool: string): (typeof NEXT_PROMPT)[keyof typeof NEXT_PROMPT] | undefined {
+  return tool in NEXT_PROMPT ? NEXT_PROMPT[tool as keyof typeof NEXT_PROMPT] : undefined;
+}
 
 export const SCRIPTS = ["search", "trends", "ad", "promote"] as const;
 type Script = (typeof SCRIPTS)[number];

@@ -166,9 +166,19 @@ describe("httpClient (endpoints reais do backend)", () => {
     expect(await first()).toMatchObject({ type: "error", code: "CHAT_QUOTA_EXCEEDED" });
   });
 
-  it("429 CHAT_BUDGET_EXHAUSTED também é cota, não espera", async () => {
+  it("429 CHAT_BUDGET_EXHAUSTED é erro próprio (orçamento global), não cota da pessoa nem espera", async () => {
     fetchMock.mockResolvedValue(res(429, { statusCode: 429, code: "CHAT_BUDGET_EXHAUSTED" }));
-    expect(await first()).toMatchObject({ type: "error" });
+    expect(await first()).toMatchObject({ type: "error", code: "CHAT_BUDGET_EXHAUSTED" });
+  });
+
+  it("403 CHAT_MONTHLY_QUOTA (cota mensal do plano) vira erro de cota", async () => {
+    fetchMock.mockResolvedValue(res(403, { statusCode: 403, code: "CHAT_MONTHLY_QUOTA" }));
+    expect(await first()).toMatchObject({ type: "error", code: QUOTA_ERROR_CODE });
+  });
+
+  it("GET /chatbot/state com falha rejeita (falha não é cota liberada)", async () => {
+    fetchMock.mockResolvedValue(res(500, {}));
+    await expect(httpClient.state()).rejects.toThrow();
   });
 
   it("guarda a conversa do cabeçalho e manda na próxima mensagem; reset começa outra", async () => {
@@ -274,6 +284,28 @@ describe("httpClient (endpoints reais do backend)", () => {
       out.push(e);
     }
     expect(out).toEqual([src]);
+  });
+
+  it("passo das ferramentas novas do backend é aceito; ferramenta desconhecida não quebra o stream", async () => {
+    const events = [
+      { type: "tool", name: "ofertas_dos_monitores", status: "started" },
+      { type: "tool", name: "ferramenta_do_futuro", status: "started" },
+      { type: "text", delta: "Oi" },
+    ];
+    const body = new NodeReadableStream<Uint8Array>({
+      start(c) {
+        for (const e of events) {
+          c.enqueue(new Uint8Array(Buffer.from(`data: ${JSON.stringify(e)}\n\n`)));
+        }
+        c.close();
+      },
+    }) as unknown as ReadableStream<Uint8Array>;
+    const out: unknown[] = [];
+    Object.assign(globalThis, { TextDecoder: NodeTextDecoder });
+    for await (const e of parseSse(body)) {
+      out.push(e);
+    }
+    expect(out).toEqual([events[0], events[2]]);
   });
 });
 

@@ -1408,7 +1408,10 @@
       "tendencias_mercado": "查看趋势",
       "gerar_anuncio": "创建广告",
       "abrir_no_canvas": "在美术编辑器中打开",
-      "agendar_post": "预约发布"
+      "agendar_post": "预约发布",
+      "ofertas_dos_monitores": "查看监控到的优惠",
+      "listar_rascunhos": "列出草稿",
+      "listar_meus_produtos": "列出我的商品"
     },
     "param": {
       "query": "搜索",

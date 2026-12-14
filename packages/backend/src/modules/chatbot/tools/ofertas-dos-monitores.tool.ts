@@ -19,14 +19,26 @@ const MAX_STORES = 10;
 // shortcut: agrega só as 500 ofertas mais recentes da janela, sobe o teto se o volume passar disso.
 const MAX_ROWS = 500;
 
-// A ingestão grava a URL original: encurtador de loja conhecida volta à loja; os genéricos viram um grupo à parte.
+// A ingestão grava a URL original: encurtador e subdomínio de loja conhecida voltam ao domínio da loja (um grupo só);
+// os genéricos viram um grupo à parte. Mesma lista de encurtadores de `offer-monitor/domain/short-links.ts`.
 const STORE_SHORTENERS: Record<string, string> = {
   'amzn.to': 'amazon.com.br',
   'a.co': 'amazon.com.br',
+  'amzn.com': 'amazon.com.br',
   'shope.ee': 'shopee.com.br',
+  'shp.ee': 'shopee.com.br',
   'meli.la': 'mercadolivre.com.br',
+  's.click.aliexpress.com': 'aliexpress.com',
+  'a.aliexpress.com': 'aliexpress.com',
 };
+const STORE_ROOTS = ['amazon.com.br', 'shopee.com.br', 'mercadolivre.com.br', 'aliexpress.com'];
 const GENERIC_SHORTENERS = new Set(['bit.ly', 'tinyurl.com', 't.ly', 'is.gd', 'cutt.ly', 'rb.gy']);
+
+function canonicalStore(host: string): string {
+  const known = STORE_SHORTENERS[host];
+  if (known) return known;
+  return STORE_ROOTS.find((root) => host === root || host.endsWith(`.${root}`)) ?? host;
+}
 const UNKNOWN_STORE = 'link encurtado (loja não identificada)';
 
 const outputSchema = z.union([
@@ -36,8 +48,10 @@ const outputSchema = z.union([
     total: z.number().int().positive(),
     // Ofertas que viraram post (agendado ou já enviado): o monitor marca PUBLISHED ao criar o post, antes do envio.
     turnedIntoPosts: z.number().int().nonnegative(),
-    // true quando a janela tem mais ofertas que o teto da amostra: as contagens cobrem só as mais recentes.
+    // true quando a resposta não cobre tudo: mais ofertas que o teto da amostra ou mais lojas que o teto da lista.
     partial: z.boolean(),
+    // Lojas que ficaram fora da lista por causa do teto (as ofertas delas continuam em `total`).
+    storesOmitted: z.number().int().nonnegative(),
     stores: z
       .array(z.object({ store: z.string().min(1).max(80), offers: z.number().int().positive() }))
       .min(1)
@@ -51,7 +65,7 @@ function storeOf(url: string): string | null {
   try {
     const host = new URL(url).hostname.replace(/^www\./, '');
     if (GENERIC_SHORTENERS.has(host)) return UNKNOWN_STORE;
-    return cleanExternalText(STORE_SHORTENERS[host] ?? host, 80) || null;
+    return cleanExternalText(canonicalStore(host), 80) || null;
   } catch {
     return null;
   }
@@ -65,7 +79,7 @@ export function createOfertasDosMonitoresTool(offers: MonitorOffersPort): ReadCh
   return {
     name: 'ofertas_dos_monitores',
     description:
-      'Conta, por loja, as ofertas dos monitores do próprio usuário nos últimos dias (days, padrão 7) e quantas viraram post. São seus dados, não do mercado. Se partial for true, diga que cobre só as mais recentes. Sem dados, não invente números.',
+      'Conta, por loja, as ofertas dos monitores do próprio usuário nos últimos dias (days, padrão 7) e quantas viraram post. São seus dados, não do mercado. Se partial for true, diga que não cobre tudo (storesOmitted = lojas fora da lista). Sem dados, não invente números.',
     effect: 'read',
     costWeight: 1,
     params: CHAT_TOOLS.ofertas_dos_monitores.params,
@@ -93,16 +107,18 @@ export function createOfertasDosMonitoresTool(offers: MonitorOffersPort): ReadCh
           reason: `Nenhuma oferta chegou aos monitores do usuário nos últimos ${days} dias.`,
         };
       }
-      const stores = [...perStore]
+      const ranked = [...perStore]
         .map(([store, count]) => ({ store, offers: count }))
-        .sort((a, b) => b.offers - a.offers || a.store.localeCompare(b.store))
-        .slice(0, MAX_STORES);
+        .sort((a, b) => b.offers - a.offers || a.store.localeCompare(b.store));
+      const stores = ranked.slice(0, MAX_STORES);
+      const storesOmitted = ranked.length - stores.length;
       return {
         available: true,
         window: `últimos ${days} dias`,
         total,
         turnedIntoPosts,
-        partial: rows.length >= MAX_ROWS,
+        partial: rows.length >= MAX_ROWS || storesOmitted > 0,
+        storesOmitted,
         stores,
         note: MONITOR_OFFERS_NOTE,
       };

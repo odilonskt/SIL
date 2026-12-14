@@ -1408,7 +1408,10 @@
       "tendencias_mercado": "عرض الاتجاهات",
       "gerar_anuncio": "إنشاء إعلان",
       "abrir_no_canvas": "فتح في محرر الصور",
-      "agendar_post": "جدولة منشور"
+      "agendar_post": "جدولة منشور",
+      "ofertas_dos_monitores": "عرض عروض المراقبة",
+      "listar_rascunhos": "عرض المسودات",
+      "listar_meus_produtos": "عرض منتجاتي"
     },
     "param": {
       "query": "البحث",
