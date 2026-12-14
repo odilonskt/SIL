@@ -96,8 +96,8 @@ function setup(
     }),
   };
   const counter = {
-    incrementAll: jest.fn().mockResolvedValue([1]),
-    decrementAll: jest.fn().mockResolvedValue(undefined),
+    chargeOnce: jest.fn().mockResolvedValue(1),
+    refundOnce: jest.fn().mockResolvedValue(undefined),
   };
   const service = new ChatActionsService(
     prisma as never,
@@ -159,7 +159,7 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
   it('confirma: scheduleDraft com o horário gravado, CONFIRMED, result e AuditLog só com ids', async () => {
     const { service, salesPosts, table, prisma, at } = setup();
     const view = await service.confirm(USER, ACTION);
-    expect(salesPosts.scheduleDraft).toHaveBeenCalledWith(USER, POST, at);
+    expect(salesPosts.scheduleDraft).toHaveBeenCalledWith(USER, POST, at, `chat-action:${ACTION}`);
     expect(view.status).toBe('CONFIRMED');
     expect(view.result).toEqual({
       postId: POST,
@@ -233,7 +233,7 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
     });
     expect(table.rows[0]).toMatchObject({ status: 'FAILED', errorCode: 'CHAT_ACTION_STALE' });
     expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
-    expect(counter.incrementAll).not.toHaveBeenCalled();
+    expect(counter.chargeOnce).not.toHaveBeenCalled();
   });
 
   it('params adulterados na coluna (userId extra) não passam no reparse: 422', async () => {
@@ -267,7 +267,7 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
       salesPosts.scheduleDraft.mockRejectedValueOnce(error);
       await expect(service.confirm(USER, ACTION)).rejects.toBe(error);
       expect(table.rows[0].status).toBe('PENDING');
-      expect(counter.decrementAll).toHaveBeenCalledTimes(1);
+      expect(counter.refundOnce).toHaveBeenCalledTimes(1);
     }
   });
 
@@ -275,7 +275,7 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
     const { service, salesPosts, counter, table } = setup();
     const original = new ForbiddenException({ code: 'PLAN_AUTOMATION_REQUIRED' });
     salesPosts.scheduleDraft.mockRejectedValueOnce(original);
-    counter.decrementAll.mockRejectedValueOnce(new StrictCounterUnavailableError());
+    counter.refundOnce.mockRejectedValueOnce(new StrictCounterUnavailableError());
     await expect(service.confirm(USER, ACTION)).rejects.toBe(original);
     expect(table.rows[0].status).toBe('PENDING');
   });
@@ -304,7 +304,7 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
     expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
   });
 
-  it('CONFIRMING preso há mais de 60 s com post já SCHEDULED no mesmo horário: CONFIRMED sem novo job nem cota', async () => {
+  it('CONFIRMING preso há mais de 60 s com post já agendado POR ESTA ação: CONFIRMED, repõe o job (replay) e não cobra cota', async () => {
     const at = brtHour(12);
     const { service, salesPosts, counter } = setup({
       row: {
@@ -312,12 +312,81 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
         updatedAt: new Date(Date.now() - 61_000),
         params: { postId: POST, scheduledAt: at.toISOString() },
       },
-      post: post({ status: 'SCHEDULED', scheduledAt: at }),
+      post: post({
+        status: 'SCHEDULED',
+        scheduledAt: at,
+        idempotencyKey: `chat-action:${ACTION}`,
+      }),
     });
     const view = await service.confirm(USER, ACTION);
     expect(view.status).toBe('CONFIRMED');
+    expect(salesPosts.scheduleDraft).toHaveBeenCalledWith(USER, POST, at, `chat-action:${ACTION}`);
+    expect(counter.chargeOnce).not.toHaveBeenCalled();
+  });
+
+  it('post agendado por OUTRA ação (mesmo rascunho e horário): 422 STALE, nada agendado, cota intacta', async () => {
+    const at = brtHour(12);
+    const { service, salesPosts, counter, table } = setup({
+      row: { status: 'CONFIRMING', updatedAt: new Date(Date.now() - 61_000) },
+      post: post({
+        status: 'SCHEDULED',
+        scheduledAt: at,
+        idempotencyKey: 'chat-action:outra-acao',
+      }),
+    });
+    expect((await codeOf(service.confirm(USER, ACTION))).code).toBe('CHAT_ACTION_STALE');
     expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
-    expect(counter.incrementAll).not.toHaveBeenCalled();
+    expect(counter.chargeOnce).not.toHaveBeenCalled();
+    expect(table.rows[0].status).toBe('FAILED');
+  });
+
+  it('retomada de CONFIRMING depois de expiresAt sem agendamento gravado: 410 EXPIRED, nada agendado', async () => {
+    const { service, salesPosts, counter, table } = setup({
+      row: {
+        status: 'CONFIRMING',
+        updatedAt: new Date(Date.now() - 61_000),
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
+    expect(await codeOf(service.confirm(USER, ACTION))).toEqual({
+      status: 410,
+      code: 'CHAT_ACTION_EXPIRED',
+    });
+    expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
+    expect(counter.chargeOnce).not.toHaveBeenCalled();
+    expect(table.rows[0].status).toBe('EXPIRED');
+  });
+
+  it('tentativa superada não solta nem conclui a claim da nova: o token do CAS não bate', async () => {
+    const { service, table, salesPosts } = setup({
+      row: { status: 'CONFIRMING', updatedAt: new Date(Date.now() - 61_000) },
+    });
+    // A tentativa A trava no agendamento; B (nova confirmação) retoma com outro token e termina.
+    let releaseA!: () => void;
+    salesPosts.scheduleDraft.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          releaseA = () => reject(new ConflictException({ code: 'ALGO_QUE_LIBERA' }));
+        }),
+    );
+    const a = service.confirm(USER, ACTION).catch((e: unknown) => e);
+    await new Promise((r) => setImmediate(r));
+    table.rows[0].updatedAt = new Date(Date.now() - 61_000);
+    const b = await service.confirm(USER, ACTION);
+    expect(b.status).toBe('CONFIRMED');
+    releaseA();
+    await a;
+    // A falhou depois da retomada de B: não pode ter devolvido a linha a PENDING.
+    expect(table.rows[0].status).toBe('CONFIRMED');
+  });
+
+  it('cobrança de cota é por ação: confirmar de novo uma ação já cobrada passa o mesmo marcador (idempotente)', async () => {
+    const { service, counter } = setup();
+    await service.confirm(USER, ACTION);
+    expect(counter.chargeOnce).toHaveBeenCalledWith(
+      `chat:action:confirm:charged:${ACTION}`,
+      expect.objectContaining({ ttlSeconds: expect.any(Number) }),
+    );
   });
 
   it('CONFIRMING preso com post ainda DRAFT: retoma e agenda uma vez', async () => {
@@ -330,19 +399,19 @@ describe('ChatActionsService.confirm (BR-CHAT-016)', () => {
 
   it('teto diário: a 21ª confirmação é 429, nada agendado, estorno e volta a PENDING', async () => {
     const { service, salesPosts, counter, table } = setup();
-    counter.incrementAll.mockResolvedValueOnce([CHAT_ACTION_MAX_CONFIRMS_PER_DAY + 1]);
+    counter.chargeOnce.mockResolvedValueOnce(CHAT_ACTION_MAX_CONFIRMS_PER_DAY + 1);
     expect(await codeOf(service.confirm(USER, ACTION))).toEqual({
       status: 429,
       code: 'CHAT_ACTION_DAILY_LIMIT',
     });
     expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
-    expect(counter.decrementAll).toHaveBeenCalledTimes(1);
+    expect(counter.refundOnce).toHaveBeenCalledTimes(1);
     expect(table.rows[0].status).toBe('PENDING');
   });
 
   it('Redis fora: 503 (falha fechada), nada agendado, ação segue PENDING', async () => {
     const { service, salesPosts, counter, table } = setup();
-    counter.incrementAll.mockRejectedValueOnce(new StrictCounterUnavailableError());
+    counter.chargeOnce.mockRejectedValueOnce(new StrictCounterUnavailableError());
     expect(await codeOf(service.confirm(USER, ACTION))).toEqual({
       status: 503,
       code: 'CHAT_QUOTA_UNAVAILABLE',
@@ -374,7 +443,7 @@ describe('ChatActionsService.confirm obsoleta (QA #886)', () => {
     expect(table.rows[0].status).toBe('FAILED');
     expect(table.rows[0].errorCode).toBeTruthy();
     expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
-    expect(counter.incrementAll).not.toHaveBeenCalled();
+    expect(counter.chargeOnce).not.toHaveBeenCalled();
     expect((await codeOf(service.confirm(USER, ACTION))).code).toBe('CHAT_ACTION_STALE');
   });
 });
@@ -423,7 +492,7 @@ describe('ChatActionsService.confirm: conteúdo mudou desde a proposta (BR-CHAT-
       code: 'CHAT_ACTION_STALE',
     });
     expect(salesPosts.scheduleDraft).not.toHaveBeenCalled();
-    expect(counter.incrementAll).not.toHaveBeenCalled();
+    expect(counter.chargeOnce).not.toHaveBeenCalled();
     expect(table.rows[0]).toMatchObject({ status: 'FAILED', errorCode: 'CHAT_ACTION_STALE' });
   });
 

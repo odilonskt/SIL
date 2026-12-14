@@ -32,7 +32,7 @@ export function createGerarAnuncioTool(drafts: AdDraftPort): ReadChatTool {
   return {
     name: 'gerar_anuncio',
     description:
-      'Cria um RASCUNHO de post para um produto do usuário (productId de listar_meus_produtos), com o link de afiliado dele. Nada é agendado nem enviado; para agendar use agendar_post com o postId. Sem link de afiliado para o produto, devolve no_affiliate_link: não invente. Não prometa venda nem comissão.',
+      'Cria RASCUNHO de post de um produto do usuário (productId de listar_meus_produtos) com o link dele. Nasce SEM canais de destino: nada é agendado; o usuário escolhe os canais na tela de posts. Só proponha agendar_post com ids de listar_rascunhos. Sem link: no_affiliate_link. Não prometa venda.',
     effect: 'propose',
     costWeight: 1,
     params: CHAT_TOOLS.gerar_anuncio.params,

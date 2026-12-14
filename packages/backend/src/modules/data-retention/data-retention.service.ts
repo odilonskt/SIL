@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ChatPendingActionStatus } from '../../../generated/prisma/client';
+import { MAX_SCHEDULE_AHEAD_MS } from '../automation/schedule-window';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
 const DAY_MS = 86_400_000;
@@ -9,7 +10,6 @@ const PENDING_SUBSCRIBER_DAYS = 7;
 const CHAT_PURGE_BATCH = 500;
 const CHAT_PURGE_MAX_BATCHES = 200;
 const CHAT_ACTION_TERMINAL_STATUSES: ChatPendingActionStatus[] = [
-  'CONFIRMED',
   'CANCELED',
   'EXPIRED',
   'UNDONE',
@@ -92,9 +92,13 @@ export class DataRetentionService {
   private async purgeChatActions(now: number): Promise<number> {
     const days = this.config.get<number>('CHAT_RETENTION_DAYS') ?? 90;
     const cutoff = new Date(now - days * DAY_MS);
+    // CONFIRMED ainda se desfaz até 60 s antes do envio, que pode estar a até 30 dias: guarda além da retenção
+    // pelo horizonte máximo de agendamento (+1 dia de folga para a validade da proposta), para o undo não dar 404.
+    const confirmedCutoff = new Date(cutoff.getTime() - MAX_SCHEDULE_AHEAD_MS - DAY_MS);
     const where = {
       OR: [
         { status: { in: CHAT_ACTION_TERMINAL_STATUSES }, createdAt: { lt: cutoff } },
+        { status: 'CONFIRMED' as const, createdAt: { lt: confirmedCutoff } },
         { status: { in: CHAT_ACTION_EXPIRABLE_STATUSES }, expiresAt: { lt: cutoff } },
       ],
     };

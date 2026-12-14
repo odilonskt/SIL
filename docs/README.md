@@ -66,6 +66,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 | [WORKFLOW.md#coordenação-entre-sessões-simultâneas](WORKFLOW.md#coordenação-entre-sessões-simultâneas) | Mais de uma sessão/agente no mesmo repo ao mesmo tempo: como evitar duplicar trabalho |
 | [GIT_FLOW.md](GIT_FLOW.md) | Fluxo de branches e commits |
 | [ISSUES.md](ISSUES.md) | Labels, milestones e triagem das issues (e por que `ai-task` não é label de organização) |
+| [TRABALHO_EM_EQUIPE.md](TRABALHO_EM_EQUIPE.md) | Como o time pega issue: MVP primeiro, duplas, labels, filtros prontos e fluxo até o merge |
 
 ## API pública e MCP
 
@@ -110,3 +111,4 @@ que precise do histórico.
 | [archive/NX_GUIDE.md](archive/NX_GUIDE.md) | Guia do monorepo. **Incorreto:** descrevia Turborepo |
 | [archive/DOCUMENTATION.md](archive/DOCUMENTATION.md) | Visão geral antiga, substituída por este índice |
 | [archive/tasks-2026-10/](archive/tasks-2026-10/) | Plano, todo e baselines de uma rodada anterior de agentes |
+| [SEGURANCA_ANTES_DEPOIS.md](SEGURANCA_ANTES_DEPOIS.md) | Antes e depois do lote de segurança (#913 a #916), com testes e o que não foi verificado |

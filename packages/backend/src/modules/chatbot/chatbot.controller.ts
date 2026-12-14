@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ParseUUIDPipe } from '../shared/validation/parse-uuid.pipe';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -30,7 +31,6 @@ import {
   chatStreamEventSchema,
   type ChatActionView,
 } from './contract';
-import { ParseUUIDPipe } from '../shared/validation/parse-uuid.pipe';
 import { ChatConversationParamDto, ListChatQueryDto } from './dto/list-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 

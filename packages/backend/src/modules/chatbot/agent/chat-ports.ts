@@ -69,8 +69,16 @@ export abstract class ChatQuotaGuard {
 export abstract class ChatGlobalBudget {
   /** Lança se o orçamento do dia acabou ou não pôde ser lido (falha fechada: erro nega). */
   abstract assertAvailable(): Promise<void>;
-  /** Soma o custo estimado (centavos) de um passo já feito. Falha aqui não derruba a execução. */
-  abstract addSpend(cents: number): Promise<void>;
+  /**
+   * Reserva `cents` (custo projetado do passo) ANTES de despachar o modelo, de forma atômica entre usuários: lança se
+   * a reserva estouraria o orçamento ou se o contador não pôde ser lido (falha fechada).
+   */
+  abstract reserve(cents: number): Promise<ChatBudgetReservation>;
+}
+
+/** Reserva do passo: `settle` troca o projetado pelo custo real (chamar uma vez; falha aqui não derruba a execução). */
+export interface ChatBudgetReservation {
+  settle(actualCents: number): Promise<void>;
 }
 
 /** Totais de uma execução, para o serviço gravar na linha do assistente (BR-CHAT-010). Sem texto. */
