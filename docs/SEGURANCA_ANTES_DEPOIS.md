@@ -22,7 +22,7 @@ Nenhuma mudança é visível na interface, exceto os avisos do item 12; por isso
 ## Como reproduzir
 
 ```bash
-yarn --cwd packages/backend test --testPathPatterns="shared/http|shared/crypto|modules/auth|global-exception|security-headers"
+yarn --cwd packages/backend test --testPathPatterns="shared/http|shared/crypto|shared/mail|modules/auth|global-exception|security-headers"
 yarn --cwd packages/frontend test --testPathPatterns="safe-redirect|assisted|telegram"
 ```
 
