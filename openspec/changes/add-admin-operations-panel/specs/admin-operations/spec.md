@@ -194,6 +194,8 @@ a lista. Toda consulta SHALL gerar `AuditLog` sem e-mail nem termo de busca, e a
 #### Scenario: só ADMIN
 - **WHEN** `USER`, `SUPPORT` ou `ANALYST` chamam `GET admin/customers/metrics` ou `GET admin/customers`
 - **THEN** a resposta é 403 e nenhum dado é devolvido
+- **NOTE** exceção às rotas de clientes em relação a "Acesso por papel" (SUPPORT/ANALYST somente leitura): a
+  implementação restringe a ADMIN; manter até o dono confirmar (BR-ADM, dúvida 4)
 
 #### Scenario: período validado
 - **WHEN** o ADMIN pede `period=15`
@@ -237,7 +239,7 @@ devolver essas métricas com `available: false` e valor `null`, e a UI SHALL mos
 
 #### Scenario: métrica indisponível
 - **WHEN** o ADMIN consulta as métricas
-- **THEN** `cancelled` e `trialToPaidConversion` vêm `null` com `available: false` e a tela mostra "indisponível", não "0"
+- **THEN** `canceled` e `trialConversion` vêm como `{ available: false, value: null }` e a tela mostra "indisponível", não "0"
 
 ### Requirement: Fases futuras do painel de clientes
 As fases "região" (#815) e "marketplaces/canais" (#817) SHALL ser tratadas como futuras: fora desta entrega, cada uma

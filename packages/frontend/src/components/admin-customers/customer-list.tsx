@@ -118,7 +118,8 @@ export function CustomerListSection() {
   // Mudar um filtro volta para a página 1.
   const setFilter = (key: string, value: string) => update({ [key]: value, page: "" });
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  // O backend rejeita page > 1000 (CUSTOMERS_MAX_PAGE): a navegação para nesse limite.
+  const totalPages = data ? Math.min(1000, Math.max(1, Math.ceil(data.total / data.limit))) : 1;
   const hasFilters = FILTER_KEYS.some((k) => searchParams.get(k));
 
   return (

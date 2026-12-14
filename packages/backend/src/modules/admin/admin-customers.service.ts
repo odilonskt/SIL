@@ -80,7 +80,10 @@ export class AdminCustomersService {
     await this.audit(adminId, 'CUSTOMER_METRICS_VIEWED', `period=${period}`, meta);
     const hit = this.cache.get(period);
     if (hit && hit.expiresAt > Date.now()) return hit.value;
-    const value = await this.computeMetrics(period);
+    // Snapshot único: contagens relacionadas não podem enxergar populações diferentes (total - withPlan >= 0).
+    const value = await this.prisma.$transaction((tx) => this.computeMetrics(tx, period), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
     const ttl =
       (this.config.get<number>('ADMIN_METRICS_CACHE_TTL_SECONDS') ?? DEFAULT_CACHE_TTL_SECONDS) *
       1000;
@@ -115,7 +118,8 @@ export class AdminCustomersService {
     ].filter(Boolean);
     await this.audit(adminId, 'CUSTOMER_LIST_VIEWED', filters.join(';'), meta);
 
-    const where = this.listWhere(query);
+    const now = new Date();
+    const where = this.listWhere(query, now);
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
@@ -126,7 +130,6 @@ export class AdminCustomersService {
       }),
       this.prisma.user.count({ where }),
     ]);
-    const now = new Date();
     const items = rows.map(({ subscription, ...u }) => ({
       ...u,
       plan: subscription && this.isValid(subscription, now) ? subscription.plan.tier : null,
@@ -134,20 +137,24 @@ export class AdminCustomersService {
     return { items, total, page, limit };
   }
 
-  private async computeMetrics(period: MetricsPeriod): Promise<CustomerMetrics> {
+  private async computeMetrics(
+    db: Prisma.TransactionClient,
+    period: MetricsPeriod,
+  ): Promise<CustomerMetrics> {
     const customer: Prisma.UserWhereInput = { role: 'USER' };
-    const since = new Date(Date.now() - period * DAY_MS);
+    const now = new Date();
+    const since = new Date(now.getTime() - period * DAY_MS);
     const [total, newSignups, inactive, subs] = await Promise.all([
-      this.prisma.user.count({ where: customer }),
-      this.prisma.user.count({ where: { ...customer, createdAt: { gte: since } } }),
-      this.prisma.user.count({ where: { ...customer, isActive: false } }),
-      this.prisma.subscription.groupBy({
+      db.user.count({ where: customer }),
+      db.user.count({ where: { ...customer, createdAt: { gte: since } } }),
+      db.user.count({ where: { ...customer, isActive: false } }),
+      db.subscription.groupBy({
         by: ['planId'],
-        where: { user: customer, ...this.activeSubscription() },
+        where: { user: customer, ...this.activeSubscription(now) },
         _count: { _all: true },
       }),
     ]);
-    const plans = await this.prisma.plan.findMany({
+    const plans = await db.plan.findMany({
       where: { id: { in: subs.map((s) => s.planId) } },
       select: { id: true, tier: true },
     });
@@ -173,15 +180,15 @@ export class AdminCustomersService {
     };
   }
 
-  private activeSubscription(): Prisma.SubscriptionWhereInput {
-    return { status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] };
+  private activeSubscription(now: Date): Prisma.SubscriptionWhereInput {
+    return { status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
   }
 
   private isValid(sub: { status: string; expiresAt: Date | null }, now: Date): boolean {
     return sub.status === 'ACTIVE' && (!sub.expiresAt || sub.expiresAt > now);
   }
 
-  private listWhere(q: CustomersListQueryDto): Prisma.UserWhereInput {
+  private listWhere(q: CustomersListQueryDto, now: Date): Prisma.UserWhereInput {
     const and: Prisma.UserWhereInput[] = [{ role: 'USER' }];
     if (q.search) {
       const term = escapeLike(q.search);
@@ -197,16 +204,24 @@ export class AdminCustomersService {
       and.push({
         createdAt: {
           ...(q.signupFrom ? { gte: new Date(q.signupFrom) } : {}),
-          ...(q.signupTo ? { lte: new Date(q.signupTo) } : {}),
+          ...(q.signupTo ? this.signupUpperBound(q.signupTo) : {}),
         },
       });
     }
     if (q.plan === 'NONE') {
-      and.push({ NOT: { subscription: { is: this.activeSubscription() } } });
+      and.push({ NOT: { subscription: { is: this.activeSubscription(now) } } });
     } else if (q.plan) {
-      and.push({ subscription: { is: { ...this.activeSubscription(), plan: { tier: q.plan } } } });
+      and.push({
+        subscription: { is: { ...this.activeSubscription(now), plan: { tier: q.plan } } },
+      });
     }
     return { AND: and };
+  }
+
+  // Data sem hora (AAAA-MM-DD) inclui o dia inteiro: limite exclusivo no dia seguinte.
+  private signupUpperBound(v: string): Prisma.DateTimeFilter {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return { lte: new Date(v) };
+    return { lt: new Date(new Date(v).getTime() + DAY_MS) };
   }
 
   private audit(userId: string, action: string, entityId: string, meta: RequestMeta) {

@@ -4,11 +4,11 @@ Métricas de clientes para o painel de operação (issue #813). Change: `openspe
 (requisito "Métricas de clientes"). Papéis: [USERS_AND_PERMISSIONS.md](USERS_AND_PERMISSIONS.md). Modelos: `User`,
 `Subscription`, `Plan`, `AuditLog` (`prisma/schema.prisma`).
 
-**Todas as definições abaixo estão "a confirmar pelo dono".** Nada aqui foi implementado ainda.
+**Todas as definições abaixo estão "a confirmar pelo dono".** A implementação existe (issue #813); a definição de negócio segue pendente.
 
 ### BR-ADM-001 — Definição das métricas de clientes
 
-- **Domínio:** Admin · **Tipo:** produto/dados · **Status:** ausente · **Prioridade:** P1
+- **Domínio:** Admin · **Tipo:** produto/dados · **Status:** contraditória · **Prioridade:** P1
 - **Descrição (a confirmar pelo dono):**
   - **Total de clientes:** `User` com `role = USER`, sem filtro de data.
   - **Novos cadastros no período:** `User` com `role = USER` e `createdAt` nos últimos N dias (N em 7, 30, 90).
@@ -24,15 +24,18 @@ Métricas de clientes para o painel de operação (issue #813). Change: `openspe
 - **Fluxos alternativos:** período fora de {7,30,90} → 400; sem clientes → zeros reais nas métricas disponíveis.
 - **Impacto na API:** `GET admin/customers/metrics` e `GET admin/customers` (lista com busca e filtros).
 - **Impacto no banco:** nenhum de schema; índices só se a medição pedir (migration nova).
-- **Evidência:** `schema.prisma` (`User.isActive`, `User.createdAt`, `Subscription.status`, `expiresAt`).
+- **Evidência:** `schema.prisma` (`User.isActive`, `User.createdAt`, `Subscription.status`, `expiresAt`);
+  `admin-customers.service.ts:75-172`. Contradição: o código já calcula as métricas, mas o dono ainda não confirmou
+  as definições.
 - **Cenários de teste:** spec `admin-operations`, requisito "Métricas de clientes".
 
 ### BR-ADM-002 — Métricas de clientes só ADMIN e auditadas
 
-- **Domínio:** Admin · **Tipo:** técnica (segurança/LGPD) · **Status:** ausente · **Prioridade:** P0
+- **Domínio:** Admin · **Tipo:** técnica (segurança/LGPD) · **Status:** contraditória · **Prioridade:** P0
 - **Descrição (a confirmar pelo dono):** só `ADMIN` consulta; cada consulta grava `AuditLog`. Lista paginada com
   `limit` máximo 50. Agregação no banco; cache curto só de agregados, nunca da lista nem de dado pessoal.
-- **Evidência:** padrão de `RolesGuard` (BR-USER-001).
+- **Evidência:** padrão de `RolesGuard` (BR-USER-001); `admin-customers.controller.ts:18-43` (ADMIN, auditoria).
+  Contradição: implementado, mas ainda a confirmar pelo dono.
 
 ### Dúvidas para decisão do dono
 

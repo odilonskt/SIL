@@ -20,6 +20,7 @@ function makeService(ttl = 60) {
     subscription: { groupBy: jest.fn().mockResolvedValue([{ planId: 'p1', _count: { _all: 2 } }]) },
     plan: { findMany: jest.fn().mockResolvedValue([{ id: 'p1', tier: 'PRO' }]) },
     auditLog: { create: jest.fn().mockResolvedValue({}) },
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   // total 5, novos 2, inativos 1
   prisma.user.count.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
@@ -116,6 +117,15 @@ describe('AdminCustomersService', () => {
     await service.list('a', { search: '%' });
     expect(prisma.user.findMany.mock.calls[0][0].where.AND[1].OR[0].name.contains).toBe('\\%');
     await expect(service.list('a', { signupFrom: 'lixo' })).rejects.toThrow(BadRequestException);
+  });
+
+  it('signupTo só com data inclui o dia inteiro; com hora mantém o limite', async () => {
+    const { prisma, service } = makeService();
+    await service.list('a', { signupTo: '2026-12-01' });
+    await service.list('a', { signupTo: '2026-12-01T10:00:00Z' });
+    const bound = (i: number) => prisma.user.findMany.mock.calls[i][0].where.AND[1].createdAt;
+    expect(bound(0).lt).toEqual(new Date('2026-12-02T00:00:00Z'));
+    expect(bound(1).lte).toEqual(new Date('2026-12-01T10:00:00Z'));
   });
 
   it('cache por período, sem misturar, e a lista nunca é cacheada', async () => {
