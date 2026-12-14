@@ -192,6 +192,7 @@
   },
   "Status": {
     "heading": "プラットフォームの状態",
+    "metaDescription": "SIL の API、データベース、Redis が現在正常に動作しているかを確認できます。",
     "checking": "確認中...",
     "description": "30秒ごとに更新されます。{endpoint} で直接確認することもできます。",
     "errorTitle": "ステータスを確認できませんでした",
@@ -899,6 +900,7 @@
       "oauthUnavailable": "このプロバイダーでは続行できませんでした。メールアドレスとパスワードでログインしてください。",
       "registeredNotice": "アカウントを作成しました。メール確認用のリンクを送信しました。開いてからここでログインしてください。",
       "verifyNotice": "ログイン前にメールを確認してください。必要に応じて、確認リンクを受信トレイに再送しました。",
+      "linkNotice": "Googleとの連携を確認するメールを送信しました。リンクを開いて完了してください。",
       "orEmail": "またはメールで続ける"
     },
     "twoFactor": {
@@ -924,7 +926,7 @@
       "strengthWeak": "弱い",
       "strengthMedium": "普通",
       "strengthStrong": "強い",
-      "reqLength": "8文字以上",
+      "reqLength": "10文字以上",
       "reqUppercase": "大文字を1文字以上",
       "reqLowercase": "小文字を1文字以上",
       "reqNumber": "数字を1文字以上",
@@ -941,7 +943,7 @@
       "signIn": "ログイン",
       "failed": "登録に失敗しました",
       "nameMin": "名前は2文字以上で入力してください",
-      "passwordMin": "パスワードは8文字以上で入力してください",
+      "passwordMin": "パスワードは10文字以上で入力してください",
       "mustUppercase": "大文字を1文字以上含めてください",
       "mustLowercase": "小文字を1文字以上含めてください",
       "mustNumber": "数字を1文字以上含めてください",
@@ -981,6 +983,12 @@
       "submitting": "再設定中...",
       "submit": "パスワードを再設定",
       "failed": "パスワードを再設定できませんでした"
+    },
+    "linkAccount": {
+      "title": "Googleアカウントを連携",
+      "verifying": "連携を確認しています...",
+      "invalid": "リンクが無効か期限切れです。もう一度Googleでログインして新しいリンクを受け取ってください。",
+      "passwordRemoved": "確認すると、安全のためこのアカウントの以前のパスワードは削除されます。メールとパスワードでもログインするには「パスワードをお忘れの方」をご利用ください。"
     },
     "verifyEmail": {
       "title": "メールの確認",
@@ -1218,6 +1226,251 @@
       "quiet": "{start}から{end}までは送信しません(夜間の静音時間)。",
       "warmup": "新しい番号:最初の{days}日間は1日あたり最大{count}件まで(ウォームアップ)。",
       "content": "同じ文面は、同じグループに{hours}時間以内に2回送られず、{minutes}分以内に{groups}グループを超えても送られません。メッセージに変化をつけてください。"
+    }
+  },
+  "Chat": {
+    "title": "アシスタント",
+    "subtitle": "やさしい言葉で質問してください。提案はしますが、決めるのはあなたです。",
+    "open": "アシスタントを開く",
+    "close": "アシスタントを閉じる",
+    "placeholder": "質問を入力",
+    "send": "送信",
+    "hint": "Enterで送信、Shift+Enterで改行。",
+    "aiNotice": "AIが生成しました。使う前に確認してください。",
+    "welcomeTitle": "何から始めますか？",
+    "welcomeBody": "下から選ぶか、必要なことを入力してください。",
+    "shortcutSearch": "紹介する商品を探す",
+    "shortcutSearchPrompt": "紹介する商品を探してください",
+    "shortcutTrends": "人気の動きを見る",
+    "shortcutTrendsPrompt": "今のトレンドを見せてください",
+    "shortcutAd": "広告文を作る",
+    "shortcutAdPrompt": "私の商品の広告文を作ってください",
+    "thinking": "考え中",
+    "quotaLeft": "今日はあと{remaining}件（上限{limit}件）",
+    "quotaEmpty": "今日のメッセージを使い切りました。明日また使えます。ほかの画面は引き続き使えます。",
+    "errorGeneric": "今は答えられませんでした。少し待ってからもう一度お試しください。",
+    "retry": "もう一度試す",
+    "stepsTitle": "アシスタントの手順",
+    "stepStarted": "実行中",
+    "stepDone": "完了",
+    "sourcesTitle": "結果",
+    "source": "出典",
+    "sourceKind": {
+      "product": "あなたの商品",
+      "link": "あなたのリンク",
+      "post": "あなたの投稿"
+    },
+    "actionTitle": "提案された操作",
+    "confirm": "確認する",
+    "cancel": "キャンセル",
+    "actionFailed": "うまくいきませんでした。もう一度確認してください。",
+    "actionStatus": {
+      "confirming": "送信中...",
+      "confirmed": "確認しました。",
+      "cancelled": "キャンセルしました。何も実行していません。",
+      "undoing": "元に戻しています...",
+      "undone": "元に戻しました。"
+    },
+    "feedbackUp": "役に立った回答",
+    "feedbackDown": "役に立たなかった回答",
+    "feedbackThanks": "ありがとうございます！",
+    "you": "あなた",
+    "assistant": "アシスタント",
+    "tool": {
+      "pesquisar_produto": "商品を検索",
+      "tendencias_mercado": "トレンドを見る",
+      "gerar_anuncio": "広告文を作成",
+      "abrir_no_canvas": "アートエディタで開く",
+      "agendar_post": "投稿を予約"
+    },
+    "param": {
+      "query": "検索",
+      "marketplace": "ストア",
+      "category": "カテゴリ",
+      "productId": "商品",
+      "postId": "投稿",
+      "scheduledAt": "日時"
+    },
+    "trialTitle": "気に入りましたか？これを含むプランを有効にしますか？",
+    "trialBody": "アシスタントの無料お試しは終了しました。有料プランにはアシスタントが含まれます。急ぐ必要はなく、ほかの画面は引き続き使えます。",
+    "viewPlans": "プランを見る",
+    "notNow": "今はしない",
+    "trialDismissed": "大丈夫です。プランはいつでも確認できます。",
+    "botsStepsTitle": "有効にした場合の次のステップ",
+    "botsStep1": "プランを選んで有効化を完了します。",
+    "botsStep2": "チャンネルを接続します：",
+    "botsStep3": "ここに戻って最初の広告文を依頼します。",
+    "botName": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "discord": "Discord"
+    },
+    "quotaLine": "今日は{limit}件中{remaining}件 · {when}にリセット",
+    "quotaLow": "残りわずか",
+    "quotaEmptyWhen": "今日のメッセージを使い切りました。{when}にリセットされます。ほかの画面は引き続き使えます。",
+    "waitNotice": "続けて送りすぎです。{seconds}秒待ってからもう一度送ってください。",
+    "counterLabel": "使用文字数",
+    "safetyNote": "AIが生成しました。公開前に確認してください。確認なしには何も送信されません。",
+    "newChat": "新しい会話",
+    "answerReady": "回答ができました。",
+    "errorSession": "セッションの有効期限が切れました。続けるには再度ログインしてください。",
+    "counterNear": "{max}文字中{count}文字を使用しています。",
+    "pasteTruncated": "貼り付けた文章が{max}文字を超えたため、切り詰めました。",
+    "aiFirstNotice": "このアシスタントはAIを使います。AIが作成した内容です。宣伝する前に確認してください。",
+    "step": {
+      "started": "進行中",
+      "done": "完了",
+      "error": "うまくいきませんでした"
+    },
+    "stepDuration": "{seconds}秒",
+    "stepErrorMsg": "このステップはうまくいきませんでした。もう一度お試しください。",
+    "stepDetail": "詳細を見る",
+    "useProduct": "この商品を使う",
+    "useProductPrompt": "商品「{name}」の広告を作成して",
+    "actionSummaryAsk": "「確認」を押した後にだけ実行します:",
+    "actionSummary": "完了しました。気が変わったら元に戻せます。",
+    "undo": "元に戻す",
+    "undoFailed": "今は元に戻せませんでした。もう一度お試しください。",
+    "funnelTitle": "商品ファネル",
+    "funnelEmpty": "ファネルにはまだ商品がありません。最初のステップは宣伝する商品を探すことです。",
+    "funnelNoData": "まだデータなし",
+    "funnelNote": "アカウントの実数です。推定ではありません。売上の保証ではありません。",
+    "funnelFirst": "最初の商品を探す",
+    "funnelStage": {
+      "pesquisado": "検索済み",
+      "anuncio_criado": "広告作成済み",
+      "arte_criada": "アート作成済み",
+      "agendado": "予約済み",
+      "publicado": "公開済み",
+      "com_cliques": "クリックあり"
+    },
+    "promoTitle": "宣伝する",
+    "promoScript": "宣伝文(編集できます)",
+    "promoDestinations": "送信先を選ぶ",
+    "promoPreview": "プレビュー",
+    "promoSendNow": "今すぐ送信",
+    "promoSchedule": "予約する",
+    "promoCancelled": "キャンセルしました。何も送信されていません。",
+    "promoResultTitle": "送信先ごとの結果",
+    "promoStatus": {
+      "sent": "送信済み",
+      "failed": "送信できませんでした。もう一度お試しください。",
+      "scheduled": "予約済み"
+    },
+    "promoRetryFailed": "失敗したものだけ再試行",
+    "promoFailed": "今は送信できませんでした。何も送信されていません。",
+    "stepOf": "ステップ {current} / {total}",
+    "scriptExit": "ガイドを終了",
+    "scriptBack": "戻る",
+    "scriptNext": "次へ",
+    "scriptStart": "開始",
+    "scriptNoAccess": "現在のプランにはこのガイドは含まれていません。",
+    "scriptStep1Title": "ガイドの内容",
+    "scriptStep1Body": "大変な作業は私が行い、あなたは確認するだけです。",
+    "scriptStep2Title": "決めるのはあなたです",
+    "scriptStep2Body": "「確認」を押すまで公開も予約もされません。元に戻すこともできます。",
+    "scriptStep3Title": "始めますか?",
+    "scriptStep3Body": "アシスタントに依頼を送ります。回答はAIが作成したものなので、宣伝する前に確認してください。",
+    "script": {
+      "search": {
+        "name": "商品を探す",
+        "about": "宣伝する商品を見つける",
+        "prompt": "宣伝する商品を探して"
+      },
+      "trends": {
+        "name": "トレンドを見る",
+        "about": "今人気のものを見る",
+        "prompt": "今のトレンドを見せて"
+      },
+      "ad": {
+        "name": "広告を作る",
+        "about": "広告文を書く",
+        "prompt": "私の商品の広告を作って"
+      },
+      "promote": {
+        "name": "宣伝する",
+        "about": "チャンネルに送信または予約",
+        "prompt": "チャンネルで商品を宣伝したい"
+      }
+    },
+    "feedbackReasonTitle": "役に立たなかった理由は?(任意)",
+    "feedbackReason": {
+      "wrong": "間違っていた",
+      "unclear": "わかりにくかった",
+      "outdated": "古い情報だった",
+      "other": "その他"
+    },
+    "feedbackComment": "詳しく教えてください(任意)",
+    "feedbackPrivacy": "ここに書いた文章は第三者には送信されません。",
+    "feedbackSend": "理由を送信",
+    "feedbackSkip": "理由なしで送信"
+  },
+  "ChannelSignature": {
+    "title": "メッセージのブランド表記",
+    "description": "選択したチャンネルに投稿するメッセージの末尾に表示される名前、リンク、フッターです。アフィリエイトリンクや価格はここに入れないでください(投稿から入ります)。",
+    "platform": "チャンネル",
+    "brandName": "ブランド名(任意)",
+    "brandNameHint": "{max}文字まで。* _ ~ ` < > [ ] は使えません。",
+    "brandLink": "ブランドのリンク(任意)",
+    "brandLinkHint": "https:// のみ、{max}文字まで。アフィリエイトリンクではなく、あなたのチャンネルのリンクです。",
+    "footer": "フッター",
+    "footerHint": "{max}文字まで。* _ ~ ` < > [ ] と '{link}'・価格の変数は使えません。",
+    "counter": "{count} / {max}",
+    "previewTitle": "最終メッセージのプレビュー",
+    "previewEmpty": "フッターを入力するとプレビューが表示されます。",
+    "save": "ブランドを保存",
+    "saving": "保存中...",
+    "saved": "ブランドを保存しました。",
+    "loadError": "このチャンネルのブランドを読み込めませんでした。",
+    "retry": "再試行",
+    "saveError": "ブランドを保存できませんでした。",
+    "platforms": {
+      "TELEGRAM": "Telegram",
+      "WHATSAPP": "WhatsApp",
+      "DISCORD": "Discord"
+    },
+    "errors": {
+      "required": "フッターを入力してください。",
+      "tooLong": "最大文字数を超えています。",
+      "control": "改行や制御文字は使えません。",
+      "formatting": "* _ ~ ` < > [ ] を削除してください(チャンネルの書式)。",
+      "linkInvalid": "スペースなし、200文字以内の有効な https:// リンクを使ってください。",
+      "linkCredentials": "リンクにユーザー名やパスワードを含められません。",
+      "forbiddenVariable": "フッターに '{link}' や価格の変数は使えません。"
+    }
+  },
+  "AdminMonitoring": {
+    "title": "モニタリング",
+    "subtitle": "今月のAIの推定コストとサービスの状態。60秒ごとに自動で更新されます。",
+    "refresh": "更新",
+    "retry": "再試行",
+    "ai": {
+      "title": "AI(今月)",
+      "loadError": "AIの使用状況を読み込めませんでした。",
+      "progressLabel": "AIの月間予算の使用率",
+      "progressText": "予算の{percent}%",
+      "budget": "予算{budget}の{percent}%",
+      "calls": "呼び出し数",
+      "promptTokens": "入力トークン",
+      "outputTokens": "出力トークン",
+      "estimateNote": "推定値であり、Googleの請求額ではありません。対象月: {month}。",
+      "alert": {
+        "ok": "予算の範囲内です。",
+        "warning": "注意: AIの月間予算の{percent}%を使用しました。",
+        "exceeded": "予算超過: AIの月間予算の{percent}%です。生成は引き続き動作します。"
+      }
+    },
+    "health": {
+      "title": "状態",
+      "loadError": "サービスの状態を読み込めませんでした。",
+      "up": "稼働中",
+      "down": "停止中",
+      "database": "データベース",
+      "redis": "Redis",
+      "version": "バージョン",
+      "uptime": "稼働時間",
+      "uptimeValue": "{days}日 {hours}時間 {minutes}分",
+      "instanceNote": "稼働時間は応答したインスタンスのものです。複数ある場合、更新のたびに変わることがあります。"
     }
   }
 }

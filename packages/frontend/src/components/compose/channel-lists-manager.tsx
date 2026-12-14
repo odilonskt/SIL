@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PLATFORM_LABEL, type SocialConnection } from "@/components/automations/types";
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -333,13 +334,21 @@ export function ChannelListsManager({
                             key={socialConnection.id}
                             className="flex items-center justify-between gap-2 text-sm"
                           >
-                            <span className="min-w-0 break-words text-foreground">
-                              {socialConnection.label}{" "}
-                              <span className="text-muted-foreground">
-                                {PLATFORM_LABEL[
-                                  socialConnection.platform as keyof typeof PLATFORM_LABEL
-                                ] ?? socialConnection.platform}
-                                {!socialConnection.isActive && ` - ${t("lists.inactive")}`}
+                            <span className="flex min-w-0 items-center gap-2 break-words text-foreground">
+                              <ChannelLogo
+                                platform={socialConnection.platform}
+                                size={16}
+                                decorative
+                                muted={!socialConnection.isActive}
+                              />
+                              <span className="min-w-0">
+                                {socialConnection.label}{" "}
+                                <span className="text-muted-foreground">
+                                  {PLATFORM_LABEL[
+                                    socialConnection.platform as keyof typeof PLATFORM_LABEL
+                                  ] ?? socialConnection.platform}
+                                  {!socialConnection.isActive && ` - ${t("lists.inactive")}`}
+                                </span>
                               </span>
                             </span>
                             <Button

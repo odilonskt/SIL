@@ -8,6 +8,12 @@ jest.mock("@/lib/api", () => ({ __esModule: true, default: { post: jest.fn() } }
 jest.mock("@/components/home/theme-toggle-button", () => ({ ThemeToggleButton: () => null }));
 
 describe("ForgotPasswordForm", () => {
+  it("a página tem um h1 (título da tela)", () => {
+    renderWithIntl(<ForgotPasswordForm />);
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
   it("em inglês traduz o título, o botão e o erro de e-mail inválido", async () => {
     renderWithIntl(<ForgotPasswordForm />, "en");
 
