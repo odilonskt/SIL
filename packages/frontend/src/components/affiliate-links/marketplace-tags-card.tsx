@@ -345,7 +345,7 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
 
         <div className="space-y-2">
           <p className="text-sm" aria-live="polite">
-            {configured.size} de {SUPPORTED_MARKETPLACES.length} lojas configuradas
+            {counts.done} de {SUPPORTED_MARKETPLACES.length} lojas configuradas
           </p>
           <div
             className="h-2 overflow-hidden rounded-full bg-muted"
@@ -353,11 +353,11 @@ export function MarketplaceTagsCard({ tags, onSaved }: Readonly<MarketplaceTagsC
             aria-label="Lojas configuradas"
             aria-valuemin={0}
             aria-valuemax={SUPPORTED_MARKETPLACES.length}
-            aria-valuenow={configured.size}
+            aria-valuenow={counts.done}
           >
             <div
               className="h-full bg-success"
-              style={{ width: `${(configured.size / SUPPORTED_MARKETPLACES.length) * 100}%` }}
+              style={{ width: `${(counts.done / SUPPORTED_MARKETPLACES.length) * 100}%` }}
             />
           </div>
         </div>

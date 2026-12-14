@@ -64,9 +64,9 @@ describe("PlansSection", () => {
     expect(screen.getByText("Só mensal")).toBeInTheDocument();
   });
 
-  it("marca um único plano como Mais popular e o botão assina o plano certo", () => {
+  it("marca um único plano como Recomendado e o botão assina o plano certo", () => {
     const onSubscribe = renderSection();
-    expect(screen.getAllByText("Mais popular")).toHaveLength(1);
+    expect(screen.getAllByText("Recomendado")).toHaveLength(1);
     fireEvent.click(screen.getAllByRole("button", { name: "Assinar" })[1]);
     expect(onSubscribe).toHaveBeenCalledTimes(1);
   });

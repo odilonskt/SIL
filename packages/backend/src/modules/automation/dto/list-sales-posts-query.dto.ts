@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { SalesPostStatus } from '../../../../generated/prisma/client';
+import { SalesPostStatus, SocialPlatform } from '../../../../generated/prisma/client';
 
 export const DEFAULT_POSTS_LIMIT = 50;
 
@@ -13,6 +13,11 @@ export class ListSalesPostsQueryDto {
   @IsOptional()
   @IsUUID()
   connectionId?: string;
+
+  // Só posts com algum destino nessa plataforma (ex.: histórico do WhatsApp sem Telegram/Discord).
+  @IsOptional()
+  @IsEnum(SocialPlatform)
+  platform?: SocialPlatform;
 
   @IsOptional()
   @Type(() => Number)

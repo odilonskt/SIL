@@ -104,6 +104,9 @@ export function AnalyticsProvider({
   useEffect(() => {
     const ctl = { cancelled: false };
     run.current = ctl;
+    // Dados e marcas de sucesso são do período anterior: sem isso, uma falha em 7 dias mostraria números de 30.
+    has.current = { stats: false, clicksByMarketplace: false, topProducts: false };
+    setData({ stats: null, clicksByMarketplace: null, topProducts: null });
     void load(false, ctl);
     const timer = setInterval(() => void load(true, ctl), POLL_INTERVAL_MS);
     return () => {

@@ -107,7 +107,7 @@ function PlanOption({
       <div className="flex flex-wrap items-center gap-2">
         <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
         <h4 className="font-medium">{PLAN_TIER_LABEL[plan.tier]}</h4>
-        {plan.tier === RECOMMENDED_TIER && <Badge>Mais popular</Badge>}
+        {plan.tier === RECOMMENDED_TIER && <Badge>Recomendado</Badge>}
         {isChosen && <Badge variant="outline">Plano escolhido</Badge>}
         {onlyOtherCycle && (
           <Badge variant="secondary">

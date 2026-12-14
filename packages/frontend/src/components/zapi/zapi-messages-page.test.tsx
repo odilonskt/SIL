@@ -50,7 +50,22 @@ describe("ZapiMessagesPage", () => {
     await screen.findByRole("checkbox", { name: /Achadinhos/ });
 
     fireEvent.click(screen.getByRole("button", { name: "Marcar todos da lista" }));
-    expect(screen.getByText("2 selecionados")).toBeTruthy();
+    expect(screen.getByText(/^2 selecionados/)).toBeTruthy();
+  });
+
+  it("'Marcar todos da lista' para em 50 grupos (limite do servidor)", async () => {
+    const many = Array.from({ length: 51 }, (_, i) => ({
+      id: `m${i}`,
+      label: `Grupo ${i}`,
+      isActive: true,
+      createdAt: "2026-12-01T10:00:00Z",
+    }));
+    jest.mocked(zapiApi.listConnections).mockResolvedValue(many);
+    renderWithIntl(<ZapiMessagesPage />);
+    await screen.findByRole("checkbox", { name: /Grupo 0 / });
+
+    fireEvent.click(screen.getByRole("button", { name: "Marcar todos da lista" }));
+    expect(screen.getByText(/^50 selecionados/)).toBeTruthy();
   });
 
   it("chega com o grupo marcado quando vem da página do grupo", async () => {

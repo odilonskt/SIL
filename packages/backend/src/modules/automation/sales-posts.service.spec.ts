@@ -137,6 +137,16 @@ describe('SalesPostsService', () => {
         targets: { some: { connectionId: 'conn-1' } },
       });
     });
+
+    it('com platform filtra no banco (antes do take), dentro dos posts do usuário', async () => {
+      await service.findAll('user-1', undefined, undefined, undefined, 'WHATSAPP_ZAPI');
+
+      const where = prisma.salesPost.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({
+        userId: 'user-1',
+        targets: { some: { connection: { platform: 'WHATSAPP_ZAPI' } } },
+      });
+    });
   });
 
   describe('create (ownership do affiliateLinkId)', () => {

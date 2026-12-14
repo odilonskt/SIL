@@ -49,8 +49,11 @@ export function ZapiMessageHistory({
 
   // Só a resposta da última chamada vale: uma resposta lenta de filtro antigo não sobrescreve a nova.
   const latest = useRef(0);
+  // A atualização automática não abre outra chamada enquanto a última não terminou (senão cada resposta vira "velha").
+  const inFlight = useRef(false);
   const load = useCallback(async () => {
     const ticket = ++latest.current;
+    inFlight.current = true;
     setLoading(true);
     try {
       const data = await zapiApi.listMessages({
@@ -67,6 +70,7 @@ export function ZapiMessageHistory({
       }
     } finally {
       if (ticket === latest.current) {
+        inFlight.current = false;
         setLoading(false);
       }
     }
@@ -83,7 +87,7 @@ export function ZapiMessageHistory({
     }
     // Aba escondida não consulta; ao voltar, o próximo ciclo atualiza.
     const id = window.setInterval(() => {
-      if (!document.hidden) {
+      if (!document.hidden && !inFlight.current) {
         void load();
       }
     }, REFRESH_WHILE_QUEUED_MS);

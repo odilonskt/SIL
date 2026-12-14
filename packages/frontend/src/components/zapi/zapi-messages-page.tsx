@@ -21,6 +21,9 @@ import type { ZapiConnection } from "./zapi-types";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** Mesmo teto do `CreateSalesPostDto` (connectionIds): acima disso o servidor responde 400. */
+const MAX_RECIPIENTS = 50;
+
 type Segment = "all" | "active" | "paused";
 const SEGMENTS: readonly { key: Segment; label: string }[] = [
   { key: "all", label: "Todos" },
@@ -99,7 +102,7 @@ export function ZapiMessagesPage({ initialGroupId }: Readonly<{ initialGroupId?:
       const next = new Set(current);
       if (next.has(id)) {
         next.delete(id);
-      } else {
+      } else if (next.size < MAX_RECIPIENTS) {
         next.add(id);
       }
       return next;
@@ -111,7 +114,7 @@ export function ZapiMessagesPage({ initialGroupId }: Readonly<{ initialGroupId?:
       for (const c of activeVisible) {
         if (allVisibleSelected) {
           next.delete(c.id);
-        } else {
+        } else if (next.size < MAX_RECIPIENTS) {
           next.add(c.id);
         }
       }
@@ -226,7 +229,8 @@ export function ZapiMessagesPage({ initialGroupId }: Readonly<{ initialGroupId?:
                     {allVisibleSelected ? "Desmarcar a lista" : "Marcar todos da lista"}
                   </Button>
                   <p className="text-xs text-muted-foreground">
-                    {selected.size} {selected.size === 1 ? "selecionado" : "selecionados"}
+                    {selected.size} {selected.size === 1 ? "selecionado" : "selecionados"} (máximo{" "}
+                    {MAX_RECIPIENTS} por envio)
                   </p>
                 </div>
 
@@ -281,6 +285,7 @@ export function ZapiMessagesPage({ initialGroupId }: Readonly<{ initialGroupId?:
                 id="mensagem-grupos"
                 value={message}
                 maxLength={MESSAGE_MAX_LENGTH}
+                disabled={sending}
                 rows={6}
                 aria-describedby="mensagem-grupos-contador"
                 onChange={(event) => setMessage(event.target.value)}

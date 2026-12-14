@@ -259,12 +259,23 @@ export class SalesPostsService {
     status?: SalesPostStatus,
     limit = DEFAULT_POSTS_LIMIT,
     connectionId?: string,
+    platform?: SocialPlatform,
   ) {
     const posts = await this.prisma.salesPost.findMany({
+      // O escopo entra no `where`, antes do `take`: posts de outros canais não escondem os da plataforma.
       where: {
         userId,
         ...(status ? { status } : {}),
-        ...(connectionId ? { targets: { some: { connectionId } } } : {}),
+        ...(connectionId || platform
+          ? {
+              targets: {
+                some: {
+                  ...(connectionId ? { connectionId } : {}),
+                  ...(platform ? { connection: { platform } } : {}),
+                },
+              },
+            }
+          : {}),
       },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
