@@ -17,6 +17,22 @@ export class SalesPostDispatchQueueService {
    * `jobId` determinístico: enfileirar duas vezes o mesmo post não duplica o job (retry de rede, clique duplo).
    * `runAt` agenda o envio (delay do BullMQ); o `dispatch` só publica alvos SCHEDULED, então reexecução é segura.
    */
+  /**
+   * Remove o job de um post cancelado antes do envio. Job ativo (worker rodando) não é removível: o `dispatch`
+   * ignora post que não está SCHEDULED, então o resto é inofensivo. Devolve se removeu algo.
+   */
+  async remove(salesPostId: string): Promise<boolean> {
+    const job = await this.queue.getJob(`sales-post-dispatch-${salesPostId}`);
+    if (!job) {
+      return false;
+    }
+    if ((await job.getState()) === 'active') {
+      return false;
+    }
+    await job.remove();
+    return true;
+  }
+
   async enqueue(salesPostId: string, runAt?: Date) {
     const delay = runAt ? Math.max(0, runAt.getTime() - Date.now()) : 0;
     const jobId = `sales-post-dispatch-${salesPostId}`;

@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  CHAT_MAX_HISTORY_MESSAGES,
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_USER_MAX_PER_DAY_CEILING,
+  CHAT_USER_MAX_PER_MINUTE_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 import { isLocalEnv } from './node-env';
 
 const emptyToUndefined = (value: unknown) =>
@@ -207,9 +214,55 @@ const envObjectSchema = z.object({
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
   // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).
   AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  // Cache dos agregados de métricas de clientes do admin (BR-ADM-002); a lista nunca é cacheada.
+  ADMIN_METRICS_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(600).default(60),
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Chat (BR-CHAT-009): só baixam os tetos técnicos de `chat-limits.ts`; sem a env, vale o teto.
+  CHAT_MAX_STEPS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_STEPS_CEILING).optional(),
+  ),
+  CHAT_RUN_TIMEOUT_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
+  ),
+  CHAT_MAX_HISTORY_MESSAGES: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_HISTORY_MESSAGES).optional(),
+  ),
+  // Cota técnica por usuário (BR-CHAT-011): só baixa os tetos de `chat-limits.ts`.
+  CHAT_USER_MAX_PER_MINUTE: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_MINUTE_CEILING).optional(),
+  ),
+  CHAT_USER_MAX_PER_DAY: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_DAY_CEILING).optional(),
+  ),
+  // Orçamento global diário do chat em centavos de real (custo estimado somado de todos os usuários). Sem valor, só vale o teto por execução.
+  CHAT_GLOBAL_DAILY_COST_CENTS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  // Liga as rotas /chatbot (BR-CHAT-012). Desligado por padrão: todas respondem 404.
+  CHATBOT_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
+  // Leitura de página de produto pelo chat (BR-CHAT-012, emenda de BR-MON-006). Desligado por padrão: nenhuma página é lida.
+  // Mesmo ligado, só lê para quem aceitou o termo e em host da allowlist do chat (hoje vazia: recusa tudo).
+  CHATBOT_PAGE_READ_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
   // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
   // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
   AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
@@ -221,6 +274,9 @@ const envObjectSchema = z.object({
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+
+  // Retenção das conversas do chat por lastMessageAt (BR-CHAT-012). 90 é padrão a confirmar pelo dono.
+  CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
   // Dias de antecedencia para avisar que a assinatura vai vencer (job diario de
   // billing-email-scheduler). Inteiro positivo, padrao 3.
@@ -269,6 +325,14 @@ const envObjectSchema = z.object({
   // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
   COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+
+  // Upload de imagem do canvas (#866): diretório local (fora de uploads/, que é estático público) e segredo
+  // do HMAC das URLs assinadas. Fora de produção sem segredo = aleatório por processo.
+  CANVAS_UPLOAD_DIR: z.string().min(1).default('./storage/canvas-uploads'),
+  CANVAS_UPLOAD_URL_SECRET: z.preprocess(
+    emptyToUndefined,
+    z.string().min(32, 'CANVAS_UPLOAD_URL_SECRET deve ter pelo menos 32 caracteres').optional(),
+  ),
 });
 
 // Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres
@@ -308,6 +372,13 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
         });
       }
     }
+  }
+  if (env.NODE_ENV === 'production' && !env.CANVAS_UPLOAD_URL_SECRET) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CANVAS_UPLOAD_URL_SECRET'],
+      message: 'obrigatório em produção',
+    });
   }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {

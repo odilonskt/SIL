@@ -16,7 +16,7 @@ mergeia nada.
 ## 📋 Requisitos
 
 - Repositório GitHub
-- Node.js 22+
+- Node.js 24+
 - Yarn 1.22.22+
 
 ## 🚀 Configuração Inicial

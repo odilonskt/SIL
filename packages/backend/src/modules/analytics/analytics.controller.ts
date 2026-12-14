@@ -47,13 +47,19 @@ export class AnalyticsController {
   }
 
   @Get('stats')
-  async getUserStats(@CurrentUser() user: AuthenticatedUser) {
-    return this.analyticsService.getUserStats(user.userId);
+  async getUserStats(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ChannelPerformanceQueryDto,
+  ) {
+    return this.analyticsService.getUserStats(user.userId, query.days);
   }
 
   @Get('clicks-by-marketplace')
-  async getClicksByMarketplace(@CurrentUser() user: AuthenticatedUser) {
-    return this.analyticsService.getUserClicksByMarketplace(user.userId);
+  async getClicksByMarketplace(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ChannelPerformanceQueryDto,
+  ) {
+    return this.analyticsService.getUserClicksByMarketplace(user.userId, query.days);
   }
 
   @Get('clicks-by-category')
@@ -62,8 +68,11 @@ export class AnalyticsController {
   }
 
   @Get('top-products')
-  async getTopProducts(@CurrentUser() user: AuthenticatedUser) {
-    return this.analyticsService.getUserTopProducts(user.userId);
+  async getTopProducts(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ChannelPerformanceQueryDto,
+  ) {
+    return this.analyticsService.getUserTopProducts(user.userId, undefined, query.days);
   }
 
   @Get('coupons')

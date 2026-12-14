@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { createSecurityHeaders, isSwaggerEnabled } from './security-headers';
+import { API_CSP_DIRECTIVES, createSecurityHeaders, isSwaggerEnabled } from './security-headers';
 
 function run(nodeEnv: string | undefined, path: string): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -23,13 +23,21 @@ describe('createSecurityHeaders (#811): falha fechado', () => {
     'NODE_ENV=%s: a API tem CSP restritiva, nosniff e HSTS',
     (env) => {
       const headers = run(env, '/api/v1/auth/me');
+      const csp = headers['content-security-policy'];
 
-      expect(headers['content-security-policy']).toContain("default-src 'none'");
-      expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("default-src 'none'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("base-uri 'none'");
+      expect(csp).toContain("form-action 'none'");
+      expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|script-src/);
       expect(headers['x-content-type-options']).toBe('nosniff');
       expect(headers['strict-transport-security']).toContain('max-age=');
     },
   );
+
+  it('as diretivas da API não têm unsafe-*', () => {
+    expect(JSON.stringify(API_CSP_DIRECTIVES)).not.toMatch(/unsafe-/);
+  });
 
   it.each(['production', 'staging', undefined])('NODE_ENV=%s: /docs NÃO ganha CSP larga', (env) => {
     expect(isSwaggerEnabled(env)).toBe(false);
@@ -43,6 +51,7 @@ describe('createSecurityHeaders (#811): falha fechado', () => {
       expect(isSwaggerEnabled(env)).toBe(true);
       expect(docs['content-security-policy']).toContain("script-src 'self'");
       expect(docs['content-security-policy']).not.toContain("script-src 'self' 'unsafe-inline'");
+      expect(docs['content-security-policy']).not.toContain('unsafe-eval');
       expect(docs['content-security-policy']).not.toContain('upgrade-insecure-requests');
       expect(docs['x-content-type-options']).toBe('nosniff');
 

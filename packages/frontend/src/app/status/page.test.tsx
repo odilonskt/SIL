@@ -106,6 +106,21 @@ describe("StatusPage", () => {
     expect(await screen.findByText("Status.errorTitle")).toBeInTheDocument();
   });
 
+  it("502 com corpo HTML (balanceador) mostra o erro em vez de quebrar a página", async () => {
+    mockedApi.get.mockImplementation((url: string) =>
+      url === "/status"
+        ? Promise.reject(
+            Object.assign(new Error("502"), {
+              response: { data: "<html><body><h1>502 Bad Gateway</h1></body></html>" },
+            })
+          )
+        : Promise.resolve({ data: [] })
+    );
+    render(<StatusPage />);
+
+    expect(await screen.findByText("Status.errorTitle")).toBeInTheDocument();
+  });
+
   it("usa o corpo de um 503 como relatório", async () => {
     mockedApi.get.mockImplementation((url: string) =>
       url === "/status"
