@@ -134,7 +134,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CONT-005 | Linha sem valor some | implementada | `content/utils/render-template.ts:93-109` | P2 | |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | `content/content-templates.service.ts:81-92` | P2 | |
 | BR-CONT-007 | Limite de caracteres por canal | implementada | `content/channel-char-limits.ts:18-58` | P2 | sim |
-| BR-CONT-008 | Assinatura por canal | parcial | `content/channel-signature.service.ts:15-114` | P2 | sim |
+| BR-CONT-008 | Assinatura e marca por canal | parcial | `content/channel-signature.service.ts` | P2 | sim |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | `shared/plan-access/plan-access.service.ts:205-257` | P3 | |
 | BR-CONT-010 | Prévia | implementada | `content/content-preview.service.ts:57-155` | P2 | |
 | BR-CONT-011 | Presets e migração de sintaxe | implementada | `content/utils/template-syntax-migration.ts:11-39` | P3 | |
@@ -159,6 +159,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-016 | WhatsApp em grupos pelo Omni Z-API: opt-in e declaração de bot admin + grupo só-admin-fala | implementada | `modules/zapi/` (`application/zapi-access.service.ts`, `application/zapi-connection.service.ts`, `domain/group-eligibility.ts`) | P1 | |
 | BR-CHAN-017 | Limites anti-banimento do WhatsApp em grupos (Omni Z-API) | implementada | `modules/zapi/` (`domain/send-policy.ts`, `infrastructure/redis-send-throttle.ts`, `application/zapi-send.service.ts`) | P1 | sim |
 | BR-CHAN-018 | WhatsApp em grupos: o mesmo texto não é repetido nem espalhado (anti-banimento) | implementada | `modules/zapi/` (`domain/content-policy.ts`, `infrastructure/redis-content-guard.ts`, `application/zapi-send.service.ts`) | P1 | |
+| BR-CHAN-020 | Bot próprio (token do Telegram, webhook do Discord) só em plano com `allowOwnBot`; o padrão é o bot do SIL | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanUseOwnBot`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts` | P1 | sim |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
 | BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014) | implementada | `automation/sales-post-transitions.ts` | P0 | |
@@ -363,3 +364,38 @@ Regras da change `add-admin-operations-panel` (2026-12-09), **fora da contagem d
 |---|---|---|---|---|---|
 | BR-ADM-001 | Definição das métricas de clientes (cancelados e conversão indisponíveis) | ausente | `prisma/schema.prisma` (`User`, `Subscription`) | P1 | sim |
 | BR-ADM-002 | Métricas de clientes só ADMIN, auditadas, lista até 50 | ausente | `auth/guards/roles.guard.ts` | P0 | sim |
+
+## Chatbot ([CHATBOT.md](CHATBOT.md))
+
+Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resumo acima** (levantamento de 2026-11-06).
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-CHAT-001 | Forma da mensagem e limite técnico de tamanho | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `chat-limits.ts` | P3 | sim |
+| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-003 | `userId` só da sessão | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | parcial | `packages/backend/src/modules/chatbot/contract/chat-tools.ts` | P3 | sim |
+| BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
+| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts` | P3 | sim |
+| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts` | P3 | sim |
+| BR-CHAT-008 | Cota de chat e de ações por plano | aberta | — | P3 | |
+
+## Canvas ([CANVAS.md](CANVAS.md))
+
+Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo acima**. Todas planejadas (a issue que entrega vai no nome); 001-004, 006 e 007 viram implementadas ao fim da #862.
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-CANV-001 | Formatos fechados; largura e altura vêm do formato (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-002 | Tipos de camada e até 30 camadas (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-003 | Documento até 256 KB (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-004 | Imagem e logo só por `uploadId` do usuário (#862/#866) | parcial | `canvas/dto/canvas-layer.dto.ts` | P0 | sim |
+| BR-CANV-005 | Variáveis do modelo só com dado real do produto (#874) | planejada | `canvas/utils/resolve-template-variables.ts` | P0 | |
+| BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | parcial | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
+| BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | planejada | `canvas/canvas-ai.service.ts` | P0 | |
+| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | planejada | `canvas/canvas-designs.service.ts` | P0 | |
+| BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada (#866) | planejada | `canvas/canvas-uploads.service.ts` | P0 | |
+| BR-CANV-011 | Limite de artes por plano (valor com o dono) (#864) | planejada | `shared/plan-access/plan-access.service.ts` | P1 | |
+| BR-CANV-012 | Sugestão de IA na cota mensal da IA de texto (#870) | planejada | `canvas/canvas-ai.service.ts` | P1 | |
+| BR-CANV-013 | Exportação PNG em fila (#872) | planejada | `canvas/canvas-export.service.ts` | P1 | |

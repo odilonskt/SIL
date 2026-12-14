@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/canvas/designs/00000000-0000-4000-8000-000000000010/save-as-template",
+    "body": {
+      "name": "Exemplo de modelo"
+    }
+  },
+  "status": 429,
+  "body": {
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests"
+  }
+}

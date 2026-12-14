@@ -20,6 +20,9 @@
  * `add-http-fetch-timeout`.
  */
 
+import { parseHttpsUrl } from './egress-guard';
+import { egressTransport } from './safe-fetch';
+
 export const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 
 let configuredTimeoutMs: number | undefined;
@@ -50,11 +53,24 @@ function combineSignals(signals: AbortSignal[]): AbortSignal {
   return controller.signal;
 }
 
+export interface FetchWithTimeoutInit extends RequestInit {
+  /**
+   * `'public-only'`: a URL é do usuário (ou pode ser influenciada por ele). Conecta só a IP público, validado na
+   * própria conexão (anti-rebinding), nunca segue redirect, e limita o corpo a `maxBytes` (padrão 5 MiB) e o prazo
+   * total ao tempo limite. Obrigatório para qualquer URL que não seja um host fixo do provedor (#808).
+   * Sem a opção, a URL tem de ser `https` sem credencial (host fixo do provedor, vindo de constante do código).
+   */
+  egress?: 'public-only';
+  maxBytes?: number;
+}
+
 export async function fetchWithTimeout(
   input: string | URL,
-  init?: RequestInit,
+  init?: FetchWithTimeoutInit,
   timeoutMs?: number,
 ): Promise<Response> {
+  const { egress, maxBytes, ...fetchInit } = init ?? {};
+  const url = parseHttpsUrl(input);
   const effectiveTimeoutMs = timeoutMs ?? configuredTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
 
   const timeoutController = new AbortController();
@@ -66,8 +82,8 @@ export async function fetchWithTimeout(
   // Não impede o processo de encerrar enquanto o timer está pendente.
   (timer as unknown as { unref?: () => void }).unref?.();
 
-  const signal = init?.signal
-    ? combineSignals([init.signal, timeoutController.signal])
+  const signal = fetchInit.signal
+    ? combineSignals([fetchInit.signal, timeoutController.signal])
     : timeoutController.signal;
 
   const abortRejection = new Promise<never>((_, reject) => {
@@ -79,7 +95,18 @@ export async function fetchWithTimeout(
   });
 
   try {
-    return await Promise.race([fetch(input, { ...init, signal }), abortRejection]);
+    const request =
+      egress === 'public-only'
+        ? egressTransport.fetch(url, {
+            method: fetchInit.method,
+            headers: fetchInit.headers,
+            body: fetchInit.body as string | Uint8Array | URLSearchParams | null | undefined,
+            signal,
+            maxBytes,
+            deadlineMs: effectiveTimeoutMs,
+          })
+        : fetch(input, { ...fetchInit, signal });
+    return await Promise.race([request, abortRejection]);
   } finally {
     clearTimeout(timer);
   }

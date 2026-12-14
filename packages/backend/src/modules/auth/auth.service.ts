@@ -29,6 +29,7 @@ import { AllowedImageType } from './utils/image-signature.util';
 import { resolveJwtExpiration } from './utils/jwt-expiration';
 import { hashPassword, isLegacyHash, verifyPassword } from './utils/password.util';
 import { normalizeEmail } from '../shared/mail/normalize-email';
+import { hashRecipient } from '../shared/mail/pii/hash-recipient';
 import { Prisma } from '../../../generated/prisma/client';
 
 export interface RequestMeta {
@@ -38,6 +39,7 @@ export interface RequestMeta {
 
 const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const TWO_FACTOR_PENDING_TTL = '5m';
+const TWO_FACTOR_PENDING_TTL_SECONDS = 5 * 60;
 const EMAIL_VERIFY_TTL = '24h';
 // Reenvio do link ao tentar entrar sem verificar: no máximo um a cada 5 minutos por conta, para o login não virar
 // máquina de spam na caixa de entrada de terceiros.
@@ -51,6 +53,13 @@ const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
 const REGISTER_MESSAGE =
   'Se o e-mail puder ser cadastrado, enviamos um link para confirmá-lo. Confira sua caixa de entrada.';
 const INVALID_VERIFY_LINK = 'Link inválido ou expirado';
+// Vínculo OAuth por e-mail: token de uso único, no máximo 3 e-mails por conta por hora e 5 tentativas por token em 10 min.
+const OAUTH_LINK_TOKEN_TTL_MS = 30 * 60 * 1000;
+const OAUTH_LINK_MAX_EMAILS_PER_HOUR = 3;
+const OAUTH_LINK_ATTEMPT_LIMIT = 5;
+const OAUTH_LINK_ATTEMPT_WINDOW_SECONDS = 10 * 60;
+// Mesma resposta para token inexistente, adulterado, expirado ou já usado.
+const INVALID_OAUTH_LINK = 'Link inválido ou expirado';
 
 type UserWithProfile = User & { profile: UserProfile | null };
 
@@ -192,7 +201,7 @@ export class AuthService {
   // (fix-oauth-account-takeover).
   private issueTwoFactorChallenge(userId: string): { requires2FA: true; pendingToken: string } {
     const pendingToken = this.jwtService.sign(
-      { sub: userId, purpose: '2fa-pending' },
+      { sub: userId, purpose: '2fa-pending', jti: randomUUID() },
       { expiresIn: TWO_FACTOR_PENDING_TTL, secret: this.configService.get('JWT_SECRET') },
     );
     return { requires2FA: true, pendingToken };
@@ -215,6 +224,12 @@ export class AuthService {
     const isValidCode = await this.twoFactorService.verifyCode(payload.sub, code);
     if (!isValidCode) {
       throw new UnauthorizedException('Código de verificação inválido');
+    }
+    // Uso único (#809): o mesmo pendingToken não conclui dois logins nos 5 min de validade. Só é gasto com o código
+    // certo, para um erro de digitação não obrigar a refazer o login. Redis fora = falha aberta (ver `claimOnce`).
+    const pendingKey = `auth:2fa-pending:${createHash('sha256').update(pendingToken).digest('hex')}`;
+    if (!(await this.redis.claimOnce(pendingKey, TWO_FACTOR_PENDING_TTL_SECONDS))) {
+      throw new UnauthorizedException('Sessão de verificação expirada, faça login novamente');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -410,15 +425,17 @@ export class AuthService {
       });
 
       if (existingUser) {
-        // Vínculo a conta JÁ existente só quando os dois lados provam o
-        // e-mail: o provedor afirma verificação E o dono da conta local já
-        // comprovou posse do e-mail alguma vez (emailVerifiedAt). Sem isso,
-        // um atacante que registrou vitima@x.com por senha manteria acesso
-        // quando a vítima entrasse por Google — o
-        // pré-sequestro que esta mudança fecha. Falha genérica: não revela
-        // se a conta existe nem por que o vínculo foi recusado.
-        if (!profile.emailVerified || !existingUser.emailVerifiedAt) {
+        // Vínculo imediato a conta JÁ existente só quando os dois lados provam o e-mail: o provedor afirma
+        // verificação E o dono da conta local já comprovou a posse (emailVerifiedAt). Provedor sem verificação:
+        // recusa genérica, sem e-mail e sem revelar se a conta existe. Provedor verificado e conta local NÃO
+        // verificada (possível pré-sequestro por senha): nada é vinculado agora; um link de uso único vai ao e-mail
+        // da conta e só a confirmação cria o vínculo (`confirmOAuthLink`).
+        if (!profile.emailVerified) {
           throw new UnauthorizedException('Credenciais inválidas');
+        }
+        if (!existingUser.emailVerifiedAt) {
+          await this.requestOAuthLinkConfirmation(existingUser.id, email, profile);
+          return { requiresLinkConfirmation: true as const };
         }
         userId = existingUser.id;
       } else {
@@ -460,6 +477,11 @@ export class AuthService {
 
     await this.logAuthEvent(isNewUser ? 'USER_CREATED' : 'LOGIN', userId, meta);
 
+    return this.openOAuthSession(user);
+  }
+
+  // Fim comum do login social (direto ou após confirmar o vínculo): e-mail comprovado e 2FA antes de abrir sessão.
+  private async openOAuthSession(user: UserWithProfile) {
     // Microsoft e Meta nunca afirmam e-mail verificado: a conta nasce sem `emailVerifiedAt` e só entra depois do link.
     const unverified = await this.blockUnverified(user);
     if (unverified) {
@@ -479,6 +501,128 @@ export class AuthService {
       user: this.sanitizeUser(user),
       access_token: token,
     };
+  }
+
+  // Emite o token de vínculo e manda o link ao e-mail da conta. Nunca lança nem muda a resposta ao cliente: falha
+  // e limite estourado só são logados (sem e-mail em claro), para não revelar nada a quem chama.
+  private async requestOAuthLinkConfirmation(
+    userId: string,
+    email: string,
+    profile: OAuthProfile,
+  ): Promise<void> {
+    try {
+      const sentLastHour = await this.prisma.oAuthLinkToken.count({
+        where: { userId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+      });
+      if (sentLastHour >= OAUTH_LINK_MAX_EMAILS_PER_HOUR) {
+        this.logger.warn(`Limite de e-mails de vínculo OAuth atingido (user=${userId})`);
+        return;
+      }
+
+      const rawToken = randomBytes(32).toString('hex');
+      await this.prisma.oAuthLinkToken.create({
+        data: {
+          userId,
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+          tokenHash: this.hashToken(rawToken),
+          expiresAt: new Date(Date.now() + OAUTH_LINK_TOKEN_TTL_MS),
+        },
+      });
+
+      // A tela do front (`/auth/vincular`) lê o token da URL e chama POST /auth/oauth/confirm-link.
+      const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+      await this.mailService.sendOAuthLinkConfirmationEmail(
+        email,
+        `${frontendUrl}/auth/vincular?token=${rawToken}`,
+      );
+      await this.logAuthEvent('OAUTH_LINK_REQUESTED', userId, {});
+    } catch (err) {
+      this.logger.error(
+        `Falha ao enviar confirmação de vínculo OAuth (to=${hashRecipient(email)}): ${(err as Error).message}`,
+      );
+    }
+  }
+
+  /**
+   * Confirma o vínculo pelo link do e-mail. A conta local nunca provou o e-mail (pode ter sido criada por um
+   * pré-sequestrador com senha), então a confirmação zera a senha, derruba sessões e tokens de reset e deixa só o
+   * dono do e-mail, via Google, com acesso. Falha sempre com a mesma resposta (inexistente, adulterado, expirado, usado).
+   */
+  async confirmOAuthLink(token: string, meta: RequestMeta = {}) {
+    const tokenHash = this.hashToken(token);
+    const attempts = await this.redis.incrementCounter(
+      `auth:oauth-link-attempts:${tokenHash}`,
+      OAUTH_LINK_ATTEMPT_WINDOW_SECONDS,
+    );
+    if (attempts > OAUTH_LINK_ATTEMPT_LIMIT) {
+      throw new BadRequestException(INVALID_OAUTH_LINK);
+    }
+
+    const linkToken = await this.prisma.oAuthLinkToken.findUnique({ where: { tokenHash } });
+    if (!linkToken || linkToken.usedAt || linkToken.expiresAt <= new Date()) {
+      throw new BadRequestException(INVALID_OAUTH_LINK);
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // Consome o token primeiro: dois cliques simultâneos não passam os dois.
+        const claimed = await tx.oAuthLinkToken.updateMany({
+          where: { id: linkToken.id, usedAt: null, expiresAt: { gt: new Date() } },
+          data: { usedAt: new Date() },
+        });
+        if (claimed.count !== 1) {
+          throw new BadRequestException(INVALID_OAUTH_LINK);
+        }
+        // Violação de unicidade (conta do provedor já vinculada a outro usuário) derruba a transação inteira.
+        // Só o Google confirmado fica vinculado: vínculos antigos de outro provedor eram do pré-sequestrador.
+        await tx.oAuthAccount.deleteMany({ where: { userId: linkToken.userId } });
+        await tx.oAuthAccount.create({
+          data: {
+            provider: linkToken.provider,
+            providerAccountId: linkToken.providerAccountId,
+            userId: linkToken.userId,
+          },
+        });
+        await tx.user.update({
+          where: { id: linkToken.userId },
+          data: {
+            password: null,
+            emailVerifiedAt: new Date(),
+            twoFactorSecret: null,
+            twoFactorEnabled: false,
+          },
+        });
+        // 2FA e chaves de API configurados antes da verificação não são do dono do e-mail.
+        await tx.twoFactorBackupCode.deleteMany({ where: { userId: linkToken.userId } });
+        await tx.apiKey.updateMany({
+          where: { userId: linkToken.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        await tx.session.deleteMany({ where: { userId: linkToken.userId } });
+        await tx.passwordResetToken.deleteMany({ where: { userId: linkToken.userId } });
+        await tx.oAuthLinkToken.deleteMany({
+          where: { userId: linkToken.userId, id: { not: linkToken.id } },
+        });
+      });
+    } catch (err) {
+      if (err instanceof BadRequestException) throw err;
+      this.logger.warn(
+        `Vínculo OAuth não confirmado (user=${linkToken.userId}): ${(err as Error).message}`,
+      );
+      throw new BadRequestException(INVALID_OAUTH_LINK);
+    }
+
+    await this.logAuthEvent('OAUTH_LINK_CONFIRMED', linkToken.userId, meta);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: linkToken.userId },
+      include: { profile: true },
+    });
+    if (!user) {
+      throw new BadRequestException(INVALID_OAUTH_LINK);
+    }
+    return this.openOAuthSession(user);
   }
 
   async logout(res: any, currentToken?: string) {
@@ -771,7 +915,9 @@ export class AuthService {
       | 'USER_CREATED'
       | 'PASSWORD_RESET_REQUESTED'
       | 'PASSWORD_RESET_COMPLETED'
-      | 'PASSWORD_CHANGED',
+      | 'PASSWORD_CHANGED'
+      | 'OAUTH_LINK_REQUESTED'
+      | 'OAUTH_LINK_CONFIRMED',
     userId: string,
     meta: RequestMeta,
   ) {

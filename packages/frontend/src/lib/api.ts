@@ -30,9 +30,13 @@ const ANIMAL_AVATARS = [
 
 /** Um dos 5 animais do SIL, escolhido pelo id para o mesmo usuário ver sempre o mesmo; sem id, o avatar padrão. */
 export function getDefaultAvatar(userId?: string): string {
-  if (!userId) return DEFAULT_AVATAR;
+  if (!userId) {
+    return DEFAULT_AVATAR;
+  }
   let hash = 0;
-  for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of userId) {
+    hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  }
   return ANIMAL_AVATARS[hash % ANIMAL_AVATARS.length];
 }
 
@@ -441,3 +445,34 @@ export const testMarketplaceTag = async (marketplace: string) =>
       `/marketplace-tags/${encodeURIComponent(marketplace)}/test`
     )
   ).data;
+
+// --- Admin: monitoramento de IA e saúde do processo (GET /admin/monitoring/*) ---
+
+export type AiMonitoringAlert = "ok" | "warning" | "exceeded";
+export type ServiceStatus = "up" | "down";
+
+/** Resumo do mês corrente (America/Sao_Paulo); o custo é estimativa, não a fatura do provedor. */
+export interface AiMonitoringSummary {
+  month: string;
+  calls: number;
+  promptTokens: number;
+  outputTokens: number;
+  estimatedCostBrl: number;
+  budgetBrl: number;
+  usagePercent: number;
+  alert: AiMonitoringAlert;
+}
+
+/** Saúde da instância que respondeu: o uptime é por instância. */
+export interface HealthMonitoring {
+  version: string;
+  uptimeSeconds: number;
+  database: ServiceStatus;
+  redis: ServiceStatus;
+}
+
+export const getAiMonitoring = async () =>
+  (await api.get<AiMonitoringSummary>("/admin/monitoring/ai")).data;
+
+export const getHealthMonitoring = async () =>
+  (await api.get<HealthMonitoring>("/admin/monitoring/health")).data;

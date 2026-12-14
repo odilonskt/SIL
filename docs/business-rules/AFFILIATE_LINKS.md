@@ -15,7 +15,9 @@ Código: `modules/affiliate-links/` (`affiliate-links.service.ts`, `redirect.con
 
 - **Domínio:** Links · **Tipo:** comercial (cota) + técnica · **Status:** parcial · **Prioridade:** P0
 - **Descrição:** o usuário só gera link com assinatura válida, dentro da cota mensal do plano e com o ID de afiliado
-  daquela loja cadastrado.
+  daquela loja cadastrado. **A loja é a do link:** produto da Shopee gera link da Shopee, com o ID de afiliado do
+  próprio usuário naquela loja (`MarketplaceProviderRegistry.marketplaceFor`); a loja escolhida na tela só vale quando
+  o endereço não é reconhecido (ex.: lojas Awin). Vale também para a prévia (`POST /marketplace/preview`).
 - **Objetivo de negócio:** monetizar por plano e garantir que o link credite o afiliado.
 - **Ator:** usuário autenticado; também `POST /coupons/:id/share` (reaproveita o mesmo fluxo).
 - **Pré-condições:** `MarketplaceTag` da loja cadastrada.

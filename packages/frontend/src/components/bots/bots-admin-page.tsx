@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { MyBotsPage } from "@/components/bots/my-bots-page";
+import { ChannelLogo } from "@/components/brand/platform-logo";
 import { BotsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -153,7 +154,15 @@ export function BotsAdminPage() {
             {connections.map((c) => (
               <tr key={c.id}>
                 <td className="py-2 pr-3">{c.label}</td>
-                <td className="py-2 pr-3">{PLATFORM_LABEL[c.platform]}</td>
+                <td className="py-2 pr-3">
+                  <ChannelLogo
+                    platform={c.platform}
+                    label={PLATFORM_LABEL[c.platform]}
+                    size={16}
+                    withName
+                    muted={!c.isActive}
+                  />
+                </td>
                 <td className="py-2 pr-3">
                   {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
                 </td>
@@ -184,8 +193,11 @@ export function BotsAdminPage() {
         {logs.map((log) => (
           <li key={log.id} className="py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">
-                {PLATFORM_LABEL[log.connection.platform]} · {log.connection.label}
+              <span className="flex min-w-0 items-center gap-2 font-medium">
+                <ChannelLogo platform={log.connection.platform} size={16} decorative />
+                <span className="truncate">
+                  {PLATFORM_LABEL[log.connection.platform]} · {log.connection.label}
+                </span>
               </span>
               <Badge variant={LOG_STATUS_VARIANT[log.status]}>{LOG_STATUS_LABEL[log.status]}</Badge>
             </div>

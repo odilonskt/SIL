@@ -27,6 +27,7 @@ de regras que pedem mudança de comportamento (**Candidatas a OpenSpec**).
 | [SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md) | BR-SEC | Regras fixas do produto, LGPD, termos, criptografia, HTTP |
 | [ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md) | BR-ADM | Painel admin: métricas de clientes (a confirmar pelo dono) |
 | [OFFER_MONITOR.md](OFFER_MONITOR.md) | BR-MON | Monitor de ofertas: leitura de grupos e páginas, fila, limites anti-banimento, LGPD |
+| [CANVAS.md](CANVAS.md) | BR-CANV | Canvas de arte com IA: documento, upload, modelos, limite por plano, exportação PNG (planejada, épico #680) |
 
 Cupons e indicação reaproveitam [../AFFILIATE_COUPONS.md](../AFFILIATE_COUPONS.md); API por chave está em
 [../PUBLIC_API.md](../PUBLIC_API.md). Estes arquivos linkam em vez de copiar.
