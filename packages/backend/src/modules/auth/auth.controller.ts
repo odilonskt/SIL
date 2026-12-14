@@ -153,7 +153,7 @@ export class AuthController {
     // dos dois, `completeTwoFactorLogin` recusa com a mesma mensagem de
     // sessão de verificação expirada.
     // O cookie vai lacrado (`sealToken`); cookie em claro (formato antigo) não abre e vira token vazio, recusado adiante.
-    const pendingCookie: string | undefined = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
+    const pendingCookie: unknown = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
     const pendingToken =
       dto.pendingToken ??
       openToken(pendingCookie, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')) ??

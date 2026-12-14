@@ -27,8 +27,9 @@ export function sealToken(token: string, secret?: string): string {
 }
 
 /** Devolve o JWT puro, ou undefined se o cookie for adulterado, antigo (sem cifra) ou de outra chave. */
-export function openToken(sealed: string | undefined, secret?: string): string | undefined {
-  if (!sealed) return undefined;
+export function openToken(sealed: unknown, secret?: string): string | undefined {
+  // cookie-parser devolve objeto para cookie `j:{...}`: só string vira token.
+  if (typeof sealed !== 'string' || !sealed) return undefined;
   if (!secret) return sealed;
   if (!sealed.startsWith(PREFIX)) return undefined;
   try {

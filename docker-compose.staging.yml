@@ -86,6 +86,8 @@ services:
       # NODE_ENV é production: o schema exige as duas (chaves próprias de staging, nunca as de produção).
       JWT_COOKIE_ENCRYPTION_KEY: ${JWT_COOKIE_ENCRYPTION_KEY}
       LOG_PII_HMAC_KEY: ${LOG_PII_HMAC_KEY}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY}
+      CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: ${CREDENTIAL_ENCRYPTION_KEY_PREVIOUS:-}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3100}
       LOG_LEVEL: ${LOG_LEVEL:-debug}

@@ -46,6 +46,9 @@ describe('cookie-token-crypto', () => {
     expect(openToken(sealed, 'x'.repeat(32))).toBeUndefined();
     expect(openToken(JWT, KEY)).toBeUndefined();
     expect(openToken(undefined, KEY)).toBeUndefined();
+    // cookie-parser entrega objeto para `j:{...}`; não pode virar 500
+    expect(openToken({ x: 1 }, KEY)).toBeUndefined();
+    expect(openToken({ x: 1 })).toBeUndefined();
   });
 
   it('sem chave (dev/test) mantém o token como está', () => {
