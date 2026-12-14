@@ -42,6 +42,15 @@ export interface OfferSearchProvider {
   searchOffers(filter: OfferSearchFilter, credential?: string): Promise<OfferSearchPage>;
 }
 
+/** Type guard: o provider implementa a busca de ofertas pela API oficial? */
+export function isOfferSearchProvider(provider: unknown): provider is OfferSearchProvider {
+  return (
+    typeof provider === 'object' &&
+    provider !== null &&
+    typeof (provider as { searchOffers?: unknown }).searchOffers === 'function'
+  );
+}
+
 export interface AffiliateLinkResult {
   generatedUrl: string;
 }

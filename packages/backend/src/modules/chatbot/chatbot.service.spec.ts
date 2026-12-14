@@ -97,6 +97,63 @@ describe('ChatbotService.startRun', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
+  it('persiste na mensagem do assistente as mesmas fontes do evento sources (BR-CHAT-015)', async () => {
+    const sources = [
+      { kind: 'product' as const, id: 'a', label: 'Fone', price: 'R$ 59,90', store: 'Shopee' },
+      {
+        kind: 'link' as const,
+        id: 'cliques-por-categoria',
+        label: 'Cliques dos seus links por categoria',
+      },
+    ];
+    const { service, repo } = build({
+      events: [
+        { type: 'text', delta: 'Achei.' },
+        { type: 'sources', sources },
+      ],
+    });
+    const run = await service.startRun(USER, dto('fone', CONV), signal());
+    const events = await drain(run.events);
+
+    expect(events.find((e) => e.type === 'sources')).toEqual({ type: 'sources', sources });
+    expect(repo.addAssistantMessage).toHaveBeenCalledWith(
+      USER,
+      CONV,
+      expect.objectContaining({ text: 'Achei.', sources }),
+    );
+  });
+
+  it('sem evento sources a mensagem do assistente fica com fontes vazias', async () => {
+    const { service, repo } = build();
+    const run = await service.startRun(USER, dto('oi', CONV), signal());
+    await drain(run.events);
+    expect(repo.addAssistantMessage).toHaveBeenCalledWith(
+      USER,
+      CONV,
+      expect.objectContaining({ sources: [] }),
+    );
+  });
+
+  it('mensagens: fonte com imagem https volta; imagem http invalida a extra e a fonte é descartada', async () => {
+    const { service, repo } = build();
+    repo.listMessages.mockResolvedValue([
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        role: 'ASSISTANT',
+        text: 'oi',
+        sources: [
+          { kind: 'product', id: 'a', label: 'A', imageUrl: 'https://cf.shopee.com.br/a.jpg' },
+          { kind: 'product', id: 'b', label: 'B', imageUrl: 'http://x/b.jpg' },
+        ],
+        createdAt: NOW,
+      },
+    ]);
+    const page = await service.listMessages(USER, CONV, 20);
+    expect(page.items[0].sources).toEqual([
+      { kind: 'product', id: 'a', label: 'A', imageUrl: 'https://cf.shopee.com.br/a.jpg' },
+    ]);
+  });
+
   it('assistente é salvo antes de o `end` chegar ao cliente', async () => {
     const { service, repo } = build();
     const run = await service.startRun(USER, dto(), signal());
