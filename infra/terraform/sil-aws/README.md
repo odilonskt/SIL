@@ -10,37 +10,46 @@ ALB alcança as portas delas), RDS e Redis em instância única. Inclui alarmes 
 ```bash
 cd infra/terraform/sil-aws
 eval "$(aws configure export-credentials --format env)"   # o Terraform não lê o `aws login`
+# Entradas fixas num arquivo (ignorado pelo git): cada plan reavalia as variáveis, e um `-var` esquecido volta ao
+# default (alert_emails = [] apagaria o orçamento e os alertas).
+echo 'alert_emails = ["voce@exemplo.com"]' > terraform.tfvars
 terraform init
-terraform plan -var='alert_emails=["voce@exemplo.com"]'
-terraform apply -var='alert_emails=["voce@exemplo.com"]'
+terraform plan
+terraform apply
 terraform output github_vars
 ```
 
 ## Depois do apply, nesta ordem
 
 1. GitHub: environment `production` (required reviewers, só `main`) e as variáveis de `github_vars` (nenhuma é segredo).
-2. Preencher o segredo `sil/prod/app` com `scripts/wizard-aws-migracao.sh` (chaves em `app_secret_keys`; o
-   `DATABASE_URL` usa a senha do segredo `db_admin_secret_arn` e termina em `?sslmode=require`).
-3. Rodar o workflow Deploy (AWS) à mão: sobe as imagens e roda a migração.
-4. `terraform apply -var='services_enabled=true'` liga 1 tarefa do backend; só então `DEPLOY_ENABLED=true`.
+2. Preencher o segredo `sil/prod/app` com `scripts/wizard-aws-migracao.sh` (chaves em `app_secret_keys`; a tarefa só sobe
+   com TODAS no JSON, e o wizard avisa as que ficaram de fora). O `DATABASE_URL` **não** usa a senha do segredo
+   `db_admin_secret_arn`: a RDS a rotaciona sozinha (7 dias) e a cópia no `sil/prod/app` ficaria inválida. Crie no banco
+   um role próprio da aplicação (dono do schema `public`, com senha própria que só você rotaciona) e use esse usuário;
+   o `sil_admin` fica para esse passo único. A URL termina em `?sslmode=require`. Trocar a senha do role exige
+   atualizar o `sil/prod/app` e forçar um novo deployment do serviço (o ECS lê o segredo só ao iniciar a tarefa).
+3. Rodar o workflow Deploy (AWS) à mão: sobe as imagens e roda a migração. Com o serviço em 0 tarefas a fumaça é
+   ignorada (não há alvo no ALB); o resultado do deploy ainda não prova nada sobre o app no ar.
+4. Acrescentar `services_enabled = true` ao `terraform.tfvars` e `terraform apply`: liga 1 tarefa do backend. Reexecute
+   o workflow Deploy (agora com a fumaça valendo); só então `DEPLOY_ENABLED=true`.
 
-Novo segredo no backend: acrescente a chave em `app_secret_keys`, grave no `sil/prod/app` e aplique (o deploy só troca a imagem).
+Novo segredo no backend: acrescente a chave em `app_secret_keys`, grave no `sil/prod/app`, aplique e rode o deploy: ele parte da
+revisão mais nova da família `sil-backend` (a do Terraform) e troca só a imagem, então a chave nova chega ao serviço.
 O state local guarda o token do Redis: não commite nem compartilhe. O ALB e o RDS têm proteção contra exclusão.
 
 ## Task definition: o Terraform não é a fonte da verdade do backend em produção
 
 O serviço `sil-backend` tem `ignore_changes = [task_definition]`. A task definition que o Terraform declara usa a imagem
-`sil-backend:bootstrap` e serve só para criar o serviço. Quem troca a revisão em produção é o workflow `deploy.yml`, que
-**clona a revisão atual do serviço** e troca só a imagem.
+`sil-backend:bootstrap` e serve só para criar o serviço e carregar o mapeamento de segredos. Quem troca a revisão do
+serviço é o workflow `deploy.yml`, que parte da **revisão mais nova da família `sil-backend`** (a registrada pelo Terraform
+ou pelo último deploy) e troca só a imagem.
 
 Consequências:
 
-- **Segredo novo** (uma chave nova em `app_secret_keys`): o Terraform cria uma task definition nova, mas o serviço continua
-  na revisão antiga e não recebe a chave. Registre uma revisão a partir da atual com o mapeamento novo
-  (`<arn do segredo>:CHAVE::`) e atualize o serviço, ou o próximo deploy sobe um container sem a variável e o ECS reverte.
-  Foi o que aconteceu com `LOG_PII_HMAC_KEY` (revisões 14 e 15, 2026-12-12).
-- **`terraform apply` completo**: registra uma task definition nova com a imagem `bootstrap`. Isso não troca o serviço
-  (`ignore_changes`), mas deixa uma revisão inútil. Não aponte o serviço para ela.
+- **Segredo novo** (uma chave nova em `app_secret_keys`): `terraform apply` registra a revisão com o mapeamento; o próximo
+  deploy parte dela e o serviço recebe a chave. Sem deploy, o serviço segue na revisão antiga.
+- **`terraform apply` completo**: registra uma revisão com a imagem `bootstrap`. O serviço não muda na hora
+  (`ignore_changes`) e o deploy seguinte troca a imagem. Não aponte o serviço para essa revisão à mão.
+- **Revisão registrada à mão** (CLI/console) some do próximo deploy se um `apply` registrar outra depois: leve a mudança para o Terraform.
 - **Antes de aplicar**, confira com `terraform plan -state=<estado real>` e use `-target` para mudanças de IAM, WAF e
   similares.
-
