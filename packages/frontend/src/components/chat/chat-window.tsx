@@ -9,7 +9,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LiveRegion } from "@/components/ui/live-region";
 import type { ChatClient } from "@/lib/chat/client";
-import { QUOTA_ERROR_CODE, CHAT_MAX_MESSAGE_LENGTH } from "@/lib/chat/contract";
+import {
+  CHAT_MAX_MESSAGE_LENGTH,
+  MONTHLY_QUOTA_ERROR_CODE,
+  QUOTA_ERROR_CODE,
+} from "@/lib/chat/contract";
 import { useChat } from "@/lib/chat/use-chat";
 import { cn } from "@/lib/utils";
 
@@ -67,16 +71,18 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
     setDraft("");
     input.current?.focus();
   };
-  const quotaError = state.errorCode === QUOTA_ERROR_CODE;
+  const quotaError = state.errorCode === MONTHLY_QUOTA_ERROR_CODE;
+  let errorKey: "errorSession" | "quotaEmpty" | "errorGeneric" = "errorGeneric";
+  if (state.errorCode === "session_expired") {
+    errorKey = "errorSession";
+  } else if (state.errorCode === QUOTA_ERROR_CODE) {
+    errorKey = "quotaEmpty";
+  }
   const showQuotaEnd = exhausted || quotaError || trialUsed;
   const blocked = showQuotaEnd || waiting;
   const remaining = state.quota ? Math.max(0, state.quota.limit - state.quota.used) : null;
   const resets = state.quota?.resetsAt
-    ? format.dateTime(new Date(state.quota.resetsAt), {
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+    ? format.dateTime(new Date(state.quota.resetsAt), { day: "numeric", month: "short" })
     : null;
   const low =
     remaining !== null &&
@@ -209,9 +215,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
         )}
         {state.status === "error" && !quotaError && !waiting && (
           <Alert variant="destructive" className="flex items-center justify-between gap-3">
-            <AlertDescription>
-              {t(state.errorCode === "session_expired" ? "errorSession" : "errorGeneric")}
-            </AlertDescription>
+            <AlertDescription>{t(errorKey)}</AlertDescription>
             <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={retry}>
               {t("retry")}
             </Button>
@@ -227,7 +231,7 @@ export function ChatWindow({ client }: Readonly<{ client?: ChatClient }>) {
         {(exhausted || quotaError) && (
           <Alert role="status">
             <AlertDescription>
-              {resets ? t("quotaEmptyWhen", { when: resets }) : t("quotaEmpty")}
+              {resets ? t("quotaEmptyWhen", { when: resets }) : t("quotaMonthEmpty")}
             </AlertDescription>
           </Alert>
         )}

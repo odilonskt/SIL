@@ -10,8 +10,9 @@ type Layer = Record<string, unknown>;
 
 /** Pasta das fontes OFL do produto (Inter, Roboto, Montserrat, Open Sans), copiadas no build. Só arquivos locais. */
 export const CANVAS_FONTS_DIR = join(__dirname, 'fonts');
-// Inter e DejaVu Sans vêm da imagem (apk font-inter, font-dejavu); sem nenhuma fonte instalada o texto some.
-const FALLBACK_FAMILY = '"Inter", "DejaVu Sans", sans-serif';
+// Fontes da imagem (apk font-inter, font-liberation, ambas OFL): o pacote instala a Inter como "Inter Variable".
+// Sem nenhuma fonte instalada o texto some do PNG.
+const FALLBACK_FAMILY = '"Inter Variable", "Liberation Sans", sans-serif';
 const BACKGROUND_WHITE = '#ffffff';
 
 const compact = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -161,7 +162,9 @@ export class NapiCanvasRenderer implements CanvasRenderer {
     // Só famílias do produto: qualquer outro valor (inclusive com aspas) cai na fonte padrão em vez de quebrar a declaração.
     const asked = str(layer.fontFamily);
     const family = CANVAS_FONTS.find((f) => f === asked);
-    return `${bold ? 'bold ' : ''}${size}px ${family ? `"${family}", ` : ''}${FALLBACK_FAMILY}`;
+    // A família pedida e a versão variável dela (nome com que o pacote do sistema instala, ex. "Inter Variable").
+    const askedFamilies = family ? `"${family}", "${family} Variable", ` : '';
+    return `${bold ? 'bold ' : ''}${size}px ${askedFamilies}${FALLBACK_FAMILY}`;
   }
 
   /** Quebra por palavras na largura da caixa; palavra maior que a linha é cortada por caractere. */

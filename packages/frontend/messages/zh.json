@@ -1373,8 +1373,8 @@
     "shortcutAd": "创建广告",
     "shortcutAdPrompt": "为我的一个商品创建广告",
     "thinking": "思考中",
-    "quotaLeft": "今天还剩 {remaining} 条（共 {limit} 条）",
-    "quotaEmpty": "你已用完今天的消息，明天恢复；面板的其他功能仍可使用。",
+    "quotaLeft": "本月剩余 {remaining}/{limit} 条消息",
+    "quotaEmpty": "暂时达到消息上限，请稍后再试；仪表盘的其他功能仍可使用。",
     "errorGeneric": "现在无法回答，请稍后再试。",
     "retry": "重试",
     "stepsTitle": "助手步骤",
@@ -1435,9 +1435,9 @@
       "whatsapp": "WhatsApp",
       "discord": "Discord"
     },
-    "quotaLine": "今天 {remaining}/{limit} 条 · {when}刷新",
+    "quotaLine": "本月 {remaining}/{limit} · {when} 重置",
     "quotaLow": "所剩不多",
-    "quotaEmptyWhen": "你已用完今天的消息，将在{when}刷新；面板的其他功能仍可使用。",
+    "quotaEmptyWhen": "本月的聊天消息已用完，将于 {when} 重置；仪表盘的其他功能仍可使用。",
     "waitNotice": "连续发送过多。请等待 {seconds} 秒后再发送。",
     "counterLabel": "已用字数",
     "safetyNote": "由 AI 生成，发布前请核对。未经你确认不会发送任何内容。",
@@ -1533,7 +1533,8 @@
     "feedbackComment": "想多说几句吗?(可选)",
     "feedbackPrivacy": "你在这里写的文字不会发送给第三方。",
     "feedbackSend": "发送原因",
-    "feedbackSkip": "不填原因直接发送"
+    "feedbackSkip": "不填原因直接发送",
+    "quotaMonthEmpty": "本月的聊天消息已用完；仪表盘的其他功能仍可使用。"
   },
   "ChannelSignature": {
     "title": "消息中的品牌",

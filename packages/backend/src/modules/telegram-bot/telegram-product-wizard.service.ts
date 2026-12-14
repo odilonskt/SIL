@@ -45,7 +45,7 @@ interface WizardDraft {
   colarUrl?: string;
   templateId?: string;
   channelListId?: string;
-  listChoices?: { id: string; label: string }[];
+  listChoices?: { id: string; label: string; name?: string }[];
   idempotencyKey?: string;
 }
 
@@ -527,6 +527,7 @@ export class TelegramProductWizardService {
     const listChoices = lists.map((l) => ({
       id: l.id,
       label: `${l.name} (${l._count.items} canais)`,
+      name: l.name,
     }));
     const draft: WizardDraft = { colarUrl: productUrl, templateId: template.id, listChoices };
     if (listChoices.length === 1) {
@@ -619,7 +620,8 @@ export class TelegramProductWizardService {
       return;
     }
     // Diz a lista que foi usada de fato: com duas escolhas seguidas, a última pergunta na tela pode não ser a gravada.
-    const usedList = draft.listChoices?.find((l) => l.id === draft.channelListId)?.label;
+    // Só o nome: a contagem de canais da pergunta pode ter mudado até o "sim".
+    const usedList = draft.listChoices?.find((l) => l.id === draft.channelListId)?.name;
     // A publicação já está na fila: falha só do aviso no Telegram não pode virar "não consegui divulgar".
     try {
       await this.telegram.sendMessage(
