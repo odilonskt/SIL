@@ -7,7 +7,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   Res,
@@ -23,6 +22,7 @@ import { memoryStorage } from 'multer';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { ParseUUIDPipe } from '../shared/validation/parse-uuid.pipe';
 import { CanvasUploadsService } from './canvas-uploads.service';
 import { CANVAS_UPLOAD_MAX_BYTES } from './canvas.constants';
 import {
