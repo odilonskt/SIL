@@ -64,7 +64,9 @@ export function missingStoreKeysMessage(storeLabel: string): string {
  */
 export function missingAffiliateTagMessage(marketplace: Marketplace): string {
   const label = MARKETPLACE_LABEL[marketplace] ?? String(marketplace);
-  return getCredentialSchema(marketplace).format === 'plain'
+  // Mercado Livre: o ID de afiliado é a credencial obrigatória; App ID e Secret Key são opcionais.
+  return marketplace === Marketplace.MERCADO_LIVRE ||
+    getCredentialSchema(marketplace).format === 'plain'
     ? `Para gerar links da loja ${label}, cadastre seu ID de afiliado em Credenciais.`
     : missingStoreKeysMessage(label);
 }
