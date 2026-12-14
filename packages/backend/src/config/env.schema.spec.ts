@@ -19,14 +19,17 @@ const base = {
 
 describe('validateEnv', () => {
   describe('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS', () => {
-    it('vazia vira undefined e curta é recusada', () => {
+    // #989: a PREVIOUS só decifra dado antigo, então aceita a chave legada curta (recusar travaria a subida em
+    // produção durante a rotação). A chave atual continua exigindo 32+ caracteres.
+    it('vazia vira undefined e a chave legada curta é aceita', () => {
       expect(
         validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: '' })
           .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
       ).toBeUndefined();
-      expect(() => validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })).toThrow(
-        /CREDENTIAL_ENCRYPTION_KEY_PREVIOUS/,
-      );
+      expect(
+        validateEnv({ ...base, CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: 'curta' })
+          .CREDENTIAL_ENCRYPTION_KEY_PREVIOUS,
+      ).toBe('curta');
     });
   });
 
