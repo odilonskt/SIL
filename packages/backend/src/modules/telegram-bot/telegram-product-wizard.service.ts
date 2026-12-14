@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { Marketplace, Prisma } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { CategoriesService } from '../categories/categories.service';
+import { ComposerService } from '../composer/composer.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
 import { ProductsService } from '../products/products.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -17,7 +19,9 @@ type WizardStep =
   | 'PRODUCT_MARKETPLACE_MANUAL'
   | 'DIVULGAR_LINK'
   | 'DIVULGAR_CHANNEL'
-  | 'DIVULGAR_MESSAGE';
+  | 'DIVULGAR_MESSAGE'
+  | 'COLAR_LISTA'
+  | 'COLAR_CONFIRMA';
 
 interface LinkChoice {
   affiliateLinkId: string;
@@ -38,6 +42,11 @@ interface WizardDraft {
   affiliateLinkId?: string;
   connectionChoices?: ConnectionChoice[];
   connectionId?: string;
+  colarUrl?: string;
+  templateId?: string;
+  channelListId?: string;
+  listChoices?: { id: string; label: string }[];
+  idempotencyKey?: string;
 }
 
 // Mesma detecção de marketplace por host do fluxo de grupo
@@ -92,6 +101,7 @@ export class TelegramProductWizardService {
     private readonly salesPosts: SalesPostsService,
     private readonly products: ProductsService,
     private readonly planAccess: PlanAccessService,
+    private readonly composer: ComposerService,
   ) {}
 
   async hasActiveState(userId: string): Promise<boolean> {
@@ -187,6 +197,12 @@ export class TelegramProductWizardService {
           break;
         case 'DIVULGAR_MESSAGE':
           await this.onDivulgarMessage(userId, replyChatId, text, draft);
+          break;
+        case 'COLAR_LISTA':
+          await this.onColarLista(userId, replyChatId, text, draft);
+          break;
+        case 'COLAR_CONFIRMA':
+          await this.onColarConfirma(userId, replyChatId, text, draft);
           break;
       }
     } catch (err) {
@@ -470,6 +486,136 @@ export class TelegramProductWizardService {
         telegramFriendlyErrorMessage(
           err,
           'Não consegui agendar a divulgação agora. Tente novamente pelo painel, em Automações.',
+        ),
+      );
+    }
+  }
+
+  // --- colar o link no privado: gera o afiliado e divulga (a pessoa confirma antes) ---
+
+  async startColarLink(userId: string, replyChatId: string, productUrl: string): Promise<void> {
+    if (!(await this.planAccess.hasAutomationAccess(userId))) {
+      await this.telegram.sendMessage(replyChatId, DIVULGAR_PLAN_REQUIRED_MESSAGE);
+      return;
+    }
+    const template = await this.prisma.contentTemplate.findFirst({
+      where: { userId, body: { contains: '{link}' } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    if (!template) {
+      await this.telegram.sendMessage(
+        replyChatId,
+        'Você ainda não tem um modelo de texto com {link}. Crie um no painel, em Conteúdo, e cole o link de novo.',
+      );
+      return;
+    }
+    const lists = await this.prisma.channelList.findMany({
+      where: { userId, items: { some: {} } },
+      select: { id: true, name: true, _count: { select: { items: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    });
+    if (lists.length === 0) {
+      await this.telegram.sendMessage(
+        replyChatId,
+        'Você ainda não tem uma lista de canais com canais dentro. Crie uma no painel e cole o link de novo.',
+      );
+      return;
+    }
+    const listChoices = lists.map((l) => ({
+      id: l.id,
+      label: `${l.name} (${l._count.items} canais)`,
+    }));
+    const draft: WizardDraft = { colarUrl: productUrl, templateId: template.id, listChoices };
+    if (listChoices.length === 1) {
+      await this.askColarConfirma(userId, replyChatId, {
+        ...draft,
+        channelListId: listChoices[0].id,
+      });
+      return;
+    }
+    await this.setState(userId, 'COLAR_LISTA', draft);
+    await this.telegram.sendMessage(
+      replyChatId,
+      `Em qual lista divulgar? Responda com o número:\n${this.formatChoices(listChoices.map((c) => c.label))}`,
+    );
+  }
+
+  private async onColarLista(
+    userId: string,
+    replyChatId: string,
+    text: string,
+    draft: WizardDraft,
+  ): Promise<void> {
+    const choice = this.parseChoice(text, draft.listChoices?.length ?? 0);
+    if (choice === null || !draft.listChoices) {
+      await this.telegram.sendMessage(replyChatId, 'Responda com o número da opção.');
+      return;
+    }
+    await this.askColarConfirma(userId, replyChatId, {
+      ...draft,
+      channelListId: draft.listChoices[choice].id,
+    });
+  }
+
+  private async askColarConfirma(
+    userId: string,
+    replyChatId: string,
+    draft: WizardDraft,
+  ): Promise<void> {
+    const label = draft.listChoices?.find((l) => l.id === draft.channelListId)?.label;
+    // A chave nasce aqui: um "sim" repetido devolve o mesmo post em vez de publicar duas vezes.
+    await this.setState(userId, 'COLAR_CONFIRMA', {
+      ...draft,
+      idempotencyKey: `tg:${randomUUID()}`,
+    });
+    await this.telegram.sendMessage(
+      replyChatId,
+      `Vou gerar seu link de afiliado e divulgar na lista ${label}. Publicar agora? Responda sim ou não.`,
+    );
+  }
+
+  private async onColarConfirma(
+    userId: string,
+    replyChatId: string,
+    text: string,
+    draft: WizardDraft,
+  ): Promise<void> {
+    await this.clearState(userId);
+    if (!/^(s|sim|y|yes)$/i.test(text.trim())) {
+      await this.telegram.sendMessage(replyChatId, 'Ok, não publiquei nada.');
+      return;
+    }
+    if (!draft.colarUrl || !draft.templateId || !draft.channelListId || !draft.idempotencyKey) {
+      await this.telegram.sendMessage(
+        replyChatId,
+        'Alguma informação ficou faltando. Cole o link de novo.',
+      );
+      return;
+    }
+    try {
+      const result = await this.composer.compose(
+        userId,
+        {
+          productUrl: draft.colarUrl,
+          templateId: draft.templateId,
+          channelListId: draft.channelListId,
+          mode: 'publish',
+        },
+        draft.idempotencyKey,
+      );
+      await this.telegram.sendMessage(
+        replyChatId,
+        `Publicação agendada!${'affiliateLink' in result ? ` Seu link: ${result.affiliateLink.shortUrl}` : ''}\nAcompanhe em Automações no painel.`,
+      );
+    } catch (err) {
+      this.logger.error(`Falha ao divulgar link colado via bot: ${err}`);
+      await this.telegram.sendMessage(
+        replyChatId,
+        telegramFriendlyErrorMessage(
+          err,
+          'Não consegui divulgar agora. Tente pelo painel, em Compor.',
         ),
       );
     }

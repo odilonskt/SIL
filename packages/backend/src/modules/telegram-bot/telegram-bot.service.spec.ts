@@ -370,7 +370,7 @@ describe('TelegramBotService', () => {
     const GROUP_ID = -1001234567890;
     const PRIVATE_MSG = 'só funciona no chat privado';
     let analytics: { getAffiliateLinkAnalytics: jest.Mock };
-    let wizard: { hasActiveState: jest.Mock; startDivulgar: jest.Mock };
+    let wizard: { hasActiveState: jest.Mock; startDivulgar: jest.Mock; startColarLink: jest.Mock };
 
     beforeEach(() => {
       user('u1', 'v@x.com', { telegramChatId: '111' });
@@ -381,7 +381,7 @@ describe('TelegramBotService', () => {
           links: [{ marketplace: 'AMAZON', clicks: 30 }],
         }),
       };
-      wizard = { hasActiveState: jest.fn(), startDivulgar: jest.fn() };
+      wizard = { hasActiveState: jest.fn(), startDivulgar: jest.fn(), startColarLink: jest.fn() };
       service = new TelegramBotService(
         prisma,
         telegram as never,
@@ -399,6 +399,43 @@ describe('TelegramBotService', () => {
         update_id: ++updateId,
         message: { message_id: 55, chat: { id: GROUP_ID, type }, from: { id: from }, text },
       } as TelegramUpdate);
+
+    describe('link colado no privado', () => {
+      const inPrivate = (text: string) =>
+        service.handleUpdate({
+          update_id: ++updateId,
+          message: { message_id: 56, chat: { id: 111, type: 'private' }, from: { id: 111 }, text },
+        } as TelegramUpdate);
+
+      it('conta vinculada e sem conversa: abre a divulgação com a URL', async () => {
+        wizard.hasActiveState.mockResolvedValue(false);
+
+        await inPrivate('olha isso https://www.amazon.com.br/dp/B0TEST');
+
+        expect(wizard.startColarLink).toHaveBeenCalledWith(
+          'u1',
+          '111',
+          'https://www.amazon.com.br/dp/B0TEST',
+        );
+      });
+
+      it('conversa em andamento: o texto vai para o assistente, não abre outra divulgação', async () => {
+        wizard.hasActiveState.mockResolvedValue(true);
+        (wizard as { handleFreeText?: jest.Mock }).handleFreeText = jest.fn();
+
+        await inPrivate('https://www.amazon.com.br/dp/B0TEST');
+
+        expect(wizard.startColarLink).not.toHaveBeenCalled();
+      });
+
+      it('texto sem URL não faz nada', async () => {
+        wizard.hasActiveState.mockResolvedValue(false);
+
+        await inPrivate('oi');
+
+        expect(wizard.startColarLink).not.toHaveBeenCalled();
+      });
+    });
 
     describe.each(['group', 'supergroup'] as const)('em %s', (type) => {
       it.each(['/stats', '/divulgar', '/stats@SilBot', '/divulgar@SilBot extra'])(
