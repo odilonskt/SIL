@@ -11,12 +11,12 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 | Status | Quantidade |
 |---|---|
 | implementada | 82 |
-| parcial | 48 |
-| ausente | 31 |
+| parcial | 49 |
+| ausente | 30 |
 | contraditória | 16 |
 | **Total** | **177** |
 
-Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -67,7 +67,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-MKT-004 | Um ID de afiliado por usuário e loja, cifrado | implementada | `marketplace/marketplace-tags.service.ts:6-47` | P1 | |
 | BR-MKT-005 | Validação do ID de afiliado | parcial | `marketplace/dto/set-marketplace-tag.dto.ts:5-10` | P2 | |
 | BR-MKT-006 | Prévia de produto com plano, cota e timeout | parcial | `marketplace/marketplace-preview.controller.ts:11-14` | P1 | sim |
-| BR-MKT-007 | Timeout em chamadas de loja | ausente | `modules/marketplace/` | P1 | sim |
+| BR-MKT-007 | Timeout em chamadas de loja | parcial | `marketplace/awin/awin-link-builder.service.ts`; `marketplace/providers/aliexpress.provider.ts`; `marketplace/providers/ebay.provider.ts` | P2 | sim |
 | BR-MKT-008 | Catálogo compartilhado e curado pelo ADMIN | implementada | `products/products.service.ts:46,351-360` | P1 | |
 | BR-MKT-009 | Sugestão de produto pelo usuário | implementada | `products/products.service.ts:79-99` | P2 | |
 | BR-MKT-010 | Só produto aprovado é visível | implementada | `products/products.service.ts:104,175` | P1 | |

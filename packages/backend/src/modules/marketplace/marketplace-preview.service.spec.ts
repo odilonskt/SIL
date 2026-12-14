@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   HttpException,
   InternalServerErrorException,
+  NotImplementedException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
@@ -119,6 +120,17 @@ describe('MarketplacePreviewService (#79, #209)', () => {
 
     await expect(service.preview('u1', ML, URL1)).resolves.toBe(DATA);
     expect(validateProductUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it('501 e 503 lançados pelo provider (mensagem nossa) passam como estão', async () => {
+    const { service, validateProductUrl } = build();
+    for (const e of [
+      new NotImplementedException('Catálogo ainda sem prévia'),
+      new ServiceUnavailableException('A API exige um token de aplicativo'),
+    ]) {
+      validateProductUrl.mockRejectedValueOnce(e);
+      await expect(service.preview('u1', ML, URL1)).rejects.toBe(e);
+    }
   });
 
   it('erro de validação 4xx do provider passa como está', async () => {
