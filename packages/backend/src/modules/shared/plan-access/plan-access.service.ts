@@ -127,7 +127,7 @@ export interface ChatMessageTicket {
 }
 
 interface UsageCounter {
-  count(args: { where: { userId: string; createdAt: { gte: Date } } }): Promise<number>;
+  count(args: { where: { userId: string; createdAt: { gte: Date; lt?: Date } } }): Promise<number>;
 }
 
 function monthlyUsageDelegate(
@@ -857,7 +857,7 @@ export class PlanAccessService {
       limit === 0
         ? 0
         : await monthlyUsageDelegate(db, kind).count({
-            where: { userId, createdAt: { gte: start } },
+            where: { userId, createdAt: { gte: start, lt: end } },
           });
     if (limit === 0 || used >= limit) {
       throw new ForbiddenException({
@@ -872,7 +872,7 @@ export class PlanAccessService {
     const [limit, used] = await Promise.all([
       this.resolveMonthlyLimit(kind, userId, this.prisma),
       monthlyUsageDelegate(this.prisma, kind).count({
-        where: { userId, createdAt: { gte: start } },
+        where: { userId, createdAt: { gte: start, lt: end } },
       }),
     ]);
     return { used, limit, resetsAt: end };

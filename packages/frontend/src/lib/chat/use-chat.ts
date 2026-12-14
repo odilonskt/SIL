@@ -66,7 +66,7 @@ export function useChat(client: ChatClient = getChatClient()) {
   );
 
   const exhausted = state.quota !== null && state.quota.used >= state.quota.limit;
-  const trialUsed = state.access?.trial.used === true;
+  const trialUsed = state.access?.trial?.used === true;
   const busy = state.status === "thinking" || state.status === "streaming";
 
   const send = useCallback(
