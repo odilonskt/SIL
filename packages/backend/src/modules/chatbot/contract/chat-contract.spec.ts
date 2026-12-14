@@ -66,6 +66,7 @@ describe('chat contract', () => {
       'gerar_anuncio',
       'listar_meus_produtos',
       'listar_rascunhos',
+      'ofertas_dos_monitores',
       'pesquisar_produto',
       'tendencias_mercado',
     ]);

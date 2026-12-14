@@ -3,6 +3,7 @@ import { AffiliateLinksModule } from '../affiliate-links/affiliate-links.module'
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AutomationModule } from '../automation/automation.module';
 import { CategoriesModule } from '../categories/categories.module';
+import { ComposerModule } from '../composer/composer.module';
 import { ProductsModule } from '../products/products.module';
 import { MailModule } from '../shared/mail/mail.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
@@ -24,6 +25,7 @@ import { TelegramProductWizardService } from './telegram-product-wizard.service'
     ProductsModule,
     CategoriesModule,
     AutomationModule,
+    ComposerModule,
   ],
   controllers: [TelegramBotController],
   providers: [TelegramBotService, TelegramApiClient, TelegramProductWizardService],
