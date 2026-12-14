@@ -46,9 +46,9 @@ jobs:
         run: |
           case "$BASE_REF" in
             main)
-              printf '%s' "$HEAD_REF" | grep -Eq '^(release|hotfix)/.+'                || { echo "::error::main só aceita PR de release/* ou hotfix/*"; exit 1; } ;;
+              printf '%s' "$HEAD_REF" | grep -Eq '^(release|hotfix|dependabot)/.+'                || { echo "::error::main só aceita PR de release/* ou hotfix/*"; exit 1; } ;;
             develop)
-              printf '%s' "$HEAD_REF" | grep -Eq '^(feat|feature|fix|bugfix|chore|docs|ci|refactor|test|perf|build|style|ai|release|hotfix)/.+'                || { echo "::error::prefixo de branch inválido para develop"; exit 1; } ;;
+              printf '%s' "$HEAD_REF" | grep -Eq '^(feat|feature|fix|bugfix|chore|docs|ci|refactor|test|perf|build|style|ai|release|hotfix|dependabot)/.+'                || { echo "::error::prefixo de branch inválido para develop"; exit 1; } ;;
             *) echo "Base fora de main/develop: ignorada" ;;
           esac
 
