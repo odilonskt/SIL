@@ -1,5 +1,5 @@
-import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { HttpShortLinkResolver } from './http-short-link.resolver';
 
 describe('HttpShortLinkResolver (descobre a loja sem baixar a página dela)', () => {
@@ -10,8 +10,14 @@ describe('HttpShortLinkResolver (descobre a loja sem baixar a página dela)', ()
 
   beforeEach(() => {
     jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
+    // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
+    jest
+      .spyOn(egressTransport, 'fetch')
+      .mockImplementation((url, init) =>
+        fetch(url, { ...init, redirect: 'manual' } as RequestInit),
+      );
     redirects = {};
-    fetchSpy = jest.spyOn(publicTransport, 'fetch').mockImplementation(async (input) => {
+    fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const location = redirects[String(input)];
       return location
         ? new Response(null, { status: 302, headers: { location } })

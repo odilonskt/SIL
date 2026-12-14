@@ -3,30 +3,40 @@ import { ConfigService } from '@nestjs/config';
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
-const FORMAT_VERSION = 'v1';
+// Mesmo sal e parâmetros de sempre: mudar qualquer um invalida todas as credenciais já gravadas.
 const KEY_DERIVATION_SALT = 'feedback-pro-social-connection-credential';
+const IV_BYTES = 12;
+const AUTH_TAG_BYTES = 16;
+const FORMAT_VERSION = 'v1';
+
+type StoredParts = { ivHex: string; authTagHex: string; dataHex: string };
 
 /**
  * Criptografa/descriptografa credenciais de terceiros (ex.: token de bot do
  * Telegram, access token do WhatsApp Business) antes de persistir no banco —
  * SocialConnection.credential nunca deve ficar em texto puro em repouso.
+ *
+ * Formato novo: `v1:iv:tag:dados` (hex). O legado `iv:tag:dados` continua legível.
+ * Rotação: CREDENTIAL_ENCRYPTION_KEY cifra; CREDENTIAL_ENCRYPTION_KEY_PREVIOUS só decifra
+ * (procedimento em docs/DEPLOY_AWS.md). Mensagens de erro são fixas e nunca citam segredo nem texto claro.
  */
 @Injectable()
 export class CredentialCryptoService {
-  // Chave derivada por scrypt uma vez por segredo (o resultado é idêntico; só evita refazer o KDF a cada chamada).
-  private derived?: { secret: string; key: Buffer };
-  private derivedPrevious?: { secret: string; key: Buffer };
+  // scrypt é caro e síncrono: derivamos uma vez por segredo e reaproveitamos (no máximo 2 entradas: atual e anterior).
+  private readonly derivedKeys = new Map<string, Buffer>();
 
   constructor(private readonly config: ConfigService) {}
 
   private deriveKey(secret: string): Buffer {
-    if (this.derived?.secret !== secret) {
-      this.derived = { secret, key: scryptSync(secret, KEY_DERIVATION_SALT, 32) };
+    let key = this.derivedKeys.get(secret);
+    if (!key) {
+      key = scryptSync(secret, KEY_DERIVATION_SALT, 32);
+      this.derivedKeys.set(secret, key);
     }
-    return this.derived.key;
+    return key;
   }
 
-  private getKey(): Buffer {
+  private getCurrentKey(): Buffer {
     const secret = this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY');
     if (!secret) {
       throw new InternalServerErrorException(
@@ -36,25 +46,71 @@ export class CredentialCryptoService {
     return this.deriveKey(secret);
   }
 
-  /** Chave anterior (rotação): só serve para abrir dado antigo, nunca para cifrar. */
-  private getPreviousKey(): Buffer | undefined {
-    const previous = this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS');
-    if (!previous || previous === this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY')) {
-      return undefined;
-    }
-    if (this.derivedPrevious?.secret !== previous) {
-      this.derivedPrevious = {
-        secret: previous,
-        key: scryptSync(previous, KEY_DERIVATION_SALT, 32),
-      };
-    }
-    return this.derivedPrevious.key;
+  /** Segredos de decifragem em ordem: atual primeiro, anterior (rotação) depois. A derivação só ocorre se for preciso. */
+  private getDecryptionSecrets(): string[] {
+    const secrets = [
+      this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY'),
+      this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY_PREVIOUS'),
+    ].filter((secret): secret is string => Boolean(secret));
+    if (secrets.length === 0) this.getCurrentKey(); // lança o erro de configuração ausente
+    return secrets;
   }
 
-  /** Formato `v1:iv:tag:dados` (hex). A chave atual é sempre a que cifra. */
+  private parse(ciphertext: string): { legacy: boolean; parts: StoredParts } {
+    const segments = typeof ciphertext === 'string' ? ciphertext.split(':') : [];
+    const legacy = segments.length === 3;
+    const fields =
+      segments.length === 4 && segments[0] === FORMAT_VERSION ? segments.slice(1) : segments;
+    const [ivHex, authTagHex, dataHex] = fields;
+    const valid =
+      (legacy || fields.length === 3) &&
+      /^[0-9a-f]+$/i.test(ivHex ?? '') &&
+      /^[0-9a-f]+$/i.test(authTagHex ?? '') &&
+      /^[0-9a-f]+$/i.test(dataHex ?? '') &&
+      ivHex.length === IV_BYTES * 2 &&
+      authTagHex.length === AUTH_TAG_BYTES * 2;
+    if (!valid) {
+      throw new InternalServerErrorException('Credencial armazenada em formato inválido');
+    }
+    return { legacy, parts: { ivHex, authTagHex, dataHex } };
+  }
+
+  private tryDecrypt(parts: StoredParts, key: Buffer): string | null {
+    try {
+      const decipher = createDecipheriv(ALGORITHM, key, Buffer.from(parts.ivHex, 'hex'), {
+        authTagLength: AUTH_TAG_BYTES,
+      });
+      decipher.setAuthTag(Buffer.from(parts.authTagHex, 'hex'));
+      const decrypted = Buffer.concat([
+        decipher.update(Buffer.from(parts.dataHex, 'hex')),
+        decipher.final(),
+      ]);
+      return decrypted.toString('utf8');
+    } catch {
+      return null; // chave errada ou dado adulterado: o GCM não distingue, e não vazamos o motivo
+    }
+  }
+
+  /** Devolve o texto claro e o índice da chave que decifrou (0 = atual). */
+  private decryptWithKeys(ciphertext: string): {
+    plaintext: string;
+    keyIndex: number;
+    legacy: boolean;
+  } {
+    const { legacy, parts } = this.parse(ciphertext);
+    const secrets = this.getDecryptionSecrets();
+    for (let keyIndex = 0; keyIndex < secrets.length; keyIndex++) {
+      const plaintext = this.tryDecrypt(parts, this.deriveKey(secrets[keyIndex]));
+      if (plaintext !== null) return { plaintext, keyIndex, legacy };
+    }
+    throw new InternalServerErrorException('Credencial armazenada não pôde ser decifrada');
+  }
+
   encrypt(plaintext: string): string {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv(ALGORITHM, this.getKey(), iv);
+    const iv = randomBytes(IV_BYTES);
+    const cipher = createCipheriv(ALGORITHM, this.getCurrentKey(), iv, {
+      authTagLength: AUTH_TAG_BYTES,
+    });
     const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
     const authTag = cipher.getAuthTag();
     return [FORMAT_VERSION, ...[iv, authTag, encrypted].map((buf) => buf.toString('hex'))].join(
@@ -62,31 +118,19 @@ export class CredentialCryptoService {
     );
   }
 
-  /** Aceita `v1:iv:tag:dados` e o legado `iv:tag:dados`; tenta a chave atual e, se falhar, a anterior. */
   decrypt(ciphertext: string): string {
-    const parts = ciphertext.split(':');
-    const [ivHex, authTagHex, dataHex] = parts[0] === FORMAT_VERSION ? parts.slice(1) : parts;
-    const expected = parts[0] === FORMAT_VERSION ? 4 : 3;
-    if (parts.length !== expected || !ivHex || !authTagHex || !dataHex) {
-      throw new InternalServerErrorException('Credencial armazenada em formato inválido');
-    }
+    return this.decryptWithKeys(ciphertext).plaintext;
+  }
 
-    const open = (key: Buffer): string => {
-      const decipher = createDecipheriv(ALGORITHM, key, Buffer.from(ivHex, 'hex'));
-      decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
-      return Buffer.concat([
-        decipher.update(Buffer.from(dataHex, 'hex')),
-        decipher.final(),
-      ]).toString('utf8');
-    };
-
-    try {
-      return open(this.getKey());
-    } catch (error) {
-      if (error instanceof InternalServerErrorException) throw error;
-      const previousKey = this.getPreviousKey();
-      if (!previousKey) throw error;
-      return open(previousKey);
-    }
+  /**
+   * true quando o valor está no formato legado ou só abre com a chave anterior: regrave com `encrypt`.
+   * Lança o mesmo erro de `decrypt` se o valor for inválido ou não abrir com nenhuma chave.
+   */
+  needsReencrypt(ciphertext: string): boolean {
+    const { keyIndex, legacy } = this.decryptWithKeys(ciphertext);
+    if (legacy) return true;
+    const current = this.config.get<string>('CREDENTIAL_ENCRYPTION_KEY');
+    // sem chave atual, o índice 0 já é a anterior
+    return current ? keyIndex > 0 : true;
   }
 }

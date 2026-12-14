@@ -432,7 +432,28 @@ describe('AuthService', () => {
       expect(prisma.session.create).toHaveBeenCalledTimes(1);
     });
 
-    describe('pendingToken de uso único (#809)', () => {
+    it('pendingToken é de uso único: reaproveitado (claimOnce=false) é recusado, sem abrir sessão (#809)', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(true);
+      redis.claimOnce.mockResolvedValue(false);
+
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '123456')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(redis.claimOnce).toHaveBeenCalledWith(
+        expect.stringMatching(/^auth:2fa-pending:[0-9a-f]{64}$/),
+        300,
+      );
+      expect(prisma.session.create).not.toHaveBeenCalled();
+    });
+
+    it('código errado não gasta o pendingToken (digitar errado não obriga a refazer o login)', async () => {
+      twoFactorService.verifyCode.mockResolvedValue(false);
+
+      await expect(service.completeTwoFactorLogin('signed.jwt.token', '000000')).rejects.toThrow();
+      expect(redis.claimOnce).not.toHaveBeenCalled();
+    });
+
+    describe('limite de tentativas do código (#809)', () => {
       const verifiedUser = () => ({
         id: 'user-1',
         email: 'user@example.com',
@@ -442,70 +463,12 @@ describe('AuthService', () => {
         name: 'User',
       });
 
-      it('emite o pendingToken com jti único', async () => {
-        prisma.user.findUnique.mockResolvedValue({
-          ...verifiedUser(),
-          password: await hashPassword('senha-correta'),
-          twoFactorEnabled: true,
-        });
-
-        await service.login({ email: 'user@example.com', password: 'senha-correta' });
-
-        expect(jwtService.sign).toHaveBeenCalledWith(
-          { sub: 'user-1', purpose: '2fa-pending' },
-          expect.objectContaining({ jwtid: expect.any(String), expiresIn: '5m' }),
-        );
-      });
-
-      it('consome o jti só depois do código válido, com TTL = vida restante', async () => {
-        const exp = Math.floor(Date.now() / 1000) + 120;
-        jwtService.verify.mockReturnValue({
-          sub: 'user-1',
-          purpose: '2fa-pending',
-          jti: 'j1',
-          exp,
-        });
-        twoFactorService.verifyCode.mockResolvedValue(true);
-        prisma.user.findUnique.mockResolvedValue(verifiedUser());
-
-        await service.completeTwoFactorLogin('t', '123456');
-
-        const [key, ttl] = redis.claimOnce.mock.calls.find(([k]) => k === 'auth:2fa-jti:j1') ?? [];
-        expect(key).toBe('auth:2fa-jti:j1');
-        expect(ttl).toBeGreaterThan(115);
-        expect(ttl).toBeLessThanOrEqual(120);
-      });
-
-      it('segunda apresentação do mesmo token falha com a resposta genérica e sem sessão', async () => {
-        jwtService.verify.mockReturnValue({
-          sub: 'user-1',
-          purpose: '2fa-pending',
-          jti: 'j1',
-          exp: Math.floor(Date.now() / 1000) + 60,
-        });
-        twoFactorService.verifyCode.mockResolvedValue(true);
-        redis.claimOnce.mockResolvedValue(false);
-
-        await expect(service.completeTwoFactorLogin('t', '123456')).rejects.toThrow(
-          'Sessão de verificação expirada, faça login novamente',
-        );
-        expect(prisma.session.create).not.toHaveBeenCalled();
-      });
-
-      it('código errado não consome o jti e conta no contador de erros', async () => {
-        jwtService.verify.mockReturnValue({
-          sub: 'user-1',
-          purpose: '2fa-pending',
-          jti: 'j1',
-          exp: Math.floor(Date.now() / 1000) + 60,
-        });
+      it('conta a tentativa por conta + IP (hash do IP, nunca em claro)', async () => {
         twoFactorService.verifyCode.mockResolvedValue(false);
 
         await expect(service.completeTwoFactorLogin('t', '000000')).rejects.toThrow(
           UnauthorizedException,
         );
-        expect(redis.claimOnce).not.toHaveBeenCalled();
-        // Duas chaves: por conta + IP (hash, nunca o IP em claro) e por conta.
         const keys = redis.incrementCounter.mock.calls.map(([k]) => k as string);
         expect(keys).toContain('auth:2fa-failures:user-1');
         expect(keys.some((k) => /^auth:2fa-failures:user-1:[0-9a-f]{64}$/.test(k))).toBe(true);
@@ -594,19 +557,6 @@ describe('AuthService', () => {
         await service.completeTwoFactorLogin('t', '123456', { ip: '2.2.2.2' });
 
         expect(counts.size).toBe(0);
-      });
-
-      it('token antigo, sem jti, vale até expirar (não toca no Redis de consumo)', async () => {
-        twoFactorService.verifyCode.mockResolvedValue(true);
-        prisma.user.findUnique.mockResolvedValue(verifiedUser());
-
-        const result = await service.completeTwoFactorLogin('t', '123456');
-
-        expect('access_token' in result).toBe(true);
-        expect(redis.claimOnce).not.toHaveBeenCalledWith(
-          expect.stringContaining('auth:2fa-jti:'),
-          expect.anything(),
-        );
       });
     });
   });

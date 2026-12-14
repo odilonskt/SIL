@@ -6,9 +6,12 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { join } from 'path';
 import { AppModule } from './app.module';
-import { securityHeaders } from './config/security-headers';
+import { forwardedClientIp } from './config/forwarded-client-ip';
 import { resolveLogLevels } from './config/log-levels';
+import { createSecurityHeaders, isSwaggerEnabled } from './config/security-headers';
+import { configureLogPiiKey } from './modules/shared/mail/pii/hash-recipient';
 import { uploadsStaticOptions } from './config/static-assets';
+import { validationExceptionFactory } from './modules/shared/validation/validation-exception.factory';
 import { applyTrustProxy } from './config/trust-proxy';
 import { configureFetchTimeout } from './modules/shared/http/fetch-with-timeout';
 
@@ -26,11 +29,14 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   app.useLogger(resolveLogLevels(configService.get<string>('LOG_LEVEL')));
   applyTrustProxy(app, configService.get<number>('TRUST_PROXY_HOPS') ?? 0);
+  app.use(forwardedClientIp(configService.get<string>('FRONTEND_PROXY_SECRET')));
   configureFetchTimeout(configService.get<number>('HTTP_FETCH_TIMEOUT_MS') ?? 15_000);
 
   // Middleware
-  // CSP restritiva em toda a API, em qualquer ambiente; só `/docs` (Swagger, fora de produção) tem política própria.
-  app.use(securityHeaders(configService.get<string>('NODE_ENV')));
+  const nodeEnv = configService.get<string>('NODE_ENV');
+  configureLogPiiKey(configService.get<string>('LOG_PII_HMAC_KEY'));
+  // CSP restritiva em todo ambiente; /docs (só development/test) tem CSP própria (#811).
+  app.use(createSecurityHeaders(nodeEnv));
   // Estático de uploads (avatares) DEPOIS do helmet, para receber os headers de segurança;
   // `nosniff` e CORP cross-origin ficam em config/static-assets.ts.
   app.useStaticAssets(join(process.cwd(), 'uploads'), uploadsStaticOptions);
@@ -46,6 +52,7 @@ async function bootstrap() {
       whitelist: true,
       transform: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 
@@ -57,8 +64,8 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
   });
 
-  // Documentação da API (desabilitada em produção por segurança)
-  if (configService.get('NODE_ENV') !== 'production') {
+  // Documentação da API: só em development/test (production, staging e valor inesperado ficam sem /docs)
+  if (isSwaggerEnabled(nodeEnv)) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Plataforma de Afiliados — API')
       .setDescription(

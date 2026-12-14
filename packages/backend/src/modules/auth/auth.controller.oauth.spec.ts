@@ -24,10 +24,18 @@ function createMockResponse(): jest.Mocked<
 
 describe('AuthController — callback OAuth e 2FA do login social', () => {
   let controller: AuthController;
-  let authService: { oauthLogin: jest.Mock; completeTwoFactorLogin: jest.Mock };
+  let authService: {
+    oauthLogin: jest.Mock;
+    completeTwoFactorLogin: jest.Mock;
+    confirmOAuthLink: jest.Mock;
+  };
 
   beforeEach(async () => {
-    authService = { oauthLogin: jest.fn(), completeTwoFactorLogin: jest.fn() };
+    authService = {
+      oauthLogin: jest.fn(),
+      completeTwoFactorLogin: jest.fn(),
+      confirmOAuthLink: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
@@ -106,6 +114,66 @@ describe('AuthController — callback OAuth e 2FA do login social', () => {
       await controller.googleAuthCallback(req, res as unknown as Response);
 
       expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/dashboard');
+      expect(res.cookie).toHaveBeenCalledWith(
+        'access_token',
+        'jwt-token',
+        expect.objectContaining({ httpOnly: true }),
+      );
+    });
+  });
+
+  describe('vínculo por e-mail', () => {
+    it('callback com requiresLinkConfirmation: redireciona para ?link=1, sem cookie de sessão', async () => {
+      authService.oauthLogin.mockResolvedValue({ requiresLinkConfirmation: true });
+      const req = {
+        user: { provider: 'GOOGLE' },
+        ip: '127.0.0.1',
+        headers: {},
+      } as unknown as Request;
+      const res = createMockResponse();
+
+      await controller.googleAuthCallback(req, res as unknown as Response);
+
+      expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/login?link=1');
+      expect(res.cookie).not.toHaveBeenCalled();
+    });
+
+    it('confirm-link com 2FA: pendingToken só no cookie httpOnly, nunca no corpo', async () => {
+      authService.confirmOAuthLink.mockResolvedValue({
+        requires2FA: true,
+        pendingToken: 'pending.jwt',
+      });
+      const res = createMockResponse();
+
+      await controller.confirmOAuthLink(
+        { token: 't' },
+        res as unknown as Response,
+        '127.0.0.1',
+        'ua',
+      );
+
+      expect(res.json).toHaveBeenCalledWith({ requires2FA: true });
+      expect(res.cookie).toHaveBeenCalledWith(
+        'oauth_2fa_pending',
+        'pending.jwt',
+        expect.objectContaining({ httpOnly: true }),
+      );
+    });
+
+    it('confirm-link sem 2FA: define o cookie de sessão', async () => {
+      authService.confirmOAuthLink.mockResolvedValue({
+        user: { id: 'u' },
+        access_token: 'jwt-token',
+      });
+      const res = createMockResponse();
+
+      await controller.confirmOAuthLink(
+        { token: 't' },
+        res as unknown as Response,
+        '127.0.0.1',
+        'ua',
+      );
+
       expect(res.cookie).toHaveBeenCalledWith(
         'access_token',
         'jwt-token',
@@ -245,11 +313,11 @@ describe('AuthController — cookies de sessão e 2FA selados (produção)', () 
       );
     });
 
-    it('aceita o cookie em texto emitido antes do deploy (transição de 5 min)', async () => {
+    it('recusa o cookie em texto (não selado): o token chega vazio ao serviço', async () => {
       await call(PENDING_JWT);
 
       expect(authService.completeTwoFactorLogin).toHaveBeenCalledWith(
-        PENDING_JWT,
+        '',
         '123456',
         expect.anything(),
       );

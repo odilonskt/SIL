@@ -7,8 +7,8 @@ import { TelegramPublisher } from './telegram.publisher';
 import { VkPublisher } from './vk.publisher';
 import { WeChatPublisher } from './wechat.publisher';
 import { WeiboPublisher } from './weibo.publisher';
-import { publicTransport } from '../../shared/http/public-fetch';
 import { egressDns } from '../../shared/http/egress-guard';
+import { egressTransport } from '../../shared/http/safe-fetch';
 import { WhatsAppPublisher } from './whatsapp.publisher';
 import { XPublisher } from './x.publisher';
 import { SocialPublisher } from './social-publisher.interface';
@@ -46,10 +46,10 @@ const payload = { message: 'Oferta', imageUrl: 'https://img.test/a.png' };
 // Sem DNS real nos testes: o guard de saída (#28) consulta o host da imagem do Weibo.
 beforeEach(() => {
   jest.spyOn(egressDns, 'lookup').mockResolvedValue([{ address: '93.184.216.34' }]);
-  // imagem pública do Weibo sai pelo transporte guardado: nos testes cai no mesmo fetch simulado
+  // O transporte de URL do usuário (node:https) não existe em teste: os mocks de `fetch` continuam valendo.
   jest
-    .spyOn(publicTransport, 'fetch')
-    .mockImplementation(((u: string, i: object) => global.fetch(u, i)) as never);
+    .spyOn(egressTransport, 'fetch')
+    .mockImplementation((url, init) => fetch(url, { ...init, redirect: 'manual' } as RequestInit));
 });
 
 describe.each(publishers)('QA publisher %s', (_name, publisher, cred) => {

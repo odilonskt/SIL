@@ -6,6 +6,7 @@ import type { LegalSection } from "@/components/legal/legal-sections";
 export const metadata: Metadata = {
   title: "Política de Privacidade | SIL",
   description: "Como a plataforma SIL trata seus dados pessoais",
+  alternates: { canonical: "/privacy" },
 };
 
 const sections: LegalSection[] = [

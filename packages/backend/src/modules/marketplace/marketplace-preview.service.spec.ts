@@ -23,6 +23,7 @@ function build() {
     .mockResolvedValue(DATA);
   const registry = {
     resolve: jest.fn().mockReturnValue({ validateProductUrl }),
+    marketplaceFor: (_url: string, chosen?: string) => chosen,
   } as unknown as MarketplaceProviderRegistry;
   const planAccess = {
     assertCanPreviewMarketplace: jest.fn().mockResolvedValue(undefined),
@@ -216,6 +217,7 @@ describe('MarketplacePreviewService (#79, #209)', () => {
       const validateProductUrl = jest.fn().mockResolvedValue({ name: 'Oficial' });
       const registry = {
         resolve: () => ({ validateProductUrl, acceptsTargetUrl: () => true }),
+        marketplaceFor: (_url: string, chosen?: string) => chosen,
       } as unknown as MarketplaceProviderRegistry;
       const scanner = new ProductPageScannerService(registry, { get: () => undefined } as never);
       const fetchSpy = jest.spyOn(globalThis, 'fetch');
