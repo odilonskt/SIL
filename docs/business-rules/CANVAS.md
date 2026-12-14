@@ -71,12 +71,12 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-006 — `aiGenerated` por camada
 
-- **Domínio:** Canvas · **Tipo:** transparência · **Status:** parcial: contrato implementado (#862);
-  forçado na IA planejado (#870) · **Prioridade:** P1
+- **Domínio:** Canvas · **Tipo:** transparência · **Status:** implementada (#862 contrato, #870 IA) · **Prioridade:** P1
 - **Descrição:** `aiGenerated` é obrigatório em cada camada; o servidor força `true` em toda camada gerada por IA,
-  ignorando o que o modelo de linguagem devolver.
-- **Onde no código:** `dto/canvas-layer.dto.ts`; forçado em `canvas-ai.service.ts` (#870).
-- **Teste:** `canvas-document.validator.spec.ts` (sem o campo → 400); `canvas-ai.service.spec.ts`.
+  ignorando o que o modelo de linguagem devolver (e recusa a saída em que o modelo tenta mandar `aiGenerated`, `id`,
+  `zIndex`, `rotation` ou `opacity`).
+- **Onde no código:** `dto/canvas-layer.dto.ts`; forçado em `utils/canvas-ai-layers.ts` (`buildDocumentFromAiOutput`), usado por `canvas-ai.service.ts`.
+- **Teste:** `canvas-document.validator.spec.ts` (sem o campo → 400); `canvas-ai-layers.spec.ts`; `canvas-ai.service.spec.ts`.
 
 ### BR-CANV-007 — Propriedade desconhecida é recusada
 
@@ -88,11 +88,16 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-008 — Saída da IA passa pelo mesmo DTO; IA não cria imagem nem logo
 
-- **Domínio:** Canvas · **Tipo:** segurança (prompt injection) · **Status:** planejada (#870) · **Prioridade:** P0
-- **Descrição:** o JSON devolvido pela IA é validado pelo mesmo DTO do documento (uma nova tentativa se inválido). A IA
-  só cria camadas `text` e `price_badge`.
-- **Onde no código:** `canvas-ai.service.ts`.
-- **Teste:** `canvas-ai.service.spec.ts` (saída com `image`/`logo`, com `url` ou inválida duas vezes → erro).
+- **Domínio:** Canvas · **Tipo:** segurança (prompt injection) · **Status:** implementada (#870) · **Prioridade:** P0
+- **Descrição:** o JSON devolvido pela IA é validado pelo mesmo DTO do documento (`parseCanvasDocument`), com uma
+  nova tentativa se inválido (no máximo 2 chamadas por variação, nunca configurável). A IA só cria camadas `text` e
+  `price_badge`; qualquer propriedade fora da lista do tipo (`url`, `src`, `uploadId`...) reprova a saída em vez de
+  ser descartada em silêncio. Texto com link, preço ou desconto escritos à mão (`R$`, `99,90`, `50%`) ou variável
+  desconhecida também reprova: o preço só aparece pela variável `{{preco}}` (BR-CANV-005). Ao modelo só vão nome e
+  descrição do produto, sanitizados e delimitados como dado em `<produto>`, sem preço, link ou dado do usuário.
+  Se nenhuma variação passar: 400 `Não foi possível gerar nenhuma variação válida`; o documento inválido nunca sai. Se a cota ou o provedor falharem no meio de um pedido com várias variações, as já geradas (e cobradas) são devolvidas; o erro só sobe quando não há nenhuma. As variações são geradas em sequência, de propósito: limita o custo por requisição.
+- **Onde no código:** `canvas-ai.service.ts`, `utils/canvas-ai-layers.ts`, `canvas-ai.provider.ts` (única saída para o Gemini).
+- **Teste:** `canvas-ai-layers.spec.ts`, `canvas-ai.service.spec.ts` (saída com `image`/`logo`, com `url` ou inválida duas vezes → erro); `canvas-ai.provider.spec.ts`.
 
 ### BR-CANV-009 — Arte e modelo pertencem ao usuário
 
@@ -121,9 +126,10 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 
 ### BR-CANV-012 — Sugestão de IA na mesma cota da IA de texto
 
-- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** planejada (#870) · **Prioridade:** P1
-- **Descrição:** `POST /canvas/ai/suggest` chama `assertCanGenerateAi` antes e `recordAiGeneration` depois, na cota
-  mensal compartilhada com BR-CONT-002.
+- **Domínio:** Canvas · **Tipo:** comercial (cota) · **Status:** implementada (#870) · **Prioridade:** P1
+- **Descrição:** `POST /canvas/ai/suggest` chama `assertCanGenerateAi` antes de cada variação e `recordAiGeneration` (uma linha por variação) depois, na cota
+  mensal compartilhada com BR-CONT-002. Erro do provedor sem nenhuma resposta não gasta cota; as tentativas internas
+  de uma mesma variação contam uma só vez.
 - **Onde no código:** `canvas-ai.service.ts`, `content/ai-content.service.ts`.
 - **Teste:** `canvas-ai.service.spec.ts` (cota esgotada → 403 sem chamar o modelo).
 
