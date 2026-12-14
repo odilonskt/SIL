@@ -58,6 +58,16 @@ export interface ResolvedTemplate<T extends DocumentLike> {
   document: T;
   /** Variáveis conhecidas que aparecem no documento e não têm valor: nada foi trocado por elas. */
   missing: TemplateVariable[];
+  /** Ids das camadas cujo texto não cabe no limite mesmo encurtando o título: nada foi cortado nelas. */
+  tooLong: string[];
+}
+
+function expand(text: string, values: TemplateVariableValues, titulo: string | undefined): string {
+  return text.replace(VARIABLE_PATTERN, (match, key: TemplateVariable) => {
+    if (key === 'titulo' && titulo !== undefined) return titulo;
+    const value = values[key];
+    return value === undefined || value === '' ? match : value;
+  });
 }
 
 /**
@@ -65,31 +75,45 @@ export interface ResolvedTemplate<T extends DocumentLike> {
  * Função pura: devolve um documento novo e nunca altera o recebido (o modelo não é gravado com o resultado).
  * Variável desconhecida (`{{desconhecida}}`) fica como texto literal. Variável conhecida sem valor também fica,
  * e vai em `missing` para o chamador recusar em vez de gravar `{{preco}}` numa arte.
- * O texto final é cortado no limite da camada (280 no texto, 40 no selo) com reticências.
+ * Se o texto passa do limite da camada (280 no texto, 40 no selo), só o TÍTULO é encurtado (com reticências): o preço
+ * e a loja nunca são cortados. Se o título não absorve o excesso, a camada vai em `tooLong` e fica sem troca.
  */
 export function resolveTemplateVariables<T extends DocumentLike>(
   document: T,
   values: TemplateVariableValues,
 ): ResolvedTemplate<T> {
   const missing = new Set<TemplateVariable>();
+  const tooLong: string[] = [];
   const layers = document.layers.map((layer) => {
     const isTextual = layer.type === 'text' || layer.type === 'price_badge';
     if (!isTextual || typeof layer.text !== 'string') return layer;
 
+    const source = layer.text;
     let changed = false;
-    const replaced = layer.text.replace(VARIABLE_PATTERN, (match, key: TemplateVariable) => {
-      const value = values[key];
-      if (value === undefined || value === '') {
-        missing.add(key);
-        return match;
-      }
-      changed = true;
-      return value;
-    });
+    for (const match of source.matchAll(VARIABLE_PATTERN)) {
+      const value = values[match[1] as TemplateVariable];
+      if (value === undefined || value === '') missing.add(match[1] as TemplateVariable);
+      else changed = true;
+    }
     if (!changed) return layer;
+
     const max =
       layer.type === 'price_badge' ? CANVAS_BADGE_TEXT_MAX_LENGTH : CANVAS_TEXT_MAX_LENGTH;
-    return { ...layer, text: truncate(replaced, max) };
+    let text = expand(source, values, undefined);
+    const overflow = Array.from(text).length - max;
+    if (overflow > 0) {
+      const titulo = values.titulo;
+      const uses = titulo ? (source.match(/\{\{titulo\}\}/g) ?? []).length : 0;
+      const tituloLength = titulo ? Array.from(titulo).length : 0;
+      const cut = uses > 0 ? Math.ceil(overflow / uses) : 0;
+      // Precisa sobrar o bastante do título para valer a pena (pelo menos 1 caractere + reticências).
+      if (!titulo || cut === 0 || tituloLength - cut < 2) {
+        if (typeof layer.id === 'string') tooLong.push(layer.id);
+        return layer;
+      }
+      text = expand(source, values, truncate(titulo, tituloLength - cut));
+    }
+    return { ...layer, text };
   });
-  return { document: { ...document, layers }, missing: [...missing] };
+  return { document: { ...document, layers }, missing: [...missing], tooLong };
 }

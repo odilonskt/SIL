@@ -77,6 +77,7 @@ export const CANVAS_PRODUCT_NOT_FOUND_MESSAGE = 'Produto não encontrado';
 export const CANVAS_MAX_TEMPLATES_PER_USER = 100;
 export const CANVAS_TEMPLATE_LIMIT_CODE = 'CANVAS_TEMPLATE_LIMIT';
 export const CANVAS_TEMPLATE_VARIABLE_MISSING_CODE = 'CANVAS_TEMPLATE_VARIABLE_MISSING';
+export const CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE = 'CANVAS_TEMPLATE_TEXT_TOO_LONG';
 // A lista de modelos leva o documento (a galeria mostra a prévia): página menor que a de artes.
 export const CANVAS_TEMPLATES_DEFAULT_PAGE_SIZE = 12;
 export const CANVAS_TEMPLATES_MAX_PAGE_SIZE = 24;

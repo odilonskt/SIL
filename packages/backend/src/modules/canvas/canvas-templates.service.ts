@@ -19,6 +19,7 @@ import {
   CANVAS_PRODUCT_NOT_FOUND_MESSAGE,
   CANVAS_TEMPLATE_LIMIT_CODE,
   CANVAS_TEMPLATE_NOT_FOUND_MESSAGE,
+  CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE,
   CANVAS_TEMPLATE_VARIABLE_MISSING_CODE,
 } from './canvas.constants';
 import { CanvasDesignResponse } from './dto/canvas-design.dto';
@@ -66,15 +67,15 @@ export class CanvasTemplatesService {
     designId: string,
     dto: SaveAsTemplateDto | undefined,
   ): Promise<CanvasTemplateResponse> {
-    const original = await this.prisma.canvasDesign.findFirst({
-      where: { id: designId, userId, isTemplate: false },
-      select: { name: true, format: true, document: true },
-    });
-    if (!original) throw new NotFoundException(CANVAS_DESIGN_NOT_FOUND_MESSAGE);
-
     return this.prisma.$transaction(async (tx) => {
       // Mesma trava de criar arte e apagar upload: o teto de modelos e a posse das imagens não se intercalam.
+      // A arte é lida depois da trava, então o que se copia é o que está gravado agora (não uma leitura antiga).
       await lockCanvasUserData(tx, userId);
+      const original = await tx.canvasDesign.findFirst({
+        where: { id: designId, userId, isTemplate: false },
+        select: { name: true, format: true, document: true },
+      });
+      if (!original) throw new NotFoundException(CANVAS_DESIGN_NOT_FOUND_MESSAGE);
       const total = await tx.canvasDesign.count({ where: { userId, isTemplate: true } });
       if (total >= CANVAS_MAX_TEMPLATES_PER_USER) {
         throw new ConflictException({
@@ -148,7 +149,7 @@ export class CanvasTemplatesService {
     });
     if (!product) throw new NotFoundException(CANVAS_PRODUCT_NOT_FOUND_MESSAGE);
 
-    const { document, missing } = resolveTemplateVariables(
+    const { document, missing, tooLong } = resolveTemplateVariables(
       template.document as TemplateDocument,
       this.variablesOf(product),
     );
@@ -158,6 +159,15 @@ export class CanvasTemplatesService {
         code: CANVAS_TEMPLATE_VARIABLE_MISSING_CODE,
         message: `O produto não tem o dado para preencher ${names}. Edite o modelo ou escolha outro produto.`,
         variables: missing,
+      });
+    }
+
+    if (tooLong.length > 0) {
+      throw new BadRequestException({
+        code: CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE,
+        message:
+          'O título do produto não cabe no texto do modelo. Use um modelo com mais espaço ou um produto com título menor.',
+        layers: tooLong,
       });
     }
 
@@ -176,6 +186,14 @@ export class CanvasTemplatesService {
         select: DESIGN_SELECT,
       });
     });
+  }
+
+  /** Apaga um modelo do usuário (libera vaga do teto). Arte comum não é apagada por aqui: 404. */
+  async remove(userId: string, templateId: string): Promise<void> {
+    const result = await this.prisma.canvasDesign.deleteMany({
+      where: { id: templateId, userId, isTemplate: true },
+    });
+    if (result.count === 0) throw new NotFoundException(CANVAS_TEMPLATE_NOT_FOUND_MESSAGE);
   }
 
   /** Só dado real: título do produto, preço (maior que zero) e a loja do link de afiliado do usuário. */

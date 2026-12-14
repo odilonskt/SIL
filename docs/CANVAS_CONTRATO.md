@@ -353,7 +353,8 @@ spec; `possível` = só acontece em corrida ou caso raro.
 | `exports-get` (#872) | GET `/canvas/exports/:id` | | 200 `{ id, status }`; `done` traz `url` e `expiresAt`; `failed` traz `errorCode` | 404, 429 | provisório |
 | `templates-save` (#874) | POST `/canvas/designs/:id/save-as-template` | `{ name? }` | 201 modelo novo (cópia, `isTemplate: true`) | 404, 409 `CANVAS_TEMPLATE_LIMIT`, 429 | implementado |
 | `templates-list` (#874) | GET `/canvas/templates?format=&page=&pageSize=` | | 200 `{ items (com `document`), total, page, pageSize }` (página padrão 12, máx. 24) | 400 formato inválido, 429 | implementado |
-| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova com as variáveis trocadas | 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`, 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429 | implementado |
+| `templates-delete` (#874) | DELETE `/canvas/templates/:id` | | 204 | 404 (modelo de outro usuário ou arte comum), 429 | implementado |
+| `templates-use` (#874) | POST `/canvas/templates/:id/use` | `{ productId }` | 201 arte nova com as variáveis trocadas | 400 `CANVAS_TEMPLATE_VARIABLE_MISSING`, 400 `CANVAS_TEMPLATE_TEXT_TOO_LONG`, 403 `CANVAS_PLAN_LIMIT`, 404 (modelo ou produto), 429 | implementado |
 
 Notas:
 

@@ -13,6 +13,7 @@ import { CanvasUploadsService } from './canvas-uploads.service';
 import {
   CANVAS_MAX_TEMPLATES_PER_USER,
   CANVAS_TEMPLATE_LIMIT_CODE,
+  CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE,
   CANVAS_TEMPLATE_VARIABLE_MISSING_CODE,
 } from './canvas.constants';
 
@@ -46,7 +47,7 @@ const textsOf = (doc: unknown) =>
 
 describe('CanvasTemplatesService', () => {
   let db: {
-    canvasDesign: Record<'create' | 'findMany' | 'findFirst' | 'count', jest.Mock>;
+    canvasDesign: Record<'create' | 'findMany' | 'findFirst' | 'count' | 'deleteMany', jest.Mock>;
     product: { findFirst: jest.Mock };
     $transaction: jest.Mock;
     $executeRaw: jest.Mock;
@@ -66,6 +67,7 @@ describe('CanvasTemplatesService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       product: { findFirst: jest.fn() },
       $transaction: jest.fn(),
@@ -153,6 +155,14 @@ describe('CanvasTemplatesService', () => {
       expect(lock).toBeLessThan(db.canvasDesign.count.mock.invocationCallOrder[0]);
       expect(lock).toBeLessThan(db.canvasDesign.create.mock.invocationCallOrder[0]);
       expect(uploads.assertOwnedUploadIds).toHaveBeenCalledWith('A', expect.any(Array), db);
+    });
+
+    it('lê a arte DEPOIS da trava e dentro da transação (cópia do que está gravado agora)', async () => {
+      await service.saveAsTemplate('A', DESIGN_ID, {});
+      expect(db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        db.canvasDesign.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(db.$transaction).toHaveBeenCalledTimes(1);
     });
 
     it('modelo não gasta vaga de arte do plano', async () => {
@@ -291,6 +301,17 @@ describe('CanvasTemplatesService', () => {
       expect(Array.from(textsOf(created().document)[0] as string)).toHaveLength(280);
     });
 
+    it('título que não cabe no selo: 400 CANVAS_TEMPLATE_TEXT_TOO_LONG e nada gravado', async () => {
+      const doc = templateDoc();
+      const badge = doc.layers.find((l) => l.type === 'price_badge') as Layer;
+      badge.text = `${'x'.repeat(40)} {{titulo}}`;
+      db.canvasDesign.findFirst.mockResolvedValue({ name: 'M', document: doc });
+      await expect(service.use('A', TEMPLATE_ID, { productId: PRODUCT_ID })).rejects.toMatchObject({
+        response: { code: CANVAS_TEMPLATE_TEXT_TOO_LONG_CODE, layers: [badge.id] },
+      });
+      expect(db.canvasDesign.create).not.toHaveBeenCalled();
+    });
+
     it('limite do plano: 403 propagado e nada gravado', async () => {
       planAccess.assertCanCreateCanvasDesign.mockRejectedValue(new ForbiddenException('limite'));
       await expect(service.use('A', TEMPLATE_ID, { productId: PRODUCT_ID })).rejects.toBeInstanceOf(
@@ -304,6 +325,22 @@ describe('CanvasTemplatesService', () => {
       expect(planAccess.assertCanCreateCanvasDesign).toHaveBeenCalledWith('A', db);
       expect(uploads.assertOwnedUploadIds).toHaveBeenCalledWith('A', expect.any(Array), db);
       expect(db.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('remove', () => {
+    it('apaga só modelo do próprio usuário (arte comum e de outro usuário não casam)', async () => {
+      await expect(service.remove('A', TEMPLATE_ID)).resolves.toBeUndefined();
+      expect(db.canvasDesign.deleteMany).toHaveBeenCalledWith({
+        where: { id: TEMPLATE_ID, userId: 'A', isTemplate: true },
+      });
+    });
+
+    it('nada apagado: 404 "Modelo não encontrado"', async () => {
+      db.canvasDesign.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.remove('B', TEMPLATE_ID)).rejects.toMatchObject({
+        message: 'Modelo não encontrado',
+      });
     });
   });
 });

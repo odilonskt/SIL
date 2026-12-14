@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -52,5 +52,14 @@ export class CanvasTemplatesController {
     @Body() dto: UseCanvasTemplateDto,
   ): Promise<CanvasDesignResponse> {
     return this.service.use(user.userId, id, dto);
+  }
+
+  @Delete('templates/:id')
+  @HttpCode(204)
+  async remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.service.remove(user.userId, id);
   }
 }

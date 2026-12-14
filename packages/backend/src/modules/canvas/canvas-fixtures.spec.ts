@@ -52,8 +52,10 @@ const MATRIX: Record<string, string[]> = {
   'exports-get': ['200-done', '200-failed', '200-queued', '404-not-found', '429-throttled'],
   'templates-save': ['201-created', '404-not-found', '409-template-limit', '429-throttled'],
   'templates-list': ['200-ok', '400-invalid-format', '429-throttled'],
+  'templates-delete': ['204-deleted', '404-not-found', '429-throttled'],
   'templates-use': [
     '201-created',
+    '400-text-too-long',
     '400-variable-missing',
     '403-plan-limit',
     '404-not-found',

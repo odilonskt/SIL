@@ -266,4 +266,21 @@ describe('Canvas modelos (e2e)', () => {
       .send({ productId: await createProduct() })
       .expect(404);
   });
+
+  it('apagar modelo: só o dono apaga (B e arte comum = 404) e a vaga do teto é liberada', async () => {
+    const a = await createUser('a');
+    const b = await createUser('b');
+    const template = await prisma.canvasDesign.create({
+      data: { userId: a.id, name: 'Modelo', format: 'feed', document: DOC, isTemplate: true },
+    });
+    const design = await prisma.canvasDesign.create({
+      data: { userId: a.id, name: 'Arte', format: 'feed', document: DOC },
+    });
+    await http().delete(`${BASE}/templates/${template.id}`).set('Cookie', b.cookie).expect(404);
+    await http().delete(`${BASE}/templates/${design.id}`).set('Cookie', a.cookie).expect(404);
+    expect(await prisma.canvasDesign.count({ where: { userId: a.id } })).toBe(2);
+    await http().delete(`${BASE}/templates/${template.id}`).set('Cookie', a.cookie).expect(204);
+    await http().delete(`${BASE}/templates/${template.id}`).set('Cookie', a.cookie).expect(404);
+    expect(await prisma.canvasDesign.count({ where: { userId: a.id, isTemplate: true } })).toBe(0);
+  });
 });

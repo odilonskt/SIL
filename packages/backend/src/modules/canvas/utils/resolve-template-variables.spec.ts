@@ -73,22 +73,47 @@ describe('resolveTemplateVariables (BR-CANV-005)', () => {
     expect(document.layers[0]).toBe(image);
   });
 
-  it('corta no limite do selo (40) e do texto (280), com reticências', () => {
-    const long = 'a'.repeat(500);
-    const b = resolveTemplateVariables(doc(badge('{{titulo}}')), { titulo: long }).document
-      .layers[0].text as string;
-    const t = resolveTemplateVariables(doc(text('{{titulo}}')), { titulo: long }).document.layers[0]
-      .text as string;
-    expect(Array.from(b)).toHaveLength(CANVAS_BADGE_TEXT_MAX_LENGTH);
-    expect(b.endsWith(ELLIPSIS)).toBe(true);
-    expect(Array.from(t)).toHaveLength(CANVAS_TEXT_MAX_LENGTH);
+  it('texto longo: só o título é encurtado (com reticências), o preço nunca é cortado', () => {
+    const { document, tooLong } = resolveTemplateVariables(doc(badge('{{titulo}} {{preco}}')), {
+      titulo: 'a'.repeat(60),
+      preco: 'R$ 1.299,90',
+    });
+    const out = document.layers[0].text as string;
+    expect(tooLong).toEqual([]);
+    expect(Array.from(out)).toHaveLength(CANVAS_BADGE_TEXT_MAX_LENGTH);
+    expect(out.endsWith(' R$ 1.299,90')).toBe(true);
+    expect(out).toContain(ELLIPSIS);
   });
 
-  it('o corte conta caracteres, não unidades UTF-16: emoji não é partido ao meio', () => {
+  it('título maior que o limite do texto (280) também é encurtado até caber', () => {
+    const out = resolveTemplateVariables(doc(text('{{titulo}}')), { titulo: 'a'.repeat(500) })
+      .document.layers[0].text as string;
+    expect(Array.from(out)).toHaveLength(CANVAS_TEXT_MAX_LENGTH);
+    expect(out.endsWith(ELLIPSIS)).toBe(true);
+  });
+
+  it('com o título repetido, o excesso é dividido entre as ocorrências e o texto cabe', () => {
+    const out = resolveTemplateVariables(doc(text('{{titulo}} | {{titulo}}')), {
+      titulo: 'b'.repeat(200),
+    }).document.layers[0].text as string;
+    expect(Array.from(out).length).toBeLessThanOrEqual(CANVAS_TEXT_MAX_LENGTH);
+  });
+
+  it('o corte não parte emoji ao meio', () => {
     const out = resolveTemplateVariables(doc(badge('{{titulo}}')), { titulo: EMOJI.repeat(60) })
       .document.layers[0].text as string;
     expect(Array.from(out)).toHaveLength(CANVAS_BADGE_TEXT_MAX_LENGTH);
     expect(out).toBe(EMOJI.repeat(CANVAS_BADGE_TEXT_MAX_LENGTH - 1) + ELLIPSIS);
+  });
+
+  it('se o título não absorve o excesso (preço e loja já passam do limite), vai em tooLong e nada é cortado', () => {
+    const fixed = 'x'.repeat(CANVAS_BADGE_TEXT_MAX_LENGTH);
+    const { document, tooLong } = resolveTemplateVariables(
+      doc(badge(`${fixed} {{titulo}} {{preco}}`)),
+      { titulo: 'Fone', preco: 'R$ 9,90' },
+    );
+    expect(tooLong).toEqual(['b']);
+    expect(document.layers[0].text).toBe(`${fixed} {{titulo}} {{preco}}`);
   });
 
   it('texto sem variável não é alterado nem cortado', () => {
