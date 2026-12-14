@@ -13,6 +13,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // HTTPS obrigatório no navegador por 1 ano (RFC 6797). O backend já manda o mesmo pelo helmet/nginx; o front no
+  // Cloudflare não mandava. Em http (dev local) o navegador ignora este cabeçalho. Sem "preload": isso é decisão do dono.
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
 
 const nextConfig: NextConfig = {

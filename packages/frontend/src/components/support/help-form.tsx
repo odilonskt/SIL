@@ -53,7 +53,9 @@ const STATUS_VARIANT: Record<TicketStatus, "default" | "secondary" | "outline"> 
   CLOSED: "outline",
 };
 
-export function HelpForm() {
+/** `wide`: ocupa a largura do contêiner (página de suporte do painel); sem ele, coluna centrada de 2xl. */
+export function HelpForm({ wide = false }: Readonly<{ wide?: boolean }> = {}) {
+  const width = wide ? "w-full" : "mx-auto max-w-2xl";
   const { user, isLoading: isAuthLoading } = useAuth();
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
@@ -104,7 +106,7 @@ export function HelpForm() {
 
   if (isAuthLoading) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className={width}>
         <Skeleton className="h-64 w-full" />
       </div>
     );
@@ -112,9 +114,12 @@ export function HelpForm() {
 
   if (!user) {
     return (
-      <div id="chamado" className="mx-auto max-w-2xl scroll-mt-24 py-16 text-center">
+      <div id="chamado" className={`${width} scroll-mt-24 py-16 text-center`}>
         <p className="text-muted-foreground">
-          <Link href="/login" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
+          <Link
+            href="/login"
+            className="font-medium text-foreground underline underline-offset-4 hover:no-underline"
+          >
             Faça login
           </Link>{" "}
           para abrir um chamado de suporte.
@@ -124,7 +129,7 @@ export function HelpForm() {
   }
 
   return (
-    <div id="chamado" className="mx-auto max-w-2xl scroll-mt-24">
+    <div id="chamado" className={`${width} scroll-mt-24`}>
       <h2 className="text-2xl font-semibold tracking-tight">Meus chamados</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Abra um chamado e acompanhe o status das suas solicitações

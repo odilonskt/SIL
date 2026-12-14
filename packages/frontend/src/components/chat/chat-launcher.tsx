@@ -31,7 +31,7 @@ export function ChatLauncher() {
         <button
           type="button"
           aria-label={t("open")}
-          className="fixed bottom-24 end-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:bottom-6"
+          className="fixed bottom-24 end-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:bottom-6"
         >
           <MessageCircle className="size-5" aria-hidden="true" />
           <span className="hidden sm:inline">{t("title")}</span>

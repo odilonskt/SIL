@@ -21,7 +21,10 @@
       "offers": "Find offers",
       "operation": "My operation",
       "account": "Account",
-      "help": "Help"
+      "help": "Help",
+      "start": "Start",
+      "automate": "Automate",
+      "results": "Results"
     },
     "navItems": {
       "dashboard": "Dashboard",
@@ -36,7 +39,10 @@
       "users": "Users",
       "settings": "Settings",
       "help": "Help",
-      "channelAnalytics": "Analytics"
+      "channelAnalytics": "Analytics",
+      "tutorial": "Tutorial",
+      "docs": "Documentation",
+      "support": "Support"
     },
     "more": "More",
     "mobileNav": "Mobile main",
@@ -46,7 +52,11 @@
     "themeLabel": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "searchLabel": "Search products, feedback...",
+    "searchPlaceholder": "Search...",
+    "notifications": "Notifications",
+    "notificationsUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}"
   },
   "Hero": {
     "eyebrow": "Affiliate links, automation and analytics in one dashboard",
@@ -900,7 +910,8 @@
     "settings": "Settings",
     "billing": "Subscription and payments",
     "credentials": "Credentials",
-    "users": "Users"
+    "users": "Users",
+    "support": "Support"
   },
   "PageDescriptions": {
     "analytics": "Where your link clicks come from, by channel, audience and time",
@@ -916,7 +927,8 @@
     "settings": "Manage your account settings",
     "billing": "Manage your plan and see your payment history",
     "credentials": "Manage your API keys and affiliate IDs",
-    "users": "Manage accounts, roles and platform access"
+    "users": "Manage accounts, roles and platform access",
+    "support": "Open tickets, follow their status and find the tutorial and documentation"
   },
   "GettingStarted": {
     "title": "Getting started",
@@ -1633,6 +1645,66 @@
       "createFailed": "Error generating the affiliate link",
       "noTag": "Set up an affiliate ID before generating links.",
       "noTagCta": "Set up affiliate ID"
+    }
+  },
+  "Onboarding": {
+    "title": "Getting started",
+    "subtitle": "Follow these steps to publish your first offer.",
+    "progress": "{done} of {total} done",
+    "hide": "Hide getting started",
+    "open": "Open",
+    "markDone": "Mark as done",
+    "undo": "Undo",
+    "doneLabel": "Done",
+    "autoHint": "This step is checked automatically when the dashboard finds your data.",
+    "allDone": "All set: you have gone through every step.",
+    "tutorial": "See the full tutorial",
+    "steps": {
+      "credentials": {
+        "title": "Add your affiliate ID",
+        "description": "In Settings → Credentials, enter the ID or keys for each store you promote."
+      },
+      "link": {
+        "title": "Create your first affiliate link",
+        "description": "In Affiliate links, paste the product address and create the link through the store's official integration."
+      },
+      "channel": {
+        "title": "Connect a channel",
+        "description": "In Automations, connect the Telegram or Discord where offers will be published."
+      },
+      "compose": {
+        "title": "Build the post",
+        "description": "In Compose, paste the product link, choose a text template and preview each channel."
+      },
+      "automation": {
+        "title": "Create an automation",
+        "description": "Choose what to publish, on which channel and how often, within your plan's limit."
+      },
+      "clicks": {
+        "title": "Track your clicks",
+        "description": "See in Reports and Analytics how many clicks each link received."
+      }
+    }
+  },
+  "SupportPage": {
+    "heading": "How can we help?",
+    "intro": "Learn to use SIL in the tutorial, read the documentation or contact support by opening a ticket.",
+    "linksLabel": "Help shortcuts",
+    "tutorial": {
+      "title": "Tutorial",
+      "description": "From sign-up to the first click, step by step."
+    },
+    "docs": {
+      "title": "Documentation",
+      "description": "Guides for every part of the platform."
+    },
+    "faq": {
+      "title": "FAQ",
+      "description": "Quick answers to the most common questions."
+    },
+    "helpCenter": {
+      "title": "Help center",
+      "description": "Search by topic: integrations, billing, automations and account."
     }
   }
 }
