@@ -232,6 +232,59 @@ describe("ChatWindow", () => {
       expect(client.state).toHaveBeenCalledTimes(2);
     });
 
+    it("falha ao reler a cota não libera o bloqueio", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      (client.state as jest.Mock).mockReset().mockRejectedValue(new Error("chat state 500"));
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(1);
+      expect(box()).toBeDisabled();
+    });
+
+    it("relógio adiantado: se o servidor ainda não renovou, tenta de novo a cada minuto", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      const resetsAt = new Date(Date.now() + 60_000).toISOString();
+      (client.state as jest.Mock)
+        .mockReset()
+        .mockResolvedValueOnce({ quota: { limit: 10, used: 10, resetsAt }, access: null })
+        .mockResolvedValue({ quota: { limit: 10, used: 0 }, access: null });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(1);
+      expect(box()).toBeDisabled();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(60_000);
+      });
+      expect(client.state).toHaveBeenCalledTimes(2);
+      expect(box()).toBeEnabled();
+    });
+
+    it("resposta antiga, que termina por último, não restaura a cota esgotada", async () => {
+      const { client } = setup(60_000);
+      await screen.findByText(/Você usou todas as mensagens de hoje/);
+      let finishOld: (v: unknown) => void = () => {};
+      (client.state as jest.Mock)
+        .mockReset()
+        .mockReturnValueOnce(new Promise((resolve) => (finishOld = resolve)))
+        .mockResolvedValueOnce({ quota: { limit: 10, used: 0 }, access: null });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => expect(box()).toBeEnabled());
+      await act(async () => {
+        finishOld({ quota: { limit: 10, used: 10 }, access: null });
+        await Promise.resolve();
+      });
+      expect(box()).toBeEnabled();
+    });
+
     it("ignora renovação a mais de 24 h e limpa o timer ao desmontar", async () => {
       const far = setup(25 * 3_600_000);
       await screen.findByText(/Você usou todas as mensagens de hoje/);

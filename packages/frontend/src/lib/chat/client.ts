@@ -183,7 +183,8 @@ export const httpClient: ChatClient = {
   async state() {
     const res = await fetch(CHAT_STATE_URL, { credentials: "include" });
     if (!res.ok) {
-      return { quota: null, access: null };
+      // Falha de leitura não é "cota renovada": quem chama decide ignorar e manter o estado atual.
+      throw new Error(`chat state ${res.status}`);
     }
     const json = (await res.json()) as { quota?: unknown; trial?: unknown; upgrade?: unknown };
     const quota = chatQuotaSchema.safeParse(json.quota);
