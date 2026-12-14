@@ -9,7 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 import { useFocusOnError } from "@/lib/use-focus-on-error";
+import { cn } from "@/lib/utils";
 
+import { GROUP_FILTERS, countGroups, filterGroups, type GroupFilter } from "./group-filters";
 import { getGroupProblems, zapiApi } from "./zapi-api";
 import type { GroupProblem, ZapiConnection, ZapiGroupItem } from "./zapi-types";
 
@@ -36,6 +38,8 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
   const [connectingId, setConnectingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [problems, setProblems] = useState<GroupProblem[]>([]);
+  const [filter, setFilter] = useState<GroupFilter>("all");
+  const [query, setQuery] = useState("");
   const errorRef = useFocusOnError<HTMLDivElement>(error);
 
   const load = useCallback(async () => {
@@ -64,9 +68,11 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
     setProblems([]);
     try {
       const connection = await zapiApi.connectGroup({ label: labelOf(group), groupId: group.id });
-      setGroups((current) =>
-        current?.map((item) => (item.id === group.id ? { ...item, alreadyConnected: true } : item)) ??
-        current,
+      setGroups(
+        (current) =>
+          current?.map((item) =>
+            item.id === group.id ? { ...item, alreadyConnected: true } : item
+          ) ?? current
       );
       onConnected(connection);
     } catch (err) {
@@ -76,6 +82,9 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
       setConnectingId(null);
     }
   };
+
+  const counts = countGroups(groups ?? []);
+  const visible = filterGroups(groups ?? [], filter, query);
 
   return (
     <Card>
@@ -89,12 +98,7 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
           WhatsApp: abaixo estão os grupos que o número enxerga.
         </p>
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isLoading}
-          onClick={() => void load()}
-        >
+        <Button type="button" variant="outline" disabled={isLoading} onClick={() => void load()}>
           {paired || groups ? "Atualizar lista" : "Já conectei o número: ver meus grupos"}
         </Button>
 
@@ -128,44 +132,94 @@ export function ZapiGroupsCard({ paired, onConnected }: Readonly<ZapiGroupsCardP
         )}
 
         {groups && groups.length > 0 && (
-          <ul className="space-y-3" aria-busy={isLoading}>
-            {groups.map((group) => (
-              <li key={group.id} className="space-y-2 rounded-md border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{group.name}</p>
-                    <p className="text-xs text-muted-foreground">{group.size} participantes</p>
-                  </div>
-                  {group.alreadyConnected ? (
-                    <Badge variant="outline">Já conectado</Badge>
-                  ) : (
-                    <Button
-                      type="button"
-                      disabled={!group.eligible || connectingId !== null}
-                      aria-describedby={group.eligible ? undefined : `grupo-${group.id}-motivo`}
-                      onClick={() => void connect(group)}
-                    >
-                      {connectingId === group.id ? "Conectando..." : "Conectar"}
-                    </Button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Check ok={group.botIsAdmin}>Número é administrador</Check>
-                  <Check ok={group.adminOnlyMessages}>Só administradores enviam</Check>
-                </div>
-                {!group.eligible && !group.alreadyConnected && (
-                  <ul
-                    id={`grupo-${group.id}-motivo`}
-                    className="list-disc ps-5 text-muted-foreground"
+          <>
+            <div className="space-y-3">
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Buscar grupo pelo nome"
+                placeholder="Buscar grupo pelo nome"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <div role="group" aria-label="Filtrar grupos" className="flex flex-wrap gap-2">
+                {GROUP_FILTERS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                    className={cn(
+                      "min-h-11 rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      filter === key
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background hover:bg-muted/50"
+                    )}
                   >
-                    {group.problems.map((problem) => (
-                      <li key={problem.code}>{problem.message}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
+                    {label} ({counts[key]})
+                  </button>
+                ))}
+              </div>
+              <p role="status" className="text-xs text-muted-foreground">
+                {visible.length === groups.length
+                  ? `${groups.length} grupos encontrados no WhatsApp.`
+                  : `Mostrando ${visible.length} de ${groups.length} grupos.`}
+              </p>
+            </div>
+
+            {visible.length === 0 && (
+              <p className="text-muted-foreground">
+                Nenhum grupo com esse filtro ou nome. Limpe a busca ou escolha &quot;Todos&quot;.
+              </p>
+            )}
+
+            <ul className="space-y-3" aria-busy={isLoading}>
+              {visible.map((group) => (
+                <li key={group.id} className="space-y-2 rounded-md border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold"
+                      >
+                        {group.name.trim().charAt(0).toLocaleUpperCase("pt-BR") || "#"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{group.name}</p>
+                        <p className="text-xs text-muted-foreground">{group.size} participantes</p>
+                      </div>
+                    </div>
+                    {group.alreadyConnected ? (
+                      <Badge variant="success">Já conectado</Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        disabled={!group.eligible || connectingId !== null}
+                        aria-describedby={group.eligible ? undefined : `grupo-${group.id}-motivo`}
+                        onClick={() => void connect(group)}
+                      >
+                        {connectingId === group.id ? "Conectando..." : "Conectar"}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Check ok={group.botIsAdmin}>Número é administrador</Check>
+                    <Check ok={group.adminOnlyMessages}>Só administradores enviam</Check>
+                  </div>
+                  {!group.eligible && !group.alreadyConnected && (
+                    <ul
+                      id={`grupo-${group.id}-motivo`}
+                      className="list-disc ps-5 text-muted-foreground"
+                    >
+                      {group.problems.map((problem) => (
+                        <li key={problem.code}>{problem.message}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </CardContent>
     </Card>

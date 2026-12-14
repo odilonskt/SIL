@@ -313,9 +313,30 @@ export class SalesPostsService {
     }
   }
 
-  async findAll(userId: string, status?: SalesPostStatus, limit = DEFAULT_POSTS_LIMIT) {
+  async findAll(
+    userId: string,
+    status?: SalesPostStatus,
+    limit = DEFAULT_POSTS_LIMIT,
+    connectionId?: string,
+    platform?: SocialPlatform,
+  ) {
     const posts = await this.prisma.salesPost.findMany({
-      where: { userId, ...(status ? { status } : {}) },
+      // O escopo entra no `where`, antes do `take`: posts de outros canais não escondem os da plataforma.
+      where: {
+        userId,
+        ...(status ? { status } : {}),
+        ...(connectionId || platform
+          ? {
+              targets: {
+                some: {
+                  ...(connectionId ? { connectionId } : {}),
+                  // `platform` do alvo cobre a conexão removida (connectionId nulo, #70).
+                  ...(platform ? { OR: [{ connection: { platform } }, { platform }] } : {}),
+                },
+              },
+            }
+          : {}),
+      },
       select: POST_SUMMARY_SELECT,
       orderBy: { createdAt: 'desc' },
       take: Math.min(Math.max(1, limit), DEFAULT_POSTS_LIMIT),
