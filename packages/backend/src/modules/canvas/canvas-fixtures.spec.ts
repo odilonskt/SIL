@@ -219,20 +219,21 @@ describe('fixtures da API do canvas', () => {
     expect(del.data.body).toBeNull();
   });
 
-  it('sem mock em produção: nenhum controller e nenhum import das fixtures fora de spec', () => {
+  it('sem mock em produção: nenhum controller/rota com mock ou fixture e nenhum import das fixtures fora de spec', () => {
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((n) => {
         const p = join(dir, n);
         return statSync(p).isDirectory() ? files(p) : [p];
       });
     const ts = files(MODULE_DIR).filter((p) => p.endsWith('.ts'));
-    expect(ts.filter((p) => /\.controller\.ts$/.test(p))).toEqual([]);
-    for (const p of ts) {
-      const src = readFileSync(p, 'utf8');
-      if (!p.endsWith('.spec.ts')) {
-        expect(src).not.toMatch(/fixtures\/api/);
-        expect(src).not.toMatch(/@Controller\(/);
-      }
+    for (const p of ts.filter((f) => /\.controller\.ts$/.test(f))) {
+      expect(p).not.toMatch(/mock|fixture/i);
+      expect(readFileSync(p, 'utf8')).not.toMatch(
+        /@(Controller|Get|Post|Patch|Put|Delete)\([^)]*(mock|fixture)/i,
+      );
+    }
+    for (const p of ts.filter((f) => !f.endsWith('.spec.ts'))) {
+      expect(readFileSync(p, 'utf8')).not.toMatch(/fixtures\/api/);
     }
   });
 

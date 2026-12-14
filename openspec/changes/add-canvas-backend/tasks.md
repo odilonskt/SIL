@@ -10,9 +10,9 @@
 
 ## 3. #864 API de artes (backend)
 
-- [ ] 3.1 Testes de serviço: where `{id,userId}`, 404, filtro, limite, corrida em transação. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas-designs`
-- [ ] 3.2 `CanvasDesign` e `Plan.maxCanvasDesigns` (migration nova, sem editar antigas), `PlanAccessService`, rotas com `ParseUUIDPipe`, limite do body parser >= `CANVAS_MAX_DOCUMENT_BYTES` nas rotas do canvas. Verificar com `yarn --cwd packages/backend prisma:generate && yarn --cwd packages/backend test --testPathPatterns=canvas-designs`
-- [ ] 3.3 Atualizar `docs/business-rules/CANVAS.md` e o catálogo. Verificar com `grep -c "BR-CANV" docs/business-rules/BUSINESS_RULES_CATALOG.md`
+- [x] 3.1 Testes de serviço: where `{id,userId}`, 404, filtro, limite, corrida em transação. Verificar com `yarn --cwd packages/backend test --testPathPatterns=canvas-designs`
+- [x] 3.2 `CanvasDesign` e `Plan.maxCanvasDesigns` (migration nova, sem editar antigas), `PlanAccessService`, rotas com `ParseUUIDPipe`, limite do body parser >= `CANVAS_MAX_DOCUMENT_BYTES` nas rotas do canvas. Verificar com `yarn --cwd packages/backend prisma:generate && yarn --cwd packages/backend test --testPathPatterns=canvas-designs`
+- [x] 3.3 Atualizar `docs/business-rules/CANVAS.md` e o catálogo. Verificar com `grep -c "BR-CANV" docs/business-rules/BUSINESS_RULES_CATALOG.md`
 
 ## 4. #866 Upload (backend)
 

@@ -5,8 +5,9 @@
   },
   "status": 400,
   "body": {
-    "message": "Validation failed (uuid is expected)",
-    "error": "Bad Request",
-    "statusCode": 400
+    "statusCode": 400,
+    "code": "VALIDATION_ERROR",
+    "message": ["Identificador inválido."],
+    "errors": [{ "campo": "id", "mensagem": "Identificador inválido." }]
   }
 }
