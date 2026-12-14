@@ -259,6 +259,14 @@ describe('CanvasUploadsService', () => {
       expect(storage.delete).not.toHaveBeenCalled();
     });
 
+    it('toma a trava do usuário antes de conferir o uso e de apagar, na mesma transação', async () => {
+      await service.remove('A', ID);
+      expect(db.$transaction).toHaveBeenCalledTimes(1);
+      const lock = db.$executeRaw.mock.invocationCallOrder[0];
+      expect(lock).toBeLessThan(db.$queryRaw.mock.invocationCallOrder[0]);
+      expect(lock).toBeLessThan(db.canvasUpload.deleteMany.mock.invocationCallOrder[0]);
+    });
+
     it('livre: apaga a linha e depois o arquivo', async () => {
       await service.remove('A', ID);
       expect(db.canvasUpload.deleteMany).toHaveBeenCalledWith({ where: { id: ID, userId: 'A' } });

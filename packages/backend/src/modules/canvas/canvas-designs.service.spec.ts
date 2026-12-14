@@ -20,6 +20,7 @@ describe('CanvasDesignsService', () => {
       jest.Mock
     >;
     $transaction: jest.Mock;
+    $executeRaw: jest.Mock;
   };
   let uploads: { assertOwnedUploadIds: jest.Mock };
   let planAccess: { assertCanCreateCanvasDesign: jest.Mock };
@@ -36,6 +37,7 @@ describe('CanvasDesignsService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(0),
     };
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));
     uploads = { assertOwnedUploadIds: jest.fn().mockResolvedValue(undefined) };
@@ -167,6 +169,21 @@ describe('CanvasDesignsService', () => {
         data: Record<string, unknown>;
       };
       expect(data.format).toBe(VALID_DOC.format);
+    });
+    it('com document: toma a trava do usuário e confere a posse dos uploads na mesma transação', async () => {
+      await service.update('A', ID, { document: VALID_DOC });
+      expect(db.$transaction).toHaveBeenCalledTimes(1);
+      expect(db.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(uploads.assertOwnedUploadIds).toHaveBeenCalledWith('A', expect.any(Array), db);
+      // A trava vem antes da conferência e da gravação (senão o DELETE de upload se intercala).
+      const lock = db.$executeRaw.mock.invocationCallOrder[0];
+      expect(lock).toBeLessThan(uploads.assertOwnedUploadIds.mock.invocationCallOrder[0]);
+      expect(lock).toBeLessThan(db.canvasDesign.updateMany.mock.invocationCallOrder[0]);
+    });
+    it('só com name: não precisa da trava nem da conferência de uploads', async () => {
+      await service.update('A', ID, { name: 'novo' });
+      expect(db.$executeRaw).not.toHaveBeenCalled();
+      expect(uploads.assertOwnedUploadIds).not.toHaveBeenCalled();
     });
   });
 

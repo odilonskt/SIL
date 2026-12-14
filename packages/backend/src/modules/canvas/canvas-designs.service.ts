@@ -6,6 +6,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { collectUploadIds, parseCanvasDocument } from './canvas-document.validator';
 import { CanvasUploadsService } from './canvas-uploads.service';
 import { CANVAS_DESIGN_NAME_MAX_LENGTH, CANVAS_DESIGN_NOT_FOUND_MESSAGE } from './canvas.constants';
+import { lockCanvasUserData } from './utils/canvas-lock.util';
 import {
   CanvasDesignPage,
   CanvasDesignResponse,
@@ -94,16 +95,22 @@ export class CanvasDesignsService {
       throw new BadRequestException('Informe o nome ou o documento da arte');
     }
     const data: Prisma.CanvasDesignUpdateManyMutationInput = {};
+    let uploadIds: string[] | undefined;
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.document !== undefined) {
       const parsed = await this.parse(dto.document);
-      await this.uploads.assertOwnedUploadIds(userId, collectUploadIds(parsed.document));
+      uploadIds = collectUploadIds(parsed.document);
       data.document = parsed.document;
       data.format = parsed.format;
     }
-    const result = await this.prisma.canvasDesign.updateMany({
-      where: { id, userId, isTemplate: false },
-      data,
+    // Com documento novo, a posse dos uploads e a gravação ficam na mesma transação e sob a trava do usuário,
+    // que o DELETE de upload também toma: a imagem não some entre a conferência e a gravação.
+    const result = await this.prisma.$transaction(async (tx) => {
+      if (uploadIds) {
+        await lockCanvasUserData(tx, userId);
+        await this.uploads.assertOwnedUploadIds(userId, uploadIds, tx);
+      }
+      return tx.canvasDesign.updateMany({ where: { id, userId, isTemplate: false }, data });
     });
     if (result.count === 0) throw notFound();
     return this.findOne(userId, id);

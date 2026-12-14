@@ -24,6 +24,7 @@ import {
   CANVAS_UPLOAD_URL_TTL_SECONDS,
 } from './canvas.constants';
 import { CanvasUploadResponse, CanvasUploadUrlResponse } from './dto/canvas-upload.dto';
+import { lockCanvasUserData } from './utils/canvas-lock.util';
 import { readImageDimensions } from './utils/image-dimensions.util';
 import { signUpload, verifyUploadLink } from './utils/signed-url.util';
 
@@ -155,25 +156,31 @@ export class CanvasUploadsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    const upload = await this.prisma.canvasUpload.findFirst({
-      where: { id, userId },
-      select: { storageKey: true },
-    });
-    if (!upload) throw notFound();
-    const used = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "CanvasDesign"
-      WHERE "userId" = ${userId}
-        AND "document"->'layers' @> ${JSON.stringify([{ uploadId: id }])}::jsonb
-      LIMIT 1`;
-    if (used.length > 0) {
-      throw new ConflictException({
-        code: CANVAS_UPLOAD_IN_USE_CODE,
-        message: 'Esta imagem está em uso em uma arte ou modelo. Remova-a de lá antes de apagar.',
+    // Conferir "em uso" e apagar a linha na mesma transação, com a trava do usuário: uma arte que está sendo
+    // salva com esta imagem (create, duplicate, update) toma a mesma trava e confere a posse antes ou depois, nunca no meio.
+    const storageKey = await this.prisma.$transaction(async (tx) => {
+      await lockCanvasUserData(tx, userId);
+      const upload = await tx.canvasUpload.findFirst({
+        where: { id, userId },
+        select: { storageKey: true },
       });
-    }
-    await this.prisma.canvasUpload.deleteMany({ where: { id, userId } });
+      if (!upload) throw notFound();
+      const used = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "CanvasDesign"
+        WHERE "userId" = ${userId}
+          AND "document"->'layers' @> ${JSON.stringify([{ uploadId: id }])}::jsonb
+        LIMIT 1`;
+      if (used.length > 0) {
+        throw new ConflictException({
+          code: CANVAS_UPLOAD_IN_USE_CODE,
+          message: 'Esta imagem está em uso em uma arte ou modelo. Remova-a de lá antes de apagar.',
+        });
+      }
+      await tx.canvasUpload.deleteMany({ where: { id, userId } });
+      return upload.storageKey;
+    });
     try {
-      await this.storage.delete(upload.storageKey);
+      await this.storage.delete(storageKey);
     } catch {
       this.logger.warn('Falha ao apagar arquivo de upload do canvas (órfão fica no armazenamento)');
     }

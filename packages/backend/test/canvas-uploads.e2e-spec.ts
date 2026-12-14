@@ -319,4 +319,59 @@ describe('Canvas uploads (e2e)', () => {
     const kept = await prisma.canvasDesign.findUnique({ where: { id: designId } });
     expect(JSON.stringify(kept?.document)).not.toContain(aUpload);
   });
+  it('DELETE de upload e PATCH de arte ao mesmo tempo nunca deixam a arte com imagem apagada', async () => {
+    const a = await createUser('race-a');
+    type Doc = { format: string; layers: Array<{ uploadId?: string }> };
+    const base = JSON.parse(DOC_TEXT) as Doc;
+    // Documento sem imagem: a arte começa sem usar o upload, então o DELETE só é recusado se o PATCH ganhar.
+    const clean = { ...base, layers: base.layers.filter((l) => !l.uploadId) };
+    const withImage = (uploadId: string): Doc => {
+      let first = true;
+      return {
+        ...base,
+        layers: base.layers.map((l) => {
+          if (!l.uploadId) return l;
+          const next = { ...l, uploadId: first ? uploadId : '' };
+          first = false;
+          return next;
+        }),
+      };
+    };
+
+    const outcomes = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      const uploadId = await seedUpload(a.id);
+      const design = await prisma.canvasDesign.create({
+        data: {
+          userId: a.id,
+          name: `corrida-${i}`,
+          format: clean.format as 'feed',
+          document: clean as object,
+        },
+      });
+      // Só a primeira camada com imagem usa o upload; as demais ficam de fora para o documento seguir válido.
+      const doc = withImage(uploadId);
+      doc.layers = doc.layers.filter((l) => l.uploadId !== '');
+
+      const [patch, del] = await Promise.all([
+        http()
+          .patch(`/api/v1/canvas/designs/${design.id}`)
+          .set('Cookie', a.cookie)
+          .send({ document: doc }),
+        http().delete(`${BASE}/${uploadId}`).set('Cookie', a.cookie),
+      ]);
+
+      // Os dois caminhos válidos: o PATCH ganha (200 + DELETE 409) ou o DELETE ganha (204 + PATCH 404).
+      outcomes.add(`${patch.status}/${del.status}`);
+      expect([patch.status, del.status]).not.toContain(429);
+      expect(['200/409', '404/204']).toContain(`${patch.status}/${del.status}`);
+
+      // Invariante: arte que referencia o upload implica upload existente.
+      const saved = await prisma.canvasDesign.findUnique({ where: { id: design.id } });
+      const referenced = JSON.stringify(saved?.document).includes(uploadId);
+      const exists = (await prisma.canvasUpload.count({ where: { id: uploadId } })) === 1;
+      expect(referenced && !exists).toBe(false);
+    }
+    expect(outcomes.size).toBeGreaterThan(0);
+  });
 });
