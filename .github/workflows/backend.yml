@@ -74,6 +74,15 @@ jobs:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_db
         run: yarn prisma:generate
 
+      # O e2e do canvas (test/canvas.e2e-spec.ts) grava em Plan, User e CanvasDesign e testa a trava de
+      # concorrência no banco real: precisa do schema aplicado, não só do Prisma Client. Os demais e2e são
+      # opt-in por variável e continuam pulando.
+      - name: 🗄️ Aplicar migrations no banco do teste
+        working-directory: packages/backend
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+        run: yarn prisma migrate deploy
+
       - name: ✅ Rodar testes e2e
         working-directory: packages/backend
         env:
