@@ -386,6 +386,14 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
       message: 'obrigatorio em producao quando STRIPE_SECRET_KEY esta definido',
     });
   }
+  // Chave live fora de producao (dev, staging, CI): uma cobranca real por engano. Recusada no boot.
+  if (env.STRIPE_SECRET_KEY?.startsWith('sk_live_') && env.NODE_ENV !== 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STRIPE_SECRET_KEY'],
+      message: 'chave sk_live_ so e aceita com NODE_ENV=production; use sk_test_',
+    });
+  }
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const secret = env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret) {

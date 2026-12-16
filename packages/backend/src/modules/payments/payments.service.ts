@@ -308,7 +308,8 @@ export class PaymentsService {
         pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
       });
 
-      return { ...result, transactionId: paymentId, expiresAt };
+      await this.storeSessionReference(paymentId, result.sessionId);
+      return { checkoutUrl: result.checkoutUrl, transactionId: paymentId, expiresAt };
     } catch (error) {
       // Checkout que o provedor recusou não fica como PENDING eterno.
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
@@ -378,7 +379,8 @@ export class PaymentsService {
         successUrl: `${frontendUrl}/bots?pack=success`,
         failureUrl: `${frontendUrl}/bots?pack=cancel`,
       });
-      return { ...result, transactionId: paymentId, expiresAt };
+      await this.storeSessionReference(paymentId, result.sessionId);
+      return { checkoutUrl: result.checkoutUrl, transactionId: paymentId, expiresAt };
     } catch (error) {
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
       throw error;
@@ -410,7 +412,30 @@ export class PaymentsService {
       headers: { 'stripe-signature': signature ?? '' },
       query: {},
     });
+    return this.processStripeEvent(event);
+  }
 
+  /**
+   * Reconciliação (job expire-pending): pergunta à Stripe pela Checkout Session de um `Payment` PENDING vencido.
+   * Se estiver paga, confirma pelo MESMO caminho do webhook (valor/moeda conferidos, idempotente por WebhookEvent).
+   * Devolve `true` se o pagamento foi confirmado; `false` se a sessão não está paga. Erro do provedor sobe (quem
+   * chama deixa o Payment PENDING para a próxima rodada).
+   */
+  async reconcileStripePayment(payment: { id: string; externalReference: string }) {
+    const provider = this.providerRegistry.resolve(STRIPE);
+    if (!provider.retrieveCheckoutEvent) {
+      return false;
+    }
+    const event = await provider.retrieveCheckoutEvent(payment.externalReference);
+    // A sessão tem de apontar para este Payment: nada do que a Stripe devolve é confiado às cegas.
+    if (!event || event.status !== 'CONFIRMED' || event.paymentId !== payment.id) {
+      return false;
+    }
+    await this.processStripeEvent(event);
+    return true;
+  }
+
+  private async processStripeEvent(event: NormalizedPaymentEvent) {
     if (event.status === 'IGNORED' && !this.isAuditedIgnore(event)) {
       return { received: true, duplicate: false };
     }
@@ -486,6 +511,24 @@ export class PaymentsService {
     }
 
     return { received: true, duplicate: false };
+  }
+
+  /**
+   * Guarda o id da Checkout Session no lugar do placeholder `pending:<id>` para a reconciliação poder consultá-la.
+   * É o mesmo valor que a confirmação grava depois; falha aqui não derruba o checkout (só some a reconciliação).
+   */
+  private async storeSessionReference(paymentId: string, sessionId: string | undefined) {
+    if (!sessionId) return;
+    try {
+      await this.prisma.payment.updateMany({
+        where: { id: paymentId, status: 'PENDING' },
+        data: { externalReference: sessionId },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Não gravei a sessão do pagamento ${paymentId} para reconciliação: ${this.errorMessage(error)}`,
+      );
+    }
   }
 
   private isAuditedIgnore(event: NormalizedPaymentEvent): boolean {
