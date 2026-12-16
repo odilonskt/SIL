@@ -2,7 +2,7 @@ import { readImageDimensions } from './image-dimensions.util';
 
 // Guarda contra algoritmo quadr�tico (levaria dezenas de segundos). O limite � folgado de prop�sito: o `test:cov` do CI
 // roda com instrumenta��o e j� passou de 1 s (1210 ms) num runner carregado.
-const MAX_MS = 1000;
+const MAX_MS = 5000;
 
 function pngBuffer(w: number, h: number): Buffer {
   const b = Buffer.alloc(33);
