@@ -155,6 +155,10 @@ Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis:
 5. Só remova a zona da Cloudflare depois de `dig NS <dominio>` mostrar o Route 53 e a fumaça
    passar.
 
+## Alertas e custo: `alert_emails`
+
+`alert_emails` vazio (o padrão) **desliga** o orçamento mensal e o alerta de anomalia de custo (nem são criados) e deixa os alarmes do CloudWatch sem destinatário. O `terraform plan` mostra um aviso (bloco `check`), sem bloquear. Preencha no `terraform.tfvars` (não vai para o repositório) e confirme o e-mail de inscrição do SNS. `monthly_budget_usd` agora é 110 (era 80): a ESTIMATIVA da stack é US$ 90-100/mês, sem medição; ajuste pela fatura real.
+
 ## Depois do primeiro deploy
 
 - Reapontar os webhooks para a `API_BASE_URL` nova: Telegram (`setWebhook` com o
