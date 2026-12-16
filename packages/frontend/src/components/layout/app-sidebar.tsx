@@ -9,6 +9,7 @@ import {
   Home,
   LifeBuoy,
   Link2,
+  Palette,
   PenSquare,
   Package,
   Settings,
@@ -61,6 +62,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
       { key: "affiliateLinks", href: "/affiliate-links", icon: Link2 },
       { key: "compose", href: "/compose", icon: PenSquare },
       { key: "coupons", href: "/dashboard/coupons", icon: Ticket },
+      { key: "canvas", href: "/canvas", icon: Palette },
     ],
   },
   {
