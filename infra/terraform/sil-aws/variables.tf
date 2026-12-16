@@ -72,12 +72,21 @@ variable "alert_emails" {
 }
 
 variable "monthly_budget_usd" {
-  type    = number
-  default = 80
+  description = "Teto mensal do orçamento da AWS (USD). 110 cobre a ESTIMATIVA de ~US$ 90-100/mês da stack; é estimativa, confira na fatura. Só vale com alert_emails preenchido."
+  type        = number
+  default     = 110
 }
 
 variable "db_backup_retention_days" {
   description = "Dias de backup automático do RDS. Conta no plano gratuito aceita no máximo 1; em produção use 7 ou mais."
   type        = number
   default     = 7
+}
+
+# Aviso (não bloqueia o apply): sem e-mail, orçamento e detecção de anomalia de custo nem são criados.
+check "alert_emails_configurado" {
+  assert {
+    condition     = length(var.alert_emails) > 0
+    error_message = "alert_emails está vazio: o orçamento mensal e o alerta de anomalia de custo NÃO são criados e os alarmes do CloudWatch não avisam ninguém. Preencha alert_emails no terraform.tfvars."
+  }
 }
