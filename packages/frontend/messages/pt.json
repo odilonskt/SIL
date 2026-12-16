@@ -42,7 +42,8 @@
       "channelAnalytics": "Análises",
       "tutorial": "Tutorial",
       "docs": "Documentação",
-      "support": "Suporte"
+      "support": "Suporte",
+      "canvas": "Canvas"
     },
     "more": "Mais",
     "mobileNav": "Principal móvel",
@@ -911,7 +912,8 @@
     "billing": "Assinatura e pagamentos",
     "credentials": "Credenciais",
     "users": "Usuários",
-    "support": "Suporte"
+    "support": "Suporte",
+    "canvas": "Canvas"
   },
   "PageDescriptions": {
     "analytics": "De onde vêm os cliques dos seus links, por canal, público e horário",
@@ -1741,6 +1743,93 @@
         "title": "3. Acompanhe os resultados",
         "body": "Relatórios e Análises mostram os cliques de cada link, por canal e horário. No Painel, os Primeiros passos indicam o que falta fazer. O SIL não promete vendas: as comissões ficam no painel da própria loja."
       }
+    }
+  },
+  "Canvas": {
+    "title": "Canvas",
+    "intro": "Crie artes para feed, stories e status. Escolha um formato, edite os textos e baixe a imagem pronta.",
+    "newTitle": "Nova arte",
+    "mineTitle": "Minhas artes",
+    "newName": "Arte de {format}",
+    "formats": {
+      "feed": "Feed",
+      "stories": "Stories",
+      "status": "Status"
+    },
+    "empty": "Você ainda não tem artes. Escolha um formato acima para começar.",
+    "open": "Abrir",
+    "openNamed": "Abrir {name}",
+    "duplicate": "Duplicar",
+    "duplicateNamed": "Duplicar {name}",
+    "delete": "Excluir",
+    "deleteNamed": "Excluir {name}",
+    "deleteTitle": "Excluir esta arte?",
+    "deleteBody": "A arte \"{name}\" será excluída. As imagens enviadas continuam na sua conta.",
+    "duplicated": "Arte \"{name}\" duplicada.",
+    "deleted": "Arte \"{name}\" excluída.",
+    "seePlans": "Ver planos",
+    "retry": "Tentar novamente",
+    "errorLoad": "Não foi possível carregar suas artes. Tente novamente.",
+    "sessionRequired": "Entre na sua conta para criar artes.",
+    "backToList": "Voltar para minhas artes",
+    "name": "Nome da arte",
+    "save": "Salvar",
+    "saving": "Salvando...",
+    "saved": "Arte salva.",
+    "unsaved": "Há mudanças não salvas.",
+    "export": "Exportar PNG",
+    "exporting": "Gerando a imagem...",
+    "exported": "Imagem pronta para baixar.",
+    "exportSlow": "A imagem está demorando. Toque em Exportar PNG para continuar esperando.",
+    "download": "Baixar imagem",
+    "layers": "Camadas",
+    "editLayer": "Editar: {type}",
+    "layerTypes": {
+      "image": "Imagem",
+      "logo": "Logo",
+      "text": "Texto",
+      "price_badge": "Selo de preço"
+    },
+    "layerImage": "Imagem",
+    "layerLogo": "Logo",
+    "layerAdded": "Camada adicionada.",
+    "layerRemoved": "Camada removida.",
+    "maxLayers": "Limite de {max} camadas por arte.",
+    "removeLayer": "Remover camada",
+    "addText": "Adicionar texto",
+    "newText": "Novo texto",
+    "addImage": "Adicionar imagem (PNG, JPG ou WebP)",
+    "rights": "Confirmo que tenho o direito de usar esta imagem.",
+    "variablesHint": "Use '{{titulo}}', '{{preco}}' e '{{loja}}' para preencher com os dados do produto.",
+    "fields": {
+      "text": "Texto",
+      "fontFamily": "Fonte",
+      "fontSize": "Tamanho da letra",
+      "color": "Cor do texto",
+      "textColor": "Cor do texto",
+      "backgroundColor": "Cor de fundo",
+      "x": "Posição horizontal",
+      "y": "Posição vertical",
+      "width": "Largura",
+      "height": "Altura"
+    },
+    "errors": {
+      "invalid_document": "A arte tem algum campo inválido. Confira os textos e as medidas.",
+      "invalid_local": "Confira o nome e os campos: textos não podem ficar vazios.",
+      "too_large": "A arte ficou grande demais. Remova alguma camada ou imagem.",
+      "plan_limit": "Você chegou ao limite de artes do seu plano.",
+      "not_found": "Esta arte não existe ou não é sua.",
+      "rate_limited": "Muitas ações seguidas. Espere um instante e tente de novo.",
+      "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+      "unknown": "Algo deu errado. Tente de novo em instantes."
+    },
+    "nothingToSave": "Não há nada para salvar.",
+    "range": "Valores aceitos: de {min} a {max}",
+    "confirmLeave": "Há mudanças não salvas. Sair sem salvar?",
+    "exportErrors": {
+      "failed": "Não foi possível gerar a imagem. Toque em Exportar PNG para tentar de novo.",
+      "expired": "Esta imagem expirou. Toque em Exportar PNG para gerar de novo.",
+      "invalid_url": "O link de download não é válido. Toque em Exportar PNG para tentar de novo."
     }
   }
 }

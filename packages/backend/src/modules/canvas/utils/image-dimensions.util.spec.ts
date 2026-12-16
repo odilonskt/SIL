@@ -1,5 +1,9 @@
 import { readImageDimensions } from './image-dimensions.util';
 
+// Guarda contra algoritmo quadr�tico (levaria dezenas de segundos). O limite � folgado de prop�sito: o `test:cov` do CI
+// roda com instrumenta��o e j� passou de 1 s (1210 ms) num runner carregado.
+const MAX_MS = 5000;
+
 function pngBuffer(w: number, h: number): Buffer {
   const b = Buffer.alloc(33);
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b);
@@ -87,7 +91,7 @@ describe('readImageDimensions', () => {
       for (const body of [fill, empties]) {
         const start = Date.now();
         readImageDimensions(Buffer.concat([Buffer.from([0xff, 0xd8]), body]));
-        expect(Date.now() - start).toBeLessThan(1000);
+        expect(Date.now() - start).toBeLessThan(MAX_MS);
       }
     });
 
@@ -99,7 +103,7 @@ describe('readImageDimensions', () => {
       ]);
       const start = Date.now();
       expect(readImageDimensions(b)).toBeNull();
-      expect(Date.now() - start).toBeLessThan(1000);
+      expect(Date.now() - start).toBeLessThan(MAX_MS);
     });
 
     it('JPEG com length maior que o arquivo ou terminando no meio do marcador: null', () => {

@@ -54,7 +54,7 @@ Secrets Manager para não passar isso pela internet.
 revisões). No serviço: `deploymentCircuitBreaker` com `rollback: true`, mínimo de 1 tarefa,
 `readonlyRootFilesystem` onde der e logs no CloudWatch Logs.
 
-- Backend: porta `3001`, health check do target group em `GET /api/v1/status`.
+- Backend: porta `3001`, health check do target group em `GET /api/v1/status/live` (liveness: sem banco nem Redis, para uma queda de dependência não reiniciar a única tarefa). `GET /api/v1/status` fica para readiness, alarmes e o passo 4 do deploy. **Ordem:** publique primeiro a imagem com `/status/live`, depois rode o `terraform apply`; invertido, o ALB recebe 404 e marca o alvo como não saudável.
 
 **ALB**: listener 443 com certificado do ACM (`api.<dominio>`), regra por host `api.*` → backend (o resto responde 404); listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
 Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP. Criar a ACL não a anexa: o plano precisa
@@ -142,7 +142,7 @@ Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis:
   BullMQ), criptografia em trânsito (URL `rediss://`) e AUTH token.
 - **Avatares** vão para `/app/packages/backend/uploads`, que some a cada deploy no Fargate: monte um **EFS**
   criptografado ali (access point com uid/gid 1000, o usuário `node` da imagem).
-- **Artes do canvas** ficam em `/app/packages/backend/storage/canvas-uploads` (`CANVAS_UPLOAD_DIR`, privado): antes de uso real, monte um EFS (uid 1000) ali ou troque para S3 via `CanvasStorage`; sem isso somem a cada deploy.
+- **Artes do canvas** ficam em `/app/packages/backend/storage/canvas-uploads` (`CANVAS_UPLOAD_DIR`, privado). O Terraform monta o mesmo EFS ali por um segundo access point (`/canvas-uploads`, uid/gid 1000) e a task role do backend ganha `ClientMount`/`ClientWrite` só nos dois access points; as artes sobrevivem aos deploys. Como desfazer: remova o volume `canvas` e o access point (as artes voltam a sumir a cada deploy). Troca futura por S3 via `CanvasStorage`.
 
 ## DNS: Cloudflare → Route 53
 
@@ -154,6 +154,16 @@ Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis:
    **desligue no registrador antes** e reative pelo Route 53 depois, senão o domínio para de resolver.
 5. Só remova a zona da Cloudflare depois de `dig NS <dominio>` mostrar o Route 53 e a fumaça
    passar.
+
+## Alertas e custo: `alert_emails`
+
+`alert_emails` vazio (o padrão) **desliga** o orçamento mensal e o alerta de anomalia de custo (nem são criados) e deixa os alarmes do CloudWatch sem destinatário. O `terraform plan` mostra um aviso (bloco `check`), sem bloquear. Preencha no `terraform.tfvars` (não vai para o repositório) e confirme o e-mail de inscrição do SNS. `monthly_budget_usd` agora é 110 (era 80): a ESTIMATIVA da stack é US$ 90-100/mês, sem medição; ajuste pela fatura real.
+
+## Painel e ordem do apply depois do merge
+
+- **Painel** `sil-producao` (CloudWatch, `dashboard.tf`): ALB (requisições, 5xx, p95, alvos saudáveis), WAF bloqueios, ECS CPU/memória, RDS CPU/conexões/espaço, Redis memória/conexões. Alarme novo `sil-alb-latencia-p95` (p95 > 2 s por 15 min). Custo: centavos. Desfazer: apague `dashboard.tf` e aplique.
+- **Performance Insights do RDS não foi ligado**: a classe padrão `db.t4g.micro` não o suporta (a AWS recusa e o apply falharia). Ligue só ao subir `db_instance_class`.
+- **Ordem (a dona executa; nada é automático):** 1) merge na `main` e o workflow Deploy publica a imagem com `/status/live`; 2) preencha `alert_emails` no `terraform.tfvars`; 3) `terraform plan` e confira (EFS access point do canvas, nova task definition, WAF, painel, alarme, `STRIPE_ENABLED_CURRENCIES=brl`); 4) `terraform apply`; 5) confirme o e-mail do SNS e abra o painel.
 
 ## Depois do primeiro deploy
 

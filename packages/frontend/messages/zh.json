@@ -42,7 +42,8 @@
       "channelAnalytics": "分析",
       "tutorial": "教程",
       "docs": "文档",
-      "support": "支持"
+      "support": "支持",
+      "canvas": "Canvas"
     },
     "more": "更多",
     "mobileNav": "移动主导航",
@@ -911,7 +912,8 @@
     "billing": "订阅与付款",
     "credentials": "凭据",
     "users": "用户",
-    "support": "支持"
+    "support": "支持",
+    "canvas": "Canvas"
   },
   "PageDescriptions": {
     "analytics": "查看链接点击来自哪里：按渠道、受众和时段",
@@ -1741,6 +1743,93 @@
         "title": "3. 查看结果",
         "body": "报表 和 分析 按频道和时段显示每个链接的点击数。在仪表盘的 入门步骤 中可以看到还剩哪些事。SIL 不承诺销量：佣金在商店自己的后台查看。"
       }
+    }
+  },
+  "Canvas": {
+    "title": "画布",
+    "intro": "为动态、快拍和状态制作图片。选择格式，编辑文字，然后下载成品图片。",
+    "newTitle": "新建设计",
+    "mineTitle": "我的设计",
+    "newName": "{format}设计",
+    "formats": {
+      "feed": "动态",
+      "stories": "快拍",
+      "status": "状态"
+    },
+    "empty": "你还没有设计。请在上方选择一种格式开始。",
+    "open": "打开",
+    "openNamed": "打开 {name}",
+    "duplicate": "复制",
+    "duplicateNamed": "复制 {name}",
+    "delete": "删除",
+    "deleteNamed": "删除 {name}",
+    "deleteTitle": "删除此设计？",
+    "deleteBody": "设计“{name}”将被删除。已上传的图片仍保留在你的账户中。",
+    "duplicated": "已复制设计“{name}”。",
+    "deleted": "已删除设计“{name}”。",
+    "seePlans": "查看套餐",
+    "retry": "重试",
+    "errorLoad": "无法加载你的设计，请重试。",
+    "sessionRequired": "请登录后再创建设计。",
+    "backToList": "返回我的设计",
+    "name": "设计名称",
+    "save": "保存",
+    "saving": "正在保存...",
+    "saved": "设计已保存。",
+    "unsaved": "有未保存的更改。",
+    "export": "导出 PNG",
+    "exporting": "正在生成图片...",
+    "exported": "图片已可下载。",
+    "exportSlow": "图片生成较慢。点击“导出 PNG”继续等待。",
+    "download": "下载图片",
+    "layers": "图层",
+    "editLayer": "编辑：{type}",
+    "layerTypes": {
+      "image": "图片",
+      "logo": "标志",
+      "text": "文字",
+      "price_badge": "价格标签"
+    },
+    "layerImage": "图片",
+    "layerLogo": "标志",
+    "layerAdded": "已添加图层。",
+    "layerRemoved": "已删除图层。",
+    "maxLayers": "每个设计最多 {max} 个图层。",
+    "removeLayer": "删除图层",
+    "addText": "添加文字",
+    "newText": "新文字",
+    "addImage": "添加图片（PNG、JPG 或 WebP）",
+    "rights": "我确认我有权使用这张图片。",
+    "variablesHint": "使用 '{{titulo}}'、'{{preco}}' 和 '{{loja}}' 填入商品数据。",
+    "fields": {
+      "text": "文字",
+      "fontFamily": "字体",
+      "fontSize": "字号",
+      "color": "文字颜色",
+      "textColor": "文字颜色",
+      "backgroundColor": "背景颜色",
+      "x": "水平位置",
+      "y": "垂直位置",
+      "width": "宽度",
+      "height": "高度"
+    },
+    "errors": {
+      "invalid_document": "设计中有无效的字段。请检查文字和尺寸。",
+      "invalid_local": "请检查名称和字段：文字不能为空。",
+      "too_large": "设计太大。请删除一个图层或图片。",
+      "plan_limit": "你已达到套餐的设计数量上限。",
+      "not_found": "此设计不存在或不属于你。",
+      "rate_limited": "操作过于频繁。请稍等片刻再试。",
+      "network": "无法连接服务器。请检查网络后重试。",
+      "unknown": "出了点问题。请稍后重试。"
+    },
+    "nothingToSave": "没有需要保存的更改。",
+    "range": "允许范围：{min} 至 {max}",
+    "confirmLeave": "有未保存的更改。确定不保存就离开吗？",
+    "exportErrors": {
+      "failed": "无法生成图片。点击“导出 PNG”重试。",
+      "expired": "这张图片已过期。点击“导出 PNG”重新生成。",
+      "invalid_url": "下载链接无效。点击“导出 PNG”重试。"
     }
   }
 }

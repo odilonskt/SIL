@@ -90,7 +90,7 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
       );
     }
 
-    return { checkoutUrl: session.url };
+    return { checkoutUrl: session.url, sessionId: session.id };
   }
 
   /**
@@ -191,6 +191,28 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
     }
 
     return this.normalize(event);
+  }
+
+  /**
+   * Reconciliação: lê a Checkout Session na Stripe (só leitura) e, se paga, a normaliza como um
+   * `checkout.session.completed` sintético (`externalEventId` = `reconcile:<session>`, idempotente).
+   */
+  async retrieveCheckoutEvent(sessionId: string): Promise<NormalizedPaymentEvent | null> {
+    const stripe = this.getClientOrThrow(
+      'STRIPE_SECRET_KEY não configurado — não é possível reconciliar com a Stripe',
+    );
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    if (session.payment_status !== 'paid') {
+      return null;
+    }
+    return this.fromSession(
+      {
+        id: `reconcile:${session.id}`,
+        type: 'checkout.session.completed',
+        data: { object: session },
+      } as unknown as Stripe.Event,
+      'completed',
+    );
   }
 
   private normalize(event: Stripe.Event): NormalizedPaymentEvent {

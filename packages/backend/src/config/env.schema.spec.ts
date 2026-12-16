@@ -608,8 +608,27 @@ describe('Stripe (stripe-pagamento-global)', () => {
     expect(env.STRIPE_WEBHOOK_TOLERANCE_SECONDS).toBe(300);
   });
 
-  it.each(['sk_test_abc123', 'sk_live_abc123'])('aceita a chave %s', (key) => {
-    expect(validateEnv({ ...base, STRIPE_SECRET_KEY: key }).STRIPE_SECRET_KEY).toBe(key);
+  it('aceita a chave sk_test_ fora de producao', () => {
+    expect(validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc123' }).STRIPE_SECRET_KEY).toBe(
+      'sk_test_abc123',
+    );
+  });
+
+  it('recusa sk_live_ fora de producao e aceita em producao', () => {
+    expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_live_abc123' })).toThrow(
+      /STRIPE_SECRET_KEY/,
+    );
+    expect(() =>
+      validateEnv({ ...base, NODE_ENV: 'development', STRIPE_SECRET_KEY: 'sk_live_abc123' }),
+    ).toThrow(/sk_live_/);
+    expect(
+      validateEnv({
+        ...base,
+        NODE_ENV: 'production',
+        STRIPE_SECRET_KEY: 'sk_live_abc123',
+        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      }).STRIPE_SECRET_KEY,
+    ).toBe('sk_live_abc123');
   });
 
   it.each(['pk_test_abc', 'rk_live_abc', 'abc', 'sk_test_'])(

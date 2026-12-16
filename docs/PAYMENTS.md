@@ -119,3 +119,18 @@ se há pagamento confirmado mais recente ou se a assinatura já está em outro p
   sobrescreve USD/EUR já existentes: bancos que rodaram o seed antigo precisam de `UPDATE` em `PlanPrice`.
 - Comissão de indicação só é registrada para pagamentos em BRL (o desconto e o preço do plano da indicação são em centavos de real).
 - Frontend (seletor de moeda, status com id e prazo): Fase 3, fora desta change.
+
+## Roteiro de teste manual (somente modo de teste)
+
+Use chaves `sk_test_`/`whsec_` locais; o backend recusa `sk_live_` fora de produção. Nunca use cartão real.
+
+1. Backend em `:3001` e frontend em `:3000`. Encaminhe os webhooks: `stripe listen --forward-to localhost:3001/payments/webhooks/stripe`.
+   O CLI imprime o `whsec_...` da sessão: coloque-o em `STRIPE_WEBHOOK_SECRET` do seu `.env` local e reinicie.
+2. **Pagamento aprovado:** em `/settings/billing` assine um plano e pague com `4242 4242 4242 4242` (data futura, CVC qualquer).
+   Esperado: volta em `?status=success`, aparece "Estamos confirmando seu pagamento" e depois "Pagamento confirmado"; o `Payment` fica `CONFIRMED` e a assinatura `ACTIVE`.
+3. **Assinatura inválida:** `curl -i -X POST localhost:3001/payments/webhooks/stripe -H 'Stripe-Signature: t=1,v1=bad' -H 'Content-Type: application/json' -d '{}'`.
+   Esperado: 401, nenhuma linha nova em `WebhookEvent`.
+4. **Evento duplicado:** `stripe events resend <evt_id>` (ou reenvie pelo Dashboard de teste). Esperado: 200, `duplicate: true`, plano ativado uma só vez.
+5. **Cartão recusado:** pague com `4000 0000 0000 0002`. Esperado: a Stripe recusa na própria página; o `Payment` fica `PENDING` até `expiresAt` e então `EXPIRED` (job `expire-pending`).
+6. **Webhook perdido (reconciliação):** pare o `stripe listen`, pague com `4242...`, aguarde passar `expiresAt` (ou ajuste-o no banco local) e deixe o job `expire-pending` rodar.
+   Esperado: o `Payment` vira `CONFIRMED` (não `EXPIRED`) e o plano é ativado, pela consulta da sessão na Stripe. Com a Stripe fora do ar, o `Payment` segue `PENDING` e é tentado de novo na rodada seguinte.

@@ -13,7 +13,7 @@ import {
 interface ConfirmDialogProps {
   readonly open: boolean;
   readonly title: string;
-  readonly description: string;
+  readonly description: React.ReactNode;
   readonly confirmLabel: string;
   readonly destructive?: boolean;
   readonly isPending?: boolean;
