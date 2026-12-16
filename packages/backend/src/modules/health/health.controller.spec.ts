@@ -118,6 +118,14 @@ describe('HealthController (HTTP)', () => {
     await http.get('/status').expect(429);
   });
 
+  it('GET /status/live responde 200 sem consultar o relatório e sem limite de taxa', async () => {
+    const health = app.get(HealthService) as unknown as { check: jest.Mock };
+    for (let i = 0; i < 130; i++) {
+      await request(app.getHttpServer()).get('/status/live').expect(200, { status: 'ok' });
+    }
+    expect(health.check).not.toHaveBeenCalled();
+  });
+
   it('GET /status com Redis fora responde 503 com o relatório, sem lançar', async () => {
     (app.get(HealthService).check as jest.Mock).mockResolvedValue({
       status: 'degraded',

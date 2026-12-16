@@ -54,7 +54,7 @@ Secrets Manager para não passar isso pela internet.
 revisões). No serviço: `deploymentCircuitBreaker` com `rollback: true`, mínimo de 1 tarefa,
 `readonlyRootFilesystem` onde der e logs no CloudWatch Logs.
 
-- Backend: porta `3001`, health check do target group em `GET /api/v1/status`.
+- Backend: porta `3001`, health check do target group em `GET /api/v1/status/live` (liveness: sem banco nem Redis, para uma queda de dependência não reiniciar a única tarefa). `GET /api/v1/status` fica para readiness, alarmes e o passo 4 do deploy. **Ordem:** publique primeiro a imagem com `/status/live`, depois rode o `terraform apply`; invertido, o ALB recebe 404 e marca o alvo como não saudável.
 
 **ALB**: listener 443 com certificado do ACM (`api.<dominio>`), regra por host `api.*` → backend (o resto responde 404); listener 80 só redireciona para 443. Security policy TLS 1.2+ (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
 Recomendado: AWS WAF no ALB com o managed rule set comum e rate limit por IP. Criar a ACL não a anexa: o plano precisa
