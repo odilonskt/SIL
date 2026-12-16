@@ -5,7 +5,7 @@ locals {
 resource "aws_cloudwatch_log_group" "svc" {
   for_each          = toset(["backend"])
   name              = "/sil/${each.value}"
-  retention_in_days = 30
+  retention_in_days = 14 # estimativa: ~US$0,5-1/mês a menos (US$0,03/GB-mês); nenhum doc exige 30 (auditoria fica no banco)
 }
 
 resource "aws_ecs_cluster" "sil" {
