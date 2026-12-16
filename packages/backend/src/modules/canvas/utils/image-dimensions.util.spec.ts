@@ -1,8 +1,8 @@
 import { readImageDimensions } from './image-dimensions.util';
 
-// Guarda contra algoritmo quadrático (levaria dezenas de segundos). O limite é folgado de propósito: o `test:cov` do CI
-// roda com instrumentação e já passou de 1 s (1210 ms) num runner carregado.
-const MAX_MS = 5000;
+// Guarda contra algoritmo quadrï¿½tico (levaria dezenas de segundos). O limite ï¿½ folgado de propï¿½sito: o `test:cov` do CI
+// roda com instrumentaï¿½ï¿½o e jï¿½ passou de 1 s (1210 ms) num runner carregado.
+const MAX_MS = 1000;
 
 function pngBuffer(w: number, h: number): Buffer {
   const b = Buffer.alloc(33);
