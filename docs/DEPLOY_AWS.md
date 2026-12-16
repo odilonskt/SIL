@@ -159,6 +159,25 @@ Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis:
 
 `alert_emails` vazio (o padrão) **desliga** o orçamento mensal e o alerta de anomalia de custo (nem são criados) e deixa os alarmes do CloudWatch sem destinatário. O `terraform plan` mostra um aviso (bloco `check`), sem bloquear. Preencha no `terraform.tfvars` (não vai para o repositório) e confirme o e-mail de inscrição do SNS. `monthly_budget_usd` agora é 110 (era 80): a ESTIMATIVA da stack é US$ 90-100/mês, sem medição; ajuste pela fatura real.
 
+## Custo
+
+Estimativa por preço público (não é fatura), ~US$90-100/mês: ALB ~20, Fargate 0,5 vCPU/1 GB ~18, RDS+disco ~14,
+ElastiCache ~12, WAF ~9, IPv4 público ~15, resto ~5. Orçamento e anomalia: `cost.tf` e `github.tf` (já existem).
+
+| Item | Economia estimada | Risco | Estado |
+|---|---|---|---|
+| Reter só os 5 últimos snapshots `pre-deploy-*` (`PRE_DEPLOY_SNAPSHOTS_KEEP`, variável do repo) | ~US$0,1/GB-mês por snapshot velho (cresce sem teto antes) | baixo: só manuais `pre-deploy-*`; IAM `rds:DeleteDBSnapshot` restrito a esse prefixo | feito |
+| Logs do CloudWatch 30 -> 14 dias | ~US$0,5-1/mês | baixo: nenhum doc exige 30; auditoria fica no banco; `LOG_LEVEL=info` | feito |
+| ECR: sem tag em 7 dias, 10 imagens (era 30) | centavos | baixo: 10 versões bastam para rollback | feito |
+| EFS para Infrequent Access em 30 dias | centavos | nenhum | já existia |
+| Tamanhos (db.t4g.micro, cache.t4g.micro, disco 20 GB gp3, Fargate 0,5/1) | 0 | já no mínimo; a tarefa única roda API + BullMQ + Baileys | não mexer |
+| Fargate ARM64 (Graviton) | ~US$3-4/mês (~20% do Fargate) | médio: imagem `linux/arm64` no deploy.yml e Dockerfile, deps nativas (Baileys, sharp, prisma engines) a testar | não feito |
+| Remover WAF | ~US$9 | alto: o ALB não é restrito à Cloudflare | recusado |
+| Fargate Spot | ~US$5 | alto: reclaim derruba sessões do WhatsApp e workers no mesmo processo | recusado |
+| ALB em 1 AZ | ~US$3,6 (um IPv4) | alto: o ALB exige 2 AZs; perde disponibilidade | recusado |
+| Multi-AZ do RDS/NAT | n/a | RDS já é single-AZ (a decisão fica em `data.tf`); não há NAT | nada a cortar |
+| Trocar o Redis | até ~US$12 | alto: BullMQ exige Redis; ElastiCache já é o menor nó | recusado |
+
 ## Painel e ordem do apply depois do merge
 
 - **Painel** `sil-producao` (CloudWatch, `dashboard.tf`): ALB (requisições, 5xx, p95, alvos saudáveis), WAF bloqueios, ECS CPU/memória, RDS CPU/conexões/espaço, Redis memória/conexões. Alarme novo `sil-alb-latencia-p95` (p95 > 2 s por 15 min). Custo: centavos. Desfazer: apague `dashboard.tf` e aplique.
