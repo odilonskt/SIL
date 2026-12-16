@@ -42,7 +42,8 @@
       "channelAnalytics": "Analytics",
       "tutorial": "Tutorial",
       "docs": "Documentation",
-      "support": "Support"
+      "support": "Support",
+      "canvas": "Canvas"
     },
     "more": "More",
     "mobileNav": "Mobile main",
@@ -911,7 +912,8 @@
     "billing": "Subscription and payments",
     "credentials": "Credentials",
     "users": "Users",
-    "support": "Support"
+    "support": "Support",
+    "canvas": "Canvas"
   },
   "PageDescriptions": {
     "analytics": "Where your link clicks come from, by channel, audience and time",
@@ -1741,6 +1743,93 @@
         "title": "3. Track the results",
         "body": "Reports and Analytics show the clicks on each link, by channel and time. On the Dashboard, Getting started shows what is left to do. SIL does not promise sales: commissions stay in the store's own dashboard."
       }
+    }
+  },
+  "Canvas": {
+    "title": "Canvas",
+    "intro": "Create art for feed, stories and status. Pick a format, edit the texts and download the finished image.",
+    "newTitle": "New design",
+    "mineTitle": "My designs",
+    "newName": "{format} design",
+    "formats": {
+      "feed": "Feed",
+      "stories": "Stories",
+      "status": "Status"
+    },
+    "empty": "You have no designs yet. Pick a format above to start.",
+    "open": "Open",
+    "openNamed": "Open {name}",
+    "duplicate": "Duplicate",
+    "duplicateNamed": "Duplicate {name}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "deleteTitle": "Delete this design?",
+    "deleteBody": "The design \"{name}\" will be deleted. Uploaded images stay in your account.",
+    "duplicated": "Design \"{name}\" duplicated.",
+    "deleted": "Design \"{name}\" deleted.",
+    "seePlans": "See plans",
+    "retry": "Try again",
+    "errorLoad": "Could not load your designs. Try again.",
+    "sessionRequired": "Sign in to create designs.",
+    "backToList": "Back to my designs",
+    "name": "Design name",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Design saved.",
+    "unsaved": "You have unsaved changes.",
+    "export": "Export PNG",
+    "exporting": "Generating the image...",
+    "exported": "Image ready to download.",
+    "exportSlow": "The image is taking a while. Press Export PNG to keep waiting.",
+    "download": "Download image",
+    "layers": "Layers",
+    "editLayer": "Edit: {type}",
+    "layerTypes": {
+      "image": "Image",
+      "logo": "Logo",
+      "text": "Text",
+      "price_badge": "Price badge"
+    },
+    "layerImage": "Image",
+    "layerLogo": "Logo",
+    "layerAdded": "Layer added.",
+    "layerRemoved": "Layer removed.",
+    "maxLayers": "Limit of {max} layers per design.",
+    "removeLayer": "Remove layer",
+    "addText": "Add text",
+    "newText": "New text",
+    "addImage": "Add image (PNG, JPG or WebP)",
+    "rights": "I confirm I have the right to use this image.",
+    "variablesHint": "Use '{{titulo}}', '{{preco}}' and '{{loja}}' to fill in the product data.",
+    "fields": {
+      "text": "Text",
+      "fontFamily": "Font",
+      "fontSize": "Font size",
+      "color": "Text color",
+      "textColor": "Text color",
+      "backgroundColor": "Background color",
+      "x": "Horizontal position",
+      "y": "Vertical position",
+      "width": "Width",
+      "height": "Height"
+    },
+    "errors": {
+      "invalid_document": "The design has an invalid field. Check the texts and sizes.",
+      "invalid_local": "Check the name and fields: texts cannot be empty.",
+      "too_large": "The design is too large. Remove a layer or an image.",
+      "plan_limit": "You reached the design limit of your plan.",
+      "not_found": "This design does not exist or is not yours.",
+      "rate_limited": "Too many actions in a row. Wait a moment and try again.",
+      "network": "No connection to the server. Check your internet and try again.",
+      "unknown": "Something went wrong. Try again shortly."
+    },
+    "nothingToSave": "Nothing to save.",
+    "range": "Allowed: {min} to {max}",
+    "confirmLeave": "You have unsaved changes. Leave without saving?",
+    "exportErrors": {
+      "failed": "The image could not be generated. Press Export PNG to try again.",
+      "expired": "This image expired. Press Export PNG to generate it again.",
+      "invalid_url": "The download link is not valid. Press Export PNG to try again."
     }
   }
 }

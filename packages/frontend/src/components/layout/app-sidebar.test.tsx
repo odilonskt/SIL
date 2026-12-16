@@ -50,7 +50,7 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(14);
+    expect(within(nav).getAllByRole("link")).toHaveLength(15);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
 
