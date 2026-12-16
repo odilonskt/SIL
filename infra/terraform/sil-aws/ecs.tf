@@ -119,6 +119,8 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "FRONTEND_URL", value = var.frontend_url },
       # Chat do painel ligado. O teto diário (centavos de real, custo estimado de todos os usuários) segura o gasto
       # dentro do orçamento de IA de R$ 50/mês; subir o valor é decisão do dono.
+      # Fase 1 de pagamentos: só BRL (decisão do dono; docs/PAYMENTS.md). Fases 2 e 3 acrescentam usd e eur.
+      { name = "STRIPE_ENABLED_CURRENCIES", value = "brl" },
       { name = "CHATBOT_ENABLED", value = "true" },
       { name = "CHAT_GLOBAL_DAILY_COST_CENTS", value = "150" },
       # O navegador passa pelo Worker (mesma origem do cookie); o Worker repassa /api/v1 para a API.
