@@ -45,7 +45,7 @@ resource "aws_iam_role_policy" "execution_secrets" {
   })
 }
 
-# Task role do backend: só o EFS dos avatares. Sem permissão AWS = SSRF não vira credencial.
+# Task role do backend: só o EFS dos avatares e das artes do canvas. Sem permissão AWS = SSRF não vira credencial.
 resource "aws_iam_role" "backend_task" {
   name               = "sil-backend-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
@@ -59,7 +59,7 @@ resource "aws_iam_role_policy" "backend_efs" {
       Effect    = "Allow"
       Action    = ["elasticfilesystem:ClientMount", "elasticfilesystem:ClientWrite"]
       Resource  = aws_efs_file_system.uploads.arn
-      Condition = { StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.uploads.arn } }
+      Condition = { StringEquals = { "elasticfilesystem:AccessPointArn" = [aws_efs_access_point.uploads.arn, aws_efs_access_point.canvas.arn] } }
     }]
   })
 }
@@ -91,12 +91,27 @@ resource "aws_ecs_task_definition" "backend" {
     }
   }
 
+  volume {
+    name = "canvas"
+    efs_volume_configuration {
+      file_system_id     = aws_efs_file_system.uploads.id
+      transit_encryption = "ENABLED"
+      authorization_config {
+        access_point_id = aws_efs_access_point.canvas.id
+        iam             = "ENABLED"
+      }
+    }
+  }
+
   container_definitions = jsonencode([{
     name         = "backend"
     image        = "${local.registry}/sil-backend:bootstrap"
     essential    = true
     portMappings = [{ containerPort = 3001 }]
-    mountPoints  = [{ sourceVolume = "uploads", containerPath = "/app/packages/backend/uploads" }]
+    mountPoints = [
+      { sourceVolume = "uploads", containerPath = "/app/packages/backend/uploads" },
+      { sourceVolume = "canvas", containerPath = "/app/packages/backend/storage/canvas-uploads" },
+    ]
     environment = [
       { name = "NODE_ENV", value = "production" },
       { name = "TRUST_PROXY_HOPS", value = "1" },
