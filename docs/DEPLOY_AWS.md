@@ -159,6 +159,12 @@ Perder a `CREDENTIAL_ENCRYPTION_KEY` sem backup torna as credenciais ilegíveis:
 
 `alert_emails` vazio (o padrão) **desliga** o orçamento mensal e o alerta de anomalia de custo (nem são criados) e deixa os alarmes do CloudWatch sem destinatário. O `terraform plan` mostra um aviso (bloco `check`), sem bloquear. Preencha no `terraform.tfvars` (não vai para o repositório) e confirme o e-mail de inscrição do SNS. `monthly_budget_usd` agora é 110 (era 80): a ESTIMATIVA da stack é US$ 90-100/mês, sem medição; ajuste pela fatura real.
 
+## Painel e ordem do apply depois do merge
+
+- **Painel** `sil-producao` (CloudWatch, `dashboard.tf`): ALB (requisições, 5xx, p95, alvos saudáveis), WAF bloqueios, ECS CPU/memória, RDS CPU/conexões/espaço, Redis memória/conexões. Alarme novo `sil-alb-latencia-p95` (p95 > 2 s por 15 min). Custo: centavos. Desfazer: apague `dashboard.tf` e aplique.
+- **Performance Insights do RDS não foi ligado**: a classe padrão `db.t4g.micro` não o suporta (a AWS recusa e o apply falharia). Ligue só ao subir `db_instance_class`.
+- **Ordem (a dona executa; nada é automático):** 1) merge na `main` e o workflow Deploy publica a imagem com `/status/live`; 2) preencha `alert_emails` no `terraform.tfvars`; 3) `terraform plan` e confira (EFS access point do canvas, nova task definition, WAF, painel, alarme, `STRIPE_ENABLED_CURRENCIES=brl`); 4) `terraform apply`; 5) confirme o e-mail do SNS e abra o painel.
+
 ## Depois do primeiro deploy
 
 - Reapontar os webhooks para a `API_BASE_URL` nova: Telegram (`setWebhook` com o
