@@ -22,7 +22,7 @@ flowchart LR
     end
     rds[(RDS Postgres 15<br/>criptografado)]
     redis[(ElastiCache Redis<br/>TLS + AUTH)]
-    efs[(EFS<br/>avatares)]
+    efs[(EFS<br/>avatares e artes do canvas)]
     sm[Secrets Manager<br/>sil/prod/app]
     ecr[ECR<br/>sil-backend]
     cw[CloudWatch<br/>logs + alarmes]

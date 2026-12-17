@@ -1,5 +1,8 @@
 # Arquitetura de hospedagem na AWS
 
+> **Proposta inicial.** A produção real (frontend na Cloudflare, sem NAT Gateway, 1 tarefa de backend) está em
+> [ARQUITETURA.md](ARQUITETURA.md) e [ARQUITETURA_MVP.md](ARQUITETURA_MVP.md). Este desenho (frontend no ECS, NAT) não foi o implantado.
+
 Desenho da produção (backend e frontend no ECS Fargate). Os passos para montar estão em [DEPLOY_AWS.md](DEPLOY_AWS.md) e nas issues #894 a #902; as variáveis de ambiente, na tabela de `DEPLOY_AWS.md`.
 Este é o desenho proposto, não um ambiente já criado. Custos, tamanhos de instância e o `docker build` não foram verificados.
 
