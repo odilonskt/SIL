@@ -419,8 +419,11 @@ describe('CanvasExportsService', () => {
       ]);
       db.canvasExport.deleteMany.mockResolvedValue({ count: 3 });
       expect(await service.sweep()).toEqual({ expired: 2, removed: 3 });
-      expect(db.canvasExport.findMany.mock.calls[0][0].where).toMatchObject({ status: 'DONE' });
-      expect(db.canvasExport.findMany.mock.calls[0][0].where.expiresAt.lt).toBeInstanceOf(Date);
+      const { OR } = db.canvasExport.findMany.mock.calls[0][0].where;
+      expect(OR[0]).toMatchObject({ status: 'DONE' });
+      expect(OR[0].expiresAt.lt).toBeInstanceOf(Date);
+      // EXPIRED que ainda guarda a chave: exclusão que falhou antes (#1054).
+      expect(OR[1]).toEqual({ status: 'EXPIRED', storageKey: { not: null } });
       expect(storage.delete).toHaveBeenCalledWith('e1.png');
       expect(storage.delete).toHaveBeenCalledWith('e2.png');
     });
@@ -428,7 +431,8 @@ describe('CanvasExportsService', () => {
     it('só apaga do banco pedido terminado (EXPIRED/FAILED) com mais de 24 h; nunca em andamento ou pronto', async () => {
       await service.sweep();
       const where = db.canvasExport.deleteMany.mock.calls[0][0].where;
-      expect(where.status).toEqual({ in: ['EXPIRED', 'FAILED'] });
+      // EXPIRED só sai do banco sem chave: com chave, o arquivo ainda não foi apagado.
+      expect(where.OR).toEqual([{ status: 'FAILED' }, { status: 'EXPIRED', storageKey: null }]);
       expect(where.updatedAt.lt.getTime()).toBeLessThan(Date.now() - 23 * 3_600_000);
     });
 
@@ -436,6 +440,57 @@ describe('CanvasExportsService', () => {
       db.canvasExport.findMany.mockResolvedValue([{ id: 'e1', storageKey: 'e1.png' }]);
       storage.delete.mockRejectedValue(new Error('EBUSY'));
       await expect(service.sweep()).resolves.toMatchObject({ expired: 1 });
+    });
+  });
+
+  describe('#1054: PNG órfão e exclusão que falhou', () => {
+    const KEY = `${EXPORT_ID}.png`;
+
+    it('put concluiu e o UPDATE para DONE falhou: a falha final apaga o PNG do pedido', async () => {
+      db.canvasExport.updateMany
+        .mockResolvedValueOnce({ count: 1 }) // claim
+        .mockRejectedValueOnce(new Error('conexão caiu')); // DONE
+      await expect(service.process(EXPORT_ID)).rejects.toThrow('conexão caiu');
+      expect(storage.put).toHaveBeenCalledWith(KEY, PNG);
+      storage.delete.mockClear();
+
+      // Última tentativa da fila: o processador marca FAILED.
+      db.canvasExport.updateMany.mockResolvedValueOnce({ count: 1 });
+      await service.fail(EXPORT_ID, ERR.renderFailed);
+
+      failedWith(ERR.renderFailed);
+      expect(storage.delete).toHaveBeenCalledWith(KEY);
+    });
+
+    it('pedido que já não estava pendente: marcar falha não apaga nada', async () => {
+      db.canvasExport.updateMany.mockResolvedValueOnce({ count: 0 });
+      await service.fail(EXPORT_ID, ERR.renderFailed);
+      expect(storage.delete).not.toHaveBeenCalled();
+    });
+
+    it('erro ao apagar o PNG de um pedido que falhou não muda o resultado', async () => {
+      storage.delete.mockRejectedValueOnce(new Error('EBUSY'));
+      await expect(service.fail(EXPORT_ID, ERR.renderFailed)).resolves.toBeUndefined();
+      failedWith(ERR.renderFailed);
+    });
+
+    it('exclusão falhou: a chave fica na linha; a próxima varredura apaga e só então limpa a chave', async () => {
+      db.canvasExport.findMany.mockResolvedValue([{ id: 'e1', storageKey: 'e1.png' }]);
+      storage.delete.mockRejectedValueOnce(new Error('S3 503'));
+
+      await service.sweep();
+
+      const clearKey = (c: { data: Record<string, unknown> }[]) => 'storageKey' in c[0].data;
+      expect(db.canvasExport.updateMany.mock.calls.filter(clearKey)).toHaveLength(0);
+
+      // Próxima rodada: a linha veio pelo ramo EXPIRED com chave e o arquivo sai.
+      await service.sweep();
+
+      expect(storage.delete).toHaveBeenCalledTimes(2);
+      expect(db.canvasExport.updateMany).toHaveBeenCalledWith({
+        where: { id: 'e1', status: 'EXPIRED', storageKey: 'e1.png' },
+        data: { storageKey: null, sizeBytes: null },
+      });
     });
   });
 
