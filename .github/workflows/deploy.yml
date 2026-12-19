@@ -169,6 +169,8 @@ jobs:
       NEXT_PUBLIC_ENV: production
       # Mostra o botão do assistente no dashboard; par do CHATBOT_ENABLED do backend (infra/terraform/sil-aws/ecs.tf).
       NEXT_PUBLIC_CHATBOT_ENABLED: 'true'
+      # Análise de usabilidade (Microsoft Clarity, BR-SEC-018). Variável do repositório; vazia = desligada.
+      NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.CLARITY_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

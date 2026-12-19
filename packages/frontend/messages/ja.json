@@ -13,6 +13,12 @@
     "skipToContent": "メインコンテンツへスキップ",
     "menu": "メニューを開く",
     "menuTitle": "メニュー",
+    "openMenu": "メニューを開く",
+    "collapseMenu": "メニューを折りたたむ",
+    "expandMenu": "メニューを展開",
+    "menuShortcut": "Ctrl+B",
+    "openSearch": "検索を開く",
+    "closeSearch": "検索を閉じる",
     "userMenu": "アカウントメニュー",
     "ctaPrimary": "無料で始める",
     "mainNav": "メイン",
@@ -54,7 +60,7 @@
     "themeSystem": "システム",
     "themeLight": "ライト",
     "themeDark": "ダーク",
-    "searchLabel": "商品やフィードバックを検索...",
+    "searchLabel": "商品を検索",
     "searchPlaceholder": "検索...",
     "notifications": "通知",
     "notificationsUnread": "{count, plural, other {通知、未読 # 件}}"
@@ -1731,7 +1737,16 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "利用状況分析のCookie",
+    "body": "ログインのために必須のCookieを使用しています。許可いただいた場合は、画面の使われ方（クリックやスクロール。テキストと入力欄は隠します）を知りSILを改善するため、Microsoft Clarityも使用します。設定は「プライバシーとCookie」からいつでも変更できます。詳しくは<link>プライバシーポリシー</link>をご覧ください。",
+    "accept": "利用状況の分析を許可",
+    "reject": "必須のみ"
+  },
   "AccountMenu": {
+    "privacy": "プライバシーとCookie",
+    "language": "言語",
+    "theme": "テーマ",
     "openProfile": "プロフィールを開く",
     "profile": "プロフィール",
     "notifications": "お知らせ",

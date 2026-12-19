@@ -13,6 +13,12 @@
     "skipToContent": "Skip to main content",
     "menu": "Open menu",
     "menuTitle": "Menu",
+    "openMenu": "Open menu",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu",
+    "menuShortcut": "Ctrl+B",
+    "openSearch": "Open search",
+    "closeSearch": "Close search",
     "userMenu": "Account menu",
     "ctaPrimary": "Get started free",
     "mainNav": "Main",
@@ -54,7 +60,7 @@
     "themeSystem": "System",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "searchLabel": "Search products, feedback...",
+    "searchLabel": "Search products",
     "searchPlaceholder": "Search...",
     "notifications": "Notifications",
     "notificationsUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}"
@@ -1731,7 +1737,16 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "Usage analytics cookies",
+    "body": "We use essential cookies so login works. With your permission, we also use Microsoft Clarity to see how our screens are used (clicks and scrolling, with text and fields masked) and improve SIL. You can change this anytime in Privacy and cookies. Learn more in our <link>Privacy Policy</link>.",
+    "accept": "Allow usage analytics",
+    "reject": "Essential only"
+  },
   "AccountMenu": {
+    "privacy": "Privacy and cookies",
+    "language": "Language",
+    "theme": "Theme",
     "openProfile": "Open my profile",
     "profile": "My profile",
     "notifications": "Notifications",

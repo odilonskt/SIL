@@ -34,6 +34,10 @@ O interruptor é a variável de repositório `DEPLOY_ENABLED` (`true` liga o aut
    Login com Google: troque o `GOOGLE_CALLBACK_URL` para `https://sil.<subdominio>.workers.dev/api/v1/auth/google/callback`
    (no backend e no console do Google), senão o cookie é gravado no domínio da API e o login falha.
 5. Rode o workflow **Deploy** à mão com alvo `frontend`, aprove, confira. Só depois ligue `DEPLOY_ENABLED=true`.
+6. **Análise de usabilidade (opcional, BR-SEC-018):** crie o projeto em [clarity.microsoft.com](https://clarity.microsoft.com),
+   ponha o modo de máscara em **Strict** (Settings → Masking) e grave o ID como variável do repositório:
+   `gh variable set CLARITY_PROJECT_ID -R odilonskt/SIL --body "<id>"`. O próximo deploy do front liga o aviso de cookies e
+   o Clarity (só com consentimento e fora do `/admin` e `/staff`). Sem a variável, nada muda.
 
 ## Deploy manual da sua máquina (reserva)
 
