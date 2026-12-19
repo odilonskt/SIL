@@ -3,11 +3,13 @@
 import {
   Bell,
   CreditCard,
+  Globe,
   HelpCircle,
   LayoutDashboard,
   LogOut,
   Settings,
   ShieldCheck,
+  SunMoon,
   User,
   Cookie,
   type LucideIcon,
@@ -15,19 +17,29 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
 
+import { LOCALE_LABELS, useLocaleSwitch } from "@/components/home/language-switcher";
+import { THEME_OPTIONS } from "@/components/home/theme-toggle-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { locales, type Locale } from "@/i18n/config";
 import { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
 import { getClarityProjectId } from "@/lib/clarity";
 import { openConsentPreferences } from "@/lib/consent";
+import { runThemeTransition } from "@/lib/theme-transition";
 import { getInitials } from "@/lib/utils";
 
 import { useAuth } from "./auth-provider";
@@ -75,6 +87,64 @@ function MenuLink({
         <span>{label}</span>
       </Link>
     </DropdownMenuItem>
+  );
+}
+
+/** Idioma e tema dentro do menu da conta: saem do cabeçalho, que fica só com busca, avisos e conta. */
+function PreferenceSubmenus(): React.JSX.Element {
+  const t = useTranslations("AccountMenu");
+  const nav = useTranslations("Nav");
+  const { locale, isPending, selectLocale } = useLocaleSwitch();
+  const { theme, setTheme } = useTheme();
+  const currentTheme = THEME_OPTIONS.find((o) => o.value === theme) ?? THEME_OPTIONS[0];
+
+  return (
+    <>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger className="gap-2 pointer-coarse:min-h-11" disabled={isPending}>
+          <Globe aria-hidden="true" className="size-4" />
+          <span className="flex-1">{t("language")}</span>
+          <span className="text-xs text-muted-foreground">{LOCALE_LABELS[locale]}</span>
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <DropdownMenuRadioGroup
+            value={locale}
+            onValueChange={(next) => selectLocale(next as Locale)}
+          >
+            {locales.map((code) => (
+              <DropdownMenuRadioItem key={code} value={code} className="pointer-coarse:min-h-11">
+                {LOCALE_LABELS[code]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger className="gap-2 pointer-coarse:min-h-11">
+          <SunMoon aria-hidden="true" className="size-4" />
+          <span className="flex-1">{t("theme")}</span>
+          <span className="text-xs text-muted-foreground">{nav(currentTheme.labelKey)}</span>
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <DropdownMenuRadioGroup
+            value={currentTheme.value}
+            onValueChange={(next) => runThemeTransition(null, () => setTheme(next))}
+          >
+            {THEME_OPTIONS.map((option) => (
+              <DropdownMenuRadioItem
+                key={option.value}
+                value={option.value}
+                className="gap-2 pointer-coarse:min-h-11"
+              >
+                <option.icon aria-hidden="true" className="size-4" />
+                {nav(option.labelKey)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    </>
   );
 }
 
@@ -137,6 +207,10 @@ export function AvatarDropdown(): React.JSX.Element | null {
         <MenuLink href="/notifications" icon={Bell} label={t("notifications")} />
         <MenuLink href="/settings" icon={Settings} label={t("settings")} />
         <MenuLink href="/settings/billing" icon={CreditCard} label={t("billing")} />
+
+        <DropdownMenuSeparator />
+
+        <PreferenceSubmenus />
 
         {user.role === "ADMIN" && (
           <>

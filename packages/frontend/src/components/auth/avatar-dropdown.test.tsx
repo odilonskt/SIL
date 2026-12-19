@@ -8,7 +8,12 @@ let mockPathname = "/dashboard";
 const mockLogout = jest.fn();
 let mockUser: Record<string, unknown> | null = null;
 
-jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+jest.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+  useRouter: () => ({ refresh: jest.fn() }),
+}));
+const mockSetTheme = jest.fn();
+jest.mock("next-themes", () => ({ useTheme: () => ({ theme: "dark", setTheme: mockSetTheme }) }));
 jest.mock("./auth-provider", () => ({
   useAuth: () => ({ user: mockUser, logout: mockLogout }),
 }));
@@ -55,8 +60,10 @@ describe("AvatarDropdown", () => {
       "/notifications",
       "/settings",
       "/settings/billing",
+      null, // Idioma (submenu)
+      null, // Tema (submenu)
       "/support",
-      null,
+      null, // Sair
     ]);
     expect(within(menu).getByRole("menuitem", { name: "Meu perfil" })).toHaveAttribute(
       "href",
@@ -80,6 +87,16 @@ describe("AvatarDropdown", () => {
       "href",
       "/dashboard"
     );
+  });
+
+  it("idioma e tema ficam no menu, com o valor atual visível", () => {
+    renderWithIntl(<AvatarDropdown />);
+    const menu = openMenu();
+    expect(within(menu).getByRole("menuitem", { name: /Idioma.*Português/ })).toHaveAttribute(
+      "aria-haspopup",
+      "menu"
+    );
+    expect(within(menu).getByRole("menuitem", { name: /Tema.*Escuro/ })).toBeInTheDocument();
   });
 
   it("Sair chama o logout", () => {
