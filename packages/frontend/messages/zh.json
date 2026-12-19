@@ -266,6 +266,44 @@
     "passwordRequired": "密码为必填项"
   },
   "AdminCustomers": {
+    "analysis": {
+      "accountActive": "已启用",
+      "accountInactive": "已停用",
+      "analyze": "分析",
+      "analyzeLabel": "分析 {name}",
+      "back": "返回列表",
+      "title": "客户分析",
+      "error": "无法加载分析。",
+      "notFound": "未找到客户。",
+      "account": "账户",
+      "signupAt": "注册时间",
+      "lastLogin": "最近登录",
+      "never": "从未",
+      "emailVerified": "邮箱已确认",
+      "twoFactor": "两步验证",
+      "yes": "是",
+      "no": "否",
+      "planTitle": "套餐",
+      "validUntil": "有效期至 {date}",
+      "expired": "已过期",
+      "noExpiry": "无到期日",
+      "trial": "免费试用",
+      "usageTitle": "最近 {days} 天的使用",
+      "usageDef": "仅显示数量，不显示客户的内容。每次查看都会记录在审计日志中。",
+      "links": "推广链接",
+      "linksValue": "期间内 {inPeriod} · 共 {total}",
+      "clicks": "链接点击",
+      "publications": "发布",
+      "publicationsValue": "已发送 {sent} · 失败 {failed} · 已排期 {scheduled}",
+      "campaigns": "活动",
+      "campaignsValue": "进行中 {active} · 共 {total}",
+      "connections": "已连接的渠道",
+      "ai": "AI 使用",
+      "aiValue": "文本 {text} · 聊天消息 {chat} · Canvas 建议 {canvas}",
+      "canvas": "Canvas 设计",
+      "tickets": "支持工单",
+      "ticketsValue": "处理中 {open} · 共 {total}"
+    },
     "title": "客户",
     "subtitle": "查看客户规模与增长。每个数字都会说明计算方式。",
     "metricsTitle": "指标",
@@ -1691,6 +1729,23 @@
         "title": "查看点击",
         "description": "在 报表 和 分析 中查看每个链接获得的点击数。"
       }
+    }
+  },
+  "AccountMenu": {
+    "openProfile": "打开我的资料",
+    "profile": "我的资料",
+    "notifications": "通知",
+    "settings": "设置",
+    "billing": "套餐与账单",
+    "help": "帮助",
+    "admin": "管理面板",
+    "backToApp": "返回仪表盘",
+    "logout": "退出登录",
+    "roles": {
+      "USER": "用户",
+      "ADMIN": "管理员",
+      "SUPPORT": "支持",
+      "ANALYST": "分析师"
     }
   },
   "HelpForm": {

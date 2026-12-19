@@ -266,6 +266,44 @@
     "passwordRequired": "パスワードは必須です"
   },
   "AdminCustomers": {
+    "analysis": {
+      "accountActive": "有効",
+      "accountInactive": "無効",
+      "analyze": "分析",
+      "analyzeLabel": "{name}を分析",
+      "back": "一覧に戻る",
+      "title": "顧客の分析",
+      "error": "分析を読み込めませんでした。",
+      "notFound": "顧客が見つかりません。",
+      "account": "アカウント",
+      "signupAt": "登録日",
+      "lastLogin": "最終ログイン",
+      "never": "なし",
+      "emailVerified": "メール確認済み",
+      "twoFactor": "2段階認証",
+      "yes": "はい",
+      "no": "いいえ",
+      "planTitle": "プラン",
+      "validUntil": "{date}まで有効",
+      "expired": "期限切れ",
+      "noExpiry": "期限なし",
+      "trial": "無料お試し",
+      "usageTitle": "過去{days}日間の利用",
+      "usageDef": "件数のみ表示し、顧客のコンテンツは表示しません。閲覧はすべて監査ログに記録されます。",
+      "links": "アフィリエイトリンク",
+      "linksValue": "期間内 {inPeriod} · 合計 {total}",
+      "clicks": "リンクのクリック",
+      "publications": "投稿",
+      "publicationsValue": "送信 {sent} · 失敗 {failed} · 予約 {scheduled}",
+      "campaigns": "キャンペーン",
+      "campaignsValue": "有効 {active} · 合計 {total}",
+      "connections": "接続中のチャンネル",
+      "ai": "AIの利用",
+      "aiValue": "テキスト {text} · チャット {chat} · Canvasの提案 {canvas}",
+      "canvas": "Canvasのデザイン",
+      "tickets": "サポートのお問い合わせ",
+      "ticketsValue": "対応中 {open} · 合計 {total}"
+    },
     "title": "顧客",
     "subtitle": "顧客数と成長を確認できます。各数値の計算方法も表示します。",
     "metricsTitle": "指標",
@@ -1691,6 +1729,23 @@
         "title": "クリックを確認",
         "description": "レポートと分析で、各リンクのクリック数を確認します。"
       }
+    }
+  },
+  "AccountMenu": {
+    "openProfile": "プロフィールを開く",
+    "profile": "プロフィール",
+    "notifications": "お知らせ",
+    "settings": "設定",
+    "billing": "プランと支払い",
+    "help": "ヘルプ",
+    "admin": "管理画面",
+    "backToApp": "ダッシュボードに戻る",
+    "logout": "ログアウト",
+    "roles": {
+      "USER": "ユーザー",
+      "ADMIN": "管理者",
+      "SUPPORT": "サポート",
+      "ANALYST": "アナリスト"
     }
   },
   "HelpForm": {

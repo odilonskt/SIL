@@ -266,6 +266,44 @@
     "passwordRequired": "كلمة المرور مطلوبة"
   },
   "AdminCustomers": {
+    "analysis": {
+      "accountActive": "نشط",
+      "accountInactive": "معطَّل",
+      "analyze": "تحليل",
+      "analyzeLabel": "تحليل {name}",
+      "back": "العودة إلى القائمة",
+      "title": "تحليل العميل",
+      "error": "تعذّر تحميل التحليل.",
+      "notFound": "لم يتم العثور على العميل.",
+      "account": "الحساب",
+      "signupAt": "تاريخ التسجيل",
+      "lastLogin": "آخر تسجيل دخول",
+      "never": "أبدًا",
+      "emailVerified": "البريد مؤكَّد",
+      "twoFactor": "التحقق بخطوتين",
+      "yes": "نعم",
+      "no": "لا",
+      "planTitle": "الخطة",
+      "validUntil": "صالحة حتى {date}",
+      "expired": "منتهية",
+      "noExpiry": "بلا انتهاء",
+      "trial": "تجربة مجانية",
+      "usageTitle": "الاستخدام في آخر {days} يومًا",
+      "usageDef": "أعداد فقط: لا يظهر محتوى العميل هنا. تُسجَّل كل عملية اطلاع في سجل التدقيق.",
+      "links": "روابط التسويق",
+      "linksValue": "{inPeriod} في الفترة · {total} إجمالًا",
+      "clicks": "نقرات الروابط",
+      "publications": "المنشورات",
+      "publicationsValue": "{sent} مُرسلة · {failed} فاشلة · {scheduled} مجدولة",
+      "campaigns": "الحملات",
+      "campaignsValue": "{active} نشطة · {total} إجمالًا",
+      "connections": "القنوات المتصلة",
+      "ai": "استخدام الذكاء الاصطناعي",
+      "aiValue": "{text} نصوص · {chat} رسائل دردشة · {canvas} اقتراحات Canvas",
+      "canvas": "تصاميم Canvas",
+      "tickets": "تذاكر الدعم",
+      "ticketsValue": "{open} مفتوحة · {total} إجمالًا"
+    },
     "title": "العملاء",
     "subtitle": "تابع قاعدة العملاء والنمو. يوضح كل رقم طريقة حسابه.",
     "metricsTitle": "المؤشرات",
@@ -1691,6 +1729,23 @@
         "title": "تابع النقرات",
         "description": "اطّلع في التقارير والتحليلات على عدد النقرات لكل رابط."
       }
+    }
+  },
+  "AccountMenu": {
+    "openProfile": "فتح ملفي الشخصي",
+    "profile": "ملفي الشخصي",
+    "notifications": "الإشعارات",
+    "settings": "الإعدادات",
+    "billing": "الخطة والفوترة",
+    "help": "المساعدة",
+    "admin": "لوحة الإدارة",
+    "backToApp": "العودة إلى اللوحة",
+    "logout": "تسجيل الخروج",
+    "roles": {
+      "USER": "مستخدم",
+      "ADMIN": "مسؤول",
+      "SUPPORT": "الدعم",
+      "ANALYST": "محلل"
     }
   },
   "HelpForm": {

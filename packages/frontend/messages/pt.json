@@ -327,6 +327,44 @@
     "passwordRequired": "Senha obrigatória"
   },
   "AdminCustomers": {
+    "analysis": {
+      "accountActive": "Ativa",
+      "accountInactive": "Desativada",
+      "analyze": "Analisar",
+      "analyzeLabel": "Analisar {name}",
+      "back": "Voltar para a lista",
+      "title": "Análise do cliente",
+      "error": "Não foi possível carregar a análise.",
+      "notFound": "Cliente não encontrado.",
+      "account": "Conta",
+      "signupAt": "Cadastro",
+      "lastLogin": "Último login",
+      "never": "Nunca",
+      "emailVerified": "E-mail confirmado",
+      "twoFactor": "Verificação em duas etapas",
+      "yes": "Sim",
+      "no": "Não",
+      "planTitle": "Plano",
+      "validUntil": "Vale até {date}",
+      "expired": "Vencido",
+      "noExpiry": "Sem vencimento",
+      "trial": "Teste grátis",
+      "usageTitle": "Uso nos últimos {days} dias",
+      "usageDef": "Só contagens: o conteúdo do cliente não aparece aqui. Cada consulta fica registrada na auditoria.",
+      "links": "Links de afiliado",
+      "linksValue": "{inPeriod} no período · {total} no total",
+      "clicks": "Cliques nos links",
+      "publications": "Publicações",
+      "publicationsValue": "{sent} enviadas · {failed} com falha · {scheduled} agendadas",
+      "campaigns": "Campanhas",
+      "campaignsValue": "{active} ativas · {total} no total",
+      "connections": "Canais conectados",
+      "ai": "Uso de IA",
+      "aiValue": "{text} textos · {chat} mensagens no chat · {canvas} sugestões no Canvas",
+      "canvas": "Artes no Canvas",
+      "tickets": "Chamados de suporte",
+      "ticketsValue": "{open} abertos · {total} no total"
+    },
     "title": "Clientes",
     "subtitle": "Acompanhe a base de clientes e o crescimento. Cada número mostra como é calculado.",
     "metricsTitle": "Métricas",
@@ -1691,6 +1729,23 @@
         "title": "Acompanhe os cliques",
         "description": "Veja em Relatórios e Análises quantos cliques cada link recebeu."
       }
+    }
+  },
+  "AccountMenu": {
+    "openProfile": "Abrir meu perfil",
+    "profile": "Meu perfil",
+    "notifications": "Notificações",
+    "settings": "Configurações",
+    "billing": "Plano e cobrança",
+    "help": "Ajuda",
+    "admin": "Painel admin",
+    "backToApp": "Voltar ao painel",
+    "logout": "Sair",
+    "roles": {
+      "USER": "Usuário",
+      "ADMIN": "Administrador",
+      "SUPPORT": "Suporte",
+      "ANALYST": "Analista"
     }
   },
   "HelpForm": {

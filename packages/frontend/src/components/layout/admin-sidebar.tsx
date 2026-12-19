@@ -2,6 +2,7 @@
 
 import {
   Activity,
+  ArrowLeft,
   BarChart3,
   Bot,
   Gauge,
@@ -27,6 +28,8 @@ const ADMIN_NAVIGATION = [
   // Página pública de status já tem a seção de incidentes (ADMIN-only,
   // auto-gated lá dentro) — não duplicada aqui.
   { name: "Saúde", href: "/status", icon: Activity },
+  // Saída do admin sem depender do menu da conta.
+  { name: "Voltar ao painel", href: "/dashboard", icon: ArrowLeft },
 ];
 
 export function AdminSidebar() {
