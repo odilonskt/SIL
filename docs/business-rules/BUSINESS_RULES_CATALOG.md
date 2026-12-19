@@ -208,7 +208,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
 | BR-PAY-001 | Assinatura válida | implementada | `shared/plan-access/plan-access.service.ts:10-20` | P0 | |
-| BR-PAY-002 | FREE no cadastro | implementada | `shared/plan-access/plan-access.service.ts:35-54` | P1 | |
+| BR-PAY-002 | Primeira assinatura no cadastro (FREE, ou o teste grátis da BR-PAY-022) | implementada | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`) | P1 | |
 | BR-PAY-003 | Checkout com usuário e preço do servidor | implementada | `payments/payments.service.ts:121-160` | P0 | |
 | BR-PAY-004 | Webhook só com assinatura válida | parcial | `payments/providers/stripe.provider.ts` (`constructEvent`; o Mercado Pago foi removido, #100) | P0 | |
 | BR-PAY-005 | Webhook idempotente sem perder aprovação | contraditória | `payments/payments.service.ts:58-80` | P0 | sim |
@@ -217,7 +217,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-008 | Valor e moeda pagos conferem com o plano | ausente | `payments/payments.service.ts:209-307` | P0 | sim |
 | BR-PAY-009 | Webhook do Stripe | parcial | `payments/payments.service.ts:169-266` | P1 | |
 | BR-PAY-010 | Moeda e preço por moeda | contraditória | `payments/dto/create-checkout.dto.ts:26-35` | P0 | sim |
-| BR-PAY-011 | Vencimento volta ao FREE | ausente | `payments/payments.service.ts:234,285` | P1 | sim |
+| BR-PAY-011 | Vencimento volta ao FREE | implementada | `shared/plan-access/plan-access.service.ts` (`expireOverdueSubscriptions`); job `expire-subscriptions` a cada 5 min, com ou sem Stripe | P1 | |
 | BR-PAY-012 | Estorno e chargeback | ausente | `payments/payments.service.ts:74` | P1 | sim |
 | BR-PAY-013 | Pagamento sem plano correspondente | parcial | `payments/payments.service.ts:268-280` | P1 | |
 | BR-PAY-014 | Gate de automação | implementada | `automation/guards/plan-feature.guard.ts:13-19` | P0 | |
@@ -228,6 +228,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-019 | Upgrade, downgrade e cancelamento | ausente | — | P2 | |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | `auth/examples/ip-validation-usage.example.ts` | P3 | |
 | BR-PAY-021 | Compra do pacote de posts extras (Stripe, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/payments.service.ts` (`createPublicationPackCheckout`, `confirmStripePack`, `applyPackReversed`); `payments/utils/publication-pack-offer.ts` | P1 | sim |
+| BR-PAY-022 | Teste grátis do Profissional no cadastro | implementada (prazo provisório: 7 dias, pedido do time em 2026-12-19; confirmar com o dono) | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`, `signupTrial`); env `SIGNUP_TRIAL_DAYS` | P1 | |
 
 ## Métricas ([ANALYTICS.md](ANALYTICS.md))
 

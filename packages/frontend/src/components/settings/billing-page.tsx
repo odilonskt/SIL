@@ -265,7 +265,7 @@ export function BillingPage() {
                     </div>
                     {data.subscription.expiresAt && (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Válido até{" "}
+                        {data.subscription.trial ? "Teste grátis até" : "Válido até"}{" "}
                         {new Date(data.subscription.expiresAt).toLocaleDateString("pt-BR")}
                       </p>
                     )}

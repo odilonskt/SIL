@@ -973,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {{price} سنويًا} other {{price} شهريًا}}",
     "planOnRequest": "عند الطلب",
     "planExpires": "تاريخ الانتهاء: {date}",
+    "planTrial": "تجربة مجانية حتى {date}",
     "planManage": "إدارة الخطة",
     "planError": "تعذّر تحميل خطتك. تحقق من اتصالك وحاول مرة أخرى.",
     "retry": "حاول مرة أخرى",

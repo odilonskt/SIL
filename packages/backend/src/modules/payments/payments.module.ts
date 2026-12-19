@@ -10,6 +10,7 @@ import { RedisModule } from '../shared/redis/redis.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
 import {
   EXPIRE_PENDING_JOB,
+  EXPIRE_SUBSCRIPTIONS_JOB,
   PAYMENT_RECONCILIATION_QUEUE,
   PaymentReconciliationProcessor,
 } from './payment-reconciliation.processor';
@@ -25,6 +26,8 @@ import { StripeProvider } from './providers/stripe.provider';
 // pagamento (mesmo padrão de `MARKETPLACE_PROVIDER_CLASSES`).
 // Varredura de checkouts vencidos: a cada 5 min (o prazo do checkout é de 30 min ou mais).
 const EXPIRE_PENDING_INTERVAL_MS = 5 * 60 * 1000;
+// Assinatura vencida (paga ou do teste grátis do cadastro) volta ao FREE a cada 5 min, com ou sem Stripe (BR-PAY-011).
+const EXPIRE_SUBSCRIPTIONS_INTERVAL_MS = 5 * 60 * 1000;
 
 const PAYMENT_PROVIDER_CLASSES = [StripeProvider] as const;
 
@@ -63,6 +66,15 @@ export class PaymentsModule implements OnModuleInit {
   // expirar. O agendador diário de reconciliação do Mercado Pago é removido (o Redis guarda agendadores antigos).
   async onModuleInit() {
     await this.queue.removeJobScheduler('payment-reconciliation-daily');
+    // Sem Stripe ainda há assinatura que vence: o teste grátis do cadastro (BR-PAY-022).
+    await this.queue.upsertJobScheduler(
+      'subscription-expire',
+      { every: EXPIRE_SUBSCRIPTIONS_INTERVAL_MS },
+      {
+        name: EXPIRE_SUBSCRIPTIONS_JOB,
+        opts: { attempts: 3, removeOnComplete: { count: 5 }, removeOnFail: { count: 5 } },
+      },
+    );
     if (this.config.get<string>('STRIPE_SECRET_KEY')) {
       await this.queue.upsertJobScheduler(
         'payment-expire-pending',

@@ -973,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {每年 {price}} other {每月 {price}}}",
     "planOnRequest": "按需报价",
     "planExpires": "到期日：{date}",
+    "planTrial": "免费试用至 {date}",
     "planManage": "管理套餐",
     "planError": "无法加载您的套餐。请检查网络后重试。",
     "retry": "重试",

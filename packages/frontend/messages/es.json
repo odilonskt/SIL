@@ -973,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {{price} al año} other {{price} al mes}}",
     "planOnRequest": "A consultar",
     "planExpires": "vence el {date}",
+    "planTrial": "Prueba gratis hasta el {date}",
     "planManage": "Gestionar plan",
     "planError": "No pudimos cargar tu plan. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Intentar de nuevo",

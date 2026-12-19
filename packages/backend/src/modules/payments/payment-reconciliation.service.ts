@@ -44,6 +44,14 @@ export class PaymentReconciliationService {
     return { expired: result.count, expiredSubscriptions: subs.expired };
   }
 
+  /**
+   * Assinatura paga ou do teste grátis do cadastro vencida volta ao FREE (BR-PAY-011, BR-PAY-022). Roda no job
+   * `expire-subscriptions`, agendado com ou sem Stripe; o `expire-pending` também chama, e as duas são idempotentes.
+   */
+  async expireSubscriptions(now: Date = new Date()): Promise<{ expired: number }> {
+    return this.planAccess.expireOverdueSubscriptions(now);
+  }
+
   /** Devolve os ids que NÃO devem expirar agora (consulta à Stripe falhou). */
   private async recoverPaidSessions(now: Date): Promise<string[]> {
     const keepPending: string[] = [];

@@ -22,6 +22,8 @@ import { PrismaService } from '../src/modules/shared/prisma/prisma.service';
 import { resetThrottle } from './helpers/reset-throttle';
 
 process.env.NODE_ENV = 'test';
+// O assignFreePlan deste spec monta conta no FREE: sem o teste grátis do cadastro (BR-PAY-022).
+process.env.SIGNUP_TRIAL_DAYS = '0';
 // O .env local pode não ter estas (a validação de env roda ao importar o AppModule): valores só de teste.
 process.env.JWT_COOKIE_ENCRYPTION_KEY ||= 'e2e-cookie-encryption-key-with-32-chars-min';
 process.env.DISCORD_INVITE_URL ||= 'https://discord.gg/e2e';
