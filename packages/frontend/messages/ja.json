@@ -1693,6 +1693,23 @@
       }
     }
   },
+  "AccountMenu": {
+    "openProfile": "プロフィールを開く",
+    "profile": "プロフィール",
+    "notifications": "お知らせ",
+    "settings": "設定",
+    "billing": "プランと支払い",
+    "help": "ヘルプ",
+    "admin": "管理画面",
+    "backToApp": "ダッシュボードに戻る",
+    "logout": "ログアウト",
+    "roles": {
+      "USER": "ユーザー",
+      "ADMIN": "管理者",
+      "SUPPORT": "サポート",
+      "ANALYST": "アナリスト"
+    }
+  },
   "HelpForm": {
     "title": "お問い合わせ",
     "subtitle": "お問い合わせを送信し、対応状況を確認できます",

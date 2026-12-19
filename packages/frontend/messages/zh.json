@@ -1693,6 +1693,23 @@
       }
     }
   },
+  "AccountMenu": {
+    "openProfile": "打开我的资料",
+    "profile": "我的资料",
+    "notifications": "通知",
+    "settings": "设置",
+    "billing": "套餐与账单",
+    "help": "帮助",
+    "admin": "管理面板",
+    "backToApp": "返回仪表盘",
+    "logout": "退出登录",
+    "roles": {
+      "USER": "用户",
+      "ADMIN": "管理员",
+      "SUPPORT": "支持",
+      "ANALYST": "分析师"
+    }
+  },
   "HelpForm": {
     "title": "我的工单",
     "subtitle": "提交工单并跟踪请求的处理状态",
