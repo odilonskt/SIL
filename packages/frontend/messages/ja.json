@@ -42,7 +42,8 @@
       "channelAnalytics": "分析",
       "tutorial": "チュートリアル",
       "docs": "ドキュメント",
-      "support": "サポート"
+      "support": "サポート",
+      "canvas": "Canvas"
     },
     "more": "その他",
     "mobileNav": "モバイルメイン",
@@ -911,7 +912,8 @@
     "billing": "サブスクリプションとお支払い",
     "credentials": "認証情報",
     "users": "ユーザー",
-    "support": "サポート"
+    "support": "サポート",
+    "canvas": "Canvas"
   },
   "PageDescriptions": {
     "analytics": "リンクのクリック元をチャンネル、読者、時間帯別に確認",
@@ -971,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {年額{price}} other {月額{price}}}",
     "planOnRequest": "お問い合わせください",
     "planExpires": "期限: {date}",
+    "planTrial": "無料お試し: {date}まで",
     "planManage": "プランを管理",
     "planError": "プランを読み込めませんでした。接続を確認して、もう一度お試しください。",
     "retry": "もう一度試す",
@@ -1690,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "お問い合わせ",
+    "subtitle": "お問い合わせを送信し、対応状況を確認できます",
+    "newTicket": "新しいお問い合わせ",
+    "subject": "件名",
+    "subjectPlaceholder": "問題の概要",
+    "message": "メッセージ",
+    "messagePlaceholder": "何が起きているか詳しく書いてください",
+    "submit": "送信する",
+    "submitting": "送信中...",
+    "yourTickets": "あなたのお問い合わせ",
+    "empty": "まだお問い合わせはありません。",
+    "loginPrompt": "サポートに問い合わせるには<link>ログイン</link>してください。",
+    "sendError": "送信できませんでした",
+    "subjectRequired": "件名は必須です",
+    "subjectTooLong": "件名が長すぎます",
+    "messageTooShort": "メッセージは{min}文字以上で入力してください",
+    "messageTooLong": "メッセージが長すぎます",
+    "status": {
+      "OPEN": "受付済み",
+      "IN_PROGRESS": "対応中",
+      "CLOSED": "完了"
+    }
+  },
   "SupportPage": {
     "heading": "どのようなご用件ですか?",
     "intro": "チュートリアルで SIL の使い方を学び、ドキュメントを確認するか、問い合わせを送ってサポートに連絡してください。",
@@ -1741,6 +1768,93 @@
         "title": "3. 成果を確認",
         "body": "レポートと分析で、各リンクのクリック数をチャンネル別・時間別に確認できます。ダッシュボードの「はじめに」に残りの作業が表示されます。SIL は売上を約束しません。報酬はストア側の管理画面で確認します。"
       }
+    }
+  },
+  "Canvas": {
+    "title": "キャンバス",
+    "intro": "フィード、ストーリーズ、ステータス用の画像を作成します。形式を選び、テキストを編集して、完成した画像をダウンロードしてください。",
+    "newTitle": "新しいデザイン",
+    "mineTitle": "自分のデザイン",
+    "newName": "{format}のデザイン",
+    "formats": {
+      "feed": "フィード",
+      "stories": "ストーリーズ",
+      "status": "ステータス"
+    },
+    "empty": "まだデザインがありません。上の形式を選んで始めましょう。",
+    "open": "開く",
+    "openNamed": "{name}を開く",
+    "duplicate": "複製",
+    "duplicateNamed": "{name}を複製",
+    "delete": "削除",
+    "deleteNamed": "{name}を削除",
+    "deleteTitle": "このデザインを削除しますか？",
+    "deleteBody": "デザイン「{name}」が削除されます。アップロードした画像はアカウントに残ります。",
+    "duplicated": "デザイン「{name}」を複製しました。",
+    "deleted": "デザイン「{name}」を削除しました。",
+    "seePlans": "プランを見る",
+    "retry": "もう一度試す",
+    "errorLoad": "デザインを読み込めませんでした。もう一度お試しください。",
+    "sessionRequired": "デザインを作成するにはログインしてください。",
+    "backToList": "自分のデザインに戻る",
+    "name": "デザイン名",
+    "save": "保存",
+    "saving": "保存中...",
+    "saved": "デザインを保存しました。",
+    "unsaved": "保存されていない変更があります。",
+    "export": "PNGを書き出す",
+    "exporting": "画像を生成中...",
+    "exported": "画像をダウンロードできます。",
+    "exportSlow": "画像の生成に時間がかかっています。「PNGを書き出す」を押して待ち続けてください。",
+    "download": "画像をダウンロード",
+    "layers": "レイヤー",
+    "editLayer": "編集: {type}",
+    "layerTypes": {
+      "image": "画像",
+      "logo": "ロゴ",
+      "text": "テキスト",
+      "price_badge": "価格バッジ"
+    },
+    "layerImage": "画像",
+    "layerLogo": "ロゴ",
+    "layerAdded": "レイヤーを追加しました。",
+    "layerRemoved": "レイヤーを削除しました。",
+    "maxLayers": "1つのデザインにつきレイヤーは{max}枚までです。",
+    "removeLayer": "レイヤーを削除",
+    "addText": "テキストを追加",
+    "newText": "新しいテキスト",
+    "addImage": "画像を追加（PNG、JPG、WebP）",
+    "rights": "この画像を使用する権利があることを確認します。",
+    "variablesHint": "'{{titulo}}'、'{{preco}}'、'{{loja}}' を使うと商品データが入ります。",
+    "fields": {
+      "text": "テキスト",
+      "fontFamily": "フォント",
+      "fontSize": "フォントサイズ",
+      "color": "文字色",
+      "textColor": "文字色",
+      "backgroundColor": "背景色",
+      "x": "横位置",
+      "y": "縦位置",
+      "width": "幅",
+      "height": "高さ"
+    },
+    "errors": {
+      "invalid_document": "デザインに無効な項目があります。テキストとサイズを確認してください。",
+      "invalid_local": "名前と項目を確認してください。テキストは空にできません。",
+      "too_large": "デザインが大きすぎます。レイヤーまたは画像を削除してください。",
+      "plan_limit": "プランのデザイン数の上限に達しました。",
+      "not_found": "このデザインは存在しないか、あなたのものではありません。",
+      "rate_limited": "操作が続きすぎています。少し待ってからもう一度お試しください。",
+      "network": "サーバーに接続できません。インターネット接続を確認してもう一度お試しください。",
+      "unknown": "問題が発生しました。しばらくしてからもう一度お試しください。"
+    },
+    "nothingToSave": "保存する変更はありません。",
+    "range": "入力可能範囲: {min}〜{max}",
+    "confirmLeave": "保存されていない変更があります。保存せずに離れますか？",
+    "exportErrors": {
+      "failed": "画像を生成できませんでした。「PNGを書き出す」を押してもう一度お試しください。",
+      "expired": "この画像は有効期限が切れました。「PNGを書き出す」を押して再生成してください。",
+      "invalid_url": "ダウンロードリンクが無効です。「PNGを書き出す」を押してもう一度お試しください。"
     }
   }
 }

@@ -10,7 +10,10 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
 import { MailService } from '../shared/mail/mail.service';
-import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  PlanAccessService,
+  SIGNUP_TRIAL_PROVIDER,
+} from '../shared/plan-access/plan-access.service';
 import {
   grantPublicationPack,
   restorePublicationPack,
@@ -199,6 +202,7 @@ export class PaymentsService {
           status: true,
           startedAt: true,
           expiresAt: true,
+          provider: true,
           plan: { select: PLAN_SELECT },
         },
       }),
@@ -212,7 +216,14 @@ export class PaymentsService {
 
     // Vigente ou vencida (ainda não rebaixada pelo job diário): a tela não deve mostrar ACTIVE de assinatura morta.
     const expired = !!subscription?.expiresAt && subscription.expiresAt.getTime() < Date.now();
-    return { subscription: subscription && { ...subscription, expired }, payments };
+    if (!subscription) {
+      return { subscription: null, payments };
+    }
+    // Teste grátis do cadastro (BR-PAY-022): a tela mostra "teste grátis até" em vez do preço. Depois do
+    // rebaixamento a assinatura é FREE e deixa de ser teste. O provedor em si não sai na resposta.
+    const { provider, ...rest } = subscription;
+    const trial = provider === SIGNUP_TRIAL_PROVIDER && rest.plan.tier !== 'FREE';
+    return { subscription: { ...rest, expired, trial }, payments };
   }
 
   /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */
@@ -308,7 +319,8 @@ export class PaymentsService {
         pendingUrl: `${frontendUrl}/settings/billing?status=pending`,
       });
 
-      return { ...result, transactionId: paymentId, expiresAt };
+      await this.storeSessionReference(paymentId, result.sessionId);
+      return { checkoutUrl: result.checkoutUrl, transactionId: paymentId, expiresAt };
     } catch (error) {
       // Checkout que o provedor recusou não fica como PENDING eterno.
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
@@ -317,7 +329,7 @@ export class PaymentsService {
   }
 
   /**
-   * Checkout do pacote de posts extras (#557, BR-PAY-021): pagamento único na Stripe, só BRL. O cliente escolhe só o
+   * Checkout do pacote de posts extras (#557, BR-PAY-022): pagamento único na Stripe, só BRL. O cliente escolhe só o
    * id da oferta; quantidade, validade e valor vêm de `PUBLICATION_PACK_OFFERS` (servidor) e o usuário vem do token.
    * Oferta sem preço aprovado (`priceInMinor` nulo) é recusada. Sem desconto de indicação e sem Price de catálogo: a
    * Stripe cobra o valor avulso do servidor. O crédito só acontece no webhook confirmado.
@@ -378,7 +390,8 @@ export class PaymentsService {
         successUrl: `${frontendUrl}/bots?pack=success`,
         failureUrl: `${frontendUrl}/bots?pack=cancel`,
       });
-      return { ...result, transactionId: paymentId, expiresAt };
+      await this.storeSessionReference(paymentId, result.sessionId);
+      return { checkoutUrl: result.checkoutUrl, transactionId: paymentId, expiresAt };
     } catch (error) {
       await this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'FAILED' } });
       throw error;
@@ -410,7 +423,30 @@ export class PaymentsService {
       headers: { 'stripe-signature': signature ?? '' },
       query: {},
     });
+    return this.processStripeEvent(event);
+  }
 
+  /**
+   * Reconciliação (job expire-pending): pergunta à Stripe pela Checkout Session de um `Payment` PENDING vencido.
+   * Se estiver paga, confirma pelo MESMO caminho do webhook (valor/moeda conferidos, idempotente por WebhookEvent).
+   * Devolve `true` se o pagamento foi confirmado; `false` se a sessão não está paga. Erro do provedor sobe (quem
+   * chama deixa o Payment PENDING para a próxima rodada).
+   */
+  async reconcileStripePayment(payment: { id: string; externalReference: string }) {
+    const provider = this.providerRegistry.resolve(STRIPE);
+    if (!provider.retrieveCheckoutEvent) {
+      return false;
+    }
+    const event = await provider.retrieveCheckoutEvent(payment.externalReference);
+    // A sessão tem de apontar para este Payment: nada do que a Stripe devolve é confiado às cegas.
+    if (!event || event.status !== 'CONFIRMED' || event.paymentId !== payment.id) {
+      return false;
+    }
+    await this.processStripeEvent(event);
+    return true;
+  }
+
+  private async processStripeEvent(event: NormalizedPaymentEvent) {
     if (event.status === 'IGNORED' && !this.isAuditedIgnore(event)) {
       return { received: true, duplicate: false };
     }
@@ -486,6 +522,24 @@ export class PaymentsService {
     }
 
     return { received: true, duplicate: false };
+  }
+
+  /**
+   * Guarda o id da Checkout Session no lugar do placeholder `pending:<id>` para a reconciliação poder consultá-la.
+   * É o mesmo valor que a confirmação grava depois; falha aqui não derruba o checkout (só some a reconciliação).
+   */
+  private async storeSessionReference(paymentId: string, sessionId: string | undefined) {
+    if (!sessionId) return;
+    try {
+      await this.prisma.payment.updateMany({
+        where: { id: paymentId, status: 'PENDING' },
+        data: { externalReference: sessionId },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Não gravei a sessão do pagamento ${paymentId} para reconciliação: ${this.errorMessage(error)}`,
+      );
+    }
   }
 
   private isAuditedIgnore(event: NormalizedPaymentEvent): boolean {
@@ -706,7 +760,7 @@ export class PaymentsService {
   }
 
   /**
-   * Pacote de posts extras confirmado (BR-PAY-021). Só credita saldo: nunca toca em assinatura, plano nem indicação.
+   * Pacote de posts extras confirmado (BR-PAY-022). Só credita saldo: nunca toca em assinatura, plano nem indicação.
    * A transição para CONFIRMED é o claim: só quem a faz credita, e o crédito ainda é idempotente por `paymentId`.
    * A quantidade é a gravada pelo servidor no checkout, nunca a do evento.
    */
@@ -759,7 +813,7 @@ export class PaymentsService {
 
   /**
    * Estorno total ou disputa aberta de um pacote: o pagamento vira REFUNDED e o saldo RESTANTE é zerado; o que o
-   * usuário já publicou não volta. Não toca em assinatura nem em plano (BR-PAY-021).
+   * usuário já publicou não volta. Não toca em assinatura nem em plano (BR-PAY-022).
    */
   private async applyPackReversed(
     tx: Prisma.TransactionClient,
@@ -798,7 +852,7 @@ export class PaymentsService {
   }
 
   /**
-   * Disputa ganha de um pacote (BR-PAY-021): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
+   * Disputa ganha de um pacote (BR-PAY-022): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
    * devolvido, uma vez. Só o que sobrava na hora da disputa: o que o usuário já publicou não volta. Não toca em
    * assinatura nem em plano.
    */

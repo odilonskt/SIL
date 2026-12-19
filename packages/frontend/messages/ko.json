@@ -42,7 +42,8 @@
       "channelAnalytics": "분석",
       "tutorial": "튜토리얼",
       "docs": "문서",
-      "support": "지원"
+      "support": "지원",
+      "canvas": "Canvas"
     },
     "more": "더보기",
     "mobileNav": "모바일 메인",
@@ -911,7 +912,8 @@
     "billing": "구독 및 결제",
     "credentials": "자격 증명",
     "users": "사용자",
-    "support": "지원"
+    "support": "지원",
+    "canvas": "Canvas"
   },
   "PageDescriptions": {
     "analytics": "링크 클릭이 어디서 오는지 채널, 독자, 시간대별로 확인",
@@ -971,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {연 {price}} other {월 {price}}}",
     "planOnRequest": "문의 필요",
     "planExpires": "만료일: {date}",
+    "planTrial": "무료 체험: {date}까지",
     "planManage": "플랜 관리",
     "planError": "플랜을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
     "retry": "다시 시도",
@@ -1690,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "내 문의",
+    "subtitle": "문의를 등록하고 처리 상태를 확인하세요",
+    "newTicket": "새 문의 등록",
+    "subject": "제목",
+    "subjectPlaceholder": "문제 요약",
+    "message": "메시지",
+    "messagePlaceholder": "무슨 일이 일어나고 있는지 자세히 적어 주세요",
+    "submit": "문의 보내기",
+    "submitting": "보내는 중...",
+    "yourTickets": "내 문의 목록",
+    "empty": "아직 등록한 문의가 없습니다.",
+    "loginPrompt": "지원 문의를 등록하려면 <link>로그인</link>하세요.",
+    "sendError": "요청을 보내지 못했습니다",
+    "subjectRequired": "제목을 입력하세요",
+    "subjectTooLong": "제목이 너무 깁니다",
+    "messageTooShort": "메시지는 {min}자 이상이어야 합니다",
+    "messageTooLong": "메시지가 너무 깁니다",
+    "status": {
+      "OPEN": "접수됨",
+      "IN_PROGRESS": "처리 중",
+      "CLOSED": "종료"
+    }
+  },
   "SupportPage": {
     "heading": "무엇을 도와드릴까요?",
     "intro": "튜토리얼에서 SIL 사용법을 배우고, 문서를 확인하거나 문의를 열어 지원팀에 연락하세요.",
@@ -1741,6 +1768,93 @@
         "title": "3. 성과 확인",
         "body": "리포트와 분석에서 링크별 클릭 수를 채널과 시간대별로 볼 수 있습니다. 대시보드의 시작하기에 남은 일이 표시됩니다. SIL은 판매를 약속하지 않으며, 수수료는 스토어 대시보드에서 확인합니다."
       }
+    }
+  },
+  "Canvas": {
+    "title": "캔버스",
+    "intro": "피드, 스토리, 상태용 이미지를 만드세요. 형식을 고르고 텍스트를 편집한 뒤 완성된 이미지를 내려받으세요.",
+    "newTitle": "새 디자인",
+    "mineTitle": "내 디자인",
+    "newName": "{format} 디자인",
+    "formats": {
+      "feed": "피드",
+      "stories": "스토리",
+      "status": "상태"
+    },
+    "empty": "아직 디자인이 없습니다. 위에서 형식을 골라 시작하세요.",
+    "open": "열기",
+    "openNamed": "{name} 열기",
+    "duplicate": "복제",
+    "duplicateNamed": "{name} 복제",
+    "delete": "삭제",
+    "deleteNamed": "{name} 삭제",
+    "deleteTitle": "이 디자인을 삭제할까요?",
+    "deleteBody": "디자인 \"{name}\"이(가) 삭제됩니다. 업로드한 이미지는 계정에 남아 있습니다.",
+    "duplicated": "디자인 \"{name}\"을(를) 복제했습니다.",
+    "deleted": "디자인 \"{name}\"을(를) 삭제했습니다.",
+    "seePlans": "요금제 보기",
+    "retry": "다시 시도",
+    "errorLoad": "디자인을 불러오지 못했습니다. 다시 시도하세요.",
+    "sessionRequired": "디자인을 만들려면 로그인하세요.",
+    "backToList": "내 디자인으로 돌아가기",
+    "name": "디자인 이름",
+    "save": "저장",
+    "saving": "저장 중...",
+    "saved": "디자인을 저장했습니다.",
+    "unsaved": "저장하지 않은 변경 사항이 있습니다.",
+    "export": "PNG 내보내기",
+    "exporting": "이미지를 만드는 중...",
+    "exported": "이미지를 내려받을 수 있습니다.",
+    "exportSlow": "이미지 생성이 오래 걸리고 있습니다. 'PNG 내보내기'를 눌러 계속 기다리세요.",
+    "download": "이미지 내려받기",
+    "layers": "레이어",
+    "editLayer": "편집: {type}",
+    "layerTypes": {
+      "image": "이미지",
+      "logo": "로고",
+      "text": "텍스트",
+      "price_badge": "가격 배지"
+    },
+    "layerImage": "이미지",
+    "layerLogo": "로고",
+    "layerAdded": "레이어를 추가했습니다.",
+    "layerRemoved": "레이어를 삭제했습니다.",
+    "maxLayers": "디자인당 레이어는 최대 {max}개입니다.",
+    "removeLayer": "레이어 삭제",
+    "addText": "텍스트 추가",
+    "newText": "새 텍스트",
+    "addImage": "이미지 추가 (PNG, JPG 또는 WebP)",
+    "rights": "이 이미지를 사용할 권리가 있음을 확인합니다.",
+    "variablesHint": "'{{titulo}}', '{{preco}}', '{{loja}}'를 쓰면 상품 정보가 채워집니다.",
+    "fields": {
+      "text": "텍스트",
+      "fontFamily": "글꼴",
+      "fontSize": "글자 크기",
+      "color": "글자 색",
+      "textColor": "글자 색",
+      "backgroundColor": "배경 색",
+      "x": "가로 위치",
+      "y": "세로 위치",
+      "width": "너비",
+      "height": "높이"
+    },
+    "errors": {
+      "invalid_document": "디자인에 올바르지 않은 항목이 있습니다. 텍스트와 크기를 확인하세요.",
+      "invalid_local": "이름과 항목을 확인하세요. 텍스트는 비워 둘 수 없습니다.",
+      "too_large": "디자인이 너무 큽니다. 레이어나 이미지를 삭제하세요.",
+      "plan_limit": "요금제의 디자인 한도에 도달했습니다.",
+      "not_found": "이 디자인이 없거나 내 것이 아닙니다.",
+      "rate_limited": "동작이 너무 연속으로 이어졌습니다. 잠시 기다린 뒤 다시 시도하세요.",
+      "network": "서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+      "unknown": "문제가 발생했습니다. 잠시 후 다시 시도하세요."
+    },
+    "nothingToSave": "저장할 변경 사항이 없습니다.",
+    "range": "허용 범위: {min} ~ {max}",
+    "confirmLeave": "저장하지 않은 변경 사항이 있습니다. 저장하지 않고 나갈까요?",
+    "exportErrors": {
+      "failed": "이미지를 만들지 못했습니다. 'PNG 내보내기'를 눌러 다시 시도하세요.",
+      "expired": "이 이미지는 만료되었습니다. 'PNG 내보내기'를 눌러 다시 만드세요.",
+      "invalid_url": "내려받기 링크가 올바르지 않습니다. 'PNG 내보내기'를 눌러 다시 시도하세요."
     }
   }
 }

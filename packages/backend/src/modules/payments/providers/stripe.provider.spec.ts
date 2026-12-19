@@ -91,7 +91,10 @@ describe('StripeProvider', () => {
 
       const result = await provider.createCheckout(full);
 
-      expect(result).toEqual({ checkoutUrl: 'https://checkout.stripe.com/cs_test_1' });
+      expect(result).toEqual({
+        checkoutUrl: 'https://checkout.stripe.com/cs_test_1',
+        sessionId: 'cs_test_1',
+      });
       const [body, options] = create.mock.calls[0];
       expect(body.client_reference_id).toBe(PAYMENT_ID);
       const metadata = { payment_id: PAYMENT_ID, user_id: 'user-1', plan_id: 'plan-1' };
@@ -691,6 +694,49 @@ describe('StripeProvider', () => {
       const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
       expect(printed).not.toContain('pessoa@example.com');
       logs.forEach((l) => l.mockRestore());
+    });
+  });
+
+  describe('retrieveCheckoutEvent (reconciliação)', () => {
+    const PAYMENT_ID = '11111111-1111-4111-8111-111111111111';
+    function withRetrieve(provider: StripeProvider, session: unknown) {
+      const retrieve = jest.fn().mockResolvedValue(session);
+      (provider as unknown as { stripeClient: unknown }).stripeClient = {
+        checkout: { sessions: { retrieve } },
+      };
+      return retrieve;
+    }
+    const paid = {
+      id: 'cs_test_1',
+      payment_status: 'paid',
+      amount_total: 1990,
+      currency: 'brl',
+      payment_intent: 'pi_1',
+      metadata: { payment_id: PAYMENT_ID },
+      client_reference_id: PAYMENT_ID,
+    };
+
+    it('sessão paga vira CONFIRMED com valor e moeda da Stripe (para o service conferir)', async () => {
+      const { provider } = build();
+      const retrieve = withRetrieve(provider, paid);
+
+      await expect(provider.retrieveCheckoutEvent('cs_test_1')).resolves.toMatchObject({
+        status: 'CONFIRMED',
+        externalEventId: 'reconcile:cs_test_1',
+        paymentId: PAYMENT_ID,
+        paymentExternalReference: 'cs_test_1',
+        providerPaymentIntentId: 'pi_1',
+        amountInMinor: 1990,
+        currency: 'brl',
+      });
+      expect(retrieve).toHaveBeenCalledWith('cs_test_1');
+    });
+
+    it('sessão não paga: null', async () => {
+      const { provider } = build();
+      withRetrieve(provider, { ...paid, payment_status: 'unpaid' });
+
+      await expect(provider.retrieveCheckoutEvent('cs_test_1')).resolves.toBeNull();
     });
   });
 });

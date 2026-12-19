@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -54,6 +54,23 @@ function getPlanButtonLabel(
   return "Assinar";
 }
 
+// Depois do redirect do checkout o webhook pode chegar alguns segundos depois: consulta o plano a cada 2 s, até 30 s.
+const CONFIRM_POLL_INTERVAL_MS = 2000;
+const CONFIRM_POLL_MAX_ATTEMPTS = 15;
+
+type Confirmation = "idle" | "polling" | "confirmed" | "timeout";
+
+/** O pagamento mais recente já foi confirmado pelo servidor e a assinatura está ativa. */
+function isPaymentConfirmed(data: MySubscriptionResponse | null): boolean {
+  return data?.payments[0]?.status === "CONFIRMED" && data.subscription?.status === "ACTIVE";
+}
+
+const CONFIRMATION_MESSAGE: Record<Exclude<Confirmation, "idle">, string> = {
+  polling: "Estamos confirmando seu pagamento. Isso leva só alguns segundos...",
+  confirmed: "Pagamento confirmado! Seu plano foi atualizado.",
+  timeout: "Estamos confirmando seu pagamento, atualize em instantes.",
+};
+
 const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
   success: {
     text: "Pagamento aprovado! Seu plano deve atualizar em instantes.",
@@ -74,6 +91,8 @@ export function BillingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkingOutPlanId, setCheckingOutPlanId] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation>("idle");
+  const pollStarted = useRef(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -98,6 +117,54 @@ export function BillingPage() {
     }
   }, [user, load]);
 
+  // `?status=success`: acompanha a confirmação sem recarregar a tela (nada de skeleton a cada consulta).
+  useEffect(() => {
+    if (checkoutStatus !== "success" || !user || isLoading || pollStarted.current) {
+      return;
+    }
+    if (error) {
+      return;
+    }
+    pollStarted.current = true;
+    if (isPaymentConfirmed(data)) {
+      return;
+    }
+    let attempts = 0;
+    let inFlight = false;
+    const timer = setInterval(() => {
+      if (inFlight) {
+        return;
+      }
+      attempts += 1;
+      inFlight = true;
+      api
+        .get<MySubscriptionResponse>("/payments/me")
+        .then((res) => {
+          if (isPaymentConfirmed(res.data)) {
+            setData(res.data);
+            setConfirmation("confirmed");
+            clearInterval(timer);
+          }
+        })
+        .catch(() => {
+          // Falha de rede numa consulta: tenta de novo no próximo ciclo.
+        })
+        .finally(() => {
+          inFlight = false;
+          if (attempts >= CONFIRM_POLL_MAX_ATTEMPTS) {
+            clearInterval(timer);
+            setConfirmation((current) => (current === "confirmed" ? current : "timeout"));
+          }
+        });
+    }, CONFIRM_POLL_INTERVAL_MS);
+    return () => {
+      clearInterval(timer);
+      pollStarted.current = false;
+    };
+    // `data` é lido só no início: refazer o efeito a cada resposta reiniciaria o ciclo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutStatus, user, isLoading, error]);
+
   const handleSubscribe = async (planId: string) => {
     setCheckingOutPlanId(planId);
     setError("");
@@ -121,6 +188,13 @@ export function BillingPage() {
   }
 
   const currentPlanId = data?.subscription?.plan.id;
+  // "idle" em `?status=success` já é "consultando": nada de setState síncrono no efeito.
+  let shownConfirmation: Exclude<Confirmation, "idle"> = "polling";
+  if (confirmation !== "idle") {
+    shownConfirmation = confirmation;
+  } else if (isPaymentConfirmed(data)) {
+    shownConfirmation = "confirmed";
+  }
   const statusMessage = checkoutStatus ? CHECKOUT_STATUS_MESSAGE[checkoutStatus] : null;
 
   return (
@@ -144,10 +218,20 @@ export function BillingPage() {
         Seu plano atual, upgrade e histórico de pagamentos
       </p>
 
-      {statusMessage && (
+      {statusMessage && checkoutStatus !== "success" && (
         <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>
           <AlertDescription>{statusMessage.text}</AlertDescription>
         </Alert>
+      )}
+
+      {checkoutStatus === "success" && (
+        <div role="status" aria-live="polite" className="mt-6">
+          {!isLoading && (
+            <Alert>
+              <AlertDescription>{CONFIRMATION_MESSAGE[shownConfirmation]}</AlertDescription>
+            </Alert>
+          )}
+        </div>
       )}
 
       {error && (
@@ -181,7 +265,7 @@ export function BillingPage() {
                     </div>
                     {data.subscription.expiresAt && (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Válido até{" "}
+                        {data.subscription.trial ? "Teste grátis até" : "Válido até"}{" "}
                         {new Date(data.subscription.expiresAt).toLocaleDateString("pt-BR")}
                       </p>
                     )}

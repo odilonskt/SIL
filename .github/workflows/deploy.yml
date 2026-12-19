@@ -93,11 +93,26 @@ jobs:
       - name: Snapshot do RDS
         env:
           RDS_INSTANCE_ID: ${{ vars.RDS_INSTANCE_ID }}
+          PRE_DEPLOY_SNAPSHOTS_KEEP: ${{ vars.PRE_DEPLOY_SNAPSHOTS_KEEP || '5' }}
         run: |
           SNAP="pre-deploy-${TAG::12}-$(date +%s)"
           aws rds create-db-snapshot --db-instance-identifier "$RDS_INSTANCE_ID" --db-snapshot-identifier "$SNAP" >/dev/null
           aws rds wait db-snapshot-available --db-snapshot-identifier "$SNAP"
           echo "snapshot: $SNAP"
+          # Retenção: guarda os últimos N pre-deploy-* manuais (economia estimada ~US$0,095/GB-mês por snapshot velho; estimativa, não fatura).
+          # Só toca snapshots manuais com prefixo pre-deploy-; automáticos e outros nunca. Falha aqui não derruba o deploy.
+          KEEP="${PRE_DEPLOY_SNAPSHOTS_KEEP:-5}"
+          # Valor inválido ou menor que 1 volta para 5: com 0 apagaria também o snapshot que acabou de ser criado.
+          case "$KEEP" in ''|*[!0-9]*|0) KEEP=5 ;; esac
+          cleanup() {
+            aws rds describe-db-snapshots --db-instance-identifier "$RDS_INSTANCE_ID" --snapshot-type manual \
+              --query "sort_by(DBSnapshots[?starts_with(DBSnapshotIdentifier, 'pre-deploy-')], &SnapshotCreateTime)[].DBSnapshotIdentifier" --output text \
+              | tr '\t' '\n' | head -n -"$KEEP" | while read -r OLD; do
+                  [[ "$OLD" == pre-deploy-* ]] && aws rds delete-db-snapshot --db-snapshot-identifier "$OLD" >/dev/null && echo "removido: $OLD"
+                done
+          }
+          # O bash do Actions usa pipefail: sem o `||`, uma falha da limpeza derrubaria o deploy depois do snapshot.
+          cleanup || echo "::warning::limpeza de snapshots pre-deploy falhou; o deploy segue"
 
       - name: Migração (prisma migrate deploy)
         env:

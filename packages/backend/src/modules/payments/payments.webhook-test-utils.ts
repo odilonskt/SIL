@@ -327,7 +327,12 @@ export async function buildWebhookService(
   // `realStripe`: o StripeProvider verdadeiro (assinatura e tolerância do SDK), em vez do dublê.
   const stripeProvider = overrides.realStripe
     ? new StripeProvider(configService)
-    : { name: 'stripe', createCheckout: jest.fn(), parseWebhookEvent: jest.fn() };
+    : {
+        name: 'stripe',
+        createCheckout: jest.fn(),
+        parseWebhookEvent: jest.fn(),
+        retrieveCheckoutEvent: jest.fn(),
+      };
   const registry = new PaymentProviderRegistry([stripeProvider as unknown as PaymentProvider]);
   registry.onModuleInit();
 
@@ -372,6 +377,7 @@ export async function buildWebhookService(
     stripeProvider: stripeProvider as unknown as {
       parseWebhookEvent: jest.Mock;
       createCheckout: jest.Mock;
+      retrieveCheckoutEvent: jest.Mock;
     },
     config,
     referrals,

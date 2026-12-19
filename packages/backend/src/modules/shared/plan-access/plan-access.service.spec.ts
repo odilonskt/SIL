@@ -10,7 +10,12 @@ import { PLATFORMS_THAT_FOLLOW, PlanAccessService } from './plan-access.service'
 describe('PlanAccessService', () => {
   let service: PlanAccessService;
   let prisma: {
-    subscription: { findUnique: jest.Mock; update: jest.Mock; findMany: jest.Mock };
+    subscription: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+      findMany: jest.Mock;
+      upsert: jest.Mock;
+    };
     plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
     socialConnection: { count: jest.Mock };
@@ -25,7 +30,12 @@ describe('PlanAccessService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
+      subscription: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        findMany: jest.fn(),
+        upsert: jest.fn(),
+      },
       plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
       socialConnection: { count: jest.fn() },
@@ -1109,6 +1119,100 @@ describe('PlanAccessService', () => {
 
       expect(tx.subscription.update).toHaveBeenCalled();
       expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assignFreePlan: teste grátis do cadastro (BR-PAY-002, BR-PAY-022)', () => {
+    const withTrialDays = (days: number | undefined) =>
+      config.get.mockImplementation((key: string, def?: number) =>
+        key === 'SIGNUP_TRIAL_DAYS' ? days : def,
+      );
+
+    it('com 7 dias: entra no Profissional mensal, vence em 7 dias e fica marcada como teste', async () => {
+      withTrialDays(7);
+      prisma.plan.findFirst.mockResolvedValue({ id: 'pro-monthly' });
+      const before = Date.now();
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith({
+        where: { tier: 'PRO', billingCycle: 'MONTHLY', isActive: true },
+        select: { id: true },
+      });
+      const args = prisma.subscription.upsert.mock.calls[0][0];
+      expect(args.where).toEqual({ userId: 'user-1' });
+      // Nunca sobrescreve uma assinatura existente: o teste é um só por conta.
+      expect(args.update).toEqual({});
+      expect(args.create).toMatchObject({
+        userId: 'user-1',
+        planId: 'pro-monthly',
+        status: 'ACTIVE',
+        provider: 'trial',
+      });
+      const days = (args.create.expiresAt.getTime() - args.create.startedAt.getTime()) / 864e5;
+      expect(days).toBe(7);
+      expect(args.create.startedAt.getTime()).toBeGreaterThanOrEqual(before);
+      expect(args.create.currentPeriodEnd).toEqual(args.create.expiresAt);
+    });
+
+    it('com 0 dias: entra direto no FREE, sem vencimento', async () => {
+      withTrialDays(0);
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.plan.findFirst).toHaveBeenCalledTimes(1);
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith({
+        where: { tier: 'FREE', isActive: true },
+        select: { id: true },
+      });
+      const { create } = prisma.subscription.upsert.mock.calls[0][0];
+      expect(create).toMatchObject({ planId: 'free-plan', status: 'ACTIVE' });
+      expect(create.expiresAt).toBeUndefined();
+      expect(create.provider).toBeUndefined();
+    });
+
+    it('sem o valor no config: entra no FREE (o padrão 7 vem do schema do env)', async () => {
+      withTrialDays(undefined);
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.subscription.upsert.mock.calls[0][0].create.planId).toBe('free-plan');
+    });
+
+    it('sem Profissional mensal ativo: cai no FREE', async () => {
+      withTrialDays(7);
+      prisma.plan.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'free-plan' });
+
+      await service.assignFreePlan('user-1');
+
+      const { create } = prisma.subscription.upsert.mock.calls[0][0];
+      expect(create.planId).toBe('free-plan');
+      expect(create.expiresAt).toBeUndefined();
+    });
+
+    it('sem plano nenhum cadastrado: não cria assinatura', async () => {
+      withTrialDays(7);
+      prisma.plan.findFirst.mockResolvedValue(null);
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    });
+
+    it('teste vencido volta ao FREE pelo mesmo job das assinaturas pagas', async () => {
+      const now = new Date('2026-12-27T00:00:00Z');
+      prisma.subscription.findMany.mockResolvedValue([{ userId: 'trial-user' }]);
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub' });
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await expect(service.expireOverdueSubscriptions(now)).resolves.toEqual({ expired: 1 });
+
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { userId: 'trial-user' },
+        data: expect.objectContaining({ planId: 'free-plan', status: 'ACTIVE', expiresAt: null }),
+      });
     });
   });
 

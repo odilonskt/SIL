@@ -78,6 +78,11 @@ resource "aws_iam_role_policy" "deploy" {
         Action   = ["rds:CreateDBSnapshot", "rds:AddTagsToResource"] # o snapshot copia as tags da instância
         Resource = [aws_db_instance.sil.arn, "arn:aws:rds:${var.aws_region}:${local.acct}:snapshot:pre-deploy-*"]
       },
+      {
+        Effect   = "Allow" # retenção dos pre-deploy-* no deploy.yml; nunca apaga automáticos nem outros nomes
+        Action   = "rds:DeleteDBSnapshot"
+        Resource = "arn:aws:rds:${var.aws_region}:${local.acct}:snapshot:pre-deploy-*"
+      },
       { Effect = "Allow", Action = "rds:DescribeDBSnapshots", Resource = "*" },
     ]
   })

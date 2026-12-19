@@ -250,7 +250,7 @@ export class CanvasExportsService {
       return this.fail(exportId, ERR.tooLarge);
     }
 
-    const storageKey = `${exportId}.png`;
+    const storageKey = exportFileKey(exportId);
     // Repetição depois de uma falha no meio pode já ter o arquivo: apaga antes (put não sobrescreve).
     await this.storage.delete(storageKey);
     await this.storage.put(storageKey, png);
@@ -273,16 +273,24 @@ export class CanvasExportsService {
    * ficaria para sempre) e remove do banco pedidos terminados há mais de 24 h. Idempotente e em lotes.
    */
   async sweep(): Promise<{ expired: number; removed: number }> {
+    // DONE vencido e também EXPIRED que ainda guarda a chave: a exclusão do arquivo falhou antes e é repetida aqui (#1054).
     const due = await this.prisma.canvasExport.findMany({
-      where: { status: 'DONE', expiresAt: { lt: new Date() } },
+      where: {
+        OR: [
+          { status: 'DONE', expiresAt: { lt: new Date() } },
+          { status: 'EXPIRED', storageKey: { not: null } },
+        ],
+      },
       select: { id: true, storageKey: true },
       take: CANVAS_EXPORT_SWEEP_BATCH,
     });
     for (const row of due) await this.expire(row.id, row.storageKey);
+    const before = new Date(Date.now() - CANVAS_EXPORT_ROW_RETENTION_MS);
+    // Linha EXPIRED com chave fica até o arquivo sair: sem ela, ninguém mais saberia o que apagar.
     const removed = await this.prisma.canvasExport.deleteMany({
       where: {
-        status: { in: ['EXPIRED', 'FAILED'] },
-        updatedAt: { lt: new Date(Date.now() - CANVAS_EXPORT_ROW_RETENTION_MS) },
+        updatedAt: { lt: before },
+        OR: [{ status: 'FAILED' }, { status: 'EXPIRED', storageKey: null }],
       },
     });
     return { expired: due.length, removed: removed.count };
@@ -324,15 +332,28 @@ export class CanvasExportsService {
     await this.markFailed(exportId, errorCode);
   }
 
-  /** Marca como falha só se ainda estiver pendente. Devolve se a transição aconteceu. */
+  /**
+   * Marca como falha só se ainda estiver pendente. Devolve se a transição aconteceu. Na transição apaga o PNG do
+   * pedido, se houver: o `put` pode ter concluído e o UPDATE para DONE falhado (#1054). A chave é sempre a mesma.
+   */
   private async markFailed(exportId: string, errorCode: string): Promise<boolean> {
     const { count } = await this.prisma.canvasExport.updateMany({
       where: { id: exportId, status: { in: PENDING } },
       data: { status: 'FAILED', errorCode },
     });
-    return count > 0;
+    if (count === 0) return false;
+    try {
+      await this.storage.delete(exportFileKey(exportId));
+    } catch {
+      this.logger.warn('Falha ao apagar o PNG de uma exportação do canvas que falhou');
+    }
+    return true;
   }
 
+  /**
+   * Marca EXPIRED e apaga o PNG. A chave só sai da linha depois que o arquivo saiu: se a exclusão falhar, a próxima
+   * varredura tenta de novo (#1054).
+   */
   private async expire(id: string, storageKey: string | null): Promise<void> {
     await this.prisma.canvasExport.updateMany({
       where: { id, status: { in: ['DONE', 'EXPIRED'] } },
@@ -342,8 +363,13 @@ export class CanvasExportsService {
     try {
       await this.storage.delete(storageKey);
     } catch {
-      this.logger.warn('Falha ao apagar PNG expirado do canvas (órfão fica no armazenamento)');
+      this.logger.warn('Falha ao apagar PNG expirado do canvas; a varredura tenta de novo');
+      return;
     }
+    await this.prisma.canvasExport.updateMany({
+      where: { id, status: 'EXPIRED', storageKey },
+      data: { storageKey: null, sizeBytes: null },
+    });
   }
 
   /** Devolve null se alguma imagem não é do usuário ou sumiu do armazenamento. */
@@ -368,6 +394,11 @@ export class CanvasExportsService {
     }
     return images;
   }
+}
+
+/** Chave do PNG de um pedido: sempre a mesma, então dá para apagar mesmo sem ela gravada na linha. */
+function exportFileKey(exportId: string): string {
+  return `${exportId}.png`;
 }
 
 async function readAll(stream: Readable): Promise<Buffer> {

@@ -23,6 +23,8 @@ import { resetThrottle } from './helpers/reset-throttle';
 const UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'canvas-e2e-'));
 const SECRET = 'e2e-canvas-upload-url-secret-32-chars-min';
 process.env.NODE_ENV = 'test';
+// O assignFreePlan deste spec monta conta no FREE: sem o teste grátis do cadastro (BR-PAY-022).
+process.env.SIGNUP_TRIAL_DAYS = '0';
 process.env.CANVAS_UPLOAD_DIR = UPLOAD_DIR;
 process.env.CANVAS_UPLOAD_URL_SECRET = SECRET;
 process.env.JWT_COOKIE_ENCRYPTION_KEY ||= 'e2e-cookie-encryption-key-with-32-chars-min';

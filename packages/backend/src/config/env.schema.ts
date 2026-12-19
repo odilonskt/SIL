@@ -97,6 +97,12 @@ const envObjectSchema = z.object({
       .regex(/^whsec_\S+$/, 'deve comecar com whsec_')
       .optional(),
   ),
+  // Teste grátis no cadastro (BR-PAY-022): conta nova começa no Profissional mensal por N dias e volta ao FREE no
+  // vencimento (BR-PAY-011). 0 desliga: a conta nova entra direto no FREE.
+  SIGNUP_TRIAL_DAYS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).max(90).default(7),
+  ),
   // Prazo do checkout (Checkout Session expires_at). Limites da Stripe: 30 min a 24 h.
   STRIPE_CHECKOUT_TTL_MINUTES: z.preprocess(
     emptyToUndefined,
@@ -384,6 +390,14 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
       code: 'custom',
       path: ['STRIPE_WEBHOOK_SECRET'],
       message: 'obrigatorio em producao quando STRIPE_SECRET_KEY esta definido',
+    });
+  }
+  // Chave live fora de producao (dev, staging, CI): uma cobranca real por engano. Recusada no boot.
+  if (env.STRIPE_SECRET_KEY?.startsWith('sk_live_') && env.NODE_ENV !== 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STRIPE_SECRET_KEY'],
+      message: 'chave sk_live_ so e aceita com NODE_ENV=production; use sk_test_',
     });
   }
   if (!env.TELEGRAM_BOT_TOKEN) return;

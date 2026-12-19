@@ -51,7 +51,7 @@ resource "aws_lb_target_group" "backend" {
   deregistration_delay = 30
 
   health_check {
-    path    = "/api/v1/status"
+    path    = "/api/v1/status/live" # liveness: sem banco/Redis (readiness e alarmes ficam em /status)
     matcher = "200"
   }
 }

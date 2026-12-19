@@ -11,6 +11,13 @@ variable "waf_rate_limit" {
   default     = 10000
 }
 
+locals {
+  waf_exempt_paths = {
+    AWSManagedRulesCommonRuleSet          = ["/api/v1/telegram-bot/webhook", "/api/v1/payments/webhooks/stripe"]
+    AWSManagedRulesAmazonIpReputationList = ["/api/v1/payments/webhooks/stripe"]
+  }
+}
+
 resource "aws_wafv2_web_acl" "sil" {
   count = var.enable_waf ? 1 : 0
   name  = "sil"
@@ -46,22 +53,48 @@ resource "aws_wafv2_web_acl" "sil" {
           name        = rule.key
           vendor_name = "AWS"
 
-          # O Telegram chama o webhook sem User-Agent e o CommonRuleSet (NoUserAgent_HEADER) o barra: este caminho único fica
-          # fora do grupo. Quem protege a rota é o segredo do webhook (x-telegram-bot-api-secret-token) no backend.
+          # Webhooks de terceiros ficam fora de grupos que os barram: o Telegram chama sem User-Agent (CommonRuleSet,
+          # NoUserAgent_HEADER) e a Stripe cai na lista de reputação de IP e no CommonRuleSet (corpo JSON assinado). Cada
+          # caminho único sai só dos grupos listados em local.waf_exempt_paths. Quem protege a rota é a assinatura/segredo
+          # verificada no backend (x-telegram-bot-api-secret-token, Stripe-Signature), não o WAF.
           dynamic "scope_down_statement" {
-            for_each = rule.key == "AWSManagedRulesCommonRuleSet" ? [1] : []
+            for_each = length(lookup(local.waf_exempt_paths, rule.key, [])) > 0 ? [1] : []
             content {
               not_statement {
                 statement {
-                  byte_match_statement {
-                    search_string         = "/api/v1/telegram-bot/webhook"
-                    positional_constraint = "EXACTLY"
-                    field_to_match {
-                      uri_path {}
+                  dynamic "byte_match_statement" {
+                    for_each = length(local.waf_exempt_paths[rule.key]) == 1 ? local.waf_exempt_paths[rule.key] : []
+                    content {
+                      search_string         = byte_match_statement.value
+                      positional_constraint = "EXACTLY"
+                      field_to_match {
+                        uri_path {}
+                      }
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
+                      }
                     }
-                    text_transformation {
-                      priority = 0
-                      type     = "NONE"
+                  }
+                  dynamic "or_statement" {
+                    for_each = length(local.waf_exempt_paths[rule.key]) > 1 ? [1] : []
+                    content {
+                      dynamic "statement" {
+                        for_each = local.waf_exempt_paths[rule.key]
+                        content {
+                          byte_match_statement {
+                            search_string         = statement.value
+                            positional_constraint = "EXACTLY"
+                            field_to_match {
+                              uri_path {}
+                            }
+                            text_transformation {
+                              priority = 0
+                              type     = "NONE"
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
