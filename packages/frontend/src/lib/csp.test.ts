@@ -34,4 +34,15 @@ describe("buildCsp", () => {
   it("connect-src só tem a origem da API", () => {
     expect(prod.split("; ")).toContain("connect-src 'self' https://api.exemplo.test");
   });
+
+  it("sem Clarity não libera domínio de terceiro; com Clarity, só os domínios oficiais dele", () => {
+    expect(prod).not.toContain("clarity.ms");
+    const withClarity = buildCsp("abc123", { isDev: false, apiOrigin: API, clarity: true });
+    const directives = withClarity.split("; ");
+    expect(directives).toContain(
+      "connect-src 'self' https://api.exemplo.test https://*.clarity.ms https://c.bing.com"
+    );
+    expect(directives.find((d) => d.startsWith("script-src"))).toContain("https://*.clarity.ms");
+    expect(withClarity).not.toContain("'unsafe-inline' https://*.clarity.ms");
+  });
 });

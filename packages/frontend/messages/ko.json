@@ -1731,7 +1731,14 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "사용 분석 쿠키",
+    "body": "로그인을 위해 필수 쿠키를 사용합니다. 허용하시면 화면 사용 방식(클릭과 스크롤, 텍스트와 입력란은 가림)을 파악해 SIL을 개선하기 위해 Microsoft Clarity도 사용합니다. 언제든지 '개인정보 및 쿠키'에서 바꿀 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
+    "accept": "사용 분석 허용",
+    "reject": "필수만"
+  },
   "AccountMenu": {
+    "privacy": "개인정보 및 쿠키",
     "openProfile": "내 프로필 열기",
     "profile": "내 프로필",
     "notifications": "알림",

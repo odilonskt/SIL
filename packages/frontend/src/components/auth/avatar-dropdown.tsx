@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldCheck,
   User,
+  Cookie,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
+import { getClarityProjectId } from "@/lib/clarity";
+import { openConsentPreferences } from "@/lib/consent";
 import { getInitials } from "@/lib/utils";
 
 import { useAuth } from "./auth-provider";
@@ -149,6 +152,16 @@ export function AvatarDropdown(): React.JSX.Element | null {
         <DropdownMenuSeparator />
 
         <MenuLink href="/support" icon={HelpCircle} label={t("help")} />
+        {/* Só há escolha a mudar quando a análise de uso está configurada (LGPD: revogar tão fácil quanto aceitar). */}
+        {getClarityProjectId() && (
+          <DropdownMenuItem
+            onSelect={openConsentPreferences}
+            className="cursor-pointer pointer-coarse:min-h-11"
+          >
+            <Cookie aria-hidden="true" />
+            <span>{t("privacy")}</span>
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuSeparator />
 

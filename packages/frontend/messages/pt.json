@@ -1731,7 +1731,14 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "Cookies de análise de uso",
+    "body": "Usamos cookies essenciais para o login funcionar. Com sua permissão, também usamos o Microsoft Clarity para ver como as telas são usadas (cliques e rolagem, com textos e campos mascarados) e melhorar o SIL. Você pode mudar isso quando quiser em Privacidade e cookies. Saiba mais na <link>Política de Privacidade</link>.",
+    "accept": "Permitir análise de uso",
+    "reject": "Só os essenciais"
+  },
   "AccountMenu": {
+    "privacy": "Privacidade e cookies",
     "openProfile": "Abrir meu perfil",
     "profile": "Meu perfil",
     "notifications": "Notificações",

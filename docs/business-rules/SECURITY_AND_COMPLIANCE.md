@@ -61,6 +61,7 @@ Docs relacionados: [../../SECURITY.md](../../SECURITY.md) (guia genérico, com t
 | BR-SEC-015 | Erro previsível não vira 500 | ausente | P1 | Sem filtro global de exceções do Prisma: `P2002`/`P2003`/`P2025` viram 500 (#86, #224) | — | — |
 | BR-SEC-016 | Timeout em toda chamada externa | ausente | P1 | Marketplaces, Awin, publishers e teste de conexão sem timeout (#59) | `automation/publishers/publisher-errors.ts:40-46` | — |
 | BR-SEC-017 | Monitoramento de IP e risco | ausente | P3 | `LoginAttempt`, `UserIpSession`, `RequestLog` sem uso; `IP_SECURITY_IMPLEMENTATION.md` é roadmap | `prisma/schema.prisma:836-907` | — |
+| BR-SEC-018 | Análise de usabilidade só com consentimento | implementada (texto da política a revisar pelo dono e jurídico) | P1 | Microsoft Clarity (mapa de calor e gravação de sessão) só com `NEXT_PUBLIC_CLARITY_PROJECT_ID` válido **e** consentimento de análise gravado no navegador; sem decisão, nada carrega. Aviso com "Permitir" e "Só os essenciais" com o mesmo peso; "Privacidade e cookies" no menu da conta reabre a escolha. `consentv2` com `ad_Storage` sempre negado. `/admin` e `/staff` nunca são gravados. CSP libera `*.clarity.ms` e `c.bing.com` só com o ID configurado. Recomendado o modo de máscara **Strict** no projeto do Clarity | `lib/consent.ts`, `lib/clarity.ts`, `components/analytics/clarity-analytics.tsx`, `components/privacy/cookie-consent.tsx`, `lib/csp.ts` | `clarity-analytics.test.tsx`, `cookie-consent.test.tsx`, `csp.test.ts` |
 
 ## Dúvidas para decisão humana
 
