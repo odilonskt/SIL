@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { runThemeTransition } from "@/lib/theme-transition";
 
-type ThemeOption = "system" | "light" | "dark";
+export type ThemeOption = "system" | "light" | "dark";
 
 // As chaves são de `Nav` (messages/*.json): o rótulo acompanha o idioma da página.
-const THEME_OPTIONS: {
+export const THEME_OPTIONS: {
   value: ThemeOption;
   labelKey: "themeSystem" | "themeLight" | "themeDark";
   icon: typeof Sun;

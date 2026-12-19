@@ -13,6 +13,12 @@
     "skipToContent": "メインコンテンツへスキップ",
     "menu": "メニューを開く",
     "menuTitle": "メニュー",
+    "openMenu": "メニューを開く",
+    "collapseMenu": "メニューを折りたたむ",
+    "expandMenu": "メニューを展開",
+    "menuShortcut": "Ctrl+B",
+    "openSearch": "検索を開く",
+    "closeSearch": "検索を閉じる",
     "userMenu": "アカウントメニュー",
     "ctaPrimary": "無料で始める",
     "mainNav": "メイン",
@@ -54,7 +60,7 @@
     "themeSystem": "システム",
     "themeLight": "ライト",
     "themeDark": "ダーク",
-    "searchLabel": "商品やフィードバックを検索...",
+    "searchLabel": "商品を検索",
     "searchPlaceholder": "検索...",
     "notifications": "通知",
     "notificationsUnread": "{count, plural, other {通知、未読 # 件}}"
@@ -1732,6 +1738,8 @@
     }
   },
   "AccountMenu": {
+    "language": "言語",
+    "theme": "テーマ",
     "openProfile": "プロフィールを開く",
     "profile": "プロフィール",
     "notifications": "お知らせ",

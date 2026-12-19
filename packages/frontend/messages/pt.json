@@ -13,6 +13,12 @@
     "skipToContent": "Pular para o conteúdo principal",
     "menu": "Abrir menu",
     "menuTitle": "Menu",
+    "openMenu": "Abrir menu",
+    "collapseMenu": "Recolher menu",
+    "expandMenu": "Expandir menu",
+    "menuShortcut": "Ctrl+B",
+    "openSearch": "Abrir busca",
+    "closeSearch": "Fechar busca",
     "userMenu": "Menu da conta",
     "ctaPrimary": "Começar grátis",
     "mainNav": "Principal",
@@ -54,7 +60,7 @@
     "themeSystem": "Sistema",
     "themeLight": "Claro",
     "themeDark": "Escuro",
-    "searchLabel": "Buscar produtos, feedbacks...",
+    "searchLabel": "Buscar produtos",
     "searchPlaceholder": "Buscar...",
     "notifications": "Notificações",
     "notificationsUnread": "{count, plural, one {Notificações, # não lida} other {Notificações, # não lidas}}"
@@ -1732,6 +1738,8 @@
     }
   },
   "AccountMenu": {
+    "language": "Idioma",
+    "theme": "Tema",
     "openProfile": "Abrir meu perfil",
     "profile": "Meu perfil",
     "notifications": "Notificações",
