@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PlanTier, Prisma } from '../../../generated/prisma/client';
+import { SIGNUP_TRIAL_PROVIDER } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   CUSTOMERS_MAX_LIMIT,
@@ -51,6 +52,43 @@ export interface CustomerList {
   total: number;
   page: number;
   limit: number;
+}
+
+/**
+ * Análise de um cliente (BR-ADM-003): só contagens e estados, nunca conteúdo (mensagens, textos, links, IPs).
+ * Uso no período = criado nos últimos N dias (7, 30 ou 90).
+ */
+export interface CustomerAnalysis {
+  period: MetricsPeriod;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    emailVerified: boolean;
+    twoFactorEnabled: boolean;
+    createdAt: Date;
+    lastLoginAt: Date | null;
+  };
+  plan: {
+    tier: PlanTier | null;
+    status: string | null;
+    expiresAt: Date | null;
+    /** Teste grátis do cadastro (BR-PAY-022). */
+    trial: boolean;
+    /** Assinatura ACTIVE e não vencida. */
+    valid: boolean;
+  };
+  usage: {
+    affiliateLinks: { total: number; inPeriod: number };
+    clicksInPeriod: number;
+    publicationsInPeriod: { sent: number; failed: number; scheduled: number };
+    campaigns: { total: number; active: number };
+    activeConnections: number;
+    aiInPeriod: { text: number; chat: number; canvas: number };
+    canvasDesigns: number;
+    supportTickets: { open: number; total: number };
+  };
 }
 
 const CUSTOMER_LIST_SELECT = {
@@ -216,6 +254,128 @@ export class AdminCustomersService {
       });
     }
     return { AND: and };
+  }
+
+  /**
+   * Análise de um cliente para o ADMIN (BR-ADM-003). Só `role = USER` (staff dá 404, igual a id inexistente). Cada
+   * consulta grava `AuditLog` com o id do cliente. Sem cache: é dado de uma pessoa.
+   */
+  async analyze(
+    adminId: string,
+    customerId: string,
+    period: MetricsPeriod = DEFAULT_PERIOD,
+    meta: RequestMeta = {},
+  ): Promise<CustomerAnalysis> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: customerId, role: 'USER' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        isActive: true,
+        emailVerifiedAt: true,
+        twoFactorEnabled: true,
+        createdAt: true,
+        subscription: {
+          select: {
+            status: true,
+            expiresAt: true,
+            provider: true,
+            plan: { select: { tier: true } },
+          },
+        },
+      },
+    });
+    if (!user) {
+      throw new NotFoundException({
+        code: 'CUSTOMER_NOT_FOUND',
+        message: 'Cliente não encontrado.',
+      });
+    }
+    await this.audit(
+      adminId,
+      'CUSTOMER_ANALYSIS_VIEWED',
+      `customer=${user.id};period=${period}`,
+      meta,
+    );
+
+    const now = new Date();
+    const since = new Date(now.getTime() - period * DAY_MS);
+    const userId = user.id;
+    const inPeriod = { gte: since };
+    const db = this.prisma;
+    const [
+      lastLogin,
+      linksTotal,
+      linksInPeriod,
+      clicksInPeriod,
+      sent,
+      failed,
+      scheduled,
+      campaignsTotal,
+      campaignsActive,
+      activeConnections,
+      aiText,
+      aiChat,
+      aiCanvas,
+      canvasDesigns,
+      ticketsOpen,
+      ticketsTotal,
+    ] = await Promise.all([
+      db.auditLog.findFirst({
+        where: { userId, entity: 'User', action: { in: ['LOGIN', 'NEW_DEVICE_LOGIN'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      }),
+      db.affiliateLink.count({ where: { userId } }),
+      db.affiliateLink.count({ where: { userId, createdAt: inPeriod } }),
+      db.affiliateLinkClick.count({ where: { affiliateLink: { userId }, createdAt: inPeriod } }),
+      db.salesPost.count({ where: { userId, status: 'SENT', createdAt: inPeriod } }),
+      db.salesPost.count({ where: { userId, status: 'FAILED', createdAt: inPeriod } }),
+      db.salesPost.count({ where: { userId, status: 'SCHEDULED' } }),
+      db.campaign.count({ where: { userId } }),
+      db.campaign.count({ where: { userId, status: 'ACTIVE' } }),
+      db.socialConnection.count({ where: { userId, isActive: true } }),
+      db.aiGeneration.count({ where: { userId, createdAt: inPeriod } }),
+      db.chatUsage.count({ where: { userId, createdAt: inPeriod } }),
+      db.canvasAiSuggestionUsage.count({ where: { userId, createdAt: inPeriod } }),
+      db.canvasDesign.count({ where: { userId, isTemplate: false } }),
+      db.supportTicket.count({ where: { userId, status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+      db.supportTicket.count({ where: { userId } }),
+    ]);
+
+    const sub = user.subscription;
+    const valid = !!sub && this.isValid(sub, now);
+    return {
+      period,
+      customer: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        isActive: user.isActive,
+        emailVerified: !!user.emailVerifiedAt,
+        twoFactorEnabled: user.twoFactorEnabled,
+        createdAt: user.createdAt,
+        lastLoginAt: lastLogin?.createdAt ?? null,
+      },
+      plan: {
+        tier: sub?.plan.tier ?? null,
+        status: sub?.status ?? null,
+        expiresAt: sub?.expiresAt ?? null,
+        trial: sub?.provider === SIGNUP_TRIAL_PROVIDER && sub.plan.tier !== 'FREE',
+        valid,
+      },
+      usage: {
+        affiliateLinks: { total: linksTotal, inPeriod: linksInPeriod },
+        clicksInPeriod,
+        publicationsInPeriod: { sent, failed, scheduled },
+        campaigns: { total: campaignsTotal, active: campaignsActive },
+        activeConnections,
+        aiInPeriod: { text: aiText, chat: aiChat, canvas: aiCanvas },
+        canvasDesigns,
+        supportTickets: { open: ticketsOpen, total: ticketsTotal },
+      },
+    };
   }
 
   // Data sem hora (AAAA-MM-DD) inclui o dia inteiro: limite exclusivo no dia seguinte.

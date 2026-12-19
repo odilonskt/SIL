@@ -366,6 +366,7 @@ Regras da change `add-admin-operations-panel` (2026-12-09), **fora da contagem d
 |---|---|---|---|---|---|
 | BR-ADM-001 | Definição das métricas de clientes (cancelados e conversão indisponíveis) | contraditória | `admin-customers.service.ts:75-172` | P1 | sim |
 | BR-ADM-002 | Métricas de clientes só ADMIN, auditadas, lista até 50 | contraditória | `admin-customers.controller.ts:18-43` | P0 | sim |
+| BR-ADM-003 | Análise de um cliente (só contagens, ADMIN, auditada) | implementada | `admin-customers.service.ts` (`analyze`) | P1 | |
 
 ## Chatbot ([CHATBOT.md](CHATBOT.md))
 

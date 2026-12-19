@@ -37,6 +37,23 @@ Métricas de clientes para o painel de operação (issue #813). Change: `openspe
 - **Evidência:** padrão de `RolesGuard` (BR-USER-001); `admin-customers.controller.ts:18-43` (ADMIN, auditoria).
   Contradição: implementado, mas ainda a confirmar pelo dono.
 
+### BR-ADM-003 — Análise de um cliente
+
+- **Domínio:** Admin · **Tipo:** produto/segurança (LGPD) · **Status:** implementada (pedido do Odilon em 2026-12-19; a confirmar pelo dono) · **Prioridade:** P1
+- **Descrição:** `GET admin/customers/:id/analysis?period=7|30|90` (só `ADMIN`, mesmo throttle do módulo) devolve, de um
+  cliente (`role = USER`): situação da conta, cadastro, último login (`AuditLog` LOGIN/NEW_DEVICE_LOGIN), e-mail
+  confirmado, 2FA ligado; plano (tier, status, vencimento, se é o teste grátis da BR-PAY-022, se vale agora); e uso em
+  contagens: links de afiliado (no período e no total), cliques nos links no período, publicações no período (enviadas,
+  com falha) e agendadas, campanhas (ativas e total), canais conectados ativos, IA no período (textos, mensagens do chat,
+  sugestões do Canvas), artes do Canvas e chamados (abertos e total).
+- **Restrições:** só contagens e estados, **nunca conteúdo** (mensagens, textos gerados, URLs, IPs). Staff ou id
+  inexistente = 404 `CUSTOMER_NOT_FOUND`; id inválido = 400 (pipe compartilhado). Cada consulta grava `AuditLog`
+  `CUSTOMER_ANALYSIS_VIEWED` com o id do cliente e o período (nunca nome ou e-mail). Sem cache: é dado de uma pessoa.
+- **Tela:** botão "Analisar" em cada cliente de `/admin/clientes`, que abre `/admin/clientes/:id`.
+- **Evidência:** `admin-customers.service.ts` (`analyze`), `admin-customers.controller.ts` (`analysis`);
+  `components/admin-customers/customer-analysis.tsx`.
+- **Testes:** `admin-customers.spec.ts` (`analyze`), `customer-analysis.test.tsx`, `admin-customers.test.tsx`.
+
 ### Dúvidas para decisão do dono
 
 1. "Cancelados": qual evento conta (fim do período sem renovar, pedido de cancelamento, `CANCELED`)? Depende de #102.
