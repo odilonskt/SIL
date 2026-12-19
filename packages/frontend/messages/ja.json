@@ -1693,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "お問い合わせ",
+    "subtitle": "お問い合わせを送信し、対応状況を確認できます",
+    "newTicket": "新しいお問い合わせ",
+    "subject": "件名",
+    "subjectPlaceholder": "問題の概要",
+    "message": "メッセージ",
+    "messagePlaceholder": "何が起きているか詳しく書いてください",
+    "submit": "送信する",
+    "submitting": "送信中...",
+    "yourTickets": "あなたのお問い合わせ",
+    "empty": "まだお問い合わせはありません。",
+    "loginPrompt": "サポートに問い合わせるには<link>ログイン</link>してください。",
+    "sendError": "送信できませんでした",
+    "subjectRequired": "件名は必須です",
+    "subjectTooLong": "件名が長すぎます",
+    "messageTooShort": "メッセージは{min}文字以上で入力してください",
+    "messageTooLong": "メッセージが長すぎます",
+    "status": {
+      "OPEN": "受付済み",
+      "IN_PROGRESS": "対応中",
+      "CLOSED": "完了"
+    }
+  },
   "SupportPage": {
     "heading": "どのようなご用件ですか?",
     "intro": "チュートリアルで SIL の使い方を学び、ドキュメントを確認するか、問い合わせを送ってサポートに連絡してください。",

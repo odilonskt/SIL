@@ -1693,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "تذاكري",
+    "subtitle": "افتح تذكرة وتابع حالة طلباتك",
+    "newTicket": "فتح تذكرة جديدة",
+    "subject": "الموضوع",
+    "subjectPlaceholder": "ملخص المشكلة",
+    "message": "الرسالة",
+    "messagePlaceholder": "صف بالتفصيل ما يحدث",
+    "submit": "إرسال التذكرة",
+    "submitting": "جارٍ الإرسال...",
+    "yourTickets": "تذاكرك",
+    "empty": "لم تفتح أي تذكرة بعد.",
+    "loginPrompt": "<link>سجّل الدخول</link> لفتح تذكرة دعم.",
+    "sendError": "تعذّر إرسال طلبك",
+    "subjectRequired": "الموضوع مطلوب",
+    "subjectTooLong": "الموضوع طويل جدًا",
+    "messageTooShort": "يجب أن تحتوي الرسالة على {min} أحرف على الأقل",
+    "messageTooLong": "الرسالة طويلة جدًا",
+    "status": {
+      "OPEN": "مفتوحة",
+      "IN_PROGRESS": "قيد المعالجة",
+      "CLOSED": "مغلقة"
+    }
+  },
   "SupportPage": {
     "heading": "كيف يمكننا مساعدتك؟",
     "intro": "تعلّم استخدام SIL من الدليل التعليمي، أو راجع التوثيق، أو تواصل مع الدعم بفتح تذكرة.",
