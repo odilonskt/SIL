@@ -18,6 +18,12 @@ describe('PaymentsModule (boot)', () => {
 
     await mod.onModuleInit();
 
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      'subscription-expire',
+      expect.objectContaining({ every: expect.any(Number) }),
+      expect.objectContaining({ name: 'expire-subscriptions' }),
+    );
+
     expect(queue.removeJobScheduler).toHaveBeenCalledWith('payment-reconciliation-daily');
     expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
       'payment-expire-pending',
@@ -26,12 +32,17 @@ describe('PaymentsModule (boot)', () => {
     );
   });
 
-  it('sem Stripe: só remove o agendador antigo', async () => {
+  it('sem Stripe: remove o agendador antigo e só agenda o vencimento das assinaturas (teste grátis)', async () => {
     const { queue, mod } = build(undefined);
 
     await mod.onModuleInit();
 
     expect(queue.removeJobScheduler).toHaveBeenCalledWith('payment-reconciliation-daily');
-    expect(queue.upsertJobScheduler).not.toHaveBeenCalled();
+    expect(queue.upsertJobScheduler).toHaveBeenCalledTimes(1);
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      'subscription-expire',
+      expect.objectContaining({ every: expect.any(Number) }),
+      expect.objectContaining({ name: 'expire-subscriptions' }),
+    );
   });
 });

@@ -61,7 +61,14 @@ export function PlanCard() {
             </Badge>
           )}
         </div>
-        {plan && (
+        {plan && subscription?.trial && subscription.expiresAt && (
+          <p className="text-sm text-muted-foreground">
+            {t("planTrial", {
+              date: new Date(subscription.expiresAt).toLocaleDateString(locale),
+            })}
+          </p>
+        )}
+        {plan && !subscription?.trial && (
           <p className="text-sm text-muted-foreground">
             {cents === null
               ? t("planOnRequest")

@@ -86,6 +86,10 @@ export interface CurrentSubscription {
   status: SubscriptionStatus;
   startedAt: string | null;
   expiresAt: string | null;
+  /** Já venceu, mas o job ainda não devolveu ao Grátis. */
+  expired?: boolean;
+  /** Teste grátis do cadastro (BR-PAY-022): ninguém pagou, então a tela não mostra preço. */
+  trial?: boolean;
   plan: Plan;
 }
 

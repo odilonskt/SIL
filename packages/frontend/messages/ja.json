@@ -973,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {年額{price}} other {月額{price}}}",
     "planOnRequest": "お問い合わせください",
     "planExpires": "期限: {date}",
+    "planTrial": "無料お試し: {date}まで",
     "planManage": "プランを管理",
     "planError": "プランを読み込めませんでした。接続を確認して、もう一度お試しください。",
     "retry": "もう一度試す",

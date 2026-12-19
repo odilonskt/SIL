@@ -58,6 +58,17 @@ describe('PaymentReconciliationService.expirePending (checkout vencido)', () => 
     expect(planAccess.expireOverdueSubscriptions).toHaveBeenCalledWith(NOW);
   });
 
+  it('expireSubscriptions só rebaixa assinaturas vencidas, sem tocar em pagamento nem na Stripe', async () => {
+    const { payment, payments, planAccess, service } = build(0, 3);
+
+    await expect(service.expireSubscriptions(NOW)).resolves.toEqual({ expired: 3 });
+
+    expect(planAccess.expireOverdueSubscriptions).toHaveBeenCalledWith(NOW);
+    expect(payment.updateMany).not.toHaveBeenCalled();
+    expect(payment.findMany).not.toHaveBeenCalled();
+    expect(payments.reconcileStripePayment).not.toHaveBeenCalled();
+  });
+
   it('é idempotente: sem vencidos devolve 0', async () => {
     const { service } = build(0);
     await expect(service.expirePending(NOW)).resolves.toEqual({

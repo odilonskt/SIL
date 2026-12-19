@@ -63,6 +63,21 @@ describe("PlanCard", () => {
     await expectNoA11yViolations(container);
   });
 
+  it("teste grátis do cadastro: mostra até quando vai o teste, sem preço", async () => {
+    const trial = paid({}, "2026-12-26T12:00:00.000Z") as unknown as {
+      subscription: { trial: boolean };
+    };
+    trial.subscription.trial = true;
+    subscription.mockResolvedValue(trial as never);
+    const { container } = renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByText("Profissional")).toBeInTheDocument();
+    expect(container).toHaveTextContent("Teste grátis até 26/12/2026");
+    expect(container).not.toHaveTextContent("R$");
+    expect(container).not.toHaveTextContent("vence");
+    await expectNoA11yViolations(container);
+  });
+
   it("plano anual mostra por ano; sem vencimento não mostra data", async () => {
     subscription.mockResolvedValue(paid({ billingCycle: "YEARLY", priceInCents: 59900 }));
     const { container } = renderWithIntl(<PlanCard />);
@@ -175,7 +190,7 @@ describe("BotsCard", () => {
 
   it("403 (plano sem o recurso): aviso calmo do plano, sem alerta de erro nem retry", async () => {
     connections.mockRejectedValue(
-      Object.assign(new Error("forbidden"), { isAxiosError: true, response: { status: 403 } }),
+      Object.assign(new Error("forbidden"), { isAxiosError: true, response: { status: 403 } })
     );
     renderWithIntl(<BotsCard />);
 

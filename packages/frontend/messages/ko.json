@@ -973,6 +973,7 @@
     "planPrice": "{cycle, select, YEARLY {연 {price}} other {월 {price}}}",
     "planOnRequest": "문의 필요",
     "planExpires": "만료일: {date}",
+    "planTrial": "무료 체험: {date}까지",
     "planManage": "플랜 관리",
     "planError": "플랜을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
     "retry": "다시 시도",

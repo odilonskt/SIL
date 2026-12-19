@@ -10,7 +10,10 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { ReferralsService } from '../referrals/referrals.service';
 import { MailService } from '../shared/mail/mail.service';
-import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  PlanAccessService,
+  SIGNUP_TRIAL_PROVIDER,
+} from '../shared/plan-access/plan-access.service';
 import {
   grantPublicationPack,
   restorePublicationPack,
@@ -199,6 +202,7 @@ export class PaymentsService {
           status: true,
           startedAt: true,
           expiresAt: true,
+          provider: true,
           plan: { select: PLAN_SELECT },
         },
       }),
@@ -212,7 +216,14 @@ export class PaymentsService {
 
     // Vigente ou vencida (ainda não rebaixada pelo job diário): a tela não deve mostrar ACTIVE de assinatura morta.
     const expired = !!subscription?.expiresAt && subscription.expiresAt.getTime() < Date.now();
-    return { subscription: subscription && { ...subscription, expired }, payments };
+    if (!subscription) {
+      return { subscription: null, payments };
+    }
+    // Teste grátis do cadastro (BR-PAY-022): a tela mostra "teste grátis até" em vez do preço. Depois do
+    // rebaixamento a assinatura é FREE e deixa de ser teste. O provedor em si não sai na resposta.
+    const { provider, ...rest } = subscription;
+    const trial = provider === SIGNUP_TRIAL_PROVIDER && rest.plan.tier !== 'FREE';
+    return { subscription: { ...rest, expired, trial }, payments };
   }
 
   /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */
@@ -318,7 +329,7 @@ export class PaymentsService {
   }
 
   /**
-   * Checkout do pacote de posts extras (#557, BR-PAY-021): pagamento único na Stripe, só BRL. O cliente escolhe só o
+   * Checkout do pacote de posts extras (#557, BR-PAY-022): pagamento único na Stripe, só BRL. O cliente escolhe só o
    * id da oferta; quantidade, validade e valor vêm de `PUBLICATION_PACK_OFFERS` (servidor) e o usuário vem do token.
    * Oferta sem preço aprovado (`priceInMinor` nulo) é recusada. Sem desconto de indicação e sem Price de catálogo: a
    * Stripe cobra o valor avulso do servidor. O crédito só acontece no webhook confirmado.
@@ -749,7 +760,7 @@ export class PaymentsService {
   }
 
   /**
-   * Pacote de posts extras confirmado (BR-PAY-021). Só credita saldo: nunca toca em assinatura, plano nem indicação.
+   * Pacote de posts extras confirmado (BR-PAY-022). Só credita saldo: nunca toca em assinatura, plano nem indicação.
    * A transição para CONFIRMED é o claim: só quem a faz credita, e o crédito ainda é idempotente por `paymentId`.
    * A quantidade é a gravada pelo servidor no checkout, nunca a do evento.
    */
@@ -802,7 +813,7 @@ export class PaymentsService {
 
   /**
    * Estorno total ou disputa aberta de um pacote: o pagamento vira REFUNDED e o saldo RESTANTE é zerado; o que o
-   * usuário já publicou não volta. Não toca em assinatura nem em plano (BR-PAY-021).
+   * usuário já publicou não volta. Não toca em assinatura nem em plano (BR-PAY-022).
    */
   private async applyPackReversed(
     tx: Prisma.TransactionClient,
@@ -841,7 +852,7 @@ export class PaymentsService {
   }
 
   /**
-   * Disputa ganha de um pacote (BR-PAY-021): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
+   * Disputa ganha de um pacote (BR-PAY-022): o pagamento volta a CONFIRMED e o saldo que a revogação guardou é
    * devolvido, uma vez. Só o que sobrava na hora da disputa: o que o usuário já publicou não volta. Não toca em
    * assinatura nem em plano.
    */

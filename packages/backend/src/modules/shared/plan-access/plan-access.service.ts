@@ -9,6 +9,11 @@ interface SubscriptionValidity {
   expiresAt: Date | null;
 }
 
+/** Marca, em `Subscription.provider`, a assinatura do teste grátis do cadastro (BR-PAY-022): ninguém cobrou. */
+export const SIGNUP_TRIAL_PROVIDER = 'trial';
+/** Plano do teste grátis do cadastro (sempre o ciclo mensal). */
+export const SIGNUP_TRIAL_TIER: PlanTier = 'PRO';
+
 function isSubscriptionValid(subscription: SubscriptionValidity | null): boolean {
   if (!subscription || subscription.status !== 'ACTIVE') {
     return false;
@@ -145,12 +150,33 @@ export class PlanAccessService {
   ) {}
 
   /**
-   * Assina automaticamente o plano FREE pra uma conta recém-criada, pra ela
-   * conseguir usar a plataforma sem precisar pagar antes de experimentar.
-   * Não faz nada se o plano FREE não estiver cadastrado (ex.: seed não
-   * rodado) — assinatura fica ausente, igual ao comportamento anterior.
+   * Primeira assinatura de uma conta recém-criada (BR-PAY-002), pra ela usar a plataforma sem pagar antes.
+   * Com `SIGNUP_TRIAL_DAYS` > 0 (BR-PAY-022), entra no Profissional mensal até `agora + N dias`, marcada com
+   * `provider = 'trial'`; no vencimento, `expireOverdueSubscriptions` a devolve ao FREE (BR-PAY-011). Sem teste
+   * (0 dias ou sem plano Profissional mensal ativo), entra no FREE sem vencimento. Sem plano nenhum cadastrado
+   * (ex.: seed não rodado), não cria assinatura. Nunca sobrescreve uma assinatura existente: o teste é um só por conta.
    */
   async assignFreePlan(userId: string): Promise<void> {
+    const startedAt = new Date();
+    const trial = await this.signupTrial(startedAt);
+    if (trial) {
+      await this.prisma.subscription.upsert({
+        where: { userId },
+        update: {},
+        create: {
+          userId,
+          planId: trial.planId,
+          status: 'ACTIVE',
+          startedAt,
+          expiresAt: trial.expiresAt,
+          currentPeriodStart: startedAt,
+          currentPeriodEnd: trial.expiresAt,
+          provider: SIGNUP_TRIAL_PROVIDER,
+        },
+      });
+      return;
+    }
+
     const freePlan = await this.prisma.plan.findFirst({
       where: { tier: 'FREE', isActive: true },
       select: { id: true },
@@ -166,9 +192,26 @@ export class PlanAccessService {
         userId,
         planId: freePlan.id,
         status: 'ACTIVE',
-        startedAt: new Date(),
+        startedAt,
       },
     });
+  }
+
+  /** Plano e vencimento do teste do cadastro, ou null quando o teste está desligado ou o plano não existe. */
+  private async signupTrial(now: Date): Promise<{ planId: string; expiresAt: Date } | null> {
+    // O schema do env põe 7 por padrão; sem o valor (ex.: testes com ConfigService falso), não há teste.
+    const days = this.config.get<number>('SIGNUP_TRIAL_DAYS') ?? 0;
+    if (!Number.isInteger(days) || days <= 0) {
+      return null;
+    }
+    const plan = await this.prisma.plan.findFirst({
+      where: { tier: SIGNUP_TRIAL_TIER, billingCycle: 'MONTHLY', isActive: true },
+      select: { id: true },
+    });
+    if (!plan) {
+      return null;
+    }
+    return { planId: plan.id, expiresAt: new Date(now.getTime() + days * 24 * 60 * 60 * 1000) };
   }
 
   /**
