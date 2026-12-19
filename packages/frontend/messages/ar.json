@@ -13,6 +13,12 @@
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
     "menu": "فتح القائمة",
     "menuTitle": "القائمة",
+    "openMenu": "فتح القائمة",
+    "collapseMenu": "طي القائمة",
+    "expandMenu": "توسيع القائمة",
+    "menuShortcut": "Ctrl+B",
+    "openSearch": "فتح البحث",
+    "closeSearch": "إغلاق البحث",
     "userMenu": "قائمة الحساب",
     "ctaPrimary": "ابدأ مجانًا",
     "mainNav": "الرئيسية",
@@ -54,7 +60,7 @@
     "themeSystem": "النظام",
     "themeLight": "فاتح",
     "themeDark": "داكن",
-    "searchLabel": "ابحث في المنتجات والتعليقات...",
+    "searchLabel": "البحث في المنتجات",
     "searchPlaceholder": "بحث...",
     "notifications": "الإشعارات",
     "notificationsUnread": "{count, plural, zero {الإشعارات، لا غير مقروء} one {الإشعارات، # غير مقروء} two {الإشعارات، # غير مقروءين} few {الإشعارات، # غير مقروءة} many {الإشعارات، # غير مقروءة} other {الإشعارات، # غير مقروءة}}"
@@ -1732,6 +1738,8 @@
     }
   },
   "AccountMenu": {
+    "language": "اللغة",
+    "theme": "المظهر",
     "openProfile": "فتح ملفي الشخصي",
     "profile": "ملفي الشخصي",
     "notifications": "الإشعارات",

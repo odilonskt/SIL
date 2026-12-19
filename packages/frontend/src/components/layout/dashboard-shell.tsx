@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { Bell, Search } from "lucide-react";
+import { Bell, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -10,17 +10,15 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
-import { LanguageSwitcher } from "@/components/home/language-switcher";
-import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import { AppSidebar } from "./app-sidebar";
+import { HeaderMenuButton } from "./header-menu-button";
 import { MobileDock } from "./mobile-dock";
 import { SkipLink } from "./skip-link";
 
@@ -52,34 +50,52 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
     }
   }, [user, loadUnreadCount]);
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRowId = useId();
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
+
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const search = (formData.get("search") as string).trim();
     if (search) {
+      setSearchOpen(false);
       router.push(`/products?search=${encodeURIComponent(search)}`);
     }
+  };
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    searchToggleRef.current?.focus();
   };
 
   // O badge é só visual: a contagem real vai no nome acessível.
   const unreadLabel =
     unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications");
 
-  const searchForm = (className: string, inputClassName: string) => (
-    <form onSubmit={handleSearch} className={className}>
+  const iconButton =
+    "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11 pointer-coarse:w-11";
+
+  const searchField = (autoFocus: boolean) => (
+    <form role="search" onSubmit={handleSearch} className="relative w-full">
       {/* A lupa fica presa à caixa (não ao formulário): o padding do formulário no celular a jogava para fora da borda. */}
-      <div className="relative w-full">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          name="search"
-          aria-label={t("searchLabel")}
-          placeholder={t("searchPlaceholder")}
-          className={inputClassName}
-        />
-      </div>
+      <Search
+        aria-hidden="true"
+        className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        type="search"
+        name="search"
+        aria-label={t("searchLabel")}
+        placeholder={t("searchPlaceholder")}
+        autoFocus={autoFocus}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && searchOpen) {
+            closeSearch();
+          }
+        }}
+        className="h-10 rounded-lg bg-muted/40 ps-10 pointer-coarse:h-11"
+      />
     </form>
   );
 
@@ -88,51 +104,66 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
       <SkipLink>{t("skipToContent")}</SkipLink>
       {sidebar ?? <AppSidebar />}
       <SidebarInset>
-        <header className="shrink-0 border-b border-border">
-          <div className="flex h-16 items-center justify-between gap-2 px-gutter sm:gap-4">
+        {/* Fixo no topo, com fundo sólido (sem blur, regra do design system): busca, avisos e conta à mão em qualquer ponto. */}
+        <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-background">
+          <div className="flex h-16 items-center gap-2 px-gutter sm:gap-3">
             {/* min-w-0 + truncate: o título cede espaço em vez de empurrar o cabeçalho para fora da janela. */}
-            <div className="flex min-w-0 items-center gap-2">
-              <SidebarTrigger />
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+              <HeaderMenuButton />
+              <span aria-hidden="true" className="hidden h-6 w-px bg-border sm:block" />
               <h1
                 title={title}
-                className="truncate text-lg font-semibold tracking-tight text-foreground"
+                className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg"
               >
                 {title}
               </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              {searchForm("relative hidden items-center lg:flex", "w-72 ps-10")}
+            <div className="hidden w-full max-w-sm lg:block">{searchField(false)}</div>
 
-              {/* Abaixo de sm, idioma e tema vão para o rodapé do menu: o título da tela fica legível no celular. */}
-              <div className="hidden items-center gap-1 sm:flex sm:gap-2">
-                <LanguageSwitcher />
-                <ThemeToggleButton />
-              </div>
-
-              <Link
-                href="/notifications"
-                aria-label={unreadLabel}
-                className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}
+            <div className="flex shrink-0 items-center gap-1">
+              {/* Abaixo de lg a busca abre numa linha própria, só quando pedida: o título fica legível. */}
+              <button
+                ref={searchToggleRef}
+                type="button"
+                aria-label={searchOpen ? t("closeSearch") : t("openSearch")}
+                aria-expanded={searchOpen}
+                aria-controls={searchRowId}
+                onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                className={cn(iconButton, "lg:hidden", searchOpen && "bg-muted text-foreground")}
               >
-                <Bell className="h-5 w-5" />
+                {searchOpen ? (
+                  <X className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Search className="h-5 w-5" aria-hidden="true" />
+                )}
+              </button>
+
+              <Link href="/notifications" aria-label={unreadLabel} className={iconButton}>
+                <Bell className="h-5 w-5" aria-hidden="true" />
                 {unreadCount > 0 && (
                   <Badge
                     aria-hidden="true"
                     variant="destructive"
-                    className="absolute -end-1 -top-1 flex h-5 w-5 items-center justify-center p-0 text-xs"
+                    className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center px-1 text-xs leading-none"
                   >
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </Badge>
                 )}
               </Link>
 
-              {user && <AvatarDropdown />}
+              {user && (
+                <>
+                  <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-border sm:block" />
+                  <AvatarDropdown />
+                </>
+              )}
             </div>
           </div>
 
-          {/* Abaixo de lg a busca vira uma segunda linha, em vez de sumir (com a barra lateral aberta, a 768 px não cabe inline). */}
-          {searchForm("relative flex items-center px-gutter pb-3 lg:hidden", "ps-10")}
+          <div id={searchRowId} hidden={!searchOpen} className="px-gutter pb-3 lg:hidden">
+            {searchOpen && searchField(true)}
+          </div>
         </header>
 
         <main
