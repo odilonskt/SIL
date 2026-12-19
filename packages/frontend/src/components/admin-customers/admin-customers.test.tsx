@@ -125,3 +125,30 @@ describe("CustomerListSection", () => {
     expect(await screen.findByText("<b>Ana</b>")).toBeInTheDocument();
   });
 });
+
+describe("CustomerListSection: análise de cada cliente", () => {
+  it("cada cliente tem um link Analisar para a página de análise", async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: "c1",
+            name: "Cliente Um",
+            email: "um@example.com",
+            isActive: true,
+            createdAt: "2026-12-01T12:00:00Z",
+            plan: "PRO",
+          },
+        ],
+        total: 1,
+        page: 1,
+        limit: 20,
+      },
+    });
+    renderWithIntl(<CustomerListSection />);
+    expect(await screen.findByRole("link", { name: "Analisar Cliente Um" })).toHaveAttribute(
+      "href",
+      "/admin/clientes/c1"
+    );
+  });
+});

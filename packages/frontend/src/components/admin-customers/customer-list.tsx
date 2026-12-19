@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 
+import { LineChart } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -259,6 +261,14 @@ export function CustomerListSection() {
                         {c.isActive ? t("active") : t("inactive")}
                       </Badge>
                       <span>{format.dateTime(new Date(c.createdAt), { dateStyle: "medium" })}</span>
+                      <Link
+                        href={`/admin/clientes/${c.id}`}
+                        aria-label={t("analysis.analyzeLabel", { name: c.name })}
+                        className={`${buttonVariants({ variant: "outline", size: "sm" })} gap-1.5 pointer-coarse:h-11`}
+                      >
+                        <LineChart className="size-4" aria-hidden="true" />
+                        {t("analysis.analyze")}
+                      </Link>
                     </div>
                   </CardContent>
                 </Card>
