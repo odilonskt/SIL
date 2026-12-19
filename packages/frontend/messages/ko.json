@@ -1693,6 +1693,23 @@
       }
     }
   },
+  "AccountMenu": {
+    "openProfile": "내 프로필 열기",
+    "profile": "내 프로필",
+    "notifications": "알림",
+    "settings": "설정",
+    "billing": "플랜 및 결제",
+    "help": "도움말",
+    "admin": "관리자 패널",
+    "backToApp": "대시보드로 돌아가기",
+    "logout": "로그아웃",
+    "roles": {
+      "USER": "사용자",
+      "ADMIN": "관리자",
+      "SUPPORT": "지원",
+      "ANALYST": "분석가"
+    }
+  },
   "HelpForm": {
     "title": "내 문의",
     "subtitle": "문의를 등록하고 처리 상태를 확인하세요",

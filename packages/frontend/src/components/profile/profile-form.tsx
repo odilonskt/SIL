@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Camera, Loader2, X } from "lucide-react";
+import { Camera, ChevronRight, CreditCard, KeyRound, Loader2, Settings, X } from "lucide-react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -20,6 +21,28 @@ import api, { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { ActivityFeed } from "./activity-feed";
+
+// Atalhos do perfil para o que mora em Configurações: senha e 2FA, plano, preferências.
+const ACCOUNT_LINKS = [
+  {
+    href: "/settings",
+    icon: KeyRound,
+    title: "Senha e verificação em duas etapas",
+    description: "Troque a senha e proteja o login com um código do app autenticador",
+  },
+  {
+    href: "/settings/billing",
+    icon: CreditCard,
+    title: "Plano e cobrança",
+    description: "Veja seu plano, até quando vale e o histórico de pagamentos",
+  },
+  {
+    href: "/settings/credentials",
+    icon: Settings,
+    title: "IDs de afiliado e chaves de API",
+    description: "Seus IDs nas lojas (para os links serem seus) e as chaves da API",
+  },
+] as const;
 
 const ACCEPTED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
@@ -154,10 +177,8 @@ export function ProfileForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Meu Perfil</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
-
-      <ActivityFeed className="mt-8" />
+      {/* O título "Meu Perfil" já é o h1 do cabeçalho do painel. */}
+      <p className="text-sm text-muted-foreground">Gerencie suas informações pessoais</p>
 
       <Card className="mt-6">
         <CardHeader>
@@ -168,7 +189,11 @@ export function ProfileForm() {
             <div className="relative">
               <Avatar size="xl">
                 <AvatarImage
-                  src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)}
+                  src={
+                    user.profile?.imageUrl
+                      ? getAvatarUrl(user.profile.imageUrl)
+                      : getDefaultAvatar(user.id)
+                  }
                   alt={user.name}
                   className="object-cover"
                 />
@@ -293,6 +318,39 @@ export function ProfileForm() {
           </form>
         </CardContent>
       </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="text-xl">Conta e segurança</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="divide-y divide-border">
+            {ACCOUNT_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <item.icon
+                    className="h-5 w-5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{item.title}</span>
+                    <span className="block text-sm text-muted-foreground">{item.description}</span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
+      <ActivityFeed className="mt-6" />
     </div>
   );
 }

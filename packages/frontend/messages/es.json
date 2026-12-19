@@ -1693,6 +1693,23 @@
       }
     }
   },
+  "AccountMenu": {
+    "openProfile": "Abrir mi perfil",
+    "profile": "Mi perfil",
+    "notifications": "Notificaciones",
+    "settings": "Configuración",
+    "billing": "Plan y facturación",
+    "help": "Ayuda",
+    "admin": "Panel de administración",
+    "backToApp": "Volver al panel",
+    "logout": "Cerrar sesión",
+    "roles": {
+      "USER": "Usuario",
+      "ADMIN": "Administrador",
+      "SUPPORT": "Soporte",
+      "ANALYST": "Analista"
+    }
+  },
   "HelpForm": {
     "title": "Mis tickets",
     "subtitle": "Abre un ticket y sigue el estado de tus solicitudes",

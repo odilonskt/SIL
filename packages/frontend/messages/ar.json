@@ -1693,6 +1693,23 @@
       }
     }
   },
+  "AccountMenu": {
+    "openProfile": "فتح ملفي الشخصي",
+    "profile": "ملفي الشخصي",
+    "notifications": "الإشعارات",
+    "settings": "الإعدادات",
+    "billing": "الخطة والفوترة",
+    "help": "المساعدة",
+    "admin": "لوحة الإدارة",
+    "backToApp": "العودة إلى اللوحة",
+    "logout": "تسجيل الخروج",
+    "roles": {
+      "USER": "مستخدم",
+      "ADMIN": "مسؤول",
+      "SUPPORT": "الدعم",
+      "ANALYST": "محلل"
+    }
+  },
   "HelpForm": {
     "title": "تذاكري",
     "subtitle": "افتح تذكرة وتابع حالة طلباتك",

@@ -1,31 +1,89 @@
 "use client";
 
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuItem,
-} from "@radix-ui/react-dropdown-menu";
-import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
-import { useRouter } from "next/navigation";
+  Bell,
+  CreditCard,
+  HelpCircle,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  User,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
+import { getInitials } from "@/lib/utils";
 
 import { useAuth } from "./auth-provider";
 
-// sonarjs/function-return-type flags the idiomatic React "return null when
-// there's nothing to render" early-return against the JSX return below —
-// this is a standard, intentional pattern (declared explicitly via the
-// return type), not an inconsistency to fix.
+const KNOWN_ROLES = ["USER", "ADMIN", "SUPPORT", "ANALYST"] as const;
+type KnownRole = (typeof KNOWN_ROLES)[number];
 
+function isKnownRole(role: string): role is KnownRole {
+  return (KNOWN_ROLES as readonly string[]).includes(role);
+}
+
+/** Foto do usuário (ou o avatar padrão) com as iniciais como reserva; usada no menu e no rodapé da barra lateral. */
+export function UserAvatar({
+  className,
+}: Readonly<{ className?: string }>): React.JSX.Element | null {
+  const { user } = useAuth();
+  if (!user) {
+    return null;
+  }
+  return (
+    <Avatar className={className}>
+      <AvatarImage
+        src={
+          user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)
+        }
+        alt=""
+        className="object-cover"
+      />
+      <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
+        {getInitials(user.name)}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+function MenuLink({
+  href,
+  icon: Icon,
+  label,
+}: Readonly<{ href: string; icon: LucideIcon; label: string }>): React.JSX.Element {
+  return (
+    <DropdownMenuItem asChild className="cursor-pointer pointer-coarse:min-h-11">
+      <Link href={href}>
+        <Icon aria-hidden="true" />
+        <span>{label}</span>
+      </Link>
+    </DropdownMenuItem>
+  );
+}
+
+/**
+ * Menu da conta no cabeçalho: nome, e-mail e papel no topo; perfil logo abaixo; atalho para o painel admin só para
+ * ADMIN (o acesso de verdade é checado no backend). Itens são links: abrem com teclado e em nova aba.
+ */
 export function AvatarDropdown(): React.JSX.Element | null {
   const { user, logout } = useAuth();
-  const router = useRouter();
-  const t = useTranslations("Nav");
+  const pathname = usePathname();
+  const t = useTranslations("AccountMenu");
+  const nav = useTranslations("Nav");
 
   if (!user) {
     return null;
@@ -39,91 +97,69 @@ export function AvatarDropdown(): React.JSX.Element | null {
     }
   };
 
-  // sonarjs/null-dereference misfires on this string param + `.split().map()`
-  // chain (verified in isolation to trigger on any non-nullable string).
-
-  const getInitials = (name: string): string => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
+  const inAdmin = pathname?.startsWith("/admin") ?? false;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          aria-label={`${getInitials(user.name)} ${t("userMenu")}`}
-          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          type="button"
+          aria-label={`${getInitials(user.name)} ${nav("userMenu")}`}
+          className="rounded-full transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
-            <AvatarImage
-              src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)}
-              alt={user.name}
-              className="object-cover"
-            />
-            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-              {getInitials(user.name)}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar className="h-10 w-10 border-2 border-primary" />
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
-            <div className="flex items-center gap-1 mt-1">
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                  user.role === "ADMIN"
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-secondary text-secondary-foreground"
-                }`}
-              >
-                {user.role}
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="font-normal">
+          <Link
+            href="/profile"
+            className="-m-1 flex items-center gap-3 rounded-md p-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <UserAvatar className="h-10 w-10" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-medium">{user.name}</span>
+              <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+              <span className="mt-1 text-xs text-muted-foreground">
+                {isKnownRole(user.role) ? t(`roles.${user.role}`) : user.role}
               </span>
-            </div>
-          </div>
+            </span>
+          </Link>
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => router.push("/profile")} className="cursor-pointer">
-          <User className="mr-2 h-4 w-4" />
-          <span>Meu Perfil</span>
-        </DropdownMenuItem>
+        <MenuLink href="/profile" icon={User} label={t("profile")} />
+        <MenuLink href="/notifications" icon={Bell} label={t("notifications")} />
+        <MenuLink href="/settings" icon={Settings} label={t("settings")} />
+        <MenuLink href="/settings/billing" icon={CreditCard} label={t("billing")} />
 
-        <DropdownMenuItem onClick={() => router.push("/notifications")} className="cursor-pointer">
-          <Bell className="mr-2 h-4 w-4" />
-          <span>Notificações</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
-          <Settings className="mr-2 h-4 w-4" />
-          <span>Configurações</span>
-        </DropdownMenuItem>
+        {user.role === "ADMIN" && (
+          <>
+            <DropdownMenuSeparator />
+            {inAdmin ? (
+              <MenuLink href="/dashboard" icon={LayoutDashboard} label={t("backToApp")} />
+            ) : (
+              <MenuLink href="/admin" icon={ShieldCheck} label={t("admin")} />
+            )}
+          </>
+        )}
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => router.push("/support")} className="cursor-pointer">
-          <HelpCircle className="mr-2 h-4 w-4" />
-          <span>Ajuda</span>
-        </DropdownMenuItem>
+        <MenuLink href="/support" icon={HelpCircle} label={t("help")} />
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={() => {
+          onSelect={() => {
             void handleLogout();
           }}
-          className="cursor-pointer text-destructive focus:text-destructive"
+          className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive pointer-coarse:min-h-11"
         >
-          <LogOut className="mr-2 h-4 w-4" />
-          <span>Sair</span>
+          <LogOut aria-hidden="true" />
+          <span>{t("logout")}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

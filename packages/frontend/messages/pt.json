@@ -1693,6 +1693,23 @@
       }
     }
   },
+  "AccountMenu": {
+    "openProfile": "Abrir meu perfil",
+    "profile": "Meu perfil",
+    "notifications": "Notificações",
+    "settings": "Configurações",
+    "billing": "Plano e cobrança",
+    "help": "Ajuda",
+    "admin": "Painel admin",
+    "backToApp": "Voltar ao painel",
+    "logout": "Sair",
+    "roles": {
+      "USER": "Usuário",
+      "ADMIN": "Administrador",
+      "SUPPORT": "Suporte",
+      "ANALYST": "Analista"
+    }
+  },
   "HelpForm": {
     "title": "Meus chamados",
     "subtitle": "Abra um chamado e acompanhe o status das suas solicitações",
