@@ -16,5 +16,5 @@
 
 ## 4. Pendente (fora do escopo desta change)
 
-- [ ] 4.1 Traduzir o `HelpForm` (títulos, botões, validação e estados) nos 7 idiomas. Verificar com `yarn --cwd packages/frontend test --testPathPatterns=help-form`.
-- [ ] 4.2 Bloquear a página `/users` para quem não é ADMIN (hoje o menu esconde, a API de listagem aceita ADMIN e SUPPORT e recusa USER, e a tela só carrega a lista para ADMIN). Verificar com um teste novo da página (`src/app/users/page.test.tsx`) que renderiza `/users` como USER e espera o redirecionamento ou o aviso de acesso negado, e como ADMIN e espera a lista: `yarn --cwd packages/frontend test --testPathPatterns=app/users`.
+- [x] 4.1 Traduzir o `HelpForm` (títulos, botões, validação e estados) nos 7 idiomas. Verificar com `yarn --cwd packages/frontend test --testPathPatterns=help-form`.
+- [x] 4.2 Bloquear a página `/users` para quem não é ADMIN (hoje o menu esconde, a API de listagem aceita ADMIN e SUPPORT e recusa USER, e a tela só carrega a lista para ADMIN). Verificar com um teste novo da página (`src/app/users/page.test.tsx`) que renderiza `/users` como USER e espera o redirecionamento ou o aviso de acesso negado, e como ADMIN e espera a lista: `yarn --cwd packages/frontend test --testPathPatterns=app/users`.

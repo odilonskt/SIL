@@ -1693,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "我的工单",
+    "subtitle": "提交工单并跟踪请求的处理状态",
+    "newTicket": "提交新工单",
+    "subject": "主题",
+    "subjectPlaceholder": "问题摘要",
+    "message": "内容",
+    "messagePlaceholder": "请详细描述发生了什么",
+    "submit": "提交工单",
+    "submitting": "提交中...",
+    "yourTickets": "你的工单",
+    "empty": "你还没有提交任何工单。",
+    "loginPrompt": "请<link>登录</link>后提交支持工单。",
+    "sendError": "提交失败",
+    "subjectRequired": "请填写主题",
+    "subjectTooLong": "主题过长",
+    "messageTooShort": "内容至少需要 {min} 个字符",
+    "messageTooLong": "内容过长",
+    "status": {
+      "OPEN": "已提交",
+      "IN_PROGRESS": "处理中",
+      "CLOSED": "已关闭"
+    }
+  },
   "SupportPage": {
     "heading": "我们能帮你什么？",
     "intro": "通过教程学习使用 SIL，查阅文档，或提交工单联系支持团队。",

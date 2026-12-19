@@ -1693,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "Meus chamados",
+    "subtitle": "Abra um chamado e acompanhe o status das suas solicitações",
+    "newTicket": "Abrir novo chamado",
+    "subject": "Assunto",
+    "subjectPlaceholder": "Resumo do seu problema",
+    "message": "Mensagem",
+    "messagePlaceholder": "Descreva com detalhes o que está acontecendo",
+    "submit": "Enviar chamado",
+    "submitting": "Enviando...",
+    "yourTickets": "Seus chamados",
+    "empty": "Você ainda não abriu nenhum chamado.",
+    "loginPrompt": "<link>Faça login</link> para abrir um chamado de suporte.",
+    "sendError": "Erro ao enviar sua solicitação",
+    "subjectRequired": "Assunto obrigatório",
+    "subjectTooLong": "Assunto muito longo",
+    "messageTooShort": "Mensagem deve ter pelo menos {min} caracteres",
+    "messageTooLong": "Mensagem muito longa",
+    "status": {
+      "OPEN": "Aberto",
+      "IN_PROGRESS": "Em andamento",
+      "CLOSED": "Fechado"
+    }
+  },
   "SupportPage": {
     "heading": "Como podemos ajudar?",
     "intro": "Aprenda a usar o SIL no tutorial, consulte a documentação ou fale com o suporte abrindo um chamado.",

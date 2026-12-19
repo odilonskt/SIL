@@ -1693,6 +1693,30 @@
       }
     }
   },
+  "HelpForm": {
+    "title": "My tickets",
+    "subtitle": "Open a ticket and follow the status of your requests",
+    "newTicket": "Open a new ticket",
+    "subject": "Subject",
+    "subjectPlaceholder": "Short summary of your issue",
+    "message": "Message",
+    "messagePlaceholder": "Describe in detail what is happening",
+    "submit": "Send ticket",
+    "submitting": "Sending...",
+    "yourTickets": "Your tickets",
+    "empty": "You haven't opened any tickets yet.",
+    "loginPrompt": "<link>Log in</link> to open a support ticket.",
+    "sendError": "Could not send your request",
+    "subjectRequired": "Subject is required",
+    "subjectTooLong": "Subject is too long",
+    "messageTooShort": "Message must have at least {min} characters",
+    "messageTooLong": "Message is too long",
+    "status": {
+      "OPEN": "Open",
+      "IN_PROGRESS": "In progress",
+      "CLOSED": "Closed"
+    }
+  },
   "SupportPage": {
     "heading": "How can we help?",
     "intro": "Learn to use SIL in the tutorial, read the documentation or contact support by opening a ticket.",
