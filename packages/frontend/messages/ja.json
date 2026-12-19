@@ -1737,7 +1737,14 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "利用状況分析のCookie",
+    "body": "ログインのために必須のCookieを使用しています。許可いただいた場合は、画面の使われ方（クリックやスクロール。テキストと入力欄は隠します）を知りSILを改善するため、Microsoft Clarityも使用します。設定は「プライバシーとCookie」からいつでも変更できます。詳しくは<link>プライバシーポリシー</link>をご覧ください。",
+    "accept": "利用状況の分析を許可",
+    "reject": "必須のみ"
+  },
   "AccountMenu": {
+    "privacy": "プライバシーとCookie",
     "language": "言語",
     "theme": "テーマ",
     "openProfile": "プロフィールを開く",

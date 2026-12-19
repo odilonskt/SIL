@@ -1737,7 +1737,14 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "使用分析 Cookie",
+    "body": "我们使用必要的 Cookie 来保证登录正常。经您允许，我们还会使用 Microsoft Clarity 了解页面的使用方式（点击和滚动，文字和输入框会被遮盖），以改进 SIL。您可以随时在“隐私与 Cookie”中更改。详情见<link>隐私政策</link>。",
+    "accept": "允许使用分析",
+    "reject": "仅必要"
+  },
   "AccountMenu": {
+    "privacy": "隐私与 Cookie",
     "language": "语言",
     "theme": "主题",
     "openProfile": "打开我的资料",

@@ -2,7 +2,9 @@
 
 import { ThemeProvider } from "next-themes";
 
+import { ClarityAnalytics } from "../components/analytics/clarity-analytics";
 import { AuthProvider } from "../components/auth/auth-provider";
+import { CookieConsent } from "../components/privacy/cookie-consent";
 
 export function Providers({
   children,
@@ -19,7 +21,11 @@ export function Providers({
       enableSystem
       disableTransitionOnChange
     >
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider>
+        {children}
+        <CookieConsent />
+        <ClarityAnalytics />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

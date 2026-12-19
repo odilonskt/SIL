@@ -270,6 +270,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-SEC-015 | Erro previsível não vira 500 | ausente | — | P1 | |
 | BR-SEC-016 | Timeout em toda chamada externa | ausente | `automation/publishers/publisher-errors.ts:40-46` | P1 | |
 | BR-SEC-017 | Monitoramento de IP e risco | ausente | `prisma/schema.prisma:836-907` | P3 | |
+| BR-SEC-018 | Análise de usabilidade (Clarity) só com consentimento | implementada | `components/analytics/clarity-analytics.tsx` | P1 | |
 
 ## Candidatas a OpenSpec
 

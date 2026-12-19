@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { localeCookieName } from "./i18n/config";
 import { localeFromCountry } from "./i18n/country-locale";
+import { getClarityProjectId } from "./lib/clarity";
 import { buildCsp } from "./lib/csp";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
@@ -29,6 +30,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const csp = buildCsp(nonce, {
     isDev: process.env.NODE_ENV === "development",
     apiOrigin: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001",
+    clarity: !!getClarityProjectId(),
   });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

@@ -39,12 +39,15 @@ const sections: LegalSection[] = [
     title: "5. Compartilhamento com terceiros",
     paragraphs: [
       "Compartilhamos dados apenas com provedores necessários à operação do serviço (ex.: processador de pagamentos, provedor de e-mail) e com marketplaces/canais que você mesmo autorizar a integrar, sempre por APIs oficiais. Não vendemos dados pessoais a terceiros.",
+      "Se você permitir a análise de uso, a Microsoft (Clarity) recebe os dados de navegação descritos na seção 6, conforme os termos dela.",
     ],
   },
   {
     title: "6. Cookies",
     paragraphs: [
       "Usamos cookies essenciais para manter você autenticado. Cookies não essenciais (ex.: preferências, analytics) só são ativados com seu consentimento, ajustável a qualquer momento.",
+      // Texto factual sobre a ferramenta em uso; a redação final é do dono com orientação jurídica (BR-SEC-018).
+      'Análise de uso (opcional): com sua permissão, usamos o Microsoft Clarity para entender como as telas do SIL são usadas (cliques, rolagem e movimentos, com textos e campos mascarados) e melhorar a usabilidade. O painel administrativo não é gravado. Os dados ficam disponíveis por até 30 dias para análise. Você pode aceitar, recusar ou mudar a escolha a qualquer momento em "Privacidade e cookies", no menu da sua conta.',
     ],
   },
   {

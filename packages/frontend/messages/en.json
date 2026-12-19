@@ -1737,7 +1737,14 @@
       }
     }
   },
+  "CookieConsent": {
+    "title": "Usage analytics cookies",
+    "body": "We use essential cookies so login works. With your permission, we also use Microsoft Clarity to see how our screens are used (clicks and scrolling, with text and fields masked) and improve SIL. You can change this anytime in Privacy and cookies. Learn more in our <link>Privacy Policy</link>.",
+    "accept": "Allow usage analytics",
+    "reject": "Essential only"
+  },
   "AccountMenu": {
+    "privacy": "Privacy and cookies",
     "language": "Language",
     "theme": "Theme",
     "openProfile": "Open my profile",
