@@ -142,7 +142,7 @@ export function CustomerAnalysisView({ customerId }: Readonly<{ customerId: stri
           <Skeleton className="h-48" />
           <Skeleton className="h-48" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-24" />
           ))}
@@ -250,7 +250,7 @@ export function CustomerAnalysisView({ customerId }: Readonly<{ customerId: stri
           </label>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <UsageCard
             label={ta("links")}
             value={usage.affiliateLinks.inPeriod}
