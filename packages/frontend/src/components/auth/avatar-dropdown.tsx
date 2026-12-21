@@ -67,9 +67,9 @@ export function AvatarDropdown(): React.JSX.Element | null {
       <DropdownMenuTrigger asChild>
         <button
           aria-label={`${getInitials(user.name)} ${t("userMenu")}`}
-          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="ms-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary transition-colors hover:border-primary/80">
+          <Avatar className="h-9 w-9 cursor-pointer border border-border transition-opacity hover:opacity-80">
             <AvatarImage src={avatarSrc} alt={user.name} className="object-cover" />
             <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
               {getInitials(user.name)}

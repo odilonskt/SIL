@@ -99,23 +99,28 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
       <SkipLink>{t("skipToContent")}</SkipLink>
       {sidebar ?? <AppSidebar />}
       <SidebarInset>
-        <header className="shrink-0 border-b border-border">
-          <div className="flex h-16 items-center justify-between gap-2 px-gutter sm:gap-4">
+        <header className="shrink-0 border-b border-border/60">
+          <div className="flex h-14 items-center justify-between gap-3 px-gutter sm:h-16 sm:gap-6">
             {/* min-w-0 + truncate: o título cede espaço em vez de empurrar o cabeçalho para fora da janela. */}
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-3">
               <SidebarTrigger />
               <h1
                 title={title}
-                className="truncate text-lg font-semibold tracking-tight text-foreground"
+                className="truncate text-base font-semibold tracking-tight sm:text-lg text-foreground"
               >
                 {title}
               </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              {searchForm("relative hidden items-center lg:flex", "w-72 ps-10")}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              {searchForm(
+                "relative me-2 hidden items-center lg:flex",
+                "w-64 border-transparent bg-muted/50 ps-10 shadow-none xl:w-72"
+              )}
 
-              <LanguageSwitcher />
+              <div className="hidden sm:block">
+                <LanguageSwitcher />
+              </div>
               <ThemeToggleButton />
 
               <Link
@@ -140,7 +145,10 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
           </div>
 
           {/* Abaixo de lg a busca vira uma segunda linha, em vez de sumir (com a barra lateral aberta, a 768 px não cabe inline). */}
-          {searchForm("relative flex items-center px-gutter pb-3 lg:hidden", "ps-10")}
+          {searchForm(
+            "relative flex items-center px-gutter pb-3 lg:hidden",
+            "border-transparent bg-muted/50 ps-10 shadow-none"
+          )}
         </header>
 
         <main
