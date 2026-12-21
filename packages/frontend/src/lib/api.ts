@@ -89,9 +89,16 @@ const api = axios.create({
 
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
-      window.location.href = "/login";
+      // Um 401 solto de um widget não prova sessão expirada: só expulsa se /auth/me também negar.
+      const sessionAlive = await api.get("/auth/me").then(
+        () => true,
+        (meError: AxiosError) => meError.response?.status !== 401
+      );
+      if (!sessionAlive && window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(error);
   }
