@@ -172,10 +172,6 @@ export function AvatarDropdown(): React.JSX.Element | null {
 
   const inAdmin = pathname?.startsWith("/admin") ?? false;
 
-  const avatarSrc = user.profile?.imageUrl
-    ? getAvatarUrl(user.profile.imageUrl)
-    : getDefaultAvatar(user.id);
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -205,7 +201,7 @@ export function AvatarDropdown(): React.JSX.Element | null {
           </Link>
         </DropdownMenuLabel>
 
-        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuSeparator />
 
         <MenuLink href="/profile" icon={User} label={t("profile")} />
         <MenuLink href="/notifications" icon={Bell} label={t("notifications")} />

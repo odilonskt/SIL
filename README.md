@@ -94,6 +94,12 @@ flowchart LR
 | Ajuda | Tutorial `/docs/tutorial`, Documentação `/docs`, Suporte `/support` (chamados) e chat com IA no painel |
 | Administração | `/admin` (usuários, clientes, produtos, bots, modelos de bot, cupons, monitoramento, suporte) e `/staff` |
 
+Páginas públicas, em modo escuro:
+
+| Página inicial | Entrar | Cadastro |
+|---|---|---|
+| ![Página inicial do SIL](docs/images/home.png) | ![Tela de login](docs/images/login.png) | ![Tela de cadastro](docs/images/cadastro.png) |
+
 ## Quem fez o quê (projeto final da Especialização em IA para Devs — PdA)
 
 | Pessoa | Papel | Principais entregas |
