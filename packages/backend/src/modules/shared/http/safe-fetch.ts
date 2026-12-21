@@ -68,7 +68,11 @@ function limitBytes(maxBytes: number): Transform {
   return new Transform({
     transform(chunk: Buffer, _encoding, done) {
       received += chunk.length;
-      done(received > maxBytes ? new ResponseTooLargeError() : null, chunk);
+      if (received > maxBytes) {
+        done(new ResponseTooLargeError());
+        return;
+      }
+      done(null, chunk);
     },
   });
 }
@@ -105,6 +109,7 @@ export async function nodeHttpsFetch(input: URL, init: SafeFetchInit = {}): Prom
     return Promise.reject(new TypeError('Corpo de requisição não suportado'));
   }
 
+  const startedAt = Date.now();
   return new Promise<Response>((resolve, reject) => {
     let blocked: Error | undefined;
     const lookup: LookupFunction = (hostname, options, callback) =>
@@ -135,6 +140,12 @@ export async function nodeHttpsFetch(input: URL, init: SafeFetchInit = {}): Prom
       },
       (res) => {
         const status = res.statusCode ?? 502;
+        // `new Response` lança RangeError fora de 200-599; dentro deste callback isso derrubaria o processo.
+        if (status < 200 || status > 599) {
+          res.resume();
+          reject(new Error(`Status HTTP inválido do servidor: ${status}`));
+          return;
+        }
         const responseHeaders = new Headers();
         for (const [name, value] of Object.entries(res.headers)) {
           for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
@@ -158,7 +169,8 @@ export async function nodeHttpsFetch(input: URL, init: SafeFetchInit = {}): Prom
         if (init.deadlineMs !== undefined) {
           const timer = setTimeout(
             () => req.destroy(new Error('Tempo limite da resposta excedido')),
-            init.deadlineMs,
+            // Prazo absoluto desde o início do pedido: o tempo até os cabeçalhos já conta.
+            Math.max(0, init.deadlineMs - (Date.now() - startedAt)),
           );
           (timer as unknown as { unref?: () => void }).unref?.();
           limited.once('close', () => clearTimeout(timer));

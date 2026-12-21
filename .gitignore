@@ -10,6 +10,8 @@ dist/
 .env.production
 .env.staging
 *.log
+# Dump local do Redis (redis-server grava dump.rdb na pasta onde foi iniciado; pode ter sessões e filas)
+dump.rdb
 .DS_Store
 .vscode/
 .nx/cache
@@ -33,3 +35,11 @@ tasks/evidence/
 .claude/reports/
 .wizard-aws.state
 pentest-out/
+
+# saída do teste de navegador (scripts/e2e-navegador.mjs)
+scripts/.e2e-shots/
+scripts/.e2e-results.json
+
+# Armazenamento privado do canvas (CANVAS_UPLOAD_DIR)
+/storage
+/packages/backend/storage

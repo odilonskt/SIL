@@ -547,4 +547,77 @@ describe('PaymentsService webhook da Stripe', () => {
       });
     });
   });
+
+  describe('reconciliação (sessão paga na Stripe, webhooks perdidos)', () => {
+    const reconcile = (
+      reconciled: NormalizedPaymentEvent | null,
+      ref: { id: string; externalReference: string } = {
+        id: PAYMENT_ID,
+        externalReference: SESSION,
+      },
+    ) => {
+      ctx.stripeProvider.retrieveCheckoutEvent.mockResolvedValue(reconciled);
+      return ctx.service.reconcileStripePayment(ref);
+    };
+    const synthetic = (o: Partial<NormalizedPaymentEvent> = {}) =>
+      event({ externalEventId: `reconcile:${SESSION}`, ...o });
+
+    it('sessão paga: confirma pelo caminho do webhook e ativa o plano', async () => {
+      db.add({ expiresAt: new Date('2026-11-10T12:30:00Z') });
+
+      await expect(reconcile(synthetic())).resolves.toBe(true);
+
+      expect(db.get()?.status).toBe('CONFIRMED');
+      expect(ctx.prisma.subscription.upsert).toHaveBeenCalledTimes(1);
+      expect(ctx.getEvent('stripe', `reconcile:${SESSION}`)).toMatchObject({ status: 'PROCESSED' });
+    });
+
+    it('reexecução e depois o webhook real tardio: sem segunda ativação', async () => {
+      db.add({});
+      await reconcile(synthetic());
+      await reconcile(synthetic());
+      await deliver(event());
+
+      expect(ctx.prisma.subscription.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('valor divergente na sessão: não ativa, FAILED e PAYMENT_AMOUNT_MISMATCH', async () => {
+      db.add({});
+
+      await reconcile(synthetic({ amountInMinor: 1 }));
+
+      expect(ctx.prisma.subscription.upsert).not.toHaveBeenCalled();
+      expect(db.get()?.status).toBe('FAILED');
+      expect(db.audits.map((a) => a.action)).toContain('PAYMENT_AMOUNT_MISMATCH');
+    });
+
+    it('sessão ainda não paga: devolve false e não toca o Payment', async () => {
+      db.add({});
+
+      await expect(reconcile(null)).resolves.toBe(false);
+
+      expect(db.get()?.status).toBe('PENDING');
+      expect(ctx.prisma.subscription.upsert).not.toHaveBeenCalled();
+    });
+
+    it('sessão que aponta para outro Payment: ignorada', async () => {
+      db.add({});
+
+      await expect(
+        reconcile(synthetic({ paymentId: '99999999-9999-4999-8999-999999999999' })),
+      ).resolves.toBe(false);
+
+      expect(ctx.prisma.subscription.upsert).not.toHaveBeenCalled();
+    });
+
+    it('erro da Stripe propaga (quem chama deixa PENDING)', async () => {
+      db.add({});
+      ctx.stripeProvider.retrieveCheckoutEvent.mockRejectedValue(new Error('stripe down'));
+
+      await expect(
+        ctx.service.reconcileStripePayment({ id: PAYMENT_ID, externalReference: SESSION }),
+      ).rejects.toThrow('stripe down');
+      expect(db.get()?.status).toBe('PENDING');
+    });
+  });
 });

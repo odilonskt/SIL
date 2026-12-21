@@ -41,6 +41,8 @@ const FAKE_BOT_TOKEN_MARK = 'E2E_FAKE_TOKEN';
 
 Object.assign(process.env, {
   NODE_ENV: 'test',
+  // O cenário 1 mede a conta nova sem pagamento: sem o teste grátis do cadastro (BR-PAY-022).
+  SIGNUP_TRIAL_DAYS: '0',
   DATABASE_URL: 'postgresql://e2e:e2e_local_only@127.0.0.1:55432/sil_e2e',
   REDIS_URL: 'redis://127.0.0.1:56379',
   JWT_SECRET,

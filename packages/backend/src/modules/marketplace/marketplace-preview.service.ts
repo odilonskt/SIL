@@ -1,4 +1,10 @@
-import { HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  HttpException,
+  Injectable,
+  Logger,
+  NotImplementedException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Marketplace } from '../../../generated/prisma/client';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { ProductData } from './interfaces/marketplace-provider.interface';
@@ -26,7 +32,8 @@ export class MarketplacePreviewService {
     private readonly scanner: ProductPageScannerService,
   ) {}
 
-  async preview(userId: string, marketplace: Marketplace, productUrl: string) {
+  async preview(userId: string, chosen: Marketplace | undefined, productUrl: string) {
+    const marketplace = this.registry.marketplaceFor(productUrl, chosen);
     await this.planAccess.assertCanPreviewMarketplace(userId);
 
     const key = previewCacheKey(marketplace, productUrl);
@@ -101,7 +108,13 @@ export class MarketplacePreviewService {
    * falha de rede e 5xx viram um 503 amigável: sem corpo bruto, stack nem credencial do provedor.
    */
   private toClientError(marketplace: Marketplace, error: unknown): HttpException {
-    if (error instanceof HttpException && error.getStatus() < 500) {
+    // 501 (loja sem prévia) e 503 (ex.: ML sem token) lançados pelo provider são mensagens nossas.
+    if (
+      error instanceof HttpException &&
+      (error.getStatus() < 500 ||
+        error instanceof NotImplementedException ||
+        error instanceof ServiceUnavailableException)
+    ) {
       return error;
     }
     const name = error instanceof Error ? error.name : 'unknown';

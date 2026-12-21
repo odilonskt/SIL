@@ -81,6 +81,9 @@ export function LoginForm() {
     if (searchParams.get("verify") === "1") {
       setNotice(t("login.verifyNotice"));
     }
+    if (searchParams.get("link") === "1") {
+      setNotice(t("login.linkNotice"));
+    }
     if (searchParams.get("error") === "oauth_unavailable") {
       // Mensagem genérica de propósito: não revela se já existe conta com
       // esse e-mail nem por que o vínculo foi recusado.

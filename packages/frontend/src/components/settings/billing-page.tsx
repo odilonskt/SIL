@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
@@ -20,7 +20,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
@@ -28,19 +27,14 @@ import { getApiErrorMessage } from "@/lib/errors";
 import { parsePlanTier } from "@/lib/plan-tier";
 import { safeExternalRedirect } from "@/lib/safe-redirect";
 
+import { PlansSection } from "./plans-section";
 import {
-  BILLING_CYCLE_LABEL,
   PAYMENT_BADGE,
   PAYMENT_STATUS_LABEL,
-  PLAN_TIER_LABEL,
   SUBSCRIPTION_STATUS_LABEL,
   type MySubscriptionResponse,
   type Plan,
 } from "./types";
-
-function formatCentsToBRL(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
-}
 
 function formatAmountToBRL(amount: number): string {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
@@ -59,6 +53,23 @@ function getPlanButtonLabel(
   }
   return "Assinar";
 }
+
+// Depois do redirect do checkout o webhook pode chegar alguns segundos depois: consulta o plano a cada 2 s, até 30 s.
+const CONFIRM_POLL_INTERVAL_MS = 2000;
+const CONFIRM_POLL_MAX_ATTEMPTS = 15;
+
+type Confirmation = "idle" | "polling" | "confirmed" | "timeout";
+
+/** O pagamento mais recente já foi confirmado pelo servidor e a assinatura está ativa. */
+function isPaymentConfirmed(data: MySubscriptionResponse | null): boolean {
+  return data?.payments[0]?.status === "CONFIRMED" && data.subscription?.status === "ACTIVE";
+}
+
+const CONFIRMATION_MESSAGE: Record<Exclude<Confirmation, "idle">, string> = {
+  polling: "Estamos confirmando seu pagamento. Isso leva só alguns segundos...",
+  confirmed: "Pagamento confirmado! Seu plano foi atualizado.",
+  timeout: "Estamos confirmando seu pagamento, atualize em instantes.",
+};
 
 const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
   success: {
@@ -80,6 +91,8 @@ export function BillingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkingOutPlanId, setCheckingOutPlanId] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation>("idle");
+  const pollStarted = useRef(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -104,6 +117,54 @@ export function BillingPage() {
     }
   }, [user, load]);
 
+  // `?status=success`: acompanha a confirmação sem recarregar a tela (nada de skeleton a cada consulta).
+  useEffect(() => {
+    if (checkoutStatus !== "success" || !user || isLoading || pollStarted.current) {
+      return;
+    }
+    if (error) {
+      return;
+    }
+    pollStarted.current = true;
+    if (isPaymentConfirmed(data)) {
+      return;
+    }
+    let attempts = 0;
+    let inFlight = false;
+    const timer = setInterval(() => {
+      if (inFlight) {
+        return;
+      }
+      attempts += 1;
+      inFlight = true;
+      api
+        .get<MySubscriptionResponse>("/payments/me")
+        .then((res) => {
+          if (isPaymentConfirmed(res.data)) {
+            setData(res.data);
+            setConfirmation("confirmed");
+            clearInterval(timer);
+          }
+        })
+        .catch(() => {
+          // Falha de rede numa consulta: tenta de novo no próximo ciclo.
+        })
+        .finally(() => {
+          inFlight = false;
+          if (attempts >= CONFIRM_POLL_MAX_ATTEMPTS) {
+            clearInterval(timer);
+            setConfirmation((current) => (current === "confirmed" ? current : "timeout"));
+          }
+        });
+    }, CONFIRM_POLL_INTERVAL_MS);
+    return () => {
+      clearInterval(timer);
+      pollStarted.current = false;
+    };
+    // `data` é lido só no início: refazer o efeito a cada resposta reiniciaria o ciclo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutStatus, user, isLoading, error]);
+
   const handleSubscribe = async (planId: string) => {
     setCheckingOutPlanId(planId);
     setError("");
@@ -127,6 +188,13 @@ export function BillingPage() {
   }
 
   const currentPlanId = data?.subscription?.plan.id;
+  // "idle" em `?status=success` já é "consultando": nada de setState síncrono no efeito.
+  let shownConfirmation: Exclude<Confirmation, "idle"> = "polling";
+  if (confirmation !== "idle") {
+    shownConfirmation = confirmation;
+  } else if (isPaymentConfirmed(data)) {
+    shownConfirmation = "confirmed";
+  }
   const statusMessage = checkoutStatus ? CHECKOUT_STATUS_MESSAGE[checkoutStatus] : null;
 
   return (
@@ -150,10 +218,20 @@ export function BillingPage() {
         Seu plano atual, upgrade e histórico de pagamentos
       </p>
 
-      {statusMessage && (
+      {statusMessage && checkoutStatus !== "success" && (
         <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>
           <AlertDescription>{statusMessage.text}</AlertDescription>
         </Alert>
+      )}
+
+      {checkoutStatus === "success" && (
+        <div role="status" aria-live="polite" className="mt-6">
+          {!isLoading && (
+            <Alert>
+              <AlertDescription>{CONFIRMATION_MESSAGE[shownConfirmation]}</AlertDescription>
+            </Alert>
+          )}
+        </div>
       )}
 
       {error && (
@@ -187,7 +265,7 @@ export function BillingPage() {
                     </div>
                     {data.subscription.expiresAt && (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Válido até{" "}
+                        {data.subscription.trial ? "Teste grátis até" : "Válido até"}{" "}
                         {new Date(data.subscription.expiresAt).toLocaleDateString("pt-BR")}
                       </p>
                     )}
@@ -209,55 +287,16 @@ export function BillingPage() {
               {plans.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum plano disponível no momento.</p>
               ) : (
-                <ul className="grid gap-4 sm:grid-cols-2">
-                  {plans.map((plan) => (
-                    <li
-                      key={plan.id}
-                      className={`rounded-lg border p-4 ${plan.tier === chosenTier ? "border-primary" : "border-border"}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium">
-                          {PLAN_TIER_LABEL[plan.tier]}
-                          {plan.tier === chosenTier && " (plano escolhido)"}
-                        </span>
-                        <Badge variant="secondary">{BILLING_CYCLE_LABEL[plan.billingCycle]}</Badge>
-                      </div>
-                      <p className="mt-2 text-2xl font-bold">
-                        {formatCentsToBRL(plan.priceInCents)}
-                      </p>
-                      <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                        <li>
-                          {plan.maxAffiliateLinksPerMonth
-                            ? `${plan.maxAffiliateLinksPerMonth} links de afiliado/mês`
-                            : "Links de afiliado ilimitados"}
-                        </li>
-                        <li>{plan.apiEnabled ? "Acesso à API" : "Sem acesso à API"}</li>
-                        {plan.apiEnabled && (
-                          <li>
-                            {plan.maxPublicationsPerMonth
-                              ? `${plan.maxPublicationsPerMonth} publicações de automação/mês`
-                              : "Publicações de automação ilimitadas"}
-                          </li>
-                        )}
-                        <li>
-                          {plan.maxTeamMembers > 1
-                            ? `Até ${plan.maxTeamMembers} membros de equipe`
-                            : "1 usuário"}
-                        </li>
-                      </ul>
-                      <Button
-                        className="mt-4 w-full"
-                        variant={currentPlanId === plan.id ? "outline" : "default"}
-                        disabled={currentPlanId === plan.id || checkingOutPlanId === plan.id}
-                        onClick={() => {
-                          void handleSubscribe(plan.id);
-                        }}
-                      >
-                        {getPlanButtonLabel(plan.id, currentPlanId, checkingOutPlanId)}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+                <PlansSection
+                  plans={plans}
+                  currentPlanId={currentPlanId}
+                  checkingOutPlanId={checkingOutPlanId}
+                  chosenTier={chosenTier}
+                  getButtonLabel={(id) => getPlanButtonLabel(id, currentPlanId, checkingOutPlanId)}
+                  onSubscribe={(id) => {
+                    void handleSubscribe(id);
+                  }}
+                />
               )}
             </CardContent>
           </Card>

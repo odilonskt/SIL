@@ -46,6 +46,7 @@ model User {
   campaigns                 Campaign[]
   botTemplates              BotTemplate[]
   passwordResetTokens       PasswordResetToken[]
+  oauthLinkTokens           OAuthLinkToken[]
   notifications             Notification[]
   requestLogs               RequestLog[]
   ipSessions                UserIpSession[]
@@ -61,6 +62,8 @@ model User {
   twoFactorEnabled          Boolean                    @default(false)
   twoFactorBackupCodes      TwoFactorBackupCode[]
   aiGenerations             AiGeneration[]
+  chatUsages                ChatUsage[]
+  canvasAiSuggestionUsages  CanvasAiSuggestionUsage[]
   channelLists              ChannelList[]
   publicationPackCredits    PublicationPackCredit[]
   marketplacePreviewUsages  MarketplacePreviewUsage[]
@@ -68,16 +71,22 @@ model User {
   channelPerformanceDailies ChannelPerformanceDaily[]
   zapiConsent               ZapiConsent?
   offerMonitors             OfferMonitor[]
+  canvasDesigns             CanvasDesign[]
+  canvasUploads             CanvasUpload[]
+  chatConversations         ChatConversation[]
+  chatMessages              ChatMessage[]
+  chatPendingActions        ChatPendingAction[]
+  canvasExports             CanvasExport[]
 }
 
 // Uso de IA por usuário: base da cota mensal (cached=false) e do limite por
 // minuto (todas as linhas). Sem prompt nem texto gerado: só quem, quando, produto.
 model AiGeneration {
-  id        String   @id @default(uuid())
-  userId    String
-  productId String?
+  id           String          @id @default(uuid())
+  userId       String
+  productId    String?
   // true = servido do cache: não gasta cota mensal, conta no limite por minuto.
-  cached    Boolean  @default(false)
+  cached       Boolean         @default(false)
   // Colunas de uso/auditoria (change gerar-copy-ia-por-canal-e-idioma):
   // tokens de entrada/saida reportados pelo provedor, canal pedido e
   // resultado final da geracao. Aditivas: nunca mudam a logica de cota em
@@ -87,10 +96,22 @@ model AiGeneration {
   channel      SocialPlatform?
   // ex.: "success", "validation_failed", "provider_error".
   result       String?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// Uso agregável de IA para o painel de custo do admin (#940): só modelo e tokens,
+// sem texto de prompt e sem userId (nada pessoal). Uma linha por chamada OK ao provedor.
+model AiUsage {
+  id           String   @id @default(uuid())
+  model        String
+  promptTokens Int
+  outputTokens Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // Uso de POST /marketplace/preview por usuário (#79, #209): cada chamada consome as
@@ -394,28 +415,28 @@ model ChannelPerformanceDaily {
 }
 
 model Subscription {
-  id        String             @id @default(uuid())
-  userId    String             @unique
-  planId    String
-  status    SubscriptionStatus @default(INACTIVE)
-  startedAt DateTime?
-  expiresAt DateTime?
+  id                     String             @id @default(uuid())
+  userId                 String             @unique
+  planId                 String
+  status                 SubscriptionStatus @default(INACTIVE)
+  startedAt              DateTime?
+  expiresAt              DateTime?
   // Período corrente (#101). Hoje espelha o último pagamento aprovado: início = fim do período anterior quando o
   // mesmo plano é renovado antes de vencer, senão o instante do pagamento; fim = `expiresAt`. `isSubscriptionValid`
   // continua olhando só `status` e `expiresAt`.
-  currentPeriodStart DateTime?
-  currentPeriodEnd   DateTime?
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
   // Provedor que cobrou por último ('mercadopago', 'stripe') e, quando a cobrança for recorrente no provedor, o id
   // da assinatura lá. Nulo enquanto toda cobrança for um pagamento único.
   provider               String?
   externalSubscriptionId String?
   // Reservados para cancelamento (#102): hoje nada os grava.
-  cancelAtPeriodEnd Boolean   @default(false)
-  canceledAt        DateTime?
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan      Plan               @relation(fields: [planId], references: [id])
+  cancelAtPeriodEnd      Boolean            @default(false)
+  canceledAt             DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                   Plan               @relation(fields: [planId], references: [id])
 
   @@unique([provider, externalSubscriptionId])
   @@index([planId])
@@ -425,69 +446,101 @@ model Subscription {
 // que passa da cota mensal do plano, do pacote que vence primeiro. `paymentId` (sem FK, como Payment.planId) faz o
 // crédito ser idempotente: um pagamento credita uma vez só. Pacote vencido (`expiresAt`) não é usado.
 model PublicationPackCredit {
-  id        String   @id @default(uuid())
-  userId    String
-  quantity  Int
-  remaining Int
+  id              String   @id @default(uuid())
+  userId          String
+  quantity        Int
+  remaining       Int
   // Saldo que o estorno/disputa zerou, guardado para a disputa ganha devolver só ele (nunca o que já foi gasto).
-  revokedQuantity Int @default(0)
-  expiresAt DateTime
-  paymentId String?  @unique
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revokedQuantity Int      @default(0)
+  expiresAt       DateTime
+  paymentId       String?  @unique
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
 }
 
+// Uso do chat por usuário: cada linha = 1 mensagem enviada, base da cota mensal do plano. Tabela própria (não conta
+// ChatMessage): a retenção BR-CHAT-012 apaga mensagens e zeraria a cota. Sem texto: só quem e quando (LGPD).
+model ChatUsage {
+  id        String   @id @default(uuid())
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Uso das sugestões de IA do canvas: cada linha = 1 sugestão, cota mensal separada da IA de texto (AiGeneration).
+// Sem prompt nem resultado: só contagem.
+model CanvasAiSuggestionUsage {
+  id        String   @id @default(uuid())
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
 model Plan {
-  id                        String         @id @default(uuid())
-  tier                      PlanTier
-  billingCycle              BillingCycle
-  name                      String
-  priceInCents              Int
-  maxAffiliateLinksPerMonth Int?
+  id                             String           @id @default(uuid())
+  tier                           PlanTier
+  billingCycle                   BillingCycle
+  name                           String
+  priceInCents                   Int
+  maxAffiliateLinksPerMonth      Int?
   // Nulo = ilimitado, mesmo padrão de maxAffiliateLinksPerMonth.
-  maxContentTemplates       Int?
-  maxChannelSignatures      Int?
+  maxContentTemplates            Int?
+  maxChannelSignatures           Int?
   // Tetos do composer rápido (#206): listas por usuário e conexões por lista. Nulo = ilimitado.
-  maxChannelLists           Int?
-  maxChannelListItems       Int?
+  maxChannelLists                Int?
+  maxChannelListItems            Int?
   // Grupos/canais (SocialConnection) que o usuário pode ter conectados, de qualquer plataforma. Nulo = ilimitado;
   // 0 = o plano não conecta nenhum (FREE e Iniciante não têm automação). Conta todas as conexões, ativas ou não.
-  maxSocialConnections      Int?
+  maxSocialConnections           Int?
   // Ritmo por canal (#478): posts por canal em 24h e intervalo mínimo entre posts no mesmo canal. Nulo = sem teto
   // diário / vale o padrão do ambiente (COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES). O dono define os valores por plano.
-  maxPostsPerChannelPerDay  Int?
-  minChannelIntervalMinutes Int?
+  maxPostsPerChannelPerDay       Int?
+  minChannelIntervalMinutes      Int?
   // Envios por dia que o plano permite pela Z-API (WhatsApp em grupos), somando todas as instâncias do usuário.
   // 0 = o plano não usa Z-API (403). Int, não Int?: nulo viraria "sem teto" num canal com risco de banimento.
-  maxZapiSendsPerDay        Int            @default(0)
+  maxZapiSendsPerDay             Int              @default(0)
   // Bots prontos ativos (#578): campanhas com botTemplateId em ACTIVE ou DRAFT. 0 = nenhum; o dono define por plano.
-  maxActiveBots             Int            @default(0)
+  maxActiveBots                  Int              @default(0)
   // Monitor de ofertas (change add-offer-monitor): quantos monitores e quantas fontes por monitor o plano permite.
   // 0 = o plano não inclui (403). O dono define os valores depois; a migration não libera nada.
-  maxMonitors               Int            @default(0)
-  maxMonitorSources         Int            @default(0)
-  apiEnabled                Boolean        @default(false)
-  automaticModeEnabled      Boolean        @default(false)
-  maxApiRequestsPerMonth    Int?
-  maxPublicationsPerMonth   Int?
-  maxTeamMembers            Int            @default(1)
+  maxMonitors                    Int              @default(0)
+  maxMonitorSources              Int              @default(0)
+  // Bot próprio (BR-CHAN-020): o padrão é o bot da plataforma; token/webhook do próprio usuário só com esta flag.
+  // Padrão false e a migration não libera nada: qual plano recebe é decisão do dono.
+  allowOwnBot                    Boolean          @default(false)
+  // Designs salvos no editor de canvas (#864, épico #680). Nulo = ilimitado (mesmo padrão de maxContentTemplates);
+  // o dono define o teto por plano depois, então a migration não limita nem libera nada.
+  maxCanvasDesigns               Int?
+  // Cotas mensais (mês de calendário, como a IA de texto). Nulo = ilimitado; 0 = o plano não inclui.
+  // Chat: mensagens por mês (ChatUsage). Canvas: sugestões de IA por mês (CanvasAiSuggestionUsage), separadas da IA de texto.
+  maxChatMessagesPerMonth        Int?
+  maxCanvasAiSuggestionsPerMonth Int?
+  apiEnabled                     Boolean          @default(false)
+  automaticModeEnabled           Boolean          @default(false)
+  maxApiRequestsPerMonth         Int?
+  maxPublicationsPerMonth        Int?
+  maxTeamMembers                 Int              @default(1)
   // Cota mensal de gerações de texto por IA (chave da plataforma). Int, não Int?:
   // null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
-  maxAiGenerationsPerMonth  Int            @default(30)
+  maxAiGenerationsPerMonth       Int              @default(30)
   // Cota mensal de previews de marketplace (credenciais da plataforma). 0 = plano sem direito (403);
   // Int, não Int?: null viraria "ilimitado" nos planos existentes. Valores reais vêm do seed.
-  maxMarketplacePreviewsPerMonth Int         @default(30)
+  maxMarketplacePreviewsPerMonth Int              @default(30)
   // Plataformas de divulgação liberadas pelo plano (#307, Fase 2). O padrão libera todas: hoje nenhum plano restringe
   // canal, então a coluna nova não muda o comportamento de ninguém. Quais plataformas cada plano restringe é decisão
   // comercial em aberto. Ao acrescentar um valor em SocialPlatform, acrescentar também aqui (e numa migration nova,
   // para os planos existentes); o spec de plan-access confere os dois.
-  enabledPlatforms          SocialPlatform[] @default([TELEGRAM, DISCORD, WHATSAPP, INSTAGRAM, SAAS_FEED, X, TIKTOK_SHOP, POSTIZ, WECHAT, WEIBO, VK, LINE, NOTION])
-  isActive                  Boolean        @default(true)
-  createdAt                 DateTime       @default(now())
-  subscriptions             Subscription[]
-  prices                    PlanPrice[]
+  enabledPlatforms               SocialPlatform[] @default([TELEGRAM, DISCORD, WHATSAPP, INSTAGRAM, SAAS_FEED, X, TIKTOK_SHOP, POSTIZ, WECHAT, WEIBO, VK, LINE, NOTION])
+  isActive                       Boolean          @default(true)
+  createdAt                      DateTime         @default(now())
+  subscriptions                  Subscription[]
+  prices                         PlanPrice[]
 
   @@unique([tier, billingCycle])
 }
@@ -498,52 +551,52 @@ enum PaymentKind {
 }
 
 model Payment {
-  id                 String              @id @default(uuid())
+  id                      String              @id @default(uuid())
   // Opcional de propósito: registro financeiro precisa sobreviver à exclusão
   // da conta (retenção legal/fiscal) — perde só o vínculo com a pessoa,
   // nunca a linha em si (ver onDelete: SetNull abaixo).
-  userId             String?
-  provider           String
+  userId                  String?
+  provider                String
   // Muda de significado ao longo da vida da linha: nasce "pending:<id>" no checkout
   // e passa a ser o id do pagamento no provedor na confirmação. NÃO é o número da
   // transação exibido ao usuário — para isso use `id`, que nunca muda.
-  externalReference  String              @unique
-  amount             Float
-  status             PaymentStatus       @default(PENDING)
+  externalReference       String              @unique
+  amount                  Float
+  status                  PaymentStatus       @default(PENDING)
   // IP de origem do checkout (req.ip, já resolvido por TRUST_PROXY_HOPS). Vem do
   // usuário no checkout; nunca do webhook (que vem do servidor do provedor).
-  ipAddress          String?
-  createdAt          DateTime            @default(now())
+  ipAddress               String?
+  createdAt               DateTime            @default(now())
   // Instante da confirmação (webhook approved). A ordem entre pagamentos do mesmo usuário na revogação por
   // reembolso usa este campo, não `createdAt` (que é o do checkout). Null em linhas anteriores: cai no createdAt.
-  confirmedAt        DateTime?
+  confirmedAt             DateTime?
   // ISO 4217 minúsculo ("brl", "usd"...). Nulo só em linhas anteriores ao backfill (a migration grava "brl").
-  currency           String?
+  currency                String?
   // Valor exato na menor unidade da moeda (centavos; JPY = ienes). `amount` (Float) fica por compatibilidade
   // com telas antigas e deixa de ser a fonte de verdade.
-  amountInMinor      Int
+  amountInMinor           Int
   // Fim do prazo do checkout (Stripe). Nulo só em linhas antigas (Mercado Pago, removido). PENDING vencido vira EXPIRED (job expire-pending).
-  expiresAt          DateTime?
+  expiresAt               DateTime?
   // payment_intent da Stripe, guardado na confirmação para casar charge.refunded e charge.dispute.* (que não
   // trazem a Checkout Session).
   providerPaymentIntentId String?
   // Plano que o checkout vendeu. Estorno/disputa da Stripe (que não trazem a sessão) e a restauração após
   // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
   // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
-  planId             String?
+  planId                  String?
   // Período de acesso que este pagamento comprou (#101). Nulo em pagamento de pacote e em linhas anteriores.
-  periodStart        DateTime?
-  periodEnd          DateTime?
+  periodStart             DateTime?
+  periodEnd               DateTime?
   // Tipo da venda (#557). PLAN = assinatura (o que toda linha anterior é); PUBLICATION_PACK = pacote de posts extras,
   // que credita saldo em PublicationPackCredit e nunca mexe em assinatura, plano nem indicação.
-  kind               PaymentKind         @default(PLAN)
+  kind                    PaymentKind         @default(PLAN)
   // Posts do pacote, fixados pelo SERVIDOR no checkout (nunca vêm do cliente nem do webhook). Nulo em pagamento de plano.
-  packQuantity       Int?
+  packQuantity            Int?
   // Oferta de pacote escolhida na compra (id de `payments/utils/publication-pack-offer.ts`); define a validade do
   // saldo no webhook. Gravada pelo servidor; nulo em pagamento de plano.
-  packOfferId        String?
-  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
-  referralConversion ReferralConversion?
+  packOfferId             String?
+  user                    User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  referralConversion      ReferralConversion?
 
   @@index([userId])
   @@index([status, expiresAt])
@@ -701,6 +754,78 @@ model StatusIncident {
   @@index([createdAt])
 }
 
+// Formatos do canvas (#864). Iguais a CANVAS_FORMAT_NAMES em modules/canvas/canvas.constants.ts.
+enum CanvasFormat {
+  feed
+  stories
+  status
+}
+
+// Design salvo do editor de canvas (#864, épico #680). `document` é o documento versionado e validado pelo
+// backend (canvas.constants.ts, até 256 KB). `thumbnailKey` é a chave do objeto da miniatura: nenhum fluxo grava ainda.
+model CanvasDesign {
+  id           String       @id @default(uuid())
+  userId       String
+  name         String
+  format       CanvasFormat
+  document     Json
+  isTemplate   Boolean      @default(false)
+  thumbnailKey String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exports      CanvasExport[]
+
+  @@index([userId, updatedAt])
+}
+
+// Imagem enviada ao editor de canvas (#866, épico #680). O arquivo fica no CanvasStorage sob `storageKey`
+// (<uuid>.<ext>, nunca o nome original). `rightsConfirmedAt` registra quando o usuário declarou ter direito de uso.
+// Exclusão é física (sem deletedAt); a FK em cascata apaga as linhas, não os arquivos.
+model CanvasUpload {
+  id                String   @id @default(uuid())
+  userId            String
+  storageKey        String   @unique
+  mimeType          String
+  sizeBytes         Int
+  width             Int
+  height            Int
+  rightsConfirmedAt DateTime
+  createdAt         DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Pedido de exportação de uma arte em PNG (#872, épico #680, BR-CANV-013). O PNG fica no CanvasStorage sob
+// `storageKey` (<uuid>.png) e vale até `expiresAt`; depois o pedido vira EXPIRED e o arquivo é apagado.
+// `errorCode` é um código fixo (nunca a mensagem do erro). A FK em cascata apaga as linhas, não os arquivos.
+enum CanvasExportStatus {
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+  EXPIRED
+}
+
+model CanvasExport {
+  id         String             @id @default(uuid())
+  userId     String
+  designId   String
+  status     CanvasExportStatus @default(QUEUED)
+  storageKey String?            @unique
+  sizeBytes  Int?
+  errorCode  String?
+  expiresAt  DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  design     CanvasDesign       @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([designId, status])
+}
+
 model ApiKey {
   id            String             @id @default(uuid())
   userId        String
@@ -755,14 +880,16 @@ model ContentTemplate {
 // nulo continuam permitidas), e o mesmo vale pra `@@unique([userId, platform])`
 // — não precisa de índice parcial pra isso (checado: #tasks.md 1.1).
 model ChannelSignature {
-  id           String          @id @default(uuid())
+  id           String            @id @default(uuid())
   userId       String
   connectionId String?
   platform     SocialPlatform?
   body         String
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brandName    String?
+  brandLink    String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   connection   SocialConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, connectionId])
@@ -811,46 +938,46 @@ model CampaignChannel {
 }
 
 model Campaign {
-  id                 String               @id @default(uuid())
-  userId             String
-  name               String
-  status             CampaignStatus       @default(DRAFT)
-  approvalMode       CampaignApprovalMode @default(AUTOMATIC)
-  templateId         String
-  connectionId       String
-  intervalMinutes    Int
-  minPrice           Float?
-  maxPrice           Float?
-  minDiscountPercent Float?
-  minRating          Float?
+  id                  String               @id @default(uuid())
+  userId              String
+  name                String
+  status              CampaignStatus       @default(DRAFT)
+  approvalMode        CampaignApprovalMode @default(AUTOMATIC)
+  templateId          String
+  connectionId        String
+  intervalMinutes     Int
+  minPrice            Float?
+  maxPrice            Float?
+  minDiscountPercent  Float?
+  minRating           Float?
   // TEMPLATE (padrao): runOnce renderiza template.body, comportamento atual
   // inalterado. AI: runOnce tenta gerar texto por IA primeiro e cai no
   // template normal (ainda obrigatorio via templateId) em qualquer falha
   // (sem chave, timeout, erro do provedor, validacao reprovada nas 2
   // tentativas) - ver design.md D6 da change gerar-copy-ia-por-canal-e-idioma.
-  contentStrategy    ContentStrategy @default(TEMPLATE)
+  contentStrategy     ContentStrategy      @default(TEMPLATE)
   // Opt-in explicito exigido para publicar texto de IA sem revisao humana em
   // approvalMode = AUTOMATIC. Em SEMI_AUTOMATIC este campo nao importa: toda
   // geracao de IA vira rascunho para aprovacao, como o fluxo atual de template.
-  aiAutoPublishOptIn Boolean        @default(false)
+  aiAutoPublishOptIn  Boolean              @default(false)
   // Idioma/tom usados na geracao por IA quando contentStrategy = AI; nao
   // afetam o fluxo TEMPLATE.
-  aiLocale           String?
-  aiTone             String?
+  aiLocale            String?
+  aiTone              String?
   /// Horas em que um produto publicado por esta campanha não é escolhido de novo (#125).
-  repeatCooldownHours Int            @default(24)
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  template           ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  connection         SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  repeatCooldownHours Int                  @default(24)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template            ContentTemplate      @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  connection          SocialConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   /// Canais de publicação (#478). `connectionId` segue como o canal principal (o primeiro).
-  channels           CampaignChannel[]
-  products           CampaignProduct[]
-  posts              SalesPost[]
+  channels            CampaignChannel[]
+  products            CampaignProduct[]
+  posts               SalesPost[]
   /// Bot pronto que gerou a campanha (#578); nulo em campanha criada à mão.
-  botTemplateId      String?
-  botTemplate        BotTemplate?         @relation(fields: [botTemplateId], references: [id], onDelete: SetNull)
+  botTemplateId       String?
+  botTemplate         BotTemplate?         @relation(fields: [botTemplateId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([templateId])
@@ -927,23 +1054,44 @@ model OAuthAccount {
   @@index([userId])
 }
 
+// Confirmação por e-mail do vínculo de um login social a uma conta local que nunca provou o e-mail. Só o hash do
+// token é guardado; uso único (usedAt) e expira em 30 min.
+model OAuthLinkToken {
+  id                String        @id @default(uuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String
+  tokenHash         String        @unique
+  expiresAt         DateTime
+  usedAt            DateTime?
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
 model SocialConnection {
-  id         String            @id @default(uuid())
-  userId     String
-  platform   SocialPlatform
-  label      String
-  credential String
-  isActive   Boolean            @default(true)
-  createdAt  DateTime           @default(now())
-  updatedAt  DateTime           @updatedAt
-  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  targets    SalesPostTarget[]
-  campaigns  Campaign[]
+  id                String             @id @default(uuid())
+  userId            String
+  platform          SocialPlatform
+  label             String
+  credential        String
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets           SalesPostTarget[]
+  campaigns         Campaign[]
   campaignChannels  CampaignChannel[]
   channelSignatures ChannelSignature[]
   channelListItems  ChannelListItem[]
   offerMonitors     OfferMonitor[]
+  // Conexão feita pelo bot da plataforma (BR-CHAN-019): a credencial guarda só o chat, o token fica no ambiente.
+  viaPlatformBot    Boolean            @default(false)
+  // Id do chat/canal na plataforma, só quando viaPlatformBot. Único por plataforma: um chat, um dono. Nulo não colide.
+  platformChatId    String?
 
+  @@unique([platform, platformChatId])
   @@index([userId])
 }
 
@@ -1311,27 +1459,27 @@ enum MonitorOfferStatus {
 }
 
 model OfferMonitor {
-  id                      String             @id @default(uuid())
+  id                      String               @id @default(uuid())
   userId                  String
   name                    String
-  status                  OfferMonitorStatus @default(PAUSED)
+  status                  OfferMonitorStatus   @default(PAUSED)
   destinationConnectionId String
   // Segundos entre publicações. Nunca abaixo do piso derivado da política de envio (OfferMonitorPolicy).
   intervalSeconds         Int
   // Janela de publicação no horário de Brasília (início inclusive, fim exclusive); o silêncio noturno corta por cima.
   windowStartHour         Int
   windowEndHour           Int
-  minDiscountPct          Int                @default(0)
+  minDiscountPct          Int                  @default(0)
   // Qualquer uma das palavras no título do produto (sem distinção de maiúscula). Vazio = qualquer produto.
   keywords                String[]
   // Lojas aceitas. Vazio = qualquer loja com provider.
   stores                  Marketplace[]
-  consecutiveFailures     Int                @default(0)
+  consecutiveFailures     Int                  @default(0)
   lastTickAt              DateTime?
-  createdAt               DateTime           @default(now())
-  updatedAt               DateTime           @updatedAt
-  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  destination             SocialConnection   @relation(fields: [destinationConnectionId], references: [id], onDelete: Cascade)
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  user                    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination             SocialConnection     @relation(fields: [destinationConnectionId], references: [id], onDelete: Cascade)
   sources                 OfferMonitorSource[]
   offers                  MonitorOffer[]
 
@@ -1378,3 +1526,84 @@ model MonitorOffer {
   @@index([createdAt])
 }
 
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+// Conversa do chatbot do painel (issue #880). Todo acesso filtra por userId.
+// Guarda só texto e metadados: sem partes do modelo, thoughtSignature nem eventos de ferramenta.
+model ChatConversation {
+  id             String              @id @default(uuid())
+  userId         String
+  // Até 80 caracteres; definido pelo service a partir da primeira mensagem.
+  title          String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  lastMessageAt  DateTime
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages       ChatMessage[]
+  pendingActions ChatPendingAction[]
+
+  @@index([userId, lastMessageAt])
+}
+
+model ChatMessage {
+  id                 String           @id @default(uuid())
+  conversationId     String
+  // Denormalizado de ChatConversation.userId para toda consulta usar where: { userId }.
+  userId             String
+  role               ChatRole
+  text               String           @db.Text
+  // Fontes citadas pela resposta (lista JSON), quando houver.
+  sources            Json?
+  inputTokens        Int?
+  outputTokens       Int?
+  // Custo estimado em centavos; fracionário (uma resposta custa frações de centavo).
+  estimatedCostCents Decimal?         @db.Decimal(12, 6)
+  createdAt          DateTime         @default(now())
+  conversation       ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum ChatPendingActionStatus {
+  PENDING
+  CONFIRMING
+  CONFIRMED
+  CANCELED
+  EXPIRED
+  UNDONE
+  FAILED
+}
+
+// Ação proposta pelo chatbot que só vira efeito após confirmação HTTP do usuário (issue #886, BR-CHAT-016).
+// Todo acesso filtra por userId. A transição PENDING -> CONFIRMING é um CAS (updateMany).
+model ChatPendingAction {
+  id             String                  @id @default(uuid())
+  userId         String
+  // SetNull: apagar a conversa não apaga a trilha da ação.
+  conversationId String?
+  // Nome da ferramenta (ex.: agendar_post); params é reparseado com o schema da ferramenta na confirmação.
+  tool           String
+  params         Json
+  status         ChatPendingActionStatus @default(PENDING)
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  undoneAt       DateTime?
+  result         Json?
+  errorCode      String?
+  createdAt      DateTime                @default(now())
+  // Também marca quando entrou em CONFIRMING (retomada após 60 s).
+  updatedAt      DateTime                @updatedAt
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   ChatConversation?       @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, expiresAt])
+  @@index([userId, createdAt])
+  // Purga de linhas terminais por idade (DataRetentionService) e FK SetNull.
+  @@index([status, createdAt])
+  @@index([conversationId])
+}

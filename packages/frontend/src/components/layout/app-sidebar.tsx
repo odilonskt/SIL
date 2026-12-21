@@ -3,10 +3,13 @@
 import {
   Activity,
   BarChart3,
+  BookOpen,
   Bot,
+  GraduationCap,
   Home,
   LifeBuoy,
   Link2,
+  Palette,
   PenSquare,
   Package,
   Settings,
@@ -22,6 +25,9 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { LanguageSwitcher } from "@/components/home/language-switcher";
+import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { SidebarUserCard } from "@/components/layout/sidebar-user-card";
 import {
   Sidebar,
   SidebarContent,
@@ -33,7 +39,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { getInitials } from "@/lib/utils";
 
 // Só rotas que existem em src/app; itens de funções não entregues ficam de fora (sem "em breve").
 interface NavItem {
@@ -44,30 +49,52 @@ interface NavItem {
   readonly roles?: readonly string[];
 }
 
+/**
+ * Menu na ordem em que a pessoa usa o produto: começar (painel), achar a oferta, divulgar, automatizar,
+ * ver o resultado, conta e ajuda. Os itens de Ajuda levam ao tutorial, à documentação e ao suporte.
+ */
 export const navGroups: readonly { readonly key: string; readonly items: readonly NavItem[] }[] = [
+  { key: "start", items: [{ key: "dashboard", href: "/dashboard", icon: Home }] },
+  { key: "offers", items: [{ key: "products", href: "/products", icon: Package }] },
   {
     key: "promote",
     items: [
-      { key: "compose", href: "/compose", icon: PenSquare },
       { key: "affiliateLinks", href: "/affiliate-links", icon: Link2 },
+      { key: "compose", href: "/compose", icon: PenSquare },
       { key: "coupons", href: "/dashboard/coupons", icon: Ticket },
+      { key: "canvas", href: "/canvas", icon: Palette },
+    ],
+  },
+  {
+    key: "automate",
+    items: [
       { key: "automations", href: "/automations", icon: Workflow },
       { key: "bots", href: "/bots", icon: Bot },
     ],
   },
-  { key: "offers", items: [{ key: "products", href: "/products", icon: Package }] },
   {
-    key: "operation",
+    key: "results",
     items: [
-      { key: "dashboard", href: "/dashboard", icon: Home },
       { key: "reports", href: "/reports", icon: BarChart3 },
       { key: "channelAnalytics", href: "/analytics", icon: Activity },
       { key: "feedback", href: "/feedback", icon: Star },
+    ],
+  },
+  {
+    key: "account",
+    items: [
+      { key: "settings", href: "/settings", icon: Settings },
       { key: "users", href: "/users", icon: Users, roles: ["ADMIN"] },
     ],
   },
-  { key: "account", items: [{ key: "settings", href: "/settings", icon: Settings }] },
-  { key: "help", items: [{ key: "help", href: "/help", icon: LifeBuoy }] },
+  {
+    key: "help",
+    items: [
+      { key: "tutorial", href: "/docs/tutorial", icon: GraduationCap },
+      { key: "docs", href: "/docs", icon: BookOpen },
+      { key: "support", href: "/support", icon: LifeBuoy },
+    ],
+  },
 ];
 
 /** Ícone reage ao item inteiro (hover/foco do menu); sem movimento quando o usuário pede menos animação. */
@@ -131,17 +158,12 @@ export function AppSidebar() {
 
       {user && (
         <SidebarFooter>
-          <div className="flex items-center gap-2.5 rounded-xl border border-sidebar-border p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:p-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sidebar-border text-xs font-semibold text-sidebar-foreground">
-              {getInitials(user.name)}
-            </div>
-            <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-              <span className="truncate text-sm font-semibold text-sidebar-foreground">
-                {user.name}
-              </span>
-              <span className="truncate text-xs text-sidebar-foreground/60">{user.email}</span>
-            </div>
+          {/* Só no celular: no cabeçalho, abaixo de sm, idioma e tema saem para o título caber. */}
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <LanguageSwitcher showLabel />
+            <ThemeToggleButton />
           </div>
+          <SidebarUserCard />
         </SidebarFooter>
       )}
     </Sidebar>

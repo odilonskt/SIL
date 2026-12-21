@@ -36,6 +36,8 @@ export interface CreateCheckoutParams {
 
 export interface CreateCheckoutResult {
   checkoutUrl: string;
+  /** Id da sessão no provedor (Stripe: `cs_...`); guardado no `Payment` para a reconciliação. Nunca vai ao cliente. */
+  sessionId?: string;
 }
 
 export interface NormalizedPaymentEventRaw {
@@ -83,4 +85,9 @@ export interface PaymentProvider {
   readonly name: PaymentProviderName;
   createCheckout(params: CreateCheckoutParams): Promise<CreateCheckoutResult>;
   parseWebhookEvent(raw: NormalizedPaymentEventRaw): Promise<NormalizedPaymentEvent>;
+  /**
+   * Consulta a sessão no provedor (reconciliação). Devolve um evento `CONFIRMED` se ela está paga e `null` se não.
+   * Erro do provedor propaga.
+   */
+  retrieveCheckoutEvent?(sessionId: string): Promise<NormalizedPaymentEvent | null>;
 }

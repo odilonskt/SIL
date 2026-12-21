@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AffiliateLinksService } from './affiliate-links.service';
 
 describe('AffiliateLinksService.create: cota atômica (#63)', () => {
@@ -30,7 +30,10 @@ describe('AffiliateLinksService.create: cota atômica (#63)', () => {
     };
     service = new AffiliateLinksService(
       prisma as never,
-      { resolve: () => provider } as never,
+      {
+        resolve: () => provider,
+        marketplaceFor: (_url: string, chosen?: string) => chosen,
+      } as never,
       { get: jest.fn((_k: string, d?: unknown) => d) } as never,
       planAccess as never,
       { getDecryptedTag: jest.fn().mockResolvedValue('tag') } as never,
@@ -46,6 +49,17 @@ describe('AffiliateLinksService.create: cota atômica (#63)', () => {
       service.create('user-1', { ...(dto as object), productId: 'x' } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(provider.generateAffiliateLink).not.toHaveBeenCalled();
+  });
+
+  it('URL http (ex.: bot do Telegram): 400 antes do provedor e nada é gravado', async () => {
+    await expect(
+      service.create('user-1', {
+        marketplace: 'AMAZON',
+        productUrl: 'http://www.amazon.com.br/dp/B000123456',
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(provider.generateAffiliateLink).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('checa antes do provedor e recontagem sob trava própria, na transação do create', async () => {

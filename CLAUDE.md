@@ -39,7 +39,7 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
   (`.claude/agents/`); they preload the package's skill and report back in a few lines.
 - CI workflows, Dockerfiles, compose, nginx, Makefile, `scripts/`, `.env*.example`: delegate to `devops`
   (never pushes, deploys or touches real secrets).
-- Anything that calls a language model (prompts, chatbot tools, AI quotas, cost, prompt-injection defense, evals):
+- Anything that calls a language model (prompts, chatbot tools (the chatbot agent below takes precedence), AI quotas, cost, prompt-injection defense, evals):
   delegate to `ai` (the chat screen itself stays with `frontend`). Then `qa` + `security`.
 - Writing the spec (OpenSpec change: proposal, scenarios, tasks) and its issue before building: delegate to
   `spec-writer`; dev agents execute from the spec.
@@ -63,6 +63,8 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 - LGPD in code (rights, export and deletion, consent records, retention): delegate to `privacidade` (skill `lgpd-docs`);
   legal decisions stay with the owner and a lawyer. E-mail sending, unsubscribe, bounce: `email` (skill `email-docs`).
 - LLM features (prompts, sanitization, model calls, token limits): delegate to `ia` (skill `ia-docs`).
+- The dashboard chatbot agent (tool-calling loop, tool registry, guided conversation scripts, chat evals and launch scripts,
+  epic #686): delegate to `chatbot`; then `seguranca`, `security` and `qa`.
 - Adding, upgrading or removing a lib, refreshing the technology docs, or a supply-chain check (install scripts, typosquats,
   non-registry sources): delegate to `dependencias` (skill `fluxo-dependencias`); `BLOCKED` stops the PR. CI repeats it (`deps-guard.yml`).
 - Area flows that route the agents in order: skills `fluxo-backend`, `fluxo-frontend`, `fluxo-canais`, `fluxo-ia`, `fluxo-infra`,
@@ -98,8 +100,8 @@ Other AI tools: see `AGENTS.md` (same rules, plus the token-saving modes econôm
 Yarn 1 workspaces + **Nx** (`nx.json`; no Turborepo). Root scripts fan out with `nx run-many`. Packages:
 
 - `packages/backend`: NestJS, Prisma, PostgreSQL.
-- `packages/frontend`: Next.js, React, Tailwind; container on AWS ECS Fargate
-  (`docs/DEPLOY_AWS.md`, `docs/PIPELINE_FRONTEND.md`).
+- `packages/frontend`: Next.js, React, Tailwind; Cloudflare Worker `sil` via OpenNext
+  (`docs/DEPLOY_CLOUDFLARE.md`, `docs/PIPELINE_FRONTEND.md`); backend stays on AWS (`docs/DEPLOY_AWS.md`).
 - `packages/mcp`: local read-only MCP server (stdio) over the public API-key surface; see its `README.md`.
 
 Backend dependencies are **nohoisted** (`packages/backend/node_modules`); the rest are hoisted to the root. So the two
@@ -129,7 +131,7 @@ yarn ci:frontend [stage]  # lint|verify (default)|build|all: docs/PIPELINE_FRONT
 - **Wrong Jest flag, wrong result.** Both packages are on Jest 30, which rejects the old singular `--testPathPattern` with an error
   (older docs claimed the backend silently ran the whole suite). A `-t` title that matches nothing exits 0 with
   every test skipped: check the `passed` count, not the exit code.
-- **Node must be 22.x.** The root `package.json` has `engines.node: ">=22 <23"` and Yarn 1 enforces it: on another
+- **Node must be 24.x.** The root `package.json` has `engines.node: ">=24 <25"` and Yarn 1 enforces it: on another
   major every root `yarn <script>` (`dev`, `build`, `test`, `ci:*`, ...) exits with "engine node is incompatible"
   before running anything. `yarn --cwd packages/<x> ...` is not affected (no `engines` there), nor is a binary called
   directly (`node_modules/.bin/prettier`). The `pre-push` hook enforces the same (see Git hooks).

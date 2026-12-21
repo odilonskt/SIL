@@ -87,12 +87,18 @@ const api = axios.create({
   timeout: API_TIMEOUT_MS,
 });
 
+const rawApi = axios.create({
+  baseURL: `${API_BASE_URL}/api/v1`,
+  withCredentials: true,
+  timeout: API_TIMEOUT_MS,
+});
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
       // Um 401 solto de um widget não prova sessão expirada: só expulsa se /auth/me também negar.
-      const sessionAlive = await api.get("/auth/me").then(
+      const sessionAlive = await rawApi.get("/auth/me").then(
         () => true,
         (meError: AxiosError) => meError.response?.status !== 401
       );
@@ -208,16 +214,21 @@ export interface ActivityPage {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
-export const getUserStats = async () => (await api.get<UserStats>("/analytics/stats")).data;
+/** Janela em dias aceita pelo backend; ausente = todo o período. */
+export type AnalyticsDays = 7 | 30 | 90;
+const daysParams = (days?: AnalyticsDays) => (days ? { params: { days } } : {});
 
-export const getClicksByMarketplace = async () =>
-  (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace")).data;
+export const getUserStats = async (days?: AnalyticsDays) =>
+  (await api.get<UserStats>("/analytics/stats", daysParams(days))).data;
+
+export const getClicksByMarketplace = async (days?: AnalyticsDays) =>
+  (await api.get<ClicksByMarketplace[]>("/analytics/clicks-by-marketplace", daysParams(days))).data;
 
 export const getClicksByCategory = async () =>
   (await api.get<ClicksByCategory[]>("/analytics/clicks-by-category")).data;
 
-export const getTopProducts = async () =>
-  (await api.get<TopProduct[]>("/analytics/top-products")).data;
+export const getTopProducts = async (days?: AnalyticsDays) =>
+  (await api.get<TopProduct[]>("/analytics/top-products", daysParams(days))).data;
 
 export const getChannelAnalytics = async (period: ChannelAnalyticsPeriod) =>
   (await api.get<ChannelAnalytics>("/analytics/channels", { params: { period } })).data;
@@ -262,6 +273,9 @@ export interface ComposeInput {
   templateId: string;
   channelListId?: string;
   targetIds?: string[];
+  mode?: "draft" | "publish" | "schedule";
+  scheduledAt?: string;
+  confirmDuplicate?: boolean;
 }
 
 export interface ComposePreview {
@@ -274,7 +288,15 @@ export interface ComposePreview {
 }
 
 export interface ComposeResult {
-  salesPost: { id: string; status: string; message: string; imageUrl?: string | null };
+  salesPost: {
+    id: string;
+    status: string;
+    message: string;
+    imageUrl?: string | null;
+    scheduledAt?: string | null;
+  };
+  /** `true` quando a mesma Idempotency-Key devolveu o post já criado (sem prévia nem link). */
+  replayed?: boolean;
   affiliateLink: { id: string; marketplace: string; shortUrl: string };
   product: {
     title: string;
@@ -287,8 +309,15 @@ export interface ComposeResult {
   previews: ComposePreview[];
 }
 
-export const composeSalesPost = async (input: ComposeInput) =>
-  (await api.post<ComposeResult>("/sales-posts/compose", input)).data;
+/** `idempotencyKey` é obrigatório no backend para `publish` e `schedule`. */
+export const composeSalesPost = async (input: ComposeInput, idempotencyKey?: string) =>
+  (
+    await api.post<ComposeResult>(
+      "/sales-posts/compose",
+      input,
+      idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined
+    )
+  ).data;
 
 export const listChannelLists = async () => (await api.get<ChannelList[]>("/channel-lists")).data;
 
@@ -452,3 +481,34 @@ export const testMarketplaceTag = async (marketplace: string) =>
       `/marketplace-tags/${encodeURIComponent(marketplace)}/test`
     )
   ).data;
+
+// --- Admin: monitoramento de IA e saúde do processo (GET /admin/monitoring/*) ---
+
+export type AiMonitoringAlert = "ok" | "warning" | "exceeded";
+export type ServiceStatus = "up" | "down";
+
+/** Resumo do mês corrente (America/Sao_Paulo); o custo é estimativa, não a fatura do provedor. */
+export interface AiMonitoringSummary {
+  month: string;
+  calls: number;
+  promptTokens: number;
+  outputTokens: number;
+  estimatedCostBrl: number;
+  budgetBrl: number;
+  usagePercent: number;
+  alert: AiMonitoringAlert;
+}
+
+/** Saúde da instância que respondeu: o uptime é por instância. */
+export interface HealthMonitoring {
+  version: string;
+  uptimeSeconds: number;
+  database: ServiceStatus;
+  redis: ServiceStatus;
+}
+
+export const getAiMonitoring = async () =>
+  (await api.get<AiMonitoringSummary>("/admin/monitoring/ai")).data;
+
+export const getHealthMonitoring = async () =>
+  (await api.get<HealthMonitoring>("/admin/monitoring/health")).data;

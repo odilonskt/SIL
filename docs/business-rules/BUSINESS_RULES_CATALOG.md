@@ -11,12 +11,12 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 | Status | Quantidade |
 |---|---|
 | implementada | 82 |
-| parcial | 48 |
-| ausente | 31 |
+| parcial | 49 |
+| ausente | 30 |
 | contraditória | 16 |
 | **Total** | **177** |
 
-Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -67,7 +67,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-MKT-004 | Um ID de afiliado por usuário e loja, cifrado | implementada | `marketplace/marketplace-tags.service.ts:6-47` | P1 | |
 | BR-MKT-005 | Validação do ID de afiliado | parcial | `marketplace/dto/set-marketplace-tag.dto.ts:5-10` | P2 | |
 | BR-MKT-006 | Prévia de produto com plano, cota e timeout | parcial | `marketplace/marketplace-preview.controller.ts:11-14` | P1 | sim |
-| BR-MKT-007 | Timeout em chamadas de loja | ausente | `modules/marketplace/` | P1 | sim |
+| BR-MKT-007 | Timeout em chamadas de loja | parcial | `marketplace/awin/awin-link-builder.service.ts`; `marketplace/providers/aliexpress.provider.ts`; `marketplace/providers/ebay.provider.ts` | P2 | sim |
 | BR-MKT-008 | Catálogo compartilhado e curado pelo ADMIN | implementada | `products/products.service.ts:46,351-360` | P1 | |
 | BR-MKT-009 | Sugestão de produto pelo usuário | implementada | `products/products.service.ts:79-99` | P2 | |
 | BR-MKT-010 | Só produto aprovado é visível | implementada | `products/products.service.ts:104,175` | P1 | |
@@ -134,7 +134,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CONT-005 | Linha sem valor some | implementada | `content/utils/render-template.ts:93-109` | P2 | |
 | BR-CONT-006 | Usar template exige `{link}` | contraditória | `content/content-templates.service.ts:81-92` | P2 | |
 | BR-CONT-007 | Limite de caracteres por canal | implementada | `content/channel-char-limits.ts:18-58` | P2 | sim |
-| BR-CONT-008 | Assinatura por canal | parcial | `content/channel-signature.service.ts:15-114` | P2 | sim |
+| BR-CONT-008 | Assinatura e marca por canal | parcial | `content/channel-signature.service.ts` | P2 | sim |
 | BR-CONT-009 | Limite de templates e assinaturas por plano | parcial | `shared/plan-access/plan-access.service.ts:205-257` | P3 | |
 | BR-CONT-010 | Prévia | implementada | `content/content-preview.service.ts:57-155` | P2 | |
 | BR-CONT-011 | Presets e migração de sintaxe | implementada | `content/utils/template-syntax-migration.ts:11-39` | P3 | |
@@ -159,9 +159,11 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-016 | WhatsApp em grupos pelo Omni Z-API: opt-in e declaração de bot admin + grupo só-admin-fala | implementada | `modules/zapi/` (`application/zapi-access.service.ts`, `application/zapi-connection.service.ts`, `domain/group-eligibility.ts`) | P1 | |
 | BR-CHAN-017 | Limites anti-banimento do WhatsApp em grupos (Omni Z-API) | implementada | `modules/zapi/` (`domain/send-policy.ts`, `infrastructure/redis-send-throttle.ts`, `application/zapi-send.service.ts`) | P1 | sim |
 | BR-CHAN-018 | WhatsApp em grupos: o mesmo texto não é repetido nem espalhado (anti-banimento) | implementada | `modules/zapi/` (`domain/content-policy.ts`, `infrastructure/redis-content-guard.ts`, `application/zapi-send.service.ts`) | P1 | |
+| BR-CHAN-019 | Grupo ou canal do Telegram conecta pelo bot do SIL: código de uso único (15 min) e `/conectar CODIGO` por administrador vinculado; a conexão guarda só o chat; o bot sair do chat pausa a conexão | implementada (Telegram; Discord no PR seguinte) | `telegram-bot/telegram-bot.service.ts`, `automation/social-connections.service.ts` (`connectViaPlatformBot`, `revokePlatformBotChat`), `automation/publishers/telegram.publisher.ts` | P1 | sim |
+| BR-CHAN-020 | Bot próprio (token do Telegram, webhook do Discord) só em plano com `allowOwnBot`; o padrão é o bot do SIL | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanUseOwnBot`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts` | P1 | sim |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
-| BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014) | implementada | `automation/sales-post-transitions.ts` | P0 | |
+| BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014; `SCHEDULED → CANCELED` por `cancelScheduled`, BR-CHAT-017) | implementada | `automation/sales-post-transitions.ts`, `automation/sales-posts.service.ts` | P0 | |
 | BR-PUB-002 | Um envio por alvo (sem duplicar) | parcial | `automation/sales-posts.service.ts:159-168` | P0 | sim |
 | BR-PUB-003 | Publicar exige automação, cota e conexão própria | parcial | `composer/composer.service.ts:100,129,204` | P0 | sim |
 | BR-PUB-004 | Aprovar rascunho | parcial | `automation/sales-posts.service.ts:136-177` | P1 | |
@@ -206,7 +208,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
 | BR-PAY-001 | Assinatura válida | implementada | `shared/plan-access/plan-access.service.ts:10-20` | P0 | |
-| BR-PAY-002 | FREE no cadastro | implementada | `shared/plan-access/plan-access.service.ts:35-54` | P1 | |
+| BR-PAY-002 | Primeira assinatura no cadastro (FREE, ou o teste grátis da BR-PAY-022) | implementada | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`) | P1 | |
 | BR-PAY-003 | Checkout com usuário e preço do servidor | implementada | `payments/payments.service.ts:121-160` | P0 | |
 | BR-PAY-004 | Webhook só com assinatura válida | parcial | `payments/providers/stripe.provider.ts` (`constructEvent`; o Mercado Pago foi removido, #100) | P0 | |
 | BR-PAY-005 | Webhook idempotente sem perder aprovação | contraditória | `payments/payments.service.ts:58-80` | P0 | sim |
@@ -215,7 +217,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-008 | Valor e moeda pagos conferem com o plano | ausente | `payments/payments.service.ts:209-307` | P0 | sim |
 | BR-PAY-009 | Webhook do Stripe | parcial | `payments/payments.service.ts:169-266` | P1 | |
 | BR-PAY-010 | Moeda e preço por moeda | contraditória | `payments/dto/create-checkout.dto.ts:26-35` | P0 | sim |
-| BR-PAY-011 | Vencimento volta ao FREE | ausente | `payments/payments.service.ts:234,285` | P1 | sim |
+| BR-PAY-011 | Vencimento volta ao FREE | implementada | `shared/plan-access/plan-access.service.ts` (`expireOverdueSubscriptions`); job `expire-subscriptions` a cada 5 min, com ou sem Stripe | P1 | |
 | BR-PAY-012 | Estorno e chargeback | ausente | `payments/payments.service.ts:74` | P1 | sim |
 | BR-PAY-013 | Pagamento sem plano correspondente | parcial | `payments/payments.service.ts:268-280` | P1 | |
 | BR-PAY-014 | Gate de automação | implementada | `automation/guards/plan-feature.guard.ts:13-19` | P0 | |
@@ -226,6 +228,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-019 | Upgrade, downgrade e cancelamento | ausente | — | P2 | |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | `auth/examples/ip-validation-usage.example.ts` | P3 | |
 | BR-PAY-021 | Compra do pacote de posts extras (Stripe, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/payments.service.ts` (`createPublicationPackCheckout`, `confirmStripePack`, `applyPackReversed`); `payments/utils/publication-pack-offer.ts` | P1 | sim |
+| BR-PAY-022 | Teste grátis do Profissional no cadastro | implementada (prazo provisório: 7 dias, pedido do time em 2026-12-19; confirmar com o dono) | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`, `signupTrial`); env `SIGNUP_TRIAL_DAYS` | P1 | |
 
 ## Métricas ([ANALYTICS.md](ANALYTICS.md))
 
@@ -267,6 +270,7 @@ Por prioridade: P0 51, P1 58, P2 41, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-SEC-015 | Erro previsível não vira 500 | ausente | — | P1 | |
 | BR-SEC-016 | Timeout em toda chamada externa | ausente | `automation/publishers/publisher-errors.ts:40-46` | P1 | |
 | BR-SEC-017 | Monitoramento de IP e risco | ausente | `prisma/schema.prisma:836-907` | P3 | |
+| BR-SEC-018 | Análise de usabilidade (Clarity) só com consentimento | implementada | `components/analytics/clarity-analytics.tsx` | P1 | |
 
 ## Candidatas a OpenSpec
 
@@ -354,3 +358,68 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-013 | Origem diferente do destino; termo de risco | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-014 | Comissão do link é do usuário (herda BR-MKT-002) | contraditória | `affiliate-links/affiliate-links.service.ts` | P0 | sim |
+
+## Painel admin ([ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md))
+
+Regras da change `add-admin-operations-panel` (2026-12-09), **fora da contagem do resumo acima**. Definições a confirmar pelo dono.
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-ADM-001 | Definição das métricas de clientes (cancelados e conversão indisponíveis) | contraditória | `admin-customers.service.ts:75-172` | P1 | sim |
+| BR-ADM-002 | Métricas de clientes só ADMIN, auditadas, lista até 50 | contraditória | `admin-customers.controller.ts:18-43` | P0 | sim |
+| BR-ADM-003 | Análise de um cliente (só contagens, ADMIN, auditada) | implementada | `admin-customers.service.ts` (`analyze`) | P1 | |
+
+## Chatbot ([CHATBOT.md](CHATBOT.md))
+
+Regras da change `add-chatbot-contract` (2026-12-11), **fora da contagem do resumo acima** (levantamento de 2026-11-06).
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-CHAT-001 | Forma da mensagem e limite técnico de tamanho | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `chat-limits.ts` | P3 | sim |
+| BR-CHAT-002 | Allowlist de ferramentas com schema estrito | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
+| BR-CHAT-003 | `userId` só da sessão | implementada | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/tools/tool-registry.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` | P3 | sim |
+| BR-CHAT-004 | Níveis de efeito; `act` só cria ação pendente | implementada (backend) | `packages/backend/src/modules/chatbot/contract/chat-tools.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (confirmação e persistência: #886) | P3 | sim |
+| BR-CHAT-005 | Funil derivado de dado existente | parcial | `packages/backend/src/modules/chatbot/contract/funnel-stage.ts` | P3 | sim |
+| BR-CHAT-006 | Eventos de stream fechados; erro sem stack | parcial | `packages/backend/src/modules/chatbot/contract/chat-stream-event.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-agent.ts` (transporte SSE: #855) | P3 | sim |
+| BR-CHAT-007 | Sem promessa de venda ou comissão (herda BR-CONT-001) | parcial | `packages/backend/src/modules/chatbot/contract/chat-message.schema.ts`, `packages/backend/src/modules/chatbot/agent/chat-system-prompt.ts`, `packages/backend/src/modules/chatbot/agent/chat-text.ts` | P3 | sim |
+| BR-CHAT-008 | Cota mensal de chat por plano, renova dia 1 (valores no seed) | implementada (ligada ao `ChatbotQuotaGuard.charge`) | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:776` (`assertCanChatThisMonth`), `:790` (`reserveChatMessage`); teste `plan-access.service.spec.ts` | P3 | sim |
+| BR-CHAT-009 | Tetos técnicos do agente por execução; env só baixa; no máx. 3 chamadas a ferramentas externas por execução (constante, sem env) | implementada | `packages/backend/src/modules/chatbot/contract/chat-limits.ts`, `packages/backend/src/modules/chatbot/agent/chat-run-limits.ts`, `packages/backend/src/config/env.schema.ts` | P3 | sim |
+| BR-CHAT-010 | Histórico no servidor, 404 em conversa alheia | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-011 | Cota técnica por usuário que falha fechada; trava por conversa | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-012 | Retenção de conversas e exclusão | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-013 | Flag `CHATBOT_ENABLED` e logs sem conteúdo | implementada (backend; e2e pendente de execução real) | `openspec/changes/add-chatbot-conversation-streaming/` | P3 | |
+| BR-CHAT-014 | Pesquisa de produto oficial e tendências só do usuário | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
+| BR-CHAT-015 | Resultado externo é dado; resposta com fonte do servidor | implementada (backend; e2e e eval #904 pendentes) | `openspec/changes/add-chatbot-research-tools/` | P3 | |
+| BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
+| BR-CHAT-021 | Teste único (removido): sem assinatura vale o plano FREE e a cota de BR-CHAT-008 | removida (substituída por BR-CHAT-008) | `modules/chatbot/quota/chatbot-quota.guard.ts` | P3 | |
+| BR-CHAT-022 | Oferta pós-teste (removida): cota esgotada é 403 `CHAT_MONTHLY_QUOTA`; `GET /chatbot/state` traz cota e link de planos | removida (substituída por BR-CHAT-008) | `modules/chatbot/chatbot.controller.ts` | P3 | |
+
+## Canvas ([CANVAS.md](CANVAS.md))
+
+Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo acima**. Todas planejadas (a issue que entrega vai no nome); 001-004, 006 e 007 viram implementadas ao fim da #862.
+
+| ID | Nome | Status | Evidência | Prior. | OS |
+|---|---|---|---|---|---|
+| BR-CANV-001 | Formatos fechados; largura e altura vêm do formato (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-002 | Tipos de camada e até 30 camadas (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-003 | Documento até 256 KB (#862) | implementada | `canvas/canvas.constants.ts` | P0 | sim |
+| BR-CANV-004 | Imagem e logo só por `uploadId` do usuário (#862/#866) | implementada | `canvas/dto/canvas-layer.dto.ts`, `canvas/canvas-uploads.service.ts` | P0 | sim |
+| BR-CANV-005 | Variáveis do modelo só com dado real do produto (#874) | implementada | `canvas/utils/resolve-template-variables.ts` | P0 | |
+| BR-CANV-006 | `aiGenerated` obrigatório; servidor força true na IA (#862/#870) | implementada | `canvas/dto/canvas-layer.dto.ts` | P1 | sim |
+| BR-CANV-007 | Propriedade desconhecida recusada (#862) | implementada | `canvas/dto/canvas-document.dto.ts` | P0 | sim |
+| BR-CANV-008 | Saída da IA pelo mesmo DTO; sem image/logo (#870) | implementada | `canvas/canvas-ai.service.ts` | P0 | |
+| BR-CANV-009 | Arte e modelo são do usuário (404) (#864) | implementada | `canvas/canvas-designs.service.ts` | P0 | |
+| BR-CANV-010 | Upload: tipo real, 10 MB, 4096x4096, direitos, URL assinada, teto de 200 por usuário (#866) | implementada | `canvas/canvas-uploads.service.ts` | P0 | |
+| BR-CANV-011 | Limite de artes por plano (#864); valores no seed confirmados pelo dono em 2026-12-14 | implementada | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:746` (`assertCanCreateCanvasDesign`) | P1 | |
+| BR-CANV-012 | Sugestão de IA do canvas com cota própria (decisão do dono, 2026-12-14) (#870) | implementada | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:803` (`assertCanSuggestCanvasAi`) e `canvas/canvas-ai.service.ts` | P1 | |
+| BR-CANV-013 | Exportação PNG em fila (#872) | implementada | `canvas/canvas-exports.service.ts`, `canvas/napi-canvas-renderer.ts` | P1 | PNG órfão e exclusão repetida no #1054 |
+| BR-CANV-014 | Modelos são cópias do usuário (404), teto de 100 por usuário (#874) | implementada | `canvas/canvas-templates.service.ts` | P1 | |
+| BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
+| BR-CHAT-020 | Funis por nicho tipados, texto "Exemplo" sem número nem promessa | implementada (biblioteca) | `modules/chatbot/funnels/` | P3 | |
+| BR-CHAT-021 | Teste único (removido): sem assinatura vale o plano FREE e a cota de BR-CHAT-008 | removida (substituída por BR-CHAT-008) | `modules/chatbot/quota/chatbot-quota.guard.ts` | P3 | |
+| BR-CHAT-022 | Oferta pós-teste (removida): cota esgotada é 403 `CHAT_MONTHLY_QUOTA`; `GET /chatbot/state` traz cota e link de planos | removida (substituída por BR-CHAT-008) | `modules/chatbot/chatbot.controller.ts` | P3 | |

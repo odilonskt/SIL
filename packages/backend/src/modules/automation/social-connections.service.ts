@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { isDiscordWebhookUrl } from '../shared/http/egress-guard';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { assertConnectionNotInUse } from '../shared/prisma/connection-usage';
@@ -14,6 +14,10 @@ import { SocialPlatform } from '../../../generated/prisma/client';
 
 // Credencial gravada (cifrada) na conexão de WhatsApp em envio assistido: nada a guardar (#176).
 const ASSISTED_CREDENTIAL = '{}';
+
+// Aqui o Telegram e o Discord são sempre credencial do próprio usuário (bot ou webhook próprio): só com
+// `Plan.allowOwnBot` (BR-CHAN-020). A conexão pelo bot da plataforma tem rota própria.
+const OWN_BOT_PLATFORMS: ReadonlySet<SocialPlatform> = new Set(['TELEGRAM', 'DISCORD']);
 
 const CONNECTION_SUMMARY_SELECT = {
   id: true,
@@ -62,6 +66,9 @@ export class SocialConnectionsService {
     }
     // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
     await this.planAccess.assertCanUsePlatform(userId, dto.platform);
+    if (OWN_BOT_PLATFORMS.has(dto.platform)) {
+      await this.planAccess.assertCanUseOwnBot(userId);
+    }
     // Envio assistido (#176): sem credencial. Grava `{}` cifrado e descarta o que vier, para o `dispatch` (que sempre
     // descriptografa) ter um JSON válido e nenhum segredo ficar guardado à toa.
     const credential =
@@ -69,6 +76,7 @@ export class SocialConnectionsService {
     if (credential === '') {
       throw new BadRequestException('Informe a credencial do canal');
     }
+    this.assertNoPlatformBotClaim(credential);
     // O publisher também recusa (#28), mas aqui o erro aparece no cadastro, não na primeira publicação.
     if (dto.platform === 'DISCORD' && !isDiscordWebhookUrl(this.discordWebhookUrl(credential))) {
       throw new BadRequestException(
@@ -92,6 +100,89 @@ export class SocialConnectionsService {
     });
   }
 
+  /**
+   * Conexão pelo bot da plataforma (BR-CHAN-019): a credencial guarda só o chat, sem token. O chamador (comando do bot)
+   * já provou que o usuário é admin do chat. Um chat tem um dono: o de outro usuário é recusado (409), o do próprio é
+   * idempotente (e reativa se o bot tinha saído). Teto e plataforma do plano valem como no cadastro manual.
+   */
+  async connectViaPlatformBot(
+    userId: string,
+    platform: 'TELEGRAM' | 'DISCORD',
+    chatId: string,
+    label: string,
+  ): Promise<{ id: string; alreadyConnected: boolean }> {
+    await this.planAccess.assertCanUsePlatform(userId, platform);
+    const credential = this.credentialCrypto.encrypt(
+      JSON.stringify({ viaPlatformBot: true, chatId }),
+    );
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.socialConnection.findUnique({
+          where: { platform_platformChatId: { platform, platformChatId: chatId } },
+          select: { id: true, userId: true, isActive: true },
+        });
+        if (existing) {
+          if (existing.userId !== userId) {
+            throw new ConflictException('Este chat já está conectado a outra conta');
+          }
+          if (existing.isActive) {
+            return { id: existing.id, alreadyConnected: true };
+          }
+          // Reativar não aumenta a contagem de conexões (o teto já conta as pausadas).
+          await tx.socialConnection.update({
+            where: { id: existing.id },
+            data: { isActive: true, label, credential },
+          });
+          await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_UPDATED', existing.id, userId);
+          return { id: existing.id, alreadyConnected: false };
+        }
+        await this.planAccess.assertCanCreateConnection(userId, tx);
+        const created = await tx.socialConnection.create({
+          data: {
+            userId,
+            platform,
+            label,
+            credential,
+            viaPlatformBot: true,
+            platformChatId: chatId,
+          },
+          select: { id: true },
+        });
+        await recordConnectionAudit(tx, 'SOCIAL_CONNECTION_CREATED', created.id, userId);
+        return { id: created.id, alreadyConnected: false };
+      });
+    } catch (err) {
+      // Duas conexões do mesmo chat ao mesmo tempo: o índice único decide, a perdedora vira 409.
+      if ((err as { code?: string }).code === 'P2002') {
+        throw new ConflictException('Este chat já está conectado a outra conta');
+      }
+      throw err;
+    }
+  }
+
+  /** O bot saiu ou foi removido do chat: pausa as conexões feitas por ele (BR-CHAN-019). Devolve quantas pausou. */
+  async revokePlatformBotChat(platform: 'TELEGRAM' | 'DISCORD', chatId: string): Promise<number> {
+    const active = await this.prisma.socialConnection.findMany({
+      where: { platform, platformChatId: chatId, viaPlatformBot: true, isActive: true },
+      select: { id: true, userId: true },
+    });
+    for (const connection of active) {
+      await this.prisma.$transaction([
+        this.prisma.socialConnection.update({
+          where: { id: connection.id },
+          data: { isActive: false },
+        }),
+        recordConnectionAudit(
+          this.prisma,
+          'SOCIAL_CONNECTION_REVOKED',
+          connection.id,
+          connection.userId,
+        ),
+      ]);
+    }
+    return active.length;
+  }
+
   findAll(userId: string, platform?: SocialPlatform) {
     return this.prisma.socialConnection.findMany({
       where: { userId, ...(platform ? { platform } : {}) },
@@ -109,6 +200,26 @@ export class SocialConnectionsService {
   }
 
   async update(userId: string, id: string, dto: UpdateSocialConnectionDto) {
+    // Trocar o token/webhook de um bot próprio é o mesmo recurso do plano; renomear ou desativar não é.
+    if (dto.credential !== undefined) {
+      this.assertNoPlatformBotClaim(dto.credential);
+      const current = await this.prisma.socialConnection.findFirst({
+        where: { id, userId },
+        select: { platform: true, viaPlatformBot: true },
+      });
+      // Chat e bot do SIL vêm da verificação do /conectar: trocar a credencial a contornaria (remova e reconecte).
+      if (current?.viaPlatformBot) {
+        throw new BadRequestException(
+          'Conexão feita pelo bot do SIL: remova e conecte de novo pelo comando /conectar',
+        );
+      }
+      if (current && OWN_BOT_PLATFORMS.has(current.platform)) {
+        await this.planAccess.assertCanUseOwnBot(userId);
+      }
+    }
+    if (dto.isActive === true) {
+      await this.assertNotRevokedPlatformBot(userId, id);
+    }
     await this.prisma.$transaction(async (tx) => {
       await updateOwned(tx.socialConnection, {
         id,
@@ -161,6 +272,42 @@ export class SocialConnectionsService {
     });
 
     return { message: 'Conexão removida com sucesso' };
+  }
+
+  // Pausa por revogação (bot saiu do chat) não se desfaz por PATCH: o sinal é a última auditoria da conexão ser
+  // SOCIAL_CONNECTION_REVOKED (revokePlatformBotChat). Reativar exige novo /conectar, que prova o chat de novo.
+  private async assertNotRevokedPlatformBot(userId: string, id: string): Promise<void> {
+    const current = await this.prisma.socialConnection.findFirst({
+      where: { id, userId },
+      select: { viaPlatformBot: true, isActive: true },
+    });
+    if (!current?.viaPlatformBot || current.isActive) {
+      return;
+    }
+    const last = await this.prisma.auditLog.findFirst({
+      where: { entity: 'SocialConnection', entityId: id },
+      orderBy: { createdAt: 'desc' },
+      select: { action: true },
+    });
+    if (last?.action === 'SOCIAL_CONNECTION_REVOKED') {
+      throw new BadRequestException(
+        'O bot do SIL saiu deste chat: conecte de novo pelo comando /conectar para reativar',
+      );
+    }
+  }
+
+  // `viaPlatformBot` só é gravado por `connectViaPlatformBot`: na credencial vinda do cliente ele faria o publisher
+  // usar o token do SIL em um chat não verificado.
+  private assertNoPlatformBotClaim(credential: string): void {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(credential);
+    } catch {
+      return;
+    }
+    if (parsed && typeof parsed === 'object' && 'viaPlatformBot' in parsed) {
+      throw new BadRequestException('Credencial inválida: viaPlatformBot não é aceito aqui');
+    }
   }
 
   private discordWebhookUrl(credential: string): unknown {

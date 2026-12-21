@@ -23,6 +23,7 @@ describe('hashRecipient', () => {
   });
 
   it('WHEN o mesmo e-mail varia em caixa/espaços THEN produz sempre o mesmo hash', () => {
+    configureLogPiiKey('a'.repeat(32));
     const a = hashRecipient('Usuario@Exemplo.com');
     const b = hashRecipient('  usuario@exemplo.com  ');
     const c = hashRecipient('usuario@exemplo.com');

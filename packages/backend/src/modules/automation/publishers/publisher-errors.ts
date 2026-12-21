@@ -65,7 +65,10 @@ export function parseCredential<T>(credential: string): T | null {
   }
 }
 
-/** `fetch` que nunca rejeita: `null` significa erro de rede. */
+/**
+ * `fetch` que nunca rejeita: `null` significa erro de rede. Sem `egress`, só host oficial fixo no código; URL do
+ * usuário passa `{ egress: 'public-only' }`.
+ */
 export async function safeFetch(
   input: string | URL,
   init?: FetchWithTimeoutInit,

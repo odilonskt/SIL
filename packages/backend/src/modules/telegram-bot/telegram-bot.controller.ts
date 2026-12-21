@@ -8,11 +8,13 @@ import {
   HttpException,
   HttpStatus,
   Ip,
+  Logger,
   Post,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import { TelegramReplyError } from './telegram-api.client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -31,6 +33,8 @@ export const TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS = 24 * 60 * 60;
 @ApiTags('telegram-bot')
 @Controller('telegram-bot')
 export class TelegramBotController {
+  private readonly logger = new Logger(TelegramBotController.name);
+
   constructor(
     private readonly service: TelegramBotService,
     private readonly config: ConfigService,
@@ -74,6 +78,13 @@ export class TelegramBotController {
       try {
         await this.service.handleUpdate(update);
       } catch (error) {
+        if (error instanceof TelegramReplyError) {
+          // O trabalho já foi feito; só a resposta falhou. Manter a chave evita repetir o efeito na reentrega.
+          this.logger.warn(
+            `Falha ao responder no Telegram (update ${update.update_id}): ${error.message}`,
+          );
+          return { ok: true, replyFailed: true };
+        }
         // Falhou: o 5xx faz o Telegram reentregar, então a chave sai para a reentrega valer.
         if (dedupeKey) await this.redis.release(dedupeKey);
         throw error;
@@ -105,6 +116,24 @@ export class TelegramBotController {
     const code = await this.service.createDeepLinkCode(user.userId);
     return {
       deepLink: `https://t.me/${username}?start=${code}`,
+      expiresInMinutes: 15,
+    };
+  }
+
+  // Conexão de grupo/canal pelo bot da plataforma (BR-CHAN-019): o usuário gera o código aqui, adiciona o bot ao chat
+  // e envia `/conectar CODIGO` nele. Uso único, 15 minutos, amarrado a quem o gerou.
+  @Post('connect-code')
+  async createConnectCode(@CurrentUser() user: AuthenticatedUser) {
+    const username = this.config.get<string>('TELEGRAM_BOT_USERNAME');
+    if (!username) {
+      throw new ForbiddenException('Bot do Telegram ainda não configurado nesta instância');
+    }
+
+    const code = await this.service.createConnectCode(user.userId);
+    return {
+      code,
+      command: `/conectar ${code}`,
+      botUsername: username,
       expiresInMinutes: 15,
     };
   }

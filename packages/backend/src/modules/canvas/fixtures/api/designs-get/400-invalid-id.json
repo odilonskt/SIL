@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/canvas/designs/abc"
+  },
+  "status": 400,
+  "body": {
+    "statusCode": 400,
+    "code": "VALIDATION_ERROR",
+    "message": ["Identificador inválido."],
+    "errors": [{ "campo": "id", "mensagem": "Identificador inválido." }]
+  }
+}

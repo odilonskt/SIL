@@ -111,6 +111,53 @@ describe('PaymentsService', () => {
     prisma.user.findUnique.mockResolvedValue({ email: 'user@example.com' });
   });
 
+  describe('getMySubscription: teste grátis do cadastro (BR-PAY-022)', () => {
+    const sub = (provider: string | null, tier: string, expiresAt: Date | null) => ({
+      status: 'ACTIVE',
+      startedAt: new Date('2026-12-19T00:00:00Z'),
+      expiresAt,
+      provider,
+      plan: { id: 'p', tier },
+    });
+    const future = () => new Date(Date.now() + 864e5);
+
+    it('Profissional do teste: trial true, sem expor o provedor', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(sub('trial', 'PRO', future()));
+      prisma.payment.findMany.mockResolvedValue([]);
+
+      const { subscription } = await service.getMySubscription('user-1');
+
+      expect(subscription).toMatchObject({ trial: true, expired: false, plan: { tier: 'PRO' } });
+      expect(subscription).not.toHaveProperty('provider');
+      expect(prisma.subscription.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-1' } }),
+      );
+    });
+
+    it('teste já rebaixado ao FREE e plano pago não são teste', async () => {
+      prisma.payment.findMany.mockResolvedValue([]);
+      prisma.subscription.findUnique.mockResolvedValueOnce(sub('trial', 'FREE', null));
+      prisma.subscription.findUnique.mockResolvedValueOnce(sub('stripe', 'PRO', future()));
+
+      expect((await service.getMySubscription('user-1')).subscription).toMatchObject({
+        trial: false,
+      });
+      expect((await service.getMySubscription('user-1')).subscription).toMatchObject({
+        trial: false,
+      });
+    });
+
+    it('sem assinatura: subscription null', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.payment.findMany.mockResolvedValue([]);
+
+      await expect(service.getMySubscription('user-1')).resolves.toEqual({
+        subscription: null,
+        payments: [],
+      });
+    });
+  });
+
   describe('listPlans', () => {
     it('seleciona automaticModeEnabled e maxAiGenerationsPerMonth', async () => {
       prisma.plan.findMany.mockResolvedValue([]);

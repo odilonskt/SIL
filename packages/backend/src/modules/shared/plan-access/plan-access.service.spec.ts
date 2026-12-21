@@ -10,7 +10,12 @@ import { PLATFORMS_THAT_FOLLOW, PlanAccessService } from './plan-access.service'
 describe('PlanAccessService', () => {
   let service: PlanAccessService;
   let prisma: {
-    subscription: { findUnique: jest.Mock; update: jest.Mock; findMany: jest.Mock };
+    subscription: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+      findMany: jest.Mock;
+      upsert: jest.Mock;
+    };
     plan: { findFirst: jest.Mock };
     salesPost: { count: jest.Mock };
     socialConnection: { count: jest.Mock };
@@ -25,7 +30,12 @@ describe('PlanAccessService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
+      subscription: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        findMany: jest.fn(),
+        upsert: jest.fn(),
+      },
       plan: { findFirst: jest.fn() },
       salesPost: { count: jest.fn() },
       socialConnection: { count: jest.fn() },
@@ -482,6 +492,273 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('assertCanCreateCanvasDesign (limite de artes por plano, BR-CANV-011)', () => {
+    const txWith = (
+      maxCanvasDesigns: number | null,
+      used = 0,
+      subscription: object | null = {},
+    ) => ({
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      subscription: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue(
+            subscription === null
+              ? null
+              : { status: 'ACTIVE', expiresAt: null, plan: { maxCanvasDesigns }, ...subscription },
+          ),
+      },
+      canvasDesign: { count: jest.fn().mockResolvedValue(used) },
+    });
+    const run = (tx: ReturnType<typeof txWith>) =>
+      service.assertCanCreateCanvasDesign('user-1', tx as unknown as PrismaService);
+
+    it('pega a trava por usuário antes de contar', async () => {
+      const tx = txWith(3, 0);
+      const order: string[] = [];
+      tx.$executeRaw.mockImplementation(async () => order.push('trava'));
+      tx.canvasDesign.count.mockImplementation(async () => {
+        order.push('conta');
+        return 0;
+      });
+      await run(tx);
+      expect(order).toEqual(['trava', 'conta']);
+    });
+
+    it('sem assinatura válida: 403 e não conta', async () => {
+      const tx = txWith(3, 0, null);
+      await expect(run(tx)).rejects.toThrow('Assinatura ativa necessária');
+      expect(tx.canvasDesign.count).not.toHaveBeenCalled();
+    });
+
+    it('nulo = sem limite: libera sem contar', async () => {
+      const tx = txWith(null, 999);
+      await expect(run(tx)).resolves.toBeUndefined();
+      expect(tx.canvasDesign.count).not.toHaveBeenCalled();
+    });
+
+    it('no teto: 403 com code CANVAS_PLAN_LIMIT; abaixo libera', async () => {
+      await expect(run(txWith(3, 2))).resolves.toBeUndefined();
+      await expect(run(txWith(3, 3))).rejects.toMatchObject({
+        response: { code: 'CANVAS_PLAN_LIMIT', message: 'Limite de 3 artes do seu plano atingido' },
+      });
+    });
+
+    it('conta só artes do usuário e não conta modelos', async () => {
+      const tx = txWith(3, 0);
+      await run(tx);
+      expect(tx.canvasDesign.count).toHaveBeenCalledWith({
+        where: { userId: 'user-1', isTemplate: false },
+      });
+    });
+  });
+
+  describe('cotas mensais de chat e sugestão de IA do canvas (BR-CHAT-008, BR-CANV-012)', () => {
+    interface FakeOpts {
+      limit: number | null;
+      free?: number | null | 'sem-plano';
+      subscription?: boolean;
+    }
+    // Banco em memória: lock por chave (serializa como o advisory lock) e linhas de uso com data.
+    const makeDb = (o: FakeOpts, rows: Date[] = []) => {
+      const field = 'maxChatMessagesPerMonth';
+      const locks = new Map<string, Promise<void>>();
+      const db = {
+        rows,
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        subscription: {
+          findUnique: jest.fn().mockResolvedValue(
+            o.subscription === false
+              ? null
+              : {
+                  status: 'ACTIVE',
+                  expiresAt: null,
+                  plan: { [field]: o.limit, maxCanvasAiSuggestionsPerMonth: o.limit },
+                },
+          ),
+        },
+        plan: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue(
+              o.free === 'sem-plano'
+                ? null
+                : { [field]: o.free ?? 3, maxCanvasAiSuggestionsPerMonth: o.free ?? 3 },
+            ),
+        },
+        chatUsage: {
+          count: jest.fn(
+            async ({ where }: { where: { createdAt: { gte: Date } } }) =>
+              rows.filter((d) => d >= where.createdAt.gte).length,
+          ),
+          create: jest.fn(async () => {
+            rows.push(new Date());
+            return { id: `u${rows.length}` };
+          }),
+          deleteMany: jest.fn(async () => {
+            rows.pop();
+          }),
+        },
+        canvasAiSuggestionUsage: { count: jest.fn().mockResolvedValue(0), create: jest.fn() },
+        $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+          const prev = locks.get('k') ?? Promise.resolve();
+          let release!: () => void;
+          locks.set('k', new Promise<void>((r) => (release = r)));
+          await prev;
+          try {
+            return await fn(db);
+          } finally {
+            release();
+          }
+        },
+      };
+      return db;
+    };
+    const asClient = (d: ReturnType<typeof makeDb>) => d as unknown as PrismaService;
+    const monthAgo = () => {
+      const n = new Date();
+      return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, 15));
+    };
+    const assert = (d: ReturnType<typeof makeDb>) =>
+      service.assertCanChatThisMonth('user-1', asClient(d));
+
+    it('abaixo do limite e no limite exato (n-1 usos libera, n recusa com code e "renova dia 1")', async () => {
+      await expect(assert(makeDb({ limit: 3 }, [new Date(), new Date()]))).resolves.toBeUndefined();
+      await expect(
+        assert(makeDb({ limit: 3 }, [new Date(), new Date(), new Date()])),
+      ).rejects.toMatchObject({
+        response: { code: 'CHAT_MONTHLY_QUOTA', message: expect.stringContaining('renova dia 1') },
+      });
+    });
+
+    it('uma acima do limite também recusa', async () => {
+      const rows = [new Date(), new Date(), new Date(), new Date()];
+      await expect(assert(makeDb({ limit: 3 }, rows))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('nulo = ilimitado: libera sem contar', async () => {
+      const d = makeDb({ limit: null }, [new Date()]);
+      await expect(assert(d)).resolves.toBeUndefined();
+      expect(d.chatUsage.count).not.toHaveBeenCalled();
+    });
+
+    it('limite 0 recusa', async () => {
+      await expect(assert(makeDb({ limit: 0 }))).rejects.toMatchObject({
+        response: { code: 'CHAT_MONTHLY_QUOTA' },
+      });
+    });
+
+    it('virada de mês: usos do mês anterior não contam', async () => {
+      const d = makeDb({ limit: 1 }, [monthAgo()]);
+      await expect(assert(d)).resolves.toBeUndefined();
+    });
+
+    it.each([
+      [
+        '2026-12-31T23:59:59.999Z',
+        '2026-12-01T00:00:00.000Z',
+        '01/01/2027',
+        '2027-01-01T00:00:00.000Z',
+      ],
+      [
+        '2027-01-01T00:00:00.000Z',
+        '2027-01-01T00:00:00.000Z',
+        '01/02/2027',
+        '2027-02-01T00:00:00.000Z',
+      ],
+    ])('meia-noite UTC em %s: janela começa em %s e renova %s', async (now, start, renews, end) => {
+      jest.useFakeTimers({ now: new Date(now) });
+      try {
+        const d = makeDb({ limit: 1 }, [new Date(now), new Date(now)]);
+        await expect(assert(d)).rejects.toMatchObject({
+          response: { message: expect.stringContaining(renews) },
+        });
+        expect(d.chatUsage.count).toHaveBeenCalledWith({
+          where: { userId: 'user-1', createdAt: { gte: new Date(start), lt: new Date(end) } },
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('sem assinatura vale o limite do FREE; sem plano FREE fecha', async () => {
+      const full = [new Date(), new Date(), new Date()];
+      await expect(
+        assert(makeDb({ limit: null, subscription: false, free: 3 }, full)),
+      ).rejects.toMatchObject({
+        response: { code: 'CHAT_MONTHLY_QUOTA' },
+      });
+      await expect(
+        assert(makeDb({ limit: null, subscription: false, free: 3 }, [new Date()])),
+      ).resolves.toBeUndefined();
+      await expect(
+        assert(makeDb({ limit: null, subscription: false, free: 'sem-plano' })),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('plano FREE é escolhido de forma determinística (MONTHLY primeiro)', async () => {
+      const d = makeDb({ limit: null, subscription: false, free: 3 });
+      await assert(d);
+      expect(d.plan.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tier: 'FREE', isActive: true },
+          orderBy: { billingCycle: 'asc' },
+        }),
+      );
+    });
+
+    it('pega a trava antes de contar e grava depois (assert -> record)', async () => {
+      const d = makeDb({ limit: 3 });
+      const order: string[] = [];
+      d.$executeRaw.mockImplementation(async () => order.push('trava'));
+      d.chatUsage.count.mockImplementation(async () => order.push('conta') && 0);
+      d.chatUsage.create.mockImplementation(async () => order.push('grava') && { id: 'x' });
+      await assert(d);
+      await service.recordChatMessage('user-1', asClient(d));
+      expect(order).toEqual(['trava', 'conta', 'grava']);
+    });
+
+    it('corrida: 10 reservas paralelas com limite 3 passam só 3', async () => {
+      const d = makeDb({ limit: 3 });
+      Object.assign(service['prisma'], { $transaction: d.$transaction });
+      Object.assign(service['prisma'], { chatUsage: d.chatUsage });
+      const results = await Promise.allSettled(
+        Array.from({ length: 10 }, () => service.reserveChatMessage('user-1')),
+      );
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(3);
+      expect(d.rows).toHaveLength(3);
+    });
+
+    it('refund devolve a reserva', async () => {
+      const d = makeDb({ limit: 3 });
+      Object.assign(service['prisma'], { $transaction: d.$transaction });
+      Object.assign(service['prisma'], { chatUsage: d.chatUsage });
+      const ticket = await service.reserveChatMessage('user-1');
+      await ticket.refund();
+      expect(d.chatUsage.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'u1', userId: 'user-1' },
+      });
+    });
+
+    it('sugestão de IA do canvas usa o próprio code e grava em canvasAiSuggestionUsage', async () => {
+      const d = makeDb({ limit: 0 });
+      await expect(service.assertCanSuggestCanvasAi('user-1', asClient(d))).rejects.toMatchObject({
+        response: { code: 'CANVAS_AI_QUOTA' },
+      });
+      await service.recordCanvasAiSuggestion('user-1', asClient(d));
+      expect(d.canvasAiSuggestionUsage.create).toHaveBeenCalledWith({ data: { userId: 'user-1' } });
+    });
+
+    it('getChatUsage devolve used, limit e resetsAt no dia 1 do próximo mês', async () => {
+      const d = makeDb({ limit: 5 }, [new Date()]);
+      Object.assign(service['prisma'], d);
+      const usage = await service.getChatUsage('user-1');
+      expect(usage).toMatchObject({ used: 1, limit: 5 });
+      expect(usage.resetsAt.getUTCDate()).toBe(1);
+      expect(usage.resetsAt.getTime()).toBeGreaterThan(Date.now());
+    });
+  });
+
   describe('assertCanGenerateAffiliateLink com transação (#63)', () => {
     it('usa o cliente da transação quando informado (recontagem sob a trava dos links)', async () => {
       const tx = {
@@ -845,6 +1122,100 @@ describe('PlanAccessService', () => {
     });
   });
 
+  describe('assignFreePlan: teste grátis do cadastro (BR-PAY-002, BR-PAY-022)', () => {
+    const withTrialDays = (days: number | undefined) =>
+      config.get.mockImplementation((key: string, def?: number) =>
+        key === 'SIGNUP_TRIAL_DAYS' ? days : def,
+      );
+
+    it('com 7 dias: entra no Profissional mensal, vence em 7 dias e fica marcada como teste', async () => {
+      withTrialDays(7);
+      prisma.plan.findFirst.mockResolvedValue({ id: 'pro-monthly' });
+      const before = Date.now();
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith({
+        where: { tier: 'PRO', billingCycle: 'MONTHLY', isActive: true },
+        select: { id: true },
+      });
+      const args = prisma.subscription.upsert.mock.calls[0][0];
+      expect(args.where).toEqual({ userId: 'user-1' });
+      // Nunca sobrescreve uma assinatura existente: o teste é um só por conta.
+      expect(args.update).toEqual({});
+      expect(args.create).toMatchObject({
+        userId: 'user-1',
+        planId: 'pro-monthly',
+        status: 'ACTIVE',
+        provider: 'trial',
+      });
+      const days = (args.create.expiresAt.getTime() - args.create.startedAt.getTime()) / 864e5;
+      expect(days).toBe(7);
+      expect(args.create.startedAt.getTime()).toBeGreaterThanOrEqual(before);
+      expect(args.create.currentPeriodEnd).toEqual(args.create.expiresAt);
+    });
+
+    it('com 0 dias: entra direto no FREE, sem vencimento', async () => {
+      withTrialDays(0);
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.plan.findFirst).toHaveBeenCalledTimes(1);
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith({
+        where: { tier: 'FREE', isActive: true },
+        select: { id: true },
+      });
+      const { create } = prisma.subscription.upsert.mock.calls[0][0];
+      expect(create).toMatchObject({ planId: 'free-plan', status: 'ACTIVE' });
+      expect(create.expiresAt).toBeUndefined();
+      expect(create.provider).toBeUndefined();
+    });
+
+    it('sem o valor no config: entra no FREE (o padrão 7 vem do schema do env)', async () => {
+      withTrialDays(undefined);
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.subscription.upsert.mock.calls[0][0].create.planId).toBe('free-plan');
+    });
+
+    it('sem Profissional mensal ativo: cai no FREE', async () => {
+      withTrialDays(7);
+      prisma.plan.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'free-plan' });
+
+      await service.assignFreePlan('user-1');
+
+      const { create } = prisma.subscription.upsert.mock.calls[0][0];
+      expect(create.planId).toBe('free-plan');
+      expect(create.expiresAt).toBeUndefined();
+    });
+
+    it('sem plano nenhum cadastrado: não cria assinatura', async () => {
+      withTrialDays(7);
+      prisma.plan.findFirst.mockResolvedValue(null);
+
+      await service.assignFreePlan('user-1');
+
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    });
+
+    it('teste vencido volta ao FREE pelo mesmo job das assinaturas pagas', async () => {
+      const now = new Date('2026-12-27T00:00:00Z');
+      prisma.subscription.findMany.mockResolvedValue([{ userId: 'trial-user' }]);
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub' });
+      prisma.plan.findFirst.mockResolvedValue({ id: 'free-plan' });
+
+      await expect(service.expireOverdueSubscriptions(now)).resolves.toEqual({ expired: 1 });
+
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { userId: 'trial-user' },
+        data: expect.objectContaining({ planId: 'free-plan', status: 'ACTIVE', expiresAt: null }),
+      });
+    });
+  });
+
   describe('expireOverdueSubscriptions (#93)', () => {
     it('rebaixa só assinaturas pagas ACTIVE vencidas, via revokePaidPlan', async () => {
       const now = new Date('2026-11-24T00:00:00Z');
@@ -1051,6 +1422,38 @@ describe('PlanAccessService', () => {
           maxMonitors: 0,
           maxSources: 0,
         });
+      });
+    });
+
+    describe('assertCanUseOwnBot (BR-CHAN-020)', () => {
+      const withOwnBot = (allowOwnBot: boolean, extra: object = {}) => ({
+        status: 'ACTIVE',
+        expiresAt: null,
+        plan: { allowOwnBot },
+        ...extra,
+      });
+
+      it('plano com a flag libera o bot próprio', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withOwnBot(true));
+        await expect(service.assertCanUseOwnBot('u1')).resolves.toBeUndefined();
+      });
+
+      it('plano sem a flag (padrão da migration) recusa com 403', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(withOwnBot(false));
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+      });
+
+      it('sem assinatura, cancelada ou vencida recusa, mesmo com a flag no plano', async () => {
+        prisma.subscription.findUnique.mockResolvedValue(null);
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+
+        prisma.subscription.findUnique.mockResolvedValue(withOwnBot(true, { status: 'CANCELED' }));
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
+
+        prisma.subscription.findUnique.mockResolvedValue(
+          withOwnBot(true, { expiresAt: new Date('2020-01-01') }),
+        );
+        await expect(service.assertCanUseOwnBot('u1')).rejects.toBeInstanceOf(ForbiddenException);
       });
     });
 

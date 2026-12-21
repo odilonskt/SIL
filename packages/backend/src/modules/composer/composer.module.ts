@@ -20,5 +20,6 @@ import { ComposerService } from './composer.service';
   controllers: [ComposerController],
   // PublishGuardService vem do AutomationModule (dono do SalesPost; o post manual usa a mesma cadência, #68).
   providers: [ComposerService],
+  exports: [ComposerService],
 })
 export class ComposerModule {}

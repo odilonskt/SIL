@@ -73,4 +73,29 @@ describe('marketplace-credential-schema', () => {
   it('coming_soon não aceita configuração', () => {
     expect(() => normalizeCredential(Marketplace.LAZADA, 'x')).toThrow('marketplace');
   });
+
+  describe('Mercado Livre (tag + app opcional do próprio usuário)', () => {
+    it('tag crua de cliente antigo vira { tag }', () => {
+      expect(JSON.parse(normalizeCredential(Marketplace.MERCADO_LIVRE, ' afil-1 '))).toMatchObject({
+        tag: 'afil-1',
+      });
+    });
+
+    it('aceita o app do usuário e descarta campo desconhecido', () => {
+      const out = normalizeCredential(
+        Marketplace.MERCADO_LIVRE,
+        JSON.stringify({ tag: 'afil', clientId: '123', clientSecret: 'abc', x: 'y' }),
+      );
+      expect(JSON.parse(out)).toEqual({ tag: 'afil', clientId: '123', clientSecret: 'abc' });
+    });
+
+    it('recusa sem tag ou com segredo inválido', () => {
+      expect(() => normalizeCredential(Marketplace.MERCADO_LIVRE, '{"clientId":"1"}')).toThrow(
+        'tag',
+      );
+      expect(() =>
+        normalizeCredential(Marketplace.MERCADO_LIVRE, '{"tag":"a","clientSecret":"a b"}'),
+      ).toThrow('clientSecret');
+    });
+  });
 });

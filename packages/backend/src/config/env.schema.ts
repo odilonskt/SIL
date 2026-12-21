@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  CHAT_MAX_HISTORY_MESSAGES,
+  CHAT_MAX_STEPS_CEILING,
+  CHAT_RUN_TIMEOUT_MS_CEILING,
+  CHAT_USER_MAX_PER_DAY_CEILING,
+  CHAT_USER_MAX_PER_MINUTE_CEILING,
+} from '../modules/chatbot/contract/chat-limits';
 import { isLocalEnv } from './node-env';
 
 const emptyToUndefined = (value: unknown) =>
@@ -28,13 +35,18 @@ const envObjectSchema = z.object({
     .optional(),
   // Chave do HMAC que pseudonimiza e-mail em log e em jobId da fila (`hashRecipient`, #809). Separada das demais:
   // trocar invalida só esses identificadores. Obrigatória fora de dev/test; gere com: openssl rand -hex 32
-  LOG_PII_HMAC_KEY: z
-    .string()
-    .refine(
-      (v) => Buffer.byteLength(v, 'utf8') >= 32,
-      'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
-    )
-    .optional(),
+  // Vazia (`LOG_PII_HMAC_KEY=` do .env.example) vale como ausente.
+  LOG_PII_HMAC_KEY: z.preprocess(
+    // Só em branco = ausente; chave não vazia mantém o valor original (sem trim, o hash não muda).
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .refine(
+        (v) => Buffer.byteLength(v, 'utf8') >= 32,
+        'LOG_PII_HMAC_KEY deve ter pelo menos 32 bytes',
+      )
+      .optional(),
+  ),
   // Duracao do JWT, da Session e do cookie. Unidade obrigatoria (s, m, h, d, w): sem ela o jsonwebtoken le ms.
   JWT_EXPIRATION: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
@@ -84,6 +96,12 @@ const envObjectSchema = z.object({
       .string()
       .regex(/^whsec_\S+$/, 'deve comecar com whsec_')
       .optional(),
+  ),
+  // Teste grátis no cadastro (BR-PAY-022): conta nova começa no Profissional mensal por N dias e volta ao FREE no
+  // vencimento (BR-PAY-011). 0 desliga: a conta nova entra direto no FREE.
+  SIGNUP_TRIAL_DAYS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).max(90).default(7),
   ),
   // Prazo do checkout (Checkout Session expires_at). Limites da Stripe: 30 min a 24 h.
   STRIPE_CHECKOUT_TTL_MINUTES: z.preprocess(
@@ -138,6 +156,10 @@ const envObjectSchema = z.object({
   // N� de proxies de confian�a � frente do backend (0 = ignora X-Forwarded-For; 1 = nginx).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
+  // Segredo que o Worker do front (Cloudflare) envia em x-sil-proxy-secret junto com o IP real em x-sil-client-ip.
+  // Vazio = desligado (req.ip continua o do ALB). Nunca logar. Ver config/forwarded-client-ip.ts.
+  FRONTEND_PROXY_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+
   REDIS_URL: z.string().url().optional(),
 
   SMTP_HOST: z.string().optional(),
@@ -168,7 +190,18 @@ const envObjectSchema = z.object({
   MAIL_FROM_MARKETING: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['smtp']).default('smtp'),
 
-  CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  // Chave que cifra as credenciais de canais em repouso (AES-256-GCM). Mínimo de 32 caracteres; obrigatória em
+  // produção (superRefine). Vazia (como no .env.example) vale como ausente. A PREVIOUS só serve para decifrar durante
+  // a rotação (docs/DEPLOY_AWS.md); gere com: openssl rand -hex 32
+  CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(32, 'CREDENTIAL_ENCRYPTION_KEY deve ter pelo menos 32 caracteres').optional(),
+  ),
+  CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    // Só decifra: aceita chave legada curta (o schema antigo aceitava qualquer string); a atual exige 32+.
+    z.string().min(1).optional(),
+  ),
 
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_BOT_USERNAME: z.string().optional(),
@@ -185,14 +218,69 @@ const envObjectSchema = z.object({
   AI_MAX_GENERATIONS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
   // Texto por IA já gerado para o mesmo usuário, produto e parâmetros é reaproveitado por este tempo (#275).
   AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  // Cache dos agregados de métricas de clientes do admin (BR-ADM-002); a lista nunca é cacheada.
+  ADMIN_METRICS_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(600).default(60),
   AI_MAX_TOKENS: z.coerce.number().int().min(1).max(8192).default(512),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   AI_COST_CEILING_CENTS: z.coerce.number().int().min(1).optional(),
+  // Chat (BR-CHAT-009): só baixam os tetos técnicos de `chat-limits.ts`; sem a env, vale o teto.
+  CHAT_MAX_STEPS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_STEPS_CEILING).optional(),
+  ),
+  CHAT_RUN_TIMEOUT_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1000).max(CHAT_RUN_TIMEOUT_MS_CEILING).optional(),
+  ),
+  CHAT_MAX_HISTORY_MESSAGES: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_MAX_HISTORY_MESSAGES).optional(),
+  ),
+  // Cota técnica por usuário (BR-CHAT-011): só baixa os tetos de `chat-limits.ts`.
+  CHAT_USER_MAX_PER_MINUTE: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_MINUTE_CEILING).optional(),
+  ),
+  CHAT_USER_MAX_PER_DAY: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(CHAT_USER_MAX_PER_DAY_CEILING).optional(),
+  ),
+  // Orçamento global diário do chat em centavos de real (custo estimado somado de todos os usuários). Sem valor, só vale o teto por execução.
+  CHAT_GLOBAL_DAILY_COST_CENTS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  // Liga as rotas /chatbot (BR-CHAT-012). Desligado por padrão: todas respondem 404.
+  CHATBOT_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
+  // Leitura de página de produto pelo chat (BR-CHAT-012, emenda de BR-MON-006). Desligado por padrão: nenhuma página é lida.
+  // Mesmo ligado, só lê para quem aceitou o termo e em host da allowlist do chat (hoje vazia: recusa tudo).
+  CHATBOT_PAGE_READ_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+  ),
+  // Painel de custo de IA do admin (#940): orçamento mensal em R$ e câmbio US$->R$. O câmbio é uma
+  // aproximação configurável, não cotação ao vivo: o custo exibido é estimado.
+  AI_MONTHLY_BUDGET_BRL: z.coerce.number().positive().default(50),
+  AI_USD_BRL_RATE: z.coerce.number().positive().default(5.5),
+  // Versão exibida no painel admin de saúde (#940); sem ela, usa a versão do package.json.
+  GIT_SHA: z.string().min(1).optional(),
 
   // Previews de marketplace por usuário por minuto (inclui cache hit); a cota mensal vem do plano. Ver #79/#209.
   MARKETPLACE_PREVIEW_MAX_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 
   ANALYTICS_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+
+  // Retenção das conversas do chat por lastMessageAt (BR-CHAT-012). 90 é padrão a confirmar pelo dono.
+  CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 
   // Dias de antecedencia para avisar que a assinatura vai vencer (job diario de
   // billing-email-scheduler). Inteiro positivo, padrao 3.
@@ -241,6 +329,14 @@ const envObjectSchema = z.object({
   // Composer (#208): janela de dedupe (mesmo produto no mesmo canal) e intervalo minimo entre publicacoes de um canal.
   COMPOSER_DEDUPE_WINDOW_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   COMPOSER_MIN_CHANNEL_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+
+  // Upload de imagem do canvas (#866): diretório local (fora de uploads/, que é estático público) e segredo
+  // do HMAC das URLs assinadas. Fora de produção sem segredo = aleatório por processo.
+  CANVAS_UPLOAD_DIR: z.string().min(1).default('./storage/canvas-uploads'),
+  CANVAS_UPLOAD_URL_SECRET: z.preprocess(
+    emptyToUndefined,
+    z.string().min(32, 'CANVAS_UPLOAD_URL_SECRET deve ter pelo menos 32 caracteres').optional(),
+  ),
 });
 
 // Segredo do webhook do Telegram: a única defesa da rota pública (sem JWT). Mínimo de 32 caracteres
@@ -262,6 +358,13 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
       message: 'obrigatório em produção',
     });
   }
+  if (env.NODE_ENV === 'production' && !env.CREDENTIAL_ENCRYPTION_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CREDENTIAL_ENCRYPTION_KEY'],
+      message: 'obrigatório em produção',
+    });
+  }
   // SMTP configurado em produção sem credenciais ou remetente: o envio falharia só em runtime.
   if (env.NODE_ENV === 'production' && env.SMTP_HOST) {
     for (const key of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'] as const) {
@@ -274,12 +377,27 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
       }
     }
   }
+  if (env.NODE_ENV === 'production' && !env.CANVAS_UPLOAD_URL_SECRET) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CANVAS_UPLOAD_URL_SECRET'],
+      message: 'obrigatório em produção',
+    });
+  }
   // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
   if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {
     ctx.addIssue({
       code: 'custom',
       path: ['STRIPE_WEBHOOK_SECRET'],
       message: 'obrigatorio em producao quando STRIPE_SECRET_KEY esta definido',
+    });
+  }
+  // Chave live fora de producao (dev, staging, CI): uma cobranca real por engano. Recusada no boot.
+  if (env.STRIPE_SECRET_KEY?.startsWith('sk_live_') && env.NODE_ENV !== 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STRIPE_SECRET_KEY'],
+      message: 'chave sk_live_ so e aceita com NODE_ENV=production; use sk_test_',
     });
   }
   if (!env.TELEGRAM_BOT_TOKEN) return;

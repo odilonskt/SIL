@@ -17,7 +17,6 @@ reviews:
     - "!**/coverage/**"
     - "!graphify-out/**"
     - "!docs/archive/**"
-    - "!packages/backend/prisma/migrations/**"
   tools:
     gitleaks: {enabled: true}
     trufflehog: {enabled: true}
@@ -53,7 +52,8 @@ reviews:
         Migrations novas e reversíveis; nunca alterar migration existente; dados sensíveis criptografados.
     - path: "packages/backend/**"
       instructions: >
-        Toda rota autenticada e com rate limit; recursos do usuário filtrados por userId no servidor;
+        Rotas não públicas exigem autenticação; aplique rate limit a todas as rotas conforme a política do backend;
+        recursos do usuário filtrados por userId no servidor;
         env vars declaradas em config/env.schema.ts; limites de plano via PlanAccessService;
         segredos com hash/criptografia e comparação com timing-safe-equal.
     - path: "packages/frontend/**"

@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -65,6 +66,7 @@ export class ConnectionMonitorService {
     private readonly prisma: PrismaService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly planAccess: PlanAccessService,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async findLogs(
@@ -201,11 +203,13 @@ export class ConnectionMonitorService {
   async testConnection(userId: string, id: string): Promise<ConnectionTestResult> {
     const connection = await this.prisma.socialConnection.findFirst({
       where: { id, userId },
-      select: { platform: true, credential: true },
+      select: { platform: true, credential: true, viaPlatformBot: true },
     });
     if (!connection) {
       throw new NotFoundException('Conexão não encontrada');
     }
+    // O token do SIL só vale para conexão verificada pelo /conectar (coluna), nunca pelo JSON da credencial.
+    const verifiedPlatformBot = connection.viaPlatformBot === true;
     if (!TEST_SUPPORTED.includes(connection.platform)) {
       return {
         supported: false,
@@ -220,12 +224,20 @@ export class ConnectionMonitorService {
       return { supported: true, ok: false, message: 'Credencial salva está inválida' };
     }
     return connection.platform === 'TELEGRAM'
-      ? this.testTelegram(credential)
+      ? this.testTelegram(credential, verifiedPlatformBot)
       : this.testWhatsApp(credential);
   }
 
-  private async testTelegram(credential: Record<string, unknown>): Promise<ConnectionTestResult> {
-    const { botToken, chatId } = credential;
+  private async testTelegram(
+    credential: Record<string, unknown>,
+    verifiedPlatformBot: boolean,
+  ): Promise<ConnectionTestResult> {
+    const { chatId } = credential;
+    // Conexão pelo bot da plataforma (BR-CHAN-019): o token vem do ambiente, não da credencial.
+    const botToken =
+      verifiedPlatformBot && credential.viaPlatformBot === true
+        ? this.config?.get<string>('TELEGRAM_BOT_TOKEN')
+        : credential.botToken;
     if (typeof botToken !== 'string' || typeof chatId !== 'string' || !botToken || !chatId) {
       return {
         supported: true,

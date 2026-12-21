@@ -132,7 +132,7 @@ async function createApp(
       {
         provide: MarketplaceProviderRegistry,
         useValue: {
-          marketplaceFor: (_url: string, chosen?: string) => chosen ?? 'MERCADO_LIVRE',
+          marketplaceFor: (_url: string, marketplace: string) => marketplace,
           resolve: () => ({
             generateAffiliateLink: jest
               .fn()

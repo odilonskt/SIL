@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -51,6 +51,15 @@ export class HealthController {
     const report = await this.service.check();
     res.status(report.status === 'ok' ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
     return report;
+  }
+
+  // Liveness do ALB: só prova que o processo atende. Sem banco nem Redis (o ALB com 1 tarefa derrubaria a API
+  // inteira por uma queda de dependência; quem mede dependência é /status). Fora do limite nos DOIS throttlers.
+  @Public()
+  @SkipThrottle({ default: true, 'api-key': true })
+  @Get('live')
+  live() {
+    return { status: 'ok' };
   }
 
   @Public()

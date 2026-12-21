@@ -5,6 +5,7 @@ import { PaymentReconciliationService } from './payment-reconciliation.service';
 
 export const PAYMENT_RECONCILIATION_QUEUE = 'payment-reconciliation';
 export const EXPIRE_PENDING_JOB = 'expire-pending';
+export const EXPIRE_SUBSCRIPTIONS_JOB = 'expire-subscriptions';
 
 @Processor(PAYMENT_RECONCILIATION_QUEUE)
 export class PaymentReconciliationProcessor extends WorkerHost {
@@ -25,6 +26,13 @@ export class PaymentReconciliationProcessor extends WorkerHost {
         this.logger.log(
           `Assinaturas vencidas: ${result.expiredSubscriptions} voltaram ao plano FREE`,
         );
+      }
+      return result;
+    }
+    if (job.name === EXPIRE_SUBSCRIPTIONS_JOB) {
+      const result = await this.service.expireSubscriptions();
+      if (result.expired > 0) {
+        this.logger.log(`Assinaturas vencidas: ${result.expired} voltaram ao plano FREE`);
       }
       return result;
     }

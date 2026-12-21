@@ -13,6 +13,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // HTTPS obrigatório no navegador por 1 ano (RFC 6797). O backend já manda o mesmo pelo helmet/nginx; o front no
+  // Cloudflare não mandava. Em http (dev local) o navegador ignora este cabeçalho. Sem "preload": isso é decisão do dono.
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
 
 const nextConfig: NextConfig = {
@@ -20,6 +23,24 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // geoip-country lê seus dados via fs; empacotado pelo Turbopack o caminho quebra.
   serverExternalPackages: ["geoip-country"],
+
+  // Origem da API embutida no build, só para /healthz (src/app/healthz/route.ts). Não é segredo: é o host público da API.
+  env: { SIL_API_ORIGIN: process.env.API_ORIGIN?.replace(/\/$/, "") ?? "" },
+
+  // Na Cloudflare o navegador só fala com o Worker (mesma origem): o cookie de login é sameSite=strict e a API fica em
+  // outro site. API_ORIGIN (ex.: https://api.sil.odilon.luciano.sh) é lida no build; sem ela (dev, Docker) não há proxy.
+  rewrites: () => {
+    const apiOrigin = process.env.API_ORIGIN?.replace(/\/$/, "");
+    if (!apiOrigin) {
+      return Promise.resolve([]);
+    }
+    return Promise.resolve({
+      beforeFiles: [
+        { source: "/api/v1/:path*", destination: `${apiOrigin}/api/v1/:path*` },
+        { source: "/uploads/:path*", destination: `${apiOrigin}/uploads/:path*` },
+      ],
+    });
+  },
 
   headers: () =>
     Promise.resolve([

@@ -19,7 +19,10 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:production", "repo:${var.github_repo}:environment:Production"]
+      values = concat(
+        [for r in concat([var.github_repo], var.github_repo_immutable) : "repo:${r}:environment:production"],
+        [for r in concat([var.github_repo], var.github_repo_immutable) : "repo:${r}:environment:Production"],
+      )
     }
   }
 }
@@ -51,7 +54,7 @@ resource "aws_iam_role_policy" "deploy" {
       {
         Effect   = "Allow"
         Action   = ["ecs:DescribeServices", "ecs:UpdateService"]
-        Resource = [aws_ecs_service.backend.id, aws_ecs_service.frontend.id]
+        Resource = [aws_ecs_service.backend.id]
       },
       {
         Effect    = "Allow"
@@ -72,8 +75,13 @@ resource "aws_iam_role_policy" "deploy" {
       },
       {
         Effect   = "Allow"
-        Action   = "rds:CreateDBSnapshot"
+        Action   = ["rds:CreateDBSnapshot", "rds:AddTagsToResource"] # o snapshot copia as tags da instância
         Resource = [aws_db_instance.sil.arn, "arn:aws:rds:${var.aws_region}:${local.acct}:snapshot:pre-deploy-*"]
+      },
+      {
+        Effect   = "Allow" # retenção dos pre-deploy-* no deploy.yml; nunca apaga automáticos nem outros nomes
+        Action   = "rds:DeleteDBSnapshot"
+        Resource = "arn:aws:rds:${var.aws_region}:${local.acct}:snapshot:pre-deploy-*"
       },
       { Effect = "Allow", Action = "rds:DescribeDBSnapshots", Resource = "*" },
     ]

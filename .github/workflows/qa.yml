@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'yarn'
       - run: yarn install --frozen-lockfile
       - run: yarn --cwd packages/backend prisma:generate
@@ -63,10 +63,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'yarn'
       - run: yarn install --frozen-lockfile
       - run: yarn --cwd packages/backend prisma:generate
+      - name: 🗄️ Aplicar migrations no banco de teste
+        working-directory: packages/backend
+        run: yarn prisma migrate deploy
       - name: ✅ Rodar e2e
         working-directory: packages/backend
         env:
@@ -84,7 +87,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'yarn'
       - run: yarn install --frozen-lockfile
       - run: yarn --cwd packages/backend prisma:generate

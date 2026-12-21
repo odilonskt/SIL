@@ -40,6 +40,19 @@ describe('AffiliateLinksService.registerClickAndGetTarget', () => {
     });
   });
 
+  describe('dado um generatedUrl que não é https', () => {
+    it.each(['javascript:alert(1)', 'http://loja.com/x', 'data:text/html,x'])(
+      'quando é %s, então lança 404 e não grava clique',
+      async (generatedUrl) => {
+        prisma.affiliateLink.findUnique.mockResolvedValue({ generatedUrl });
+        await expect(service.registerClickAndGetTarget('l1', '1.1.1.1')).rejects.toThrow(
+          NotFoundException,
+        );
+        expect(prisma.affiliateLinkClick.create).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   // Critério: "clique repetido do mesmo IP no mesmo link dentro da janela conta uma vez".
   describe('dado um link válido e cliques repetidos do mesmo IP dentro da janela de dedupe', () => {
     it('quando chamado 5 vezes, então grava só uma vez e sempre devolve a generatedUrl', async () => {

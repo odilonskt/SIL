@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -52,6 +53,7 @@ export function PlanCard() {
     body = (
       <>
         <div className="flex flex-wrap items-center gap-2">
+          <Sparkles className="size-4 text-primary" aria-hidden="true" />
           <span className="font-medium">{subscription?.plan.name ?? t("planNone")}</span>
           {subscription && (
             <Badge dot variant={subscription.status === "ACTIVE" ? "success" : "outline"}>
@@ -59,7 +61,14 @@ export function PlanCard() {
             </Badge>
           )}
         </div>
-        {plan && (
+        {plan && subscription?.trial && subscription.expiresAt && (
+          <p className="text-sm text-muted-foreground">
+            {t("planTrial", {
+              date: new Date(subscription.expiresAt).toLocaleDateString(locale),
+            })}
+          </p>
+        )}
+        {plan && !subscription?.trial && (
           <p className="text-sm text-muted-foreground">
             {cents === null
               ? t("planOnRequest")

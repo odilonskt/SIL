@@ -27,6 +27,7 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ConfirmOAuthLinkDto } from './dto/confirm-oauth-link.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -110,6 +111,32 @@ export class AuthController {
     });
   }
 
+  // Confirma o vínculo de um login social pelo link enviado ao e-mail (token de uso único). Rota pública; mantém os dois
+  // throttlers globais e aperta o `default` por IP; o limite por token fica no serviço.
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('oauth/confirm-link')
+  @HttpCode(HttpStatus.OK)
+  async confirmOAuthLink(
+    @Body() dto: ConfirmOAuthLinkDto,
+    @Res() res: Response,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    const result = await this.authService.confirmOAuthLink(dto.token, { ip, userAgent });
+
+    if ('requires2FA' in result) {
+      // Mesmo contrato do callback OAuth: o pendingToken só viaja no cookie httpOnly, nunca no corpo.
+      this.setTwoFactorPendingCookie(res, result.pendingToken);
+      return res.json({ requires2FA: true });
+    }
+    if ('requiresEmailVerification' in result) {
+      return res.json(result);
+    }
+    this.setAuthCookie(res, result.access_token);
+    return res.json({ message: 'Login realizado com sucesso', user: result.user });
+  }
+
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('2fa/login')
@@ -125,12 +152,11 @@ export class AuthController {
     // redirect); o login por senha continua mandando no corpo. Sem nenhum
     // dos dois, `completeTwoFactorLogin` recusa com a mesma mensagem de
     // sessão de verificação expirada.
-    // O cookie vai lacrado (`sealToken`); `?? cookie` aceita o formato antigo (JWT em claro, vale 5 min) na transição.
-    const pendingCookie: string | undefined = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
+    // O cookie vai lacrado (`sealToken`); cookie em claro (formato antigo) não abre e vira token vazio, recusado adiante.
+    const pendingCookie: unknown = req.cookies?.[TWO_FACTOR_PENDING_COOKIE];
     const pendingToken =
       dto.pendingToken ??
       openToken(pendingCookie, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')) ??
-      pendingCookie ??
       '';
 
     const result = await this.authService.completeTwoFactorLogin(pendingToken, dto.code, {
@@ -281,7 +307,22 @@ export class AuthController {
     );
   }
 
+  private setTwoFactorPendingCookie(res: Response, pendingToken: string) {
+    res.cookie(
+      TWO_FACTOR_PENDING_COOKIE,
+      sealToken(pendingToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
+      {
+        httpOnly: true,
+        secure: !isLocalEnv(this.configService.get<string>('NODE_ENV')),
+        sameSite: 'strict',
+        path: TWO_FACTOR_PENDING_COOKIE_PATH,
+        maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
+      },
+    );
+  }
+
   private setAuthCookie(res: Response, accessToken: string) {
+    // Alerta #21 (clear-text-storage): falso positivo, o valor gravado já é `sealToken` (AES-256-GCM; chave obrigatória em produção).
     res.cookie(
       'access_token',
       sealToken(accessToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
@@ -315,22 +356,17 @@ export class AuthController {
     }
 
     if ('requires2FA' in result) {
-      res.cookie(
-        TWO_FACTOR_PENDING_COOKIE,
-        sealToken(result.pendingToken, this.configService.get<string>('JWT_COOKIE_ENCRYPTION_KEY')),
-        {
-          httpOnly: true,
-          secure: !isLocalEnv(this.configService.get<string>('NODE_ENV')),
-          sameSite: 'strict',
-          path: TWO_FACTOR_PENDING_COOKIE_PATH,
-          maxAge: TWO_FACTOR_PENDING_COOKIE_TTL_MS,
-        },
-      );
+      this.setTwoFactorPendingCookie(res, result.pendingToken);
       return res.redirect(`${frontendUrl}/login?requires2fa=1`);
     }
 
     if ('requiresEmailVerification' in result) {
       return res.redirect(`${frontendUrl}/login?verify=1`);
+    }
+
+    // Google verificado + conta local sem e-mail comprovado: sem sessão; o link de confirmação foi ao e-mail da conta.
+    if ('requiresLinkConfirmation' in result) {
+      return res.redirect(`${frontendUrl}/login?link=1`);
     }
 
     this.setAuthCookie(res, result.access_token);

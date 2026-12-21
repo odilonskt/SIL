@@ -1,4 +1,5 @@
 # ---- Postgres (a senha do admin fica no Secrets Manager, gerida pela RDS: não passa pelo state) ----
+# A RDS rotaciona essa senha sozinha: o app NÃO pode usá-la no DATABASE_URL (use um role próprio; README, passo 2).
 resource "aws_db_subnet_group" "sil" {
   name       = "sil"
   subnet_ids = data.aws_subnets.default.ids
@@ -108,6 +109,24 @@ resource "aws_efs_access_point" "uploads" {
   }
   root_directory {
     path = "/uploads"
+    creation_info {
+      owner_uid   = 1000
+      owner_gid   = 1000
+      permissions = "0755"
+    }
+  }
+}
+
+# Artes do canvas (CANVAS_UPLOAD_DIR, privado): mesmo EFS, subdiretório próprio, para sobreviver aos deploys.
+resource "aws_efs_access_point" "canvas" {
+  file_system_id = aws_efs_file_system.uploads.id
+
+  posix_user {
+    uid = 1000
+    gid = 1000
+  }
+  root_directory {
+    path = "/canvas-uploads"
     creation_info {
       owner_uid   = 1000
       owner_gid   = 1000

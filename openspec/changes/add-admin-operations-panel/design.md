@@ -41,3 +41,7 @@ Fases 1 e 4 primeiro (dados já existem), depois 2, 3 e 5. Fase 6 fica fora.
 3. Retenção de logs e alinhamento com `harden-api-keys-and-pii-retention`.
 4. Decisão fiscal: emissor oficial, quem emite, NFS-e municipal, dados fiscais do cliente, retenção.
 5. Envio de e-mail em produção depende de #161.
+6. (Clientes, #813, BR-ADM-001) "Cancelados": qual evento conta? Depende de #102.
+7. (Clientes) "Conversão teste→pago": existe teste no produto e qual campo o marca?
+8. (Clientes) "Ativo" é `isActive` ou uso recente?
+9. (Clientes) SUPPORT/ANALYST veem contagens agregadas ou só ADMIN?
