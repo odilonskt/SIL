@@ -1,18 +1,18 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuItem,
-} from "@radix-ui/react-dropdown-menu";
 import { Bell, HelpCircle, LogOut, Settings, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
 
 import { useAuth } from "./auth-provider";
@@ -21,6 +21,13 @@ import { useAuth } from "./auth-provider";
 // there's nothing to render" early-return against the JSX return below —
 // this is a standard, intentional pattern (declared explicitly via the
 // return type), not an inconsistency to fix.
+
+const MENU_ITEMS = [
+  { href: "/profile", label: "Meu Perfil", Icon: User },
+  { href: "/notifications", label: "Notificações", Icon: Bell },
+  { href: "/settings", label: "Configurações", Icon: Settings },
+  { href: "/help", label: "Ajuda", Icon: HelpCircle },
+];
 
 export function AvatarDropdown(): React.JSX.Element | null {
   const { user, logout } = useAuth();
@@ -51,6 +58,10 @@ export function AvatarDropdown(): React.JSX.Element | null {
       .slice(0, 2);
   };
 
+  const avatarSrc = user.profile?.imageUrl
+    ? getAvatarUrl(user.profile.imageUrl)
+    : getDefaultAvatar(user.id);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -58,12 +69,8 @@ export function AvatarDropdown(): React.JSX.Element | null {
           aria-label={`${getInitials(user.name)} ${t("userMenu")}`}
           className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary hover:border-primary/80 transition-colors">
-            <AvatarImage
-              src={user.profile?.imageUrl ? getAvatarUrl(user.profile.imageUrl) : getDefaultAvatar(user.id)}
-              alt={user.name}
-              className="object-cover"
-            />
+          <Avatar className="h-10 w-10 cursor-pointer border-2 border-primary transition-colors hover:border-primary/80">
+            <AvatarImage src={avatarSrc} alt={user.name} className="object-cover" />
             <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
               {getInitials(user.name)}
             </AvatarFallback>
@@ -71,14 +78,26 @@ export function AvatarDropdown(): React.JSX.Element | null {
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
-            <div className="flex items-center gap-1 mt-1">
+      <DropdownMenuContent
+        align="end"
+        collisionPadding={8}
+        className="w-72 max-w-[calc(100vw-1rem)] rounded-xl p-1.5 shadow-lg"
+      >
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-2.5">
+            <Avatar className="h-11 w-11 shrink-0 border-2 border-primary">
+              <AvatarImage src={avatarSrc} alt="" className="object-cover" />
+              <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
+                {getInitials(user.name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+              <p className="truncate text-xs text-muted-foreground" title={user.email}>
+                {user.email}
+              </p>
               <span
-                className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                className={`mt-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-medium ${
                   user.role === "ADMIN"
                     ? "bg-destructive/10 text-destructive"
                     : "bg-secondary text-secondary-foreground"
@@ -90,39 +109,28 @@ export function AvatarDropdown(): React.JSX.Element | null {
           </div>
         </DropdownMenuLabel>
 
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="my-1.5" />
 
-        <DropdownMenuItem onClick={() => router.push("/profile")} className="cursor-pointer">
-          <User className="mr-2 h-4 w-4" />
-          <span>Meu Perfil</span>
-        </DropdownMenuItem>
+        {MENU_ITEMS.map(({ href, label, Icon }) => (
+          <DropdownMenuItem
+            key={href}
+            onClick={() => router.push(href)}
+            className="cursor-pointer gap-3 rounded-md px-2.5 py-2 text-sm [&>svg]:text-muted-foreground"
+          >
+            <Icon />
+            <span>{label}</span>
+          </DropdownMenuItem>
+        ))}
 
-        <DropdownMenuItem onClick={() => router.push("/notifications")} className="cursor-pointer">
-          <Bell className="mr-2 h-4 w-4" />
-          <span>Notificações</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
-          <Settings className="mr-2 h-4 w-4" />
-          <span>Configurações</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem onClick={() => router.push("/help")} className="cursor-pointer">
-          <HelpCircle className="mr-2 h-4 w-4" />
-          <span>Ajuda</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="my-1.5" />
 
         <DropdownMenuItem
           onClick={() => {
             void handleLogout();
           }}
-          className="cursor-pointer text-destructive focus:text-destructive"
+          className="cursor-pointer gap-3 rounded-md px-2.5 py-2 text-sm text-destructive focus:bg-destructive/10 focus:text-destructive"
         >
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut />
           <span>Sair</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
