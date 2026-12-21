@@ -87,12 +87,18 @@ const api = axios.create({
   timeout: API_TIMEOUT_MS,
 });
 
+const rawApi = axios.create({
+  baseURL: `${API_BASE_URL}/api/v1`,
+  withCredentials: true,
+  timeout: API_TIMEOUT_MS,
+});
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
       // Um 401 solto de um widget não prova sessão expirada: só expulsa se /auth/me também negar.
-      const sessionAlive = await api.get("/auth/me").then(
+      const sessionAlive = await rawApi.get("/auth/me").then(
         () => true,
         (meError: AxiosError) => meError.response?.status !== 401
       );
