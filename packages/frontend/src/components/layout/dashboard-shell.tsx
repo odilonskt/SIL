@@ -9,12 +9,14 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AvatarDropdown } from "@/components/auth/avatar-dropdown";
+import { SessionRequired } from "@/components/auth/session-required";
 import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SkeletonList, SkeletonPageHeader, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +34,7 @@ interface DashboardShellProps {
 export function DashboardShell({ title, children, sidebar }: DashboardShellProps) {
   const t = useTranslations("Nav");
   const [unreadCount, setUnreadCount] = useState(0);
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
 
   const loadUnreadCount = useCallback(async () => {
@@ -76,6 +78,21 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
       />
     </form>
   );
+
+  // Sem sessão (ou checagem em andamento) a tela não monta: evita chamadas 401 e conteúdo vazio.
+  let content: React.ReactNode = (
+    <SessionRequired message="Você precisa estar logado para ver esta página." />
+  );
+  if (isLoading) {
+    content = (
+      <SkeletonRegion>
+        <SkeletonPageHeader />
+        <SkeletonList className="mt-6" count={3} />
+      </SkeletonRegion>
+    );
+  } else if (user) {
+    content = <div className="motion-safe:animate-page-in">{children}</div>;
+  }
 
   return (
     <SidebarProvider>
@@ -131,7 +148,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
           tabIndex={-1}
           className="flex-1 overflow-y-auto p-gutter pb-24 focus:outline-none lg:pb-0"
         >
-          <div className="motion-safe:animate-page-in">{children}</div>
+          {content}
         </main>
       </SidebarInset>
       {!sidebar && <MobileDock />}

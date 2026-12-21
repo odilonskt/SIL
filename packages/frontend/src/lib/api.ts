@@ -30,9 +30,13 @@ const ANIMAL_AVATARS = [
 
 /** Um dos 5 animais do SIL, escolhido pelo id para o mesmo usuário ver sempre o mesmo; sem id, o avatar padrão. */
 export function getDefaultAvatar(userId?: string): string {
-  if (!userId) return DEFAULT_AVATAR;
+  if (!userId) {
+    return DEFAULT_AVATAR;
+  }
   let hash = 0;
-  for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of userId) {
+    hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  }
   return ANIMAL_AVATARS[hash % ANIMAL_AVATARS.length];
 }
 
@@ -85,9 +89,16 @@ const api = axios.create({
 
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
-      window.location.href = "/login";
+      // Um 401 solto de um widget não prova sessão expirada: só expulsa se /auth/me também negar.
+      const sessionAlive = await api.get("/auth/me").then(
+        () => true,
+        (meError: AxiosError) => meError.response?.status !== 401
+      );
+      if (!sessionAlive && window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(error);
   }
