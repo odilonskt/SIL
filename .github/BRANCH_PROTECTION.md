@@ -24,7 +24,7 @@ id=$(gh api repos/:owner/:repo/rulesets --jq '.[] | select(.name=="protect-main-
 gh api -X PUT repos/:owner/:repo/rulesets/$id --input .github/rulesets/protect-main-develop.json
 ```
 
-Por que importa: o front na Cloudflare Pages e o `deploy.yml` publicam a cada push na `main`. Sem o ruleset, um push
+Por que importa: o `deploy.yml` publica o backend (ECS) e o front (Worker `sil` na Cloudflare) a cada push na `main`, com aprovação nos environments. Sem o ruleset, um push
 sem CI iria direto para produção.
 
 ## Configuração Alternativa via Terraform
@@ -45,7 +45,6 @@ resource "github_branch_protection" "main" {
       "Type Check",
       "Testes",
       "Build",
-     ,
       "Análise CodeQL",
     ]
   }
