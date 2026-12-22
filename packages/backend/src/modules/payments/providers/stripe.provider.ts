@@ -73,7 +73,7 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
         phone_number_collection: { enabled: false },
         allow_promotion_codes: false,
         submit_type: 'auto',
-        origin_context: 'mobile_app',
+        origin_context: 'web',
         // Sem conversão cambial (BR-PAY-010): o cliente paga na moeda e no valor que o servidor calculou. O
         // adaptive pricing da Stripe vem ligado por padrão e converteria para a moeda local do cliente.
         adaptive_pricing: { enabled: false },
