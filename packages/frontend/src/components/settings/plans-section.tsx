@@ -7,6 +7,7 @@ import {
   Check,
   Crown,
   Gift,
+  Minus,
   Network,
   Rocket,
   User,
@@ -58,22 +59,25 @@ function pickPlans(plans: Plan[], cycle: BillingCycle): { plan: Plan; onlyOtherC
     .toSorted((a, b) => a.plan.priceInCents - b.plan.priceInCents);
 }
 
-function features(plan: Plan): string[] {
-  const list = [
-    plan.maxAffiliateLinksPerMonth
-      ? `${plan.maxAffiliateLinksPerMonth} links de afiliado/mês`
-      : "Links de afiliado ilimitados",
-    plan.apiEnabled ? "Acesso à API" : "Sem acesso à API",
-  ];
-  if (plan.apiEnabled) {
-    list.push(
-      plan.maxPublicationsPerMonth
-        ? `${plan.maxPublicationsPerMonth} publicações de automação/mês`
-        : "Publicações de automação ilimitadas"
-    );
+function features(plan: Plan): { text: string; included: boolean }[] {
+  // sem automação não há publicação (BR-PUB-003): `null` ali não é "ilimitado".
+  const automation = plan.automaticModeEnabled !== false;
+  let publications = "Publicações de automação: não incluído";
+  if (automation) {
+    publications = plan.maxPublicationsPerMonth
+      ? `${plan.maxPublicationsPerMonth} publicações de automação/mês`
+      : "Publicações de automação ilimitadas";
   }
-  list.push(plan.maxTeamMembers > 1 ? `Até ${plan.maxTeamMembers} membros de equipe` : "1 usuário");
-  return list;
+  return [
+    {
+      text: plan.maxAffiliateLinksPerMonth
+        ? `${plan.maxAffiliateLinksPerMonth} links de afiliado/mês`
+        : "Links de afiliado ilimitados",
+      included: true,
+    },
+    { text: plan.apiEnabled ? "Acesso à API" : "Sem acesso à API", included: plan.apiEnabled },
+    { text: publications, included: automation },
+  ];
 }
 
 interface PlanCardProps {
@@ -129,21 +133,29 @@ function PlanOption({
         </p>
       )}
       <ul className="mt-4 flex-1 space-y-2 text-sm">
-        {features(plan).map((text) => (
+        {features(plan).map(({ text, included }) => (
           <li key={text} className="flex items-start gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+            {included ? (
+              <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+            ) : (
+              <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            )}
             <span>{text}</span>
           </li>
         ))}
       </ul>
-      <Button
-        className="mt-4 w-full"
-        variant={isCurrent ? "outline" : "default"}
-        disabled={isCurrent || busy}
-        onClick={() => onSubscribe(plan.id)}
-      >
-        {buttonLabel}
-      </Button>
+      {isFree ? (
+        isCurrent && <p className="mt-4 text-sm text-muted-foreground">Plano atual</p>
+      ) : (
+        <Button
+          className="mt-4 w-full"
+          variant={isCurrent ? "outline" : "default"}
+          disabled={busy}
+          onClick={() => onSubscribe(plan.id)}
+        >
+          {buttonLabel}
+        </Button>
+      )}
     </li>
   );
 }

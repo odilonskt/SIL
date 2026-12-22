@@ -45,13 +45,10 @@ function getPlanButtonLabel(
   currentPlanId: string | undefined,
   checkingOutPlanId: string | null
 ): string {
-  if (currentPlanId === planId) {
-    return "Plano atual";
-  }
   if (checkingOutPlanId === planId) {
     return "Redirecionando...";
   }
-  return "Assinar";
+  return currentPlanId === planId ? "Renovar" : "Assinar";
 }
 
 // Depois do redirect do checkout o webhook pode chegar alguns segundos depois: consulta o plano a cada 2 s, até 30 s.
@@ -77,7 +74,8 @@ const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boole
     destructive: false,
   },
   pending: { text: "Pagamento pendente de confirmação.", destructive: false },
-  failure: { text: "O pagamento não foi concluído.", destructive: true },
+  // a Stripe usa esta URL como cancel_url: sair do checkout não é pagamento recusado.
+  failure: { text: "Você saiu do checkout sem concluir.", destructive: false },
 };
 
 export function BillingPage() {
@@ -220,7 +218,14 @@ export function BillingPage() {
 
       {statusMessage && checkoutStatus !== "success" && (
         <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>
-          <AlertDescription>{statusMessage.text}</AlertDescription>
+          <AlertDescription>
+            {statusMessage.text}
+            {checkoutStatus === "failure" && (
+              <a href="#planos" className="ms-2 font-medium underline underline-offset-4">
+                Tentar de novo
+              </a>
+            )}
+          </AlertDescription>
         </Alert>
       )}
 
@@ -279,7 +284,7 @@ export function BillingPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="planos">
             <CardHeader>
               <CardTitle className="text-xl">Planos disponíveis</CardTitle>
             </CardHeader>

@@ -19,7 +19,8 @@ const providers = [{ provider: "google", label: "Google", Icon: SiGoogle }] as c
 export function OAuthButtons({
   disabled,
   layout = "row",
-}: Readonly<{ disabled?: boolean; layout?: "row" | "stacked" }>) {
+  onStart,
+}: Readonly<{ disabled?: boolean; layout?: "row" | "stacked"; onStart?: () => void }>) {
   const t = useTranslations("Auth.common");
   const stacked = layout === "stacked";
   return (
@@ -29,6 +30,7 @@ export function OAuthButtons({
           key={provider}
           href={disabled ? undefined : getOAuthUrl(provider)}
           aria-disabled={disabled}
+          onClick={onStart}
           className={cn(
             stacked
               ? cn(buttonVariants({ variant: "outline" }), "w-full gap-2")

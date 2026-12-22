@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { getApiErrorMessage } from "@/lib/errors";
+import { savePlanChoice } from "@/lib/plan-tier";
 import { useReferralRef } from "@/lib/referral";
 import { cn } from "@/lib/utils";
 
@@ -89,6 +90,7 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
     setError("");
+    savePlanChoice(plan);
 
     try {
       await registerUser(
@@ -139,7 +141,11 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
               </Alert>
             )}
 
-            <OAuthButtons layout="stacked" disabled={isLoading} />
+            <OAuthButtons
+              onStart={() => savePlanChoice(plan)}
+              layout="stacked"
+              disabled={isLoading}
+            />
 
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <Separator className="flex-1" />

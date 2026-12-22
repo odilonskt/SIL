@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import type { Plan } from "@/components/settings/types";
 import { getPlans } from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
@@ -10,6 +11,8 @@ import { renderWithIntl } from "@/test-utils/intl";
 import { PricingMatrix, buildRows, plansForCycle, yearlySavingsPercent } from "./pricing-matrix";
 
 jest.mock("@/lib/api", () => ({ getPlans: jest.fn() }));
+
+jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn(() => ({ user: null })) }));
 
 const plansApi = jest.mocked(getPlans);
 
@@ -76,7 +79,33 @@ describe("lógica da matriz", () => {
 });
 
 describe("PricingMatrix", () => {
+  const auth = jest.mocked(useAuth);
+  beforeEach(() => auth.mockReturnValue({ user: null } as ReturnType<typeof useAuth>));
   afterEach(() => jest.resetAllMocks());
+
+  it("logado vai para a assinatura, não para o cadastro", async () => {
+    auth.mockReturnValue({ user: { id: "u" } } as ReturnType<typeof useAuth>);
+    plansApi.mockResolvedValue([base, pro]);
+    renderWithIntl(<PricingMatrix />);
+
+    expect(await screen.findByRole("link", { name: "Assinar" })).toHaveAttribute(
+      "href",
+      "/settings/billing?plan=PRO"
+    );
+    expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute(
+      "href",
+      "/settings/billing"
+    );
+  });
+
+  it("sem automação não anuncia publicações ilimitadas nem membros de equipe", () => {
+    const free = { ...base, automaticModeEnabled: false, maxPublicationsPerMonth: null };
+    const rows = buildRows([free]);
+    expect(rows.find((r) => r.key === "publicationsPerMonth")?.cells).toEqual([
+      { kind: "bool", value: false },
+    ]);
+    expect(rows.map((r) => r.key)).not.toContain("teamMembers");
+  });
 
   it("lê valores da API: nulo = Ilimitado, falso = Não incluído, CTA por plano", async () => {
     plansApi.mockResolvedValue([base, pro, proYear]);
@@ -112,7 +141,7 @@ describe("PricingMatrix", () => {
 describe("cópia e código", () => {
   const dir = join(__dirname, "..", "..", "..", "messages");
   it.each(readdirSync(dir))("%s: Pricing sem 'mais vendido' nem valor digitado", (file) => {
-    const m = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    const m = JSON.parse(readFileSync(join(dir, file), "utf8")) as { Pricing: unknown };
     const text = JSON.stringify(m.Pricing);
     expect(text).not.toMatch(/mais vendid|best.?seller|más vendid|\d/i);
   });
