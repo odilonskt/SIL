@@ -67,6 +67,13 @@ export class StripeProvider implements PaymentProvider, OnModuleInit {
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
+        // Checkout Studio (fixed_by_ui). SDK stripe 18.x (< 21): `hosted`; a partir da 21 vira `hosted_page`.
+        ui_mode: 'hosted',
+        billing_address_collection: 'auto',
+        phone_number_collection: { enabled: false },
+        allow_promotion_codes: false,
+        submit_type: 'auto',
+        origin_context: 'mobile_app',
         // Sem conversão cambial (BR-PAY-010): o cliente paga na moeda e no valor que o servidor calculou. O
         // adaptive pricing da Stripe vem ligado por padrão e converteria para a moeda local do cliente.
         adaptive_pricing: { enabled: false },
