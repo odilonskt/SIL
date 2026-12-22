@@ -301,6 +301,7 @@ describe('StripeProvider', () => {
       await provider.createCheckout(full);
 
       expect(create.mock.calls[0][0].adaptive_pricing).toEqual({ enabled: false });
+      expect(create.mock.calls[0][0].origin_context).toBe('web');
     });
 
     it('Stripe Tax desligado por padrão: sem automatic_tax', async () => {
