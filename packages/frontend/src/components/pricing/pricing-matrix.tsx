@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import type { BillingCycle, Plan } from "@/components/settings/types";
 import { buttonVariants } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
@@ -20,14 +21,11 @@ type FeatureKey =
   | "publicationsPerMonth"
   | "aiGenerationsPerMonth"
   | "api"
-  | "teamMembers"
   | "automaticMode"
   | "marketplaces";
 
 export type Cell =
-  | { kind: "bool"; value: boolean }
-  | { kind: "limit"; value: number | null }
-  | { kind: "text" };
+  { kind: "bool"; value: boolean } | { kind: "limit"; value: number | null } | { kind: "text" };
 
 /** Linha só existe se o backend expõe o campo em todos os planos; `null` num limite = ilimitado. */
 export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
@@ -35,7 +33,11 @@ export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
     { key: "linksPerMonth", read: (p) => ({ kind: "limit", value: p.maxAffiliateLinksPerMonth }) },
     {
       key: "publicationsPerMonth",
-      read: (p) => ({ kind: "limit", value: p.maxPublicationsPerMonth }),
+      // sem automação não há publicação (BR-PUB-003): `null` ali não é "ilimitado".
+      read: (p) =>
+        p.automaticModeEnabled === false
+          ? { kind: "bool", value: false }
+          : { kind: "limit", value: p.maxPublicationsPerMonth },
     },
     {
       key: "aiGenerationsPerMonth",
@@ -45,7 +47,6 @@ export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
           : { kind: "limit", value: p.maxAiGenerationsPerMonth },
     },
     { key: "api", read: (p) => ({ kind: "bool", value: p.apiEnabled }) },
-    { key: "teamMembers", read: (p) => ({ kind: "limit", value: p.maxTeamMembers }) },
     {
       key: "automaticMode",
       read: (p) =>
@@ -77,6 +78,12 @@ export function lowestPaidMonthly(plans: Plan[]): Plan | null {
   );
 }
 
+/** Logado nunca volta ao cadastro: vai direto à assinatura. */
+function planHref(tier: string, isLoggedIn: boolean): string {
+  const path = isLoggedIn ? "/settings/billing" : "/register";
+  return tier === "FREE" ? path : `${path}?plan=${tier}`;
+}
+
 export function formatPlanPrice(locale: string, cents: number): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(cents / 100);
 }
@@ -88,9 +95,13 @@ export function formatPlanPrice(locale: string, cents: number): string {
 export function yearlySavingsPercent(plans: Plan[], tier: string): number | null {
   const monthly = plans.find((p) => p.tier === tier && p.billingCycle === "MONTHLY");
   const yearly = plans.find((p) => p.tier === tier && p.billingCycle === "YEARLY");
-  if (!monthly || !yearly || monthly.priceInCents <= 0) return null;
+  if (!monthly || !yearly || monthly.priceInCents <= 0) {
+    return null;
+  }
   const monthlyAnnualized = monthly.priceInCents * 12;
-  if (yearly.priceInCents >= monthlyAnnualized) return null;
+  if (yearly.priceInCents >= monthlyAnnualized) {
+    return null;
+  }
   return Math.floor((1 - yearly.priceInCents / monthlyAnnualized) * 100);
 }
 
@@ -98,6 +109,7 @@ export function PricingMatrix() {
   const t = useTranslations("Pricing");
   const nav = useTranslations("Nav");
   const locale = useLocale();
+  const { user } = useAuth();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [error, setError] = useState(false);
   const [cycle, setCycle] = useState<BillingCycle>("MONTHLY");
@@ -135,8 +147,10 @@ export function PricingMatrix() {
   const number = new Intl.NumberFormat(locale);
   const tierName = (p: Plan) => (t.has(`tiers.${p.tier}`) ? t(`tiers.${p.tier}`) : p.name);
 
-  const renderCell = (c: Cell) => {
-    if (c.kind === "text") return t("marketplacesValue");
+  const renderCell = (c: Cell): ReactNode => {
+    if (c.kind === "text") {
+      return <>{t("marketplacesValue")}</>;
+    }
     if (c.kind === "bool") {
       return c.value ? (
         <span className="inline-flex items-center gap-1">
@@ -147,7 +161,7 @@ export function PricingMatrix() {
         <span className="text-muted-foreground line-through">{t("notIncluded")}</span>
       );
     }
-    return c.value === null ? t("unlimited") : number.format(c.value);
+    return <>{c.value === null ? t("unlimited") : number.format(c.value)}</>;
   };
 
   return (
@@ -204,7 +218,7 @@ export function PricingMatrix() {
                       );
                     })()}
                   <Link
-                    href={p.tier === "FREE" ? "/register" : `/register?plan=${p.tier}`}
+                    href={planHref(p.tier, !!user)}
                     className={cn(buttonVariants({ size: "sm" }), "mt-3")}
                   >
                     {p.tier === "FREE" ? nav("ctaPrimary") : t("ctaPaid")}

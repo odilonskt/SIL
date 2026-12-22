@@ -3,6 +3,7 @@ import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { validateReferral } from "@/lib/api";
+import { takePlanChoice } from "@/lib/plan-tier";
 import { clearRefCookie } from "@/lib/referral";
 import { renderWithIntl } from "@/test-utils/intl";
 
@@ -57,6 +58,16 @@ describe("RegisterForm", () => {
 
   afterEach(() => {
     jest.resetAllMocks();
+  });
+
+  it("guarda o plano escolhido no envio, para depois do login", async () => {
+    renderWithIntl(<RegisterForm plan="PRO" />);
+    fillAll();
+    submit();
+
+    await waitFor(() => expect(registerUser).toHaveBeenCalled());
+    expect(takePlanChoice()).toBe("PRO");
+    expect(takePlanChoice()).toBeNull();
   });
 
   it("tem os autoComplete corretos e um único main", () => {

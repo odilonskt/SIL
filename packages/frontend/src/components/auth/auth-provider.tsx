@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import api from "@/lib/api";
 import { getApiErrorStatus } from "@/lib/errors";
+import { takePlanChoice } from "@/lib/plan-tier";
 import { safeRedirect } from "@/lib/safe-redirect";
 
 interface User {
@@ -98,6 +99,18 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>): R
   useEffect(() => {
     void checkAuth();
   }, []);
+
+  // Vale para qualquer forma de entrar (senha, 2FA, OAuth), por isso reage ao usuário e não ao login.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) {
+      return;
+    }
+    const tier = takePlanChoice();
+    if (tier) {
+      router.replace(`/settings/billing?plan=${tier}`);
+    }
+  }, [userId, router]);
 
   const login = async (email: string, password: string, next?: string): Promise<LoginResult> => {
     setIsLoading(true);
