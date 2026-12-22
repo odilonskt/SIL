@@ -258,7 +258,7 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, open, isMobile, openMobile } = useSidebar();
 
   return (
     <Button
@@ -266,7 +266,8 @@ const SidebarTrigger = React.forwardRef<
       data-sidebar="trigger"
       variant="ghost"
       size="icon"
-      className={cn("h-7 w-7", className)}
+      aria-expanded={isMobile ? openMobile : open}
+      className={cn("h-10 w-10 shrink-0", className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();

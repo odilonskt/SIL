@@ -19,7 +19,6 @@ jest.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => mockAuth,
 }));
 jest.mock("@/components/referrals/referral-card", () => ({ ReferralCard: () => null }));
-jest.mock("./plans-section", () => ({ PlansSection: () => null }));
 
 const pending = {
   subscription: null,
@@ -121,7 +120,38 @@ describe("BillingPage ?status=success", () => {
     await flush();
     await flush(10000);
 
-    expect(screen.getByText("O pagamento não foi concluído.")).toBeInTheDocument();
+    expect(screen.getByText(/saiu do checkout sem concluir/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tentar de novo" })).toHaveAttribute("href", "#planos");
     expect(meCalls()).toBe(1);
+  });
+});
+
+describe("BillingPage planos", () => {
+  const free = {
+    id: "free",
+    tier: "FREE",
+    billingCycle: "MONTHLY",
+    priceInCents: 0,
+    apiEnabled: false,
+    maxPublicationsPerMonth: null,
+    maxTeamMembers: 3,
+    automaticModeEnabled: false,
+  };
+  const pro = { ...free, id: "plan-1", tier: "PRO", priceInCents: 100, automaticModeEnabled: true };
+
+  it("renova o plano pago vencido, não vende o Grátis nem equipe", async () => {
+    mockStatus = null;
+    const expired = { ...confirmed.subscription, status: "EXPIRED", expired: true };
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url === "/payments/plans" ? [free, pro] : { subscription: expired, payments: [] },
+      })
+    );
+    render(<BillingPage />);
+
+    expect(await screen.findByRole("button", { name: "Renovar" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Assinar" })).toBeNull();
+    expect(screen.queryByText(/membros de equipe/)).toBeNull();
+    expect(screen.getByText("Publicações de automação: não incluído")).toBeInTheDocument();
   });
 });
