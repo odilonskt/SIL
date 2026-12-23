@@ -64,6 +64,7 @@ export class MonitorsController {
       keywords: dto.keywords ?? [],
       stores: dto.stores ?? [],
       sources: dto.sources,
+      acceptedRisk: dto.acceptedRisk,
     });
   }
 

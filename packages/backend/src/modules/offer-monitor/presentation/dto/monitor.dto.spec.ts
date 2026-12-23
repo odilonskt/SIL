@@ -28,6 +28,7 @@ describe('CreateMonitorDto (borda HTTP)', () => {
 
   it.each([
     ['intervalo abaixo de 60 s', { intervalSeconds: 59 }],
+    ['aceite que não é booleano', { acceptedRisk: 'true' }],
     ['intervalo fracionado', { intervalSeconds: 600.5 }],
     ['hora 24', { windowStartHour: 24 }],
     ['hora negativa', { windowEndHour: -1 }],

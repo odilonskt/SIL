@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -43,6 +44,11 @@ export class MonitorSourceDto {
 }
 
 export class CreateMonitorDto {
+  /** Aceite dos riscos deste monitor. O serviço recusa a criação sem `true`. */
+  @IsOptional()
+  @IsBoolean()
+  acceptedRisk?: boolean;
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(NAME_MAX)

@@ -160,6 +160,7 @@ export function toBody(draft: Draft): NewMonitorBody {
     minDiscountPct: Number(draft.minDiscountPct),
     keywords: words(draft.keywords),
     stores: draft.stores,
+    acceptedRisk: draft.acceptedRisk,
     sources: [
       ...lines(draft.pages).map((url) => ({ kind: "PAGE_SCAN" as const, url })),
       ...(draft.useGroups ? draft.groupIds : []).map((groupId) => ({
