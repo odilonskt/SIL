@@ -35,6 +35,7 @@ describe('MonitorManagementService (casos de uso do dono)', () => {
     keywords: [],
     stores: [],
     sources: [{ kind: 'PAGE_SCAN', url: 'https://blog.exemplo.com/ofertas' }],
+    acceptedRisk: true,
     ...over,
   });
 
@@ -77,7 +78,16 @@ describe('MonitorManagementService (casos de uso do dono)', () => {
       expect(created).toMatchObject({ userId: 'u1', status: 'ACTIVE' });
       expect(audit.records).toEqual([
         { action: 'MONITOR_CREATED', entityId: created.id, userId: 'u1' },
+        { action: 'MONITOR_RISK_ACCEPTED', entityId: created.id, userId: 'u1' },
       ]);
+    });
+
+    it.each([undefined, false])('sem aceitar os riscos (%s): 400', async (acceptedRisk) => {
+      await expect(service.create('u1', input({ acceptedRisk }))).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(monitors.monitors.size).toBe(0);
+      expect(audit.records).toEqual([]);
     });
 
     it('plano sem monitor (teto 0, o padrão da migration): 403', async () => {
@@ -259,7 +269,12 @@ describe('MonitorManagementService (casos de uso do dono)', () => {
       m.consecutiveFailures = 3;
       await service.resume('u1', m.id);
       expect(m).toMatchObject({ status: 'ACTIVE', consecutiveFailures: 0 });
-      expect(audit.actions()).toEqual(['MONITOR_CREATED', 'MONITOR_PAUSED', 'MONITOR_RESUMED']);
+      expect(audit.actions()).toEqual([
+        'MONITOR_CREATED',
+        'MONITOR_RISK_ACCEPTED',
+        'MONITOR_PAUSED',
+        'MONITOR_RESUMED',
+      ]);
     });
 
     it('usuário bloqueado por abuso não consegue retomar', async () => {

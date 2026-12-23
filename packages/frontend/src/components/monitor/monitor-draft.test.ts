@@ -64,12 +64,14 @@ describe("monitor-draft", () => {
         pages: "https://a.com\n",
         groupIds: ["1@g.us"],
         keywords: "fone, ,tv",
+        acceptedRisk: true,
       })
     );
     expect(body).toMatchObject({
       name: "Ofertas",
       intervalSeconds: 600,
       keywords: ["fone", "tv"],
+      acceptedRisk: true,
       sources: [{ kind: "PAGE_SCAN", url: "https://a.com" }],
     });
   });

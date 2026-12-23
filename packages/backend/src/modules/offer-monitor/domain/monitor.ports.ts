@@ -191,6 +191,7 @@ export abstract class ConnectionGateway {
 
 export type MonitorAuditAction =
   | 'MONITOR_CREATED'
+  | 'MONITOR_RISK_ACCEPTED'
   | 'MONITOR_DELETED'
   | 'MONITOR_PAUSED'
   | 'MONITOR_RESUMED'
