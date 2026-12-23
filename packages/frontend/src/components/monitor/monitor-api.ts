@@ -48,6 +48,7 @@ export interface MonitorDashboard {
 }
 
 export interface NewMonitorBody {
+  acceptedRisk: boolean;
   name: string;
   destinationConnectionId: string;
   intervalSeconds: number;

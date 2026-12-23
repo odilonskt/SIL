@@ -356,7 +356,7 @@ Regras da change `add-offer-monitor` (2026-11-18), **fora da contagem do resumo 
 | BR-MON-010 | Disjuntor de falhas seguidas | implementada | `offer-monitor/domain/monitor-health.ts` | P1 | |
 | BR-MON-011 | Bloqueio temporário por abuso dos limites | implementada | `offer-monitor/application/abuse-guard.service.ts` | P1 | |
 | BR-MON-012 | Plano (0 = não inclui) e escopo do dono | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
-| BR-MON-013 | Origem diferente do destino; termo de risco | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
+| BR-MON-013 | Origem diferente do destino; aceite de risco por monitor e termo da Z-API para ler grupo | implementada | `offer-monitor/application/monitor-management.service.ts` | P0 | |
 | BR-MON-014 | Comissão do link é do usuário (herda BR-MKT-002) | contraditória | `affiliate-links/affiliate-links.service.ts` | P0 | sim |
 
 ## Painel admin ([ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md))
