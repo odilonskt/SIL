@@ -1,6 +1,6 @@
 ---
 name: design-system-sil
-description: Design system "Apple clean" do SIL - cores claro/escuro, verde neon só na ação principal, espaço em grade de 8, raios, sombra só em camada, movimento de 150/200/400 ms, estados de tela, formulários, modais, navegação e fluxo do WhatsApp. Usar ao criar ou revisar qualquer tela, componente ou token do frontend, ao montar tela no Figma, ou ao conferir se uma mudança de UI segue o padrão. Layout responsivo e RTL ficam em ui-responsivo-docs; contraste e foco em a11y-docs.
+description: Design system "Apple clean" do SIL - cores claro/escuro, verde neon só na ação principal, espaço em grade de 8, raios, esqueumorfismo contido (relevo por sombra), movimento de 150/200/400 ms, estados de tela, formulários, modais, navegação e fluxo do WhatsApp. Usar ao criar ou revisar qualquer tela, componente ou token do frontend, ao montar tela no Figma, ou ao conferir se uma mudança de UI segue o padrão. Layout responsivo e RTL ficam em ui-responsivo-docs; contraste e foco em a11y-docs.
 ---
 
 # design-system-sil (a regra visual do SIL)
@@ -11,7 +11,7 @@ https://claude.ai/artifact/BE6RjJVF3sxw3fXqKrpFLL. Montar tela no Figma: `figma-
 
 ## Conceito Apple (o porquê das regras)
 
-Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela, texto curto, estado sempre dito em palavra. **Deferência:** o conteúdo é o protagonista; a interface some atrás dele (sem sombra em repouso, sem moldura extra, neon só onde se age). **Profundidade:** camadas nítidas (página, card, diálogo) e movimento que mostra causa e efeito, nunca enfeite. Em dúvida entre mais um elemento e menos um, tire. Nunca copiar arte, texto ou marca da Apple.
+Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela, texto curto, estado sempre dito em palavra. **Deferência:** o conteúdo é o protagonista; a interface some atrás dele (relevo só para dizer o que se aperta, o que se preenche e o que agrupa; sem textura nem moldura extra, neon só onde se age). **Profundidade:** camadas nítidas (página, card, diálogo) e movimento que mostra causa e efeito, nunca enfeite. Em dúvida entre mais um elemento e menos um, tire. Nunca copiar arte, texto ou marca da Apple.
 
 ## Cor (só token semântico, nunca `bg-gray-500` nem hex solto)
 
@@ -33,8 +33,8 @@ Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela,
 
 - Grade de 8: blocos irmãos 8, 16, 24 ou 32 px; seções 64 px (mobile) e 96 px (a partir de `md`). Nada de `py-[72px]`.
 - Margem lateral 16 px (24 px a partir de `sm`). Padding de card 20 px (24 px a partir de `sm`). Texto corrido em `max-w-prose`.
-- Card: `rounded-card` (20 px), `bg-card`, borda de 1 px, **sem sombra** em repouso. Controles `rounded-md` (12 px), pílula `rounded-full`, diálogo `rounded-sheet` (no mobile vira bottom sheet).
-- `shadow-layer` só no que flutua (diálogo, menu, painel).
+- Card: `rounded-card` (20 px), `bg-card`, borda de 1 px, `shadow-card` (levemente elevado). Controles `rounded-md` (12 px), pílula `rounded-full`, diálogo `rounded-sheet` (no mobile vira bottom sheet).
+- Esqueumorfismo contido, luz de cima, sem textura nem imagem: botão preenchido/outline/secundário `shadow-raised` e afunda no `:active` (`shadow-pressed`); ghost e link planos; input, textarea, select e trilho de abas rebaixados (`shadow-well`); `shadow-layer` só no que flutua (diálogo, menu, painel). Desabilitado não tem relevo; o anel de foco fica por cima; com movimento reduzido nada se desloca.
 - Alvo mínimo 24 px; 44 px em toque. Foco: anel sólido de 3 px (`ring`) com 2 px de offset.
 
 ## Tipografia

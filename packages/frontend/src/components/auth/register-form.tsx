@@ -120,7 +120,7 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
           <AuthBrand label={tNav("brand")} tagline={tNav("brandTagline")} />
         </Link>
 
-        <Card className="w-full max-w-sm border-0 bg-transparent sm:border sm:bg-card">
+        <Card className="w-full max-w-sm border-0 bg-transparent sm:border sm:bg-card sm:shadow-card">
           <CardHeader className="px-0 text-center sm:px-6">
             <CardTitle as="h1" className="text-2xl">
               {ta("register.title")}

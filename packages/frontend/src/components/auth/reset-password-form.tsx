@@ -113,7 +113,7 @@ export function ResetPasswordForm() {
         <ThemeToggleButton />
       </div>
 
-      <Card className="w-full max-w-md overflow-hidden border shadow-sm">
+      <Card className="w-full max-w-md overflow-hidden border">
         <CardHeader className="space-y-1 pb-8 pt-10 text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             {success ? (

@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 import { buttonVariants } from "./button";
 
 const variants = ["default", "destructive", "outline", "secondary", "ghost", "link"] as const;
@@ -22,6 +24,17 @@ describe("buttonVariants", () => {
     expect(cls).toContain("active:translate-y-px");
     expect(cls).toContain("motion-reduce:transition-none");
     expect(cls).toContain("motion-reduce:active:translate-y-0");
+  });
+
+  it("relevo: preenchido eleva e afunda; ghost/link planos; desabilitado sem sombra e substituível", () => {
+    const cls = buttonVariants();
+    expect(cls).toContain("shadow-raised");
+    expect(cls).toContain("active:shadow-pressed");
+    expect(cls).toContain("disabled:shadow-none");
+    expect(cls).toContain("focus-visible:ring-2");
+    expect(buttonVariants({ variant: "ghost" })).not.toContain("shadow-raised");
+    expect(buttonVariants({ variant: "link" })).not.toContain("shadow-raised");
+    expect(cn(cls, "shadow-none").split(" ")).not.toContain("shadow-raised");
   });
 
   it("mantém alvo de toque de 44 px", () => {
