@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { navigation } from "@/components/layout/app-sidebar";
+import { OPEN_COMMAND_MENU } from "@/components/layout/open-command-menu";
 import {
   Command,
   CommandEmpty,
@@ -36,8 +37,13 @@ export function CommandMenu() {
       event.preventDefault();
       setOpen((current) => !current);
     };
+    const onOpen = () => setOpen(true);
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_COMMAND_MENU, onOpen);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_COMMAND_MENU, onOpen);
+    };
   }, []);
 
   // Mesmo filtro do menu lateral: só evita beco sem saída, quem decide é o servidor.
@@ -87,6 +93,10 @@ export function CommandMenu() {
             previous.focus();
           } else {
             triggerRef.current?.focus();
+            // No celular o botão da busca está oculto e a gaveta já fechou: volta ao botão do menu.
+            if (document.activeElement !== triggerRef.current) {
+              document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus();
+            }
           }
         }}
       >

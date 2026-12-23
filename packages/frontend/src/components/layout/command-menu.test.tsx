@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import pt from "../../../messages/pt.json";
 
 import { CommandMenu } from "./command-menu";
+import { OPEN_COMMAND_MENU } from "./open-command-menu";
 
 const push = jest.fn();
 
@@ -63,6 +64,14 @@ describe("CommandMenu", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(push).toHaveBeenCalledWith("/reports");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("abre pelo evento do menu lateral", () => {
+    renderMenu();
+    act(() => {
+      window.dispatchEvent(new Event(OPEN_COMMAND_MENU));
+    });
+    expect(screen.getByRole("dialog", { name: text.title })).toBeInTheDocument();
   });
 
   it("filtra por papel como o menu lateral", () => {

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { AppSidebar } from "./app-sidebar";
 import { CommandMenu } from "./command-menu";
 import { HeaderMenuButton } from "./header-menu-button";
+import { JourneyNav } from "./journey-nav";
 import { MobileDock } from "./mobile-dock";
 import { SkipLink } from "./skip-link";
 
@@ -114,7 +115,12 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
       </SkeletonRegion>
     );
   } else if (user) {
-    content = <div className="motion-safe:animate-page-in">{children}</div>;
+    content = (
+      <div className="motion-safe:animate-page-in">
+        {!sidebar && <JourneyNav />}
+        {children}
+      </div>
+    );
   }
 
   return (

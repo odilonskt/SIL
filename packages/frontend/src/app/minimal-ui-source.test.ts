@@ -48,11 +48,18 @@ const overviewFiles = [
   "components/dashboard/top-products.tsx",
   "components/dashboard/plan-card.tsx",
   "components/dashboard/bots-card.tsx",
+  "components/dashboard/account-numbers.tsx",
+  "components/dashboard/block-error.tsx",
+  "components/dashboard/campaigns-overview.tsx",
+  "components/dashboard/channels-card.tsx",
+  "components/dashboard/clicks-week.tsx",
+  "components/dashboard/clicks-chart.tsx",
   "components/profile/activity-feed.tsx",
 ];
 const shellFiles = [
   "components/layout/dashboard-shell.tsx",
   "components/layout/app-sidebar.tsx",
+  "components/layout/journey-nav.tsx",
   "components/layout/section-sidebar.tsx",
 ];
 // Cupons e indicação: dashboard/admin, sem estilo fora das regras do mínimo.

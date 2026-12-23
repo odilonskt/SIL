@@ -37,7 +37,7 @@ jest.mock("@/components/layout/dashboard-shell", () => ({
 type LoadingRoute = () => React.JSX.Element | Promise<React.JSX.Element>;
 
 const ROUTES: Array<[string, LoadingRoute, string]> = [
-  ["dashboard", Dashboard, "Painel"],
+  ["dashboard", Dashboard, "Visão geral"],
   ["products", Products, "Produtos"],
   ["affiliate-links", AffiliateLinks, "Links de Afiliado"],
   ["automations", Automations, "Automações"],

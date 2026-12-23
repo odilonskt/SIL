@@ -7,15 +7,21 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import type { SocialConnection } from "@/components/automations/types";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { zapiApi } from "@/components/zapi/zapi-api";
-import api, { getSalesPosts, getUserStats, listMarketplaceTags } from "@/lib/api";
+import { getApiErrorStatus } from "@/lib/errors";
+import {
+  once,
+  readMarketplaceTags,
+  readSalesPosts,
+  readSocialConnections,
+  readStats,
+  readZapiConnections,
+} from "@/lib/shared-reads";
 import { cn } from "@/lib/utils";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
@@ -27,21 +33,69 @@ const STEPS = [
   { key: "promotion", href: "/compose" },
 ] as const;
 
+const PLANS_HREF = "/settings/billing";
+
 /** Cada passo vem de dados reais da conta; o que não puder ser lido conta como "pendente", nunca como feito. */
-async function loadDone(): Promise<boolean[]> {
+const loadGuide = once(async () => {
+  let channelLocked = false;
   const [tags, auto, stats, posts, zapi] = await Promise.all([
-    listMarketplaceTags(),
-    api.get<SocialConnection[]>("/automation/connections").then((r) => r.data),
-    getUserStats(),
-    getSalesPosts().catch(() => []),
+    readMarketplaceTags(),
+    // 403 = plano sem automação: o guia continua e o passo do canal aponta para os planos.
+    readSocialConnections().catch((error: unknown) => {
+      if (getApiErrorStatus(error) !== 403) {
+        throw error;
+      }
+      channelLocked = true;
+      return [];
+    }),
+    readStats(),
+    readSalesPosts().catch(() => []),
     // 403 = plano sem WhatsApp em grupos: não impede os outros canais.
-    zapiApi.listConnections().catch(() => []),
+    readZapiConnections().catch(() => []),
   ]);
-  return [
-    tags.length > 0,
-    auto.some((c) => c.isActive) || zapi.some((c) => c.isActive),
-    stats.totalLinks > 0 || posts.length > 0,
-  ];
+  return {
+    done: [
+      tags.length > 0,
+      auto.some((c) => c.isActive) || zapi.some((c) => c.isActive),
+      stats.totalLinks > 0 || posts.length > 0,
+    ],
+    channelLocked,
+  };
+});
+
+/** Uma leitura só para o guia e a faixa: um "tentar de novo" atualiza os dois. */
+export const useGuide = () => useLoad(loadGuide);
+type Guide = ReturnType<typeof useGuide>;
+
+/** Faixa "Próximo passo": some quando não há o que fazer (ou não deu para saber). */
+export function NextStep({ guide: { state } }: { readonly guide: Guide }) {
+  const t = useTranslations("GettingStarted");
+  const tOverview = useTranslations("Overview");
+  const tPlan = useTranslations("Dashboard");
+  const tHome = useTranslations("DashboardHome");
+  const step = state.status === "ready" ? STEPS[state.data.done.findIndex((d) => !d)] : undefined;
+  if (state.status !== "ready" || !step) {
+    return null;
+  }
+  const locked = step.key === "channel" && state.data.channelLocked;
+  return (
+    <aside
+      aria-label={tOverview("nextStep")}
+      className="flex flex-col gap-3 rounded-lg border border-dashed border-input p-card sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div>
+        <p className="text-xs font-semibold text-muted-foreground">{tOverview("nextStep")}</p>
+        <p className="text-foreground">{t(`${step.key}.title`)}</p>
+        {locked && <p className="text-sm text-muted-foreground">{tPlan("planUnavailable")}</p>}
+      </div>
+      <Link
+        href={locked ? PLANS_HREF : step.href}
+        className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+      >
+        {locked ? tHome("quickPlans") : t(`${step.key}.cta`)}
+      </Link>
+    </aside>
+  );
 }
 
 const storageKey = (userId: string): string => `sil:getting-started-dismissed:${userId}`;
@@ -72,17 +126,18 @@ function markDismissed(userId: string): void {
 }
 
 /** Guia de início: some quando dispensado (por usuário, no navegador) ou com os 3 passos feitos. */
-export function GettingStarted() {
+export function GettingStarted({ guide: { state, retry } }: { readonly guide: Guide }) {
   const t = useTranslations("GettingStarted");
+  const tPlan = useTranslations("Dashboard");
+  const tHome = useTranslations("DashboardHome");
   const { user } = useAuth();
-  const { state, retry } = useLoad(loadDone);
   // Servidor e hidratação veem `null` (nada piscando); o cliente lê o localStorage.
   const dismissed = useSyncExternalStore(
     subscribe,
     () => readDismissed(user?.id),
     () => null
   );
-  const allDone = state.status === "ready" && state.data.every(Boolean);
+  const allDone = state.status === "ready" && state.data.done.every(Boolean);
 
   // Concluído vale como dispensado: na próxima visita não há esqueleto que some e empurra a página.
   useEffect(() => {
@@ -101,7 +156,7 @@ export function GettingStarted() {
     }
   };
 
-  const done = state.status === "ready" ? state.data : [];
+  const done = state.status === "ready" ? state.data.done : [];
   const doneCount = done.filter(Boolean).length;
   const currentIndex = state.status === "ready" ? done.findIndex((d) => !d) : -1;
 
@@ -134,12 +189,14 @@ export function GettingStarted() {
           {STEPS.map((step, index) => {
             const isDone = done[index];
             const isCurrent = index === currentIndex;
+            const locked =
+              step.key === "channel" && state.status === "ready" && state.data.channelLocked;
             return (
               <li
                 key={step.key}
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
-                  "flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between",
+                  "flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start",
                   isCurrent ? "border-primary bg-accent" : "border-border"
                 )}
               >
@@ -172,19 +229,17 @@ export function GettingStarted() {
                       )}
                     >
                       {t(`${step.key}.hint`)}
+                      {locked && !isDone && ` ${tPlan("planUnavailable")}`}
                     </p>
                     {isDone && <Badge variant="success">{t("done")}</Badge>}
                   </div>
                 </div>
                 {!isDone && (
                   <Link
-                    href={step.href}
-                    className={cn(
-                      buttonVariants({ variant: isCurrent ? "default" : "outline" }),
-                      "min-h-11 shrink-0"
-                    )}
+                    href={locked ? PLANS_HREF : step.href}
+                    className={cn(buttonVariants({ variant: "outline" }), "min-h-11 shrink-0")}
                   >
-                    {t(`${step.key}.cta`)}
+                    {locked ? tHome("quickPlans") : t(`${step.key}.cta`)}
                   </Link>
                 )}
               </li>
@@ -196,7 +251,7 @@ export function GettingStarted() {
   }
 
   return (
-    <Card className={cn(CARD, "mb-6")} aria-busy={state.status === "loading"}>
+    <Card className={CARD} aria-busy={state.status === "loading"}>
       <CardHeader className={cn(CARD_HEADER, "flex-row items-start justify-between gap-4")}>
         <div className="min-w-0 space-y-1">
           <CardTitle className="text-base">{t("title")}</CardTitle>
