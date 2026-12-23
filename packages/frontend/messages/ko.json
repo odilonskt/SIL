@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "문서",
+    "subtitle": "플랫폼의 각 기능을 사용하는 방법에 대한 짧은 안내서",
+    "searchLabel": "문서 검색",
+    "clear": "검색 지우기",
+    "results": "{count, plural, =0 {검색 결과 없음} other {안내서 #개를 찾았습니다}}",
+    "emptyTitle": "검색 결과 없음",
+    "emptyBody": "철자를 확인하거나 검색을 지우세요.",
+    "groups": {
+      "start": "여기서 시작하세요",
+      "promote": "홍보하기",
+      "developers": "개발자용"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "문의 내역을 불러오지 못했습니다.",
     "retry": "다시 시도",

@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "Documentación",
+    "subtitle": "Guías cortas sobre cómo usar cada parte de la plataforma",
+    "searchLabel": "Buscar en la documentación",
+    "clear": "Borrar búsqueda",
+    "results": "{count, plural, =0 {No se encontró nada} one {# guía encontrada} other {# guías encontradas}}",
+    "emptyTitle": "No se encontró nada",
+    "emptyBody": "Revisa la ortografía o borra la búsqueda.",
+    "groups": {
+      "start": "Empieza aquí",
+      "promote": "Divulgar",
+      "developers": "Para desarrolladores"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "No pudimos cargar tus solicitudes.",
     "retry": "Reintentar",

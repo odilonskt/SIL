@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "Documentação",
+    "subtitle": "Guias curtos de como usar cada parte da plataforma",
+    "searchLabel": "Buscar na documentação",
+    "clear": "Limpar busca",
+    "results": "{count, plural, =0 {Nada encontrado} one {# guia encontrado} other {# guias encontrados}}",
+    "emptyTitle": "Nada encontrado",
+    "emptyBody": "Confira a grafia ou limpe a busca.",
+    "groups": {
+      "start": "Comece aqui",
+      "promote": "Divulgar",
+      "developers": "Para desenvolvedores"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "Não foi possível carregar seus chamados.",
     "retry": "Tentar novamente",

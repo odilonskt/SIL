@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "التوثيق",
+    "subtitle": "أدلة قصيرة حول كيفية استخدام كل جزء من المنصة",
+    "searchLabel": "ابحث في التوثيق",
+    "clear": "مسح البحث",
+    "results": "{count, plural, =0 {لم يتم العثور على شيء} one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+    "emptyTitle": "لم يتم العثور على شيء",
+    "emptyBody": "تحقق من الإملاء أو امسح البحث.",
+    "groups": {
+      "start": "ابدأ من هنا",
+      "promote": "الترويج",
+      "developers": "للمطورين"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "تعذر تحميل طلبات الدعم.",
     "retry": "إعادة المحاولة",

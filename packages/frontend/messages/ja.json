@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "ドキュメント",
+    "subtitle": "プラットフォームの各機能の使い方を短くまとめたガイド",
+    "searchLabel": "ドキュメントを検索",
+    "clear": "検索をクリア",
+    "results": "{count, plural, =0 {見つかりませんでした} other {#件のガイドが見つかりました}}",
+    "emptyTitle": "見つかりませんでした",
+    "emptyBody": "つづりを確認するか、検索をクリアしてください。",
+    "groups": {
+      "start": "はじめに",
+      "promote": "宣伝する",
+      "developers": "開発者向け"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "お問い合わせを読み込めませんでした。",
     "retry": "再試行",
