@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "Documentação",
+    "subtitle": "Guias curtos de como usar cada parte da plataforma",
+    "searchLabel": "Buscar na documentação",
+    "clear": "Limpar busca",
+    "results": "{count, plural, =0 {Nada encontrado} one {# guia encontrado} other {# guias encontrados}}",
+    "emptyTitle": "Nada encontrado",
+    "emptyBody": "Confira a grafia ou limpe a busca.",
+    "groups": {
+      "start": "Comece aqui",
+      "promote": "Divulgar",
+      "developers": "Para desenvolvedores"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "Não foi possível carregar seus chamados.",
     "retry": "Tentar novamente",
@@ -415,11 +429,31 @@
   },
   "States": {
     "notFoundTitle": "Página não encontrada",
-    "notFoundDescription": "O endereço que você abriu não existe ou foi movido.",
-    "backHome": "Voltar para o início",
-    "errorTitle": "Algo deu errado",
-    "errorDescription": "Não foi possível carregar esta página. Tente novamente.",
-    "retry": "Tentar novamente",
+    "notFoundDescription": "O endereço mudou, foi apagado ou tem um erro de digitação.",
+    "errorTitle": "Algo falhou do nosso lado",
+    "errorDescription": "Não é algo que você fez. Tente de novo em instantes.",
+    "retry": "Tentar de novo",
+    "status": {
+      "label": "Erro {code}",
+      "back": "Voltar e corrigir",
+      "signIn": "Entrar",
+      "signUp": "Criar conta",
+      "home": "Ir para o início",
+      "homeShort": "Início",
+      "queue": "Ver fila de envios",
+      "help": "Ajuda",
+      "helpSupport": "Ajuda e suporte",
+      "plans": "Ver planos",
+      "products": "Meus produtos",
+      "e400": { "title": "Não entendemos o pedido", "text": "Algum dado chegou incompleto. Volte, confira os campos e envie de novo." },
+      "e401": { "title": "Entre para continuar", "text": "Sua sessão terminou." },
+      "e403": { "title": "Sua conta não tem acesso", "text": "Esta área é de outro perfil ou plano." },
+      "e408": { "title": "O pedido demorou demais", "text": "A conexão caiu ou ficou lenta. Confira a internet e tente de novo." },
+      "e429": { "title": "Muitas tentativas seguidas", "text": "Aguarde um instante antes de tentar de novo." },
+      "e502": { "title": "Serviço sem resposta", "text": "Um serviço que o SIL usa respondeu com erro. Antes de reenviar um post, confira a fila." },
+      "e503": { "title": "Em manutenção", "text": "O SIL está em manutenção. Tente de novo mais tarde." },
+      "e504": { "title": "A resposta não chegou a tempo", "text": "Antes de repetir um envio, confira a fila para não publicar duas vezes." }
+    },
     "loading": "Carregando...",
     "loadingStep1": "Buscando as melhores ofertas…",
     "loadingStep2": "Gerando seus links de afiliado…",

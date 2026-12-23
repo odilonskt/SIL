@@ -1,8 +1,10 @@
+import { SearchX } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
+import { STATUS_ACTION_CLASS, StatusScreen } from "@/components/status-screen";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,21 +17,23 @@ export default async function NotFound() {
       <main
         id="conteudo-principal"
         tabIndex={-1}
-        className="mx-auto flex max-w-md flex-col items-center px-gutter py-section text-center focus:outline-none"
+        className="px-gutter py-section focus:outline-none"
       >
-        <p
-          aria-hidden="true"
-          className="text-4xl font-semibold tracking-tight text-muted-foreground"
-        >
-          404
-        </p>
-        <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">
-          {t("notFoundTitle")}
-        </h1>
-        <p className="mt-3 text-muted-foreground">{t("notFoundDescription")}</p>
-        <Link href="/" className={cn(buttonVariants(), "mt-8")}>
-          {t("backHome")}
-        </Link>
+        <StatusScreen
+          icon={SearchX}
+          label={t("status.label", { code: "404" })}
+          title={t("notFoundTitle")}
+          text={t("notFoundDescription")}
+          action={
+            <Link href="/" className={cn(buttonVariants(), STATUS_ACTION_CLASS)}>
+              {t("status.home")}
+            </Link>
+          }
+          links={[
+            { href: "/products", label: t("status.products") },
+            { href: "/support", label: t("status.help") },
+          ]}
+        />
       </main>
       <SiteFooter />
     </div>

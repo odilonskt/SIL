@@ -9,10 +9,11 @@ describe("error.tsx", () => {
     const retry = jest.fn();
     renderWithIntl(<ErrorPage retry={retry} />);
 
-    expect(screen.getByRole("heading", { name: "Algo deu errado" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Algo falhou do nosso lado" })).toBeInTheDocument();
     // Anunciado por leitor de tela assim que a tela de erro aparece.
-    expect(screen.getByRole("alert")).toHaveTextContent("Algo deu errado");
-    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Algo falhou do nosso lado");
+    expect(screen.getByText("Erro 500")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
 

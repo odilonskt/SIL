@@ -19,7 +19,8 @@ describe("Skeleton (bloco decorativo)", () => {
     const el = container.firstChild as HTMLElement;
     expect(el).toHaveAttribute("aria-hidden", "true");
     expect(el).toHaveAttribute("data-slot", "skeleton");
-    expect(el.className).not.toContain("animate-");
+    // O brilho vive na utility, que só anima sem `prefers-reduced-motion`.
+    expect(el.className).toContain("skeleton-shimmer");
     expect(el.className).toContain("bg-muted");
     expect(el.className).not.toMatch(LITERAL_COLOR);
   });

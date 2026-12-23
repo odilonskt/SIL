@@ -1,4 +1,18 @@
 {
+  "DocsIndex": {
+    "title": "Documentation",
+    "subtitle": "Short guides on how to use each part of the platform",
+    "searchLabel": "Search the documentation",
+    "clear": "Clear search",
+    "results": "{count, plural, =0 {Nothing found} one {# guide found} other {# guides found}}",
+    "emptyTitle": "Nothing found",
+    "emptyBody": "Check the spelling or clear the search.",
+    "groups": {
+      "start": "Start here",
+      "promote": "Promote",
+      "developers": "For developers"
+    }
+  },
   "ScreenStates": {
     "ticketsError": "We couldn't load your tickets.",
     "retry": "Try again",
@@ -415,11 +429,31 @@
   },
   "States": {
     "notFoundTitle": "Page not found",
-    "notFoundDescription": "The address you opened doesn't exist or has been moved.",
-    "backHome": "Back to home",
-    "errorTitle": "Something went wrong",
-    "errorDescription": "We couldn't load this page. Try again.",
+    "notFoundDescription": "The address changed, was deleted or has a typo.",
+    "errorTitle": "Something failed on our side",
+    "errorDescription": "It's not something you did. Try again in a moment.",
     "retry": "Try again",
+    "status": {
+      "label": "Error {code}",
+      "back": "Go back and fix it",
+      "signIn": "Sign in",
+      "signUp": "Create account",
+      "home": "Go to the home page",
+      "homeShort": "Home",
+      "queue": "View send queue",
+      "help": "Help",
+      "helpSupport": "Help and support",
+      "plans": "View plans",
+      "products": "My products",
+      "e400": { "title": "We didn't understand the request", "text": "Some data arrived incomplete. Go back, check the fields and send again." },
+      "e401": { "title": "Sign in to continue", "text": "Your session has ended." },
+      "e403": { "title": "Your account doesn't have access", "text": "This area belongs to another profile or plan." },
+      "e408": { "title": "The request took too long", "text": "The connection dropped or slowed down. Check your internet and try again." },
+      "e429": { "title": "Too many attempts in a row", "text": "Wait a moment before trying again." },
+      "e502": { "title": "A service didn't respond", "text": "A service SIL uses returned an error. Before resending a post, check the queue." },
+      "e503": { "title": "Under maintenance", "text": "SIL is under maintenance. Try again later." },
+      "e504": { "title": "The response didn't arrive in time", "text": "Before repeating a send, check the queue so you don't publish twice." }
+    },
     "loading": "Loading...",
     "loadingStep1": "Finding the best deals…",
     "loadingStep2": "Generating your affiliate links…",

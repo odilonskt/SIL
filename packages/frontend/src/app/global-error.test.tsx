@@ -13,21 +13,29 @@ import { detectDark, detectLocale, useGlobalErrorEnvironment } from "./global-er
 
 const messagesDir = join(__dirname, "..", "..", "messages");
 
-function states(locale: Locale): Record<string, string> {
+function states(locale: Locale) {
   const messages = JSON.parse(readFileSync(join(messagesDir, `${locale}.json`), "utf-8")) as {
-    States: Record<string, string>;
+    States: {
+      errorTitle: string;
+      errorDescription: string;
+      retry: string;
+      status: { label: string; homeShort: string; help: string };
+    };
   };
   return messages.States;
 }
 
 describe("global-error: textos", () => {
   it.each(locales)("%s: idêntico a States do messages JSON", (locale) => {
-    const { errorTitle, errorDescription, retry } = states(locale);
+    const { errorTitle, errorDescription, retry, status } = states(locale);
 
     expect(globalErrorMessages[locale]).toEqual({
+      label: status.label.replace("{code}", "500"),
       title: errorTitle,
       description: errorDescription,
       retry,
+      home: status.homeShort,
+      help: status.help,
     });
   });
 });
@@ -113,8 +121,8 @@ describe("GlobalErrorScreen", () => {
     render(<GlobalErrorScreen messages={globalErrorMessages.en} retry={retry} />);
 
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Something went wrong");
-    expect(alert).toHaveTextContent("We couldn't load this page. Try again.");
+    expect(alert).toHaveTextContent("Something failed on our side");
+    expect(alert).toHaveTextContent("It's not something you did. Try again in a moment.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
@@ -122,7 +130,7 @@ describe("GlobalErrorScreen", () => {
   it("o botão é alcançável pelo teclado", () => {
     render(<GlobalErrorScreen messages={globalErrorMessages.pt} retry={jest.fn()} />);
 
-    const button = screen.getByRole("button", { name: "Tentar novamente" });
+    const button = screen.getByRole("button", { name: "Tentar de novo" });
     button.focus();
 
     expect(button).toHaveFocus();
@@ -153,7 +161,7 @@ describe("GlobalError", () => {
 
     expect(html).toContain('<html lang="pt" dir="ltr">');
     expect(html).toContain('role="alert"');
-    expect(html).toContain("Algo deu errado");
+    expect(html).toContain("Algo falhou do nosso lado");
     expect(html).not.toContain("segredo");
     expect(html).not.toContain("SELECT");
   });

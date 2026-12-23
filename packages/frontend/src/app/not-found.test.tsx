@@ -21,7 +21,7 @@ describe("not-found.tsx", () => {
     render(await NotFound());
 
     expect(screen.getByRole("heading", { name: pt.States.notFoundTitle })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: pt.States.backHome })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: pt.States.status.home })).toHaveAttribute("href", "/");
     expect(screen.getByRole("main")).toHaveAttribute("id", "conteudo-principal");
     expect(screen.getByText("cabeçalho")).toBeInTheDocument();
     expect(screen.getByText("rodapé")).toBeInTheDocument();

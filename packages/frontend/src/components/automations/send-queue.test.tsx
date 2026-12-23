@@ -45,7 +45,7 @@ describe("SendQueue", () => {
     list.mockRejectedValueOnce(new Error("rede")).mockResolvedValueOnce([]);
     renderWithIntl(<SendQueue />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Nada na fila ainda.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Compor publicação" })).toHaveAttribute(
       "href",
