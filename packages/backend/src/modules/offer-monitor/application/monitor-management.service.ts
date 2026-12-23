@@ -22,7 +22,7 @@ import { AbuseGuardService } from './abuse-guard.service';
 import { GroupListeningService } from './group-listening.service';
 import { MonitorLimitsService } from './monitor-limits.service';
 
-export type CreateMonitorInput = Omit<NewMonitor, 'userId'>;
+export type CreateMonitorInput = Omit<NewMonitor, 'userId'> & { acceptedRisk?: boolean };
 
 const RECENT_OFFERS = 20;
 const DASHBOARD_WINDOW_HOURS = 24;
@@ -60,10 +60,16 @@ export class MonitorManagementService {
       throw new NotFoundException('Destino não encontrado');
     }
     await this.assertInterval(userId, destination, input.intervalSeconds);
-    const sources = await this.validateSources(userId, destination, input.sources);
+    const { acceptedRisk, ...data } = input;
+    // Opt-in por monitor (banimento, termos das lojas e sites, LGPD): a tela pede, o servidor exige.
+    if (acceptedRisk !== true) {
+      throw new BadRequestException('Aceite os riscos deste monitor antes de criá-lo');
+    }
+    const sources = await this.validateSources(userId, destination, data.sources);
 
-    const created = await this.monitors.create({ ...input, userId, sources });
+    const created = await this.monitors.create({ ...data, userId, sources });
     await this.audit.record('MONITOR_CREATED', created.id, userId);
+    await this.audit.record('MONITOR_RISK_ACCEPTED', created.id, userId);
     this.listening.refresh(userId);
     return created;
   }
