@@ -120,7 +120,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "name": "@projeto-feedback-prod/frontend",
+  "name": "@sil/frontend",
   "private": true,
   "nx": {
     "tags": [

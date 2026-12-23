@@ -26,7 +26,7 @@ Postgres (#56) ficam fora desta implementação, só documentadas.
 ## 3. Compose de produção aceita imagem publicada (#55)
 
 - [x] 3.1 Criar `docker-compose.prod.image.yml` (override) com o serviço `backend` redefinindo `image:
-  ${BACKEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-backend:latest}` e removendo `build` (override não
+  ${BACKEND_IMAGE:-ghcr.io/odilonskt/sil-backend:latest}` e removendo `build` (override não
   precisa repetir as outras chaves; Compose faz merge). Verificar com `docker compose -f docker-compose.prod.yml -f
   docker-compose.prod.image.yml config -q` saindo com 0 e `docker compose -f docker-compose.prod.yml -f
   docker-compose.prod.image.yml config | grep -A3 "^  backend:"` mostrando `image:` e sem `build:`.

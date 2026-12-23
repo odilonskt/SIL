@@ -1,7 +1,7 @@
 ## Why
 
 A `main` não tem nenhuma proteção, e a documentação diz o contrário. Verificado em 2026-10-27 com `gh` autenticado como
-administrador (`viewerPermission: ADMIN`) no repositório `odilonskt/projeto-feedback-prod` (`visibility: PRIVATE`,
+administrador (`viewerPermission: ADMIN`) no repositório `odilonskt/SIL` (`visibility: PRIVATE`,
 conta de usuário, não organização):
 
 - `gh api repos/.../branches/main/protection`, `.../rulesets` e `.../rules/branches/main` respondem **403** com

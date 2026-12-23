@@ -1,6 +1,6 @@
 # 🔐 Guia de Segurança
 
-Boas práticas e diretrizes de segurança para o projeto `projeto-feedback-prod`.
+Boas práticas e diretrizes de segurança para o projeto `SIL`.
 
 ## 📋 Índice
 

@@ -100,7 +100,7 @@ branches:
 gh api repos/{owner}/{repo}/rules
 
 # Exemplo:
-gh api repos/seu-usuario/projeto-feedback-prod/rules --jq '.[] | select(.target=="branch")'
+gh api repos/seu-usuario/SIL/rules --jq '.[] | select(.target=="branch")'
 ```
 
 ## Fluxo de Trabalho Esperado

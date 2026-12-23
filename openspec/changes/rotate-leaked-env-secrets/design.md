@@ -2,7 +2,7 @@
 
 `packages/backend/.env.local` (valores reais de `JWT_SECRET` e `DATABASE_URL`) esteve versionado de 2026-02-25
 (`492a687`) a 2026-09-18 (`62efa8f`). O histórico com o valor está em `main` e nas 5 branches remotas. O repositório é
-privado (`odilonskt/projeto-feedback-prod`), o que reduz mas não elimina a exposição: colaboradores, forks, clones
+privado (`odilonskt/SIL`), o que reduz mas não elimina a exposição: colaboradores, forks, clones
 antigos, caches de CI e backups continuam com o conteúdo.
 
 ## Decisão 1: rotacionar é obrigatório; purgar é opcional

@@ -5,7 +5,7 @@ Documentação completa de todas as variáveis de ambiente necessárias para o p
 ## Estrutura
 
 ```
-projeto-feedback-prod/
+SIL/
 ├── .env                          # Interpolação do docker compose: DB_PASSWORD e REDIS_PASSWORD (obrigatórias; `./scripts/dev.sh env` gera), POSTGRES_HOST_PORT, REDIS_HOST_PORT...
 ├── .env.example                  # Template geral (commitar)
 ├── packages/backend/
