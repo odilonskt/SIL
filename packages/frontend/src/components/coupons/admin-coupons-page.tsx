@@ -70,7 +70,9 @@ export function AdminCouponsPage() {
 
   let body;
   if (loadError) {
-    body = <LoadError message={loadError} onRetry={() => void load()} />;
+    body = (
+      <LoadError message={loadError} onRetry={() => void load()} retryLabel={tState("retry")} />
+    );
   } else if (coupons === null) {
     body = <Skeleton className="h-32 w-full" />;
   } else if (coupons.length === 0) {

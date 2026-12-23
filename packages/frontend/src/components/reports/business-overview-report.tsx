@@ -161,7 +161,7 @@ export function BusinessOverviewReport() {
                     <tr
                       role="row"
                       key={product.id}
-                      className="border-b border-border last:border-0"
+                      className="border-b border-border sm:last:border-0"
                     >
                       <td role="cell" data-label="Produto" className="py-2 pe-4">
                         {product.name}

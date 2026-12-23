@@ -359,6 +359,7 @@
     "signupTo": "登録日（終了）",
     "empty": "顧客はまだいません。",
     "emptyFiltered": "この条件に一致する顧客は見つかりません。",
+    "emptyTitle": "表示する顧客がありません",
     "clearFilters": "絞り込みを解除",
     "retry": "再試行",
     "planNames": {

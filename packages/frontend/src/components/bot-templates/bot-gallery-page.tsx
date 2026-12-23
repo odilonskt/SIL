@@ -19,6 +19,7 @@ import { botTemplatesApi, type BotTemplate, type BotUsage } from "./bot-template
 /** Galeria de bots prontos que a conta e o plano liberam. Texto, filtros e limites vêm da API. */
 export function BotGalleryPage(): React.JSX.Element {
   const t = useTranslations("BotTemplates.gallery");
+  const tState = useTranslations("ScreenStates");
   const tPlatform = useTranslations("Platforms");
   const [bots, setBots] = useState<BotTemplate[] | null>(null);
   const [usage, setUsage] = useState<BotUsage | null>(null);
@@ -64,7 +65,9 @@ export function BotGalleryPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      {error && <LoadError message={error} onRetry={() => void load()} />}
+      {error && (
+        <LoadError message={error} onRetry={() => void load()} retryLabel={tState("retry")} />
+      )}
 
       {usage && (
         <Alert>

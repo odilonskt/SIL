@@ -67,7 +67,13 @@ export function CouponsPage() {
 
   let list;
   if (hasError) {
-    list = <LoadError message={t("errorLoad")} onRetry={() => void load()} />;
+    list = (
+      <LoadError
+        message={t("errorLoad")}
+        onRetry={() => void load()}
+        retryLabel={tState("retry")}
+      />
+    );
   } else if (coupons === null) {
     list = (
       <div className="space-y-3">
@@ -111,26 +117,30 @@ export function CouponsPage() {
         />
       )}
 
-      <div className="flex items-center gap-2">
-        <label htmlFor="coupon-marketplace" className="text-sm font-medium">
-          {t("filterLabel")}
-        </label>
-        <select
-          id="coupon-marketplace"
-          value={marketplace}
-          onChange={(e) => setMarketplace(e.target.value as Marketplace | "")}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11"
-        >
-          <option value="">{t("filterAll")}</option>
-          {SUPPORTED_MARKETPLACES.map((mp) => (
-            <option key={mp} value={mp}>
-              {MARKETPLACE_LABEL[mp]}
-            </option>
-          ))}
-        </select>
-      </div>
+      {!isForbidden && (
+        <>
+          <div className="flex items-center gap-2">
+            <label htmlFor="coupon-marketplace" className="text-sm font-medium">
+              {t("filterLabel")}
+            </label>
+            <select
+              id="coupon-marketplace"
+              value={marketplace}
+              onChange={(e) => setMarketplace(e.target.value as Marketplace | "")}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11"
+            >
+              <option value="">{t("filterAll")}</option>
+              {SUPPORTED_MARKETPLACES.map((mp) => (
+                <option key={mp} value={mp}>
+                  {MARKETPLACE_LABEL[mp]}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {list}
+          {list}
+        </>
+      )}
 
       <CouponClicksCard codes={codes} />
     </div>

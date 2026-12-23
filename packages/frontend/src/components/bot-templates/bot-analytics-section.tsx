@@ -20,6 +20,7 @@ const formatRatio = (value: number | null, locale: string): string =>
 /** Envios e cliques de cada bot pronto que o usuário ativou, no período escolhido. */
 export function BotAnalyticsSection(): React.JSX.Element {
   const t = useTranslations("BotTemplates.analytics");
+  const tState = useTranslations("ScreenStates");
   const locale = useLocale();
   const [period, setPeriod] = useState<BotAnalyticsPeriod>("weekly");
   const [bots, setBots] = useState<BotAnalytics[] | null>(null);
@@ -65,7 +66,9 @@ export function BotAnalyticsSection(): React.JSX.Element {
         </div>
       </div>
 
-      {error && <LoadError message={error} onRetry={() => void load(period)} />}
+      {error && (
+        <LoadError message={error} onRetry={() => void load(period)} retryLabel={tState("retry")} />
+      )}
 
       {!bots && !error && <Skeleton className="h-32 rounded-lg" aria-label={t("loading")} />}
 

@@ -520,6 +520,7 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
     }
     & [data-label]::before {
       content: attr(data-label);
+      flex-shrink: 0;
       color: var(--muted-foreground);
       font-weight: 500;
       text-align: start;

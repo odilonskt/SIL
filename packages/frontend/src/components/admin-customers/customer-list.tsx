@@ -226,7 +226,8 @@ export function CustomerListSection() {
         {!error && data?.items.length === 0 && (
           <EmptyState
             icon={Users}
-            title={t("title")}
+            as="h3"
+            title={t("emptyTitle")}
             description={hasFilters ? t("emptyFiltered") : t("empty")}
             action={
               hasFilters ? (

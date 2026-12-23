@@ -359,6 +359,7 @@
     "signupTo": "Registro hasta",
     "empty": "Aún no hay clientes registrados.",
     "emptyFiltered": "No se encontraron clientes con esos filtros.",
+    "emptyTitle": "No hay clientes por aquí",
     "clearFilters": "Borrar filtros",
     "retry": "Intentar de nuevo",
     "planNames": {

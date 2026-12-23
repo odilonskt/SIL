@@ -84,6 +84,7 @@ function FilterSelect({
 /** Admin dos bots prontos. Os filtros vão ao backend (`GET /admin/bot-templates?...`), nunca no cliente. */
 export function AdminBotTemplatesPage(): React.JSX.Element {
   const t = useTranslations("BotTemplates.admin");
+  const tState = useTranslations("ScreenStates");
   const tPlatform = useTranslations("Platforms");
   const tTier = useTranslations("PlanTiers");
   /** Nome do dono; o id só quando o backend não devolveu o `owner`. */
@@ -176,7 +177,9 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
 
   let content: React.JSX.Element;
   if (loadError) {
-    content = <LoadError message={loadError} onRetry={() => void load()} />;
+    content = (
+      <LoadError message={loadError} onRetry={() => void load()} retryLabel={tState("retry")} />
+    );
   } else if (bots === null) {
     content = (
       <div role="status" aria-label={t("loading")} className="space-y-2">

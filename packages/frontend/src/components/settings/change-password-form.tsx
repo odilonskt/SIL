@@ -105,7 +105,7 @@ export function ChangePasswordForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
+      <h2 className="text-3xl font-semibold tracking-tight">Configurações</h2>
       <p className="mt-1 text-sm text-muted-foreground">Gerencie as configurações da sua conta</p>
 
       <Link

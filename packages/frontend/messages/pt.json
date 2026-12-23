@@ -420,6 +420,7 @@
     "signupTo": "Cadastro até",
     "empty": "Ainda não há clientes cadastrados.",
     "emptyFiltered": "Nenhum cliente encontrado com esses filtros.",
+    "emptyTitle": "Nenhum cliente por aqui",
     "clearFilters": "Limpar filtros",
     "retry": "Tentar de novo",
     "planNames": {

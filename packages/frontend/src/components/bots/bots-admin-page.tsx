@@ -140,9 +140,12 @@ export function BotsAdminPage() {
       </SkeletonRegion>
     );
   } else if (connections.length === 0) {
-    connectionsBody = (
+    connectionsBody = error ? (
+      <></>
+    ) : (
       <EmptyState
         icon={Bot}
+        as="h3"
         title="Nenhum bot cadastrado ainda."
         description="Os bots conectados pelos usuários aparecem aqui."
         className="border-0"
@@ -176,8 +179,10 @@ export function BotsAdminPage() {
                     muted={!c.isActive}
                   />
                 </td>
-                <td role="cell" data-label="Dono" className="break-all py-2 pe-4">
-                  {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
+                <td role="cell" data-label="Dono" className="py-2 pe-4">
+                  <span className="min-w-0 break-words">
+                    {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
+                  </span>
                 </td>
                 <td role="cell" data-label="Status" className="py-2 pe-4">
                   <Badge variant={c.isActive ? "default" : "outline"}>
@@ -199,7 +204,11 @@ export function BotsAdminPage() {
   if (isLoading) {
     logsBody = <SkeletonList variant="divided" count={3} />;
   } else if (logs.length === 0) {
-    logsBody = <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>;
+    logsBody = error ? (
+      <></>
+    ) : (
+      <p className="text-sm text-muted-foreground">Nenhuma publicação nesse filtro.</p>
+    );
   } else {
     logsBody = (
       <ul className="divide-y divide-border">
@@ -237,12 +246,7 @@ export function BotsAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      {/* h2: o h1 é o do DashboardShell. */}
-      <h2 className="text-2xl font-semibold tracking-tight">Bots</h2>
-      <PageHeader
-        className="mt-2"
-        description="Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de cada uma, de todos os usuários"
-      />
+      <PageHeader description="Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de cada uma, de todos os usuários" />
 
       {error && (
         <div className="mt-6">

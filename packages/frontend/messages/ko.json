@@ -359,6 +359,7 @@
     "signupTo": "가입일 종료",
     "empty": "아직 고객이 없습니다.",
     "emptyFiltered": "이 필터에 맞는 고객이 없습니다.",
+    "emptyTitle": "표시할 고객이 없습니다",
     "clearFilters": "필터 지우기",
     "retry": "다시 시도",
     "planNames": {

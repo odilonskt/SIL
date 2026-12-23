@@ -420,6 +420,7 @@
     "signupTo": "Signed up until",
     "empty": "There are no customers yet.",
     "emptyFiltered": "No customers found with these filters.",
+    "emptyTitle": "No customers here",
     "clearFilters": "Clear filters",
     "retry": "Try again",
     "planNames": {

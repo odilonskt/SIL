@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
+import Link from "next/link";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
@@ -67,10 +67,14 @@ export function PaymentReceipt({ paymentId }: Readonly<{ paymentId: string }>) {
   }, [paymentId]);
 
   useEffect(() => {
-    if (user) void load();
+    if (user) {
+      void load();
+    }
   }, [user, load]);
 
-  if (isAuthLoading) return <ReceiptSkeleton />;
+  if (isAuthLoading) {
+    return <ReceiptSkeleton />;
+  }
   if (!user) {
     return <SessionRequired message="Você precisa estar logado para ver o comprovante." />;
   }
@@ -85,7 +89,9 @@ export function PaymentReceipt({ paymentId }: Readonly<{ paymentId: string }>) {
     </Link>
   );
 
-  if (state.kind === "loading") return <ReceiptSkeleton />;
+  if (state.kind === "loading") {
+    return <ReceiptSkeleton />;
+  }
 
   if (state.kind === "error") {
     return (
@@ -102,7 +108,7 @@ export function PaymentReceipt({ paymentId }: Readonly<{ paymentId: string }>) {
         {back}
         <Card>
           <CardContent className="py-10 text-center">
-            <h1 className="text-xl font-semibold">Comprovante não encontrado</h1>
+            <h2 className="text-xl font-semibold">Comprovante não encontrado</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Esse pagamento não existe na sua conta. Volte ao histórico e escolha outro.
             </p>
@@ -126,9 +132,7 @@ export function PaymentReceipt({ paymentId }: Readonly<{ paymentId: string }>) {
       <Card className="mt-6 print:mt-0 print:border-0">
         <div className="p-card">
           <p className="text-sm font-medium text-muted-foreground">SIL</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            Comprovante de pagamento
-          </h1>
+          <h2 className="mt-1 text-3xl font-semibold tracking-tight">Comprovante de pagamento</h2>
 
           <div className="mt-8 flex items-end justify-between gap-4">
             <p className="text-4xl font-semibold tracking-tight tabular-nums">

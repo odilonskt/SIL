@@ -124,7 +124,11 @@ export function CampaignsReport() {
               </thead>
               <tbody role="rowgroup">
                 {report.campaigns.map((campaign) => (
-                  <tr role="row" key={campaign.id} className="border-b border-border last:border-0">
+                  <tr
+                    role="row"
+                    key={campaign.id}
+                    className="border-b border-border sm:last:border-0"
+                  >
                     <td role="cell" data-label="Campanha" className="py-2 pe-4">
                       {campaign.name}
                     </td>

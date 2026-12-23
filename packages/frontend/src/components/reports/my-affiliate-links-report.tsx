@@ -123,7 +123,11 @@ export function MyAffiliateLinksReport() {
                 </thead>
                 <tbody role="rowgroup">
                   {report.links.map((link) => (
-                    <tr role="row" key={link.id} className="border-b border-border last:border-0">
+                    <tr
+                      role="row"
+                      key={link.id}
+                      className="border-b border-border sm:last:border-0"
+                    >
                       <td role="cell" data-label="Marketplace" className="py-2 pe-4">
                         {link.marketplace}
                       </td>

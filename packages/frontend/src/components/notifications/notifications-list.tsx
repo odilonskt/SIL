@@ -151,6 +151,7 @@ export function NotificationsList() {
       return (
         <EmptyState
           icon={Bell}
+          as="h3"
           title="Nenhuma notificação ainda."
           description="Quando houver um aviso sobre a sua conta, ele aparece aqui."
           className="border-0"
