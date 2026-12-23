@@ -65,6 +65,21 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
         <Skeleton className="mt-1 h-8 w-64 max-w-full" />
         <Skeleton className="mt-1 h-6 w-80 max-w-full" />
       </div>
+      <div aria-hidden="true" className="mb-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <Skeleton className="h-80 w-full" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Skeleton className="h-36" />
+            <Skeleton className="h-36" />
+            <Skeleton className="h-36" />
+          </div>
+          <Skeleton className="h-40 w-full" />
+        </div>
+        <div className="space-y-6">
+          <Skeleton className="h-96 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+      </div>
       <div className="space-y-6">
         <div aria-hidden="true" className={STAT_GRID}>
           {Array.from({ length: 4 }, (_, i) => (

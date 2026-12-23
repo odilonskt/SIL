@@ -13,10 +13,10 @@ import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAutomationPipelineSummary,
-  getSalesPosts,
   type AutomationPipelineSummary,
   type SalesPost,
 } from "@/lib/api";
+import { readSalesPosts } from "@/lib/shared-reads";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 
@@ -53,7 +53,7 @@ export function AutomationSummary() {
     setPostsState("loading");
     try {
       // O backend já ordena por createdAt desc; o corte em 5 é só de exibição.
-      const data = (await getSalesPosts()).slice(0, MAX_POSTS);
+      const data = (await readSalesPosts()).slice(0, MAX_POSTS);
       if (!ctl.cancelled) {
         setPosts(data);
         setPostsState("ready");

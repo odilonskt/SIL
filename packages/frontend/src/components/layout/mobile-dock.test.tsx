@@ -34,7 +34,7 @@ describe("MobileDock", () => {
   it("não marca Painel quando a rota é de um item fora do dock", () => {
     mockPathname = "/dashboard/coupons";
     renderWithIntl(<MobileDock />);
-    expect(screen.getByRole("link", { name: "Painel" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
   });
 
   it("mostra só os 4 primeiros links, com aria-current na rota ativa", () => {
@@ -48,7 +48,7 @@ describe("MobileDock", () => {
     );
     expect(screen.queryByRole("link", { name: "Feedback" })).toBeNull();
     expect(screen.getByRole("link", { name: "Produtos" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Painel" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
   });
 
   it("'Mais' abre a sidebar móvel", () => {

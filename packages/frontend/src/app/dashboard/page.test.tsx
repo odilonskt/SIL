@@ -24,6 +24,8 @@ jest.mock("@/components/magicui/blur-fade", () => ({
 jest.mock("recharts", () => {
   const Passthrough = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
   return {
+    AreaChart: Passthrough,
+    Area: () => null,
     BarChart: Passthrough,
     ResponsiveContainer: Passthrough,
     Bar: () => null,
@@ -41,6 +43,11 @@ jest.mock("@/lib/api", () => ({
   getSalesPosts: jest.fn(),
   getMySubscription: jest.fn(),
   getPlans: jest.fn(),
+  getChannelAnalytics: jest.fn(),
+  getContentTemplates: jest.fn(),
+  getCampaignsOverview: jest.fn(),
+  listMarketplaceTags: jest.fn(),
+  listSocialConnections: jest.fn(),
 }));
 
 const api = jest.mocked(client);
@@ -66,6 +73,19 @@ beforeEach(() => {
   api.getMySubscription.mockResolvedValue({ subscription: null, payments: [] });
   api.getPlans.mockResolvedValue([]);
   listConnections.mockResolvedValue([]);
+  api.getChannelAnalytics.mockResolvedValue({
+    period: "weekly",
+    timezone: "UTC",
+    total: 5,
+    truncated: true,
+    series: [{ bucket: new Date().toISOString(), platform: null, clicks: 5 }],
+  });
+  api.getContentTemplates.mockResolvedValue([]);
+  api.getCampaignsOverview.mockResolvedValue([]);
+  api.listMarketplaceTags.mockResolvedValue([]);
+  api.listSocialConnections.mockResolvedValue([
+    { id: "s1", platform: "TELEGRAM", label: "Promo", isActive: true, createdAt: "" },
+  ]);
 });
 
 describe("DashboardPage", () => {
@@ -82,8 +102,9 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("Desconectado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Abrir bots" })).toHaveAttribute("href", "/bots");
 
+    // Stats: uma leitura do período (provider) e uma do total (guia e "Links de afiliado" dividem).
+    expect(api.getUserStats).toHaveBeenCalledTimes(2);
     for (const fn of [
-      api.getUserStats,
       api.getClicksByMarketplace,
       api.getTopProducts,
       api.getAutomationPipelineSummary,
@@ -91,8 +112,24 @@ describe("DashboardPage", () => {
       api.getMySubscription,
       api.getPlans,
       listConnections,
+      api.getChannelAnalytics,
+      api.getContentTemplates,
+      api.getCampaignsOverview,
+      api.listMarketplaceTags,
+      api.listSocialConnections,
     ]) {
       expect(fn).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("uma leitura com 403 não apaga a página", async () => {
+    api.getCampaignsOverview.mockRejectedValue({ isAxiosError: true, response: { status: 403 } });
+    renderWithIntl(<DashboardPage />);
+
+    expect(await screen.findByText("Telegram: Promo", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("Configurado")).toBeInTheDocument();
+    expect(await screen.findByText(/há mais cliques do que o limite/)).toBeInTheDocument();
+    expect(await screen.findByText(/Disponível nos planos com automação/)).toBeInTheDocument();
+    expect(await screen.findByRole("complementary", { name: "Próximo passo" })).toBeInTheDocument();
   });
 });
