@@ -36,6 +36,7 @@
       "dashboard": "仪表盘",
       "products": "商品",
       "affiliateLinks": "联盟链接",
+      "affiliations": "我的联盟账户",
       "compose": "撰写",
       "coupons": "优惠券",
       "automations": "自动化",
@@ -636,7 +637,8 @@
       "high": "高",
       "mid": "中",
       "low": "低"
-    }
+    },
+    "clearFilters": "清除筛选条件"
   },
   "ProblemSolution": {
     "heading": "推广，不必反复复制粘贴",
@@ -950,7 +952,7 @@
     "compose": "撰写",
     "notifications": "通知",
     "profile": "我的资料",
-    "reports": "报告",
+    "reports": "报表",
     "settings": "设置",
     "billing": "订阅与付款",
     "credentials": "凭据",

@@ -36,6 +36,7 @@
       "dashboard": "Panel",
       "products": "Productos",
       "affiliateLinks": "Enlaces de afiliado",
+      "affiliations": "Mis afiliaciones",
       "compose": "Componer",
       "coupons": "Cupones",
       "automations": "Automatizaciones",
@@ -636,7 +637,8 @@
       "high": "ALTA",
       "mid": "MEDIA",
       "low": "BAJA"
-    }
+    },
+    "clearFilters": "Borrar filtros"
   },
   "ProblemSolution": {
     "heading": "Promociona sin copiar y pegar todo el tiempo",
@@ -946,8 +948,8 @@
     "bots": "Bots",
     "analytics": "Análisis",
     "dashboardCoupons": "Cupones",
-    "feedback": "Comentarios",
-    "compose": "Redactar",
+    "feedback": "Feedback",
+    "compose": "Componer",
     "notifications": "Notificaciones",
     "profile": "Mi perfil",
     "reports": "Informes",

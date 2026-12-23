@@ -65,6 +65,19 @@ describe("MyBotsPage", () => {
     expect(screen.getByText("Pacote de posts extras: 30 disponíveis.")).toBeInTheDocument();
   });
 
+  it("sem bots, o link leva aos canais na aba de campanhas", async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url === "/automation/bots/summary" ? { ...summary, bots: [] } : [],
+      })
+    );
+    render(<MyBotsPage />);
+    expect(await screen.findByRole("link", { name: "Automações" })).toHaveAttribute(
+      "href",
+      "/automations?tab=campaigns#connections"
+    );
+  });
+
   it("o botão de comprar pacote manda só o id da oferta e mostra o erro da API", async () => {
     mockApi();
     post.mockRejectedValueOnce(new Error("falhou"));

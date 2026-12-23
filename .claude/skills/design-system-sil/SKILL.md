@@ -28,6 +28,8 @@ Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela,
 
 - Verde neon = **uma** ação principal por tela (um botão primário ou um `StatCard` em destaque). Item ativo da sidebar usa tinta `foreground`, não neon.
 - Borda de controle usa `input` (3:1); `border` é só filete.
+- Proporção, significado e daltonismo: `ux-br-docs/references/cor-e-navegacao.md`.
+- Tipografia (entrelinha, medida de linha, alinhamento): `tipografia.md`; cards: `cards.md`; design system e tendências: `sistema-e-tendencias.md`; botões e grade: `botoes-e-grade.md` (nesta pasta).
 
 ## Espaço, forma e profundidade
 

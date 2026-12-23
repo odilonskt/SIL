@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { activeHref, ariaCurrent } from "@/components/layout/active-href";
 import { SidebarUserCard } from "@/components/layout/sidebar-user-card";
 import {
   Sidebar,
@@ -35,6 +36,10 @@ interface SectionSidebarProps {
 export function SectionSidebar({ brandLabel, homeHref, items }: Readonly<SectionSidebarProps>) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const current = activeHref(
+    pathname,
+    items.map((item) => item.href)
+  );
 
   return (
     <Sidebar collapsible="icon">
@@ -52,11 +57,11 @@ export function SectionSidebar({ brandLabel, homeHref, items }: Readonly<Section
         <SidebarGroup>
           <SidebarMenu>
             {items.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = current === item.href;
               return (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton asChild isActive={isActive} tooltip={item.name}>
-                    <Link href={item.href}>
+                    <Link href={item.href} aria-current={ariaCurrent(pathname, item.href, current)}>
                       <item.icon />
                       <span>{item.name}</span>
                     </Link>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Plus, Tags } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { SHOWCASE_OFFERS } from "@/components/home/showcase-offers";
@@ -48,6 +49,7 @@ export function ProductsList() {
     setSearch,
     categoryFilter,
     handleCategoryChange,
+    clearFilters,
     page,
     setPage,
     loadCategories,
@@ -59,6 +61,8 @@ export function ProductsList() {
     handleStatusChange,
   } = useProductsList();
 
+  const router = useRouter();
+  const searchRef = useRef<HTMLInputElement>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCategoriesDialogOpen, setIsCategoriesDialogOpen] = useState(false);
@@ -125,6 +129,7 @@ export function ProductsList() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Input
+          ref={searchRef}
           placeholder="Buscar produtos..."
           aria-label="Buscar produtos"
           value={search}
@@ -210,7 +215,23 @@ export function ProductsList() {
     }
     if (products.length === 0) {
       return (
-        <p className="py-8 text-center text-sm text-muted-foreground">Nenhum produto encontrado.</p>
+        <div className="py-8 text-center">
+          <p className="text-sm text-muted-foreground">Nenhum produto encontrado.</p>
+          {(search !== "" || categoryFilter !== "all") && (
+            <Button
+              variant="outline"
+              className="mt-3 h-11"
+              onClick={() => {
+                clearFilters();
+                router.replace("/products");
+                // O botão some junto com o estado vazio; sem isto o foco se perde.
+                searchRef.current?.focus();
+              }}
+            >
+              {tShow("clearFilters")}
+            </Button>
+          )}
+        </div>
       );
     }
     return (

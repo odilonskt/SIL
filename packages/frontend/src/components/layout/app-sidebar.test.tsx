@@ -50,7 +50,7 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(15);
+    expect(within(nav).getAllByRole("link")).toHaveLength(16);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
 
@@ -76,6 +76,29 @@ describe("AppSidebar", () => {
       .getAllByRole("link")
       .filter((link) => link !== active)
       .forEach((link) => expect(link).not.toHaveAttribute("aria-current"));
+  });
+});
+
+describe("AppSidebar em sub-rotas", () => {
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it.each([
+    ["/bots/whatsapp/1", "Bots", "true"],
+    ["/settings/billing", "Configurações", "true"],
+    ["/dashboard/coupons", "Cupons", "page"],
+    ["/docs/tutorial", "Tutorial", "page"],
+    ["/affiliations", "Minhas afiliações", "page"],
+  ])("%s marca só %s (aria-current=%s)", (pathname, name, current) => {
+    setup(pathname, <AppSidebar />);
+
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    const marked = within(nav)
+      .getAllByRole("link")
+      .filter((link) => link.hasAttribute("aria-current"));
+    expect(marked).toEqual([within(nav).getByRole("link", { name })]);
+    expect(marked[0]).toHaveAttribute("aria-current", current);
   });
 });
 
@@ -158,5 +181,12 @@ describe("SectionSidebar (primitiva compartilhada com admin e staff)", () => {
 
     expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Bots" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("em sub-rota marca o pai mais próximo, não a Visão geral", () => {
+    setup("/admin/users/42", <AdminSidebar />);
+
+    expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
   });
 });

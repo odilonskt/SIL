@@ -36,6 +36,7 @@
       "dashboard": "لوحة التحكم",
       "products": "المنتجات",
       "affiliateLinks": "روابط الإحالة",
+      "affiliations": "حسابات الأفلييت الخاصة بي",
       "compose": "إنشاء",
       "coupons": "القسائم",
       "automations": "الأتمتة",
@@ -636,7 +637,8 @@
       "high": "عالية",
       "mid": "متوسطة",
       "low": "منخفضة"
-    }
+    },
+    "clearFilters": "مسح عوامل التصفية"
   },
   "ProblemSolution": {
     "heading": "روّج دون نسخ ولصق متكرر",
@@ -941,7 +943,7 @@
   "PageTitles": {
     "dashboard": "لوحة التحكم",
     "products": "المنتجات",
-    "affiliateLinks": "روابط الأفلييت",
+    "affiliateLinks": "روابط الإحالة",
     "automations": "الأتمتة",
     "bots": "الروبوتات",
     "analytics": "التحليلات",

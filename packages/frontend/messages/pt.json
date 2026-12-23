@@ -36,6 +36,7 @@
       "dashboard": "Painel",
       "products": "Produtos",
       "affiliateLinks": "Links de afiliado",
+      "affiliations": "Minhas afiliações",
       "compose": "Compor",
       "coupons": "Cupons",
       "automations": "Automações",
@@ -636,7 +637,8 @@
       "high": "ALTA",
       "mid": "MÉDIA",
       "low": "BAIXA"
-    }
+    },
+    "clearFilters": "Limpar filtros"
   },
   "ProblemSolution": {
     "heading": "Divulgar sem copiar e colar o tempo todo",
