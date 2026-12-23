@@ -6,6 +6,7 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Ip,
   PayloadTooLargeException,
   Post,
   RawBody,
@@ -19,7 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -62,6 +63,36 @@ export class PaymentsController {
   @ApiResponse({ status: 200, description: 'Até 50 pagamentos, mais recentes primeiro' })
   getMyPaymentHistory(@CurrentUser() user: AuthenticatedUser) {
     return this.service.getMyPaymentHistory(user.userId);
+  }
+
+  @Post('subscription/cancel')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60000 }, 'api-key': { limit: 10, ttl: 60000 } })
+  @ApiOperation({
+    summary: 'Cancela a assinatura paga: o acesso continua até expiresAt, sem reembolso',
+  })
+  @ApiResponse({ status: 409, description: 'NO_ACTIVE_PAID_SUBSCRIPTION' })
+  cancelSubscription(
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    return this.service.cancelSubscription(user.userId, { ip, userAgent });
+  }
+
+  @Post('subscription/reactivate')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60000 }, 'api-key': { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Desfaz o cancelamento antes do fim do período' })
+  @ApiResponse({ status: 409, description: 'NO_ACTIVE_PAID_SUBSCRIPTION' })
+  reactivateSubscription(
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string,
+  ) {
+    return this.service.reactivateSubscription(user.userId, { ip, userAgent });
   }
 
   @Post('checkout')

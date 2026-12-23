@@ -241,14 +241,21 @@ export class PlanAccessService {
     if (!freePlan) {
       await db.subscription.update({
         where: { userId },
-        data: { status: 'CANCELED', expiresAt: null },
+        data: { status: 'CANCELED', expiresAt: null, cancelAtPeriodEnd: false, canceledAt: null },
       });
       return;
     }
 
     await db.subscription.update({
       where: { userId },
-      data: { planId: freePlan.id, status: 'ACTIVE', startedAt: new Date(), expiresAt: null },
+      data: {
+        planId: freePlan.id,
+        status: 'ACTIVE',
+        startedAt: new Date(),
+        expiresAt: null,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
+      },
     });
   }
 

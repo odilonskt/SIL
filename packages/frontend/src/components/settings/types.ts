@@ -90,6 +90,9 @@ export interface CurrentSubscription {
   expired?: boolean;
   /** Teste grátis do cadastro (BR-PAY-022): ninguém pagou, então a tela não mostra preço. */
   trial?: boolean;
+  /** Cancelada pelo usuário (BR-PAY-019): o acesso vai até `expiresAt`. */
+  cancelAtPeriodEnd?: boolean;
+  canceledAt?: string | null;
   plan: Plan;
 }
 

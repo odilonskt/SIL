@@ -225,7 +225,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PAY-016 | Catálogo público de planos | implementada | `payments/payments.controller.ts:26-30` | P3 | |
 | BR-PAY-017 | Membros de equipe | ausente | `prisma/schema.prisma:326-345` | P3 | |
 | BR-PAY-018 | Valor monetário exato | parcial | `prisma/schema.prisma:351-366` | P2 | |
-| BR-PAY-019 | Upgrade, downgrade e cancelamento | ausente | — | P2 | |
+| BR-PAY-019 | Upgrade, downgrade e cancelamento | parcial | — | P2 | Cancelar e reativar implementados; troca de plano ainda não |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | `auth/examples/ip-validation-usage.example.ts` | P3 | |
 | BR-PAY-021 | Compra do pacote de posts extras (Stripe, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/payments.service.ts` (`createPublicationPackCheckout`, `confirmStripePack`, `applyPackReversed`); `payments/utils/publication-pack-offer.ts` | P1 | sim |
 | BR-PAY-022 | Teste grátis do Profissional no cadastro | implementada (prazo provisório: 7 dias, pedido do time em 2026-12-19; confirmar com o dono) | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`, `signupTrial`); env `SIGNUP_TRIAL_DAYS` | P1 | |

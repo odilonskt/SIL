@@ -44,6 +44,7 @@ export class BillingEmailSchedulerService {
         where: {
           status: 'ACTIVE',
           expiresAt: { gte: warningWindowStart, lt: warningWindowEnd },
+          cancelAtPeriodEnd: false, // quem cancelou não recebe pedido de renovação
         },
         select: SUBSCRIPTION_SELECT,
       }),
@@ -51,6 +52,7 @@ export class BillingEmailSchedulerService {
         where: {
           status: 'ACTIVE',
           expiresAt: { lt: now, gte: expiredWindowStart },
+          cancelAtPeriodEnd: false,
         },
         select: SUBSCRIPTION_SELECT,
       }),
