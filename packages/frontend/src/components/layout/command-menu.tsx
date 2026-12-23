@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -59,15 +58,11 @@ export function CommandMenu() {
           type="button"
           aria-label={t("open")}
           aria-keyshortcuts="Control+K Meta+K"
-          className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11 pointer-coarse:min-w-11 sm:px-3"
+          // Só em tela grande: abaixo disso seria uma segunda lupa ao lado da busca de produtos.
+          className="hidden h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11 pointer-coarse:min-w-11 lg:inline-flex"
         >
-          {/* Ícone próprio: a lupa já é da busca de produtos, ao lado. */}
-          <Search className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("open")}</span>
-          <kbd
-            aria-hidden="true"
-            className="hidden rounded border border-border px-1.5 text-xs sm:inline-block"
-          >
+          <span className="hidden xl:inline">{t("open")}</span>
+          <kbd aria-hidden="true" className="rounded border border-border px-1.5 text-xs">
             Ctrl K
           </kbd>
         </button>
