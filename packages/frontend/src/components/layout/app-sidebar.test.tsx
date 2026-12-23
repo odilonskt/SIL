@@ -50,7 +50,7 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(16);
+    expect(within(nav).getAllByRole("link")).toHaveLength(17);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
 
@@ -58,6 +58,15 @@ describe("AppSidebar", () => {
     setup("/products", <AppSidebar />);
 
     expect(screen.getByRole("link", { name: "Compor" })).toHaveAttribute("href", "/compose");
+  });
+
+  it("tem o item Monitor de ofertas apontando para /monitor", () => {
+    setup("/products", <AppSidebar />);
+
+    expect(screen.getByRole("link", { name: "Monitor de ofertas" })).toHaveAttribute(
+      "href",
+      "/monitor"
+    );
   });
 
   it("tem o item Análises apontando para /analytics", () => {

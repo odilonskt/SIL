@@ -74,10 +74,10 @@ describe("esqueletos de página", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/^Loading…$/);
   });
 
-  it("produtos: três métricas em sm:grid-cols-3, filtros e lista", () => {
+  it("produtos: três métricas em sm:grid-cols-3, filtros e grade", () => {
     const { container } = render(<ProductsSkeleton />);
     expect(container.querySelector(".sm\\:grid-cols-3")).not.toBeNull();
-    expect(container.querySelectorAll(".space-y-3 > .rounded-card")).toHaveLength(3);
+    expect(container.querySelectorAll(".xl\\:grid-cols-3 > .rounded-card")).toHaveLength(3);
   });
 
   it("links de afiliado: duas métricas em sm:grid-cols-2 e cartões com ação", () => {

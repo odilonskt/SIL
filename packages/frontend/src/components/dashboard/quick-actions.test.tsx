@@ -5,11 +5,11 @@ import { renderWithIntl } from "@/test-utils/intl";
 import { QuickActions } from "./quick-actions";
 
 describe("QuickActions", () => {
-  it("leva às 4 tarefas mais comuns", () => {
+  it("leva aos 3 atalhos (compor fica no cabeçalho)", () => {
     renderWithIntl(<QuickActions />);
 
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["/bots", "/affiliate-links", "/compose", "/settings/billing"]);
+    expect(links).toEqual(["/bots", "/affiliate-links", "/settings/billing"]);
     expect(screen.getByRole("navigation", { name: "Atalhos" })).toBeTruthy();
   });
 });

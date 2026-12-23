@@ -91,12 +91,7 @@ export function CampaignsReport() {
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="text-lg">Desempenho das automações</CardTitle>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleExport}
-          disabled={report.campaigns.length === 0}
-        >
+        <Button size="sm" onClick={handleExport} disabled={report.campaigns.length === 0}>
           <Download className="me-2 h-4 w-4" aria-hidden="true" />
           Exportar CSV
         </Button>

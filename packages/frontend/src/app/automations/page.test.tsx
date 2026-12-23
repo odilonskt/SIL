@@ -28,11 +28,11 @@ jest.mock("@/components/automations/automations-page", () => ({
 }));
 
 describe("/automations", () => {
-  it("tem as abas Dashboard, Timeline e Campanhas, nessa ordem, sem Criar", async () => {
+  it("tem as abas Dashboard, Timeline, Campanhas e Fila, nessa ordem, sem Criar", async () => {
     render(await AutomationsRoutePage());
 
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Dashboard", "Timeline", "Campanhas"]);
+    expect(tabs).toEqual(["Dashboard", "Timeline", "Campanhas", "Fila de envios"]);
     expect(screen.queryByRole("tab", { name: "Criar" })).not.toBeInTheDocument();
   });
 

@@ -20,16 +20,31 @@ export const OG_LOCALES: Record<string, string> = {
 };
 
 export function getSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim() || FALLBACK_SITE_URL;
-  return raw.replace(/\/+$/, "");
+  const configured = (process.env.NEXT_PUBLIC_APP_URL ?? "").trim();
+  // Variável vazia também cai no padrão.
+  let url = configured === "" ? FALLBACK_SITE_URL : configured;
+  while (url.endsWith("/")) {
+    url = url.slice(0, -1);
+  }
+  return url;
 }
 
 export function absoluteUrl(path = "/"): string {
-  return `${getSiteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+  const suffix = path.startsWith("/") ? path : `/${path}`;
+  return `${getSiteUrl()}${suffix}`;
 }
 
 /** Páginas públicas fixas que entram no sitemap (blog e docs são acrescentados a partir do conteúdo). */
-export const PUBLIC_STATIC_PATHS = ["/", "/precos", "/blog", "/docs", "/help", "/status", "/privacy", "/terms"] as const;
+export const PUBLIC_STATIC_PATHS = [
+  "/",
+  "/precos",
+  "/blog",
+  "/docs",
+  "/help",
+  "/status",
+  "/privacy",
+  "/terms",
+] as const;
 
 /** Rotas atrás de login (DashboardShell) ou transacionais: nunca devem aparecer numa busca. */
 export const NOINDEX_PREFIXES = [
@@ -46,6 +61,7 @@ export const NOINDEX_PREFIXES = [
   "/forgot-password",
   "/generations",
   "/login",
+  "/monitor",
   "/notifications",
   "/products",
   "/profile",

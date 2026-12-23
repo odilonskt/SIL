@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { PLATFORM_LABEL } from "@/components/automations/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,23 @@ import { useComposerData } from "./use-composer-data";
 const SELECT_CLASS =
   "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11";
 const LINK_CLASS = "font-medium text-foreground underline underline-offset-4 hover:no-underline";
+
+/** Bloco numerado do formulário; o número é só visual, o nome do passo é o rótulo do próprio campo. */
+function Step({ number, children }: Readonly<{ number: number; children: React.ReactNode }>) {
+  return (
+    <Card>
+      <CardContent className="flex gap-4 p-4 sm:p-6">
+        <span
+          aria-hidden="true"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium text-muted-foreground"
+        >
+          {number}
+        </span>
+        <div className="min-w-0 flex-1">{children}</div>
+      </CardContent>
+    </Card>
+  );
+}
 
 type Mode = "list" | "targets";
 type FieldName = "url" | "template" | "list" | "targets";
@@ -219,158 +237,164 @@ export function ComposePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className={`mx-auto space-y-6 ${result ? "max-w-5xl" : "max-w-3xl"}`}>
       <PageHeader description={t("intro")} />
 
       {result ? (
         <ComposePreview result={result.data} input={result.input} onReset={reset} />
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
-          <div className="space-y-2">
-            <Label htmlFor="compose-url">{t("urlLabel")}</Label>
-            <Input
-              id="compose-url"
-              ref={urlRef}
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              placeholder="https://"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              onBlur={() => {
-                const value = url.trim();
-                let urlProblem: string | undefined;
-                if (value.length > URL_MAX_LENGTH) {
-                  urlProblem = t("errors.urlTooLong");
-                } else if (value && !isHttpUrl(value)) {
-                  urlProblem = t("errors.urlInvalid");
-                }
-                setFieldErrors((current) => ({ ...current, url: urlProblem }));
-              }}
-              {...fieldProps("url")}
-            />
-            <p className="text-xs text-muted-foreground">{t("urlHint")}</p>
-            {fieldError("url")}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="compose-template">{t("templateLabel")}</Label>
-            <select
-              id="compose-template"
-              ref={templateRef}
-              className={SELECT_CLASS}
-              value={templateId}
-              onChange={(event) => setTemplateId(event.target.value)}
-              {...fieldProps("template")}
-            >
-              <option value="">{t("templatePlaceholder")}</option>
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
-            </select>
-            {noTemplates && (
-              <p className="text-sm text-muted-foreground">
-                {t("empty.templatesBody")}{" "}
-                <Link href="/automations" className={LINK_CLASS}>
-                  {t("empty.templatesCta")}
-                </Link>
-              </p>
-            )}
-            {fieldError("template")}
-          </div>
-
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-foreground">
-              {t("destinationLegend")}
-            </legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {(["list", "targets"] as const).map((value) => (
-                <label key={value} className="flex items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="radio"
-                    name="compose-mode"
-                    value={value}
-                    checked={mode === value}
-                    onChange={() => setMode(value)}
-                    className="h-4 w-4 accent-primary"
-                  />
-                  {value === "list" ? t("destList") : t("destTargets")}
-                </label>
-              ))}
+          <Step number={1}>
+            <div className="space-y-2">
+              <Label htmlFor="compose-url">{t("urlLabel")}</Label>
+              <Input
+                id="compose-url"
+                ref={urlRef}
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                placeholder="https://"
+                value={url}
+                onChange={(event) => setUrl(event.target.value)}
+                onBlur={() => {
+                  const value = url.trim();
+                  let urlProblem: string | undefined;
+                  if (value.length > URL_MAX_LENGTH) {
+                    urlProblem = t("errors.urlTooLong");
+                  } else if (value && !isHttpUrl(value)) {
+                    urlProblem = t("errors.urlInvalid");
+                  }
+                  setFieldErrors((current) => ({ ...current, url: urlProblem }));
+                }}
+                {...fieldProps("url")}
+              />
+              <p className="text-xs text-muted-foreground">{t("urlHint")}</p>
+              {fieldError("url")}
             </div>
+          </Step>
 
-            {mode === "list" ? (
-              <div className="space-y-2">
-                <Label htmlFor="compose-list">{t("listLabel")}</Label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
-                    id="compose-list"
-                    ref={listRef}
-                    className={SELECT_CLASS}
-                    value={listId}
-                    onChange={(event) => setListId(event.target.value)}
-                    {...fieldProps("list")}
-                  >
-                    <option value="">{t("listPlaceholder")}</option>
-                    {lists.map((list) => (
-                      <option key={list.id} value={list.id}>
-                        {list.name} ({t("lists.itemsCount", { count: list.items.length })})
-                      </option>
-                    ))}
-                  </select>
-                  <Button type="button" variant="outline" onClick={() => setManagerOpen(true)}>
-                    {t("manageLists")}
-                  </Button>
-                </div>
-                {lists.length === 0 && (
-                  <p className="text-sm text-muted-foreground">{t("lists.empty")}</p>
-                )}
-                {fieldError("list")}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p id="compose-targets-legend" className="text-sm text-muted-foreground">
-                  {t("targetsLegend")}
+          <Step number={2}>
+            <div className="space-y-2">
+              <Label htmlFor="compose-template">{t("templateLabel")}</Label>
+              <select
+                id="compose-template"
+                ref={templateRef}
+                className={SELECT_CLASS}
+                value={templateId}
+                onChange={(event) => setTemplateId(event.target.value)}
+                {...fieldProps("template")}
+              >
+                <option value="">{t("templatePlaceholder")}</option>
+                {templates.map((template) => (
+                  <option key={template.id} value={template.id}>
+                    {template.name}
+                  </option>
+                ))}
+              </select>
+              {noTemplates && (
+                <p className="text-sm text-muted-foreground">
+                  {t("empty.templatesBody")}{" "}
+                  <Link href="/automations" className={LINK_CLASS}>
+                    {t("empty.templatesCta")}
+                  </Link>
                 </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={activeIds.length === 0}
-                  onClick={() => setTargetIds(allSelected ? [] : activeIds)}
-                >
-                  {allSelected ? t("clearAll") : t("selectAll")}
-                </Button>
-                <ul aria-labelledby="compose-targets-legend" className="space-y-2">
-                  {connections.map((connection, index) => (
-                    <li key={connection.id}>
-                      <label className="flex min-h-6 items-center gap-2 text-sm text-foreground pointer-coarse:min-h-11">
-                        <input
-                          type="checkbox"
-                          checked={targetIds.includes(connection.id)}
-                          disabled={!connection.isActive}
-                          onChange={() => toggleTarget(connection.id)}
-                          ref={index === 0 ? targetsRef : undefined}
-                          className="h-4 w-4 accent-primary"
-                          {...(index === 0 ? fieldProps("targets") : {})}
-                        />
-                        <span className="min-w-0 break-words">
-                          {connection.label}{" "}
-                          <span className="text-muted-foreground">
-                            {PLATFORM_LABEL[connection.platform] ?? connection.platform}
-                            {!connection.isActive && ` ${t("inactiveChannel")}`}
-                          </span>
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-                {fieldError("targets")}
+              )}
+              {fieldError("template")}
+            </div>
+          </Step>
+
+          <Step number={3}>
+            <fieldset className="space-y-4">
+              <legend className="text-sm font-medium text-foreground">
+                {t("destinationLegend")}
+              </legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {(["list", "targets"] as const).map((value) => (
+                  <label key={value} className="flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="radio"
+                      name="compose-mode"
+                      value={value}
+                      checked={mode === value}
+                      onChange={() => setMode(value)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {value === "list" ? t("destList") : t("destTargets")}
+                  </label>
+                ))}
               </div>
-            )}
-          </fieldset>
+
+              {mode === "list" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="compose-list">{t("listLabel")}</Label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <select
+                      id="compose-list"
+                      ref={listRef}
+                      className={SELECT_CLASS}
+                      value={listId}
+                      onChange={(event) => setListId(event.target.value)}
+                      {...fieldProps("list")}
+                    >
+                      <option value="">{t("listPlaceholder")}</option>
+                      {lists.map((list) => (
+                        <option key={list.id} value={list.id}>
+                          {list.name} ({t("lists.itemsCount", { count: list.items.length })})
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="button" variant="outline" onClick={() => setManagerOpen(true)}>
+                      {t("manageLists")}
+                    </Button>
+                  </div>
+                  {lists.length === 0 && (
+                    <p className="text-sm text-muted-foreground">{t("lists.empty")}</p>
+                  )}
+                  {fieldError("list")}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p id="compose-targets-legend" className="text-sm text-muted-foreground">
+                    {t("targetsLegend")}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={activeIds.length === 0}
+                    onClick={() => setTargetIds(allSelected ? [] : activeIds)}
+                  >
+                    {allSelected ? t("clearAll") : t("selectAll")}
+                  </Button>
+                  <ul aria-labelledby="compose-targets-legend" className="space-y-2">
+                    {connections.map((connection, index) => (
+                      <li key={connection.id}>
+                        <label className="flex min-h-6 items-center gap-2 text-sm text-foreground pointer-coarse:min-h-11">
+                          <input
+                            type="checkbox"
+                            checked={targetIds.includes(connection.id)}
+                            disabled={!connection.isActive}
+                            onChange={() => toggleTarget(connection.id)}
+                            ref={index === 0 ? targetsRef : undefined}
+                            className="h-4 w-4 accent-primary"
+                            {...(index === 0 ? fieldProps("targets") : {})}
+                          />
+                          <span className="min-w-0 break-words">
+                            {connection.label}{" "}
+                            <span className="text-muted-foreground">
+                              {PLATFORM_LABEL[connection.platform] ?? connection.platform}
+                              {!connection.isActive && ` ${t("inactiveChannel")}`}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  {fieldError("targets")}
+                </div>
+              )}
+            </fieldset>
+          </Step>
 
           {problem?.plans && (
             <RuleBlock
@@ -392,6 +416,7 @@ export function ComposePage() {
           <LiveRegion>{submitting ? t("generating") : ""}</LiveRegion>
           <Button
             type="submit"
+            className="w-full sm:w-auto"
             disabled={submitting || noTemplates || noTargets}
             aria-describedby={disabledReason ? "compose-submit-help" : undefined}
           >

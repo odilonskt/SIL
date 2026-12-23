@@ -121,12 +121,7 @@ export function BusinessOverviewReport() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-lg">Produtos em destaque</CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            disabled={report.topProducts.length === 0}
-          >
+          <Button size="sm" onClick={handleExport} disabled={report.topProducts.length === 0}>
             <Download className="me-2 h-4 w-4" aria-hidden="true" />
             Exportar CSV
           </Button>

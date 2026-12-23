@@ -30,8 +30,8 @@ export function ProductCard({
   onDelete,
 }: Readonly<ProductCardProps>): React.JSX.Element {
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-start sm:justify-between">
+    <Card className="h-full">
+      <CardContent className="flex h-full flex-col gap-4 pt-6">
         <div className="flex min-w-0 flex-1 gap-3">
           {safeImageUrl(product.imageUrl) && (
             // Host arbitrário do marketplace: sem allowlist o otimizador do Next não serve, então <img> com
@@ -48,7 +48,7 @@ export function ProductCard({
           )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{product.name}</span>
+              <span className="min-w-0 break-words font-medium">{product.name}</span>
               {isAdmin && (
                 <Badge variant={STATUS_VARIANT[product.status]}>
                   {STATUS_LABEL[product.status]}
@@ -72,7 +72,7 @@ export function ProductCard({
         </div>
 
         {isAdmin && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
             <Button
               variant="outline"
               size="sm"
@@ -86,7 +86,7 @@ export function ProductCard({
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   Status
-                  <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                  <ChevronDown className="ms-1 h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">

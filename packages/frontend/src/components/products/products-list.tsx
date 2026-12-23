@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
 import { OfferShowcaseCard } from "./offer-showcase-card";
@@ -33,6 +33,8 @@ import { ProductStatsCards } from "./product-stats-cards";
 import { ProductsPagination } from "./products-pagination";
 import type { Product } from "./types";
 import { useProductsList } from "./use-products-list";
+
+const GRID_CLASS = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 export function ProductsList() {
   const tLive = useTranslations("Live");
@@ -108,24 +110,6 @@ export function ProductsList() {
 
       {stats && <ProductStatsCards stats={stats} />}
 
-      <section aria-labelledby="showcase-title" className="mt-6">
-        <h2 id="showcase-title" className="text-lg font-semibold">
-          {tShow("productsTitle")}
-        </h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {tShow("productsHint")} {tShow("disclaimer")}
-        </p>
-        <ScrollCarousel
-          label={tShow("carouselLabel")}
-          prevLabel={tShow("prev")}
-          nextLabel={tShow("next")}
-        >
-          {SHOWCASE_OFFERS.map((offer) => (
-            <OfferShowcaseCard key={offer.id} offer={offer} />
-          ))}
-        </ScrollCarousel>
-      </section>
-
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Input
           ref={searchRef}
@@ -170,6 +154,25 @@ export function ProductsList() {
         <ProductsPagination page={page} meta={meta} onPageChange={setPage} />
       )}
 
+      {/* Vitrine ilustrativa depois do catálogo real: o que é do usuário vem primeiro. */}
+      <section aria-labelledby="showcase-title" className="mt-8">
+        <h2 id="showcase-title" className="text-lg font-semibold">
+          {tShow("productsTitle")}
+        </h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {tShow("productsHint")} {tShow("disclaimer")}
+        </p>
+        <ScrollCarousel
+          label={tShow("carouselLabel")}
+          prevLabel={tShow("prev")}
+          nextLabel={tShow("next")}
+        >
+          {SHOWCASE_OFFERS.map((offer) => (
+            <OfferShowcaseCard key={offer.id} offer={offer} />
+          ))}
+        </ScrollCarousel>
+      </section>
+
       <ConfirmDialog
         open={productToDelete !== null}
         title="Excluir produto"
@@ -210,7 +213,13 @@ export function ProductsList() {
 
   function renderProductsBody(): React.JSX.Element {
     if (isLoadingProducts) {
-      return <SkeletonList count={3} />;
+      return (
+        <div aria-hidden="true" className={GRID_CLASS}>
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} className="h-48 rounded-card" />
+          ))}
+        </div>
+      );
     }
     if (products.length === 0) {
       // Com erro, o aviso acima já explica; "nenhum produto" seria falso.
@@ -243,9 +252,9 @@ export function ProductsList() {
       );
     }
     return (
-      <ul className="space-y-3">
+      <ul className={GRID_CLASS}>
         {products.map((product) => (
-          <li key={product.id}>
+          <li key={product.id} className="min-w-0">
             <ProductCard
               product={product}
               isAdmin={isAdmin}

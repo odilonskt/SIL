@@ -93,6 +93,10 @@ export function AffiliateLinksList() {
 
   const clicksById = new Map(analytics?.links.map((entry) => [entry.id, entry.clicks]) ?? []);
 
+  const productById = new Map(
+    analytics?.links.map((entry) => [entry.id, entry.product?.name]) ?? []
+  );
+
   const handleCopy = async (link: AffiliateLink) => {
     try {
       await navigator.clipboard.writeText(link.shortUrl);
@@ -138,45 +142,51 @@ export function AffiliateLinksList() {
       );
     }
     return (
-      <ul className="space-y-3">
-        {links.map((link) => (
-          <li key={link.id}>
-            <Card>
-              <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{MARKETPLACE_LABEL[link.marketplace]}</Badge>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t("clicks", { count: clicksById.get(link.id) ?? 0 })}
+      <Card>
+        <ul className="divide-y divide-border">
+          {links.map((link) => (
+            <li
+              key={link.id}
+              className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-center sm:gap-4"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{MARKETPLACE_LABEL[link.marketplace]}</Badge>
+                  {productById.get(link.id) && (
+                    <span className="min-w-0 break-words text-sm font-medium">
+                      {productById.get(link.id)}
                     </span>
-                  </div>
-                  <p className="mt-1 truncate text-sm text-muted-foreground" title={link.input}>
-                    {link.input}
-                  </p>
-                  <p className="mt-1 truncate text-sm font-medium" title={link.shortUrl}>
-                    {link.shortUrl}
-                  </p>
-                  {copyError === link.id && (
-                    <p className="mt-1 text-xs text-destructive">{t("copyFailed")}</p>
                   )}
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => {
-                    void handleCopy(link);
-                  }}
-                >
-                  <Copy className="me-2 h-3.5 w-3.5" />
-                  {copiedId === link.id ? t("copied") : t("copy")}
-                </Button>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
+                <p className="mt-2 truncate text-sm font-medium" title={link.shortUrl}>
+                  {link.shortUrl}
+                </p>
+                <p className="truncate text-xs text-muted-foreground" title={link.input}>
+                  {link.input}
+                </p>
+                {copyError === link.id && (
+                  <p className="mt-1 text-xs text-destructive">{t("copyFailed")}</p>
+                )}
+              </div>
+              <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("clicks", { count: clicksById.get(link.id) ?? 0 })}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  void handleCopy(link);
+                }}
+              >
+                <Copy className="me-2 h-3.5 w-3.5" aria-hidden="true" />
+                {copiedId === link.id ? t("copied") : t("copy")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Card>
     );
   };
 
@@ -191,10 +201,6 @@ export function AffiliateLinksList() {
           </Button>
         }
       />
-
-      <div className="mt-6">
-        <IntegrationFlowDiagram />
-      </div>
 
       {!isLoadingTags && tags.length === 0 && (
         <div className="mt-4 flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-foreground">
@@ -228,15 +234,6 @@ export function AffiliateLinksList() {
         </div>
       )}
 
-      <div ref={credentialsRef} id="affiliate-credentials" tabIndex={-1} className="mt-6">
-        <MarketplaceTagsCard
-          tags={tags}
-          onSaved={() => {
-            void loadTags();
-          }}
-        />
-      </div>
-
       {error && (
         <div className="mt-4">
           <LoadError
@@ -253,6 +250,19 @@ export function AffiliateLinksList() {
 
       <div className="mt-6" aria-busy={isLoadingLinks}>
         {renderLinksSection()}
+      </div>
+
+      <div ref={credentialsRef} id="affiliate-credentials" tabIndex={-1} className="mt-8">
+        <MarketplaceTagsCard
+          tags={tags}
+          onSaved={() => {
+            void loadTags();
+          }}
+        />
+      </div>
+
+      <div className="mt-8">
+        <IntegrationFlowDiagram />
       </div>
 
       <AffiliateLinkFormDialog

@@ -30,7 +30,7 @@ export function ReportsPage() {
       />
 
       <Tabs defaultValue="mine" className="mt-6">
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="mine">Minha visão</TabsTrigger>
           <TabsTrigger value="campaigns">Automações</TabsTrigger>
           {isAdmin && <TabsTrigger value="overview">Visão geral</TabsTrigger>}

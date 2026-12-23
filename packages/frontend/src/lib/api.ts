@@ -1,6 +1,11 @@
 import axios, { type AxiosError } from "axios";
 
 import type { Marketplace } from "@/components/affiliate-links/types";
+import type {
+  SalesPost as TypedSalesPost,
+  SalesPostStatus,
+  SocialConnection,
+} from "@/components/automations/types";
 import type { MySubscriptionResponse, Plan } from "@/components/settings/types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -243,6 +248,16 @@ export const getAutomationPipelineSummary = async () =>
   (await api.get<AutomationPipelineSummary>("/automation/pipeline-summary")).data;
 
 export const getSalesPosts = async () => (await api.get<SalesPost[]>("/automation/posts")).data;
+
+/** Teto padrão e máximo de GET /automation/posts. */
+export const SALES_POSTS_LIMIT = 50;
+
+/** Fila de envios: o servidor filtra por situação (sem `status`, vêm todas). */
+export const getSalesPostsByStatus = async (status?: SalesPostStatus) =>
+  (await api.get<TypedSalesPost[]>("/automation/posts", { params: { status } })).data;
+
+export const listSocialConnections = async () =>
+  (await api.get<SocialConnection[]>("/automation/connections")).data;
 
 export const getMySubscription = async () =>
   (await api.get<MySubscriptionResponse>("/payments/me")).data;
