@@ -36,6 +36,7 @@
       "dashboard": "ダッシュボード",
       "products": "商品",
       "affiliateLinks": "アフィリエイトリンク",
+      "affiliations": "アフィリエイト連携",
       "compose": "作成",
       "coupons": "クーポン",
       "automations": "自動化",
@@ -636,7 +637,8 @@
       "high": "高",
       "mid": "中",
       "low": "低"
-    }
+    },
+    "clearFilters": "フィルターをクリア"
   },
   "ProblemSolution": {
     "heading": "コピー＆ペーストの繰り返しなしで発信",

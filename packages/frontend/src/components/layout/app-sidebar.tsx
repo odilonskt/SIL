@@ -14,6 +14,7 @@ import {
   Package,
   Settings,
   Star,
+  Store,
   Ticket,
   Users,
   Workflow,
@@ -27,6 +28,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitcher } from "@/components/home/language-switcher";
 import { ThemeToggleButton } from "@/components/home/theme-toggle-button";
+import { activeHref, ariaCurrent } from "@/components/layout/active-href";
 import { SidebarUserCard } from "@/components/layout/sidebar-user-card";
 import {
   Sidebar,
@@ -60,6 +62,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
     key: "promote",
     items: [
       { key: "affiliateLinks", href: "/affiliate-links", icon: Link2 },
+      { key: "affiliations", href: "/affiliations", icon: Store },
       { key: "compose", href: "/compose", icon: PenSquare },
       { key: "coupons", href: "/dashboard/coupons", icon: Ticket },
       { key: "canvas", href: "/canvas", icon: Palette },
@@ -107,6 +110,10 @@ export function AppSidebar() {
   const pathname = usePathname();
   const t = useTranslations("Nav");
   const { user } = useAuth();
+  const current = activeHref(
+    pathname,
+    navigation.map((item) => item.href)
+  );
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
@@ -138,10 +145,10 @@ export function AppSidebar() {
                   const label = t(`navItems.${item.key}`);
                   return (
                     <SidebarMenuItem key={item.key}>
-                      <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={label}>
+                      <SidebarMenuButton asChild isActive={current === item.href} tooltip={label}>
                         <Link
                           href={item.href}
-                          aria-current={pathname === item.href ? "page" : undefined}
+                          aria-current={ariaCurrent(pathname, item.href, current)}
                         >
                           <item.icon className={ICON_MOTION} />
                           <span>{label}</span>

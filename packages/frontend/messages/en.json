@@ -36,6 +36,7 @@
       "dashboard": "Dashboard",
       "products": "Products",
       "affiliateLinks": "Affiliate links",
+      "affiliations": "My affiliations",
       "compose": "Compose",
       "coupons": "Coupons",
       "automations": "Automations",
@@ -636,7 +637,8 @@
       "high": "HIGH",
       "mid": "MEDIUM",
       "low": "LOW"
-    }
+    },
+    "clearFilters": "Clear filters"
   },
   "ProblemSolution": {
     "heading": "Promote without constant copy and paste",

@@ -36,6 +36,7 @@
       "dashboard": "대시보드",
       "products": "상품",
       "affiliateLinks": "제휴 링크",
+      "affiliations": "내 제휴 연동",
       "compose": "작성",
       "coupons": "쿠폰",
       "automations": "자동화",
@@ -636,7 +637,8 @@
       "high": "높음",
       "mid": "보통",
       "low": "낮음"
-    }
+    },
+    "clearFilters": "필터 초기화"
   },
   "ProblemSolution": {
     "heading": "복사와 붙여넣기 없이 홍보하세요",
@@ -950,7 +952,7 @@
     "compose": "작성",
     "notifications": "알림",
     "profile": "내 프로필",
-    "reports": "보고서",
+    "reports": "리포트",
     "settings": "설정",
     "billing": "구독 및 결제",
     "credentials": "자격 증명",
