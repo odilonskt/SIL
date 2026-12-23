@@ -1,5 +1,5 @@
 {
-  "name": "projeto-feedback-prod",
+  "name": "sil",
   "version": "1.0.0",
   "description": "Plataforma de automação de marketing de afiliados (monorepo Nx: NestJS + Next.js)",
   "packageManager": "yarn@1.22.22",
@@ -12,7 +12,7 @@
       "packages/*"
     ],
     "nohoist": [
-      "@projeto-feedback-prod/backend/**"
+      "@sil/backend/**"
     ]
   },
   "resolutions": {

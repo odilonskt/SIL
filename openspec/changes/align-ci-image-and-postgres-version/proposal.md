@@ -48,7 +48,7 @@ esta change não escolhe hospedagem nem credencia nada. O que fica pronto, sem p
 - `docker-compose.prod.yml` ganha suporte a rodar a partir de uma imagem publicada no GHCR em vez de buildar do
   código-fonte: um arquivo de override (`docker-compose.prod.image.yml`) que substitui `build` por
   `image:` em `backend` e em `migrate` (mesma imagem; usa `!reset`, Compose >= 2.24):
-  `image: ${BACKEND_IMAGE:-ghcr.io/odilonskt/projeto-feedback-prod-backend:latest}`, usado com
+  `image: ${BACKEND_IMAGE:-ghcr.io/odilonskt/sil-backend:latest}`, usado com
   `docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml up -d`. O arquivo principal continua
   com `build:` por padrão (compatível com o fluxo atual de quem não usa o override).
 - `docs/DEPLOY.md` ganha uma seção "Rollback manual": como apontar `BACKEND_IMAGE` para uma tag/digest anterior

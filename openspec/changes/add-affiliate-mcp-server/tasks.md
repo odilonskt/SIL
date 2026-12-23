@@ -17,7 +17,7 @@
 
 ## 3. Pacote `packages/mcp`: base e cliente HTTP
 
-- [x] 3.1 Criar `packages/mcp` (`package.json` com `build`, `dev`, `test`, `type-check`, `clean`, `bin: affiliate-mcp`; `tsconfig` com `module`/`moduleResolution` `node16`; Jest com ts-jest) e instalar `@modelcontextprotocol/sdk` e `zod`; verificar com `yarn install` na raiz e `yarn nx run @projeto-feedback-prod/mcp:type-check` (conferir o nome do projeto Nx) passando em um `src/index.ts` vazio
+- [x] 3.1 Criar `packages/mcp` (`package.json` com `build`, `dev`, `test`, `type-check`, `clean`, `bin: affiliate-mcp`; `tsconfig` com `module`/`moduleResolution` `node16`; Jest com ts-jest) e instalar `@modelcontextprotocol/sdk` e `zod`; verificar com `yarn install` na raiz e `yarn nx run @sil/mcp:type-check` (conferir o nome do projeto Nx) passando em um `src/index.ts` vazio
 - [x] 3.2 Conferir na versão instalada do SDK a API real de `McpServer`, `registerTool` (formato de `inputSchema` e `annotations`) e `StdioServerTransport` e ajustar `design.md` se divergir do assumido; verificar com um import compilando em `src/server.ts`
 - [x] 3.3 Implementar `src/config.ts` (zod: `AFFILIATE_API_KEY` não vazia, `AFFILIATE_API_URL` http(s) válida, sem barra final) com falha cedo e mensagem em stderr; verificar com testes: configuração completa, chave ausente, URL inválida, e que a mensagem de erro nunca contém o valor da chave
 - [x] 3.4 Implementar `src/api-client.ts` (`fetch` injetável, header `X-API-Key`, timeout, mapeamento de 401/403/404/429/rede/timeout para erros em português, sem retry automático, sem a chave nas mensagens); verificar com testes usando `fetch` falso para cada status e para timeout

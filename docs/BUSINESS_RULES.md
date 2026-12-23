@@ -7,7 +7,7 @@ se alinham a este doc; se divergirem, corrija um dos dois. Backlog por versão: 
 
 **SIL** é um SaaS que centraliza e automatiza o marketing de afiliados: o afiliado cadastra produtos de marketplaces,
 gera links por integração oficial, cria conteúdo e campanhas, agenda publicações em vários canais e acompanha cliques e
-métricas. (O repositório ainda se chama `projeto-feedback-prod` e docs antigos dizem "Feedback Pro"/"Automação de
+métricas. (Docs antigos dizem "Feedback Pro"/"Automação de
 Afiliados"; o nome do produto é SIL.)
 
 **Pitch:** ajudamos afiliados independentes, produtores de conteúdo e pequenos vendedores a divulgar mais produtos, em
