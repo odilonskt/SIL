@@ -33,14 +33,15 @@ const SCREENS = {
     primary: { key: "status.home", href: "/" },
     links: [{ href: "/precos", key: "plans" }, HELP],
   },
-  "408": { icon: Timer, primary: { key: "retry" }, links: [HOME, HELP] },
-  "429": { icon: Hourglass, primary: { key: "retry" }, links: [HOME, HELP] },
+  // Nada leva a estas telas ainda, então não há pedido para repetir: o botão vai ao início.
+  "408": { icon: Timer, primary: { key: "status.home", href: "/" }, links: [HELP] },
+  "429": { icon: Hourglass, primary: { key: "status.home", href: "/" }, links: [HELP] },
   "502": {
     icon: Unplug,
-    primary: { key: "retry" },
+    primary: { key: "status.home", href: "/" },
     links: [{ href: QUEUE, key: "queue" }, HELP],
   },
-  "503": { icon: Construction, primary: { key: "retry" }, links: [HELP] },
+  "503": { icon: Construction, primary: { key: "status.home", href: "/" }, links: [HELP] },
   "504": { icon: Clock, primary: { key: "status.queue", href: QUEUE }, links: [HOME, HELP] },
 } as const;
 

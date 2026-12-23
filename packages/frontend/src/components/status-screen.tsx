@@ -39,7 +39,7 @@ export function StatusScreen({
           <li key={link.href}>
             <LinkAs
               href={link.href}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {link.label}
             </LinkAs>
