@@ -2,18 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { AlertTriangle, Copy, MousePointerClick, Plus } from "lucide-react";
+import { AlertTriangle, Copy, Link2, MousePointerClick, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { IntegrationFlowDiagram } from "@/components/home/integration-flow-diagram";
 import { AffiliateLinksSkeleton } from "@/components/skeletons/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -32,6 +34,7 @@ export function AffiliateLinksList() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const tLive = useTranslations("Live");
   const t = useTranslations("AffiliateLinks");
+  const tStates = useTranslations("States");
   const format = useFormatter();
   const credentialsRef = useRef<HTMLDivElement>(null);
 
@@ -116,15 +119,22 @@ export function AffiliateLinksList() {
       return <SkeletonList count={3} action />;
     }
     if (links.length === 0) {
+      if (error) {
+        return <></>;
+      }
       return (
-        <div className="space-y-3 py-8 text-center">
-          <p className="text-sm font-medium text-foreground">{t("emptyTitle")}</p>
-          <p className="text-sm text-muted-foreground">{t("emptyBody")}</p>
-          <Button onClick={() => setIsFormOpen(true)}>
-            <Plus className="me-2 h-4 w-4" aria-hidden="true" />
-            {t("emptyCta")}
-          </Button>
-        </div>
+        <EmptyState
+          icon={Link2}
+          as="h2"
+          title={t("emptyTitle")}
+          description={t("emptyBody")}
+          action={
+            <Button variant="outline" onClick={() => setIsFormOpen(true)}>
+              <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+              {t("emptyCta")}
+            </Button>
+          }
+        />
       );
     }
     return (
@@ -172,16 +182,15 @@ export function AffiliateLinksList() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{t("heading")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <Button onClick={() => setIsFormOpen(true)}>
-          <Plus className="me-2 h-4 w-4" aria-hidden="true" />
-          {t("generate")}
-        </Button>
-      </div>
+      <PageHeader
+        description={t("subtitle")}
+        action={
+          <Button onClick={() => setIsFormOpen(true)}>
+            <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+            {t("generate")}
+          </Button>
+        }
+      />
 
       <div className="mt-6">
         <IntegrationFlowDiagram />
@@ -195,7 +204,7 @@ export function AffiliateLinksList() {
       )}
 
       {analytics && (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="stagger-in mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -229,9 +238,13 @@ export function AffiliateLinksList() {
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mt-4">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="mt-4">
+          <LoadError
+            message={error}
+            onRetry={() => void loadLinks()}
+            retryLabel={tStates("retry")}
+          />
+        </div>
       )}
 
       <LiveRegion>

@@ -2,17 +2,20 @@
 
 import { useRef, useState } from "react";
 
+import { Send } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PLATFORM_LABEL } from "@/components/automations/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LiveRegion } from "@/components/ui/live-region";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
+import { RuleBlock } from "@/components/ui/rule-block";
 import { Skeleton } from "@/components/ui/skeleton";
 import { composeSalesPost, type ComposeInput, type ComposeResult } from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
@@ -43,6 +46,7 @@ function isHttpUrl(value: string): boolean {
 /** Composer rápido (#175): URL, destino e prévia por canal. Cada envio cria um rascunho no backend (#381). */
 export function ComposePage() {
   const t = useTranslations("Composer");
+  const tState = useTranslations("ScreenStates");
   const data = useComposerData();
   const { status, connections, templates, lists, setLists, reload } = data;
 
@@ -89,15 +93,17 @@ export function ComposePage() {
 
   if (connections.length === 0) {
     return (
-      <Card>
-        <CardContent className="space-y-3 p-6">
-          <h2 className="text-lg font-semibold text-foreground">{t("empty.channelsTitle")}</h2>
-          <p className="text-sm text-muted-foreground">{t("empty.channelsBody")}</p>
+      <EmptyState
+        icon={Send}
+        title={t("empty.channelsTitle")}
+        description={t("empty.channelsBody")}
+        as="h2"
+        action={
           <Link href="/automations?tab=campaigns#connections" className={LINK_CLASS}>
             {t("empty.channelsCta")}
           </Link>
-        </CardContent>
-      </Card>
+        }
+      />
     );
   }
 
@@ -214,10 +220,7 @@ export function ComposePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("heading")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
+      <PageHeader description={t("intro")} />
 
       {result ? (
         <ComposePreview result={result.data} input={result.input} onReset={reset} />
@@ -369,16 +372,20 @@ export function ComposePage() {
             )}
           </fieldset>
 
-          {problem && (
+          {problem?.plans && (
+            <RuleBlock
+              title={tState("publishBlockedTitle")}
+              rule={problem.message}
+              action={
+                <Link href="/precos" className={LINK_CLASS}>
+                  {t("errors.plans")}
+                </Link>
+              }
+            />
+          )}
+          {problem && !problem.plans && (
             <Alert variant="destructive">
-              <AlertDescription>
-                {problem.message}{" "}
-                {problem.plans && (
-                  <Link href="/precos" className={LINK_CLASS}>
-                    {t("errors.plans")}
-                  </Link>
-                )}
-              </AlertDescription>
+              <AlertDescription>{problem.message}</AlertDescription>
             </Alert>
           )}
 

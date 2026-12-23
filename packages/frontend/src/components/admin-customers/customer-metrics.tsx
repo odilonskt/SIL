@@ -145,7 +145,7 @@ export function CustomerMetricsSection() {
       )}
       {!error && data && (
         <div aria-busy={busy} className={busy ? "space-y-3 opacity-60" : "space-y-3"}>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="stagger-in grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <MetricCard label={t("total")} definition={t("totalDef")} value={String(data.total)} />
             <MetricCard
               label={t("newSignups")}

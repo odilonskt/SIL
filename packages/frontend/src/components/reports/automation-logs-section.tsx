@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { PLATFORM_LABEL, type SocialPlatform } from "@/components/automations/types";
 import { ChannelLogo } from "@/components/brand/platform-logo";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -69,9 +69,9 @@ export function AutomationLogsSection() {
       </CardHeader>
       <CardContent>
         {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <div className="mb-4">
+            <LoadError message={error} onRetry={() => void load()} />
+          </div>
         )}
 
         {logs === null && !error && (

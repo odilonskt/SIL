@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { LineChart } from "lucide-react";
+import { LineChart, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
@@ -223,12 +224,12 @@ export function CustomerListSection() {
           </div>
         )}
         {!error && data?.items.length === 0 && (
-          <Card>
-            <CardContent className="space-y-3 p-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                {hasFilters ? t("emptyFiltered") : t("empty")}
-              </p>
-              {hasFilters && (
+          <EmptyState
+            icon={Users}
+            title={t("title")}
+            description={hasFilters ? t("emptyFiltered") : t("empty")}
+            action={
+              hasFilters ? (
                 <Button
                   variant="outline"
                   className="h-11"
@@ -240,9 +241,9 @@ export function CustomerListSection() {
                 >
                   {t("clearFilters")}
                 </Button>
-              )}
-            </CardContent>
-          </Card>
+              ) : undefined
+            }
+          />
         )}
         {!error && data && data.items.length > 0 && (
           <ul className="space-y-2">

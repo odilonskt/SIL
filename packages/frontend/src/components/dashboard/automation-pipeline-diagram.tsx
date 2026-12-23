@@ -42,7 +42,7 @@ const Node = forwardRef<
         (count !== undefined ? (
           <p className="text-lg font-semibold tabular-nums text-foreground">{count}</p>
         ) : (
-          <span className="mx-auto block h-5 w-6 animate-pulse rounded bg-muted" />
+          <span className="mx-auto block h-6 w-6 rounded bg-muted" />
         ))}
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>

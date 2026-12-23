@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "No pudimos cargar tus solicitudes.",
+    "retry": "Reintentar",
+    "canvasTitle": "Todavía no hay diseños",
+    "couponsTitle": "No hay cupones aquí",
+    "couponsBlockedTitle": "Acceso a cupones bloqueado",
+    "affiliationsTitle": "No hay tiendas aquí",
+    "affiliationsBody": "Cuando haya una tienda disponible, aparecerá en esta pantalla.",
+    "adminCouponsTitle": "Ningún cupón registrado",
+    "ticketsTitle": "Todavía no hay solicitudes",
+    "publishBlockedTitle": "Publicación bloqueada"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "Recursos",

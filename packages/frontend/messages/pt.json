@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "Não foi possível carregar seus chamados.",
+    "retry": "Tentar novamente",
+    "canvasTitle": "Nenhuma arte ainda",
+    "couponsTitle": "Sem cupons por aqui",
+    "couponsBlockedTitle": "Acesso aos cupons bloqueado",
+    "affiliationsTitle": "Nenhuma loja por aqui",
+    "affiliationsBody": "Quando uma loja estiver disponível, ela aparece nesta tela.",
+    "adminCouponsTitle": "Nenhum cupom cadastrado",
+    "ticketsTitle": "Nenhum chamado ainda",
+    "publishBlockedTitle": "Publicação bloqueada"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "Recursos",

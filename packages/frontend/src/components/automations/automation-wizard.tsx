@@ -211,7 +211,7 @@ export function AutomationWizard({
               onClick={goBack}
               disabled={step === 0 || isSaving}
             >
-              <ChevronLeft className="mr-1 h-4 w-4" />
+              <ChevronLeft className="me-2 h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               Voltar
             </Button>
 
@@ -223,7 +223,7 @@ export function AutomationWizard({
                 }}
               >
                 Próximo
-                <ChevronRight className="ml-1 h-4 w-4" />
+                <ChevronRight className="ms-2 h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               </Button>
             ) : (
               <div className="flex gap-2">

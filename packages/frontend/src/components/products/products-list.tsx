@@ -2,17 +2,19 @@
 
 import { useRef, useState } from "react";
 
-import { Plus, Tags } from "lucide-react";
+import { Package, Plus, Tags } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { SHOWCASE_OFFERS } from "@/components/home/showcase-offers";
 import { ProductsSkeleton } from "@/components/skeletons/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { ScrollCarousel } from "@/components/ui/scroll-carousel";
 import {
   Select,
@@ -81,31 +83,28 @@ export function ProductsList() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Produtos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Catálogo de produtos disponíveis para campanhas e links de afiliado
-          </p>
-        </div>
-        {isAdmin && (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setIsCategoriesDialogOpen(true)}>
-              <Tags className="mr-2 h-4 w-4" />
-              Categorias
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingProduct(null);
-                setIsFormOpen(true);
-              }}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Novo produto
-            </Button>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        description="Catálogo de produtos disponíveis para campanhas e links de afiliado"
+        action={
+          isAdmin ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={() => setIsCategoriesDialogOpen(true)}>
+                <Tags className="me-2 h-4 w-4" aria-hidden="true" />
+                Categorias
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingProduct(null);
+                  setIsFormOpen(true);
+                }}
+              >
+                <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+                Novo produto
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {stats && <ProductStatsCards stats={stats} />}
 
@@ -152,9 +151,9 @@ export function ProductsList() {
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mt-4">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="mt-4">
+          <LoadError message={error} onRetry={() => void loadProducts()} />
+        </div>
       )}
 
       <LiveRegion>
@@ -214,24 +213,33 @@ export function ProductsList() {
       return <SkeletonList count={3} />;
     }
     if (products.length === 0) {
+      // Com erro, o aviso acima já explica; "nenhum produto" seria falso.
+      if (error) {
+        return <></>;
+      }
       return (
-        <div className="py-8 text-center">
-          <p className="text-sm text-muted-foreground">Nenhum produto encontrado.</p>
-          {(search !== "" || categoryFilter !== "all") && (
-            <Button
-              variant="outline"
-              className="mt-3 h-11"
-              onClick={() => {
-                clearFilters();
-                router.replace("/products");
-                // O botão some junto com o estado vazio; sem isto o foco se perde.
-                searchRef.current?.focus();
-              }}
-            >
-              {tShow("clearFilters")}
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          icon={Package}
+          as="h2"
+          title="Nenhum produto encontrado."
+          description="Os produtos do catálogo aparecem aqui."
+          action={
+            search !== "" || categoryFilter !== "all" ? (
+              <Button
+                variant="outline"
+                className="h-11"
+                onClick={() => {
+                  clearFilters();
+                  router.replace("/products");
+                  // O botão some junto com o estado vazio; sem isto o foco se perde.
+                  searchRef.current?.focus();
+                }}
+              >
+                {tShow("clearFilters")}
+              </Button>
+            ) : undefined
+          }
+        />
       );
     }
     return (

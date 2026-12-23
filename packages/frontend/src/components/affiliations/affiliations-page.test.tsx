@@ -188,7 +188,7 @@ describe("AffiliationsPage", () => {
     (listMarketplaceTags as jest.Mock).mockResolvedValue([]);
     render(<AffiliationsPage />);
 
-    expect(await screen.findByText("Nenhuma loja disponível no momento.")).toBeInTheDocument();
+    expect(await screen.findByText(/Nenhuma loja disponível no momento\./)).toBeInTheDocument();
   });
 
   describe("formulário", () => {

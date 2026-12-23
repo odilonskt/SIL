@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { MoreHorizontal, Plus } from "lucide-react";
+import { Megaphone, MoreHorizontal, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -19,6 +19,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -164,18 +166,15 @@ export function AutomationsPage() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-3xl font-semibold tracking-tight">Campanhas</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Configure a divulgação automática de links de afiliado no Telegram e WhatsApp
-          </p>
-        </div>
-        <Button onClick={() => setIsWizardOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nova automação
-        </Button>
-      </div>
+      <PageHeader
+        description="Configure a divulgação automática de links de afiliado no Telegram e WhatsApp"
+        action={
+          <Button onClick={() => setIsWizardOpen(true)}>
+            <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+            Nova automação
+          </Button>
+        }
+      />
 
       {tiktokMessage && (
         <Alert variant={tiktokMessage.destructive ? "destructive" : "default"} className="mt-4">
@@ -206,12 +205,15 @@ export function AutomationsPage() {
           </SkeletonRegion>
         )}
         {!isLoading && campaigns.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Nenhuma automação configurada ainda.
-          </p>
+          <EmptyState
+            icon={Megaphone}
+            title="Nenhuma automação configurada ainda."
+            description="Uma automação publica seus links no canal conectado, no intervalo que você escolher. Comece por Nova automação."
+            as="h2"
+          />
         )}
         {!isLoading && campaigns.length > 0 && (
-          <ul className="space-y-3">
+          <ul className="stagger-in space-y-4">
             {campaigns.map((campaign) => (
               <li key={campaign.id}>
                 <Card>
@@ -254,7 +256,7 @@ export function AutomationsPage() {
                             aria-label={`Ações de ${campaign.name}`}
                           >
                             Ações
-                            <MoreHorizontal className="ml-2 h-4 w-4" />
+                            <MoreHorizontal className="ms-2 h-4 w-4" aria-hidden="true" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">

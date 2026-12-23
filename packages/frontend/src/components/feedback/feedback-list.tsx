@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Heart, Plus } from "lucide-react";
+import { Heart, MessageSquare, Plus } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -140,8 +142,15 @@ export function FeedbackList() {
   if (isLoading) {
     feedbackListBody = <SkeletonList count={3} />;
   } else if (feedbacks.length === 0) {
-    feedbackListBody = (
-      <p className="py-8 text-center text-sm text-muted-foreground">Nenhum feedback encontrado.</p>
+    feedbackListBody = error ? (
+      <></>
+    ) : (
+      <EmptyState
+        icon={MessageSquare}
+        as="h2"
+        title="Nenhum feedback encontrado."
+        description="Avalie um produto em Novo feedback."
+      />
     );
   } else {
     feedbackListBody = (
@@ -164,7 +173,7 @@ export function FeedbackList() {
                       {new Date(feedback.createdAt).toLocaleDateString("pt-BR")}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -175,7 +184,7 @@ export function FeedbackList() {
                       }}
                     >
                       <Heart
-                        className="mr-1.5 h-4 w-4"
+                        className="me-2 h-4 w-4"
                         fill={feedback.likedByMe ? "currentColor" : "none"}
                         aria-hidden="true"
                       />
@@ -219,23 +228,20 @@ export function FeedbackList() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Feedback</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Avaliações e comentários sobre os produtos
-          </p>
-        </div>
-        <Button
-          onClick={() => {
-            setEditingFeedback(null);
-            setIsFormOpen(true);
-          }}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Novo feedback
-        </Button>
-      </div>
+      <PageHeader
+        description="Avaliações e comentários sobre os produtos"
+        action={
+          <Button
+            onClick={() => {
+              setEditingFeedback(null);
+              setIsFormOpen(true);
+            }}
+          >
+            <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+            Novo feedback
+          </Button>
+        }
+      />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Select
@@ -258,7 +264,8 @@ export function FeedbackList() {
           </SelectContent>
         </Select>
         <Button
-          variant={onlyMine ? "default" : "outline"}
+          variant={onlyMine ? "secondary" : "outline"}
+          aria-pressed={onlyMine}
           onClick={() => {
             setOnlyMine((v) => !v);
             setPage(1);
@@ -269,9 +276,9 @@ export function FeedbackList() {
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mt-4">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="mt-4">
+          <LoadError message={error} onRetry={() => void loadFeedbacks()} />
+        </div>
       )}
 
       <div className="mt-6">{feedbackListBody}</div>

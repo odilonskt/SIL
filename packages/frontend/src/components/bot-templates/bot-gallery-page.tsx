@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -63,11 +64,7 @@ export function BotGalleryPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      {error && <LoadError message={error} onRetry={() => void load()} />}
 
       {usage && (
         <Alert>
@@ -83,7 +80,7 @@ export function BotGalleryPage(): React.JSX.Element {
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       )}
 
-      <ul className="space-y-3">
+      <ul className="stagger-in space-y-4">
         {bots?.map((bot) => (
           <li key={bot.id}>
             <Card>

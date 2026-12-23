@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Bot } from "lucide-react";
+
 import { useAuth } from "@/components/auth/auth-provider";
 import { MyBotsPage } from "@/components/bots/my-bots-page";
 import { ChannelLogo } from "@/components/brand/platform-logo";
 import { BotsSkeleton } from "@/components/skeletons/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -136,25 +140,34 @@ export function BotsAdminPage() {
       </SkeletonRegion>
     );
   } else if (connections.length === 0) {
-    connectionsBody = <p className="text-sm text-muted-foreground">Nenhum bot cadastrado ainda.</p>;
+    connectionsBody = (
+      <EmptyState
+        icon={Bot}
+        title="Nenhum bot cadastrado ainda."
+        description="Os bots conectados pelos usuários aparecem aqui."
+        className="border-0"
+      />
+    );
   } else {
     connectionsBody = (
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-muted-foreground">
-              <th className="py-2 pr-3 font-medium">Bot</th>
-              <th className="py-2 pr-3 font-medium">Plataforma</th>
-              <th className="py-2 pr-3 font-medium">Dono</th>
-              <th className="py-2 pr-3 font-medium">Status</th>
-              <th className="py-2 font-medium">Criado em</th>
+        <table role="table" className="table-stack w-full text-sm">
+          <thead role="rowgroup">
+            <tr role="row" className="border-b border-border text-start text-muted-foreground">
+              {["Bot", "Plataforma", "Dono", "Status", "Criado em"].map((label) => (
+                <th role="columnheader" key={label} className="py-2 pe-4 text-start font-medium">
+                  {label}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {connections.map((c) => (
-              <tr key={c.id}>
-                <td className="py-2 pr-3">{c.label}</td>
-                <td className="py-2 pr-3">
+              <tr role="row" key={c.id}>
+                <td role="cell" data-label="Bot" className="py-2 pe-4">
+                  {c.label}
+                </td>
+                <td role="cell" data-label="Plataforma" className="py-2 pe-4">
                   <ChannelLogo
                     platform={c.platform}
                     label={PLATFORM_LABEL[c.platform]}
@@ -163,15 +176,15 @@ export function BotsAdminPage() {
                     muted={!c.isActive}
                   />
                 </td>
-                <td className="py-2 pr-3">
+                <td role="cell" data-label="Dono" className="break-all py-2 pe-4">
                   {c.user.name} <span className="text-muted-foreground">({c.user.email})</span>
                 </td>
-                <td className="py-2 pr-3">
+                <td role="cell" data-label="Status" className="py-2 pe-4">
                   <Badge variant={c.isActive ? "default" : "outline"}>
                     {c.isActive ? "Ativo" : "Inativo"}
                   </Badge>
                 </td>
-                <td className="py-2 text-muted-foreground">
+                <td role="cell" data-label="Criado em" className="py-2 text-muted-foreground">
                   {new Date(c.createdAt).toLocaleDateString("pt-BR")}
                 </td>
               </tr>
@@ -224,16 +237,17 @@ export function BotsAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Bots</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de cada
-        uma, de todos os usuários
-      </p>
+      {/* h2: o h1 é o do DashboardShell. */}
+      <h2 className="text-2xl font-semibold tracking-tight">Bots</h2>
+      <PageHeader
+        className="mt-2"
+        description="Todas as conexões de canal (bots) cadastradas na plataforma e o log de publicações de cada uma, de todos os usuários"
+      />
 
       {error && (
-        <Alert variant="destructive" className="mt-6">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="mt-6">
+          <LoadError message={error} onRetry={() => void load()} />
+        </div>
       )}
 
       <Card className="mt-6">
@@ -247,7 +261,7 @@ export function BotsAdminPage() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-lg">Log de publicações</CardTitle>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Select
                 value={platformFilter}
                 onValueChange={(v) => setPlatformFilter(v as Platform | "ALL")}

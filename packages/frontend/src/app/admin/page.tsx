@@ -57,7 +57,7 @@ export default function AdminOverviewPage() {
         <CustomerMetricsSection />
       </Suspense>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="stagger-in grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {QUICK_LINKS.map((link) => (
           <Link
             key={link.href}

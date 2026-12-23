@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "お問い合わせを読み込めませんでした。",
+    "retry": "再試行",
+    "canvasTitle": "デザインはまだありません",
+    "couponsTitle": "クーポンはありません",
+    "couponsBlockedTitle": "クーポンを利用できません",
+    "affiliationsTitle": "ストアはありません",
+    "affiliationsBody": "利用できるストアがあると、この画面に表示されます。",
+    "adminCouponsTitle": "登録されたクーポンはありません",
+    "ticketsTitle": "お問い合わせはまだありません",
+    "publishBlockedTitle": "投稿できません"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "機能",

@@ -3,6 +3,7 @@
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
 import { ReportsSkeleton } from "@/components/skeletons/page-skeletons";
+import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { BusinessOverviewReport } from "./business-overview-report";
@@ -24,10 +25,9 @@ export function ReportsPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">Relatórios</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Acompanhe o desempenho dos seus links de afiliado{isAdmin ? " e da plataforma" : ""}
-      </p>
+      <PageHeader
+        description={`Acompanhe o desempenho dos seus links de afiliado${isAdmin ? " e da plataforma" : ""}`}
+      />
 
       <Tabs defaultValue="mine" className="mt-6">
         <TabsList>

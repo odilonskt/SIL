@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "문의 내역을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "canvasTitle": "아직 디자인이 없습니다",
+    "couponsTitle": "쿠폰이 없습니다",
+    "couponsBlockedTitle": "쿠폰 이용이 제한되었습니다",
+    "affiliationsTitle": "스토어가 없습니다",
+    "affiliationsBody": "이용 가능한 스토어가 생기면 이 화면에 표시됩니다.",
+    "adminCouponsTitle": "등록된 쿠폰이 없습니다",
+    "ticketsTitle": "아직 문의가 없습니다",
+    "publishBlockedTitle": "게시가 제한되었습니다"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "기능",

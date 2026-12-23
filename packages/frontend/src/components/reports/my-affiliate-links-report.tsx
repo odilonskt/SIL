@@ -6,10 +6,10 @@ import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ReportBodySkeleton } from "@/components/skeletons/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -21,12 +21,15 @@ export function MyAffiliateLinksReport() {
   const [report, setReport] = useState<AffiliateLinkReport | null>(null);
   const [error, setError] = useState("");
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
+    setError("");
     api
       .get<AffiliateLinkReport>("/analytics/affiliate-links")
       .then((response) => setReport(response.data))
       .catch((err) => setError(getApiErrorMessage(err, "Erro ao carregar o relatório")));
-  }, []);
+  }, [attempt]);
 
   const handleExport = () => {
     if (!report) {
@@ -50,11 +53,7 @@ export function MyAffiliateLinksReport() {
   };
 
   if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
-    );
+    return <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />;
   }
 
   if (!report) {
@@ -68,7 +67,7 @@ export function MyAffiliateLinksReport() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="stagger-in grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -88,7 +87,7 @@ export function MyAffiliateLinksReport() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-lg">Seus links de afiliado</CardTitle>
           <Button
             variant="outline"
@@ -96,7 +95,7 @@ export function MyAffiliateLinksReport() {
             onClick={handleExport}
             disabled={report.links.length === 0}
           >
-            <Download className="mr-2 h-4 w-4" />
+            <Download className="me-2 h-4 w-4" aria-hidden="true" />
             Exportar CSV
           </Button>
         </CardHeader>
@@ -105,22 +104,36 @@ export function MyAffiliateLinksReport() {
             <p className="text-sm text-muted-foreground">Nenhum link de afiliado gerado ainda.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-4 font-medium">Marketplace</th>
-                    <th className="pb-2 pr-4 font-medium">Produto</th>
-                    <th className="pb-2 pr-4 font-medium">Cliques</th>
-                    <th className="pb-2 font-medium">Criado em</th>
+              <table role="table" className="table-stack w-full text-sm">
+                <thead role="rowgroup">
+                  <tr
+                    role="row"
+                    className="border-b border-border text-start text-muted-foreground"
+                  >
+                    {["Marketplace", "Produto", "Cliques", "Criado em"].map((label) => (
+                      <th
+                        role="columnheader"
+                        key={label}
+                        className="pb-2 pe-4 text-start font-medium"
+                      >
+                        {label}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {report.links.map((link) => (
-                    <tr key={link.id} className="border-b border-border last:border-0">
-                      <td className="py-2 pr-4">{link.marketplace}</td>
-                      <td className="py-2 pr-4">{link.product?.name ?? "—"}</td>
-                      <td className="py-2 pr-4">{link.clicks}</td>
-                      <td className="py-2 text-muted-foreground">
+                    <tr role="row" key={link.id} className="border-b border-border last:border-0">
+                      <td role="cell" data-label="Marketplace" className="py-2 pe-4">
+                        {link.marketplace}
+                      </td>
+                      <td role="cell" data-label="Produto" className="py-2 pe-4">
+                        {link.product?.name ?? "—"}
+                      </td>
+                      <td role="cell" data-label="Cliques" className="py-2 pe-4">
+                        {link.clicks}
+                      </td>
+                      <td role="cell" data-label="Criado em" className="py-2 text-muted-foreground">
                         {new Date(link.createdAt).toLocaleDateString("pt-BR")}
                       </td>
                     </tr>

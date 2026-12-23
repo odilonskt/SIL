@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -12,8 +13,10 @@ import {
 } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
+import { RuleBlock } from "@/components/ui/rule-block";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCoupons, type Coupon } from "@/lib/api";
 import { getApiErrorStatus } from "@/lib/errors";
@@ -23,6 +26,7 @@ import { CouponClicksCard } from "./coupon-clicks-card";
 
 export function CouponsPage() {
   const t = useTranslations("Coupons");
+  const tState = useTranslations("ScreenStates");
   const { user, isLoading: isAuthLoading } = useAuth();
   const [marketplace, setMarketplace] = useState<Marketplace | "">("");
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
@@ -73,10 +77,12 @@ export function CouponsPage() {
       </div>
     );
   } else if (coupons.length === 0) {
-    list = <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>;
+    list = (
+      <EmptyState icon={Ticket} title={tState("couponsTitle")} description={t("empty")} as="h2" />
+    );
   } else {
     list = (
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="stagger-in grid gap-4 lg:grid-cols-2">
         {coupons.map((coupon) => (
           <li key={coupon.id}>
             <CouponCard coupon={coupon} onPlanBlocked={() => setIsForbidden(true)} />
@@ -88,21 +94,21 @@ export function CouponsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight">{t("title")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{t("limitNote")}</p>
+      <div className="space-y-2">
+        <PageHeader description={t("subtitle")} />
+        <p className="text-xs text-muted-foreground">{t("limitNote")}</p>
       </div>
 
       {isForbidden && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {t("forbiddenPlan")}{" "}
+        <RuleBlock
+          title={tState("couponsBlockedTitle")}
+          rule={t("forbiddenPlan")}
+          action={
             <Link href="/settings/billing" className="underline">
               {t("upgradePlan")}
             </Link>
-          </AlertDescription>
-        </Alert>
+          }
+        />
       )}
 
       <div className="flex items-center gap-2">

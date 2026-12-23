@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -11,8 +12,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LiveRegion } from "@/components/ui/live-region";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -89,26 +92,23 @@ export function NotificationsList() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Notificações</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Avisos sobre a sua conta e suas solicitações
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void markAllAsRead();
-            }}
-            disabled={isMarkingAll}
-          >
-            {isMarkingAll ? "Marcando..." : "Marcar todas como lidas"}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        description="Avisos sobre a sua conta e suas solicitações"
+        action={
+          unreadCount > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void markAllAsRead();
+              }}
+              disabled={isMarkingAll}
+            >
+              {isMarkingAll ? "Marcando..." : "Marcar todas como lidas"}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {markAllError && (
         <Alert variant="destructive" className="mt-4">
@@ -148,7 +148,14 @@ export function NotificationsList() {
       );
     }
     if (notifications.length === 0) {
-      return <p className="text-sm text-muted-foreground">Nenhuma notificação ainda.</p>;
+      return (
+        <EmptyState
+          icon={Bell}
+          title="Nenhuma notificação ainda."
+          description="Quando houver um aviso sobre a sua conta, ele aparece aqui."
+          className="border-0"
+        />
+      );
     }
     return (
       <ul className="divide-y divide-border">
@@ -156,11 +163,11 @@ export function NotificationsList() {
           <li
             key={notification.id}
             className={cn(
-              "flex items-start justify-between gap-3 py-3",
+              "flex flex-wrap items-start justify-between gap-2 py-4",
               !notification.readAt && "font-medium"
             )}
           >
-            <div>
+            <div className="min-w-0 break-words">
               <div className="flex items-center gap-2">
                 <span>{notification.title}</span>
                 {!notification.readAt && <Badge className="h-1.5 w-1.5 rounded-full p-0" />}

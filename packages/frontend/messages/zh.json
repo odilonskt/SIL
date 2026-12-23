@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "无法加载您的工单。",
+    "retry": "重试",
+    "canvasTitle": "还没有设计图",
+    "couponsTitle": "这里没有优惠券",
+    "couponsBlockedTitle": "优惠券访问受限",
+    "affiliationsTitle": "这里没有商店",
+    "affiliationsBody": "有可用的商店时，会显示在此页面。",
+    "adminCouponsTitle": "尚未添加优惠券",
+    "ticketsTitle": "还没有工单",
+    "publishBlockedTitle": "发布受限"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "功能",

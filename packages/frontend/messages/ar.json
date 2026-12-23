@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "تعذر تحميل طلبات الدعم.",
+    "retry": "إعادة المحاولة",
+    "canvasTitle": "لا توجد تصاميم بعد",
+    "couponsTitle": "لا توجد قسائم هنا",
+    "couponsBlockedTitle": "الوصول إلى القسائم محظور",
+    "affiliationsTitle": "لا توجد متاجر هنا",
+    "affiliationsBody": "عند توفر متجر، سيظهر في هذه الشاشة.",
+    "adminCouponsTitle": "لم تتم إضافة قسائم",
+    "ticketsTitle": "لا توجد طلبات دعم بعد",
+    "publishBlockedTitle": "النشر محظور"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "الميزات",

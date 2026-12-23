@@ -1,4 +1,16 @@
 {
+  "ScreenStates": {
+    "ticketsError": "We couldn't load your tickets.",
+    "retry": "Try again",
+    "canvasTitle": "No artwork yet",
+    "couponsTitle": "No coupons here",
+    "couponsBlockedTitle": "Coupon access blocked",
+    "affiliationsTitle": "No stores here",
+    "affiliationsBody": "When a store becomes available, it shows up on this screen.",
+    "adminCouponsTitle": "No coupons added",
+    "ticketsTitle": "No tickets yet",
+    "publishBlockedTitle": "Publishing blocked"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "Features",
