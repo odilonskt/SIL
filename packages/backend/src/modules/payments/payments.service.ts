@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -8,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../../generated/prisma/client';
+import type { RequestMeta } from '../auth/auth.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { MailService } from '../shared/mail/mail.service';
 import {
@@ -202,6 +204,8 @@ export class PaymentsService {
           status: true,
           startedAt: true,
           expiresAt: true,
+          cancelAtPeriodEnd: true,
+          canceledAt: true,
           provider: true,
           plan: { select: PLAN_SELECT },
         },
@@ -224,6 +228,60 @@ export class PaymentsService {
     const { provider, ...rest } = subscription;
     const trial = provider === SIGNUP_TRIAL_PROVIDER && rest.plan.tier !== 'FREE';
     return { subscription: { ...rest, expired, trial }, payments };
+  }
+
+  /** BR-PAY-019: pagamento é avulso (nada renova no provedor), então cancelar só marca; o acesso vai até `expiresAt`. */
+  cancelSubscription(userId: string, meta: RequestMeta = {}) {
+    return this.setCancelAtPeriodEnd(userId, true, meta);
+  }
+
+  reactivateSubscription(userId: string, meta: RequestMeta = {}) {
+    return this.setCancelAtPeriodEnd(userId, false, meta);
+  }
+
+  // Só assinatura paga em vigor. O `updateMany` condicionado ao valor anterior torna a repetição (ou duas
+  // chamadas juntas) sem efeito: não regrava `canceledAt` nem duplica auditoria.
+  private async setCancelAtPeriodEnd(userId: string, cancel: boolean, meta: RequestMeta) {
+    const now = new Date();
+    const paidAndCurrent = {
+      userId,
+      status: 'ACTIVE',
+      expiresAt: { gt: now },
+      plan: { tier: { not: 'FREE' } },
+      // Teste grátis não é assinatura paga (BR-PAY-022). `provider` nulo precisa do OR: `not` excluiria.
+      OR: [{ provider: null }, { provider: { not: SIGNUP_TRIAL_PROVIDER } }],
+    } satisfies Prisma.SubscriptionWhereInput;
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.subscription.updateMany({
+        where: { ...paidAndCurrent, cancelAtPeriodEnd: !cancel },
+        data: { cancelAtPeriodEnd: cancel, canceledAt: cancel ? now : null },
+      });
+      if (count) {
+        await tx.auditLog.create({
+          data: {
+            action: cancel ? 'SUBSCRIPTION_CANCELED' : 'SUBSCRIPTION_REACTIVATED',
+            entity: 'Subscription',
+            entityId: userId,
+            userId,
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      }
+    });
+
+    const subscription = await this.prisma.subscription.findFirst({
+      where: paidAndCurrent,
+      select: { cancelAtPeriodEnd: true, canceledAt: true, expiresAt: true },
+    });
+    if (!subscription) {
+      throw new ConflictException({
+        code: 'NO_ACTIVE_PAID_SUBSCRIPTION',
+        message: 'Não há assinatura paga em vigor',
+      });
+    }
+    return subscription;
   }
 
   /** Histórico do próprio usuário (`where: { userId }`): `id` é o número da transação do checkout ao recibo. */
@@ -675,7 +733,15 @@ export class PaymentsService {
     // Trava a assinatura antes do pagamento (mesma ordem dos demais fluxos: sem deadlock).
     await tx.subscription.upsert({
       where: { userId: local.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
+      update: {
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
+        ...period,
+      },
       create: {
         userId: local.userId,
         planId: plan.id,
@@ -990,7 +1056,15 @@ export class PaymentsService {
     const period = { currentPeriodStart: startedAt, currentPeriodEnd: expiresAt };
     await tx.subscription.upsert({
       where: { userId: local.userId },
-      update: { planId: plan.id, status: 'ACTIVE', startedAt, expiresAt, ...period },
+      update: {
+        planId: plan.id,
+        status: 'ACTIVE',
+        startedAt,
+        expiresAt,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
+        ...period,
+      },
       create: {
         userId: local.userId,
         planId: plan.id,

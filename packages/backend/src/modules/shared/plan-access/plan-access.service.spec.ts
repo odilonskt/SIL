@@ -1082,6 +1082,8 @@ describe('PlanAccessService', () => {
           status: 'ACTIVE',
           startedAt: expect.any(Date),
           expiresAt: null,
+          cancelAtPeriodEnd: false,
+          canceledAt: null,
         },
       });
     });
@@ -1094,7 +1096,7 @@ describe('PlanAccessService', () => {
 
       expect(prisma.subscription.update).toHaveBeenCalledWith({
         where: { userId: 'user-1' },
-        data: { status: 'CANCELED', expiresAt: null },
+        data: { status: 'CANCELED', expiresAt: null, cancelAtPeriodEnd: false, canceledAt: null },
       });
     });
 

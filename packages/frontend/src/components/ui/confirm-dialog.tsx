@@ -15,6 +15,8 @@ interface ConfirmDialogProps {
   readonly title: string;
   readonly description: React.ReactNode;
   readonly confirmLabel: string;
+  /** Rótulo da ação segura, quando "Cancelar" seria ambíguo (padrão: `Common.cancel`). */
+  readonly cancelLabel?: string;
   readonly destructive?: boolean;
   readonly isPending?: boolean;
   readonly onConfirm: () => void;
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel,
   destructive = false,
   isPending = false,
   onConfirm,
@@ -50,7 +53,7 @@ export function ConfirmDialog({
         <DialogFooter>
           {/* Foco inicial na ação segura. */}
           <Button type="button" variant="outline" autoFocus onClick={onCancel}>
-            {t("cancel")}
+            {cancelLabel ?? t("cancel")}
           </Button>
           <Button
             type="button"

@@ -16,8 +16,8 @@ Métricas de clientes para o painel de operação (issue #813). Change: `openspe
   - **Inativos:** `User` com `role = USER` e `isActive = false` (conta desativada, ver BR-USER-004).
   - **Por plano:** contagem de `Subscription` com `status = ACTIVE` e `expiresAt` nulo ou futuro, agrupada por
     `Plan.tier`; clientes sem essa assinatura entram em "sem plano ativo".
-  - **Cancelados:** **indisponível até a regra ser definida.** `Subscription.cancelAtPeriodEnd` e `canceledAt` não são
-    gravados hoje (#102). A API devolve `null` com `available: false`; a UI mostra "indisponível", nunca 0.
+  - **Cancelados:** **indisponível até a regra ser definida.** `Subscription.cancelAtPeriodEnd` e `canceledAt` são
+    gravados pelo cancelamento, mas voltam a vazio no vencimento; a regra da métrica segue em aberto (#102). A API devolve `null` com `available: false`; a UI mostra "indisponível", nunca 0.
   - **Conversão teste→pago:** **indisponível até a regra ser definida.** Não há campo de teste no schema. Mesmo
     tratamento: `available: false`, "indisponível", nunca 0.
 - **Objetivo de negócio:** o dono acompanha base e crescimento sem planilha.
