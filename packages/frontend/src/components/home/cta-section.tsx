@@ -13,7 +13,7 @@ export async function CtaSection() {
   return (
     <section className="py-section">
       <div className="mx-auto max-w-3xl px-gutter">
-        <Card className="flex flex-col gap-6 p-card">
+        <Card className="neu-panel flex flex-col gap-6 p-card">
           <div className="flex flex-col gap-2">
             <h2 className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h2>
             <p className="max-w-prose text-base text-muted-foreground">{t("subheading")}</p>

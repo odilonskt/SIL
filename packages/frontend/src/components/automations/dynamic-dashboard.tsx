@@ -43,7 +43,7 @@ interface MetricCardProps {
 
 function MetricCard({ label, icon: Icon, tone, value }: Readonly<MetricCardProps>) {
   return (
-    <Card role="group" aria-label={label}>
+    <Card className="neu-panel" role="group" aria-label={label}>
       <CardHeader className="pb-3">
         <div className={`w-fit rounded-lg p-2.5 ${tone}`}>
           <Icon className="h-5 w-5" aria-hidden="true" />

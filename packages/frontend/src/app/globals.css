@@ -58,6 +58,10 @@
   --color-warning-text: var(--warning-text);
   --color-destructive-soft: var(--destructive-soft);
   --shadow-layer: var(--layer-shadow);
+  --shadow-raised: var(--raised-shadow);
+  --shadow-pressed: var(--pressed-shadow);
+  --shadow-well: var(--well-shadow);
+  --shadow-card: var(--card-shadow);
   --radius-card: 1.25rem;
   --radius-sheet: 1.75rem;
   --radius-sm: 0.5rem;
@@ -193,6 +197,14 @@
   --warning-soft: #fff1cc;
   --warning-text: #7a4b00;
   --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.16), 0 2px 5px rgb(0 0 0 / 0.08);
+  --pressed-shadow: inset 0 2px 4px rgb(0 0 0 / 0.24);
+  --well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.14);
+  --neu-bg: var(--background);
+  --neu-luz: #ffffff;
+  --neu-sombra: #d2d2da;
+  --neu-aresta: transparent;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.06);
   /* Sucesso/aviso: texto escuro sobre fundo claro do token (≥ 4,5:1). */
   --success: #17692f;
   --success-foreground: oklch(0.985 0 0);
@@ -243,6 +255,14 @@
   --warning-soft: #33290a;
   --warning-text: #fbbf24;
   --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.6);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -2px 0 rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --pressed-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6);
+  --well-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55);
+  --neu-bg: var(--background);
+  --neu-luz: #1a1d1a;
+  --neu-sombra: #000000;
+  --neu-aresta: rgb(255 255 255 / 0.08);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 4px rgb(0 0 0 / 0.5), 0 8px 20px rgb(0 0 0 / 0.35);
   --success: oklch(0.8 0.2 150);
   --success-foreground: oklch(0.145 0 0);
   --warning: oklch(0.82 0.16 80);
@@ -299,6 +319,36 @@
 }
 #nd-page :is(h1, h2, h3) {
   letter-spacing: -0.015em;
+}
+
+/* Esqueumorfismo nos controles e cartões feitos à mão, sem primitivo. :where + camada "components": qualquer
+   utilitário (anel de foco, shadow-none, shadow-layer) continua valendo por cima. */
+@layer components {
+  :where(.rounded-card.border) {
+    box-shadow: var(--card-shadow);
+  }
+  :where(textarea.border, select.border, input.border) {
+    box-shadow: var(--well-shadow);
+  }
+  :where(textarea, select, input):disabled {
+    box-shadow: none;
+  }
+}
+
+/* Neomorfismo: só painel grande decorativo ou card de número, sobre o fundo da página; nunca em botão, campo ou
+   estado. Fundo e sombra fora de camada para vencer o bg-card do primitivo; a borda (invisível, volta em
+   forced-colors) fica em "components" para hover:border-* continuar valendo. */
+.neu-panel {
+  background-color: var(--neu-bg);
+  box-shadow:
+    inset 0 1px 0 var(--neu-aresta),
+    0 -6px 14px var(--neu-luz),
+    0 8px 18px var(--neu-sombra);
+}
+@layer components {
+  .neu-panel {
+    border: 1px solid transparent;
+  }
 }
 
 @layer base {

@@ -45,7 +45,7 @@ export function RealTimeStats() {
     body = (
       <div className={STAT_GRID}>
         {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i} className={CARD}>
+          <Card key={i} className={`${CARD} neu-panel`}>
             <CardHeader className={CARD_HEADER}>
               <Skeleton className="h-5 w-24" />
             </CardHeader>
@@ -98,7 +98,7 @@ export function RealTimeStats() {
         {metrics.map(({ key, label, value, icon: Icon, tone }) => (
           <Card
             key={key}
-            className={`${CARD} ${key === "clicks" ? "border-transparent bg-primary text-primary-foreground" : "transition-colors duration-150 ease-out hover:border-primary motion-reduce:transition-none"}`}
+            className={`${CARD} ${key === "clicks" ? "border-transparent bg-primary text-primary-foreground" : "neu-panel transition-colors duration-150 ease-out hover:border-primary motion-reduce:transition-none"}`}
           >
             <CardHeader className={CARD_HEADER}>
               <div className="flex items-center justify-between">
