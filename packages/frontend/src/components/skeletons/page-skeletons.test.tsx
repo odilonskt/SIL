@@ -63,7 +63,7 @@ describe("esqueletos de página", () => {
       expect(region).toHaveTextContent(/^Carregando…$/);
       expect(container.textContent).toBe("Carregando…");
       container
-        .querySelectorAll(".animate-pulse")
+        .querySelectorAll("[data-slot='skeleton']")
         .forEach((el) => expect(el.closest("[aria-hidden='true']")).not.toBeNull());
       expect(container.innerHTML).not.toMatch(/(?:bg|text|border)-(?:gray|slate|zinc|neutral)\b/);
     }

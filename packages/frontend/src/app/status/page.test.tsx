@@ -90,7 +90,7 @@ describe("StatusPage", () => {
     const { container } = render(<StatusPage />);
 
     expect(screen.getByText("Status.checking")).toBeInTheDocument();
-    expect(container.querySelector(".animate-pulse")).not.toBeNull();
+    expect(container.querySelector("[data-slot='skeleton']")).not.toBeNull();
     expect(screen.getByRole("main")).toHaveAttribute("id", "conteudo-principal");
     for (const key of ["allOk", "someDown", "errorTitle", "operational", "down"]) {
       expect(screen.queryByText(`Status.${key}`)).not.toBeInTheDocument();

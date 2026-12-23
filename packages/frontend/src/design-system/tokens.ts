@@ -5,10 +5,6 @@ import tokensData from "./tokens.json";
 
 // Tipos
 export type Theme = "light" | "dark";
-export type ColorName = string;
-export type SpacingName = string;
-export type RadiusName = string;
-export type ShadowName = string;
 
 interface ColorToken {
   name: string;
@@ -83,7 +79,7 @@ export function getSpacing(name: string): string {
 /**
  * Obter um border radius
  * @example
- * getRadius('radius-md') // '12px'
+ * getRadius('radius-md') // '8px'
  */
 export function getRadius(name: string): string {
   const radius = radii.find((r) => r.name === name);

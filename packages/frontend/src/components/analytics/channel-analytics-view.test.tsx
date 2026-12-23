@@ -52,7 +52,7 @@ describe("ChannelAnalyticsView", () => {
     correlations.mockReturnValue(new Promise(() => undefined));
     const { container } = renderWithIntl(<ChannelAnalyticsView />);
 
-    expect(container.querySelectorAll("[class*='animate-pulse']")).toHaveLength(3);
+    expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(3);
     expect(screen.getByRole("status")).toHaveTextContent("Carregando análises");
   });
 

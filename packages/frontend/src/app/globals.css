@@ -80,8 +80,7 @@
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-logo-nudge: logo-nudge 500ms var(--ease-out-soft);
-  --animate-page-in: page-in var(--duration-ui) var(--ease-out-soft) both;
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-page-in: page-in 300ms var(--ease-out-soft) backwards;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -119,11 +118,6 @@
     }
   }
   /* Entrada das telas internas: só opacidade e 6 px de subida, uma vez ao montar. */
-  @keyframes shimmer {
-    to {
-      transform: translateX(100%);
-    }
-  }
   @keyframes page-in {
     from {
       opacity: 0;
@@ -174,7 +168,7 @@
 
 /* Design system SIL "Apple clean": valores de docs/DESIGN_SYSTEM.md e src/design-system/tokens.json. */
 :root {
-  --radius: 0.875rem;
+  --radius: 0.625rem;
   --card: #ffffff;
   --card-foreground: #1d1d1f;
   --popover: #ffffff;
@@ -459,6 +453,83 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
 @media (prefers-reduced-motion: reduce) {
   .glow-primary {
     box-shadow: none;
+  }
+}
+
+/* Entrada em sequência dos filhos diretos de uma grade ou lista: uma vez ao montar, atraso limitado ao 6º.
+   "backwards" para não prender transform depois (hover dos cards). Parada com movimento reduzido. */
+@utility stagger-in {
+  @media (prefers-reduced-motion: no-preference) {
+    & > * {
+      animation: page-in 300ms var(--ease-out-soft) backwards;
+    }
+    & > :nth-child(2) {
+      animation-delay: 40ms;
+    }
+    & > :nth-child(3) {
+      animation-delay: 80ms;
+    }
+    & > :nth-child(4) {
+      animation-delay: 120ms;
+    }
+    & > :nth-child(5) {
+      animation-delay: 160ms;
+    }
+    & > :nth-child(n + 6) {
+      animation-delay: 200ms;
+    }
+  }
+}
+
+/* Abaixo de 640px cada linha vira um cartão e cada célula mostra seu data-label. display:block derruba a
+   semântica de tabela em alguns leitores de tela: quem usa declara role="table|rowgroup|row|columnheader|cell".
+   O cabeçalho fica só visualmente oculto. */
+@utility table-stack {
+  @media (width < 40rem) {
+    &,
+    & tbody,
+    & tr,
+    & tbody th,
+    & td {
+      display: block;
+      width: 100%;
+    }
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & tbody tr {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.5rem 1rem;
+      margin-block-end: 0.5rem;
+    }
+    & tbody th,
+    & td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.25rem 0;
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+    & [data-label]::before {
+      content: attr(data-label);
+      color: var(--muted-foreground);
+      font-weight: 500;
+      text-align: start;
+    }
+    /* Texto alternativo vazio: o leitor de tela já anuncia o cabeçalho da coluna. */
+    @supports (content: "x" / "") {
+      & [data-label]::before {
+        content: attr(data-label) / "";
+      }
+    }
   }
 }
 
