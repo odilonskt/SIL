@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { MoreHorizontal, Plus } from "lucide-react";
+import { FileText, MoreHorizontal, Plus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -34,7 +35,7 @@ export function TemplatesSection({
   previewProduct,
   initialPresetId,
   onChanged,
-}: TemplatesSectionProps) {
+}: Readonly<TemplatesSectionProps>) {
   const [isFormOpen, setIsFormOpen] = useState(!!initialPresetId);
   const [presetId, setPresetId] = useState(initialPresetId ?? null);
   const [editingTemplate, setEditingTemplate] = useState<ContentTemplate | null>(null);
@@ -82,7 +83,7 @@ export function TemplatesSection({
             setIsFormOpen(true);
           }}
         >
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="me-2 h-4 w-4" aria-hidden="true" />
           Novo template
         </Button>
       </CardHeader>
@@ -94,7 +95,13 @@ export function TemplatesSection({
         )}
 
         {templates.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum template criado ainda.</p>
+          <EmptyState
+            icon={FileText}
+            title="Nenhum template criado ainda."
+            description="O template define o texto que acompanha cada oferta publicada."
+            as="h3"
+            className="border-0"
+          />
         ) : (
           <ul className="divide-y divide-border rounded-md border">
             {templates.map((template) => (
@@ -110,7 +117,7 @@ export function TemplatesSection({
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" aria-label={`Ações de ${template.name}`}>
                       Ações
-                      <MoreHorizontal className="ml-2 h-4 w-4" />
+                      <MoreHorizontal className="ms-2 h-4 w-4" aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">

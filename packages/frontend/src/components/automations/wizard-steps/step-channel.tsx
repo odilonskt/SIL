@@ -40,7 +40,7 @@ export function StepChannel({
                   <button
                     type="button"
                     onClick={() => field.onChange(connection.id)}
-                    className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                    className={`flex w-full items-center justify-between rounded-lg border p-3 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       field.value === connection.id
                         ? "border-primary bg-primary/5"
                         : "border-border hover:bg-muted"
@@ -62,7 +62,7 @@ export function StepChannel({
         <p className="text-sm text-destructive">{errors.connectionId.message}</p>
       )}
       <Button type="button" variant="outline" onClick={onConnectNew}>
-        <Plus className="mr-2 h-4 w-4" />
+        <Plus className="me-2 h-4 w-4" aria-hidden="true" />
         Conectar novo canal
       </Button>
     </div>

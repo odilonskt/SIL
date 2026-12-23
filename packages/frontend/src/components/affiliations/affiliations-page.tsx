@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Store } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MARKETPLACE_LABEL } from "@/components/affiliate-links/types";
@@ -12,7 +13,9 @@ import {
   AffiliationsSkeleton,
 } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonRegion } from "@/components/ui/skeleton";
 import {
   listMarketplaceProviders,
@@ -32,6 +35,7 @@ const LABELS: Readonly<Record<string, string>> = MARKETPLACE_LABEL;
 
 export function AffiliationsPage() {
   const t = useTranslations("Affiliations");
+  const tState = useTranslations("ScreenStates");
   const { user, isLoading: isAuthLoading } = useAuth();
   const [providers, setProviders] = useState<MarketplaceProvider[] | null>(null);
   const [tags, setTags] = useState<MarketplaceTagSummary[]>([]);
@@ -134,7 +138,14 @@ export function AffiliationsPage() {
       <LoadError message={t("errorLoad")} onRetry={() => void load()} retryLabel={t("retry")} />
     );
   } else if (providers.length === 0) {
-    body = <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>;
+    body = (
+      <EmptyState
+        icon={Store}
+        title={tState("affiliationsTitle")}
+        description={`${t("empty")} ${tState("affiliationsBody")}`}
+        as="h2"
+      />
+    );
   } else {
     const tagByMarketplace = new Map(tags.map((tag) => [tag.marketplace, tag]));
     const active = providers.find((p) => p.marketplace === configuring);
@@ -147,7 +158,7 @@ export function AffiliationsPage() {
             retryLabel={t("retry")}
           />
         )}
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="stagger-in grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {providers.map((provider) => {
             const tag = tagByMarketplace.get(provider.marketplace);
             return (
@@ -180,10 +191,7 @@ export function AffiliationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight">{t("title")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader description={t("subtitle")} />
       <Alert>
         <AlertDescription>{t("honestNote")}</AlertDescription>
       </Alert>

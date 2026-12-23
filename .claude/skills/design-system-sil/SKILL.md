@@ -45,9 +45,9 @@ Pilha do sistema, SF Pro primeiro. **No código, o teto do projeto vale mais que
 
 ## Movimento e interação
 
-150 ms (hover, foco, aba), 200 ms (fade, diálogo, entrada de página), 400 ms (painel lateral e sheet ao abrir; fechar em 200 ms), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceções: pulso do skeleton e spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea (`motion-reduce:`).
+150 ms (hover, foco, aba), 200 ms (fade, diálogo), 300 ms (entrada de página), 400 ms (painel lateral e sheet ao abrir; fechar em 200 ms), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceção: spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea (`motion-reduce:`).
 
-Skeleton: `animate-pulse` mais um brilho que varre o bloco (`animate-shimmer`, 1,6 s), parado com movimento reduzido; vale para todo skeleton de página e de componente. Card clicável usa `interactiveCard` (borda firma e sobe 2 px em 200 ms). Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 200 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
+Skeleton: bloco parado (`data-slot="skeleton"`), sem pulso nem brilho, com a forma do conteúdo. Padrões de tela: `PageHeader`, `EmptyState`, `RuleBlock` e `LoadError` de `components/ui`; grade entra com `stagger-in`; tabela vira cartões no celular com `table-stack` + `data-label`. Card clicável usa `interactiveCard` (borda firma e sobe 2 px em 200 ms). Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 300 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
 
 ## Tela, formulário, modal
 

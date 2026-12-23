@@ -133,7 +133,8 @@ describe("ProductsList", () => {
     renderWithIntl(<ProductsList />);
 
     await screen.findByText("Fone Bluetooth");
-    expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
+    // O h1 é do DashboardShell; a lista só traz a descrição.
+    expect(screen.getByText(/Catálogo de produtos/)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Buscar produtos" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Filtrar por categoria" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Categorias" })).toBeInTheDocument();
@@ -226,7 +227,7 @@ describe("ProductsList", () => {
     mockedUseAuth.mockReturnValue({ user: null, isLoading: true });
     renderWithIntl(<ProductsList />);
 
-    expect(screen.queryByRole("heading", { name: "Produtos" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Catálogo de produtos/)).not.toBeInTheDocument();
     expect(screen.queryByText(/precisa estar logado/)).not.toBeInTheDocument();
     expect(mockedApi.get).not.toHaveBeenCalled();
   });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
@@ -13,8 +14,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -68,6 +71,8 @@ export function HelpForm({ wide = false }: Readonly<{ wide?: boolean }> = {}) {
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [ticketsFailed, setTicketsFailed] = useState(false);
+  const tState = useTranslations("ScreenStates");
 
   const {
     register,
@@ -83,8 +88,10 @@ export function HelpForm({ wide = false }: Readonly<{ wide?: boolean }> = {}) {
     try {
       const response = await api.get<SupportTicket[]>("/support/tickets");
       setTickets(response.data);
+      setTicketsFailed(false);
     } catch {
-      // Lista fica vazia; o formulário de criação continua funcionando normalmente.
+      // O formulário de criação continua funcionando normalmente.
+      setTicketsFailed(true);
     } finally {
       setIsLoadingTickets(false);
     }
@@ -200,8 +207,21 @@ export function HelpForm({ wide = false }: Readonly<{ wide?: boolean }> = {}) {
         </CardHeader>
         <CardContent>
           {isLoadingTickets && <SkeletonList count={3} />}
-          {!isLoadingTickets && tickets.length === 0 && (
-            <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          {!isLoadingTickets && ticketsFailed && (
+            <LoadError
+              message={tState("ticketsError")}
+              retryLabel={tState("retry")}
+              onRetry={() => void loadTickets()}
+            />
+          )}
+          {!isLoadingTickets && !ticketsFailed && tickets.length === 0 && (
+            <EmptyState
+              icon={LifeBuoy}
+              title={tState("ticketsTitle")}
+              description={t("empty")}
+              as="h3"
+              className="border-0"
+            />
           )}
           {!isLoadingTickets && tickets.length > 0 && (
             <ul className="divide-y divide-border">

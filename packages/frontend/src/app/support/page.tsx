@@ -44,7 +44,7 @@ export default function SupportPage() {
         </header>
 
         <nav aria-label={t("linksLabel")} className="mt-8">
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ul className="stagger-in grid grid-cols-1 gap-4 sm:grid-cols-2">
             {SHORTCUTS.map(({ key, href, icon: Icon }) => (
               <li key={key}>
                 <Link

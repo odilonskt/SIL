@@ -65,7 +65,7 @@ describe("DynamicDashboard", () => {
     mockRoutes({ stats: () => new Promise(() => {}), pipeline: () => new Promise(() => {}) });
     const { container } = render(<DynamicDashboard />);
 
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
     expect(screen.queryByText(/^\d+$/)).not.toBeInTheDocument();
   });
 

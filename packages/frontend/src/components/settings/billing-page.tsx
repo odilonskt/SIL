@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -245,10 +246,10 @@ export function BillingPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Assinatura e pagamentos</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Seu plano atual, upgrade e histórico de pagamentos
-      </p>
+      <PageHeader
+        className="mt-4"
+        description="Seu plano atual, upgrade e histórico de pagamentos"
+      />
 
       {statusMessage && checkoutStatus !== "success" && (
         <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>

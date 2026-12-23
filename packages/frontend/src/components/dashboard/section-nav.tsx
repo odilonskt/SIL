@@ -14,11 +14,11 @@ export const SECTION_IDS = {
 
 const LINKS = [
   { id: SECTION_IDS.metrics, label: "navMetrics" },
-  { id: SECTION_IDS.plan, label: "navPlan" },
-  { id: SECTION_IDS.bots, label: "navBots" },
   { id: SECTION_IDS.marketplaces, label: "navMarketplaces" },
   { id: SECTION_IDS.topProducts, label: "navTopProducts" },
   { id: SECTION_IDS.automation, label: "navAutomation" },
+  { id: SECTION_IDS.plan, label: "navPlan" },
+  { id: SECTION_IDS.bots, label: "navBots" },
 ] as const;
 
 /** Atalhos para cada bloco: fixa no topo ao rolar e, no celular, rola na horizontal sem estourar a tela. */

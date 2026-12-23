@@ -7,6 +7,7 @@ import { AutomationsPage } from "@/components/automations/automations-page";
 import { AutomationsTabs } from "@/components/automations/automations-tabs";
 import { CampaignTimeline } from "@/components/automations/campaign-timeline";
 import { DynamicDashboard } from "@/components/automations/dynamic-dashboard";
+import { SendQueue } from "@/components/automations/send-queue";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AutomationsSkeleton } from "@/components/skeletons/page-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,15 +24,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AutomationsRoutePage() {
   const t = await getTranslations("PageTitles");
+  const tQueue = await getTranslations("SendQueue");
   return (
     <DashboardShell title={t("automations")}>
       <Suspense fallback={<AutomationsSkeleton />}>
         <AutomationsTabs>
-          <TabsList className="grid w-full max-w-2xl grid-cols-3 lg:w-auto">
+          <TabsList className="grid h-auto w-full max-w-2xl grid-cols-2 sm:grid-cols-4 lg:w-auto">
             <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
+            <TabsTrigger value="queue">{tQueue("tab")}</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="queue" className="space-y-6">
+            <SendQueue />
+          </TabsContent>
 
           <TabsContent value="dashboard" className="space-y-6">
             <Suspense fallback={<Skeleton className="h-96 rounded-lg" />}>

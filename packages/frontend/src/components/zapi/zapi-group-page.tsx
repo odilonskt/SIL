@@ -121,7 +121,7 @@ export function ZapiGroupPage({ connectionId }: Readonly<ZapiGroupPageProps>): R
       {back}
 
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{connection.label}</h1>
+        <h2 className="break-words text-2xl font-semibold tracking-tight">{connection.label}</h2>
         <Badge variant={connection.isActive ? "secondary" : "outline"}>
           {connection.isActive ? "Ativo" : "Pausado"}
         </Badge>

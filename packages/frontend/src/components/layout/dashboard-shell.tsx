@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import { AppSidebar } from "./app-sidebar";
+import { CommandMenu } from "./command-menu";
 import { HeaderMenuButton } from "./header-menu-button";
 import { MobileDock } from "./mobile-dock";
 import { SkipLink } from "./skip-link";
@@ -139,6 +140,7 @@ export function DashboardShell({ title, children, sidebar }: DashboardShellProps
             <div className="hidden w-full max-w-sm lg:block">{searchField(false)}</div>
 
             <div className="flex shrink-0 items-center gap-1">
+              {user && <CommandMenu />}
               {/* Abaixo de lg a busca abre numa linha própria, só quando pedida: o título fica legível. */}
               <button
                 ref={searchToggleRef}

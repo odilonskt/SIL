@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Users as UsersIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -145,12 +148,7 @@ export function UsersList() {
 
   return (
     <div>
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Usuários</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Gerencie contas, papéis e acesso à plataforma
-        </p>
-      </div>
+      <PageHeader description="Gerencie contas, papéis e acesso à plataforma" />
 
       <Input
         placeholder="Buscar por nome ou email..."
@@ -161,9 +159,9 @@ export function UsersList() {
       />
 
       {error && (
-        <Alert variant="destructive" className="mt-4">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="mt-4">
+          <LoadError message={error} onRetry={() => void loadUsers()} />
+        </div>
       )}
 
       <LiveRegion>
@@ -172,10 +170,13 @@ export function UsersList() {
 
       <div className="mt-6">
         {isLoading && users.length === 0 && <SkeletonList count={4} />}
-        {!isLoading && users.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Nenhum usuário encontrado.
-          </p>
+        {!isLoading && !error && users.length === 0 && (
+          <EmptyState
+            icon={UsersIcon}
+            as="h2"
+            title="Nenhum usuário encontrado."
+            description="Tente outro nome ou email."
+          />
         )}
         {users.length > 0 && (
           <ul className="space-y-3">
@@ -192,9 +193,11 @@ export function UsersList() {
                           {!target.isActive && <Badge variant="destructive">Inativo</Badge>}
                           {isSelf && <Badge variant="outline">Você</Badge>}
                         </div>
-                        <p className="mt-1 text-sm text-muted-foreground">{target.email}</p>
+                        <p className="mt-1 break-all text-sm text-muted-foreground">
+                          {target.email}
+                        </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <Select
                           value={target.role}
                           onValueChange={(v) => {

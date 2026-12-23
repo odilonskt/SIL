@@ -6,10 +6,10 @@ import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ReportBodySkeleton } from "@/components/skeletons/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
 import api from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -25,12 +25,15 @@ export function BusinessOverviewReport() {
   const [report, setReport] = useState<DashboardReport | null>(null);
   const [error, setError] = useState("");
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
+    setError("");
     api
       .get<DashboardReport>("/analytics/dashboard")
       .then((response) => setReport(response.data))
       .catch((err) => setError(getApiErrorMessage(err, "Erro ao carregar o relatório")));
-  }, []);
+  }, [attempt]);
 
   const handleExport = () => {
     if (!report) {
@@ -54,11 +57,7 @@ export function BusinessOverviewReport() {
   };
 
   if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
-    );
+    return <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />;
   }
 
   if (!report) {
@@ -74,7 +73,7 @@ export function BusinessOverviewReport() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="stagger-in grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Usuários</CardTitle>
@@ -120,15 +119,10 @@ export function BusinessOverviewReport() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-lg">Produtos em destaque</CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            disabled={report.topProducts.length === 0}
-          >
-            <Download className="mr-2 h-4 w-4" />
+          <Button size="sm" onClick={handleExport} disabled={report.topProducts.length === 0}>
+            <Download className="me-2 h-4 w-4" aria-hidden="true" />
             Exportar CSV
           </Button>
         </CardHeader>
@@ -137,22 +131,45 @@ export function BusinessOverviewReport() {
             <p className="text-sm text-muted-foreground">Nenhum produto com feedback ainda.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-4 font-medium">Produto</th>
-                    <th className="pb-2 pr-4 font-medium">Categoria</th>
-                    <th className="pb-2 pr-4 font-medium">Feedbacks</th>
-                    <th className="pb-2 font-medium">Visualizações</th>
+              <table role="table" className="table-stack w-full text-sm">
+                <thead role="rowgroup">
+                  <tr
+                    role="row"
+                    className="border-b border-border text-start text-muted-foreground"
+                  >
+                    <th role="columnheader" className="pb-2 pe-4 text-start font-medium">
+                      Produto
+                    </th>
+                    <th role="columnheader" className="pb-2 pe-4 text-start font-medium">
+                      Categoria
+                    </th>
+                    <th role="columnheader" className="pb-2 pe-4 text-start font-medium">
+                      Feedbacks
+                    </th>
+                    <th role="columnheader" className="pb-2 text-start font-medium">
+                      Visualizações
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {report.topProducts.map((product) => (
-                    <tr key={product.id} className="border-b border-border last:border-0">
-                      <td className="py-2 pr-4">{product.name}</td>
-                      <td className="py-2 pr-4">{product.category?.name ?? "—"}</td>
-                      <td className="py-2 pr-4">{product._count.feedbacks}</td>
-                      <td className="py-2">{product._count.views}</td>
+                    <tr
+                      role="row"
+                      key={product.id}
+                      className="border-b border-border sm:last:border-0"
+                    >
+                      <td role="cell" data-label="Produto" className="py-2 pe-4">
+                        {product.name}
+                      </td>
+                      <td role="cell" data-label="Categoria" className="py-2 pe-4">
+                        {product.category?.name ?? "—"}
+                      </td>
+                      <td role="cell" data-label="Feedbacks" className="py-2 pe-4">
+                        {product._count.feedbacks}
+                      </td>
+                      <td role="cell" data-label="Visualizações" className="py-2">
+                        {product._count.views}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

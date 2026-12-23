@@ -103,7 +103,7 @@ export function HelpCenter() {
         </h1>
         <div className="relative w-full max-w-lg">
           <Search
-            className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            className="absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
@@ -111,7 +111,7 @@ export function HelpCenter() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar por integrações, cobrança, automações…"
             aria-label="Buscar nas perguntas frequentes"
-            className="h-12 pl-11"
+            className="h-12 ps-12"
           />
         </div>
       </div>

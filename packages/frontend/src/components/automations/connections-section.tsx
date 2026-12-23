@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { MoreHorizontal, Plus } from "lucide-react";
+import { MoreHorizontal, Plug, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { safeExternalRedirect } from "@/lib/safe-redirect";
@@ -107,7 +108,7 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
     <Card id="connections">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-lg">Canais conectados</CardTitle>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -119,7 +120,7 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
             {isConnectingTikTok ? "Redirecionando..." : "Conectar TikTok Shop"}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setIsFormOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" aria-hidden="true" />
             Conectar canal
           </Button>
         </div>
@@ -132,7 +133,13 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
         )}
 
         {connections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum canal conectado ainda.</p>
+          <EmptyState
+            icon={Plug}
+            title="Nenhum canal conectado ainda."
+            description="Conecte um canal para as automações terem onde publicar."
+            as="h3"
+            className="border-0"
+          />
         ) : (
           <ul className="divide-y divide-border rounded-md border">
             {connections.map((connection) => (
@@ -172,7 +179,7 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
                       disabled={pendingId === connection.id}
                     >
                       Ações
-                      <MoreHorizontal className="ml-2 h-4 w-4" />
+                      <MoreHorizontal className="ms-2 h-4 w-4" aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">

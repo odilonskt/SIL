@@ -50,105 +50,113 @@ export function ComposePreview({ result, input, onReset }: ComposePreviewProps) 
         </p>
       </LiveRegion>
 
-      <Card>
-        <CardHeader>
-          <CardTitle
-            id="compose-result-heading"
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-lg focus-visible:outline-none"
-          >
-            {t("result.productHeading")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row">
-          {image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image}
-              alt={t("result.imageAlt")}
-              className="h-32 w-32 shrink-0 rounded-lg border border-border object-cover"
-            />
-          )}
-          <div className="min-w-0 space-y-2">
-            <p className="break-words font-medium text-foreground">{product.title}</p>
-            {typeof product.price === "number" ? (
-              <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">{t("result.price")}</dt>
-                  <dd className="font-semibold text-foreground">{formatPrice(product.price)}</dd>
-                </div>
-                {typeof product.originalPrice === "number" && (
-                  <div>
-                    <dt className="text-muted-foreground">{t("result.originalPrice")}</dt>
-                    <dd className="text-foreground">{formatPrice(product.originalPrice)}</dd>
-                  </div>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle
+                id="compose-result-heading"
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-lg focus-visible:outline-none"
+              >
+                {t("result.productHeading")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4 sm:flex-row">
+              {image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image}
+                  alt={t("result.imageAlt")}
+                  className="h-32 w-32 shrink-0 rounded-lg border border-border object-cover"
+                />
+              )}
+              <div className="min-w-0 space-y-2">
+                <p className="break-words font-medium text-foreground">{product.title}</p>
+                {typeof product.price === "number" ? (
+                  <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                    <div>
+                      <dt className="text-muted-foreground">{t("result.price")}</dt>
+                      <dd className="font-semibold text-foreground">
+                        {formatPrice(product.price)}
+                      </dd>
+                    </div>
+                    {typeof product.originalPrice === "number" && (
+                      <div>
+                        <dt className="text-muted-foreground">{t("result.originalPrice")}</dt>
+                        <dd className="text-foreground">{formatPrice(product.originalPrice)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t("result.noPrice")}</p>
                 )}
-              </dl>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("result.noPrice")}</p>
-            )}
-            <p className="break-all text-sm">
-              <span className="text-muted-foreground">{t("result.affiliateLink")}: </span>
-              <span className="text-foreground">{affiliateLink.shortUrl}</span>
-            </p>
-            <CopyButton
-              value={affiliateLink.shortUrl}
-              label={t("result.copy")}
-              copiedText={t("result.copied")}
-              failedText={t("result.copyFailed")}
-            />
-          </div>
-        </CardContent>
-      </Card>
+                <p className="break-all text-sm">
+                  <span className="text-muted-foreground">{t("result.affiliateLink")}: </span>
+                  <span className="text-foreground">{affiliateLink.shortUrl}</span>
+                </p>
+                <CopyButton
+                  value={affiliateLink.shortUrl}
+                  label={t("result.copy")}
+                  copiedText={t("result.copied")}
+                  failedText={t("result.copyFailed")}
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-      {warnings.length > 0 && (
-        <Alert variant="warning">
-          <p className="mb-1 font-medium">{t("result.warnings")}</p>
-          <ul className="list-disc ps-5">
-            {warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
+          {warnings.length > 0 && (
+            <Alert variant="warning">
+              <p className="mb-1 font-medium">{t("result.warnings")}</p>
+              <ul className="list-disc ps-5">
+                {warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </Alert>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <h2 className="text-lg font-semibold text-foreground">{t("result.previewsHeading")}</h2>
+          <ul className="space-y-3">
+            {previews.map((preview) => (
+              <li key={preview.connectionId}>
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle as="h3" className="text-base">
+                      {t("result.channelPreview", { label: preview.label })}
+                    </CardTitle>
+                    <p className="text-xs text-muted-foreground">
+                      {platformName(preview.platform)}
+                    </p>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <p className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted p-3 text-sm text-foreground">
+                      {preview.text}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("result.chars", { count: preview.charCount })}
+                    </p>
+                    {preview.warnings.length > 0 && (
+                      <Alert variant="warning">
+                        <ul className="list-disc ps-5">
+                          {preview.warnings.map((warning) => (
+                            <li key={warning}>{warning}</li>
+                          ))}
+                        </ul>
+                      </Alert>
+                    )}
+                  </CardContent>
+                </Card>
+              </li>
             ))}
           </ul>
-        </Alert>
-      )}
-
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-foreground">{t("result.previewsHeading")}</h2>
-        <ul className="space-y-3">
-          {previews.map((preview) => (
-            <li key={preview.connectionId}>
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">
-                    {t("result.channelPreview", { label: preview.label })}
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">{platformName(preview.platform)}</p>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted p-3 text-sm text-foreground">
-                    {preview.text}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t("result.chars", { count: preview.charCount })}
-                  </p>
-                  {preview.warnings.length > 0 && (
-                    <Alert variant="warning">
-                      <ul className="list-disc ps-5">
-                        {preview.warnings.map((warning) => (
-                          <li key={warning}>{warning}</li>
-                        ))}
-                      </ul>
-                    </Alert>
-                  )}
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4 border-t border-border pt-6">
         <ComposePublish
           input={input}
           channelLabels={previews.map((preview) => preview.label)}

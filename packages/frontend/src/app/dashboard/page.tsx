@@ -2,6 +2,8 @@
 
 import { Suspense, useCallback } from "react";
 
+import { PenSquare } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -18,8 +20,10 @@ import { RefreshButton } from "@/components/dashboard/refresh-button";
 import { SECTION_IDS, SectionNav } from "@/components/dashboard/section-nav";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { buttonVariants } from "@/components/ui/button";
 import { AnalyticsProvider } from "@/hooks/analytics-provider";
 import type { AnalyticsDays } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 /** Cada bloco ancora um atalho da barra de seções; `scroll-mt-16` evita que pare atrás dela. */
 const SECTION = "scroll-mt-16";
@@ -73,6 +77,10 @@ function DashboardContent() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <PeriodFilter value={days} onChange={changeDays} />
           <RefreshButton />
+          <Link href="/compose" className={cn(buttonVariants(), "min-h-11")}>
+            <PenSquare aria-hidden="true" className="me-2 size-4" />
+            {tHome("quickCompose")}
+          </Link>
         </div>
       </div>
 
@@ -85,27 +93,27 @@ function DashboardContent() {
           <RealTimeStats />
         </section>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section id={SECTION_IDS.plan} className={SECTION}>
-            <PlanCard />
-          </section>
-          <section id={SECTION_IDS.bots} className={SECTION}>
-            <BotsCard />
-          </section>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          <div className="min-w-0 space-y-6 lg:col-span-2">
+            <section id={SECTION_IDS.marketplaces} className={SECTION}>
+              <MarketplaceBreakdown />
+            </section>
+            <section id={SECTION_IDS.topProducts} className={SECTION}>
+              <TopProducts />
+            </section>
+            <section id={SECTION_IDS.automation} className={SECTION}>
+              <AutomationSummary />
+            </section>
+          </div>
+          <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-1">
+            <section id={SECTION_IDS.plan} className={SECTION}>
+              <PlanCard />
+            </section>
+            <section id={SECTION_IDS.bots} className={SECTION}>
+              <BotsCard />
+            </section>
+          </div>
         </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <section id={SECTION_IDS.marketplaces} className={`${SECTION} lg:col-span-2`}>
-            <MarketplaceBreakdown />
-          </section>
-          <section id={SECTION_IDS.topProducts} className={SECTION}>
-            <TopProducts />
-          </section>
-        </div>
-
-        <section id={SECTION_IDS.automation} className={SECTION}>
-          <AutomationSummary />
-        </section>
       </div>
     </AnalyticsProvider>
   );

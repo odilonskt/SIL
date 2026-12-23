@@ -60,7 +60,7 @@ describe("autenticação pendente mostra o esqueleto da própria tela", () => {
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(container.querySelector("div.h-64.rounded-lg")).toBeNull();
-    const blocks = container.querySelectorAll(".animate-pulse");
+    const blocks = container.querySelectorAll("[data-slot='skeleton']");
     expect(blocks.length).toBeGreaterThan(3);
     blocks.forEach((b) => expect(b.closest("[aria-hidden='true']")).not.toBeNull());
   });
@@ -83,7 +83,7 @@ describe("API pendente: o esqueleto aparece e some quando resolve", () => {
     mockGet.mockReturnValue(d.promise);
     const { container } = renderWithIntl(<NotificationsList />);
 
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
     expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
     expect(screen.queryByText("Aviso real")).not.toBeInTheDocument();
 
@@ -104,7 +104,7 @@ describe("API pendente: o esqueleto aparece e some quando resolve", () => {
     });
 
     expect(await screen.findByText("Aviso real")).toBeInTheDocument();
-    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(0);
     expect(container.querySelector("[aria-busy='true']")).toBeNull();
   });
 
@@ -115,14 +115,16 @@ describe("API pendente: o esqueleto aparece e some quando resolve", () => {
     const { container } = renderWithIntl(<BotsAdminPage />);
 
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
 
     await act(async () => {
       d.resolve({ data: [] });
       await d.promise;
     });
 
-    await waitFor(() => expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0));
+    await waitFor(() =>
+      expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(0)
+    );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByText("Nenhum bot cadastrado ainda.")).toBeInTheDocument();
   });

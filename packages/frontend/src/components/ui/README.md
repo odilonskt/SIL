@@ -4,7 +4,7 @@ Convenções já aplicadas pelos primitivos deste diretório (`Button`, `Input`,
 
 ## Loading state: use `<Skeleton>` e os compostos, nunca um `div` ad hoc
 
-`Skeleton` é um bloco decorativo (`aria-hidden`, `animate-pulse motion-reduce:animate-none`, `bg-muted`). Para não repetir markup, componha:
+`Skeleton` é um bloco decorativo (`aria-hidden`, `data-slot="skeleton"`, `bg-muted`, sem animação em loop). Para não repetir markup, componha:
 
 - `SkeletonRegion`: o contêiner de um esqueleto (`role="status"`, `aria-busy="true"` e um único texto `sr-only` "Carregando…"; aceita `label` traduzido). Use um por tela. Onde a tela já tem uma `LiveRegion` com o texto de carregando, não use a região: renderize só os compostos e ponha `aria-busy` no contêiner da lista.
 - `SkeletonPageHeader`, `SkeletonStatGrid` (2, 3 ou 4 colunas), `SkeletonCard`, `SkeletonList` (`card` ou `divided`), `SkeletonTable`, `SkeletonText`: espelham os paddings e as alturas de linha dos componentes reais, para não haver salto de layout.

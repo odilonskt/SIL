@@ -89,7 +89,7 @@ export function PlanCard() {
         )}
         <Link
           href={plan ? "/settings/billing" : "/precos"}
-          className={`${buttonVariants({ variant: plan ? "outline" : "default" })} w-full sm:w-auto`}
+          className={`${buttonVariants({ variant: "outline" })} w-full sm:w-auto`}
         >
           {plan ? t("planManage") : t("planSeePlans")}
         </Link>

@@ -58,7 +58,7 @@ beforeEach(() => {
 describe("blocos de analytics do dashboard", () => {
   it("carregando: esqueleto e anúncio, sem null", () => {
     const { container } = renderWithIntl(<Blocks />);
-    expect(container.querySelectorAll("[class*='animate-pulse']").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("status")).toHaveLength(3);
     expect(counts()).toEqual([1, 1, 1]);
   });

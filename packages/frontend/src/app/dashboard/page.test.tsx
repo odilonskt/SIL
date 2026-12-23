@@ -72,7 +72,7 @@ describe("DashboardPage", () => {
   it("monta 6 blocos (analytics, plano, bots, automação), com esqueleto inicial e uma chamada por endpoint", async () => {
     const { container } = renderWithIntl(<DashboardPage />);
 
-    expect(container.querySelectorAll("[class*='animate-pulse']").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
     expect(await screen.findByText("Fone X", { selector: "p" })).toBeInTheDocument();
     expect(await screen.findByText("Nenhum post ainda.")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Ver planos" })).toHaveAttribute(

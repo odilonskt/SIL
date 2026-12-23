@@ -12,6 +12,7 @@ import {
   Palette,
   PenSquare,
   Package,
+  Radar,
   Settings,
   Star,
   Store,
@@ -73,6 +74,7 @@ export const navGroups: readonly { readonly key: string; readonly items: readonl
     items: [
       { key: "automations", href: "/automations", icon: Workflow },
       { key: "bots", href: "/bots", icon: Bot },
+      { key: "monitor", href: "/monitor", icon: Radar },
     ],
   },
   {
