@@ -4,7 +4,7 @@
 // recebe o pacote (e `$1` nem existe no cmd do Windows).
 const { spawnSync } = require('node:child_process');
 
-const WORKSPACES = ['@projeto-feedback-prod/backend', '@projeto-feedback-prod/frontend'];
+const WORKSPACES = ['@sil/backend', '@sil/frontend'];
 
 const args = process.argv.slice(2);
 if (!args.some((arg) => !arg.startsWith('-'))) {

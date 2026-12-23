@@ -1,6 +1,6 @@
 ## Decisão 1: como obter só dependências de produção (Yarn 1 + workspaces + nohoist)
 
-`package.json:7-13` declara `workspaces.packages: ["packages/*"]` e `nohoist: ["@projeto-feedback-prod/backend/**"]`:
+`package.json:7-13` declara `workspaces.packages: ["packages/*"]` e `nohoist: ["@sil/backend/**"]`:
 as dependências do backend ficam em `packages/backend/node_modules`, as do frontend e da raiz em `node_modules`. O
 `package.json` raiz lista ferramentas de lint em `dependencies` (`eslint`, `prettier`, ...), então um
 `yarn install --production` feito na raiz **não** as remove.

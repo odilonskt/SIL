@@ -25,8 +25,8 @@ buildando do código-fonte quando o override não é usado).
 
 #### Scenario: Override troca build por imagem publicada
 - **WHEN** o desenvolvedor roda `docker compose -f docker-compose.prod.yml -f docker-compose.prod.image.yml config`
-  com `BACKEND_IMAGE=ghcr.io/odilonskt/projeto-feedback-prod-backend:v1.2.3` no ambiente
-- **THEN** o serviço `backend` no config renderizado tem `image: ghcr.io/odilonskt/projeto-feedback-prod-backend:v1.2.3`
+  com `BACKEND_IMAGE=ghcr.io/odilonskt/sil-backend:v1.2.3` no ambiente
+- **THEN** o serviço `backend` no config renderizado tem `image: ghcr.io/odilonskt/sil-backend:v1.2.3`
   e não tem a chave `build`
 
 #### Scenario: Sem o override, o comportamento atual continua

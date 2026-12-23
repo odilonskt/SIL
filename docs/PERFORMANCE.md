@@ -1,6 +1,6 @@
 # ⚡ Guia de Performance
 
-Otimizações e boas práticas de performance para `projeto-feedback-prod`.
+Otimizações e boas práticas de performance para `SIL`.
 
 ## 📋 Índice
 

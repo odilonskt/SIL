@@ -75,7 +75,7 @@ O repositório SHALL ter `.github/CODEOWNERS` atribuindo ao dono os caminhos `.c
 - **THEN** o resultado é `7` ou mais (uma linha por caminho; `/scripts/verify-skills*` cobre o verificador e o teste)
 
 #### Scenario: sintaxe válida
-- **WHEN** se executa `gh api repos/odilonskt/projeto-feedback-prod/codeowners/errors --jq '.errors|length'`
+- **WHEN** se executa `gh api repos/odilonskt/SIL/codeowners/errors --jq '.errors|length'`
 - **THEN** o resultado é `0`
 
 ### Requirement: A IA de CI não altera as instruções que carrega
