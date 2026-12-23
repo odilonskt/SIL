@@ -91,4 +91,8 @@ No escuro, sombra preta quase some: quem mostra o volume é a linha clara no top
   `checkbox`. Card, textarea, select e input feitos à mão: regra `:where(...)` em `@layer components` (precisam de `.border`).
 - Diferente das receitas acima: os valores são os dos tokens (mais camadas, escuro mais forte); em `forced-colors` o
   botão ganha `forced-colors:border` (não há borda transparente fora dele); o foco usa `outline-hidden` + `ring-*`.
-- Não há neomorfismo nem primitivo de interruptor no código.
+- Neomorfismo: classe `neu-panel` (`globals.css`), tokens `--neu-bg` (= `--background`), `--neu-luz`, `--neu-sombra`,
+  `--neu-aresta` e `shadow-neu` em `tokens.json`. Usada nos cards de número (visão geral, automações, clientes), nos
+  passos, problema/solução, abas de recursos e CTA da landing. Sombra só vertical (luz de
+  cima, igual em RTL), diferente da receita diagonal; as cores seguem o `--background` do SIL, não as da tabela. O card
+  de cliques continua preenchido. Não há primitivo de interruptor.

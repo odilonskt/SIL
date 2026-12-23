@@ -34,7 +34,7 @@ Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela,
 - Grade de 8: blocos irmãos 8, 16, 24 ou 32 px; seções 64 px (mobile) e 96 px (a partir de `md`). Nada de `py-[72px]`.
 - Margem lateral 16 px (24 px a partir de `sm`). Padding de card 20 px (24 px a partir de `sm`). Texto corrido em `max-w-prose`.
 - Card: `rounded-card` (20 px), `bg-card`, borda de 1 px, `shadow-card` (levemente elevado). Controles `rounded-md` (12 px), pílula `rounded-full`, diálogo `rounded-sheet` (no mobile vira bottom sheet).
-- Esqueumorfismo contido, luz de cima, sem textura nem imagem: botão preenchido/outline/secundário `shadow-raised` e afunda no `:active` (`shadow-pressed`); ghost e link planos; input, textarea, select e trilho de abas rebaixados (`shadow-well`); `shadow-layer` só no que flutua (diálogo, menu, painel). Desabilitado não tem relevo; o anel de foco fica por cima; com movimento reduzido nada se desloca.
+- Esqueumorfismo contido, luz de cima, sem textura nem imagem: botão preenchido/outline/secundário `shadow-raised` e afunda no `:active` (`shadow-pressed`); ghost e link planos; input, textarea, select e trilho de abas rebaixados (`shadow-well`); `shadow-layer` só no que flutua (diálogo, menu, painel). Desabilitado não tem relevo; o anel de foco fica por cima; com movimento reduzido nada se desloca. Neomorfismo (`neu-panel`) só em painel decorativo ou card de número sobre o fundo da página, nunca em botão, campo ou estado.
 - Alvo mínimo 24 px; 44 px em toque. Foco: anel sólido de 3 px (`ring`) com 2 px de offset.
 
 ## Tipografia

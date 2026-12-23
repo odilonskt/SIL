@@ -186,7 +186,7 @@ Regras da change `redesign-site-shadcn-style` (spec `site-minimalist-design`), v
 | Blocos na visão geral do dashboard | 5, um `Card` cada, sem `BlurFade` em bloco de dados |
 | Tamanhos `text-*` na Landing | 6 distintos; pesos 400/500/600; sem `text-[`, `py-[`, `px-[` |
 | Espaço entre seções | `py-section` (64 px, 96 px a partir de 768 px); sem `border-t`/`border-b` entre seções |
-| Cor | só tokens semânticos; sem gradiente, cor literal, sombra fora dos tokens (`shadow-raised`, `-pressed`, `-well`, `-card`, `-layer`), `backdrop-blur`, escala no hover |
+| Cor | só tokens semânticos; sem gradiente, cor literal, sombra fora dos tokens (`shadow-raised`, `-pressed`, `-well`, `-card`, `-layer`) ou da classe `neu-panel`, `backdrop-blur`, escala no hover |
 | Logos de integração | `text-muted-foreground` (hover `text-foreground`) |
 
 **Magic UI só como detalhe.** Uso pontual permitido: `Marquee` (única faixa contínua da Landing, integrações) e

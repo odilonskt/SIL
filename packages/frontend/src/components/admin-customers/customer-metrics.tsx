@@ -57,7 +57,7 @@ function MetricCard({
   value: string;
 }>) {
   return (
-    <Card>
+    <Card className="neu-panel">
       <CardContent className="space-y-1 p-4">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <p className="text-2xl font-semibold text-foreground">{value}</p>

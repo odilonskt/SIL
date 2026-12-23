@@ -23,10 +23,7 @@ export async function HowItWorks() {
         </div>
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
           {STEPS.map((key, index) => (
-            <li
-              key={key}
-              className={cn("rounded-card border border-border bg-card p-card", interactiveCard)}
-            >
+            <li key={key} className={cn("neu-panel rounded-card p-card", interactiveCard)}>
               <div className="flex items-center justify-between">
                 <span className="inline-flex size-11 items-center justify-center rounded-md bg-muted text-foreground">
                   <HowItWorksIcon step={key} />
