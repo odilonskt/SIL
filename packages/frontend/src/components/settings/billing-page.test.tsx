@@ -197,6 +197,18 @@ describe("BillingPage: cancelar assinatura (BR-PAY-019)", () => {
     expect(screen.queryByText(/Assinatura cancelada/)).not.toBeInTheDocument();
   });
 
+  it("com o envio em andamento, o diálogo não fecha", async () => {
+    mockApi(() => paid);
+    mockPost.mockReturnValue(new Promise(() => {}));
+    render(<BillingPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar assinatura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar assinatura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manter assinatura" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("plano grátis não mostra a ação", async () => {
     const free = {
       ...paid,

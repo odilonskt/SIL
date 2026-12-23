@@ -308,11 +308,12 @@ export function BillingPage() {
                         {new Date(data.subscription.expiresAt).toLocaleDateString("pt-BR")}
                       </p>
                     )}
-                    {canCancel && data.subscription.cancelAtPeriodEnd && (
-                      <p role="status" className="mt-1 text-sm">
-                        Assinatura cancelada. O acesso continua até {accessUntil}.
-                      </p>
-                    )}
+                    {/* Sempre no DOM: região criada já com o texto pode não ser anunciada. */}
+                    <p role="status" className="mt-1 text-sm">
+                      {canCancel && data.subscription.cancelAtPeriodEnd
+                        ? `Assinatura cancelada. O acesso continua até ${accessUntil}.`
+                        : ""}
+                    </p>
                   </div>
                   {canCancel &&
                     (data.subscription.cancelAtPeriodEnd ? (
@@ -380,7 +381,10 @@ export function BillingPage() {
               void handleCancelAtPeriodEnd(true);
             }}
             onCancel={() => {
-              setConfirmingCancel(false);
+              // Com o envio em andamento, fechar daria a entender que desistiu.
+              if (!savingCancel) {
+                setConfirmingCancel(false);
+              }
             }}
           />
 
