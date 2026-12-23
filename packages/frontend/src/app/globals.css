@@ -575,6 +575,27 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   );
   animation: loader-shine 1.4s ease-in-out infinite;
 }
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--foreground) 8%, transparent),
+        transparent
+      );
+      animation: loader-shine 1.4s ease-in-out infinite;
+    }
+    &:dir(rtl)::after {
+      animation-direction: reverse;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .loader-float,
   .loader-shine {

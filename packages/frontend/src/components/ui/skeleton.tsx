@@ -10,7 +10,7 @@ function Skeleton({ className, ...props }: Readonly<React.HTMLAttributes<HTMLDiv
     <div
       aria-hidden="true"
       data-slot="skeleton"
-      className={cn("rounded-md bg-muted", className)}
+      className={cn("skeleton-shimmer rounded-md bg-muted", className)}
       {...props}
     />
   );

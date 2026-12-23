@@ -1,4 +1,7 @@
+import { TriangleAlert } from "lucide-react";
+
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { STATUS_ACTION_CLASS, StatusScreen } from "@/components/status-screen";
 import { Button } from "@/components/ui/button";
 import { getLocaleDirection, type Locale } from "@/i18n/config";
 
@@ -13,13 +16,25 @@ export function GlobalErrorScreen({
   retry,
 }: Readonly<{ messages: GlobalErrorMessages; retry: () => void }>) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-gutter text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-gutter">
       <BrandLogo label="SIL" />
-      <div role="alert" className="flex flex-col items-center gap-4">
-        <h1 className="text-balance text-3xl font-semibold tracking-tight">{messages.title}</h1>
-        <p className="text-muted-foreground">{messages.description}</p>
-      </div>
-      <Button onClick={() => retry()}>{messages.retry}</Button>
+      <StatusScreen
+        alert
+        linkAs="a"
+        icon={TriangleAlert}
+        label={messages.label}
+        title={messages.title}
+        text={messages.description}
+        action={
+          <Button className={STATUS_ACTION_CLASS} onClick={() => retry()}>
+            {messages.retry}
+          </Button>
+        }
+        links={[
+          { href: "/", label: messages.home },
+          { href: "/support", label: messages.help },
+        ]}
+      />
     </main>
   );
 }
