@@ -8,10 +8,13 @@ import { DashboardShell } from "./dashboard-shell";
 
 const push = jest.fn();
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/dashboard",
+}));
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/auth/avatar-dropdown", () => ({ AvatarDropdown: () => null }));
-jest.mock("./app-sidebar", () => ({ AppSidebar: () => null }));
+jest.mock("./app-sidebar", () => ({ AppSidebar: () => null, navigation: [] }));
 jest.mock("./mobile-dock", () => ({ MobileDock: () => <nav aria-label="Principal móvel" /> }));
 jest.mock("@/lib/api", () => ({ __esModule: true, default: { get: jest.fn() } }));
 

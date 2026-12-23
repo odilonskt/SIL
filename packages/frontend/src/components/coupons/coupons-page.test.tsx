@@ -160,6 +160,6 @@ describe("CouponsPage", () => {
     mockedList.mockReturnValue(new Promise(() => {}));
     const { container } = render(<CouponsPage />);
 
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
   });
 });

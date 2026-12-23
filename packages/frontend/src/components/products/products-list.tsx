@@ -1,17 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { Plus, Tags } from "lucide-react";
+import { Package, Plus, Tags } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { SHOWCASE_OFFERS } from "@/components/home/showcase-offers";
 import { ProductsSkeleton } from "@/components/skeletons/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { LiveRegion } from "@/components/ui/live-region";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { ScrollCarousel } from "@/components/ui/scroll-carousel";
 import {
   Select,
@@ -20,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { CategoriesManagerDialog } from "./categories-manager-dialog";
 import { OfferShowcaseCard } from "./offer-showcase-card";
@@ -30,6 +33,8 @@ import { ProductStatsCards } from "./product-stats-cards";
 import { ProductsPagination } from "./products-pagination";
 import type { Product } from "./types";
 import { useProductsList } from "./use-products-list";
+
+const GRID_CLASS = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 export function ProductsList() {
   const tLive = useTranslations("Live");
@@ -48,6 +53,7 @@ export function ProductsList() {
     setSearch,
     categoryFilter,
     handleCategoryChange,
+    clearFilters,
     page,
     setPage,
     loadCategories,
@@ -59,6 +65,8 @@ export function ProductsList() {
     handleStatusChange,
   } = useProductsList();
 
+  const router = useRouter();
+  const searchRef = useRef<HTMLInputElement>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCategoriesDialogOpen, setIsCategoriesDialogOpen] = useState(false);
@@ -77,54 +85,34 @@ export function ProductsList() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Produtos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Catálogo de produtos disponíveis para campanhas e links de afiliado
-          </p>
-        </div>
-        {isAdmin && (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setIsCategoriesDialogOpen(true)}>
-              <Tags className="mr-2 h-4 w-4" />
-              Categorias
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingProduct(null);
-                setIsFormOpen(true);
-              }}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Novo produto
-            </Button>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        description="Catálogo de produtos disponíveis para campanhas e links de afiliado"
+        action={
+          isAdmin ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={() => setIsCategoriesDialogOpen(true)}>
+                <Tags className="me-2 h-4 w-4" aria-hidden="true" />
+                Categorias
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingProduct(null);
+                  setIsFormOpen(true);
+                }}
+              >
+                <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+                Novo produto
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {stats && <ProductStatsCards stats={stats} />}
 
-      <section aria-labelledby="showcase-title" className="mt-6">
-        <h2 id="showcase-title" className="text-lg font-semibold">
-          {tShow("productsTitle")}
-        </h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {tShow("productsHint")} {tShow("disclaimer")}
-        </p>
-        <ScrollCarousel
-          label={tShow("carouselLabel")}
-          prevLabel={tShow("prev")}
-          nextLabel={tShow("next")}
-        >
-          {SHOWCASE_OFFERS.map((offer) => (
-            <OfferShowcaseCard key={offer.id} offer={offer} />
-          ))}
-        </ScrollCarousel>
-      </section>
-
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Input
+          ref={searchRef}
           placeholder="Buscar produtos..."
           aria-label="Buscar produtos"
           value={search}
@@ -147,9 +135,9 @@ export function ProductsList() {
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mt-4">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="mt-4">
+          <LoadError message={error} onRetry={() => void loadProducts()} />
+        </div>
       )}
 
       <LiveRegion>
@@ -165,6 +153,25 @@ export function ProductsList() {
       {meta && meta.totalPages > 1 && (
         <ProductsPagination page={page} meta={meta} onPageChange={setPage} />
       )}
+
+      {/* Vitrine ilustrativa depois do catálogo real: o que é do usuário vem primeiro. */}
+      <section aria-labelledby="showcase-title" className="mt-8">
+        <h2 id="showcase-title" className="text-lg font-semibold">
+          {tShow("productsTitle")}
+        </h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {tShow("productsHint")} {tShow("disclaimer")}
+        </p>
+        <ScrollCarousel
+          label={tShow("carouselLabel")}
+          prevLabel={tShow("prev")}
+          nextLabel={tShow("next")}
+        >
+          {SHOWCASE_OFFERS.map((offer) => (
+            <OfferShowcaseCard key={offer.id} offer={offer} />
+          ))}
+        </ScrollCarousel>
+      </section>
 
       <ConfirmDialog
         open={productToDelete !== null}
@@ -206,17 +213,48 @@ export function ProductsList() {
 
   function renderProductsBody(): React.JSX.Element {
     if (isLoadingProducts) {
-      return <SkeletonList count={3} />;
+      return (
+        <div aria-hidden="true" className={GRID_CLASS}>
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} className="h-48 rounded-card" />
+          ))}
+        </div>
+      );
     }
     if (products.length === 0) {
+      // Com erro, o aviso acima já explica; "nenhum produto" seria falso.
+      if (error) {
+        return <></>;
+      }
       return (
-        <p className="py-8 text-center text-sm text-muted-foreground">Nenhum produto encontrado.</p>
+        <EmptyState
+          icon={Package}
+          as="h2"
+          title="Nenhum produto encontrado."
+          description="Os produtos do catálogo aparecem aqui."
+          action={
+            search !== "" || categoryFilter !== "all" ? (
+              <Button
+                variant="outline"
+                className="h-11"
+                onClick={() => {
+                  clearFilters();
+                  router.replace("/products");
+                  // O botão some junto com o estado vazio; sem isto o foco se perde.
+                  searchRef.current?.focus();
+                }}
+              >
+                {tShow("clearFilters")}
+              </Button>
+            ) : undefined
+          }
+        />
       );
     }
     return (
-      <ul className="space-y-3">
+      <ul className={GRID_CLASS}>
         {products.map((product) => (
-          <li key={product.id}>
+          <li key={product.id} className="min-w-0">
             <ProductCard
               product={product}
               isAdmin={isAdmin}

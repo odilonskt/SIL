@@ -41,7 +41,7 @@ export function FeaturesTabs() {
       </TabsContent>
       {OTHER_FEATURES.map((key) => (
         <TabsContent key={key} value={key} className="w-full max-w-2xl">
-          <Card className="p-card">
+          <Card className="neu-panel p-card">
             <h3 className="font-semibold tracking-tight">{t(`${key}.title`)}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{t(`${key}.description`)}</p>
           </Card>

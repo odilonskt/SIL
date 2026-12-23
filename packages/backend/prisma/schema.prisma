@@ -430,7 +430,7 @@ model Subscription {
   // da assinatura lá. Nulo enquanto toda cobrança for um pagamento único.
   provider               String?
   externalSubscriptionId String?
-  // Reservados para cancelamento (#102): hoje nada os grava.
+  // Cancelamento (BR-PAY-019): só marca; o acesso vai até `expiresAt`.
   cancelAtPeriodEnd      Boolean            @default(false)
   canceledAt             DateTime?
   createdAt              DateTime           @default(now())

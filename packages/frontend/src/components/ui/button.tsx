@@ -4,15 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+// Relevo das variantes preenchidas; a borda em forced-colors substitui a sombra que o navegador remove.
+const raised =
+  "shadow-raised active:shadow-pressed aria-pressed:shadow-pressed forced-colors:border";
+
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors duration-150 ease-out active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors duration-150 ease-out active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        default: `${raised} bg-primary text-primary-foreground hover:bg-primary-hover`,
+        destructive: `${raised} bg-destructive text-destructive-foreground hover:bg-destructive/90`,
+        outline: `${raised} border border-input bg-background hover:bg-accent hover:text-accent-foreground`,
+        secondary: `${raised} bg-secondary text-secondary-foreground hover:bg-secondary/80`,
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "rounded-none font-medium text-foreground underline underline-offset-4 hover:no-underline",
       },

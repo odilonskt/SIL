@@ -11,7 +11,7 @@ sensíveis (`/.github/`, `/.claude/`, `/openspec/`, `/docker-compose.yml`, `/doc
 - **THEN** o script confirma que `.github/CODEOWNERS` existe, que cada padrão não curinga casa pelo menos um arquivo de `git ls-files`, e termina com código 0
 
 #### Scenario: GitHub aceita o arquivo
-- **WHEN** o arquivo já está na `main` e o dono roda `gh api repos/odilonskt/projeto-feedback-prod/codeowners/errors --jq '.errors | length'`
+- **WHEN** o arquivo já está na `main` e o dono roda `gh api repos/odilonskt/SIL/codeowners/errors --jq '.errors | length'`
 - **THEN** o número impresso é `0`
 
 ### Requirement: O Dependabot SHALL cobrir github-actions, npm e docker
@@ -44,7 +44,7 @@ nenhuma regra que não esteja aplicada.
 
 #### Scenario: Estado atual declarado
 - **WHEN** o desenvolvedor lê o topo de `.github/BRANCH_PROTECTION.md`
-- **THEN** há a seção "Estado atual" com a data, o resultado de `gh api repos/odilonskt/projeto-feedback-prod/branches/main/protection` e a frase de que as regras abaixo não estão aplicadas, ou a data de aplicação se o dono já as tiver ligado
+- **THEN** há a seção "Estado atual" com a data, o resultado de `gh api repos/odilonskt/SIL/branches/main/protection` e a frase de que as regras abaixo não estão aplicadas, ou a data de aplicação se o dono já as tiver ligado
 
 ### Requirement: A ativação da proteção SHALL ser decisão e ação do dono
 Nenhum agente SHALL alterar configurações do repositório no GitHub (proteção de branch, rulesets, secret scanning, push
@@ -54,12 +54,12 @@ documentados e SHALL proibir force-push e exclusão.
 
 #### Scenario: Agente não altera configuração
 - **WHEN** a change é aplicada pelo agente `devops`
-- **THEN** nenhuma task marcada como AGENTE usa `gh api` com método `PUT`, `POST`, `PATCH` ou `DELETE` em `repos/odilonskt/projeto-feedback-prod/branches`, `rulesets` ou `code-security`
+- **THEN** nenhuma task marcada como AGENTE usa `gh api` com método `PUT`, `POST`, `PATCH` ou `DELETE` em `repos/odilonskt/SIL/branches`, `rulesets` ou `code-security`
 
 #### Scenario: Proteção ativa depois da ação humana
-- **WHEN** o dono ativa a proteção e roda `gh api repos/odilonskt/projeto-feedback-prod/branches/main/protection --jq '{pr:.required_pull_request_reviews!=null, force:.allow_force_pushes.enabled, del:.allow_deletions.enabled, checks:.required_status_checks.contexts}'`
+- **WHEN** o dono ativa a proteção e roda `gh api repos/odilonskt/SIL/branches/main/protection --jq '{pr:.required_pull_request_reviews!=null, force:.allow_force_pushes.enabled, del:.allow_deletions.enabled, checks:.required_status_checks.contexts}'`
 - **THEN** a resposta é 200 com `pr` verdadeiro, `force` e `del` falsos, e `checks` só com nomes de job existentes e que rodam em todo PR para `main`
 
 #### Scenario: Secret scanning decidido
 - **WHEN** o dono conclui a decisão sobre secret scanning e push protection
-- **THEN** `design.md` registra a escolha com a data, e, se ativado, `gh api repos/odilonskt/projeto-feedback-prod/secret-scanning/alerts` responde 200 em vez de 404
+- **THEN** `design.md` registra a escolha com a data, e, se ativado, `gh api repos/odilonskt/SIL/secret-scanning/alerts` responde 200 em vez de 404

@@ -18,8 +18,9 @@ describe("Skeleton (bloco decorativo)", () => {
     const { container } = render(<Skeleton className="h-4" />);
     const el = container.firstChild as HTMLElement;
     expect(el).toHaveAttribute("aria-hidden", "true");
-    expect(el.className).toContain("animate-pulse");
-    expect(el.className).toContain("motion-reduce:animate-none");
+    expect(el).toHaveAttribute("data-slot", "skeleton");
+    // O brilho vive na utility, que só anima sem `prefers-reduced-motion`.
+    expect(el.className).toContain("skeleton-shimmer");
     expect(el.className).toContain("bg-muted");
     expect(el.className).not.toMatch(LITERAL_COLOR);
   });
@@ -54,9 +55,9 @@ describe("SkeletonRegion", () => {
         <SkeletonList variant="divided" />
       </SkeletonRegion>
     );
-    const pulsing = container.querySelectorAll(".animate-pulse");
-    expect(pulsing.length).toBeGreaterThan(5);
-    pulsing.forEach((el) => expect(el.closest("[aria-hidden='true']")).not.toBeNull());
+    const blocks = container.querySelectorAll("[data-slot='skeleton']");
+    expect(blocks.length).toBeGreaterThan(5);
+    blocks.forEach((el) => expect(el.closest("[aria-hidden='true']")).not.toBeNull());
   });
 });
 
@@ -79,7 +80,7 @@ describe("compostos", () => {
   it("a grade de métricas usa as colunas responsivas pedidas", () => {
     const { container, rerender } = render(<SkeletonStatGrid count={3} />);
     expect((container.firstChild as HTMLElement).className).toContain("sm:grid-cols-3");
-    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(9);
+    expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(9);
     rerender(<SkeletonStatGrid count={4} />);
     expect((container.firstChild as HTMLElement).className).toContain("lg:grid-cols-4");
     rerender(<SkeletonStatGrid count={2} />);
@@ -88,7 +89,7 @@ describe("compostos", () => {
 
   it("a tabela tem cabeçalho + linhas e colunas fluidas (sem largura fixa)", () => {
     const { container } = render(<SkeletonTable rows={3} columns={5} />);
-    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(5 + 3 * 5);
+    expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(5 + 3 * 5);
     expect(container.innerHTML).toContain("repeat(5, minmax(0, 1fr))");
   });
 });

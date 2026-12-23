@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Plus } from "lucide-react";
+import { Plus, Ticket } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MARKETPLACE_LABEL } from "@/components/affiliate-links/types";
@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteAdminCoupon, listAdminCoupons, type AdminCoupon } from "@/lib/api";
@@ -23,6 +24,7 @@ import { useCouponFormat } from "./use-coupon-format";
 export function AdminCouponsPage() {
   const t = useTranslations("Coupons.admin");
   const fmt = useCouponFormat();
+  const tState = useTranslations("ScreenStates");
   const [coupons, setCoupons] = useState<AdminCoupon[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -68,11 +70,21 @@ export function AdminCouponsPage() {
 
   let body;
   if (loadError) {
-    body = <LoadError message={loadError} onRetry={() => void load()} />;
+    body = (
+      <LoadError message={loadError} onRetry={() => void load()} retryLabel={tState("retry")} />
+    );
   } else if (coupons === null) {
     body = <Skeleton className="h-32 w-full" />;
   } else if (coupons.length === 0) {
-    body = <p className="text-sm text-muted-foreground">{t("empty")}</p>;
+    body = (
+      <EmptyState
+        icon={Ticket}
+        title={tState("adminCouponsTitle")}
+        description={t("empty")}
+        as="h3"
+        className="border-0"
+      />
+    );
   } else {
     body = (
       <ul className="divide-y divide-border rounded-md border">

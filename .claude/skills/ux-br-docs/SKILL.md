@@ -14,6 +14,7 @@ Se a decisão é de negócio ou de lei, escreva "confirmar com advogado" e não 
 | Mensagem de erro, estado vazio e de carga, confirmação e desfazer | references/erros-estados-e-confirmacao.md |
 | CPF, CNPJ (alfanumérico), CEP, telefone, R$, data, i18n dos 7 idiomas | references/formatos-pt-br.md |
 | Preço, prazo de cancelamento, arrependimento, Pix e boleto, padrão enganoso | references/preco-cancelamento-e-consumidor.md |
+| Cor para orientar o usuário (artigo de blog, não oficial) | references/cor-e-navegacao.md |
 
 ## 10 armadilhas
 

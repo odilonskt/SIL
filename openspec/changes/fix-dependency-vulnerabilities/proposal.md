@@ -4,7 +4,7 @@ O repositório não tem nenhuma rede de segurança para dependências, e o que o
 problema. Quem sente: o dono (vulnerabilidades em produção que ninguém vê) e todo PR (nada falha quando uma dependência
 vulnerável entra).
 
-**O alerta aberto e a correção de fato.** O Dependabot tem 1 alerta aberto (`gh api repos/odilonskt/projeto-feedback-prod/dependabot/alerts`):
+**O alerta aberto e a correção de fato.** O Dependabot tem 1 alerta aberto (`gh api repos/odilonskt/SIL/dependabot/alerts`):
 nº 1, severidade alta, pacote `zod`, "esgotamento de memória ao validar coleções grandes com restrição", faixa
 vulnerável `< 4.6.6`, escopo `runtime`, apontando para `packages/mcp-server/package.json`. Dois fatos mudam a leitura do
 briefing:

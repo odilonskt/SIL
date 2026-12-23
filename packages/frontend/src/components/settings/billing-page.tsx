@@ -20,7 +20,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -91,6 +94,8 @@ export function BillingPage() {
   const [checkingOutPlanId, setCheckingOutPlanId] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>("idle");
   const pollStarted = useRef(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [savingCancel, setSavingCancel] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -177,6 +182,26 @@ export function BillingPage() {
     }
   };
 
+  const handleCancelAtPeriodEnd = async (cancel: boolean) => {
+    setSavingCancel(true);
+    setError("");
+    try {
+      const response = await api.post<{ cancelAtPeriodEnd: boolean; canceledAt: string | null }>(
+        `/payments/subscription/${cancel ? "cancel" : "reactivate"}`
+      );
+      setData((current) =>
+        current?.subscription
+          ? { ...current, subscription: { ...current.subscription, ...response.data } }
+          : current
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Não foi possível atualizar a assinatura"));
+    } finally {
+      setSavingCancel(false);
+      setConfirmingCancel(false);
+    }
+  };
+
   if (isAuthLoading) {
     return <BillingSkeleton />;
   }
@@ -185,7 +210,17 @@ export function BillingPage() {
     return <SessionRequired message="Você precisa estar logado para ver sua assinatura." />;
   }
 
-  const currentPlanId = data?.subscription?.plan.id;
+  const subscription = data?.subscription;
+  const currentPlanId = subscription?.plan.id;
+  const canCancel =
+    subscription?.status === "ACTIVE" &&
+    !subscription.expired &&
+    !subscription.trial &&
+    !!subscription.expiresAt &&
+    subscription.plan.tier !== "FREE";
+  const accessUntil = subscription?.expiresAt
+    ? new Date(subscription.expiresAt).toLocaleDateString("pt-BR")
+    : "";
   // "idle" em `?status=success` já é "consultando": nada de setState síncrono no efeito.
   let shownConfirmation: Exclude<Confirmation, "idle"> = "polling";
   if (confirmation !== "idle") {
@@ -211,10 +246,10 @@ export function BillingPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Assinatura e pagamentos</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Seu plano atual, upgrade e histórico de pagamentos
-      </p>
+      <PageHeader
+        className="mt-4"
+        description="Seu plano atual, upgrade e histórico de pagamentos"
+      />
 
       {statusMessage && checkoutStatus !== "success" && (
         <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>
@@ -274,7 +309,36 @@ export function BillingPage() {
                         {new Date(data.subscription.expiresAt).toLocaleDateString("pt-BR")}
                       </p>
                     )}
+                    {/* Sempre no DOM: região criada já com o texto pode não ser anunciada. */}
+                    <p role="status" className="mt-1 text-sm">
+                      {canCancel && data.subscription.cancelAtPeriodEnd
+                        ? `Assinatura cancelada. O acesso continua até ${accessUntil}.`
+                        : ""}
+                    </p>
                   </div>
+                  {canCancel &&
+                    (data.subscription.cancelAtPeriodEnd ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={savingCancel}
+                        onClick={() => {
+                          void handleCancelAtPeriodEnd(false);
+                        }}
+                      >
+                        Reativar assinatura
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => {
+                          setConfirmingCancel(true);
+                        }}
+                      >
+                        Cancelar assinatura
+                      </Button>
+                    ))}
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
@@ -305,6 +369,25 @@ export function BillingPage() {
               )}
             </CardContent>
           </Card>
+
+          <ConfirmDialog
+            open={confirmingCancel}
+            title="Cancelar assinatura?"
+            description={`O acesso ao plano continua até ${accessUntil} e depois a conta volta ao Grátis. Cancelar não devolve o valor pago; para pedir reembolso, fale com o suporte.`}
+            confirmLabel="Cancelar assinatura"
+            cancelLabel="Manter assinatura"
+            destructive
+            isPending={savingCancel}
+            onConfirm={() => {
+              void handleCancelAtPeriodEnd(true);
+            }}
+            onCancel={() => {
+              // Com o envio em andamento, fechar daria a entender que desistiu.
+              if (!savingCancel) {
+                setConfirmingCancel(false);
+              }
+            }}
+          />
 
           <ReferralCard />
 

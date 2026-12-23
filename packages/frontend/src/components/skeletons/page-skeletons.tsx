@@ -65,7 +65,22 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
         <Skeleton className="mt-1 h-8 w-64 max-w-full" />
         <Skeleton className="mt-1 h-6 w-80 max-w-full" />
       </div>
-      <div className="space-y-4">
+      <div aria-hidden="true" className="mb-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <Skeleton className="h-80 w-full" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Skeleton className="h-36" />
+            <Skeleton className="h-36" />
+            <Skeleton className="h-36" />
+          </div>
+          <Skeleton className="h-40 w-full" />
+        </div>
+        <div className="space-y-6">
+          <Skeleton className="h-96 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+      </div>
+      <div className="space-y-6">
         <div aria-hidden="true" className={STAT_GRID}>
           {Array.from({ length: 4 }, (_, i) => (
             <OverviewCard key={i} header={<Skeleton className="h-5 w-24" />}>
@@ -73,52 +88,52 @@ export function DashboardSkeleton({ label }: PageSkeletonProps) {
             </OverviewCard>
           ))}
         </div>
-        <div aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <OverviewCard>
-            <div className="space-y-4">
-              <Skeleton className="h-6 w-40" />
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
-            </div>
-          </OverviewCard>
-          <OverviewCard>
-            <div className="space-y-4">
-              <Skeleton className="h-6 w-28" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-10 w-32 pointer-coarse:h-11" />
-            </div>
-          </OverviewCard>
-        </div>
-        <div aria-hidden="true" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+        <div aria-hidden="true" className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          <div className="min-w-0 space-y-6 lg:col-span-2">
             <OverviewCard header={<Skeleton className="h-[42px] w-56 max-w-full" />}>
               <Skeleton className="h-48 w-full" />
             </OverviewCard>
-          </div>
-          <OverviewCard header={<Skeleton className="h-[42px] w-40 max-w-full" />}>
-            <div className="space-y-2">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-14 w-full" />
-              ))}
-            </div>
-          </OverviewCard>
-        </div>
-        <OverviewCard>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <div key={i}>
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="mt-1 h-8 w-12" />
+            <OverviewCard header={<Skeleton className="h-[42px] w-40 max-w-full" />}>
+              <div className="space-y-2">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Skeleton key={i} className="h-14 w-full" />
+                ))}
+              </div>
+            </OverviewCard>
+            <OverviewCard>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <div key={i}>
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="mt-1 h-8 w-12" />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-24 w-full" />
-            </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              </div>
+            </OverviewCard>
           </div>
-        </OverviewCard>
+          <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-1">
+            <OverviewCard>
+              <div className="space-y-4">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
+              </div>
+            </OverviewCard>
+            <OverviewCard>
+              <div className="space-y-4">
+                <Skeleton className="h-6 w-28" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-10 w-32 pointer-coarse:h-11" />
+              </div>
+            </OverviewCard>
+          </div>
+        </div>
       </div>
     </SkeletonRegion>
   );
@@ -129,7 +144,16 @@ export function ProductsSkeleton({ label }: PageSkeletonProps) {
     <SkeletonRegion label={label}>
       <SkeletonPageHeader action />
       <SkeletonStatGrid count={3} className="mt-6" />
-      <div aria-hidden="true" className="mt-6">
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 w-full sm:max-w-sm" />
+        <Skeleton className="h-10 w-full sm:w-56" />
+      </div>
+      <div aria-hidden="true" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-48 rounded-card" />
+        ))}
+      </div>
+      <div aria-hidden="true" className="mt-8">
         <Skeleton className="h-7 w-48 max-w-full" />
         <Skeleton className="mb-4 mt-0 h-5 w-96 max-w-full" />
         <div className="flex gap-4 overflow-hidden">
@@ -138,11 +162,6 @@ export function ProductsSkeleton({ label }: PageSkeletonProps) {
           ))}
         </div>
       </div>
-      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Skeleton className="h-10 w-full sm:max-w-sm" />
-        <Skeleton className="h-10 w-full sm:w-56" />
-      </div>
-      <SkeletonList className="mt-6" count={3} />
     </SkeletonRegion>
   );
 }
@@ -151,10 +170,10 @@ export function AffiliateLinksSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label}>
       <SkeletonPageHeader action />
-      <Skeleton className="mt-6 h-40 w-full" />
       <SkeletonStatGrid count={2} className="mt-6" />
-      <ServiceCardsSkeleton className="mt-6" />
       <SkeletonList className="mt-6" count={3} action />
+      <ServiceCardsSkeleton className="mt-8" />
+      <Skeleton className="mt-8 h-40 w-full" />
     </SkeletonRegion>
   );
 }
@@ -187,13 +206,26 @@ function ServiceCardsSkeleton({ className }: Readonly<{ className?: string }>) {
 export function AutomationsSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label}>
-      <div aria-hidden="true" className="grid h-10 w-full max-w-2xl grid-cols-3 gap-1 lg:w-auto">
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-full w-full lg:w-28" />
+      <div
+        aria-hidden="true"
+        className="grid w-full max-w-2xl grid-cols-2 gap-1 sm:grid-cols-4 lg:w-auto"
+      >
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-9 w-full lg:w-28" />
         ))}
       </div>
       <SkeletonStatGrid count={3} className="mt-6" />
       <SkeletonCard className="mt-6" lines={4} />
+    </SkeletonRegion>
+  );
+}
+
+export function MonitorSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label}>
+      <Skeleton className="h-10 w-full max-w-prose" />
+      <Skeleton className="mt-6 h-14 w-full" />
+      <SkeletonCard className="mt-6" lines={5} />
     </SkeletonRegion>
   );
 }
@@ -580,18 +612,15 @@ export function StaffAnalyticsSkeleton({ label }: PageSkeletonProps) {
   );
 }
 
-/** Compor: campo do link, prévias por canal lado a lado. */
+/** Compor: três cartões empilhados. */
 export function ComposeSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label}>
-      <SkeletonPageHeader />
-      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full shrink-0 sm:w-32" />
-      </div>
-      <div aria-hidden="true" className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="max-w-3xl space-y-6">
+        <SkeletonPageHeader />
+        <SkeletonCard lines={3} />
         <SkeletonCard lines={5} />
-        <SkeletonCard lines={5} />
+        <SkeletonCard lines={3} />
       </div>
     </SkeletonRegion>
   );

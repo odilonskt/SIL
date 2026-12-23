@@ -275,11 +275,11 @@ npm install -g yarn@4.0.0
 
 ```bash
 cd /opt
-git clone <repo-url> projeto-feedback-prod
-cd projeto-feedback-prod
+git clone <repo-url> SIL
+cd SIL
 
 # Ou se não tiver Git, fazer upload dos arquivos
-# scp -r ./projeto-feedback-prod root@seu_servidor_ip:/opt/
+# scp -r ./SIL root@seu_servidor_ip:/opt/
 ```
 
 #### 3. Preparar Ambiente
@@ -537,7 +537,7 @@ docker stop pg-backup-test
 ```bash
 # 1. SSH na VPS
 ssh root@seu_servidor_ip
-cd /opt/projeto-feedback-prod
+cd /opt/SIL
 
 # 2. Pull latest code
 git pull origin main

@@ -8,7 +8,7 @@ import { renderWithIntl } from "@/test-utils/intl";
 import { navigation } from "./app-sidebar";
 import { PendingFeature } from "./pending-feature";
 
-const ROUTES = ["generations", "coupons", "story-backgrounds", "affiliations", "redeem", "referral"];
+const ROUTES = ["generations", "coupons", "story-backgrounds", "redeem", "referral"];
 
 describe("PendingFeature", () => {
   it("mostra estado vazio honesto, sem dados simulados", () => {

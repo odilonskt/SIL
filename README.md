@@ -5,7 +5,7 @@ O SIL ajuda quem divulga produtos como afiliado a fazer em um painel só o que h
 pessoa (Telegram, Discord, grupos de WhatsApp) e **acompanhar os cliques** de cada link. O SIL não promete vendas nem
 comissão: a venda e a comissão ficam no painel de afiliados da própria loja.
 
-> O nome antigo do repositório (`projeto-feedback-prod`) e alguns documentos falam em "feedback". O produto é o de afiliados descrito aqui.
+> Alguns documentos antigos falam em "feedback". O produto é o de afiliados descrito aqui.
 > Regras de negócio: [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) · backlog por versão: [`docs/MVP_BACKLOG.md`](docs/MVP_BACKLOG.md).
 
 ## Como funciona

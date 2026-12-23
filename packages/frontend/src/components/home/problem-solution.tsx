@@ -18,10 +18,7 @@ export function ProblemSolution() {
       <h3 className="mb-6 text-center text-lg font-semibold">{t("heading")}</h3>
       <div className="grid gap-6 sm:grid-cols-2">
         {columns.map(({ title, items, Icon }) => (
-          <div
-            key={title}
-            className={cn("rounded-card border border-border bg-card p-card", interactiveCard)}
-          >
+          <div key={title} className={cn("neu-panel rounded-card p-card", interactiveCard)}>
             <p className="mb-4 text-lg font-semibold">{title}</p>
             <ul className="space-y-3 text-sm text-muted-foreground">
               {items.map((item) => (

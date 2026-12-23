@@ -1,17 +1,22 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { BillingPage } from "./billing-page";
 import type { MySubscriptionResponse } from "./types";
 
 const mockGet = jest.fn();
+const mockPost = jest.fn();
 // Referência estável: o efeito de carga depende de `user`.
 const mockAuth = { user: { id: "u1" }, isLoading: false };
 let mockStatus: string | null = "success";
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
-  default: { get: (...args: unknown[]) => mockGet(...args) as unknown, post: jest.fn() },
+  default: {
+    get: (...args: unknown[]) => mockGet(...args) as unknown,
+    post: (...args: unknown[]) => mockPost(...args) as unknown,
+  },
 }));
+jest.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 jest.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: (key: string) => (key === "status" ? mockStatus : null) }),
 }));
@@ -153,5 +158,78 @@ describe("BillingPage planos", () => {
     expect(screen.queryByRole("button", { name: "Assinar" })).toBeNull();
     expect(screen.queryByText(/membros de equipe/)).toBeNull();
     expect(screen.getByText("Publicações de automação: não incluído")).toBeInTheDocument();
+  });
+});
+
+describe("BillingPage: cancelar assinatura (BR-PAY-019)", () => {
+  const paid = {
+    subscription: {
+      ...confirmed.subscription,
+      plan: { id: "plan-1", name: "Starter", tier: "PRO" },
+    },
+    payments: [],
+  } as unknown as MySubscriptionResponse;
+
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockPost.mockReset();
+    mockStatus = null;
+  });
+
+  it("pede confirmação, cancela e permite reativar", async () => {
+    mockApi(() => paid);
+    mockPost.mockImplementation((url: string) =>
+      Promise.resolve({ data: { cancelAtPeriodEnd: url.endsWith("/cancel"), canceledAt: null } })
+    );
+    render(<BillingPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar assinatura" }));
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Manter assinatura" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar assinatura" }));
+    expect(await screen.findByText(/Assinatura cancelada/)).toBeInTheDocument();
+    expect(mockPost).toHaveBeenLastCalledWith("/payments/subscription/cancel");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reativar assinatura" }));
+    expect(await screen.findByRole("button", { name: "Cancelar assinatura" })).toBeInTheDocument();
+    expect(mockPost).toHaveBeenLastCalledWith("/payments/subscription/reactivate");
+    expect(screen.queryByText(/Assinatura cancelada/)).not.toBeInTheDocument();
+  });
+
+  it("com o envio em andamento, o diálogo não fecha", async () => {
+    mockApi(() => paid);
+    mockPost.mockReturnValue(new Promise(() => {}));
+    render(<BillingPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar assinatura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar assinatura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manter assinatura" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("plano grátis não mostra a ação", async () => {
+    const free = {
+      ...paid,
+      subscription: { ...paid.subscription, plan: { id: "f", name: "Grátis", tier: "FREE" } },
+    } as unknown as MySubscriptionResponse;
+    mockApi(() => free);
+    render(<BillingPage />);
+
+    expect(await screen.findByText("Grátis")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
+  });
+
+  it("teste grátis não mostra a ação", async () => {
+    const trial = {
+      ...paid,
+      subscription: { ...paid.subscription, trial: true },
+    } as unknown as MySubscriptionResponse;
+    mockApi(() => trial);
+    render(<BillingPage />);
+
+    expect(await screen.findByText(/Teste grátis até/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
   });
 });

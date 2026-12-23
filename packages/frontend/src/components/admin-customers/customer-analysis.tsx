@@ -181,7 +181,7 @@ export function CustomerAnalysisView({ customerId }: Readonly<{ customerId: stri
     <div className="space-y-8">
       <div className="space-y-2">
         {back}
-        <h1 className="text-2xl font-semibold text-foreground">{ta("title")}</h1>
+        <h2 className="text-2xl font-semibold text-foreground">{ta("title")}</h2>
         {/* Texto puro: nome e e-mail vêm do cliente. */}
         <p className="text-sm text-muted-foreground">
           {customer.name} · {customer.email}

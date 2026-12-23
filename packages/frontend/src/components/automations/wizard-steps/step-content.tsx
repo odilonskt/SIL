@@ -38,7 +38,7 @@ export function StepContent({
                   <button
                     type="button"
                     onClick={() => field.onChange(template.id)}
-                    className={`w-full rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                    className={`w-full rounded-lg border p-3 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       field.value === template.id
                         ? "border-primary bg-primary/5"
                         : "border-border hover:bg-muted"
@@ -57,7 +57,7 @@ export function StepContent({
       )}
       {errors.templateId && <p className="text-sm text-destructive">{errors.templateId.message}</p>}
       <Button type="button" variant="outline" onClick={onCreateTemplate}>
-        <Plus className="mr-2 h-4 w-4" />
+        <Plus className="me-2 h-4 w-4" aria-hidden="true" />
         Criar novo template
       </Button>
     </div>

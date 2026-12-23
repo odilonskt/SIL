@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Bot, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { BotLogsSection } from "@/components/automations/bot-logs-section";
 import type { SocialConnection } from "@/components/automations/types";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { HoverHint } from "@/components/ui/hover-hint";
+import { LoadError } from "@/components/ui/load-error";
 import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
@@ -138,7 +139,7 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
             <Icon className="size-6" />
           </span>
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{channel.title}</h1>
+            <h2 className="text-2xl font-semibold tracking-tight">{channel.title}</h2>
             <p className="text-sm text-muted-foreground">{channel.description}</p>
           </div>
         </div>
@@ -152,11 +153,7 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
         </HoverHint>
       </header>
 
-      {error && (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      {error && <LoadError message={error} onRetry={() => void load()} />}
 
       <section aria-labelledby="platform-bots-title" className="space-y-3">
         <h2 id="platform-bots-title" className="text-lg font-semibold">
@@ -170,14 +167,17 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
         )}
 
         {connections?.length === 0 && (
-          <Card>
-            <CardContent className="space-y-3 pt-6 text-sm">
-              <p>Nenhum bot de {channel.title} conectado ainda.</p>
+          <EmptyState
+            icon={Bot}
+            title={`Nenhum bot de ${channel.title} conectado ainda.`}
+            description="Conecte um bot com as credenciais dele para publicar."
+            action={
               <Button variant="outline" className="min-h-11" onClick={() => setIsFormOpen(true)}>
                 Conectar agora
               </Button>
-            </CardContent>
-          </Card>
+            }
+            as="h3"
+          />
         )}
 
         {connections && connections.length > 0 && (

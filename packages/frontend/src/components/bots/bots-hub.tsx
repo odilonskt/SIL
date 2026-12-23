@@ -123,7 +123,7 @@ export function BotsHub(): React.JSX.Element {
           Nenhum canal nesta lista. Escolha &quot;Todos&quot; para ver as opções.
         </p>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="stagger-in grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((channel) => {
           const Icon = channel.icon;
           const status = statusText(channel, counts);

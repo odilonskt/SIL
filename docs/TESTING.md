@@ -1,6 +1,6 @@
 # 🧪 Guia de Testes
 
-Documentação completa sobre testes no projeto `projeto-feedback-prod`.
+Documentação completa sobre testes no projeto `SIL`.
 
 ## 📋 Índice
 
@@ -41,7 +41,7 @@ Documentação completa sobre testes no projeto `projeto-feedback-prod`.
 ### Estrutura de Testes
 
 ```
-projeto-feedback-prod/
+SIL/
 ├── packages/
 │   ├── backend/
 │   │   ├── src/

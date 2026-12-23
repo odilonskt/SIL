@@ -86,7 +86,7 @@ export function TemplateFormDialog({
   template,
   initialPresetId,
   onCreated,
-}: TemplateFormDialogProps) {
+}: Readonly<TemplateFormDialogProps>) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [presets, setPresets] = useState<ContentTemplatePreset[]>([]);
@@ -236,7 +236,7 @@ export function TemplateFormDialog({
               id="templateBody"
               rows={4}
               placeholder={"🔥 {nome} com condição especial!\n\nConfira: {link}"}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               aria-describedby="templateBodyCount"
               {...bodyField}
               ref={(element) => {

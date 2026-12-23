@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+
+import { cn } from "@/lib/utils";
+
+import { activeHref } from "./active-href";
+import { navGroups, navigation } from "./nav-groups";
+
+const STEPS = navGroups.flatMap(({ key, items }) =>
+  key && key !== "more" ? [{ key, href: items[0].href }] : []
+);
+
+const LINK =
+  "rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Passos da jornada e trilha, deduzidos só da rota (mesmos grupos do menu lateral). */
+export function JourneyNav() {
+  const t = useTranslations("Nav");
+  const tOverview = useTranslations("Overview");
+  const pathname = usePathname() ?? "";
+  const current = activeHref(
+    pathname,
+    navigation.map((i) => i.href)
+  );
+  const group = navGroups.find((g) => g.items.some((i) => i.href === current));
+  const item = group?.items.find((i) => i.href === current);
+
+  return (
+    <div className="mb-6 space-y-2">
+      <nav aria-label={tOverview("journey")}>
+        <ol className="grid grid-cols-2 gap-1 sm:inline-flex sm:max-w-full sm:flex-wrap rounded-lg border border-border bg-card p-1 text-sm">
+          {STEPS.map((step, index) => (
+            <li key={step.key}>
+              <Link
+                href={step.href}
+                aria-current={group?.key === step.key ? "step" : undefined}
+                className={cn(
+                  LINK,
+                  "flex min-h-11 items-center px-3 text-muted-foreground",
+                  group?.key === step.key && "bg-muted font-semibold text-foreground"
+                )}
+              >
+                {index + 1}. {t(`navGroups.${step.key}`)}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {group?.key && item && (
+        <nav aria-label={tOverview("breadcrumb")}>
+          <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <li>
+              <Link
+                href="/dashboard"
+                className={cn(
+                  LINK,
+                  "inline-flex min-h-11 items-center underline underline-offset-4"
+                )}
+              >
+                {tOverview("home")}
+              </Link>
+            </li>
+            <li className="before:me-2 before:content-['/']">{t(`navGroups.${group.key}`)}</li>
+            <li className="before:me-2 before:content-['/']">
+              <Link
+                href={item.href}
+                aria-current={pathname === item.href ? "page" : undefined}
+                className={cn(LINK, "inline-flex min-h-11 items-center text-foreground")}
+              >
+                {t(`navItems.${item.key}`)}
+              </Link>
+            </li>
+          </ol>
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -12,8 +13,10 @@ import {
 } from "@/components/affiliate-links/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
+import { RuleBlock } from "@/components/ui/rule-block";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCoupons, type Coupon } from "@/lib/api";
 import { getApiErrorStatus } from "@/lib/errors";
@@ -23,6 +26,7 @@ import { CouponClicksCard } from "./coupon-clicks-card";
 
 export function CouponsPage() {
   const t = useTranslations("Coupons");
+  const tState = useTranslations("ScreenStates");
   const { user, isLoading: isAuthLoading } = useAuth();
   const [marketplace, setMarketplace] = useState<Marketplace | "">("");
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
@@ -63,7 +67,13 @@ export function CouponsPage() {
 
   let list;
   if (hasError) {
-    list = <LoadError message={t("errorLoad")} onRetry={() => void load()} />;
+    list = (
+      <LoadError
+        message={t("errorLoad")}
+        onRetry={() => void load()}
+        retryLabel={tState("retry")}
+      />
+    );
   } else if (coupons === null) {
     list = (
       <div className="space-y-3">
@@ -73,10 +83,12 @@ export function CouponsPage() {
       </div>
     );
   } else if (coupons.length === 0) {
-    list = <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>;
+    list = (
+      <EmptyState icon={Ticket} title={tState("couponsTitle")} description={t("empty")} as="h2" />
+    );
   } else {
     list = (
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="stagger-in grid gap-4 lg:grid-cols-2">
         {coupons.map((coupon) => (
           <li key={coupon.id}>
             <CouponCard coupon={coupon} onPlanBlocked={() => setIsForbidden(true)} />
@@ -88,43 +100,47 @@ export function CouponsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight">{t("title")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{t("limitNote")}</p>
+      <div className="space-y-2">
+        <PageHeader description={t("subtitle")} />
+        <p className="text-xs text-muted-foreground">{t("limitNote")}</p>
       </div>
 
       {isForbidden && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {t("forbiddenPlan")}{" "}
+        <RuleBlock
+          title={tState("couponsBlockedTitle")}
+          rule={t("forbiddenPlan")}
+          action={
             <Link href="/settings/billing" className="underline">
               {t("upgradePlan")}
             </Link>
-          </AlertDescription>
-        </Alert>
+          }
+        />
       )}
 
-      <div className="flex items-center gap-2">
-        <label htmlFor="coupon-marketplace" className="text-sm font-medium">
-          {t("filterLabel")}
-        </label>
-        <select
-          id="coupon-marketplace"
-          value={marketplace}
-          onChange={(e) => setMarketplace(e.target.value as Marketplace | "")}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11"
-        >
-          <option value="">{t("filterAll")}</option>
-          {SUPPORTED_MARKETPLACES.map((mp) => (
-            <option key={mp} value={mp}>
-              {MARKETPLACE_LABEL[mp]}
-            </option>
-          ))}
-        </select>
-      </div>
+      {!isForbidden && (
+        <>
+          <div className="flex items-center gap-2">
+            <label htmlFor="coupon-marketplace" className="text-sm font-medium">
+              {t("filterLabel")}
+            </label>
+            <select
+              id="coupon-marketplace"
+              value={marketplace}
+              onChange={(e) => setMarketplace(e.target.value as Marketplace | "")}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11"
+            >
+              <option value="">{t("filterAll")}</option>
+              {SUPPORTED_MARKETPLACES.map((mp) => (
+                <option key={mp} value={mp}>
+                  {MARKETPLACE_LABEL[mp]}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {list}
+          {list}
+        </>
+      )}
 
       <CouponClicksCard codes={codes} />
     </div>

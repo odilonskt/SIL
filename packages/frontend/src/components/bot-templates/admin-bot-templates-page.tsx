@@ -84,6 +84,7 @@ function FilterSelect({
 /** Admin dos bots prontos. Os filtros vão ao backend (`GET /admin/bot-templates?...`), nunca no cliente. */
 export function AdminBotTemplatesPage(): React.JSX.Element {
   const t = useTranslations("BotTemplates.admin");
+  const tState = useTranslations("ScreenStates");
   const tPlatform = useTranslations("Platforms");
   const tTier = useTranslations("PlanTiers");
   /** Nome do dono; o id só quando o backend não devolveu o `owner`. */
@@ -176,7 +177,9 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
 
   let content: React.JSX.Element;
   if (loadError) {
-    content = <LoadError message={loadError} onRetry={() => void load()} />;
+    content = (
+      <LoadError message={loadError} onRetry={() => void load()} retryLabel={tState("retry")} />
+    );
   } else if (bots === null) {
     content = (
       <div role="status" aria-label={t("loading")} className="space-y-2">
@@ -200,8 +203,8 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
     content = (
       <ul className="divide-y divide-border">
         {bots.map((bot) => (
-          <li key={bot.id} className="flex items-center justify-between gap-4 py-3">
-            <div className="min-w-0">
+          <li key={bot.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+            <div className="min-w-0 break-words">
               <p className="font-medium">{bot.name}</p>
               <p className="text-sm text-muted-foreground">
                 {bot.ownerUserId ? t("custom", { owner: ownerLabel(bot) }) : t("generic")} ·{" "}
@@ -254,8 +257,8 @@ export function AdminBotTemplatesPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-semibold">{t("title")}</h2>
         <Button
           onClick={() => {
             openForm(null);

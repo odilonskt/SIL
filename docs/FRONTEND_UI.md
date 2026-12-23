@@ -186,7 +186,7 @@ Regras da change `redesign-site-shadcn-style` (spec `site-minimalist-design`), v
 | Blocos na visão geral do dashboard | 5, um `Card` cada, sem `BlurFade` em bloco de dados |
 | Tamanhos `text-*` na Landing | 6 distintos; pesos 400/500/600; sem `text-[`, `py-[`, `px-[` |
 | Espaço entre seções | `py-section` (64 px, 96 px a partir de 768 px); sem `border-t`/`border-b` entre seções |
-| Cor | só tokens semânticos; sem gradiente, cor literal, sombra acima de `shadow-sm`, `backdrop-blur`, escala no hover |
+| Cor | só tokens semânticos; sem gradiente, cor literal, sombra fora dos tokens (`shadow-raised`, `-pressed`, `-well`, `-card`, `-layer`) ou da classe `neu-panel`, `backdrop-blur`, escala no hover |
 | Logos de integração | `text-muted-foreground` (hover `text-foreground`) |
 
 **Magic UI só como detalhe.** Uso pontual permitido: `Marquee` (única faixa contínua da Landing, integrações) e
@@ -219,7 +219,7 @@ Padrões do design system aplicados no frontend (valores em `docs/DESIGN_SYSTEM.
 |---|---|---|
 | Skeleton por página | `src/app/**/loading.tsx` e `components/skeletons/` | Toda rota com `page.tsx` tem `loading.tsx` com esqueleto no formato da tela. O teste `src/app/loading-per-page.test.ts` falha se faltar. Receita: skill `skeleton-por-pagina`; qual loader usar: `tipo-de-loading` |
 | Skeleton animado | `components/ui/skeleton.tsx` | Pulso e brilho que varre o bloco (`animate-shimmer`, 1,6 s); parado com movimento reduzido |
-| Card interativo | `interactiveCard` e `<Card interactive>` em `components/ui/card.tsx` | Borda firma e sobe 2 px em 200 ms no hover e quando um link de dentro recebe foco; sem sombra; parado com movimento reduzido |
+| Card interativo | `interactiveCard` e `<Card interactive>` em `components/ui/card.tsx` | Borda firma e sobe 2 px em 200 ms no hover e quando um link de dentro recebe foco; relevo fixo de `shadow-card`; parado com movimento reduzido |
 | Menu lateral | `components/ui/sidebar.tsx` | Item de 40 px, cor e fundo em 150 ms, item atual em tinta; abaixo de 768 px vira painel |
 | Entrada suave | utilitário `reveal` em `globals.css` | Fade e 12 px guiados pela rolagem, só em CSS e só onde o navegador suporta; sem movimento reduzido a página já aparece pronta |
 | Rolagem suave | `html` em `globals.css` | `scroll-behavior: smooth` com `scroll-padding-top` do cabeçalho; `auto` com movimento reduzido |

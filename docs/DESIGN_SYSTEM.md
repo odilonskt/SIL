@@ -21,18 +21,18 @@ SIL is a tool for people who share affiliate products in messaging channels (Tel
 - `success`, `warning` and `destructive` are state, each with its `-soft` fill, and always carry a word or icon next to them. Success is a deeper green than `primary` so the two are never confused.
 - Type: `body` for reading text (45 to 75 characters per line, `max-w-prose`), `label` for form labels and buttons, `title-lg` for the page title, `stat` for big numbers. Put more space above a heading than below it. The font is the system stack with SF Pro first.
 - Spacing: 8 pt grid, steps `space-1` to `space-7` (8, 16, 24, 32, 48, 64, 96). Page gutter `gutter` (16px, 24px from sm). Sibling blocks 8, 16, 24 or 32px. Sections: `space-6` on mobile, `space-7` from md. Never ad-hoc spacing such as `py-[72px]`.
-- Cards: `radius-card` (20px), `card` fill, 1px `border`, padding 20px below sm and `card-padding` (24px) from sm. Controls use `radius-md`, pills and switches `radius-full`, dialogs `radius-sheet`.
+- Cards: `radius-card` (20px), `card` fill, 1px `border`, padding 20px below sm and `card-padding` (24px) from sm. Controls use `radius-md` (8px; base `--radius` is 10px), pills and switches `radius-full`, dialogs `radius-sheet`.
 - Depth: layers are clear: panel over content, dialog over panel. `shadow-layer` only on layers that float; a resting card has a border, not a shadow.
 - Focus: every control shows a solid 3px ring in `ring` with 2px offset. Hit areas are at least `target-min` (24px) everywhere and `target-touch` (44px) on touch; Button and Input rise by themselves.
 - Contrast: text 4.5:1, large text, icons and control borders 3:1, in both themes. Control borders use `input`, not `border`.
-- Motion: 150 ms (`duration-fast`) for hover and tab changes, 200 ms (`duration-base`) for fades, 400 ms (`duration-slow`) for sheets and panels, always `ease-out`. At most one effect per screen, no loops (the skeleton pulse and the local button spinner are the exceptions), no count-up on numbers. With reduced motion, switch instantly.
+- Motion: 150 ms (`duration-fast`) for hover and tab changes, 200 ms (`duration-base`) for fades, 400 ms (`duration-slow`) for sheets and panels, always `ease-out`. At most one effect per screen, no loops (the local button spinner is the exception; skeletons are static), no count-up on numbers. Page entrance is 300 ms (fade and 6px rise, `animate-page-in`); card and list grids may use `stagger-in` (one-shot, 40ms per child, capped at 200ms). With reduced motion, switch instantly.
 - Icons: use one outline icon family at 20px, inline SVG, in `foreground` or `muted-foreground`. Do not use emoji as icons.
 
 ## Navigation
 
 - The sidebar holds `NavItem`s in groups (for example "Jornada de conteúdo": Links, Compor, Agendar, Publicar, Acompanhar; and "Workspace": Produtos, Canais, Configurações). The content flow runs Produto, Link, Compor, Agendar, Publicar, Acompanhar. The current item is `foreground` ink, not neon.
 - The header carries the page title, search and the account; session alerts (for example a dropped WhatsApp session) appear there as a `warning` `Alert` with "Reconectar".
-- Below 768px the sidebar becomes a panel opened from the header, the main action sits at the bottom in full width, tables become cards, and a `Dialog` becomes a bottom sheet. The public menu becomes a panel below 1024px. The source states two different cut-offs, to be confirmed; do not invent a third.
+- Below 768px the sidebar becomes a panel opened from the header, the main action sits at the bottom in full width, tables become cards below 640px (`table-stack`, each cell with `data-label`; keep `role="table"`, `rowgroup`, `row`, `columnheader`, `cell` so screen readers keep the structure), and a `Dialog` becomes a bottom sheet. The public menu becomes a panel below 1024px. The source states two different cut-offs, to be confirmed; do not invent a third.
 - Nothing scrolls horizontally from 320px, even at 200% zoom; a table scrolls inside its own container.
 
 ## Screen states and forms
@@ -48,7 +48,7 @@ SIL is a tool for people who share affiliate products in messaging channels (Tel
 
 ## Components
 
-Compose screens from these components only; each has a README with what you provide and its do's and don'ts: `Button`, `Input`, `Checkbox`, `Switch`, `Card`, `StatCard`, `Badge`, `Alert`, `RuleBlock`, `Skeleton`, `NavItem`, `Dialog`. They follow the shadcn pattern (small, composable, tokens only). Mount them with the bundle `window.SIL`.
+Screen building blocks in `components/ui/`: `PageHeader` (description and one primary action, no heading), `EmptyState`, `RuleBlock`. Compose screens from these components only; each has a README with what you provide and its do's and don'ts: `Button`, `Input`, `Checkbox`, `Switch`, `Card`, `StatCard`, `Badge`, `Alert`, `RuleBlock`, `Skeleton`, `NavItem`, `Dialog`. They follow the shadcn pattern (small, composable, tokens only). Mount them with the bundle `window.SIL`.
 
 ## Screens and the WhatsApp flow
 

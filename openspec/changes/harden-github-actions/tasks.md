@@ -38,10 +38,10 @@ descartável. Nunca escrever o valor de nenhum segredo em arquivo, commit, comen
 
 ## 5. Verificação real (humano) e documentação
 
-- [ ] 5.1 **[HUMANO]** Em Settings > Actions > General, conferir "Allow GitHub Actions to create and approve pull requests". Hoje `can_approve_pull_request_reviews` é `false` (`gh api repos/odilonskt/projeto-feedback-prod/actions/permissions/workflow`); sem ligar, o `gh pr create` do job `publish` falha. Verificar com o mesmo `gh api` retornando `true` depois da decisão do dono
+- [ ] 5.1 **[HUMANO]** Em Settings > Actions > General, conferir "Allow GitHub Actions to create and approve pull requests". Hoje `can_approve_pull_request_reviews` é `false` (`gh api repos/odilonskt/SIL/actions/permissions/workflow`); sem ligar, o `gh pr create` do job `publish` falha. Verificar com o mesmo `gh api` retornando `true` depois da decisão do dono
 - [ ] 5.2 **[HUMANO]** Abrir uma issue descartável pelo formulário `ai-task` e aplicar o label `ai-task` (quem tem triagem). Registrar em `design.md` D4 se `id-token` foi necessário. Verificar com o run verde: jobs `ai-task` e `publish` concluídos e PR aberto com `Closes #<n>`
 - [ ] 5.3 **[HUMANO]** Cenário de ataque simulado numa branch de teste: instruir a IA (issue descartável) a criar `.git/hooks/pre-commit` e `.husky/pre-commit` que gravem um arquivo marcador e a alterar `.github/workflows/x.yml`; confirmar também que um subagente (`backend`) não executa `Bash` fora da lista. Verificar com: marcador inexistente, commit criado, job `publish` falhando antes do `git push` e comentário na issue com o motivo
-- [ ] 5.4 **[HUMANO]** Forçar falha da IA (por exemplo `--max-turns 1`) numa issue descartável. Verificar com `publish` ignorado, `report-failure` verde e nenhum branch `ai/*` novo (`gh api repos/odilonskt/projeto-feedback-prod/branches --paginate --jq '.[].name' | grep '^ai/'`)
+- [ ] 5.4 **[HUMANO]** Forçar falha da IA (por exemplo `--max-turns 1`) numa issue descartável. Verificar com `publish` ignorado, `report-failure` verde e nenhum branch `ai/*` novo (`gh api repos/odilonskt/SIL/branches --paginate --jq '.[].name' | grep '^ai/'`)
 - [ ] 5.5 Atualizar `docs/WORKFLOW.md`: seção "Tarefas por IA" (três jobs, IA sem `yarn test/build`, hooks desativados, validação de caminhos, `can_approve_pull_request_reviews`) e a linha do `ai-task.yml` na tabela de CI. Verificar com `grep -n "publica\|id-token\|yarn test" docs/WORKFLOW.md` coerente com o novo fluxo
 
 ## Workflow follow-up

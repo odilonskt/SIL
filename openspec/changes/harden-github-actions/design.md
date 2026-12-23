@@ -10,7 +10,7 @@ Fatos que moldam o desenho (todos verificados no repositório):
   Bash, Grep, Glob`. Não está confirmado que a lista `allowedTools` do passo se aplique aos subagentes; o teste manual
   da task 5.3 verifica.
 - O repositório é privado, `default_workflow_permissions` é `read` e `can_approve_pull_request_reviews` é `false`
-  (`gh api repos/odilonskt/projeto-feedback-prod/actions/permissions/workflow`). O `can_approve_pull_request_reviews`
+  (`gh api repos/odilonskt/SIL/actions/permissions/workflow`). O `can_approve_pull_request_reviews`
   é a opção "Allow GitHub Actions to create and approve pull requests": com `false`, o `gh pr create` do passo de
   publicação falha. É um ajuste humano, listado nas tasks.
 

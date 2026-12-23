@@ -53,7 +53,7 @@ export function VerifyEmail({ token }: Readonly<{ token: string }>) {
       <div className="absolute right-4 top-4">
         <ThemeToggleButton />
       </div>
-      <Card className="w-full max-w-md overflow-hidden border shadow-sm">
+      <Card className="w-full max-w-md overflow-hidden border">
         <CardHeader className="space-y-1 pb-6 pt-10 text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             {icons[status]}

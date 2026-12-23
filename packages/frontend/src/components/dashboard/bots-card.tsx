@@ -8,8 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { zapiApi } from "@/components/zapi/zapi-api";
 import { getApiErrorStatus } from "@/lib/errors";
+import { readZapiConnections } from "@/lib/shared-reads";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 import { useLoad } from "./use-load";
@@ -18,7 +18,7 @@ import { useLoad } from "./use-load";
 export function BotsCard() {
   const t = useTranslations("DashboardHome");
   const tPlan = useTranslations("Dashboard");
-  const { state, retry } = useLoad(zapiApi.listConnections);
+  const { state, retry } = useLoad(readZapiConnections);
 
   let body;
   if (state.status === "loading") {

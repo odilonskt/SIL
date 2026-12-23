@@ -16,6 +16,7 @@ import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { UserStats } from "@/hooks/useAnalytics";
 import api from "@/lib/api";
@@ -43,7 +44,7 @@ interface MetricCardProps {
 
 function MetricCard({ label, icon: Icon, tone, value }: Readonly<MetricCardProps>) {
   return (
-    <Card role="group" aria-label={label}>
+    <Card className="neu-panel" role="group" aria-label={label}>
       <CardHeader className="pb-3">
         <div className={`w-fit rounded-lg p-2.5 ${tone}`}>
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -126,12 +127,7 @@ export function DynamicDashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Acompanhe o desempenho das suas campanhas de afiliado
-        </p>
-      </div>
+      <PageHeader description="Acompanhe o desempenho das suas campanhas de afiliado" />
 
       {bothFailed ? (
         <LoadError

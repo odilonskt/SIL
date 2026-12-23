@@ -140,7 +140,7 @@ describe("PlanCard", () => {
     subscription.mockReturnValue(new Promise(() => {}));
     const { container } = renderWithIntl(<PlanCard />);
 
-    expect(container.querySelectorAll("[class*='animate-pulse']")).toHaveLength(3);
+    expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(3);
     expect(container).not.toHaveTextContent("R$");
   });
 

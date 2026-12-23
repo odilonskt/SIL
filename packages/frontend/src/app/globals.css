@@ -19,6 +19,11 @@
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-step-1: var(--step-1);
+  --color-step-2: var(--step-2);
+  --color-step-3: var(--step-3);
+  --color-step-4: var(--step-4);
+  --color-step-foreground: var(--step-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -58,6 +63,10 @@
   --color-warning-text: var(--warning-text);
   --color-destructive-soft: var(--destructive-soft);
   --shadow-layer: var(--layer-shadow);
+  --shadow-raised: var(--raised-shadow);
+  --shadow-pressed: var(--pressed-shadow);
+  --shadow-well: var(--well-shadow);
+  --shadow-card: var(--card-shadow);
   --radius-card: 1.25rem;
   --radius-sheet: 1.75rem;
   --radius-sm: 0.5rem;
@@ -76,8 +85,7 @@
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-logo-nudge: logo-nudge 500ms var(--ease-out-soft);
-  --animate-page-in: page-in var(--duration-ui) var(--ease-out-soft) both;
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-page-in: page-in 300ms var(--ease-out-soft) backwards;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -115,11 +123,6 @@
     }
   }
   /* Entrada das telas internas: só opacidade e 6 px de subida, uma vez ao montar. */
-  @keyframes shimmer {
-    to {
-      transform: translateX(100%);
-    }
-  }
   @keyframes page-in {
     from {
       opacity: 0;
@@ -170,7 +173,13 @@
 
 /* Design system SIL "Apple clean": valores de docs/DESIGN_SYSTEM.md e src/design-system/tokens.json. */
 :root {
-  --radius: 0.875rem;
+  --radius: 0.625rem;
+  /* Passos da jornada no menu (Achar, Divulgar, Automatizar, Medir); iguais nos dois temas, ≥ 4,5:1 com o texto. */
+  --step-1: #0a66d6;
+  --step-2: #7b45d6;
+  --step-3: #b35c00;
+  --step-4: #17703a;
+  --step-foreground: #ffffff;
   --card: #ffffff;
   --card-foreground: #1d1d1f;
   --popover: #ffffff;
@@ -193,6 +202,14 @@
   --warning-soft: #fff1cc;
   --warning-text: #7a4b00;
   --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.16), 0 2px 5px rgb(0 0 0 / 0.08);
+  --pressed-shadow: inset 0 2px 4px rgb(0 0 0 / 0.24);
+  --well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.14);
+  --neu-bg: var(--background);
+  --neu-luz: #ffffff;
+  --neu-sombra: #d2d2da;
+  --neu-aresta: transparent;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.06);
   /* Sucesso/aviso: texto escuro sobre fundo claro do token (≥ 4,5:1). */
   --success: #17692f;
   --success-foreground: oklch(0.985 0 0);
@@ -243,6 +260,14 @@
   --warning-soft: #33290a;
   --warning-text: #fbbf24;
   --layer-shadow: 0 8px 32px rgb(0 0 0 / 0.6);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -2px 0 rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --pressed-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6);
+  --well-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55);
+  --neu-bg: var(--background);
+  --neu-luz: #1a1d1a;
+  --neu-sombra: #000000;
+  --neu-aresta: rgb(255 255 255 / 0.08);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 4px rgb(0 0 0 / 0.5), 0 8px 20px rgb(0 0 0 / 0.35);
   --success: oklch(0.8 0.2 150);
   --success-foreground: oklch(0.145 0 0);
   --warning: oklch(0.82 0.16 80);
@@ -299,6 +324,36 @@
 }
 #nd-page :is(h1, h2, h3) {
   letter-spacing: -0.015em;
+}
+
+/* Esqueumorfismo nos controles e cartões feitos à mão, sem primitivo. :where + camada "components": qualquer
+   utilitário (anel de foco, shadow-none, shadow-layer) continua valendo por cima. */
+@layer components {
+  :where(.rounded-card.border) {
+    box-shadow: var(--card-shadow);
+  }
+  :where(textarea.border, select.border, input.border) {
+    box-shadow: var(--well-shadow);
+  }
+  :where(textarea, select, input):disabled {
+    box-shadow: none;
+  }
+}
+
+/* Neomorfismo: só painel grande decorativo ou card de número, sobre o fundo da página; nunca em botão, campo ou
+   estado. Fundo e sombra fora de camada para vencer o bg-card do primitivo; a borda (invisível, volta em
+   forced-colors) fica em "components" para hover:border-* continuar valendo. */
+.neu-panel {
+  background-color: var(--neu-bg);
+  box-shadow:
+    inset 0 1px 0 var(--neu-aresta),
+    0 -6px 14px var(--neu-luz),
+    0 8px 18px var(--neu-sombra);
+}
+@layer components {
+  .neu-panel {
+    border: 1px solid transparent;
+  }
 }
 
 @layer base {
@@ -412,6 +467,84 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   }
 }
 
+/* Entrada em sequência dos filhos diretos de uma grade ou lista: uma vez ao montar, atraso limitado ao 6º.
+   "backwards" para não prender transform depois (hover dos cards). Parada com movimento reduzido. */
+@utility stagger-in {
+  @media (prefers-reduced-motion: no-preference) {
+    & > * {
+      animation: page-in 300ms var(--ease-out-soft) backwards;
+    }
+    & > :nth-child(2) {
+      animation-delay: 40ms;
+    }
+    & > :nth-child(3) {
+      animation-delay: 80ms;
+    }
+    & > :nth-child(4) {
+      animation-delay: 120ms;
+    }
+    & > :nth-child(5) {
+      animation-delay: 160ms;
+    }
+    & > :nth-child(n + 6) {
+      animation-delay: 200ms;
+    }
+  }
+}
+
+/* Abaixo de 640px cada linha vira um cartão e cada célula mostra seu data-label. display:block derruba a
+   semântica de tabela em alguns leitores de tela: quem usa declara role="table|rowgroup|row|columnheader|cell".
+   O cabeçalho fica só visualmente oculto. */
+@utility table-stack {
+  @media (width < 40rem) {
+    &,
+    & tbody,
+    & tr,
+    & tbody th,
+    & td {
+      display: block;
+      width: 100%;
+    }
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & tbody tr {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.5rem 1rem;
+      margin-block-end: 0.5rem;
+    }
+    & tbody th,
+    & td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.25rem 0;
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+    & [data-label]::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      color: var(--muted-foreground);
+      font-weight: 500;
+      text-align: start;
+    }
+    /* Texto alternativo vazio: o leitor de tela já anuncia o cabeçalho da coluna. */
+    @supports (content: "x" / "") {
+      & [data-label]::before {
+        content: attr(data-label) / "";
+      }
+    }
+  }
+}
+
 /* Tela de carregamento: o logo flutua devagar e um brilho percorre a barra; ambos param com movimento reduzido. */
 @keyframes loader-float {
   0%,
@@ -441,6 +574,27 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
     transparent
   );
   animation: loader-shine 1.4s ease-in-out infinite;
+}
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--foreground) 8%, transparent),
+        transparent
+      );
+      animation: loader-shine 1.4s ease-in-out infinite;
+    }
+    &:dir(rtl)::after {
+      animation-direction: reverse;
+    }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .loader-float,

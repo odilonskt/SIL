@@ -14,7 +14,10 @@ import { cn } from "@/lib/utils";
  * O preço é de EXEMPLO: só aparece aqui, com o selo "Exemplo" e o aviso de valores ilustrativos sempre
  * visíveis, e é formatado em runtime a partir de centavos (sem literal).
  */
-export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer }>) {
+export function OfferShowcaseArticle({
+  offer,
+  ctaVariant,
+}: Readonly<{ offer: ShowcaseOffer; ctaVariant?: "outline" }>) {
   const t = useTranslations("Showcase");
   const locale = useLocale();
   const money = (cents: number) =>
@@ -78,7 +81,10 @@ export function OfferShowcaseArticle({ offer }: Readonly<{ offer: ShowcaseOffer 
 
       <p className="mt-auto text-xs text-muted-foreground">{t("disclaimer")}</p>
 
-      <Link href="/register" className={cn(buttonVariants({ size: "sm" }), "w-full")}>
+      <Link
+        href="/register"
+        className={cn(buttonVariants({ size: "sm", variant: ctaVariant }), "w-full")}
+      >
         {t("cta")}
         <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Link>
@@ -93,7 +99,8 @@ export function OfferShowcaseCard({
 }: Readonly<{ offer: ShowcaseOffer; className?: string }>) {
   return (
     <li className={cn("w-72 shrink-0 snap-start sm:w-80", className)}>
-      <OfferShowcaseArticle offer={offer} />
+      {/* Na lista o CTA se repete: fica secundário para a tela ter uma só ação principal. */}
+      <OfferShowcaseArticle offer={offer} ctaVariant="outline" />
     </li>
   );
 }

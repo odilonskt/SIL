@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LiveRegion } from "@/components/ui/live-region";
+import { RuleBlock } from "@/components/ui/rule-block";
 import { composeSalesPost, type ComposeInput } from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
@@ -34,6 +35,8 @@ type Problem = {
   readonly plans: boolean;
   /** Só o 409 DUPLICATE_POST: o usuário pode confirmar e repetir a mesma tentativa. */
   readonly canConfirmDuplicate: boolean;
+  /** Regra do produto barrou (plano, cadência, duplicidade), não uma falha. */
+  readonly blocked?: boolean;
 };
 
 function newKey(): string {
@@ -54,6 +57,7 @@ interface ComposePublishProps {
 /** Publicar agora e agendar: reenvia o mesmo compose com `mode`. Preço, cota, cadência e duplicidade são do backend. */
 export function ComposePublish({ input, channelLabels, onReset }: ComposePublishProps) {
   const t = useTranslations("Composer");
+  const tState = useTranslations("ScreenStates");
   const format = useFormatter();
   const [dialog, setDialog] = useState<Dialogs>("none");
   const [scheduleRaw, setScheduleRaw] = useState("");
@@ -94,11 +98,17 @@ export function ComposePublish({ input, channelLabels, onReset }: ComposePublish
     const { code, nextAvailableAt } = errorBody(error);
     const plain = { plans: false, canConfirmDuplicate: false };
     if (status === 409 && code === "DUPLICATE_POST") {
-      return { ...plain, message: t("publish.errors.duplicate"), canConfirmDuplicate: true };
+      return {
+        ...plain,
+        message: t("publish.errors.duplicate"),
+        canConfirmDuplicate: true,
+        blocked: true,
+      };
     }
     if (status === 429 && code === "CADENCE_TOO_SOON") {
       return {
         ...plain,
+        blocked: true,
         message: nextAvailableAt
           ? t("publish.errors.cadenceAt", { time: when(nextAvailableAt) })
           : t("publish.errors.cadence"),
@@ -111,6 +121,7 @@ export function ComposePublish({ input, channelLabels, onReset }: ComposePublish
       return {
         ...plain,
         plans: true,
+        blocked: true,
         message: getApiErrorMessage(error, t("publish.errors.generic")),
       };
     }
@@ -168,6 +179,27 @@ export function ComposePublish({ input, channelLabels, onReset }: ComposePublish
     void submit({ mode: "schedule", scheduledAt: parsed.date.toISOString() });
   };
 
+  const problemActions = problem && (problem.plans || problem.canConfirmDuplicate) && (
+    <>
+      {problem.plans && (
+        <Link href="/precos" className={LINK_CLASS}>
+          {t("errors.plans")}
+        </Link>
+      )}
+      {problem.canConfirmDuplicate && lastAttempt && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void submit(lastAttempt, true)}
+        >
+          {t("publish.duplicateConfirm")}
+        </Button>
+      )}
+    </>
+  );
+
   if (done) {
     return (
       <div className="space-y-3">
@@ -210,27 +242,16 @@ export function ComposePublish({ input, channelLabels, onReset }: ComposePublish
       <p className="text-sm text-muted-foreground">{t("publish.help")}</p>
       <LiveRegion>{busy ? t("publish.sending") : ""}</LiveRegion>
 
-      {problem && (
+      {problem?.blocked && (
+        <RuleBlock
+          title={tState("publishBlockedTitle")}
+          rule={problem.message}
+          action={problemActions}
+        />
+      )}
+      {problem && !problem.blocked && (
         <Alert variant="destructive">
-          <AlertDescription className="space-y-2">
-            <p>{problem.message}</p>
-            {problem.plans && (
-              <Link href="/precos" className={LINK_CLASS}>
-                {t("errors.plans")}
-              </Link>
-            )}
-            {problem.canConfirmDuplicate && lastAttempt && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void submit(lastAttempt, true)}
-              >
-                {t("publish.duplicateConfirm")}
-              </Button>
-            )}
-          </AlertDescription>
+          <AlertDescription>{problem.message}</AlertDescription>
         </Alert>
       )}
 

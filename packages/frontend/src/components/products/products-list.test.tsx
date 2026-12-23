@@ -1,8 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import api from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
+
+import pt from "../../../messages/pt.json";
 
 import { ProductsList } from "./products-list";
 import type { Product } from "./types";
@@ -12,7 +15,12 @@ jest.mock("@/lib/api", () => ({
   default: { get: jest.fn(), delete: jest.fn(), patch: jest.fn() },
 }));
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn() }));
-jest.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+let mockQuery = "";
+const replace = jest.fn();
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(mockQuery),
+  useRouter: () => ({ replace }),
+}));
 jest.mock("./categories-manager-dialog", () => ({ CategoriesManagerDialog: () => null }));
 jest.mock("./product-form-dialog", () => ({
   ProductFormDialog: ({ open, product }: { open: boolean; product: Product | null }) =>
@@ -86,6 +94,7 @@ function getCallUrls(): string[] {
 
 describe("ProductsList", () => {
   beforeEach(() => {
+    mockQuery = "";
     mockedUseAuth.mockReturnValue({ user: { role: "ADMIN" }, isLoading: false });
     mockGets();
   });
@@ -124,7 +133,8 @@ describe("ProductsList", () => {
     renderWithIntl(<ProductsList />);
 
     await screen.findByText("Fone Bluetooth");
-    expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
+    // O h1 é do DashboardShell; a lista só traz a descrição.
+    expect(screen.getByText(/Catálogo de produtos/)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Buscar produtos" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Filtrar por categoria" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Categorias" })).toBeInTheDocument();
@@ -150,6 +160,37 @@ describe("ProductsList", () => {
     renderWithIntl(<ProductsList />);
 
     expect(await screen.findByText("Nenhum produto encontrado.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
+  });
+
+  it("busca de novo quando o ?search= da URL muda com a tela aberta", async () => {
+    const view = renderWithIntl(<ProductsList />);
+    await screen.findByText("Fone Bluetooth");
+
+    mockQuery = "search=fone";
+    view.rerender(
+      <NextIntlClientProvider locale="pt" messages={pt}>
+        <ProductsList />
+      </NextIntlClientProvider>
+    );
+
+    expect(screen.getByRole("textbox", { name: "Buscar produtos" })).toHaveValue("fone");
+    await waitFor(() => expect(productCalls().at(-1)).toMatchObject({ search: "fone", page: 1 }));
+  });
+
+  it("limpa os filtros do estado vazio, a URL e devolve o foco à busca", async () => {
+    mockQuery = "search=xyz";
+    mockGets([]);
+    renderWithIntl(<ProductsList />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Limpar filtros" }));
+
+    expect(replace).toHaveBeenCalledWith("/products");
+    const input = screen.getByRole("textbox", { name: "Buscar produtos" });
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+    await waitFor(() => expect(productCalls().at(-1)?.search).toBeUndefined());
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
   });
 
   it("mostra o erro quando a carga falha", async () => {
@@ -186,7 +227,7 @@ describe("ProductsList", () => {
     mockedUseAuth.mockReturnValue({ user: null, isLoading: true });
     renderWithIntl(<ProductsList />);
 
-    expect(screen.queryByRole("heading", { name: "Produtos" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Catálogo de produtos/)).not.toBeInTheDocument();
     expect(screen.queryByText(/precisa estar logado/)).not.toBeInTheDocument();
     expect(mockedApi.get).not.toHaveBeenCalled();
   });

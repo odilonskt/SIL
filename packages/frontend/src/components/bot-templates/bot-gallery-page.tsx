@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/errors";
 
@@ -18,6 +19,7 @@ import { botTemplatesApi, type BotTemplate, type BotUsage } from "./bot-template
 /** Galeria de bots prontos que a conta e o plano liberam. Texto, filtros e limites vêm da API. */
 export function BotGalleryPage(): React.JSX.Element {
   const t = useTranslations("BotTemplates.gallery");
+  const tState = useTranslations("ScreenStates");
   const tPlatform = useTranslations("Platforms");
   const [bots, setBots] = useState<BotTemplate[] | null>(null);
   const [usage, setUsage] = useState<BotUsage | null>(null);
@@ -64,9 +66,7 @@ export function BotGalleryPage(): React.JSX.Element {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <LoadError message={error} onRetry={() => void load()} retryLabel={tState("retry")} />
       )}
 
       {usage && (
@@ -83,7 +83,7 @@ export function BotGalleryPage(): React.JSX.Element {
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       )}
 
-      <ul className="space-y-3">
+      <ul className="stagger-in space-y-4">
         {bots?.map((bot) => (
           <li key={bot.id}>
             <Card>

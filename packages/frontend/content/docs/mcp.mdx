@@ -1,0 +1,104 @@
+---
+title: Assistente de IA (MCP)
+description: Consulte produtos, links e métricas pelo seu assistente de IA, em modo somente leitura
+---
+
+O servidor MCP deixa um assistente de IA compatível (Claude Desktop, Claude Code ou outro cliente MCP) consultar o
+catálogo de produtos, os seus links de afiliado e as suas métricas, usando a sua chave de API.
+
+Ele é **somente leitura**: não cria links, não gera nem publica posts e não altera nada na sua conta.
+
+<Callout title="Para quem tem o código do projeto">
+  O servidor roda no seu computador e é compilado a partir do código-fonte. Ainda não há pacote para baixar.
+</Callout>
+
+## O que você precisa
+
+- Node 24. A instalação na raiz do projeto recusa outras versões.
+- Um plano com acesso à API.
+- O código do projeto no seu computador.
+
+## Ferramentas disponíveis
+
+| Ferramenta | O que faz |
+|---|---|
+| `list_products` | Lista produtos aprovados do catálogo, com página, categoria e busca |
+| `get_product` | Mostra o detalhe de um produto aprovado |
+| `list_affiliate_links` | Lista os seus links de afiliado com a URL curta |
+| `get_metrics_overview` | Totais de links, cliques e campanhas |
+| `get_clicks_by_marketplace` | Cliques por loja |
+| `get_top_products` | Produtos mais clicados nos seus links |
+| `get_link_performance` | Cliques por link, do mais ao menos clicado |
+
+As listas devolvem 25 itens por padrão (até 100 com `limit`) e informam `total` e `truncated`.
+
+## 1. Gere uma chave só para o MCP
+
+Em **Configurações → Credenciais**, crie uma chave de API, por exemplo "MCP". Ela aparece uma única vez.
+Veja [Chaves de API](/docs/chaves-de-api).
+
+A chave não expira sozinha pelo painel: revogue-a quando parar de usar o MCP.
+
+## 2. Compile o servidor
+
+Na raiz do projeto:
+
+```bash
+yarn install
+yarn --cwd packages/mcp build
+```
+
+O arquivo gerado é `packages/mcp/dist/index.js`.
+
+## 3. Registre no seu cliente
+
+O servidor lê duas variáveis de ambiente, as duas obrigatórias.
+
+| Variável | Valor |
+|---|---|
+| `AFFILIATE_API_KEY` | A chave gerada no passo 1 |
+| `AFFILIATE_API_URL` | `https://<seu-servidor>/api/v1`, ou `http://127.0.0.1:3001/api/v1` em desenvolvimento |
+
+Claude Code:
+
+```bash
+claude mcp add affiliate \
+  --env AFFILIATE_API_KEY=<sua-chave> \
+  --env AFFILIATE_API_URL=https://<seu-servidor>/api/v1 \
+  -- node /caminho/absoluto/para/packages/mcp/dist/index.js
+```
+
+Claude Desktop, no arquivo `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "affiliate": {
+      "command": "node",
+      "args": ["/caminho/absoluto/para/packages/mcp/dist/index.js"],
+      "env": {
+        "AFFILIATE_API_KEY": "<sua-chave>",
+        "AFFILIATE_API_URL": "https://<seu-servidor>/api/v1"
+      }
+    }
+  }
+}
+```
+
+Se faltar uma variável ou a URL for inválida, o servidor encerra na hora e a mensagem aparece nos logs do cliente.
+
+## Segurança e limites
+
+- A chave fica em texto puro no arquivo de configuração do cliente. Use uma chave só para o MCP e revogue-a se o
+  arquivo for compartilhado ou o computador mudar de mãos.
+- Cada chamada de ferramenta conta na cota mensal do seu plano e no limite de 60 requisições por minuto da chave.
+  O servidor não repete chamadas sozinho.
+- Os dados que o assistente lê passam a fazer parte da conversa com o provedor de IA que você usa.
+
+## Problemas comuns
+
+| O que aparece | O que fazer |
+|---|---|
+| Pedido de uma nova chave | A chave foi revogada ou está errada. Gere outra e atualize a configuração |
+| Falha de conexão em `localhost` no Windows | Use `127.0.0.1` no lugar de `localhost` |
+| O servidor encerra ao abrir | Confira as duas variáveis de ambiente |

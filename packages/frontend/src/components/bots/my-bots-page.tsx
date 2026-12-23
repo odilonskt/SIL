@@ -244,7 +244,7 @@ export function MyBotsPage(): React.JSX.Element {
               {summary.bots.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Nenhum bot conectado ainda. Conecte um canal em{" "}
-                  <Link href="/automations" className="underline">
+                  <Link href="/automations?tab=campaigns#connections" className="underline">
                     Automações
                   </Link>
                   .

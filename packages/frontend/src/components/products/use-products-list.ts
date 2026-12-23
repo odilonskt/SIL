@@ -28,6 +28,7 @@ interface ProductsListState {
   setSearch: (value: string) => void;
   categoryFilter: string;
   handleCategoryChange: (value: string) => void;
+  clearFilters: () => void;
   page: number;
   setPage: (update: (page: number) => number) => void;
   loadCategories: () => Promise<void>;
@@ -47,7 +48,7 @@ export function useProductsList(): ProductsListState {
   const { user, isLoading: isAuthLoading } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const searchParams = useSearchParams();
-  const initialSearch = searchParams.get("search") ?? "";
+  const urlSearch = searchParams.get("search") ?? "";
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -58,11 +59,20 @@ export function useProductsList(): ProductsListState {
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const [search, setSearch] = useState(initialSearch);
-  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [search, setSearch] = useState(urlSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(urlSearch);
+  const [previousUrlSearch, setPreviousUrlSearch] = useState(urlSearch);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const startProductsRequest = useLatestRequest();
+
+  // A busca do cabeçalho muda só a URL quando já estamos em /products.
+  // shortcut: depois de editar a busca da página, repetir o mesmo termo no cabeçalho não faz nada;
+  // resolver quando o campo da página também escrever na URL.
+  if (urlSearch !== previousUrlSearch) {
+    setPreviousUrlSearch(urlSearch);
+    setSearch(urlSearch);
+  }
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -137,6 +147,14 @@ export function useProductsList(): ProductsListState {
     setPage(1);
   };
 
+  // Zera também o valor com atraso, para pedir a lista uma vez só.
+  const clearFilters = (): void => {
+    setSearch("");
+    setDebouncedSearch("");
+    setCategoryFilter("all");
+    setPage(1);
+  };
+
   const handleDelete = async (product: Product): Promise<void> => {
     setIsDeleting(true);
     try {
@@ -173,6 +191,7 @@ export function useProductsList(): ProductsListState {
     setSearch,
     categoryFilter,
     handleCategoryChange,
+    clearFilters,
     page,
     setPage,
     loadCategories,

@@ -1,6 +1,6 @@
 ---
 name: design-system-sil
-description: Design system "Apple clean" do SIL - cores claro/escuro, verde neon só na ação principal, espaço em grade de 8, raios, sombra só em camada, movimento de 150/200/400 ms, estados de tela, formulários, modais, navegação e fluxo do WhatsApp. Usar ao criar ou revisar qualquer tela, componente ou token do frontend, ao montar tela no Figma, ou ao conferir se uma mudança de UI segue o padrão. Layout responsivo e RTL ficam em ui-responsivo-docs; contraste e foco em a11y-docs.
+description: Design system "Apple clean" do SIL - cores claro/escuro, verde neon só na ação principal, espaço em grade de 8, raios, esqueumorfismo contido (relevo por sombra), movimento de 150/200/400 ms, estados de tela, formulários, modais, navegação e fluxo do WhatsApp. Usar ao criar ou revisar qualquer tela, componente ou token do frontend, ao montar tela no Figma, ou ao conferir se uma mudança de UI segue o padrão. Layout responsivo e RTL ficam em ui-responsivo-docs; contraste e foco em a11y-docs.
 ---
 
 # design-system-sil (a regra visual do SIL)
@@ -11,7 +11,7 @@ https://claude.ai/artifact/BE6RjJVF3sxw3fXqKrpFLL. Montar tela no Figma: `figma-
 
 ## Conceito Apple (o porquê das regras)
 
-Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela, texto curto, estado sempre dito em palavra. **Deferência:** o conteúdo é o protagonista; a interface some atrás dele (sem sombra em repouso, sem moldura extra, neon só onde se age). **Profundidade:** camadas nítidas (página, card, diálogo) e movimento que mostra causa e efeito, nunca enfeite. Em dúvida entre mais um elemento e menos um, tire. Nunca copiar arte, texto ou marca da Apple.
+Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela, texto curto, estado sempre dito em palavra. **Deferência:** o conteúdo é o protagonista; a interface some atrás dele (relevo só para dizer o que se aperta, o que se preenche e o que agrupa; sem textura nem moldura extra, neon só onde se age). **Profundidade:** camadas nítidas (página, card, diálogo) e movimento que mostra causa e efeito, nunca enfeite. Em dúvida entre mais um elemento e menos um, tire. Nunca copiar arte, texto ou marca da Apple.
 
 ## Cor (só token semântico, nunca `bg-gray-500` nem hex solto)
 
@@ -28,13 +28,15 @@ Clareza, deferência e profundidade. **Clareza:** uma ação principal por tela,
 
 - Verde neon = **uma** ação principal por tela (um botão primário ou um `StatCard` em destaque). Item ativo da sidebar usa tinta `foreground`, não neon.
 - Borda de controle usa `input` (3:1); `border` é só filete.
+- Proporção, significado e daltonismo: `ux-br-docs/references/cor-e-navegacao.md`.
+- Tipografia (entrelinha, medida de linha, alinhamento): `tipografia.md`; cards: `cards.md`; design system e tendências: `sistema-e-tendencias.md`; botões e grade: `botoes-e-grade.md` (nesta pasta).
 
 ## Espaço, forma e profundidade
 
 - Grade de 8: blocos irmãos 8, 16, 24 ou 32 px; seções 64 px (mobile) e 96 px (a partir de `md`). Nada de `py-[72px]`.
 - Margem lateral 16 px (24 px a partir de `sm`). Padding de card 20 px (24 px a partir de `sm`). Texto corrido em `max-w-prose`.
-- Card: `rounded-card` (20 px), `bg-card`, borda de 1 px, **sem sombra** em repouso. Controles `rounded-md` (12 px), pílula `rounded-full`, diálogo `rounded-sheet` (no mobile vira bottom sheet).
-- `shadow-layer` só no que flutua (diálogo, menu, painel).
+- Card: `rounded-card` (20 px), `bg-card`, borda de 1 px, `shadow-card` (levemente elevado). Controles `rounded-md` (12 px), pílula `rounded-full`, diálogo `rounded-sheet` (no mobile vira bottom sheet).
+- Esqueumorfismo contido, luz de cima, sem textura nem imagem: botão preenchido/outline/secundário `shadow-raised` e afunda no `:active` (`shadow-pressed`); ghost e link planos; input, textarea, select e trilho de abas rebaixados (`shadow-well`); `shadow-layer` só no que flutua (diálogo, menu, painel). Desabilitado não tem relevo; o anel de foco fica por cima; com movimento reduzido nada se desloca. Neomorfismo (`neu-panel`) só em painel decorativo ou card de número sobre o fundo da página, nunca em botão, campo ou estado.
 - Alvo mínimo 24 px; 44 px em toque. Foco: anel sólido de 3 px (`ring`) com 2 px de offset.
 
 ## Tipografia
@@ -43,9 +45,9 @@ Pilha do sistema, SF Pro primeiro. **No código, o teto do projeto vale mais que
 
 ## Movimento e interação
 
-150 ms (hover, foco, aba), 200 ms (fade, diálogo, entrada de página), 400 ms (painel lateral e sheet ao abrir; fechar em 200 ms), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceções: pulso do skeleton e spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea (`motion-reduce:`).
+150 ms (hover, foco, aba), 200 ms (fade, diálogo), 300 ms (entrada de página), 400 ms (painel lateral e sheet ao abrir; fechar em 200 ms), sempre `ease-out`. No máximo um efeito por tela, sem loop (exceção: spinner local do botão), sem contagem animada. Movimento reduzido = troca instantânea (`motion-reduce:`).
 
-Skeleton: `animate-pulse` mais um brilho que varre o bloco (`animate-shimmer`, 1,6 s), parado com movimento reduzido; vale para todo skeleton de página e de componente. Card clicável usa `interactiveCard` (borda firma e sobe 2 px em 200 ms). Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 200 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
+Skeleton: bloco parado (`data-slot="skeleton"`), sem pulso nem brilho, com a forma do conteúdo. Padrões de tela: `PageHeader`, `EmptyState`, `RuleBlock` e `LoadError` de `components/ui`; grade entra com `stagger-in`; tabela vira cartões no celular com `table-stack` + `data-label`. Card clicável usa `interactiveCard` (borda firma e sobe 2 px em 200 ms). Já aplicado: botão muda de cor em 150 ms e desce 1 px ao pressionar (sem escala); campo anima borda e foco em 150 ms; página do dashboard entra com fade e 6 px em 300 ms (`animate-page-in`); `Sheet` abre em 400 ms; `Dialog` vira bottom sheet abaixo de `sm` e centraliza a partir de `sm`. No JS use `MOTION_DURATION` e `useMotionPreferences()` de `src/lib/motion.ts`; no CSS, as classes `duration-150|200|400` e `ease-out`.
 
 ## Tela, formulário, modal
 

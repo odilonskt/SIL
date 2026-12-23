@@ -6,7 +6,7 @@ checagens fecham cada etapa. Os agentes ficam em `.claude/agents/`; o fluxo de b
 ## Arquitetura em uma tela
 
 ```
-projeto-feedback-prod/            Yarn 1 workspaces + Nx
+SIL/            Yarn 1 workspaces + Nx
 ├── packages/
 │   ├── backend/    NestJS + Prisma + PostgreSQL (+ Redis)   :3001   → agente `backend`
 │   ├── frontend/   Next.js (App Router) + Tailwind          :3000   → agente `frontend`
@@ -227,7 +227,7 @@ tempo, cada uma em seu próprio worktree. Antes de começar um item do backlog:
 3. **Nome de branch = slug da change/issue.** `hotfix/<slug>`, `feat/<slug>`, `fix/<slug>` etc. (prefixo conforme
    `GIT_FLOW.md`), nunca um nome genérico — é o que torna a colisão visível no `git ls-remote`.
 4. **Um worktree por item**, em `/home/odilon/SIL/wt-<slug>` (convenção já usada neste repo). Nunca editar o
-   checkout principal (`projeto-feedback-prod/`) nem o worktree de outra sessão.
+   checkout principal (`SIL/`) nem o worktree de outra sessão.
 5. **Bug ou CI quebrado que não é da sua mudança** (ex.: um teste já quebrado em `main` antes de qualquer PR):
    corrija num hotfix pequeno e separado, e comente isso na issue/PR afetada, em vez de deixar cada sessão
    redescobrir e tentar corrigir o mesmo problema em paralelo.

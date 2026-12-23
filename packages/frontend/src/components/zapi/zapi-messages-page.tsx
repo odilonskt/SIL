@@ -159,7 +159,7 @@ export function ZapiMessagesPage({ initialGroupId }: Readonly<{ initialGroupId?:
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Mensagens para os grupos</h1>
+        <h2 className="text-2xl font-semibold tracking-tight">Mensagens para os grupos</h2>
         <p className="text-sm text-muted-foreground">
           Escolha os grupos, escreva a mensagem e envie. Para proteger o seu número, o envio segue
           os limites por hora e por dia e o horário de silêncio.

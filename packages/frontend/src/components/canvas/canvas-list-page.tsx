@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { Image } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,8 +13,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LiveRegion } from "@/components/ui/live-region";
 import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   createCanvasDesign,
@@ -28,6 +31,7 @@ import { getCanvasErrorKind } from "@/lib/canvas/errors";
 
 export function CanvasListPage() {
   const t = useTranslations("Canvas");
+  const tState = useTranslations("ScreenStates");
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
   const [designs, setDesigns] = useState<CanvasDesignSummary[] | null>(null);
@@ -116,10 +120,12 @@ export function CanvasListPage() {
       </div>
     );
   } else if (designs.length === 0) {
-    list = <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>;
+    list = (
+      <EmptyState icon={Image} title={tState("canvasTitle")} description={t("empty")} as="h3" />
+    );
   } else {
     list = (
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="stagger-in grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {designs.map((design) => (
           <li key={design.id}>
             <Card>
@@ -170,7 +176,7 @@ export function CanvasListPage() {
 
   return (
     <div className="space-y-6">
-      <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
+      <PageHeader description={t("intro")} />
       <section aria-labelledby="canvas-new" className="space-y-2">
         <h2 id="canvas-new" className="text-base font-semibold">
           {t("newTitle")}
