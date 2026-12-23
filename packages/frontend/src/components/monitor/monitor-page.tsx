@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Radar } from "lucide-react";
 import Link from "next/link";
@@ -28,11 +28,29 @@ async function loadOverview() {
 export function MonitorPage() {
   const t = useTranslations("Monitor");
   const tStates = useTranslations("States");
-  const { state, retry } = useLoad(loadOverview);
+  const { state, retry, reload } = useLoad(loadOverview);
   const [isCreating, setIsCreating] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const focusStatus = useRef(false);
+  const focusNew = useRef(false);
+
+  // Só depois dos dados novos: o cartão excluído (ou o formulário) já saiu e o foco não se perde com ele.
+  useEffect(() => {
+    if (focusStatus.current) {
+      focusStatus.current = false;
+      statusRef.current?.focus();
+    }
+  }, [state]);
+
+  const changed = (message: string, moveFocus: boolean) => {
+    setAnnouncement(message);
+    focusStatus.current = moveFocus;
+    reload();
+  };
 
   if (state.status === "loading") {
-    return <MonitorSkeleton />;
+    return <MonitorSkeleton label={tStates("loading")} />;
   }
   if (state.status === "error") {
     // 403 nas leituras é o bloqueio de plano (PlanFeatureGuard), não uma falha para tentar de novo.
@@ -54,7 +72,17 @@ export function MonitorPage() {
   }
   const canCreate = monitorsUsed < maxMonitors && !limits.lockedOut;
   const newButton = canCreate && !isCreating && (
-    <Button type="button" onClick={() => setIsCreating(true)}>
+    <Button
+      ref={(button) => {
+        // Ao cancelar o formulário, o foco volta para quem o abriu.
+        if (button && focusNew.current) {
+          focusNew.current = false;
+          button.focus();
+        }
+      }}
+      type="button"
+      onClick={() => setIsCreating(true)}
+    >
       {t("new")}
     </Button>
   );
@@ -72,6 +100,15 @@ export function MonitorPage() {
         }
         action={monitors.length > 0 ? newButton : undefined}
       />
+
+      <p
+        ref={statusRef}
+        role="status"
+        tabIndex={-1}
+        className={announcement ? "text-sm font-medium" : "sr-only"}
+      >
+        {announcement}
+      </p>
 
       {limits.lockedOut && (
         <Alert variant="warning">
@@ -92,10 +129,13 @@ export function MonitorPage() {
       {isCreating && (
         <MonitorForm
           limits={limits}
-          onCancel={() => setIsCreating(false)}
+          onCancel={() => {
+            focusNew.current = true;
+            setIsCreating(false);
+          }}
           onCreated={() => {
             setIsCreating(false);
-            retry();
+            changed(t("done.created"), true);
           }}
         />
       )}
@@ -104,13 +144,17 @@ export function MonitorPage() {
         <EmptyState
           icon={Radar}
           title={t("empty")}
-          description={t("emptyHint")}
+          description={t(canCreate ? "emptyHint" : "emptyBlocked")}
           action={newButton || undefined}
         />
       )}
       <div className="stagger-in space-y-4">
         {monitors.map((monitor) => (
-          <MonitorCard key={monitor.id} monitor={monitor} onChanged={retry} />
+          <MonitorCard
+            key={monitor.id}
+            monitor={monitor}
+            onChanged={(done) => changed(t(`done.${done}`), done === "deleted")}
+          />
         ))}
       </div>
     </div>

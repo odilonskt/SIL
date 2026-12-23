@@ -12,6 +12,8 @@
     "publishBlockedTitle": "投稿できません"
   },
   "Monitor": {
+    "emptyBlocked": "現在はモニターを作成できません。",
+    "done": { "created": "モニターを作成しました。", "paused": "モニターを一時停止しました。", "resumed": "モニターを再開しました。", "deleted": "モニターを削除しました。" },
     "emptyHint": "モニターを作成すると、お得情報の情報源を追跡してチャンネルに投稿できます。",
     "intro": "モニターは選んだ情報源を読み取り、送信制限の範囲でチャンネルに投稿します。売上は保証されません。",
     "usage": "{max} 件中 {used} 件を使用中",
@@ -1476,6 +1478,15 @@
     "savedMasked": "{store}:キーを保存しました({mask})。安全のため、再表示はされません。"
   },
   "Zapi": {
+    "consent": {
+      "title": "リスクの確認",
+      "accepted": "同意済み",
+      "body": "WhatsAppグループへの投稿はQRコード接続（Baileys）を使います。これは<strong>WhatsAppの公式APIではありません</strong>。適切に利用していても、番号が制限または停止される可能性があります。配信専用の番号を使い、<terms>利用規約</terms>の第13条をお読みください。",
+      "acceptLabel": "リスクを読んで同意します",
+      "accept": "番号の停止を含め、QRコードでWhatsAppを接続するリスクを読み、同意します。",
+      "submit": "同意して続行",
+      "error": "同意を記録できませんでした"
+    },
     "loadError": "WhatsAppの接続を読み込めませんでした。",
     "retry": "もう一度試す",
     "planTitle": "WhatsAppグループ配信はご利用のプランに含まれていません",

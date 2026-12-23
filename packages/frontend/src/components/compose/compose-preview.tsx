@@ -125,7 +125,7 @@ export function ComposePreview({ result, input, onReset }: ComposePreviewProps) 
               <li key={preview.connectionId}>
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-base">
+                    <CardTitle as="h3" className="text-base">
                       {t("result.channelPreview", { label: preview.label })}
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">

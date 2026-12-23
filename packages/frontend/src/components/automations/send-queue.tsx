@@ -69,7 +69,7 @@ function QueueList({ status }: Readonly<{ status?: SalesPostStatus }>) {
 
   if (state.status === "loading") {
     return (
-      <SkeletonRegion>
+      <SkeletonRegion label={tStates("loading")}>
         <SkeletonList count={3} />
       </SkeletonRegion>
     );
@@ -114,33 +114,40 @@ function QueueList({ status }: Readonly<{ status?: SalesPostStatus }>) {
               {state.data.map((post) => (
                 <tr role="row" key={post.id} className="border-b border-border sm:last:border-0">
                   <td role="cell" data-label={t("columns.when")} className="py-2 pe-4 align-top">
-                    {date.format(new Date(post.createdAt))}
+                    <div>{date.format(new Date(post.createdAt))}</div>
                   </td>
                   <td role="cell" data-label={t("columns.message")} className="py-2 pe-4 align-top">
-                    <p className="line-clamp-3 max-w-prose whitespace-pre-wrap break-words">
-                      {post.message}
-                    </p>
-                    {post.targets
-                      .filter((target) => target.errorMessage)
-                      .map((target, index) => (
-                        <p key={index} className="break-words text-destructive">
-                          {target.connection.label}: {target.errorMessage}
-                        </p>
-                      ))}
-                  </td>
-                  <td role="cell" data-label={t("columns.channel")} className="py-2 pe-4 align-top">
-                    {post.targets.length === 0
-                      ? "—"
-                      : post.targets.map((target, index) => (
-                          <p key={index} className="break-words">
-                            {tPlatform(target.connection.platform)} · {target.connection.label}
+                    {/* Um só filho por célula: no table-stack a linha é flex e cada filho viraria coluna. */}
+                    <div className="min-w-0">
+                      <p className="line-clamp-3 max-w-prose whitespace-pre-wrap break-words">
+                        {post.message}
+                      </p>
+                      {post.targets
+                        .filter((target) => target.errorMessage)
+                        .map((target, index) => (
+                          <p key={index} className="break-words text-destructive">
+                            {target.connection.label}: {target.errorMessage}
                           </p>
                         ))}
+                    </div>
+                  </td>
+                  <td role="cell" data-label={t("columns.channel")} className="py-2 pe-4 align-top">
+                    <div className="min-w-0">
+                      {post.targets.length === 0
+                        ? "—"
+                        : post.targets.map((target, index) => (
+                            <p key={index} className="break-words">
+                              {tPlatform(target.connection.platform)} · {target.connection.label}
+                            </p>
+                          ))}
+                    </div>
                   </td>
                   <td role="cell" data-label={t("columns.state")} className="py-2 align-top">
-                    <Badge variant={post.status === "FAILED" ? "destructive" : "secondary"}>
-                      {t(`status.${post.status}`)}
-                    </Badge>
+                    <div>
+                      <Badge variant={post.status === "FAILED" ? "destructive" : "secondary"}>
+                        {t(`status.${post.status}`)}
+                      </Badge>
+                    </div>
                   </td>
                 </tr>
               ))}

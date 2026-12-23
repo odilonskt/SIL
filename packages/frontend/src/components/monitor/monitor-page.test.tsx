@@ -40,4 +40,13 @@ describe("MonitorPage", () => {
     expect(screen.getByText("Nenhum monitor ainda.")).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent("banido");
   });
+
+  it("bloqueado, o vazio não manda criar", async () => {
+    api.limits.mockResolvedValue({ ...limits(2), lockedOut: true });
+    api.list.mockResolvedValue([]);
+    renderWithIntl(<MonitorPage />);
+
+    expect(await screen.findByText("Não é possível criar um monitor agora.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Novo monitor" })).not.toBeInTheDocument();
+  });
 });

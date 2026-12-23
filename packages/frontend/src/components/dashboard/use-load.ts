@@ -18,10 +18,13 @@ export function useLoad<T>(load: () => Promise<T>) {
     };
   }, [load, attempt]);
 
+  /** Lê de novo mantendo os dados na tela (depois de uma ação); `retry` volta ao esqueleto. */
+  const reload = () => setAttempt((n) => n + 1);
+
   const retry = () => {
     setState({ status: "loading" });
-    setAttempt((n) => n + 1);
+    reload();
   };
 
-  return { state, retry };
+  return { state, retry, reload };
 }

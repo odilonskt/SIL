@@ -12,6 +12,8 @@
     "publishBlockedTitle": "发布受限"
   },
   "Monitor": {
+    "emptyBlocked": "目前无法创建监控。",
+    "done": { "created": "已创建监控。", "paused": "已暂停监控。", "resumed": "已恢复监控。", "deleted": "已删除监控。" },
     "emptyHint": "创建监控，即可跟踪优惠来源并发布到您的渠道。",
     "intro": "监控会读取您选择的来源，并在发送限制内发布到您的渠道。不保证产生销售。",
     "usage": "已使用 {used}/{max} 个监控",
@@ -1476,6 +1478,15 @@
     "savedMasked": "{store}:密钥已保存({mask})。出于安全考虑,不会再次显示。"
   },
   "Zapi": {
+    "consent": {
+      "title": "风险告知",
+      "accepted": "已接受",
+      "body": "向 WhatsApp 群组发布使用二维码连接（Baileys），<strong>并非 WhatsApp 官方 API</strong>。即使遵循所有良好做法，WhatsApp 仍可能限制或封禁号码。请使用专门用于推广的号码，并阅读<terms>使用条款</terms>第 13 节。",
+      "acceptLabel": "我已阅读并接受风险",
+      "accept": "我已阅读并接受通过二维码连接 WhatsApp 的风险，包括号码被封禁。",
+      "submit": "接受并继续",
+      "error": "无法记录您的同意"
+    },
     "loadError": "无法加载 WhatsApp 连接。",
     "retry": "重试",
     "planTitle": "您的套餐不包含 WhatsApp 群组发布",

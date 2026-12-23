@@ -12,6 +12,8 @@
     "publishBlockedTitle": "게시가 제한되었습니다"
   },
   "Monitor": {
+    "emptyBlocked": "지금은 모니터를 만들 수 없습니다.",
+    "done": { "created": "모니터를 만들었습니다.", "paused": "모니터를 일시중지했습니다.", "resumed": "모니터를 다시 시작했습니다.", "deleted": "모니터를 삭제했습니다." },
     "emptyHint": "모니터를 만들면 특가 출처를 지켜보고 내 채널에 게시할 수 있습니다.",
     "intro": "모니터는 선택한 출처를 읽고 발송 한도 안에서 채널에 게시합니다. 판매는 보장되지 않습니다.",
     "usage": "모니터 {max}개 중 {used}개 사용 중",
@@ -1476,6 +1478,15 @@
     "savedMasked": "{store}: 키가 저장되었습니다({mask}). 보안을 위해 다시 표시되지 않습니다."
   },
   "Zapi": {
+    "consent": {
+      "title": "위험 고지",
+      "accepted": "동의함",
+      "body": "WhatsApp 그룹 게시에는 QR 코드 연결(Baileys)을 사용하며, 이는 <strong>WhatsApp 공식 API가 아닙니다</strong>. 모범 사례를 모두 따라도 WhatsApp이 번호를 제한하거나 차단할 수 있습니다. 홍보 전용 번호를 사용하고 <terms>이용약관</terms> 13조를 읽어 주세요.",
+      "acceptLabel": "위험을 읽었으며 동의합니다",
+      "accept": "번호 차단을 포함하여 QR 코드로 WhatsApp을 연결하는 위험을 읽었으며 동의합니다.",
+      "submit": "동의하고 계속",
+      "error": "동의를 기록하지 못했습니다"
+    },
     "loadError": "WhatsApp 연결을 불러오지 못했습니다.",
     "retry": "다시 시도",
     "planTitle": "WhatsApp 그룹 게시는 현재 요금제에 포함되어 있지 않습니다",

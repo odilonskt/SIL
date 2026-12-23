@@ -12,6 +12,8 @@
     "publishBlockedTitle": "Publishing blocked"
   },
   "Monitor": {
+    "emptyBlocked": "You cannot create a monitor right now.",
+    "done": { "created": "Monitor created.", "paused": "Monitor paused.", "resumed": "Monitor resumed.", "deleted": "Monitor deleted." },
     "emptyHint": "Create a monitor to follow offer sources and publish to your channels.",
     "intro": "The monitor reads the sources you choose and publishes to your channel, within the sending limits. Sales are not guaranteed.",
     "usage": "{used} of {max} monitors in use",
@@ -1476,6 +1478,15 @@
     "savedMasked": "{store}: key saved ({mask}). For your safety, it is not shown again."
   },
   "Zapi": {
+    "consent": {
+      "title": "Risk notice",
+      "accepted": "Accepted",
+      "body": "Publishing to WhatsApp groups uses a QR code connection (Baileys), which is <strong>not the official WhatsApp API</strong>. WhatsApp may restrict or ban the number, even if you follow every good practice. Use a number dedicated to promotion and read section 13 of the <terms>Terms of Use</terms>.",
+      "acceptLabel": "I have read and accept the risks",
+      "accept": "I have read and accept the risks of connecting WhatsApp by QR code, including the number being banned.",
+      "submit": "Accept and continue",
+      "error": "Could not record your acceptance"
+    },
     "loadError": "Could not load the WhatsApp connection.",
     "retry": "Try again",
     "planTitle": "WhatsApp groups are not in your plan",

@@ -62,10 +62,13 @@ export function CommandMenu() {
           className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11 pointer-coarse:min-w-11 sm:px-3"
         >
           {/* Ícone próprio: a lupa já é da busca de produtos, ao lado. */}
-          <Search className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+          <Search className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{t("open")}</span>
-          <kbd aria-hidden="true" className="rounded border border-border px-1.5 text-xs">
-            <span className="hidden sm:inline">Ctrl </span>K
+          <kbd
+            aria-hidden="true"
+            className="hidden rounded border border-border px-1.5 text-xs sm:inline-block"
+          >
+            Ctrl K
           </kbd>
         </button>
       </DialogTrigger>

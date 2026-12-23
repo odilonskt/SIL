@@ -597,18 +597,15 @@ export function StaffAnalyticsSkeleton({ label }: PageSkeletonProps) {
   );
 }
 
-/** Compor: campo do link, prévias por canal lado a lado. */
+/** Compor: três cartões empilhados. */
 export function ComposeSkeleton({ label }: PageSkeletonProps) {
   return (
     <SkeletonRegion label={label}>
-      <SkeletonPageHeader />
-      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full shrink-0 sm:w-32" />
-      </div>
-      <div aria-hidden="true" className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="max-w-3xl space-y-6">
+        <SkeletonPageHeader />
+        <SkeletonCard lines={3} />
         <SkeletonCard lines={5} />
-        <SkeletonCard lines={5} />
+        <SkeletonCard lines={3} />
       </div>
     </SkeletonRegion>
   );

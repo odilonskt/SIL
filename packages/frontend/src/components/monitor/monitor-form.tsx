@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -31,6 +31,7 @@ import { getApiErrorMessage } from "@/lib/errors";
 
 import { monitorApi, type MonitorLimits } from "./monitor-api";
 import {
+  applyPatch,
   DESTINATIONS,
   EMPTY_DRAFT,
   minMinutes,
@@ -57,9 +58,15 @@ export function MonitorForm({ limits, onCreated, onCancel }: MonitorFormProps) {
   const [serverError, setServerError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const connections = useLoad(listSocialConnections);
+  const [consentPending, setConsentPending] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, [step]);
 
   const set = (patch: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...patch }));
+    setDraft((current) => applyPatch(current, patch));
     setInvalid(null);
   };
 
@@ -109,7 +116,9 @@ export function MonitorForm({ limits, onCreated, onCancel }: MonitorFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">{t(`steps.${STEPS[step]}`)}</CardTitle>
+        <CardTitle ref={titleRef} tabIndex={-1} className="text-xl">
+          {t(`steps.${STEPS[step]}`)}
+        </CardTitle>
         <p className="text-sm text-muted-foreground">
           {t("step", { current: step + 1, total: STEPS.length })}
         </p>
@@ -133,7 +142,7 @@ export function MonitorForm({ limits, onCreated, onCancel }: MonitorFormProps) {
                 </p>
                 {fieldError("pages")}
               </div>
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
                 <Checkbox
                   {...field("groups")}
                   checked={draft.useGroups}
@@ -142,7 +151,11 @@ export function MonitorForm({ limits, onCreated, onCancel }: MonitorFormProps) {
                 <span>{t("useGroups")}</span>
               </label>
               {draft.useGroups && (
-                <GroupPicker selected={draft.groupIds} onChange={(groupIds) => set({ groupIds })} />
+                <GroupPicker
+                  selected={draft.groupIds}
+                  onChange={(groupIds) => set({ groupIds })}
+                  onPending={setConsentPending}
+                />
               )}
               {fieldError("groups")}
             </>
@@ -274,7 +287,7 @@ export function MonitorForm({ limits, onCreated, onCancel }: MonitorFormProps) {
                   </ul>
                 </AlertDescription>
               </Alert>
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
                 <Checkbox
                   {...field("risk")}
                   checked={draft.acceptedRisk}
@@ -293,7 +306,7 @@ export function MonitorForm({ limits, onCreated, onCancel }: MonitorFormProps) {
           )}
 
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={isSaving}>
+            <Button type="submit" disabled={isSaving || consentPending}>
               {t(step === STEPS.length - 1 ? "create" : "next")}
             </Button>
             {step > 0 && (
@@ -368,11 +381,21 @@ const toggle = <T,>(list: T[], item: T, on: boolean) =>
   on ? [...list, item] : list.filter((other) => other !== item);
 
 /** Grupos só depois do termo de risco do WhatsApp (o mesmo aceite que o backend confere). */
-function GroupPicker(props: PickerProps<string>) {
+function GroupPicker({
+  onPending,
+  ...props
+}: PickerProps<string> & { readonly onPending: (pending: boolean) => void }) {
   const t = useTranslations("Monitor.form");
   const tStates = useTranslations("States");
   const consent = useLoad(zapiApi.getConsent);
   const [accepted, setAccepted] = useState<ZapiConsent | null>(null);
+  const loaded = consent.state.status === "ready" ? consent.state.data : null;
+  const pending = !(accepted ?? loaded)?.accepted;
+
+  useEffect(() => {
+    onPending(pending);
+    return () => onPending(false);
+  }, [pending, onPending]);
 
   if (consent.state.status === "loading") {
     return <Skeleton className="h-24 w-full" />;
@@ -386,7 +409,7 @@ function GroupPicker(props: PickerProps<string>) {
   return current.accepted ? (
     <GroupList {...props} />
   ) : (
-    <ZapiConsentCard consent={current} onAccepted={setAccepted} />
+    <ZapiConsentCard consent={current} onAccepted={setAccepted} numbered={false} />
   );
 }
 
@@ -420,7 +443,7 @@ function GroupList({ selected, onChange }: PickerProps<string>) {
     <fieldset className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-border p-3">
       <legend className="text-sm font-medium">{t("groups")}</legend>
       {state.data.map((group) => (
-        <label key={group.id} className="flex items-start gap-2 text-sm">
+        <label key={group.id} className="flex min-h-11 items-center gap-2 text-sm">
           <Checkbox
             checked={selected.includes(group.id)}
             onCheckedChange={(on) => onChange(toggle(selected, group.id, on === true))}
@@ -453,7 +476,7 @@ function StorePicker({ selected, onChange }: PickerProps<Marketplace>) {
           .map((provider) => {
             const store = provider.marketplace as Marketplace;
             return (
-              <label key={store} className="flex items-center gap-2 text-sm">
+              <label key={store} className="flex min-h-11 items-center gap-2 text-sm">
                 <Checkbox
                   checked={selected.includes(store)}
                   onCheckedChange={(on) => onChange(toggle(selected, store, on === true))}

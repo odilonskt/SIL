@@ -41,6 +41,14 @@ export const EMPTY_DRAFT: Draft = {
   acceptedRisk: false,
 };
 
+/** Mudar origens ou destino muda os riscos listados: o aceite anterior não vale mais. */
+export function applyPatch(draft: Draft, patch: Partial<Draft>): Draft {
+  const changesRisk = (["useGroups", "pages", "groupIds", "destinationId"] as const).some(
+    (key) => key in patch
+  );
+  return { ...draft, ...(changesRisk && { acceptedRisk: false }), ...patch };
+}
+
 export interface DraftError {
   field:
     | "pages"

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +19,17 @@ import type { ZapiConsent } from "./zapi-types";
 interface ZapiConsentCardProps {
   consent: ZapiConsent;
   onAccepted: (consent: ZapiConsent) => void;
+  /** Mostra "1." no título, na tela em que o termo é o primeiro passo. */
+  numbered?: boolean;
 }
 
 /** Passo 1: o recurso é não oficial. Sem este aceite o backend recusa conectar e publicar. */
-export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCardProps>) {
+export function ZapiConsentCard({
+  consent,
+  onAccepted,
+  numbered = true,
+}: Readonly<ZapiConsentCardProps>) {
+  const t = useTranslations("Zapi.consent");
   const [checked, setChecked] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -33,7 +41,7 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
     try {
       onAccepted(await zapiApi.acceptConsent());
     } catch (err) {
-      setError(getApiErrorMessage(err, "Não foi possível registrar o aceite"));
+      setError(getApiErrorMessage(err, t("error")));
     } finally {
       setIsSaving(false);
     }
@@ -43,20 +51,20 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          1. Termo de risco
-          {consent.accepted && <Badge variant="secondary">Aceito</Badge>}
+          {numbered ? `1. ${t("title")}` : t("title")}
+          {consent.accepted && <Badge variant="secondary">{t("accepted")}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-muted-foreground">
-          A publicação em grupos de WhatsApp usa conexão por QR Code (Baileys), que{" "}
-          <strong>não é a API oficial do WhatsApp</strong>. O WhatsApp pode restringir ou banir o
-          número, mesmo seguindo todas as boas práticas. Use um número dedicado à divulgação e leia
-          a seção 13 dos{" "}
-          <Link href="/terms" className="underline">
-            Termos de Uso
-          </Link>
-          .
+          {t.rich("body", {
+            strong: (chunks) => <strong>{chunks}</strong>,
+            terms: (chunks) => (
+              <Link href="/terms" className="underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
         {error && (
           <Alert ref={errorRef} tabIndex={-1} variant="destructive">
@@ -69,15 +77,12 @@ export function ZapiConsentCard({ consent, onAccepted }: Readonly<ZapiConsentCar
               <Checkbox
                 checked={checked}
                 onCheckedChange={(value) => setChecked(value === true)}
-                aria-label="Li e aceito os riscos"
+                aria-label={t("acceptLabel")}
               />
-              <span>
-                Li e aceito os riscos de conectar o WhatsApp por QR Code, inclusive o de banimento
-                do número.
-              </span>
+              <span>{t("accept")}</span>
             </label>
             <Button type="button" disabled={!checked || isSaving} onClick={() => void accept()}>
-              Aceitar e continuar
+              {t("submit")}
             </Button>
           </>
         )}

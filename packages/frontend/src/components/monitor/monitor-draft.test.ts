@@ -1,5 +1,12 @@
 import type { MonitorLimits } from "./monitor-api";
-import { EMPTY_DRAFT, minMinutes, toBody, validateStep, type Draft } from "./monitor-draft";
+import {
+  applyPatch,
+  EMPTY_DRAFT,
+  minMinutes,
+  toBody,
+  validateStep,
+  type Draft,
+} from "./monitor-draft";
 
 const limits: MonitorLimits = {
   plan: { maxMonitors: 1, maxSourcesPerMonitor: 2, monitorsUsed: 0 },
@@ -41,6 +48,13 @@ describe("monitor-draft", () => {
   it("não cria sem o aceite do risco", () => {
     expect(validateStep(3, draft({}), limits)?.field).toBe("risk");
     expect(validateStep(3, draft({ acceptedRisk: true }), limits)).toBeNull();
+  });
+
+  it("desfaz o aceite do risco quando origens ou destino mudam", () => {
+    const accepted = draft({ acceptedRisk: true });
+    expect(applyPatch(accepted, { destinationId: "c2" }).acceptedRisk).toBe(false);
+    expect(applyPatch(accepted, { useGroups: true }).acceptedRisk).toBe(false);
+    expect(applyPatch(accepted, { name: "x" }).acceptedRisk).toBe(true);
   });
 
   it("monta o corpo sem os grupos quando a opção está desligada", () => {

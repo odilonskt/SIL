@@ -35,10 +35,12 @@ const reasonKey = (reason: string) => `reason.${KNOWN_REASONS.has(reason) ? reas
 /** A URL da oferta veio de terceiros: aparece como texto, nunca como link clicável. */
 const shortUrl = (url: string) => url.replace(/^https?:\/\//i, "").split(/[?#]/)[0];
 
+type Done = "paused" | "resumed" | "deleted";
+
 export function MonitorCard({
   monitor,
   onChanged,
-}: Readonly<{ monitor: Monitor; onChanged: () => void }>) {
+}: Readonly<{ monitor: Monitor; onChanged: (done: Done) => void }>) {
   const t = useTranslations("Monitor");
   const tStates = useTranslations("States");
   const tPlatform = useTranslations("Platforms");
@@ -49,12 +51,15 @@ export function MonitorCard({
   const [isConfirming, setIsConfirming] = useState(false);
   const [error, setError] = useState("");
 
-  const run = async (action: (id: string) => Promise<void>) => {
+  const run = async (action: (id: string) => Promise<void>, done: Done) => {
+    if (isPending) {
+      return;
+    }
     setIsPending(true);
     setError("");
     try {
       await action(monitor.id);
-      onChanged();
+      onChanged(done);
     } catch (err) {
       setError(getApiErrorMessage(err, t("actionError")));
     } finally {
@@ -86,9 +91,12 @@ export function MonitorCard({
             type="button"
             variant="outline"
             size="sm"
-            disabled={isPending}
+            // aria-disabled em vez de disabled: o botão não perde o foco enquanto a ação roda.
+            aria-disabled={isPending}
             aria-label={t(isActive ? "pauseNamed" : "resumeNamed", { name: monitor.name })}
-            onClick={() => void run(isActive ? monitorApi.pause : monitorApi.resume)}
+            onClick={() =>
+              void (isActive ? run(monitorApi.pause, "paused") : run(monitorApi.resume, "resumed"))
+            }
           >
             {t(isActive ? "pause" : "resume")}
           </Button>
@@ -126,7 +134,7 @@ export function MonitorCard({
         </ul>
 
         {state.status === "loading" && (
-          <SkeletonRegion>
+          <SkeletonRegion label={tStates("loading")}>
             <Skeleton className="h-24 w-full" />
           </SkeletonRegion>
         )}
@@ -163,7 +171,8 @@ export function MonitorCard({
               <p className="text-sm text-muted-foreground">{t("noOffers")}</p>
             ) : (
               <details>
-                <summary className="cursor-pointer py-1 text-sm font-medium">
+                {/* content-center, não flex: mantém o marcador do <summary>. */}
+                <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
                   {t("recentOffers", { count: state.data.recentOffers.length })}
                 </summary>
                 <ul className="mt-2 space-y-2">
@@ -191,7 +200,7 @@ export function MonitorCard({
         confirmLabel={t("deleteConfirm")}
         destructive
         isPending={isPending}
-        onConfirm={() => void run(monitorApi.remove)}
+        onConfirm={() => void run(monitorApi.remove, "deleted")}
         onCancel={() => setIsConfirming(false)}
       />
     </Card>
