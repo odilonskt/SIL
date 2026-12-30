@@ -1,0 +1,42 @@
+name: Evidência visual
+
+# Só PR que muda tela precisa de imagem (.github/scripts/pr-evidence.mjs); backend, mcp, docs e testes passam direto.
+# Workflow separado para rodar de novo, em segundos, quando o corpo ou os labels do PR mudam.
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Evidência visual
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🧪 Testes do script
+        run: node --test .github/scripts/pr-evidence.test.mjs
+
+      # Corpo e labels só entram por env: são texto controlado pelo autor do PR.
+      - name: 🖼️ PR de interface precisa de imagem e resultado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node .github/scripts/pr-evidence.mjs

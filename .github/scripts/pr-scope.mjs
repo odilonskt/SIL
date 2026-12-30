@@ -6,7 +6,7 @@ import path from 'node:path';
 
 export const AREAS = ['backend', 'frontend', 'mcp'];
 const DOCS = /(\.md$|^docs\/|^openspec\/)/;
-const TEST = /(\.(spec|test|e2e-spec|eval)\.[cm]?[jt]sx?$|(^|\/)(test|__tests__|test-utils)\/)/;
+export const TEST = /(\.(spec|test|e2e-spec|eval)\.[cm]?[jt]sx?$|(^|\/)(test|__tests__|test-utils)\/)/;
 const SOURCE = /^packages\/(backend|frontend|mcp)\/src\/.*\.[jt]sx?$/;
 const all = (value) => Object.fromEntries(AREAS.map((area) => [area, value]));
 
