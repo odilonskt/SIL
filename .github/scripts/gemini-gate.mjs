@@ -1,18 +1,16 @@
 // Portão de PR pelo Gemini (Google). Dois momentos:
-//   antes  (pull_request): revisa o diff; se achar problema, propõe correção e faz push na branch do PR.
+//   antes  (pull_request): revisa o diff; se achar problema, comenta uma sugestão de correção.
 //   depois (workflow_run, CI terminou): com o CI todo verde e o diff aprovado, aprova o PR; CI vermelho ou
-//          problema novo volta para a correção.
-// Nunca faz merge. Título, corpo, diff e log do CI são DADO: o modelo só devolve JSON e quem age é este código.
-// Correção = lista de trocas exatas de texto, aplicadas só em arquivos permitidos, no máximo MAX_ATTEMPTS vezes.
+//          problema novo ganha sugestão.
+// Nunca faz merge nem push. Título, corpo, diff e log do CI são DADO: o modelo só devolve JSON e quem age é este código.
+// Sugestão = lista de trocas exatas de texto, só em arquivos permitidos; uma pessoa decide se aplica.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const { GEMINI_API_KEY, GH_TOKEN, REPO, PR, MODE, HEAD_SHA } = process.env;
 const MODEL = process.env.GEMINI_REVIEW_MODEL || 'gemini-3.5-flash-lite';
-const MAX_ATTEMPTS = 2;
 const MARKER = '<!-- gemini-gate -->';
-const TRAILER = '[gemini-gate]';
 const MAX_DIFF = 120_000;
 const MAX_LOG = 15_000;
 const MAX_FILE = 30_000;
@@ -278,13 +276,15 @@ const fmt = (r) =>
     )
     .join('\n');
 
-async function proposeAndPush(review, logs, baseRef) {
-  const log = sh('git', ['log', '--format=%s', `origin/${baseRef}..HEAD`]);
-  const attempts = log.split(TRAILER).length - 1;
-  if (attempts >= MAX_ATTEMPTS) {
-    return `Limite de ${MAX_ATTEMPTS} correções automáticas atingido: segue para revisão humana.`;
-  }
+// Cerca maior que qualquer crase do trecho: o texto do modelo não fecha o bloco do comentário.
+export function fence(text) {
+  const longest = Math.max(2, ...[...String(text).matchAll(/`+/g)].map((m) => m[0].length));
+  const ticks = '`'.repeat(longest + 1);
+  return `${ticks}\n${text}\n${ticks}`;
+}
 
+// Nada é gravado nem enviado à branch: quem aplica a sugestão é uma pessoa (ADR 0001).
+async function proposeFix(review, logs) {
   const files = [...new Set(review.achados.map((a) => a.arquivo).filter(pathAllowed))].slice(
     0,
     MAX_EDIT_FILES
@@ -311,17 +311,10 @@ async function proposeAndPush(review, logs, baseRef) {
   } catch (err) {
     return `Correção proposta não pôde ser aplicada (${err.message}): segue para revisão humana.`;
   }
-  for (const [f, t] of touched) writeFileSync(f, t);
-  sh('git', ['config', 'user.name', 'gemini-gate']);
-  sh('git', ['config', 'user.email', 'gemini-gate@users.noreply.github.com']);
-  sh('git', ['add', ...touched.keys()]);
-  sh('git', [
-    'commit',
-    '-m',
-    `fix: correção automática do gemini ${TRAILER}\n\n${fix.resumo.slice(0, 500)}`,
-  ]);
-  sh('git', ['push']);
-  return `Correção automática enviada (${touched.size} arquivo(s)): ${fix.resumo}`;
+  const suggestions = fix.edicoes
+    .map((e) => `\`${e.arquivo}\`\n\nTrocar:\n${fence(e.buscar)}\nPor:\n${fence(e.substituir)}`)
+    .join('\n\n');
+  return `**Sugestão de correção (não aplicada; revise antes de usar):** ${fix.resumo}\n\n${suggestions}`;
 }
 
 async function main() {
@@ -394,13 +387,12 @@ async function main() {
       problema: `check ${r.name} falhou`,
       correcao: 'ver log',
     }));
-    note = `CI vermelho em: ${ci.failed.map((r) => r.name).join(', ')}. ${await proposeAndPush(
+    note = `CI vermelho em: ${ci.failed.map((r) => r.name).join(', ')}. ${await proposeFix(
       { ...review, achados: achadosDoLog(logs, achados) },
-      logs,
-      view.baseRefName
+      logs
     )}`;
   } else {
-    note = await proposeAndPush(review, logs, view.baseRefName);
+    note = await proposeFix(review, logs);
   }
   upsertComment(
     `${fmt(review)}\n\n${fmtRules(rules)}**Momento:** ${MODE}. **CI:** ${
