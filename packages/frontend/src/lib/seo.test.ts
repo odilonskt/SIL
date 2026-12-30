@@ -29,7 +29,7 @@ describe("seo", () => {
   it("nenhuma página pública está na lista de noindex", () => {
     for (const path of PUBLIC_STATIC_PATHS) {
       const blocked = (NOINDEX_PREFIXES as readonly string[]).some(
-        (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+        (prefix) => path === prefix || path.startsWith(`${prefix}/`)
       );
       expect(blocked).toBe(false);
     }

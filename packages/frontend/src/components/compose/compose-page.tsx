@@ -169,7 +169,8 @@ export function ComposePage() {
     if (code === 404) {
       return { message: t("errors.notFound"), plans: false };
     }
-    if (code === 400 || code === 403) {
+    // 501: loja sem prévia (ex.: Amazon); a API diz o motivo, "tente novamente" não resolveria.
+    if (code === 400 || code === 403 || code === 501) {
       return { message: getApiErrorMessage(error, t("errors.generic")), plans: code === 403 };
     }
     if (code === 422) {

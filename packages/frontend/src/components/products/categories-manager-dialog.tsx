@@ -36,7 +36,7 @@ export function CategoriesManagerDialog({
   open,
   onOpenChange,
   onChanged,
-}: CategoriesManagerDialogProps) {
+}: Readonly<CategoriesManagerDialogProps>) {
   const [categories, setCategories] = useState<CategoryWithCount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");

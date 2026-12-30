@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pathAllowed, applyEdit, withRetry, regrasRelevantes } from './gemini-gate.mjs';
+import { pathAllowed, applyEdit, withRetry, regrasRelevantes, fence } from './gemini-gate.mjs';
+
+test('fence usa cerca maior que as crases do trecho', () => {
+  assert.equal(fence('a'), '```\na\n```');
+  assert.equal(fence('x ```` y'), '`````\nx ```` y\n`````');
+});
 
 test('pathAllowed aceita código do produto e recusa o resto', () => {
   assert.equal(pathAllowed('packages/backend/src/app.ts'), true);

@@ -29,7 +29,9 @@ export async function FaqSection() {
       <div className="mx-auto max-w-3xl px-gutter">
         <BlurFade inView>
           <div className="mb-8 text-center">
-            <h2 id="faq-heading" className="text-balance text-3xl font-semibold tracking-tight">{t("heading")}</h2>
+            <h2 id="faq-heading" className="text-balance text-3xl font-semibold tracking-tight">
+              {t("heading")}
+            </h2>
             <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
               {t("subheading")}
             </p>

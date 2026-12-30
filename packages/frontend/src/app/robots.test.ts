@@ -10,7 +10,7 @@ describe("robots", () => {
     };
     expect(rule.allow).toBe("/");
     expect(rule.disallow).toEqual(
-      expect.arrayContaining(["/api/", "/dashboard", "/login", "/admin"]),
+      expect.arrayContaining(["/api/", "/dashboard", "/login", "/admin"])
     );
     expect(result.sitemap).toBe("https://exemplo.com.br/sitemap.xml");
   });

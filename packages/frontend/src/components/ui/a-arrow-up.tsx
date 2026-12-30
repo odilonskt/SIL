@@ -1,9 +1,8 @@
 "use client";
 
-import type { Variants } from "motion/react";
-import { motion, useAnimation } from "motion/react";
-import type { HTMLAttributes } from "react";
-import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useRef, type HTMLAttributes } from "react";
+
+import { motion, useAnimation, type Variants } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
@@ -53,7 +52,7 @@ const AArrowUpIcon = forwardRef<AArrowUpIconHandle, AArrowUpIconProps>(
         if (isControlledRef.current) {
           onMouseEnter?.(e);
         } else {
-          controls.start("animate");
+          controls.start("animate").catch(() => undefined);
         }
       },
       [controls, onMouseEnter]
@@ -64,7 +63,7 @@ const AArrowUpIcon = forwardRef<AArrowUpIconHandle, AArrowUpIconProps>(
         if (isControlledRef.current) {
           onMouseLeave?.(e);
         } else {
-          controls.start("normal");
+          controls.start("normal").catch(() => undefined);
         }
       },
       [controls, onMouseLeave]
@@ -88,27 +87,11 @@ const AArrowUpIcon = forwardRef<AArrowUpIconHandle, AArrowUpIconProps>(
           width={size}
           xmlns="http://www.w3.org/2000/svg"
         >
-          <motion.path
-            animate={controls}
-            d="M3.5 13h6"
-            variants={LETTER_VARIANTS}
-          />
-          <motion.path
-            animate={controls}
-            d="m2 16 4.5-9 4.5 9"
-            variants={LETTER_VARIANTS}
-          />
+          <motion.path animate={controls} d="M3.5 13h6" variants={LETTER_VARIANTS} />
+          <motion.path animate={controls} d="m2 16 4.5-9 4.5 9" variants={LETTER_VARIANTS} />
 
-          <motion.path
-            animate={controls}
-            d="M18 16V7"
-            variants={ARROW_VARIANTS}
-          />
-          <motion.path
-            animate={controls}
-            d="m14 11 4-4 4 4"
-            variants={ARROW_VARIANTS}
-          />
+          <motion.path animate={controls} d="M18 16V7" variants={ARROW_VARIANTS} />
+          <motion.path animate={controls} d="m14 11 4-4 4 4" variants={ARROW_VARIANTS} />
         </svg>
       </div>
     );

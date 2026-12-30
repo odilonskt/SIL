@@ -75,7 +75,9 @@ describe("FAQ: 10 perguntas e WhatsApp sem promessa falsa", () => {
 
   it.each(LOCALES)("%s: resposta de canais não promete grupos de WhatsApp", (l) => {
     const text = read(l).FAQ.channels as { answer: string };
-    expect(text.answer).not.toMatch(/(?:publicamos|we publish|publicamos)\s+(?:em|in|en)\s+grupos?/i);
+    expect(text.answer).not.toMatch(
+      /(?:publicamos|we publish|publicamos)\s+(?:em|in|en)\s+grupos?/i
+    );
   });
 });
 

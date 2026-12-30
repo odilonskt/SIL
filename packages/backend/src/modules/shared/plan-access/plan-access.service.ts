@@ -126,13 +126,15 @@ export interface MonthlyUsage {
   resetsAt: Date;
 }
 
-export interface ChatMessageTicket {
+export interface QuotaTicket {
   /** Devolve a reserva à cota (idempotente). */
   refund: () => Promise<void>;
 }
 
 interface UsageCounter {
   count(args: { where: { userId: string; createdAt: { gte: Date; lt?: Date } } }): Promise<number>;
+  create(args: { data: { userId: string }; select: { id: true } }): Promise<{ id: string }>;
+  deleteMany(args: { where: { id: string; userId: string } }): Promise<unknown>;
 }
 
 function monthlyUsageDelegate(
@@ -847,26 +849,33 @@ export class PlanAccessService {
    * Devolve um ticket: `refund()` apaga a reserva (idempotente) se a mensagem for recusada ou falhar.
    * Lança 403 `CHAT_MONTHLY_QUOTA` quando o teto foi atingido.
    */
-  async reserveChatMessage(userId: string): Promise<ChatMessageTicket> {
+  async reserveChatMessage(userId: string): Promise<QuotaTicket> {
+    return this.reserveMonthly('chat', userId);
+  }
+
+  /**
+   * Cota mensal de sugestões de IA do canvas (`Plan.maxCanvasAiSuggestionsPerMonth`; BR-CANV-012): reserva ANTES do
+   * modelo, para a chamada não segurar conexão do banco; `refund()` se nenhuma variação sair. 403 `CANVAS_AI_QUOTA`.
+   */
+  async reserveCanvasAiSuggestion(userId: string): Promise<QuotaTicket> {
+    return this.reserveMonthly('canvas-ai', userId);
+  }
+
+  // shortcut: se o processo cair entre a reserva e o estorno, o uso fica contado; se incomodar, expirar reservas.
+  private async reserveMonthly(kind: MonthlyQuotaKind, userId: string): Promise<QuotaTicket> {
     const id = await this.prisma.$transaction(async (tx) => {
-      await this.assertMonthlyQuota('chat', userId, tx);
-      return (await tx.chatUsage.create({ data: { userId }, select: { id: true } })).id;
+      await this.assertMonthlyQuota(kind, userId, tx);
+      const row = await monthlyUsageDelegate(tx, kind).create({
+        data: { userId },
+        select: { id: true },
+      });
+      return row.id;
     });
     return {
       refund: async () => {
-        await this.prisma.chatUsage.deleteMany({ where: { id, userId } });
+        await monthlyUsageDelegate(this.prisma, kind).deleteMany({ where: { id, userId } });
       },
     };
-  }
-
-  /** Cota mensal de sugestões de IA do canvas (`Plan.maxCanvasAiSuggestionsPerMonth`; BR-CANV-012). Chamar antes do modelo. */
-  async assertCanSuggestCanvasAi(userId: string, db: MonthlyQuotaClient): Promise<void> {
-    await this.assertMonthlyQuota('canvas-ai', userId, db);
-  }
-
-  /** Grava 1 sugestão de IA do canvas usada: chamar só quando o modelo respondeu com sucesso. */
-  async recordCanvasAiSuggestion(userId: string, db: MonthlyQuotaClient): Promise<void> {
-    await db.canvasAiSuggestionUsage.create({ data: { userId } });
   }
 
   /** Leitura para a UI: uso do mês, teto (nulo = ilimitado) e quando renova. Não decide nada. */

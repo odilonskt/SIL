@@ -140,18 +140,18 @@ o carrega (sem `.mcp.json`). Testes: `node --test "tools/dev-mcp/*.test.mjs"`. R
 
 | Workflow | Roda quando | O que faz hoje |
 |---|---|---|
-| `pr-validation.yml` | PR para `main`/`develop`, push em `develop` | Portão único, jobs em paralelo com cache do yarn: `Commits semânticos`, `Lint` (backend `lint:check` bloqueia; frontend consultivo), `Type Check` (backend, frontend, mcp), `Testes` (cobertura + mcp), `Build` (+ `prisma validate`). `Validação de PR` agrega os bloqueantes. Consultivos: `yarn audit` e dependency review |
+| `pr-validation.yml` | PR para `main`/`develop`, push em `develop` | Portão único, jobs em paralelo com cache do yarn, só nas áreas tocadas (`Escopo do PR`: backend, frontend, mcp; raiz, lockfile ou CI rodam tudo; só documentação não roda lint, teste nem build). `Regras do tipo de tarefa` (PR para `develop`): `feat`/`fix` com código pedem teste (label `sem-teste` libera), `docs` e `test` não saem do próprio escopo, `ci` não muda código de pacote. `Evidência visual` (workflow próprio, `pr-evidence.yml`): só PR que muda tela pede imagem no corpo; backend, mcp, docs e testes passam sem (label `sem-captura` libera o resto). Jobs: `Commits semânticos`, `Lint` (backend `lint:check` e frontend bloqueiam), `Type Check` (backend, frontend, mcp), `Testes` (cobertura + mcp), `Build` (+ `prisma validate`). `Validação de PR` agrega os bloqueantes. Consultivos: `yarn audit` e dependency review |
 | `backend.yml` | mudou `packages/backend/**`, `nx.json` | só o extra: testes e2e com Postgres |
 | `frontend.yml` | mudou `packages/frontend/**`, `nx.json` | só o extra: Lighthouse (consultivo) |
 | `codeql.yml` | PR, push em `main`, semanal | CodeQL `javascript-typescript` | Só roda com a variável de repositório `CODEQL_ENABLED=true` (exige Code scanning ativo; em repo privado é o GitHub Code Security, pago).
 | `backend-deploy.yml` | idem | type-check, lint, `test:cov`; build da imagem Docker; notificação |
-| `ai-gemini-gate.yml` | PR (antes do CI) e fim do CI (depois) | O Gemini (Google) revisa o diff, corrige com push na branch do PR (até 2 vezes) e aprova com o CI verde; nunca faz merge. Segredos `GEMINI_API_KEY` e, opcional, `GATE_PUSH_TOKEN`. Script em `.github/scripts/gemini-gate.mjs` |
+| `ai-gemini-gate.yml` | PR (antes do CI) e fim do CI (depois) | O Gemini (Google) revisa o diff, comenta a correção sugerida (uma pessoa aplica) e aprova com o CI verde; nunca dá push nem faz merge ([ADR 0001](adr/0001-portao-gemini-sem-push.md)). Segredos `GEMINI_API_KEY` e, opcional, `GATE_PUSH_TOKEN`. Script em `.github/scripts/gemini-gate.mjs` |
 | `automerge.yml` | label `automerge` em PR para `develop`; fim do CI e do portão Gemini | Squash automático só quando todos os checks estão verdes e o portão Gemini aprovou o commit atual; nunca em `main`. Regras em `.github/scripts/automerge.mjs` |
 | `continuous-tests.yml` | agendado e manual | testes e cobertura de backend e frontend, matriz de versões do Node |
 
 ### Lacunas conhecidas (pauta do `devops`)
 
-- ESLint do frontend tem 55 erros hoje (consultivo em `pr-validation.yml`); `yarn audit` acusa vulnerabilidades high;
+- `yarn audit` acusa vulnerabilidades high;
   `format:check` na raiz reprova 637 arquivos (não é porta). Zerar cada dívida e promover o job a bloqueante.
 - `backend-deploy.yml` roda `yarn lint`, que no backend usa `--fix`; trocar por `lint:check`.
 - `continuous-tests.yml` usa `bun install`; `backend-deploy.yml` repete o build do backend.

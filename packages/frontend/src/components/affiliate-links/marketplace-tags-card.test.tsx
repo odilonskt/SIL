@@ -42,7 +42,8 @@ describe("MarketplaceTagsCard", () => {
     fireEvent.change(screen.getByLabelText("ID de afiliado"), { target: { value: "meu-id" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    expect(JSON.parse(put.mock.calls[0][1].affiliateTag)).toEqual({
+    const [, body] = put.mock.calls[0] as [string, { affiliateTag: string }];
+    expect(JSON.parse(body.affiliateTag)).toEqual({
       tag: "meu-id",
       clientId: "",
       clientSecret: "",
