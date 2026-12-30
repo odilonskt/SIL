@@ -16,7 +16,7 @@ function plural(message: string, values?: Record<string, unknown>): string {
   }
   const n = Number(values?.[m[1]]);
   const branches = Object.fromEntries(
-    [...m[2].matchAll(/(\w+) \{([^}]*)\}/g)].map((b) => [b[1], b[2]])
+    [...m[2].matchAll(/\b(\w+) \{([^}]*)\}/g)].map((b) => [b[1], b[2]])
   );
   const form = new Intl.PluralRules("pt").select(n);
   return (branches[form] ?? branches.other).replace("#", String(n));

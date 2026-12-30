@@ -31,7 +31,9 @@ function parseOklch(oklch: string): number[] {
 // Cor em hex (#rrggbb, formato do design system) -> sRGB linear.
 function hexToLinear(hex: string): number[] {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) throw new Error(`cor inválida: ${hex}`);
+  if (!m) {
+    throw new Error(`cor inválida: ${hex}`);
+  }
   return [0, 2, 4].map((i) => {
     const v = parseInt(m[1].slice(i, i + 2), 16) / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -40,7 +42,9 @@ function hexToLinear(hex: string): number[] {
 
 // Matiz OKLCH em graus, para cor em hex ou oklch().
 function hue(color: string): number {
-  if (!color.startsWith("#")) return parseOklch(color)[2];
+  if (!color.startsWith("#")) {
+    return parseOklch(color)[2];
+  }
   const [r, g, b] = hexToLinear(color);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -53,8 +57,8 @@ function hue(color: string): number {
 // Cor (hex ou OKLCH) -> sRGB linear (clamped ao gamut) -> luminância relativa WCAG.
 function luminance(color: string): number {
   if (color.startsWith("#")) {
-    const [r, g, b] = hexToLinear(color);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const [r, g, blue] = hexToLinear(color);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue;
   }
   const [L, C, deg] = parseOklch(color);
   const h = (deg * Math.PI) / 180;

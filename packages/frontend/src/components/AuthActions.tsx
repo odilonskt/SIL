@@ -7,7 +7,7 @@ type AuthActionsProps = {
   avatarUrl?: string;
 };
 
-export function AuthActions({ isAuthenticated, avatarUrl }: AuthActionsProps) {
+export function AuthActions({ isAuthenticated, avatarUrl }: Readonly<AuthActionsProps>) {
   if (!isAuthenticated) {
     return (
       <div className="flex gap-2">

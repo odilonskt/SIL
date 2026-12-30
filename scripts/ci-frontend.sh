@@ -10,8 +10,6 @@
 # Variaveis (todas opcionais):
 #   LINT_SCOPE     changed | all. Padrao: all com CI=true, senao changed (arquivos do frontend que mudaram contra
 #                  BASE_REF, mais o que esta sem commit). O ESLint do frontend inteiro leva ~7 min e ~2 GB de RAM.
-#   LINT_STRICT    1 faz o lint "all" reprovar. Padrao 0: o frontend ainda tem ~113 erros de ESLint antigos
-#                  (consultivo, como em pr-validation.yml). No modo "changed" os erros sempre reprovam.
 #   BASE_REF       base do "changed". Padrao origin/develop.
 #   JEST_WORKERS   workers do jest. Padrao 2 com CI=true, senao 1 (a maquina local nao pode travar).
 #   NEXT_PUBLIC_API_URL  embutida no bundle. Padrao https://api.example.com: aqui so se valida o build, quem
@@ -31,7 +29,6 @@ cd "$(dirname "$0")/.."
 
 IN_CI="${CI:-}"
 LINT_SCOPE="${LINT_SCOPE:-$([[ -n "$IN_CI" ]] && echo all || echo changed)}"
-LINT_STRICT="${LINT_STRICT:-0}"
 BASE_REF="${BASE_REF:-origin/develop}"
 JEST_WORKERS="${JEST_WORKERS:-$([[ -n "$IN_CI" ]] && echo 2 || echo 1)}"
 export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://api.example.com}"
@@ -54,12 +51,10 @@ stage_lint() {
   step "lint ($LINT_SCOPE)"
   if [[ "$LINT_SCOPE" == all ]]; then
     if [[ $DRY -eq 1 ]]; then
-      echo "[dry-run] yarn --cwd $FE lint --quiet   (reprova so com LINT_STRICT=1; ~7 min e ~2 GB de RAM)"
+      echo "[dry-run] yarn --cwd $FE lint --quiet   (~7 min e ~2 GB de RAM)"
       return
     fi
-    if yarn --cwd "$FE" lint --quiet; then return; fi
-    if [[ "$LINT_STRICT" == 1 ]]; then echo "ERRO: lint com erros e LINT_STRICT=1" >&2; return 1; fi
-    echo "AVISO: o lint do frontend tem erros antigos (consultivo); use LINT_STRICT=1 para reprovar" >&2
+    yarn --cwd "$FE" lint --quiet
     return
   fi
   local files

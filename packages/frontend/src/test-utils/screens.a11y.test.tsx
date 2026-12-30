@@ -1,6 +1,4 @@
-import type { ReactElement } from "react";
-
-import { Fragment } from "react";
+import { Fragment, type ReactElement } from "react";
 
 import { waitFor } from "@testing-library/react";
 import { createTranslator } from "use-intl/core";

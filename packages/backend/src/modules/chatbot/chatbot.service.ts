@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { hashRecipient } from '../shared/mail/pii/hash-recipient';
 import { ChatAgent, type ChatTurn } from './agent/chat-agent';
 import type { ChatRunSummary } from './agent/chat-ports';
 import { resolveChatRunLimits } from './agent/chat-run-limits';
@@ -192,7 +193,7 @@ export class ChatbotService {
         });
       } catch (error) {
         this.logger.warn(
-          `chat_persist_failed promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} userId=${userId} conversationId=${conversationId} reason=${error instanceof Error ? error.name : typeof error}`,
+          `chat_persist_failed promptVersion=${CHAT_SYSTEM_PROMPT_VERSION} user=${hashRecipient(userId)} conversationId=${conversationId} reason=${error instanceof Error ? error.name : typeof error}`,
         );
       }
     };

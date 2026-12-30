@@ -124,7 +124,9 @@ describe("AnalyticsProvider / useAnalytics", () => {
       return [
         v,
         (a: unknown) => {
-          if (after) late.push(a);
+          if (after) {
+            late.push(a);
+          }
           set(a);
         },
       ];

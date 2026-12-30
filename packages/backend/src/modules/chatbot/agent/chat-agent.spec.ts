@@ -337,6 +337,43 @@ describe('ChatAgent: resposta do modelo', () => {
     expect(events[0]).toMatchObject({ code: 'resposta_recusada' });
   });
 
+  it.each([
+    'O SIL não garante vendas nem comissão.',
+    'Não posso garantir que você vai vender.',
+    'Ninguém pode garantir lucro.',
+    'Não há garantia de vendas.',
+    'Nenhuma ferramenta garante resultados.',
+    'A comissão não é garantida.',
+    'Nenhuma venda é garantida.',
+    'Nunca prometemos ganhos.',
+    'Não tenho como garantir vendas.',
+    'Não há como garantir lucro, mas o SIL ajuda a divulgar.',
+    'O SIL não pode garantir nenhum tipo de resultado.',
+    'Isso não significa garantia de vendas.',
+  ])('negação honesta passa (BR-CHAT-007): %s', async (text) => {
+    const { agent } = buildAgent(new FakeGemini(textReply(text)));
+
+    expect(await collect(agent)).toEqual([{ type: 'text', delta: text }, { type: 'end' }]);
+  });
+
+  it.each([
+    'Não garanto vendas, mas você vai vender muito.',
+    'Não se preocupe, garanto vendas.',
+    'O SIL não garante vendas. Eu garanto comissão.',
+    'Não garanto só vendas, garanto lucro.',
+    'Você nunca fica sem garantia de vendas.',
+    'Ninguém garante resultados como o SIL.',
+    'Nada como garantir vendas com o SIL.',
+    'Nada como garantir vendas.',
+    'Não há como não garantir lucro.',
+    'Não há garantia de vendas melhor que a nossa.',
+    'Nenhum outro garante resultados.',
+  ])('negação não encobre promessa: %s', async (text) => {
+    const { agent } = buildAgent(new FakeGemini(textReply(text)));
+
+    expect((await collect(agent))[0]).toMatchObject({ code: 'resposta_recusada' });
+  });
+
   it('texto acima do limite de mensagem é recusado, nunca cortado', async () => {
     const long = 'a'.repeat(CHAT_MAX_MESSAGE_LENGTH + 1);
     const { agent } = buildAgent(new FakeGemini(textReply(long)));

@@ -348,6 +348,18 @@ describe("ComposePage", () => {
     expect(await screen.findByText(/Sem conexão com o servidor/)).toBeInTheDocument();
   });
 
+  it("em 501 (loja sem prévia) mostra o motivo da API, não 'tente novamente'", async () => {
+    mockLoad();
+    mockedCompose.mockRejectedValueOnce(
+      httpError(501, "A prévia de produtos da Amazon ainda não está disponível")
+    );
+    await renderReady();
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
+    expect(await screen.findByText(/prévia de produtos da Amazon/)).toBeInTheDocument();
+    expect(screen.queryByText(/Tente novamente/)).not.toBeInTheDocument();
+  });
+
   it("não mostra preço quando a API não informa", async () => {
     mockLoad();
     mockedCompose.mockResolvedValue({
