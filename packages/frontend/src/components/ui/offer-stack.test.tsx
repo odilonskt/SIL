@@ -69,11 +69,17 @@ describe("OfferStack", () => {
   it("cicla sozinho a cada 4,5 s por todas as ofertas", () => {
     const { container } = stack();
     expect(front(container)).toHaveTextContent("card a");
-    act(() => void jest.advanceTimersByTime(4500));
+    act(() => {
+      jest.advanceTimersByTime(4500);
+    });
     expect(front(container)).toHaveTextContent("card b");
-    act(() => void jest.advanceTimersByTime(4500));
+    act(() => {
+      jest.advanceTimersByTime(4500);
+    });
     expect(front(container)).toHaveTextContent("card c");
-    act(() => void jest.advanceTimersByTime(4500));
+    act(() => {
+      jest.advanceTimersByTime(4500);
+    });
     expect(front(container)).toHaveTextContent("card a");
   });
 
@@ -83,10 +89,14 @@ describe("OfferStack", () => {
     expect(btn).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(btn);
     expect(btn).toHaveAttribute("aria-pressed", "true");
-    act(() => void jest.advanceTimersByTime(20000));
+    act(() => {
+      jest.advanceTimersByTime(20000);
+    });
     expect(front(container)).toHaveTextContent("card a");
     fireEvent.click(btn);
-    act(() => void jest.advanceTimersByTime(4500));
+    act(() => {
+      jest.advanceTimersByTime(4500);
+    });
     expect(front(container)).toHaveTextContent("card b");
   });
 
@@ -94,14 +104,22 @@ describe("OfferStack", () => {
     const { container } = stack();
     const region = screen.getByRole("region", { name: "Ofertas" });
     fireEvent.mouseEnter(region);
-    act(() => void jest.advanceTimersByTime(9000));
+    act(() => {
+      jest.advanceTimersByTime(9000);
+    });
     expect(front(container)).toHaveTextContent("card a");
     fireEvent.mouseLeave(region);
     fireEvent.focus(screen.getByRole("button", { name: "Anterior" }));
-    act(() => void jest.advanceTimersByTime(9000));
+    act(() => {
+      jest.advanceTimersByTime(9000);
+    });
     expect(front(container)).toHaveTextContent("card a");
-    fireEvent.blur(screen.getByRole("button", { name: "Anterior" }), { relatedTarget: document.body });
-    act(() => void jest.advanceTimersByTime(4500));
+    fireEvent.blur(screen.getByRole("button", { name: "Anterior" }), {
+      relatedTarget: document.body,
+    });
+    act(() => {
+      jest.advanceTimersByTime(4500);
+    });
     expect(front(container)).toHaveTextContent("card b");
   });
 
@@ -117,7 +135,9 @@ describe("OfferStack", () => {
   it("com movimento reduzido não avança sozinha, não anima e esconde a pausa", () => {
     (useMotionPreferences as jest.Mock).mockReturnValue({ prefersReducedMotion: true });
     const { container } = stack();
-    act(() => void jest.advanceTimersByTime(20000));
+    act(() => {
+      jest.advanceTimersByTime(20000);
+    });
     expect(front(container)).toHaveTextContent("card a");
     expect(lis(container)[0].style.transition).toBe("none");
     expect(screen.queryByRole("button", { name: "Pausar movimento" })).toBeNull();

@@ -7,7 +7,11 @@ function setup(reduce: boolean) {
   const scrollBy = jest.fn();
   Element.prototype.scrollBy = scrollBy;
   render(
-    <ScrollCarousel label="Lista" prevLabel="Ver ofertas anteriores" nextLabel="Ver próximas ofertas">
+    <ScrollCarousel
+      label="Lista"
+      prevLabel="Ver ofertas anteriores"
+      nextLabel="Ver próximas ofertas"
+    >
       <li>a</li>
     </ScrollCarousel>
   );

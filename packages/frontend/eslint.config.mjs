@@ -236,6 +236,8 @@ const eslintConfig = [
         files: ['*.test.tsx', '*.test.ts', '*.spec.tsx', '*.spec.ts'],
         rules: {
           '@typescript-eslint/no-explicit-any': 'off',
+          // `expect(api.get).toHaveBeenCalled()` é falso positivo com mock do Jest.
+          '@typescript-eslint/unbound-method': 'off',
           'no-console': 'off',
           // Crashes (TypeError) on some TS import patterns in this
           // eslint-plugin-sonarjs version; disable rather than let it take
@@ -318,6 +320,9 @@ const eslintConfig = [
       // so type-aware rules can't run on them.
       'eslint.config.mjs',
       'jest.config.js',
+      // JS fora do programa do tsconfig (entrada do Worker e script de auditoria).
+      'worker.js',
+      'scripts/a11y-audit.js',
       'postcss.config.mjs',
     ],
   },

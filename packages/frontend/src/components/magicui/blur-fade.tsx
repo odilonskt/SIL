@@ -34,7 +34,7 @@ export function BlurFade({
   inViewMargin = "-50px",
   blur = "6px",
   ...props
-}: BlurFadeProps) {
+}: Readonly<BlurFadeProps>) {
   const { prefersReducedMotion } = useMotionPreferences();
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, margin: inViewMargin });

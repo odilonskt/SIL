@@ -1,5 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { sanitizeForPrompt } from '../content/utils/ai-prompt-sanitizer';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -9,7 +8,6 @@ import { parseCanvasDocument } from './canvas-document.validator';
 import {
   CANVAS_AI_MAX_ATTEMPTS_PER_VARIATION,
   CANVAS_AI_MAX_LAYERS,
-  canvasAiTransactionTimeoutMs,
   CANVAS_AI_NO_VALID_VARIATION_MESSAGE,
   CANVAS_AI_PRODUCT_DESCRIPTION_MAX_CHARS,
   CANVAS_AI_PRODUCT_NAME_MAX_CHARS,
@@ -29,11 +27,12 @@ import { buildDocumentFromAiOutput } from './utils/canvas-ai-layers';
  */
 @Injectable()
 export class CanvasAiService {
+  private readonly logger = new Logger(CanvasAiService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
     private readonly provider: CanvasAiProvider,
-    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async suggest(userId: string, dto: SuggestCanvasDto): Promise<CanvasSuggestionResponse> {
@@ -47,34 +46,29 @@ export class CanvasAiService {
     const system = this.systemPrompt(dto.format);
     const user = this.userPrompt(product);
 
-    // Cota própria (BR-CANV-012): assert antes do modelo e record só com resultado, na MESMA transação, porque o lock
-    // advisory do PlanAccessService só vale dentro dela (fora, duas requisições com uma vaga passariam). A transação
-    // fica aberta durante a chamada ao modelo, por isso o timeout próprio e o limite por minuto da rota.
-    return this.prisma.$transaction(
-      async (tx) => {
-        await this.planAccess.assertCanSuggestCanvasAi(userId, tx);
-
-        const variations: CanvasSuggestionResponse['variations'] = [];
-        let failure: unknown = null;
-        for (let i = 0; i < dto.variations; i++) {
-          try {
-            const document = await this.oneVariation(dto.format, system, user);
-            if (document) variations.push({ document });
-          } catch (err) {
-            // O provedor caiu no meio: o que já foi gerado não se perde.
-            failure = err;
-            break;
-          }
+    // Cota própria (BR-CANV-012): reserva atômica ANTES do modelo (transação curta) e estorno se nada sair. Um pedido
+    // consome uma sugestão, qualquer que seja o número de variações devolvidas.
+    const ticket = await this.planAccess.reserveCanvasAiSuggestion(userId);
+    try {
+      const variations: CanvasSuggestionResponse['variations'] = [];
+      for (let i = 0; i < dto.variations; i++) {
+        try {
+          const document = await this.oneVariation(dto.format, system, user);
+          if (document) variations.push({ document });
+        } catch (err) {
+          // O provedor caiu no meio: o que já foi gerado não se perde.
+          if (variations.length === 0) throw err;
+          break;
         }
-        if (variations.length === 0 && failure) throw failure;
-        if (variations.length === 0)
-          throw new BadRequestException(CANVAS_AI_NO_VALID_VARIATION_MESSAGE);
-        // Uma sugestão consumida por pedido bem-sucedido, qualquer que seja o número de variações devolvidas.
-        await this.planAccess.recordCanvasAiSuggestion(userId, tx);
-        return { variations };
-      },
-      { timeout: canvasAiTransactionTimeoutMs(this.config?.get<number>('AI_TIMEOUT_MS') ?? 20000) },
-    );
+      }
+      if (variations.length === 0)
+        throw new BadRequestException(CANVAS_AI_NO_VALID_VARIATION_MESSAGE);
+      return { variations };
+    } catch (err) {
+      // Falha no estorno não pode esconder o erro original.
+      await ticket.refund().catch(() => this.logger.warn('canvas_ai_refund_failed'));
+      throw err;
+    }
   }
 
   /** Uma variação: até `CANVAS_AI_MAX_ATTEMPTS_PER_VARIATION` chamadas. Devolve `null`, nunca o documento inválido, se acabarem. */

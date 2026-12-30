@@ -73,11 +73,7 @@ export function IntegrationFlowDiagram({ caption }: Readonly<{ caption?: string 
           </Node>
         </div>
 
-        <Node
-          ref={hubRef}
-          label="SIL"
-          className="h-16 w-16 border-primary/30 bg-primary/10"
-        >
+        <Node ref={hubRef} label="SIL" className="h-16 w-16 border-primary/30 bg-primary/10">
           <BrandLogo variant="icon" iconClassName="h-7 w-7" />
         </Node>
 

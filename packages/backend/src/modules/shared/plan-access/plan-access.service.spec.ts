@@ -740,13 +740,30 @@ describe('PlanAccessService', () => {
       });
     });
 
-    it('sugestão de IA do canvas usa o próprio code e grava em canvasAiSuggestionUsage', async () => {
+    it('sugestão de IA do canvas usa o próprio code e não grava sem vaga', async () => {
       const d = makeDb({ limit: 0 });
-      await expect(service.assertCanSuggestCanvasAi('user-1', asClient(d))).rejects.toMatchObject({
+      Object.assign(service['prisma'], { $transaction: d.$transaction });
+      await expect(service.reserveCanvasAiSuggestion('user-1')).rejects.toMatchObject({
         response: { code: 'CANVAS_AI_QUOTA' },
       });
-      await service.recordCanvasAiSuggestion('user-1', asClient(d));
-      expect(d.canvasAiSuggestionUsage.create).toHaveBeenCalledWith({ data: { userId: 'user-1' } });
+      expect(d.canvasAiSuggestionUsage.create).not.toHaveBeenCalled();
+    });
+
+    it('sugestão de IA do canvas grava e estorna na própria tabela', async () => {
+      const d = makeDb({ limit: 1 });
+      d.canvasAiSuggestionUsage.create.mockResolvedValue({ id: 'c1' });
+      Object.assign(d.canvasAiSuggestionUsage, { deleteMany: jest.fn() });
+      Object.assign(service['prisma'], {
+        $transaction: d.$transaction,
+        canvasAiSuggestionUsage: d.canvasAiSuggestionUsage,
+      });
+      const ticket = await service.reserveCanvasAiSuggestion('user-1');
+      await ticket.refund();
+      expect(d.canvasAiSuggestionUsage.create).toHaveBeenCalled();
+      expect(
+        (d.canvasAiSuggestionUsage as unknown as { deleteMany: jest.Mock }).deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'c1', userId: 'user-1' } });
+      expect(d.chatUsage.create).not.toHaveBeenCalled();
     });
 
     it('getChatUsage devolve used, limit e resetsAt no dia 1 do próximo mês', async () => {

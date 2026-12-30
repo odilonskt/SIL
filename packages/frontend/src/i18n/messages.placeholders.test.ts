@@ -15,7 +15,7 @@ function flat(o: unknown, prefix = ""): [string, string][] {
 const vars = (s: string) =>
   [...s.matchAll(/\{(\w+)[,}]/g)]
     .map((m) => m[1])
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .join(",");
 
 describe.each(["Coupons", "Referrals"])("interpolações do namespace %s", (ns) => {

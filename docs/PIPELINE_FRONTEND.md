@@ -8,7 +8,7 @@ Do commit à produção: o que roda, onde e quando. O backend tem pipeline à pa
 | #   | Etapa                                         | Onde roda                                                     | Quando                          | Bloqueia o merge?                            |
 | --- | --------------------------------------------- | ------------------------------------------------------------- | ------------------------------- | -------------------------------------------- |
 | 1   | Fluxo de branches e commits semânticos        | `pr-validation.yml`                                           | PR                              | só se virar check obrigatório                |
-| 2   | Lint do frontend (ESLint)                     | `pr-validation.yml`, consultivo                               | PR                              | não: há erros antigos (ver "Lacunas")        |
+| 2   | Lint do frontend (ESLint)                     | `pr-validation.yml`                                           | PR                              | sim (dentro de "Validação de PR")            |
 | 3   | Type-check e testes (`tsc`, `jest`)           | `pr-validation.yml`                                           | PR                              | só se virar check obrigatório                |
 | 4   | Build (`next build`)                          | `pr-validation.yml`                                           | PR                              | só se virar check obrigatório                |
 | 5   | Imagem Docker (a mesma do deploy)             | `frontend.yml`, job `docker-image`                            | PR e push que mexem no frontend | só se virar check obrigatório                |
@@ -40,7 +40,6 @@ yarn smoke:frontend https://app.<dominio>
 | Variável              | Padrão                                                                                                                       |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `LINT_SCOPE`          | `changed` na sua máquina (arquivos do frontend alterados contra `BASE_REF`, mais o que está sem commit); `all` com `CI=true` |
-| `LINT_STRICT`         | `0`: no modo `all` o lint só avisa. No modo `changed` os erros sempre reprovam                                               |
 | `BASE_REF`            | `origin/develop`                                                                                                             |
 | `JEST_WORKERS`        | `1` na sua máquina, `2` com `CI=true`                                                                                        |
 | `NEXT_PUBLIC_API_URL` | `https://api.example.com`: aqui só se valida o build; quem publica usa a URL real                                            |
@@ -51,12 +50,8 @@ O lint do frontend inteiro leva cerca de 7 minutos e 2 GB de RAM; por isso o pad
 
 - **GitHub Actions parado por cobrança** ([GO_LIVE.md](GO_LIVE.md) §2): nenhum job do GitHub roda até resolver. Hoje o
   gate é `yarn ci:frontend` local; a publicação é o `deploy.yml`, que também precisa do Actions: sem ele, só pelo `docker build`/`aws ecs` à mão.
-- **Lint antigo:** 113 erros de ESLint no frontend (medidos em 09/11/2026 sobre o código-fonte; o comentário antigo do
-  `pr-validation.yml` dizia 55). Por isso o lint é consultivo. Zerar, tirar o `continue-on-error` e incluir "Lint" nos
-  checks obrigatórios.
 - **Lighthouse sem configuração:** o job aponta para `packages/frontend/lighthouserc.json`, que não existe no
   repositório, então hoje ele roda sem avaliar nada. Falta decidir os orçamentos (o alvo do
   [PERFORMANCE_CHECKLIST.md](PERFORMANCE_CHECKLIST.md) é LCP < 2,5 s, INP < 200 ms, CLS < 0,1).
 - **`prettier --check`** reprova arquivos do frontend por causa das aspas (a raiz manda aspas simples e o código usa
   duplas): não é gate.
-- **Proteção de branch** em `main` e `develop` não existe: nenhum check é obrigatório de fato.

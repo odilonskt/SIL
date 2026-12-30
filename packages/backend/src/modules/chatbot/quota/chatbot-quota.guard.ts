@@ -1,8 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import {
-  PlanAccessService,
-  type ChatMessageTicket,
-} from '../../shared/plan-access/plan-access.service';
+import { PlanAccessService, type QuotaTicket } from '../../shared/plan-access/plan-access.service';
 import { ChatGlobalBudget, ChatQuotaGuard } from '../agent/chat-ports';
 import { chatAccountInactive } from '../chat-errors';
 import { ChatUserQuotaService, type ChatQuotaTicket } from './chat-user-quota.service';
@@ -42,7 +39,7 @@ export class ChatbotQuotaGuard extends ChatQuotaGuard {
    */
   async charge(userId: string): Promise<ChatQuotaTicket> {
     const technical = await this.userQuota.charge(userId);
-    let monthly: ChatMessageTicket;
+    let monthly: QuotaTicket;
     try {
       monthly = await this.planAccess.reserveChatMessage(userId);
     } catch (error) {

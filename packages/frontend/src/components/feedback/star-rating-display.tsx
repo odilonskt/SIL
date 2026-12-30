@@ -2,7 +2,7 @@ import { Star } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-export function StarRatingDisplay({ rating }: { rating: number }) {
+export function StarRatingDisplay({ rating }: Readonly<{ rating: number }>) {
   return (
     <div className="flex items-center gap-0.5" aria-label={`${rating} de 5 estrelas`}>
       {[1, 2, 3, 4, 5].map((star) => (
