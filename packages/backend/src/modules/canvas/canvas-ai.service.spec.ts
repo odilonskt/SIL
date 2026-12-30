@@ -37,26 +37,23 @@ const good = (layers: unknown[] = goodLayers) => ({
 });
 
 describe('CanvasAiService', () => {
-  let db: { product: { findFirst: jest.Mock }; $transaction: jest.Mock };
-  const tx = { tx: true };
-  let planAccess: { assertCanSuggestCanvasAi: jest.Mock; recordCanvasAiSuggestion: jest.Mock };
+  let db: { product: { findFirst: jest.Mock } };
+  let refund: jest.Mock;
+  let planAccess: { reserveCanvasAiSuggestion: jest.Mock };
   let provider: { generate: jest.Mock };
   let service: CanvasAiService;
   const dto = (variations = 2) => ({ productId: PRODUCT_ID, format: 'feed' as const, variations });
 
   beforeEach(() => {
     db = {
-      $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
       product: {
         findFirst: jest
           .fn()
           .mockResolvedValue({ id: PRODUCT_ID, name: 'Fone Bluetooth', description: 'Bom' }),
       },
     };
-    planAccess = {
-      assertCanSuggestCanvasAi: jest.fn().mockResolvedValue(undefined),
-      recordCanvasAiSuggestion: jest.fn().mockResolvedValue(undefined),
-    };
+    refund = jest.fn().mockResolvedValue(undefined);
+    planAccess = { reserveCanvasAiSuggestion: jest.fn().mockResolvedValue({ refund }) };
     provider = { generate: jest.fn().mockResolvedValue(good()) };
     service = new CanvasAiService(
       db as unknown as PrismaService,
@@ -73,8 +70,7 @@ describe('CanvasAiService', () => {
       status: 'APPROVED',
     });
     expect(provider.generate).not.toHaveBeenCalled();
-    expect(planAccess.assertCanSuggestCanvasAi).not.toHaveBeenCalled();
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(planAccess.reserveCanvasAiSuggestion).not.toHaveBeenCalled();
   });
 
   it('devolve as variações pedidas, só text/price_badge e aiGenerated true em toda camada (BR-CANV-006)', async () => {
@@ -118,7 +114,8 @@ describe('CanvasAiService', () => {
       const res = await service.suggest('A', dto(1));
       expect(res.variations).toHaveLength(1);
       expect(provider.generate).toHaveBeenCalledTimes(2);
-      expect(planAccess.recordCanvasAiSuggestion).toHaveBeenCalledTimes(1);
+      expect(planAccess.reserveCanvasAiSuggestion).toHaveBeenCalledTimes(1);
+      expect(refund).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -144,36 +141,25 @@ describe('CanvasAiService', () => {
         .mockResolvedValueOnce({ text: 'lixo', complete: true });
       const res = await service.suggest('A', dto(2));
       expect(res.variations).toHaveLength(1);
-      expect(planAccess.recordCanvasAiSuggestion).toHaveBeenCalledTimes(1);
+      expect(refund).not.toHaveBeenCalled();
     });
   });
 
   describe('cota própria do canvas (BR-CANV-012)', () => {
-    it('cota esgotada: 403 sem chamar o provedor e sem registrar uso', async () => {
-      planAccess.assertCanSuggestCanvasAi.mockRejectedValue(new ForbiddenException('limite'));
+    it('cota esgotada: 403 sem chamar o provedor', async () => {
+      planAccess.reserveCanvasAiSuggestion.mockRejectedValue(new ForbiddenException('limite'));
       await expect(service.suggest('A', dto())).rejects.toBeInstanceOf(ForbiddenException);
       expect(provider.generate).not.toHaveBeenCalled();
-      expect(planAccess.recordCanvasAiSuggestion).not.toHaveBeenCalled();
     });
 
-    it('assert e record rodam na MESMA transação (o lock advisory só vale dentro dela), assert antes do modelo', async () => {
+    it('um pedido reserva UMA sugestão antes do modelo e não estorna no sucesso', async () => {
       await service.suggest('A', dto(3));
-      expect(db.$transaction).toHaveBeenCalledTimes(1);
-      expect(db.$transaction.mock.calls[0][1]).toEqual({ timeout: expect.any(Number) });
-      expect(planAccess.assertCanSuggestCanvasAi).toHaveBeenCalledWith('A', tx);
-      expect(planAccess.recordCanvasAiSuggestion).toHaveBeenCalledWith('A', tx);
-      expect(planAccess.assertCanSuggestCanvasAi.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(planAccess.reserveCanvasAiSuggestion).toHaveBeenCalledTimes(1);
+      expect(planAccess.reserveCanvasAiSuggestion).toHaveBeenCalledWith('A');
+      expect(planAccess.reserveCanvasAiSuggestion.mock.invocationCallOrder[0]).toBeLessThan(
         provider.generate.mock.invocationCallOrder[0],
       );
-      expect(planAccess.recordCanvasAiSuggestion.mock.invocationCallOrder[0]).toBeGreaterThan(
-        provider.generate.mock.invocationCallOrder[2],
-      );
-    });
-
-    it('um pedido consome UMA sugestão, qualquer que seja o número de variações', async () => {
-      await service.suggest('A', dto(3));
-      expect(planAccess.assertCanSuggestCanvasAi).toHaveBeenCalledTimes(1);
-      expect(planAccess.recordCanvasAiSuggestion).toHaveBeenCalledTimes(1);
+      expect(refund).not.toHaveBeenCalled();
     });
 
     it('não usa a cota da IA de texto (assertCanGenerateAi / recordAiGeneration)', () => {
@@ -181,18 +167,24 @@ describe('CanvasAiService', () => {
       expect(Object.keys(planAccess)).not.toContain('recordAiGeneration');
     });
 
-    it('provedor fora do ar sem nenhuma resposta: 400 e a cota NÃO é gasta', async () => {
+    it('provedor fora do ar sem nenhuma resposta: 400 e a reserva é estornada', async () => {
       provider.generate.mockRejectedValue(new BadRequestException('Serviço indisponível'));
-      await expect(service.suggest('A', dto(1))).rejects.toBeInstanceOf(BadRequestException);
-      expect(planAccess.recordCanvasAiSuggestion).not.toHaveBeenCalled();
+      await expect(service.suggest('A', dto(1))).rejects.toThrow(/indisponível/);
+      expect(refund).toHaveBeenCalledTimes(1);
     });
 
-    it('nenhuma variação válida: 400 e a cota NÃO é gasta (só sucesso consome)', async () => {
+    it('nenhuma variação válida: 400 e a reserva é estornada (só sucesso consome)', async () => {
       provider.generate
         .mockResolvedValueOnce({ text: 'lixo', complete: true })
         .mockRejectedValueOnce(new BadRequestException('Serviço indisponível'));
       await expect(service.suggest('A', dto(1))).rejects.toThrow(/nenhuma variação válida/);
-      expect(planAccess.recordCanvasAiSuggestion).not.toHaveBeenCalled();
+      expect(refund).toHaveBeenCalledTimes(1);
+    });
+
+    it('estorno que falha não esconde o erro original', async () => {
+      refund.mockRejectedValue(new Error('banco fora'));
+      provider.generate.mockRejectedValue(new BadRequestException('Serviço indisponível'));
+      await expect(service.suggest('A', dto(1))).rejects.toThrow(/indisponível/);
     });
 
     it('provedor cai na 2ª variação: devolve a 1ª e consome a sugestão', async () => {
@@ -201,7 +193,7 @@ describe('CanvasAiService', () => {
         .mockRejectedValueOnce(new BadRequestException('Serviço indisponível'));
       const res = await service.suggest('A', dto(2));
       expect(res.variations).toHaveLength(1);
-      expect(planAccess.recordCanvasAiSuggestion).toHaveBeenCalledTimes(1);
+      expect(refund).not.toHaveBeenCalled();
     });
 
     it('a 2ª tentativa falha mas a 1ª variação já valeu: mantém o que foi gerado', async () => {
