@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Ponto de entrada para qualquer ferramenta de IA (Codex, Cursor, Copilot, Gemini, Claude Code...). O Claude Code lê o
-`CLAUDE.md`; as outras ferramentas leem este arquivo. A fonte das regras é uma só: **`CLAUDE.md`** (seções
+`CLAUDE.md`, que importa este arquivo; as outras ferramentas leem este arquivo. A fonte das regras é uma só: **`CLAUDE.md`** (seções
 "What this is" e "Rules that always apply") e `packages/backend/CLAUDE.md`, `packages/frontend/CLAUDE.md`. Leia como
 Markdown comum; ignore o que for específico do Claude Code (subagentes, hooks, `.claude/settings.json`).
 

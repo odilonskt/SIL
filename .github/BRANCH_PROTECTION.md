@@ -27,80 +27,14 @@ gh api -X PUT repos/:owner/:repo/rulesets/$id --input .github/rulesets/protect-m
 Por que importa: o `deploy.yml` publica o backend (ECS) e o front (Worker `sil` na Cloudflare) a cada push na `main`, com aprovação nos environments. Sem o ruleset, um push
 sem CI iria direto para produção.
 
-## Configuração Alternativa via Terraform
-
-```hcl
-resource "github_branch_protection" "main" {
-  repository_id = github_repository.projeto.id
-
-  pattern          = "main"
-  enforce_admins   = true
-  require_signed_commits = true
-
-  required_status_checks {
-    strict   = true
-    contexts = [
-      "Validação de PR",
-      "Lint",
-      "Type Check",
-      "Testes",
-      "Build",
-      "Análise CodeQL",
-    ]
-  }
-
-  required_pull_request_reviews {
-    required_approving_review_count = 1
-    require_code_owner_reviews      = true
-    dismiss_stale_reviews           = true
-  }
-
-  restrictions {
-    users      = ["admin-user"]
-    teams      = ["admins"]
-  }
-}
-```
-
-## Configuração em Arquivo de Código (GitHub Enhanced Security)
-
-Se o repositório usar GitHub Advanced Security, você pode usar o arquivo `.github/branch-protection.yml`:
-
-```yaml
-branches:
-  - name: main
-    protection:
-      required_pull_request_reviews:
-        required_approving_review_count: 1
-        require_code_owner_reviews: true
-        dismiss_stale_reviews: true
-
-      required_status_checks:
-        strict: true
-        contexts:
-          - 'Validação de PR'
-          - 'Lint'
-          - 'Type Check'
-          - 'Testes'
-          - 'Build'
-          - 'Análise CodeQL'
-
-      enforce_admins: true
-      required_signed_commits: true
-      required_linear_history: false
-      restrict_who_can_push:
-        teams:
-          - 'admins'
-```
-
 ## Verificar Status da Proteção
 
 ```bash
-# Listar regras de proteção
-gh api repos/{owner}/{repo}/rules
+# Rulesets do repositório
+gh api repos/:owner/:repo/rulesets --jq '.[] | {name, enforcement}'
 
-# Exemplo:
-gh api repos/seu-usuario/SIL/rules --jq '.[] | select(.target=="branch")'
+# Regras que valem numa branch
+gh api repos/:owner/:repo/rules/branches/main
 ```
 
 ## Fluxo de Trabalho Esperado
@@ -134,9 +68,9 @@ gh api repos/seu-usuario/SIL/rules --jq '.[] | select(.target=="branch")'
    - Lint
    - Type checking
 
-6. **Revisar e Aprovar**:
-   - Um reviewer aprova a PR
-   - Todos os status checks passam
+6. **Revisar**:
+   - Conversas resolvidas
+   - Todos os status checks obrigatórios passam
 
 7. **Fazer Merge**:
    - Clicar em "Squash and merge" ou "Create a merge commit"
@@ -148,12 +82,7 @@ gh api repos/seu-usuario/SIL/rules --jq '.[] | select(.target=="branch")'
 - ❌ **NENHUM force push** é permitido para `main`
 - ✅ **TODO merge para `main` deve vir de um Pull Request**
 - ✅ **TODOS os testes devem passar antes do merge**
-- ✅ **UM aprobador mínimo é necessário**
-- ✅ **Commits devem ser assinados digitalmente** (recomendado)
+- ✅ **Conversas do PR resolvidas antes do merge** (aprovação de review não é exigida hoje)
 
 > `Testar Backend` (e2e) e `Lighthouse` só rodam quando o pacote muda (check obrigatório ficaria pendente em
 > outros PRs): fora da lista. `Auditoria de dependências` e `Revisão de dependências` são consultivas.
-
----
-
-**Nota**: As configurações específicas podem variar dependendo do plano do GitHub (Free, Pro, Enterprise).
